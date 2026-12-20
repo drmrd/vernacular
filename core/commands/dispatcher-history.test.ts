@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Command, CommandHandler } from './command'
+import type { CommandHandler, CommandOf } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
 
@@ -10,6 +10,13 @@ interface Counter {
 interface CounterCommands {
   set: { value: number }
   bump: { value: number }
+}
+
+type CounterCommand = CommandOf<CounterCommands>
+
+/** A command that can merge itself with the one before it. */
+type MergingCommand = CommandOf<CounterCommands, 'bump'> & {
+  coalesceWith(previous: CounterCommand): CounterCommand | null
 }
 
 const setHandler: CommandHandler<Counter, { value: number }> = {
@@ -24,11 +31,11 @@ function counterRegistry(): CommandRegistry<Counter, CounterCommands> {
     .register('bump', setHandler)
 }
 
-function setValue(value: number): Command<{ value: number }> {
+function setValue(value: number): CommandOf<CounterCommands, 'set'> {
   return { type: 'set', params: { value }, description: `set ${value}` }
 }
 
-function bump(value: number): Command<{ value: number }> {
+function bump(value: number): MergingCommand {
   return {
     type: 'bump',
     params: { value },

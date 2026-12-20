@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { act, renderHook, cleanup } from '@testing-library/react'
-import { ADD_DIMENSION, type AddDimensionParams, type Command, type Point } from '../../core'
+import { ADD_DIMENSION, type AddDimensionParams, type Point, type ProjectCommand } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { wasKeystrokeClaimed } from './keyboard-guard'
@@ -80,7 +80,7 @@ function mountDimensionTool(initialTool: ToolId = 'dimension') {
 }
 
 function measurementOf(dispatch: ReturnType<typeof vi.fn>): AddDimensionParams['dimension'] {
-  const command = dispatch.mock.calls[0]?.[0] as Command<AddDimensionParams>
+  const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof ADD_DIMENSION>
   expect(command.type).toBe(ADD_DIMENSION)
   return command.params.dimension
 }

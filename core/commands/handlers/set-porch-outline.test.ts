@@ -5,6 +5,7 @@ import type { Porch, PorchEdge } from '../../model/porch'
 import type { Project } from '../../model/types'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { SET_PORCH_OUTLINE, removePorch, setPorchOutline } from './porch-commands'
+import { clearMainEntrance } from './entrance-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -248,14 +249,11 @@ describe('setPorchOutline as one undo step for a drag', () => {
     expect(edit.coalesceWith?.(removePorch(GROUND_FLOOR_ID, 'porch-sample'))).toBeNull()
   })
 
-  it.each([undefined, null])(
-    'does not merge with a command of another type whose params are %s',
-    (params) => {
-      const edit = setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM))
+  it('does not merge with a command that names no floor', () => {
+    const edit = setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM))
 
-      expect(edit.coalesceWith?.({ type: 'other/thing', params, description: 'Other' })).toBeNull()
-    },
-  )
+    expect(edit.coalesceWith?.(clearMainEntrance())).toBeNull()
+  })
 })
 
 describe('setPorchOutline when the outline does not fit', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { InvalidLengthError } from '../../index'
 import type { Project, RoomRecord } from '../../model/types'
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
@@ -39,7 +39,7 @@ function onlyRecord(project: Project): RoomRecord | undefined {
 const FIELD_COMMANDS: readonly {
   readonly field: keyof RoomRecord
   readonly value: unknown
-  readonly command: (target: RoomTarget) => Command
+  readonly command: (target: RoomTarget) => ProjectCommand
 }[] = [
   { field: 'purpose', value: 'kitchen', command: (target) => setRoomPurpose(target, 'kitchen') },
   {

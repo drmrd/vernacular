@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SET_FURNITURE_NAME, createFurnitureInstance, type Command } from '../../core'
+import { SET_FURNITURE_NAME, createFurnitureInstance, type ProjectCommand } from '../../core'
 import { FurnitureInspector } from './furniture-inspector'
 
 afterEach(cleanup)
@@ -37,9 +37,9 @@ function renderEditedField() {
   return { input, dispatch }
 }
 
-function nameCommands(dispatch: ReturnType<typeof vi.fn>): Command[] {
+function nameCommands(dispatch: ReturnType<typeof vi.fn>): ProjectCommand[] {
   return dispatch.mock.calls
-    .map((call) => call[0] as Command)
+    .map((call) => call[0] as ProjectCommand)
     .filter((command) => command.type === SET_FURNITURE_NAME)
 }
 

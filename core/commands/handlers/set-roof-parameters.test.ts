@@ -12,6 +12,7 @@ import {
   setRoofParameters,
   type RoofParameters,
 } from './roof-commands'
+import { clearMainEntrance } from './entrance-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -260,14 +261,11 @@ describe('setRoofParameters as one undo step for a scrub', () => {
     expect(edit.coalesceWith?.(setRoofOutline(GROUND_FLOOR_ID, 'r1', []))).toBeNull()
   })
 
-  it.each([undefined, null])(
-    'does not merge with a command of another type whose params are %s',
-    (params) => {
-      const edit = setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS)
+  it('does not merge with a command that names no floor', () => {
+    const edit = setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS)
 
-      expect(edit.coalesceWith?.({ type: 'other/thing', params, description: 'Other' })).toBeNull()
-    },
-  )
+    expect(edit.coalesceWith?.(clearMainEntrance())).toBeNull()
+  })
 })
 
 describe('setRoofParameters when the parameters do not fit', () => {

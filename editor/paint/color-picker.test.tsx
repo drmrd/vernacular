@@ -11,9 +11,9 @@ import {
   readableTextColor,
   solidTreatment,
   tiledImageTreatment,
-  type Command,
   type SurfaceRef,
   type SurfaceTreatment,
+  type ProjectCommand,
 } from '../../core'
 import { ColorPicker } from './color-picker'
 import { GRASS } from './texture-picker-test-support'
@@ -58,7 +58,7 @@ describe('ColorPicker', () => {
     await user.click(screen.getByRole('button', { name: FIRST_COLOR.name }))
 
     const expected = assignSurfacePaint(REF, FIRST_COLOR.color, 'matte')
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe(expected.type)
     expect(sent.params).toEqual(expected.params)

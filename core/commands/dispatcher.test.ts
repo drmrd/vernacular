@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Command, CommandHandler } from './command'
+import type { CommandHandler, CommandOf } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
 
@@ -12,7 +12,7 @@ interface CounterCommands {
   boom: undefined
 }
 
-function setValue(value: number): Command<{ value: number }> {
+function setValue(value: number): CommandOf<CounterCommands, 'set'> {
   return { type: 'set', params: { value }, description: `set ${value}` }
 }
 

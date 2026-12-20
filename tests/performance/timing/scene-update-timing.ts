@@ -1,7 +1,7 @@
 import type { FramedScene } from '../../../engine'
 import { BUILTIN_ELEMENT_BUILDERS, createSceneView } from '../../../engine'
 import { viewSceneGraph } from '../../../bridge/react/view-scene-graph'
-import type { Command } from '../../../core'
+import type { ProjectCommand } from '../../../core'
 import { createReferenceSession } from './reference-session'
 import type { EditorSession } from '../../../bridge'
 import type { SampleCounts } from './timing-record'
@@ -9,7 +9,7 @@ import type { SampleCounts } from './timing-record'
 /** The steps of one 3D update sample, so a test can replace them with a logging stand-in. */
 export interface SceneUpdateBench {
   /** Dispatches the command on the session. */
-  apply(command: Command): void
+  apply(command: ProjectCommand): void
   /** Derives the scene graph, scopes it to the whole building, and updates the view with it. */
   reconcile(): void
   /** Undoes the last command of the session. */
@@ -62,7 +62,7 @@ export function createSceneUpdateBench(
 export interface SceneUpdateTiming {
   bench: SceneUpdateBench
   /** The warm-up commands first, then the timed ones, built before the loop. */
-  commands: readonly Command[]
+  commands: readonly ProjectCommand[]
   counts: SampleCounts
   now: () => number
 }

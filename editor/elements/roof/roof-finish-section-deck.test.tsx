@@ -5,8 +5,8 @@ import { createSurfaceSelectionStore } from '../../../bridge'
 import {
   assignSurfaceTreatment,
   clearSurfacePaint,
-  type Command,
   type SurfaceRef,
+  type ProjectCommand,
 } from '../../../core'
 import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import {
@@ -97,7 +97,7 @@ describe('RoofFinishSection finish of a deck', () => {
 
   it('assigns the finish to the deck alone when a roofing is chosen on it', async () => {
     const user = userEvent.setup()
-    const dispatch = vi.fn<(command: Command) => void>()
+    const dispatch = vi.fn<(command: ProjectCommand) => void>()
     const store = createSurfaceSelectionStore()
     store.select(DECK)
 
@@ -110,7 +110,7 @@ describe('RoofFinishSection finish of a deck', () => {
 
   it('offers Same as the roof on a deck with its own finish and clears the deck alone', async () => {
     const user = userEvent.setup()
-    const dispatch = vi.fn<(command: Command) => void>()
+    const dispatch = vi.fn<(command: ProjectCommand) => void>()
     const store = createSurfaceSelectionStore()
     store.select(DECK)
 

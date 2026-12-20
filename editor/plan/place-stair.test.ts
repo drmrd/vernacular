@@ -3,7 +3,6 @@ import {
   ADD_STAIR,
   createFloor,
   type AddStairParams,
-  type Command,
   type Floor,
   type ProjectCommand,
 } from '../../core'
@@ -18,7 +17,7 @@ function floor(id: string, elevation: number): Floor {
   return createFloor(id, { id, elevation })
 }
 
-function paramsOf(command: Command | null): AddStairParams {
+function paramsOf(command: ProjectCommand | null): AddStairParams {
   return command?.params as AddStairParams
 }
 

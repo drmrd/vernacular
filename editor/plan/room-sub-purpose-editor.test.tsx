@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import {
   roomTarget,
   setRoomSubPurpose,
-  type Command,
-  type SetRoomSubPurposeParams,
+  type ProjectCommand,
+  type SET_ROOM_SUB_PURPOSE,
 } from '../../core'
 import { RoomSubPurposeEditor } from './room-sub-purpose-editor'
 
@@ -19,8 +19,10 @@ function renderEditor(subPurpose: string | undefined, dispatch: (command: unknow
   render(<RoomSubPurposeEditor target={TARGET} subPurpose={subPurpose} dispatch={dispatch} />)
 }
 
-function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomSubPurposeParams> {
-  return dispatch.mock.calls[0]?.[0] as Command<SetRoomSubPurposeParams>
+function lastCommand(
+  dispatch: ReturnType<typeof vi.fn>,
+): ProjectCommand<typeof SET_ROOM_SUB_PURPOSE> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_SUB_PURPOSE>
 }
 
 afterEach(cleanup)

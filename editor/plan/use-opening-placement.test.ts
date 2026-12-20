@@ -4,11 +4,11 @@ import {
   linePath,
   createOpening,
   OPENING_NODE_PREFIX,
-  type Command,
   type Opening,
-  type PlaceOpeningParams,
   type SceneGraph,
   type WallSceneNode,
+  type ProjectCommand,
+  type PLACE_OPENING,
 } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
@@ -141,7 +141,7 @@ describe('useOpeningPlacement', () => {
       result.current.onPointerDown(clickAt(WALL_MIDPOINT_X, 0))
     })
 
-    const [command] = dispatch.mock.calls[0] as [Command<PlaceOpeningParams>]
+    const [command] = dispatch.mock.calls[0] as [ProjectCommand<typeof PLACE_OPENING>]
     expect(selection.getSelectedIds()).toEqual(
       new Set([`${OPENING_NODE_PREFIX}${command.params.opening.id}`]),
     )

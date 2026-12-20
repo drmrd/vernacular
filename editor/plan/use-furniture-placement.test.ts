@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { act, renderHook, cleanup } from '@testing-library/react'
-import { type Command, type LibraryItem, type PlaceFurnitureParams } from '../../core'
+import { type LibraryItem, type ProjectCommand, type PLACE_FURNITURE } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -64,7 +64,7 @@ function renderPlacement(
 }
 
 function placedFurnitureId(dispatch: ReturnType<typeof vi.fn>, call: number): string {
-  const [command] = dispatch.mock.calls[call] as [Command<PlaceFurnitureParams>]
+  const [command] = dispatch.mock.calls[call] as [ProjectCommand<typeof PLACE_FURNITURE>]
   return `furniture:${command.params.furniture.id}`
 }
 

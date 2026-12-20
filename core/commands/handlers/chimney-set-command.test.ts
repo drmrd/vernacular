@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Chimney, Project } from '../../model/types'
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 import {
   SET_CHIMNEY,
   addChimney,
@@ -130,7 +130,7 @@ describe('merging a run of changes to one chimney stack', () => {
   })
 
   it('does not merge with a command of another type', () => {
-    const other: Command = removeChimney('c1')
+    const other: ProjectCommand = removeChimney('c1')
 
     expect(setChimney('c1', { position: { x: 5, y: 5 } }).coalesceWith?.(other)).toBeNull()
     expect(

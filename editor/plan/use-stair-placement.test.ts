@@ -5,8 +5,8 @@ import {
   createFloor,
   STAIR_NODE_PREFIX,
   type AddStairParams,
-  type Command,
   type Floor,
+  type ProjectCommand,
 } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
@@ -70,12 +70,12 @@ function placeStair(tool: ToolId, floors: readonly Floor[], activeFloorId: strin
   return clickStairTool(tool, floors, activeFloorId).dispatch
 }
 
-function paramsOf(command: Command): AddStairParams {
+function paramsOf(command: ProjectCommand): AddStairParams {
   return command.params as AddStairParams
 }
 
 function placedStairId(dispatch: ReturnType<typeof vi.fn>): string {
-  const command = dispatch.mock.calls[0]?.[0] as Command
+  const command = dispatch.mock.calls[0]?.[0] as ProjectCommand
   return paramsOf(command).stair.id
 }
 
@@ -86,7 +86,7 @@ describe('useStairPlacement', () => {
     const dispatch = placeStair('place-stair', floors, 'ground')
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(command.type).toBe(ADD_STAIR)
     const { stair } = paramsOf(command)
     expect(stair.connection).toEqual({ fromFloorId: 'ground', toFloorId: 'upper' })

@@ -13,10 +13,10 @@ import {
   createRoof,
   deriveSceneGraph,
   setRoomPurpose,
-  type Command,
   type Point,
   type Project,
   type Roof,
+  type ProjectCommand,
 } from '../../../core'
 import { planHitTest } from '../../plan/plan-hit-test'
 import { chooseShape } from './roof-tool-sides-test-support'
@@ -131,7 +131,7 @@ async function mountArmed() {
 
 type Mounted = Awaited<ReturnType<typeof mountArmed>>
 
-function dispatch(mounted: Mounted, command: Command): void {
+function dispatch(mounted: Mounted, command: ProjectCommand): void {
   act(() => mounted.session.dispatch(command))
 }
 

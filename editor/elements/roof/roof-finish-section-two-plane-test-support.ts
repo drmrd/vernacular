@@ -12,10 +12,10 @@ import {
   motifUnitSize,
   patternTreatment,
   surfaceKey,
-  type Command,
   type Roof,
   type SurfaceRef,
   type SurfaceTreatment,
+  type ProjectCommand,
 } from '../../../core'
 import { RoofFinishSection } from './roof-finish-section'
 
@@ -38,7 +38,7 @@ export function exactTreatments(
 
 interface SectionOptions {
   store?: SurfaceSelectionStore
-  dispatch?: (command: Command) => void
+  dispatch?: (command: ProjectCommand) => void
   treatmentFor?: (ref: SurfaceRef) => SurfaceTreatment | undefined
 }
 

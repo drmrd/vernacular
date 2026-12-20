@@ -6,8 +6,8 @@ import {
   InvalidLengthError,
   roomTarget,
   setRoomCeilingHeight,
-  type Command,
-  type SetRoomCeilingHeightParams,
+  type ProjectCommand,
+  type SET_ROOM_CEILING_HEIGHT,
 } from '../../core'
 import { RoomCeilingHeightEditor } from './room-ceiling-height-editor'
 
@@ -75,7 +75,7 @@ describe('RoomCeilingHeightEditor', () => {
 
     const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.type).toBe(expected.type)
     expect(command.params).toEqual(expected.params)
   })
@@ -90,7 +90,7 @@ describe('RoomCeilingHeightEditor', () => {
     await user.clear(input)
     await user.type(input, '3000{Enter}')
 
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.params.height).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -104,7 +104,7 @@ describe('RoomCeilingHeightEditor', () => {
     await user.type(input, '300 cm{Enter}')
 
     // 300 cm is 3000 mm, even though the selected entry unit is metres.
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.params.height).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -122,7 +122,7 @@ describe('RoomCeilingHeightEditor', () => {
 
     const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.type).toBe(expected.type)
     expect(command.params).toEqual(expected.params)
   })

@@ -5,9 +5,9 @@ import {
   roomTarget,
   setRoomStyle,
   builtinStyles,
-  type Command,
-  type SetRoomStyleParams,
   type StyleTag,
+  type ProjectCommand,
+  type SET_ROOM_STYLE,
 } from '../../core'
 import { RoomStyleEditor } from './room-style-editor'
 
@@ -24,8 +24,8 @@ function renderEditor(style: StyleTag | undefined, dispatch: (command: unknown) 
   render(<RoomStyleEditor target={TARGET} style={style} dispatch={dispatch} />)
 }
 
-function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomStyleParams> {
-  return dispatch.mock.calls[0]?.[0] as Command<SetRoomStyleParams>
+function lastCommand(dispatch: ReturnType<typeof vi.fn>): ProjectCommand<typeof SET_ROOM_STYLE> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_STYLE>
 }
 
 afterEach(cleanup)

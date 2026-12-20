@@ -7,9 +7,9 @@ import {
   renameProject,
   resizeOpening,
   setFloorCeilingHeight,
-  type Command,
   type Floor,
   type Project,
+  type ProjectCommand,
 } from '../../core'
 import { buildReferenceDimensions } from './reference-dimensions'
 import { buildReferenceFloor, buildReferenceStairs } from './reference-layout'
@@ -49,21 +49,21 @@ function groundFloor(project: Project): Floor {
   return required(project.floors[0], 'ground floor')
 }
 
-function moveFirstWallEndpoint(project: Project): Command {
+function moveFirstWallEndpoint(project: Project): ProjectCommand {
   const floor = groundFloor(project)
   const wall = required(floor.walls[0], 'wall')
   const to = { x: wall.end.x, y: wall.end.y - WALL_ENDPOINT_SHIFT_MM }
   return moveWallEndpoint(floor.id, wall.id, 'end', to)
 }
 
-function moveFirstFurniture(project: Project): Command {
+function moveFirstFurniture(project: Project): ProjectCommand {
   const floor = groundFloor(project)
   const piece = required(floor.furniture[0], 'furniture')
   const to = { x: piece.position.x + FURNITURE_SHIFT_MM, y: piece.position.y }
   return moveFurniture(floor.id, piece.id, to)
 }
 
-function widenFirstOpening(project: Project): Command {
+function widenFirstOpening(project: Project): ProjectCommand {
   const floor = groundFloor(project)
   const opening = required(floor.openings[0], 'opening')
   const { height, sillHeight } = opening
@@ -75,7 +75,7 @@ function widenFirstOpening(project: Project): Command {
 }
 
 /** Paints the right face of the first wall, which the reference project leaves bare. */
-function paintFirstWallFace(project: Project): Command {
+function paintFirstWallFace(project: Project): ProjectCommand {
   const wall = required(groundFloor(project).walls[0], 'wall')
   return assignSurfacePaint(
     { kind: 'wall-face', wallId: wall.id, side: 'right' },
@@ -83,7 +83,7 @@ function paintFirstWallFace(project: Project): Command {
   )
 }
 
-function raiseGroundCeiling(project: Project): Command {
+function raiseGroundCeiling(project: Project): ProjectCommand {
   const floor = groundFloor(project)
   return setFloorCeilingHeight(floor.id, floor.defaultCeilingHeight + CEILING_RAISE_MM)
 }
@@ -91,7 +91,7 @@ function raiseGroundCeiling(project: Project): Command {
 /** One gated edit: its name in the baseline, and the command it makes from a reference project. */
 export interface ReferenceEdit {
   name: string
-  command: (project: Project) => Command
+  command: (project: Project) => ProjectCommand
 }
 
 /** The six gated edits, each built from ids of the reference project. */

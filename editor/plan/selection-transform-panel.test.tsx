@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ROTATE_ENTITIES, type Command, type Point, type RotateEntitiesParams } from '../../core'
+import { ROTATE_ENTITIES, type Point, type ProjectCommand } from '../../core'
 import { SelectionTransformPanel } from './selection-transform-panel'
 
 // A fixed selection so each dispatched rotate command is deterministic. Plan
@@ -13,7 +13,7 @@ const CENTER: Point = { x: 50, y: 0 }
 const QUARTER_TURN = Math.PI / 2
 const ANGLE_PRECISION_DIGITS = 9
 
-function renderPanel(dispatch: (command: Command) => void) {
+function renderPanel(dispatch: (command: ProjectCommand) => void) {
   render(
     <SelectionTransformPanel
       floorId={FLOOR_ID}
@@ -24,8 +24,8 @@ function renderPanel(dispatch: (command: Command) => void) {
   )
 }
 
-function onlyCommand(dispatch: ReturnType<typeof vi.fn>): Command<RotateEntitiesParams> {
-  return dispatch.mock.calls[0]?.[0] as Command<RotateEntitiesParams>
+function onlyCommand(dispatch: ReturnType<typeof vi.fn>): ProjectCommand<typeof ROTATE_ENTITIES> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof ROTATE_ENTITIES>
 }
 
 afterEach(cleanup)

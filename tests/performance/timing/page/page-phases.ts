@@ -1,4 +1,4 @@
-import type { Command } from '../../../../core'
+import type { ProjectCommand } from '../../../../core'
 import {
   REFERENCE_EDITS,
   createReferenceProject,
@@ -44,7 +44,7 @@ async function planRedraw(instruments: PageInstruments, counts: SampleCounts): P
   })
 }
 
-function editCommands(edit: ReferenceEdit, counts: SampleCounts): Command[] {
+function editCommands(edit: ReferenceEdit, counts: SampleCounts): ProjectCommand[] {
   const pristine = createReferenceProject()
   return Array.from({ length: counts.warmup + counts.timed }, () => edit.command(pristine))
 }

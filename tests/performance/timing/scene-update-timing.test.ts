@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { FramedScene } from '../../../engine'
-import { FLOOR_NODE_PREFIX, WALL_NODE_PREFIX, renameProject, type Command } from '../../../core'
+import {
+  FLOOR_NODE_PREFIX,
+  WALL_NODE_PREFIX,
+  renameProject,
+  type ProjectCommand,
+} from '../../../core'
 import { REFERENCE_EDITS, createReferenceProject } from '../reference-project'
 import { required } from '../required'
 import { createReferenceSession } from './reference-session'
@@ -17,7 +22,7 @@ const RENAME_PROJECT = 'rename-project'
 type Call = 'now' | 'apply' | 'reconcile' | 'undo'
 
 /** A bench that only notes which calls it got, and with which command. */
-function loggingBench(log: Call[], applied: Command[]): SceneUpdateBench {
+function loggingBench(log: Call[], applied: ProjectCommand[]): SceneUpdateBench {
   return {
     apply: (command) => {
       log.push('apply')
@@ -48,7 +53,7 @@ const commands = ['warm-up', 'first', 'second'].map((name) => renameProject(name
 
 function timeWithLoggingBench(readings: readonly number[]) {
   const log: Call[] = []
-  const applied: Command[] = []
+  const applied: ProjectCommand[] = []
   const samples = timeSceneUpdate({
     bench: loggingBench(log, applied),
     commands,
@@ -142,7 +147,7 @@ function wallGroupOf(objects: Map<string, SceneObject>, wallId: string): SceneOb
   return mesh.parent
 }
 
-function commandOf(editName: string): Command {
+function commandOf(editName: string): ProjectCommand {
   const edit = required(
     REFERENCE_EDITS.find((candidate) => candidate.name === editName),
     editName,

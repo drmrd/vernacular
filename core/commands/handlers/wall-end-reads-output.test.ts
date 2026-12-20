@@ -5,7 +5,7 @@ import type { ElementRef } from '../../elements/element-ref'
 import { rotatePoint } from '../../geometry/point'
 import { createDimension, createEmptyProject, createFloor, createWall } from '../../model/factories'
 import type { Floor, Point, Project, Wall } from '../../model/types'
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
@@ -42,7 +42,7 @@ function slopedFloor(): Floor {
   }
 }
 
-function wallsAfter(command: Command): Wall[] | undefined {
+function wallsAfter(command: ProjectCommand): Wall[] | undefined {
   const project = createEmptyProject({
     name: 'House',
     units: 'metric',

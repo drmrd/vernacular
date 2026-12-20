@@ -2,7 +2,6 @@ import { describe, it, expect, expectTypeOf } from 'vitest'
 import {
   MOVE_STAIR,
   STAIR_NODE_PREFIX,
-  type Command,
   type MoveStairParams,
   type ProjectCommand,
   type StairSceneNode,
@@ -30,7 +29,7 @@ function stairNode(): StairSceneNode {
 
 // Fail here on a null command rather than handing back an undefined dressed as
 // MoveStairParams, which would surface as a confusing property read downstream.
-function paramsOf(command: Command | null): MoveStairParams {
+function paramsOf(command: ProjectCommand | null): MoveStairParams {
   if (command === null) {
     throw new Error('expected stairMoveCommand to build a command, but it returned null')
   }

@@ -7,10 +7,9 @@ import {
   SET_UNDERLAY_VISIBILITY,
   createUnderlay,
   type AssetReference,
-  type Command,
-  type RemoveUnderlayParams,
-  type SetUnderlayVisibilityParams,
   type Underlay,
+  type ProjectCommand,
+  type ProjectCommandType,
 } from '../../core'
 import { UnderlayRow } from './underlay-panel'
 
@@ -51,8 +50,10 @@ function renderRow(underlay: Underlay): RenderResult {
   return { dispatch, onCalibrate }
 }
 
-function lastCommand<P>(dispatch: ReturnType<typeof vi.fn>): Command<P> {
-  return dispatch.mock.calls[0]?.[0] as Command<P>
+function lastCommand<Type extends ProjectCommandType>(
+  dispatch: ReturnType<typeof vi.fn>,
+): ProjectCommand<Type> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<Type>
 }
 
 afterEach(cleanup)
@@ -92,8 +93,8 @@ describe('UnderlayRow', () => {
     await user.click(screen.getByRole('checkbox', { name: /visible/i }))
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(lastCommand<SetUnderlayVisibilityParams>(dispatch).type).toBe(SET_UNDERLAY_VISIBILITY)
-    expect(lastCommand<SetUnderlayVisibilityParams>(dispatch).params).toEqual({
+    expect(lastCommand<typeof SET_UNDERLAY_VISIBILITY>(dispatch).type).toBe(SET_UNDERLAY_VISIBILITY)
+    expect(lastCommand<typeof SET_UNDERLAY_VISIBILITY>(dispatch).params).toEqual({
       floorId: FLOOR_ID,
       underlayId: underlay.id,
       visible: false,
@@ -108,8 +109,8 @@ describe('UnderlayRow', () => {
     await user.click(screen.getByRole('button', { name: /remove/i }))
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(lastCommand<RemoveUnderlayParams>(dispatch).type).toBe(REMOVE_UNDERLAY)
-    expect(lastCommand<RemoveUnderlayParams>(dispatch).params).toEqual({
+    expect(lastCommand<typeof REMOVE_UNDERLAY>(dispatch).type).toBe(REMOVE_UNDERLAY)
+    expect(lastCommand<typeof REMOVE_UNDERLAY>(dispatch).params).toEqual({
       floorId: FLOOR_ID,
       underlayId: underlay.id,
     })

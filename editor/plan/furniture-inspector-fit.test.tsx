@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SET_FURNITURE_FIT, type SetFurnitureFitParams } from '../../core'
+import { SET_FURNITURE_FIT } from '../../core'
 import {
   FLOOR_ID,
   FURNITURE_ID,
@@ -38,7 +38,7 @@ describe('FurnitureInspector fit', () => {
 
     await userEvent.setup().click(fitButton('Stretch'))
 
-    const command = commandOfType<SetFurnitureFitParams>(dispatch, SET_FURNITURE_FIT)
+    const command = commandOfType(dispatch, SET_FURNITURE_FIT)
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,
       furnitureId: FURNITURE_ID,
@@ -52,7 +52,7 @@ describe('FurnitureInspector fit', () => {
 
     await userEvent.setup().click(fitButton('Keep proportions'))
 
-    const command = commandOfType<SetFurnitureFitParams>(dispatch, SET_FURNITURE_FIT)
+    const command = commandOfType(dispatch, SET_FURNITURE_FIT)
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,
       furnitureId: FURNITURE_ID,

@@ -5,9 +5,9 @@ import {
   setSiteLocation,
   setSiteNorthBearing,
   setSiteTimezone,
-  type Command,
-  type SetSiteNorthBearingParams,
   type Site,
+  type ProjectCommand,
+  type SET_SITE_NORTH_BEARING,
 } from '../../core'
 import { SiteEditor } from './site-editor'
 
@@ -47,7 +47,7 @@ describe('SiteEditor location', () => {
     await user.clear(latitude)
     await user.type(latitude, '40{Enter}')
 
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(sent.type).toBe(setSiteLocation({ latitude: 40, longitude: -71.06 }).type)
   })
 
@@ -62,7 +62,7 @@ describe('SiteEditor location', () => {
     await user.tab()
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(sent.type).toBe(setSiteLocation({ latitude: 40, longitude: -71.06 }).type)
   })
 
@@ -91,7 +91,7 @@ describe('SiteEditor location', () => {
     await user.tab()
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(sent.type).toBe(setSiteLocation({ latitude: 40, longitude: -71.06 }).type)
   })
 
@@ -132,7 +132,7 @@ describe('SiteEditor north bearing', () => {
     await user.clear(bearing)
     await user.type(bearing, '45{Enter}')
 
-    const sent = dispatch.mock.calls[0]?.[0] as Command<SetSiteNorthBearingParams>
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_SITE_NORTH_BEARING>
     expect(sent.type).toBe(setSiteNorthBearing(0).type)
     expect(sent.params.northBearing).toBeCloseTo(45 * RADIANS_PER_DEGREE)
   })
@@ -184,7 +184,7 @@ describe('SiteEditor north bearing', () => {
     await user.tab()
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const sent = dispatch.mock.calls[0]?.[0] as Command<SetSiteNorthBearingParams>
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_SITE_NORTH_BEARING>
     expect(sent.type).toBe(setSiteNorthBearing(0).type)
     expect(sent.params.northBearing).toBeCloseTo(45 * RADIANS_PER_DEGREE)
   })

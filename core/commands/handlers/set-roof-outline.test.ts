@@ -7,6 +7,7 @@ import type { Roof, RoofEdge } from '../../model/roof'
 import type { Project } from '../../model/types'
 import { BOX_ROOF_OVERHANG_MM, BOX_ROOF_WIDTH_MM, boxRoof } from '../testing/box-roof'
 import { SET_ROOF_OUTLINE, removeRoof, setRoofOutline } from './roof-commands'
+import { clearMainEntrance } from './entrance-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -196,14 +197,11 @@ describe('setRoofOutline as one undo step for a drag', () => {
     expect(edit.coalesceWith?.(removeRoof(GROUND_FLOOR_ID, 'r1'))).toBeNull()
   })
 
-  it.each([undefined, null])(
-    'does not merge with a command of another type whose params are %s',
-    (params) => {
-      const edit = setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM))
+  it('does not merge with a command that names no floor', () => {
+    const edit = setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM))
 
-      expect(edit.coalesceWith?.({ type: 'other/thing', params, description: 'Other' })).toBeNull()
-    },
-  )
+    expect(edit.coalesceWith?.(clearMainEntrance())).toBeNull()
+  })
 })
 
 describe('setRoofOutline when the outline does not fit', () => {

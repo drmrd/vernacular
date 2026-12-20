@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Command, Site } from '../../core'
+import type { Site, ProjectCommand } from '../../core'
 import { SiteEditor } from './site-editor'
 
 afterEach(cleanup)
@@ -64,8 +64,8 @@ function renderEditedField(field: CommittingField) {
   return { input, dispatch }
 }
 
-function committedCommands(dispatch: ReturnType<typeof vi.fn>): Command[] {
-  return dispatch.mock.calls.map((call) => call[0] as Command)
+function committedCommands(dispatch: ReturnType<typeof vi.fn>): ProjectCommand[] {
+  return dispatch.mock.calls.map((call) => call[0] as ProjectCommand)
 }
 
 describe.each(FIELDS)('a key of a text composition in the $name field', (field) => {

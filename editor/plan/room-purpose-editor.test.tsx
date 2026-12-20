@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { roomTarget, setRoomPurpose, type Command, type SetRoomPurposeParams } from '../../core'
+import { roomTarget, setRoomPurpose, type ProjectCommand, type SET_ROOM_PURPOSE } from '../../core'
 import { RoomPurposeEditor } from './room-purpose-editor'
 
 // A single tagged room, fixed so the displayed value and any dispatched command
@@ -17,8 +17,8 @@ function renderEditor(
   render(<RoomPurposeEditor target={TARGET} purpose={purpose} dispatch={dispatch} />)
 }
 
-function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomPurposeParams> {
-  return dispatch.mock.calls[0]?.[0] as Command<SetRoomPurposeParams>
+function lastCommand(dispatch: ReturnType<typeof vi.fn>): ProjectCommand<typeof SET_ROOM_PURPOSE> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_PURPOSE>
 }
 
 afterEach(cleanup)

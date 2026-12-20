@@ -4,9 +4,9 @@ import {
   BUILTIN_ELEMENT_KINDS,
   ROOF_KIND_ID,
   createEmptyProject,
-  type Command,
   type Project,
   type Roof,
+  type ProjectCommand,
 } from '../../../core'
 import {
   crossGableRoof,
@@ -64,7 +64,7 @@ function renderGableInspector(project: Project) {
         project={project}
         graph={graph}
         activeFloorId="ground"
-        dispatch={vi.fn<(command: Command) => void>()}
+        dispatch={vi.fn<(command: ProjectCommand) => void>()}
       />
     </SurfaceSelectionProvider>,
   )

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SET_FURNITURE_ELEVATION, type SetFurnitureElevationParams } from '../../core'
+import { SET_FURNITURE_ELEVATION } from '../../core'
 import {
   FLOOR_ID,
   FURNITURE_ID,
@@ -30,7 +30,7 @@ describe('FurnitureInspector elevation', () => {
     await user.clear(input)
     await user.type(input, '2700 mm{Enter}')
 
-    const command = commandOfType<SetFurnitureElevationParams>(dispatch, SET_FURNITURE_ELEVATION)
+    const command = commandOfType(dispatch, SET_FURNITURE_ELEVATION)
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,
       furnitureId: FURNITURE_ID,
@@ -47,7 +47,7 @@ describe('FurnitureInspector elevation', () => {
     await user.clear(input)
     await user.type(input, '0{Enter}')
 
-    const command = commandOfType<SetFurnitureElevationParams>(dispatch, SET_FURNITURE_ELEVATION)
+    const command = commandOfType(dispatch, SET_FURNITURE_ELEVATION)
     expect(command?.params.elevationZ).toBe(0)
   })
 
@@ -61,7 +61,7 @@ describe('FurnitureInspector elevation', () => {
     await user.type(input, '2700 mm')
     await user.tab()
 
-    const command = commandOfType<SetFurnitureElevationParams>(dispatch, SET_FURNITURE_ELEVATION)
+    const command = commandOfType(dispatch, SET_FURNITURE_ELEVATION)
     expect(command?.params.elevationZ).toBe(RAISED_MM)
   })
 })

@@ -8,7 +8,7 @@ import {
   SCENE_READY_ATTRIBUTE,
   SCENE_RENDERER_FAILED_ATTRIBUTE,
 } from '../../../../bridge/react/scene-readiness'
-import type { Command } from '../../../../core'
+import type { ProjectCommand } from '../../../../core'
 import { REFERENCE_EDITS, createReferenceProject } from '../../reference-project'
 import type { FrameSample } from '../frame-probe'
 import type { ReferenceSceneStores } from '../reference-scene-stage'
@@ -195,7 +195,7 @@ async function timedFrames(
 /** One edit of the after-edit phase: its name and a command built from the pristine project. */
 interface TimedEdit {
   readonly name: string
-  readonly command: () => Command
+  readonly command: () => ProjectCommand
 }
 
 /**

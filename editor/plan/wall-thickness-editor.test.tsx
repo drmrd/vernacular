@@ -5,8 +5,7 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   InvalidLengthError,
   SET_WALL_THICKNESS,
-  type Command,
-  type SetWallThicknessParams,
+  type ProjectCommand,
 } from '../../core'
 import { WallThicknessEditor } from './wall-thickness-editor'
 
@@ -74,7 +73,7 @@ describe('WallThicknessEditor', () => {
     await user.type(input, `${METRE_ENTRY}{Enter}`)
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.type).toBe(SET_WALL_THICKNESS)
     expect(command.params).toEqual({
       floorId: FLOOR_ID,
@@ -93,7 +92,7 @@ describe('WallThicknessEditor', () => {
     await user.clear(input)
     await user.type(input, '150{Enter}')
 
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.params.thickness).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -107,7 +106,7 @@ describe('WallThicknessEditor', () => {
     await user.type(input, '15 cm{Enter}')
 
     // 15 cm is 150 mm, even though the selected entry unit is metres.
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.params.thickness).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -122,7 +121,7 @@ describe('WallThicknessEditor', () => {
     await user.tab()
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.type).toBe(SET_WALL_THICKNESS)
     expect(command.params.thickness).toBe(EXPECTED_PARSED_MM)
   })

@@ -2,7 +2,7 @@ import { expect } from 'vitest'
 import { createEmptyProject, createFloor } from '../../model/factories'
 import type { Project } from '../../model/types'
 import type { Roof } from '../../model/roof'
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
@@ -45,7 +45,7 @@ export function roofDispatcher(project: Project): Dispatcher<Project, ProjectCom
 /** Dispatches a command that must be refused, checks that it was rolled back, and returns the rule's Error. */
 export function refusalCause(
   dispatcher: Dispatcher<Project, ProjectCommandMap>,
-  command: Command,
+  command: ProjectCommand,
 ): Error {
   let thrown: unknown
   try {

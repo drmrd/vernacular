@@ -10,9 +10,9 @@ import {
   checkedRoof,
   createEmptyProject,
   createFloor,
-  type Command,
   type Project,
   type Roof,
+  type ProjectCommand,
 } from '../../../core'
 import {
   SAMPLE_OVERHANG_MM,
@@ -134,7 +134,7 @@ function renderWithDispatch(roof: Roof = sampleRoof()) {
   const session = createEditorSession(project)
   const graph = session.getSceneGraph()
   const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
-  const dispatch = vi.fn<(command: Command) => void>()
+  const dispatch = vi.fn<(command: ProjectCommand) => void>()
   render(
     <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
       <RoofInspector

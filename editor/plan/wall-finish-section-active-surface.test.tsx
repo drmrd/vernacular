@@ -10,9 +10,10 @@ import {
   colorFromHex,
   solidTreatment,
   surfaceKey,
-  type Command,
   type SurfaceRef,
   type SurfaceTreatment,
+  type ProjectCommand,
+  type ASSIGN_SURFACE_TREATMENT,
 } from '../../core'
 import { WallFinishSection } from './wall-finish-section'
 
@@ -53,7 +54,7 @@ function renderSection(
 }
 
 const dispatchedKey = (dispatch: ReturnType<typeof vi.fn>): string =>
-  (dispatch.mock.calls[0]?.[0] as Command<{ key: string }>).params.key
+  (dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof ASSIGN_SURFACE_TREATMENT>).params.key
 
 describe('WallFinishSection with a wall face active from the 3D view', () => {
   it('shows the right face as the chosen side', () => {

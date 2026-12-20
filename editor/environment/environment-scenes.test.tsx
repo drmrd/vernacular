@@ -5,9 +5,10 @@ import {
   DEFAULT_ENVIRONMENT_STATE,
   observationInstantToIso,
   parseObservationInstant,
-  type Command,
   type EnvironmentScene,
   type EnvironmentState,
+  type ProjectCommand,
+  type ADD_ENVIRONMENT_SCENE,
 } from '../../core'
 import { EnvironmentScenes } from './environment-scenes'
 
@@ -20,9 +21,7 @@ const SAVED_SCENE: EnvironmentScene = {
   weather: { cloudCover: 0.2 },
 }
 
-interface AddEnvironmentSceneCommand extends Command<{ scene: EnvironmentScene }> {
-  type: 'environment-scene/add'
-}
+type AddEnvironmentSceneCommand = ProjectCommand<typeof ADD_ENVIRONMENT_SCENE>
 
 describe('EnvironmentScenes saving the current conditions', () => {
   it('dispatches environment-scene/add with the typed name, the current observed instant, and the current cloud cover when Save scene is pressed', async () => {

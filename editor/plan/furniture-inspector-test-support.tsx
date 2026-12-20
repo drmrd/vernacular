@@ -1,7 +1,7 @@
 // Test-only support for the furniture inspector suites.
 import { render } from '@testing-library/react'
 import { vi } from 'vitest'
-import { createFurnitureInstance, type Command } from '../../core'
+import { createFurnitureInstance, type ProjectCommand, type ProjectCommandType } from '../../core'
 import { FurnitureInspector } from './furniture-inspector'
 
 export const FLOOR_ID = 'floor-1'
@@ -25,7 +25,7 @@ export function buildFurniture(overrides: FurnitureOverrides = {}) {
 }
 
 export function renderInspector(
-  dispatch: (command: Command) => void,
+  dispatch: (command: ProjectCommand) => void,
   overrides: FurnitureOverrides = {},
 ) {
   render(
@@ -38,9 +38,11 @@ export function renderInspector(
   )
 }
 
-export function commandOfType<P>(
+export function commandOfType<Type extends ProjectCommandType>(
   dispatch: ReturnType<typeof vi.fn>,
-  type: string,
-): Command<P> | undefined {
-  return dispatch.mock.calls.find((call) => call[0]?.type === type)?.[0] as Command<P> | undefined
+  type: Type,
+): ProjectCommand<Type> | undefined {
+  return dispatch.mock.calls.find((call) => call[0]?.type === type)?.[0] as
+    | ProjectCommand<Type>
+    | undefined
 }

@@ -14,10 +14,10 @@ import {
   motifUnitSize,
   patternTreatment,
   surfaceKey,
-  type Command,
   type Roof,
   type SurfaceRef,
   type SurfaceTreatment,
+  type ProjectCommand,
 } from '../../../core'
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { GRASS, withInstalledTextures } from '../../paint/texture-picker-test-support'
@@ -48,7 +48,7 @@ const SHINGLE_FINISH = patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHING
 interface SectionOptions {
   roof?: Roof
   store?: SurfaceSelectionStore
-  dispatch?: (command: Command) => void
+  dispatch?: (command: ProjectCommand) => void
   treatmentFor?: (ref: SurfaceRef) => SurfaceTreatment | undefined
 }
 
@@ -156,7 +156,7 @@ describe('RoofFinishSection', () => {
     renderSection({ roof: sampleRoof(GABLE_KINDS), store, dispatch })
     await user.click(screen.getByRole('radio', { name: 'Wood shingles' }))
 
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(sent.params).toEqual(
       assignSurfaceTreatment(
         { kind: 'roof-plane', roofId: 'roof-sample' },
@@ -212,7 +212,7 @@ describe('RoofFinishSection', () => {
       { kind: 'roof-plane', roofId: 'roof-sample' },
       patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES.colors),
     )
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe(expected.type)
     expect(sent.params).toEqual(expected.params)
@@ -252,7 +252,7 @@ describe('RoofFinishSection finish of one plane', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Same as the roof' }))
 
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe(clearSurfacePaint(SOUTH_PLANE).type)
     expect(sent.params).toEqual(clearSurfacePaint(SOUTH_PLANE).params)

@@ -17,7 +17,7 @@ import {
   clearOpeningLight,
   type ProjectCommandMap,
 } from '../../core'
-import type { Command, Project } from '../../core'
+import type { Project, ProjectCommand } from '../../core'
 import { readProject } from '../../storage/documents/document-store-test-kit'
 import { InMemoryDirectory } from '../../storage/fs/in-memory-directory'
 import { DocumentStore, FolderFiles } from '../../storage'
@@ -98,7 +98,7 @@ async function storeHoldingFullDocument(): Promise<{
   }
 }
 
-async function clearSaveAndReload(command: Command<unknown>): Promise<StoredDocument> {
+async function clearSaveAndReload(command: ProjectCommand): Promise<StoredDocument> {
   const { store, directory } = await storeHoldingFullDocument()
   const loaded = await readProject(store, PROJECT_ID)
   dispatcherFor(loaded).dispatch(command)

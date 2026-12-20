@@ -9,6 +9,7 @@ import {
   setPorchParameters,
   type PorchParameters,
 } from './porch-commands'
+import { clearMainEntrance } from './entrance-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -240,14 +241,11 @@ describe('setPorchParameters as one undo step for a scrub', () => {
     ).toBeNull()
   })
 
-  it.each([undefined, null])(
-    'does not merge with a command of another type whose params are %s',
-    (params) => {
-      const edit = setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', PARAMETERS)
+  it('does not merge with a command that names no floor', () => {
+    const edit = setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', PARAMETERS)
 
-      expect(edit.coalesceWith?.({ type: 'other/thing', params, description: 'Other' })).toBeNull()
-    },
-  )
+    expect(edit.coalesceWith?.(clearMainEntrance())).toBeNull()
+  })
 })
 
 describe('setPorchParameters when the parameters do not fit', () => {

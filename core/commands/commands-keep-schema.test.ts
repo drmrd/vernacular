@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Command, CommandOf } from './command'
+import type { CommandOf } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
 import { assignSurfaceTreatment } from './handlers/paint-commands'
@@ -20,7 +20,7 @@ interface MixedPaintCommands {
 /** Dispatches a command to a fresh copy of the fixture and returns the changed copy. */
 function applyToFixture<Map>(
   registry: CommandRegistry<Project, Map>,
-  command: (project: Project) => CommandOf<Map> | Command,
+  command: (project: Project) => CommandOf<Map>,
 ): Project {
   const project = structuredClone(schemaFixture())
   new Dispatcher(project, registry).dispatch(command(project))
