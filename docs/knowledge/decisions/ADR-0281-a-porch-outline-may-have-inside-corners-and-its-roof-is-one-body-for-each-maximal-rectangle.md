@@ -272,7 +272,7 @@ Every follow-up has an issue.
 - The bare step at the end of an open piece beside a narrow arm, described under "Consequences"
   (#1704).
 - A faster search for the maximal rectangles of an outline with many corners (#1703).
-- A limit with no issue: where walls end at the same place on two opposite sides of one rectangle,
+- A limit (#1705): where walls end at the same place on two opposite sides of one rectangle,
   two arm edges meet one cut, and only one of them can give it its kind. Which one it is can depend
   on the corner the outline is stored from.
 - A limit of the check, with no issue: edge kinds other than all eaves were not probed. The plan
