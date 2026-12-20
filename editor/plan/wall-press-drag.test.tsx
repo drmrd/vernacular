@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { WALL_TOUCH_CLICK_THRESHOLD_PX } from './wall-press-gesture'
+import { TOUCH_DRAG_THRESHOLD_PX } from './drag-threshold'
 import { mountPlan, point, press } from './plan-view-wall-test-support'
 import { worldToScreen } from './viewport'
 
@@ -236,7 +236,7 @@ it('places nothing on release once the tool is no longer the wall tool', () => {
 
 // The press sits just below a grid line so that any travel in range still snaps to the next one.
 const JUST_BELOW_SNAP_MM = 46
-const BETWEEN_THRESHOLDS_PX = WALL_TOUCH_CLICK_THRESHOLD_PX - 2
+const BETWEEN_THRESHOLDS_PX = TOUCH_DRAG_THRESHOLD_PX - 2
 
 function pointerEvent(type: string, init: MouseEventInit, pointerType: string): MouseEvent {
   const event = mousePointer(type, init)
@@ -272,7 +272,7 @@ it.each(['touch', 'pen'])(
 it('draws a wall from a touch press that moves past the touch threshold', () => {
   const plan = mountEmptyPlan()
 
-  pointerDrag('touch', WALL_TOUCH_CLICK_THRESHOLD_PX + 1)
+  pointerDrag('touch', TOUCH_DRAG_THRESHOLD_PX + 1)
 
   expect(plan.walls()).toHaveLength(1)
 })
