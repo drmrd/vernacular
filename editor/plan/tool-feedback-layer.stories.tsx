@@ -5,7 +5,8 @@ import { ToolFeedbackContext } from '../tools/tool-feedback-context'
 import { ToolFeedbackLayer } from './tool-feedback-layer'
 import type { Viewport } from './viewport'
 
-const VIEWPORT: Viewport = { scale: 0.1, offset: { x: 40, y: 40 } }
+// The plan's y axis points up, so the origin is near the bottom of the frame.
+const VIEWPORT: Viewport = { scale: 0.1, offset: { x: 40, y: 290 } }
 
 const feedback = {
   outline: [
