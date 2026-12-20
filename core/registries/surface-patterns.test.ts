@@ -35,6 +35,10 @@ describe('patternFamilyFor', () => {
     expect(patternFamilyFor('roof-plane')).toBe(builtinRoofingPatterns)
   })
 
+  it('maps the deck of a roof to roofing patterns, as a roof plane', () => {
+    expect(patternFamilyFor('roof-deck')).toBe(builtinRoofingPatterns)
+  })
+
   const otherKinds: SurfaceRef['kind'][] = [
     'wall-face',
     'ceiling',
