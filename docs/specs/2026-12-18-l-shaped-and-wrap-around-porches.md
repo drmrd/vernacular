@@ -423,13 +423,17 @@ to "Add steps". Pressing it arms one placement, as "Add steps" does in #1515. Th
 two corners of a rectangle that overlaps the selected porch or shares a stretch of one of its
 edges. The porch's outline becomes the union of the two, less any part inside the house. This is
 one `floor/set-porch-outline` command with the fitted steps, so one undo removes the arm. Then
-the tool returns to Select.
+the tool returns to Select with the porch still selected. While the second corner moves, the plan
+shows the porch with the arm, not the bare rectangle. Escape returns to Select, also after the
+first corner, and so does a change of the selection. The placement needs the plan, so while only
+the 3D view shows, the button is unavailable and says "Show the plan to add an arm".
 
 An edge of the old outline that survives keeps its id, its roof edge kind, and its flights. When
 the arm splits an edge in two, the part that comes first counterclockwise keeps the id, and the
-other part gets a new id and a copy of the roof edge kind. The first edge of a slope gives the
-slope its id (section 6.2), so the slope keeps its id and its paint. Every edge is then marked open or
-attached from the walls. A flight keeps its place in plan, on the edge that is there after the arm
+other part gets a new id and a copy of both its kinds. The first edge of a slope gives the slope
+its id (section 6.2), so the slope keeps its id and its paint. Every edge is then marked open or
+attached from the walls. An edge that this changes from open to attached, or back, loses its stored
+roof edge kind and takes the default of its new state, so no eave is left against a wall. A flight keeps its place in plan, on the edge that is there after the arm
 joins. A flight whose middle is under the new arm is dropped.
 
 A rectangle that does not touch the selected porch adds nothing and shows "An arm must touch the
@@ -443,7 +447,9 @@ one. Two porches that touch stay possible, which section 6.8 needs.
 
 Both gestures use the keyboard path of the rectangle input: arrow keys move the candidate corner
 and Enter sets it. Activating "Add arm" from the keyboard arms the placement and moves focus to
-the plan, where the candidate starts at the middle of the porch's longest open edge.
+the proxy of the porch in the plan, where the candidate starts at the middle of the porch's longest
+open edge. While the placement is armed, the arrow keys, Enter, and Space on a proxy go to the
+placement and do not move between the proxies or select. Shift does not make the step larger.
 
 The live region says "Porch placed" for the first gesture and "Arm added" for the second. The
 porch keeps its one proxy in the accessible overlay.
@@ -477,7 +483,10 @@ middle of each edge. A rectangle shows the eight handles of #1515. An L shows tw
 A drag keeps every corner square. A step that the rules refuse changes nothing: the porch stays at
 the last outline that held, as a rectangle does, and it is not moved on to the limit of the rules.
 So a drag cannot cross the outline over itself or squeeze an arm thinner than a pier. After each
-move the wall edges are marked again and the flights are fitted, as for a rectangle.
+move the wall edges are marked again and the flights are fitted, as for a rectangle. An edge that
+the marks change from open to attached, or back, takes the default roof edge kind of its new state.
+The drag is computed from the porch at the press, so a drag out and back gives the stored kinds
+back.
 
 One drag removes an arm. When the end edge of an arm is dragged back until it lies within 1 mm of
 the line of the edges on either side of the arm, the arm is gone: its side edges vanish, and the
@@ -490,15 +499,25 @@ A drag never adds a corner. To add one, the user has "Add arm".
 
 A convex outline that is not a rectangle has no handles, as in #1515.
 
-Handle proxies are named by the compass side an edge faces, as flights are. Where two edges face
-the same side they are numbered in outline order: "South edge of Porch 1", "South edge 2 of
-Porch 1". A corner is named by the sides its two edges face, and an inside corner is named as
-one: "South-west inside corner of Porch 1". An attached edge faces the house, so on a porch
-around the south-west corner of a house the corner at the house is the "North-east inside
-corner".
+Handle proxies are named by the compass side an edge faces, as flights are, and each name is used
+once on a porch. An edge that starts a roof side has the name of its row in the roof group
+(section 10), so the numbers agree: "South edge 1 of Porch 1" and "South edge 2 of Porch 1" where
+two roof sides face south. The other edges, attached edges included, are named the same way and
+numbered in outline order after those names where a name repeats. On the porch around the
+southwest corner of section 6, the open end of the west arm is the "North edge" and the attached
+edge along the south wall is the "North edge 2". A corner is named by the sides its two edges face,
+numbered in the same way, and an inside corner is named as one: "Southwest inside corner of
+Porch 1". An attached edge faces the house, so on that porch the corner at the house is the
+"Northeast inside corner".
+
+After a key moves a handle, the live region says the size of the porch: the box around it in the
+directions of its first edge, the side that runs more across the plan first. A porch with an inside
+corner adds its floor area, as in "Porch 12.00 m by 8.00 m, floor area 36 m²". A rectangle keeps
+the sentence of #1515.
 
 A move is unchanged. It shifts every corner, marks the wall edges again, keeps an edge with a
-flight open, and never fails (ADR-0276).
+flight open, and never fails (ADR-0276). As after a drag, an edge that the marks change takes the
+default roof edge kind of its new state.
 
 ## 10. The inspector
 

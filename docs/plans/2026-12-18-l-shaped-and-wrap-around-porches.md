@@ -454,8 +454,8 @@ Layer: core. Serves #1569.
 Layer: editor. Serves #1569.
 
 - **Tests.** `editor/elements/porch/porch-handles-inside-corners.test.tsx` (new):
-  - The edge proxies of `wrapAroundPorch` named "Porch 1" are, in outline order: "South edge of Porch 1" (`south`), "East edge of Porch 1" (`east-end`), "North edge of Porch 1" (`south-wall`, which faces the house), "East edge 2 of Porch 1" (`west-wall`), "North edge 2 of Porch 1" (`north-end`), and "West edge of Porch 1" (`west`). An edge is named by the side it faces and numbered in outline order.
-  - The corner proxies include "South-west corner of Porch 1" for (-2000, -2000) and "North-east inside corner of Porch 1" for the corner at the house, (0, 0). A corner is named by the sides its two edges face.
+  - The edge proxies of `wrapAroundPorch` named "Porch 1" are, in outline order: "South edge of Porch 1" (`south`), "East edge of Porch 1" (`east-end`), "North edge 2 of Porch 1" (`south-wall`, which faces the house), "East edge 2 of Porch 1" (`west-wall`), "North edge of Porch 1" (`north-end`), and "West edge of Porch 1" (`west`). An edge that starts a roof side has the name of its row in the roof group; the other edges are named by the side they face and numbered in outline order after those names.
+  - The corner proxies include "Southwest corner of Porch 1" for (-2000, -2000) and "Northeast inside corner of Porch 1" for the corner at the house, (0, 0). A corner is named by the sides its two edges face, and two corners with one name are numbered in outline order.
   - An arrow key on a focused proxy moves that handle 100 mm, Shift with an arrow 1000 mm, each as one `floor/set-porch-outline` with fitted steps.
   - A pointer drag of an edge handle coalesces into one undo step, and the handle snaps to a wall face.
   - A rectangle porch's proxy names are unchanged.
