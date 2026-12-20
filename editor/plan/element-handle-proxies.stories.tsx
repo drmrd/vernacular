@@ -51,10 +51,16 @@ export default meta
 type Story = StoryObj<typeof ElementHandleProxies>
 
 // The keyboard and screen-reader proxies of a selected porch: one button for each of the eight
-// handles, named by compass side and the element.
+// handles, named by compass side and the element, in one application element named by the element
+// and described by the keys that move them.
 export const EightHandles: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
+    const application = screen.getByRole('application', { name: 'Handles of Porch 1' })
+    await expect(within(application).getAllByRole('button')).toHaveLength(HANDLES.length)
+    for (const button of screen.getAllByRole('button')) {
+      await expect(button).toHaveAccessibleDescription('Arrow keys move it, with Shift by more')
+    }
     await expect(screen.getAllByRole('button')).toHaveLength(HANDLES.length)
     await expect(screen.getByRole('button', { name: 'South edge of Porch 1' })).toBeInTheDocument()
     await expect(

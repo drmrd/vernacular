@@ -1,4 +1,4 @@
-import { act, cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PORCH_KIND_ID } from '../../../core'
@@ -42,6 +42,37 @@ describe('the proxies of the handles of the selected porch', () => {
     await clickAddSteps()
 
     expect(handleButtons()).toEqual([])
+  })
+})
+
+describe('the proxies of the handles of the selected porch for a screen reader', () => {
+  it('stand in one application element named by the porch, so that the arrow keys reach them', () => {
+    mountSelectedPorch()
+
+    const application = screen.getByRole('application', { name: 'Handles of Porch 1' })
+
+    const inside = within(application).getAllByRole('button')
+    expect(inside).toEqual(handleButtons())
+    expect(inside).toHaveLength(HANDLE_SIDES.length)
+  })
+
+  it('are described by the keys that move them, on every button', () => {
+    mountSelectedPorch()
+
+    const buttons = handleButtons()
+
+    expect(buttons).toHaveLength(HANDLE_SIDES.length)
+    for (const button of buttons) {
+      expect(button).toHaveAccessibleDescription('Arrow keys move it, with Shift by more')
+    }
+  })
+
+  it('leave no application element when the porch is deselected', () => {
+    const { selection } = mountSelectedPorch()
+
+    act(() => selection.clear())
+
+    expect(screen.queryByRole('application')).not.toBeInTheDocument()
   })
 })
 
