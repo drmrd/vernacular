@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_METRIC_PREFERENCES, deriveSceneGraph, formatArea, polygonCentroid } from '../../'
+import type { Point, Project } from '../../model/types'
+import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import { createSingleRoomProject } from './svg-plan-exporter-test-fixtures'
+import {
+  BIG_ROOM_CENTER,
+  MARGIN_MM,
+  centerStackProject,
+  coveredRoomProject,
+  dividedRoomProject,
+  groundRoomAt,
+  pathDataOf,
+  ringsOfPathData,
+  roomProjectWith,
+  voidAndStackProject,
+  BIG_ROOM,
+} from './svg-room-cut-test-support'
+
+const PROBE: Point = { x: 500, y: 500 }
 
 describe('the SVG export of a room that no stack cuts', () => {
   it('is the same text as before rooms could be cut', () => {
@@ -22,5 +40,93 @@ describe('the SVG export of a room that no stack cuts', () => {
     const { content } = new SvgPlanExporter().export(createSingleRoomProject())
 
     expect(content).toBe(expected)
+  })
+})
+
+function exported(project: Project): string {
+  return new SvgPlanExporter().export(project).content
+}
+
+/** The `<path>` or `<polygon>` of the rooms layer that carries the room id. */
+function roomShapesOf(svg: string, roomId: string): string[] {
+  return (svg.match(/<(?:path|polygon) [^>]*>/g) ?? []).filter((shape) =>
+    shape.includes(`data-node-id="${roomId}"`),
+  )
+}
+
+/** The `<text>` lines of the room-labels layer as their text and position. */
+function labelsOf(svg: string): { text: string; position: Point }[] {
+  const layer = /<g data-layer="room-labels">(.*?)<\/g>/.exec(svg)?.[1] ?? ''
+  return [...layer.matchAll(/<text x="([^"]*)" y="([^"]*)"[^>]*>([^<]*)<\/text>/g)].map(
+    ([, x, y, text]) => ({ text: text ?? '', position: { x: Number(x), y: Number(y) } }),
+  )
+}
+
+describe('the SVG export of a room with a chimney stack in it', () => {
+  const project = centerStackProject()
+  const room = groundRoomAt(project, BIG_ROOM_CENTER)
+  const svg = exported(project)
+
+  it('writes the room as one even-odd path with a subpath for the room and one for the stack', () => {
+    const [shape, ...others] = roomShapesOf(svg, room.id)
+
+    expect(others).toEqual([])
+    expect(shape).toMatch(/^<path /)
+    expect(shape).toContain('fill-rule="evenodd"')
+    expect(ringsOfPathData(pathDataOf(shape ?? '') ?? '')).toHaveLength(2)
+  })
+
+  it('labels the room with the area that is left, at the label anchor', () => {
+    const uncutArea = deriveSceneGraph(roomProjectWith(BIG_ROOM, [])).rooms[0]!.area
+    const anchor = roomLabelAnchor(room)
+    const [label, ...others] = labelsOf(svg)
+
+    expect(others).toEqual([])
+    expect(label?.text).toBe(formatArea(room.area, DEFAULT_METRIC_PREFERENCES))
+    expect(label?.text).not.toBe(formatArea(uncutArea, DEFAULT_METRIC_PREFERENCES))
+    expect(anchor).not.toEqual(polygonCentroid(room.polygon))
+    expect(label?.position).toEqual({
+      x: anchor.x + MARGIN_MM,
+      y: BIG_ROOM.depth - anchor.y + MARGIN_MM,
+    })
+  })
+})
+
+describe('the SVG export of a room that a stack divides in two', () => {
+  const project = dividedRoomProject()
+  const room = groundRoomAt(project, PROBE)
+  const svg = exported(project)
+
+  it('writes the two pieces as two subpaths of one path', () => {
+    const shapes = roomShapesOf(svg, room.id)
+
+    expect(shapes).toHaveLength(1)
+    expect(ringsOfPathData(pathDataOf(shapes[0] ?? '') ?? '')).toHaveLength(2)
+  })
+})
+
+describe('the SVG export of a room with a void in it and a stack in the floor around it', () => {
+  const project = voidAndStackProject()
+  const room = groundRoomAt(project, PROBE)
+  const svg = exported(project)
+
+  it('leaves the void and the stack open in one path of three subpaths', () => {
+    const shapes = roomShapesOf(svg, room.id)
+
+    expect(shapes).toHaveLength(1)
+    expect(shapes[0]).toContain('fill-rule="evenodd"')
+    expect(ringsOfPathData(pathDataOf(shapes[0] ?? '') ?? '')).toHaveLength(3)
+  })
+})
+
+describe('the SVG export of a room that a stack covers whole', () => {
+  const project = coveredRoomProject()
+  const room = groundRoomAt(project, PROBE)
+  const svg = exported(project)
+
+  it('writes no shape for the room and no path with empty data', () => {
+    expect(room.cut?.plan).toEqual([])
+    expect(roomShapesOf(svg, room.id)).toEqual([])
+    expect(svg).not.toContain('d=""')
   })
 })
