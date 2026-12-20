@@ -1305,6 +1305,7 @@ export {
   porchRoofFormOf,
   porchRoofForms,
 } from './porch/porch-roof-form'
+export { porchOutlineCarriedOver } from './porch/porch-outline-carried-over'
 export { porchHandleChangeRefusal } from './porch/porch-house-overlap'
 export type { PorchPlacement, PorchPlacementRefusal } from './porch/porch-placement'
 export { porchPlacement } from './porch/porch-placement'
