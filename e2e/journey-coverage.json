@@ -149,6 +149,11 @@
       "id": "draw-a-porch",
       "title": "draws a porch against a wall, adds steps, and reshapes it with a handle",
       "status": "required"
+    },
+    {
+      "id": "draw-a-wrap-around-porch",
+      "title": "draws a porch across the corner of a house and adds an arm to it",
+      "status": "required"
     }
   ]
 }
