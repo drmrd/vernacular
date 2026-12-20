@@ -91,15 +91,15 @@ The value has three functions:
 
 A tool that ends with a sentence, as the porch's steps tool does with "Steps added", calls
 `returnToSelect(feedback)` from `useReturnToSelect()`. The provider changes the tool to Select and
-shows the feedback in one update. A tool that called `setTool` and then `show` would lose its
+shows the feedback in one update. A tool that called `setTool` and then `show` loses its
 sentence, because the change of tool empties the feedback. The function has a context of its own, so
 a component that only ends a tool does not render again each time the feedback changes. Outside a
 provider it does nothing, and the armed tool stays armed.
 
 The provider does not clear a `transient` announcement by itself. The tool reads the flag and calls
 `show({})` on its next pointer move, so a passing sentence does not stand over the next drawing. The
-Roof tool marks "Roof placed" and "Story covered with 2 roofs" this way. The Roof tool never marks a notice transient, so a refusal stays
-until the tool shows something new or the tool changes.
+Roof tool marks "Roof placed" and "Story covered with 2 roofs" this way. It never marks a notice
+transient, so a refusal stays until the tool shows something new or the tool changes.
 
 ### The end of a sentence under Select
 
@@ -139,7 +139,7 @@ live region reads, in order:
 7. the selection.
 
 A tool's announcement has a second end besides the pointer move: it stops when the selection on the
-plan changes after the announcement was shown. Without this, someone who works from the keyboard
+plan changes after the announcement was shown. Without this, a keyboard user
 never moves the pointer, so "Porch placed" would hide "Selected Wall 1, 8.00 m" until the tool
 spoke again. `useToolSpeech` (`editor/plan/use-tool-speech.ts`) holds the rule once for every
 registered tool:
@@ -158,7 +158,7 @@ registered tool:
 
 The visible notice strip reads the placement refusal, else the wall notice, else the tool's
 notice. The carrier element is keyed by the refusal's attempt, else the tool's attempt, else the
-wall notice's attempt. The order matters less than it looks. A wall or placement text belongs to a
+wall notice's attempt. The order rarely decides anything: a wall or placement text belongs to a
 built-in tool and a tool text to a registered one, so the two never stand at the same time, and a
 change of tool clears both.
 

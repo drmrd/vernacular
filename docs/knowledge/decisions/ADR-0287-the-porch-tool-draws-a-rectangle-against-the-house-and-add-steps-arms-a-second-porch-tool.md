@@ -38,7 +38,7 @@ sourceFiles:
     editor/plan/tool-feedback-layer.tsx,
     editor/shell/shell-providers.tsx,
   ]
-status: proposed
+status: current
 updated: 2026-12-20
 ---
 
@@ -46,9 +46,9 @@ updated: 2026-12-20
 
 ## Status
 
-Proposed with the plan `docs/plans/2026-12-18-porch-tool.md`, for issue #1515. No code has landed
-yet. The owner ruled on the plan's five open decisions on 2026-12-18. The edits to sections 3.3, 8,
-9.2, and decision 4 of `docs/specs/2026-12-11-porch-views.md` land with this record. The handles on
+Current. Built with the plan `docs/plans/2026-12-18-porch-tool.md`, for issue #1515. The owner
+ruled on the plan's five open decisions on 2026-12-18. The edits to sections 3.3, 8, 9.2, and
+decision 4 of `docs/specs/2026-12-11-porch-views.md` landed with this record. The handles on
 a selected porch are a separate decision,
 [[ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines]].
 
@@ -133,9 +133,11 @@ live region says "Steps added" and the tool returns to Select. A click anywhere 
 shows "Steps go on an open side", and leaves the tool armed. Escape returns to Select. The tool
 also returns to Select when the selection stops being one porch.
 
-Enter or Space on "Add steps" while the tool is armed adds the flight at the same place as from
-Select, the middle of the longest open edge with none. The live region says "Steps added" and the
-tool returns to Select, so an armed placement can be finished without a pointer.
+Enter or Space on "Add steps" while the steps tool is armed adds the flight at the same place as
+from Select, the middle of the longest open edge with none. The live region says "Steps added" and
+the tool returns to Select, so an armed placement can be finished without a pointer. While another
+tool is armed, for example the Porch tool right after it placed a porch, the same key adds the flight
+and says "Steps added", and that tool stays armed.
 
 The tool needs the plan. In the 3D-only view there is no plan to click on, so a pointer click on
 "Add steps" adds the flight at once and arms nothing. A switch to the 3D-only view while the tool is

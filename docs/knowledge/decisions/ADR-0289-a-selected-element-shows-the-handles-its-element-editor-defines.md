@@ -24,6 +24,7 @@ sourceFiles:
     editor/plan/use-handle-keys.ts,
     editor/plan/element-handle-proxies.tsx,
     editor/plan/plan-overlay.tsx,
+    editor/plan/handle-layer.tsx,
     editor/plan/compose-pointer-handlers.ts,
     editor/plan/draw-plan.ts,
     editor/plan/selection-key-actions.ts,
@@ -33,7 +34,7 @@ sourceFiles:
     core/scene/porch-edit.ts,
     core/commands/handlers/porch-commands.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-20
 ---
 
@@ -41,7 +42,7 @@ updated: 2026-12-20
 
 ## Status
 
-Proposed with the plan `docs/plans/2026-12-18-porch-tool.md`, for issue #1515. The seam, the porch's
+Current. Built with the plan `docs/plans/2026-12-18-porch-tool.md`, for issue #1515. The seam, the porch's
 handles, and their keyboard buttons are built. The porch is the first kind to use them. The owner
 chose this on 2026-12-18. It settles the condition of decision 5 of
 `docs/specs/2026-12-11-porch-views.md`, and sections 3.5, 8, and decision 5 of that spec are edited
@@ -83,9 +84,12 @@ view follows the drag. A press off every handle falls through to the rest of the
 
 The handle keeps its distance from the press during the drag, so a press a little way off it makes no
 jump. A drag belongs to the pointer that started it, and another finger on the plan does nothing
-until it ends. It ends at the release, at a move with no button held (the release was lost), and at a
-move after its handle has left the plan: the element was deleted or undone, or the floor, the
-selection, or the tool changed. The last outline then stays, as one undo step.
+until it ends. It ends at the release, at a move with no button held (the release was lost), at the
+next primary press of any pointer (a lost release of a finger sends no move, and the next touch has a
+new pointer id), and at a move after its handle has left the plan: the element was deleted or undone,
+or the floor, the selection, or the tool changed. The last outline then stays, as one undo step. A
+primary press that ends a drag goes on as a new press, so it can select or start another drag; a
+press that is not primary does nothing while the drag lasts.
 
 ### One undo step per drag
 
@@ -107,8 +111,10 @@ press, and later moves of the same press send nothing. This is why the step must
 if it had merged with an earlier drag, the undo would take the earlier one back too. The hook stops
 the Escape before any other listener gets it, so the element stays selected.
 
-Something else can change the project during a drag, for example an undo from the keyboard. The next
-move then opens a new step, and an Escape before that move undoes nothing.
+Something else can change the project during a drag, for example an undo from the keyboard. The
+undo takes the element back, so the next move sends its command even when that command equals the
+last one sent, which puts the element under the pointer again. That command opens a new step, and an
+Escape before that move undoes nothing.
 
 ### Handles from the keyboard
 
