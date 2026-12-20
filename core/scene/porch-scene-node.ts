@@ -42,8 +42,11 @@ export interface PorchNodeContext {
   gradeElevation: number
   /** The floor next above the host floor, which draws the porch roof seen from above. */
   floorAboveId?: string
-  /** The porch's own placed roof body and the bodies near it, to join its roof to. */
-  joined?: JoinedRoofBodies
+  /**
+   * The porch's own placed roof body and the bodies near it, to join its roof to: a list with one
+   * entry for each roof body, or the one entry of a porch with one.
+   */
+  joined?: JoinedRoofBodies | readonly JoinedRoofBodies[]
 }
 
 function porchSurfaces(porchId: string): PorchSurfaces {
@@ -94,10 +97,9 @@ export function porchSceneNodeOf(
   context: PorchNodeContext,
 ): PorchSceneNode {
   const geometry = derivePorchParts(porch, accepted, context)
+  const joined = context.joined && [context.joined].flat()
   const ownRoof =
-    accepted === undefined
-      ? undefined
-      : acceptedPorchRoofNode(accepted, context.floor, context.joined)
+    accepted === undefined ? undefined : acceptedPorchRoofNode(accepted, context.floor, joined)
   const roof = ownRoof === undefined ? undefined : withFloorAbove(ownRoof, context.floorAboveId)
   const partsTop = partsTopOf(geometry)
   return {

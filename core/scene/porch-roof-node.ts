@@ -1,8 +1,12 @@
 import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
+import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
-import { porchRoof } from '../porch/porch-roof'
+import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { acceptedPorch } from '../porch/porch-rules'
+import { placedRoofBodyOf } from '../roof/placed-roof-bodies'
+import { mergedPorchRoof } from './merged-porch-roof'
+import { footprintBoundsByBody, joinedBodiesOfEach } from './overlapping-roof-bodies'
 import { porchElementRef, porchNodeId, porchPartSurface } from './porch-node-id'
 import type { GableWallNode } from './roof-gable-walls'
 import {
@@ -25,18 +29,31 @@ function porchGableWall(wall: GableWallNode, trim: SurfaceRef): GableWallNode {
   return { ...wall, outside: trim, inside: trim }
 }
 
+/** The bodies of a porch roof on their own, each with the ones near it. */
+function joinedAlone(porch: Porch, floor: Floor, bodies: readonly Roof[]): JoinedRoofBodies[] {
+  const placed = bodies.map((roof, order) =>
+    placedRoofBodyOf({ source: porch, roof }, floor, order),
+  )
+  return joinedBodiesOfEach(placed, porch, footprintBoundsByBody(placed))
+}
+
 /**
- * The roof node of a porch that the rules accept, joined with the roof bodies near it when `joined`
- * gives them, or undefined for a porch with no roof.
+ * The roof node of a porch that the rules accept, or undefined for a porch with no roof. Each body
+ * is joined with the bodies near it: those that `joined` gives for it, or the porch's own bodies
+ * when it is left out. `joined` is in the order of `porchRoofBodies`, as the placed bodies are.
  */
 export function acceptedPorchRoofNode(
   porch: Porch,
   floor: Floor,
-  joined?: JoinedRoofBodies,
+  joined?: readonly JoinedRoofBodies[],
 ): RoofSceneNode | undefined {
-  const roof = porchRoof(porch)
-  if (roof === undefined) return undefined
-  const node = roofSceneNode(roof, { ...floor, walls: [] }, joined)
+  const bodies = porchRoofBodies(porch)
+  const joinedBodies = joined ?? joinedAlone(porch, floor, bodies)
+  const node = mergedPorchRoof(
+    porch,
+    bodies.map((roof, index) => roofSceneNode(roof, { ...floor, walls: [] }, joinedBodies[index])),
+  )
+  if (node === undefined) return undefined
   const trim = porchPartSurface(porch.id, 'trim')
   return {
     ...node,

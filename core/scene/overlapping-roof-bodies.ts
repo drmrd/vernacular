@@ -148,17 +148,29 @@ function overlappingBodiesOf(joined: JoinedRoofBodies | undefined): OverlappingB
 }
 
 /**
- * The placed body of a stored roof or porch and the bodies near it. Undefined for a source that
- * the rules reject, which has no placed body.
+ * Every placed body of a stored roof or porch in pass order, each with the bodies near it. A porch
+ * with inside corners has several, and a source that the rules reject has none.
+ */
+export function joinedBodiesOfEach(
+  bodies: readonly PlacedRoofBody[],
+  source: Roof | Porch,
+  footprintBounds: FootprintBounds,
+): JoinedRoofBodies[] {
+  return bodies
+    .filter((body) => body.source === source)
+    .map((placed) => ({ placed, others: bodiesNearBody(placed, bodies, footprintBounds) }))
+}
+
+/**
+ * The first placed body of a stored roof or porch, the only one of a roof, and the bodies near it.
+ * Undefined for a source that the rules reject, which has no placed body.
  */
 export function joinedBodiesOf(
   bodies: readonly PlacedRoofBody[],
   source: Roof | Porch,
   footprintBounds: FootprintBounds,
 ): JoinedRoofBodies | undefined {
-  const placed = bodies.find((body) => body.source === source)
-  if (placed === undefined) return undefined
-  return { placed, others: bodiesNearBody(placed, bodies, footprintBounds) }
+  return joinedBodiesOfEach(bodies, source, footprintBounds)[0]
 }
 
 /** The placed roof bodies of a project with their footprint boxes, computed once per derivation. */
@@ -191,5 +203,25 @@ export function roofSurroundingsOf(
     floorAboveId: floorAboveOf(among.floors, floor),
     joined,
     overlapping: overlappingBodiesOf(joined),
+  }
+}
+
+/** What a porch node reads from the rest of the project, with one joined entry for each roof body. */
+export interface PorchRoofSurroundings {
+  floorAboveId: string | undefined
+  joined: JoinedRoofBodies[]
+  overlapping: OverlappingBody[]
+}
+
+export function porchRoofSurroundingsOf(
+  among: PlacedBodiesOfProject,
+  floor: Floor,
+  porch: Porch,
+): PorchRoofSurroundings {
+  const joined = joinedBodiesOfEach(among.bodies, porch, among.footprintBounds)
+  return {
+    floorAboveId: floorAboveOf(among.floors, floor),
+    joined,
+    overlapping: joined.flatMap(overlappingBodiesOf),
   }
 }
