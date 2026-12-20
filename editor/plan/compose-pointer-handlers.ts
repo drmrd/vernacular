@@ -162,7 +162,7 @@ function composedPointerCancel(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
-  sources.elementHandles.onPointerCancel()
+  sources.elementHandles.onPointerCancel(event)
   sources.interaction.onPointerCancel()
   sources.underlayMove.onPointerCancel(event)
   sources.activeTool().onPointerCancel?.(event)

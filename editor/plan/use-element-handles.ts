@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type RefObject } from 'react'
-import { distance, type Command, type ElementRef, type Point, type SceneGraph } from '../../core'
+import {
+  distance,
+  LENGTH_TOLERANCE_MM,
+  sameElement,
+  subtract,
+  translatePoint,
+  type Command,
+  type ElementRef,
+  type Point,
+  type SceneGraph,
+} from '../../core'
 import { useSceneGraph, useSelectedElements, type EditorSession } from '../../bridge'
 import type { ElementHandle, ElementHandles, HandleGesture } from '../elements/element-handles'
 import { useElementEditors } from '../elements/element-editors-context'
@@ -26,7 +36,7 @@ export interface ElementHandleEditing {
   /** True while a handle is dragged. */
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
-  onPointerCancel: () => void
+  onPointerCancel: (event: PointerEvent<HTMLCanvasElement>) => void
   /** The handles to paint, in plan millimeters. */
   readonly points: readonly Point[]
 }
@@ -38,8 +48,13 @@ interface HandleTarget {
 }
 
 interface HandleDrag {
+  readonly pointerId: number
+  /** From the press to the handle, so that a press a little way off does not make the handle jump. */
+  readonly grabOffset: Point
   readonly editing: ElementHandles
   readonly gesture: HandleGesture
+  /** Where the drag last asked the handle to be; the handle's own point at first. */
+  handlePoint: Point
   /** The scene graph as the drag last left it. Absent until the drag changes the project. */
   leftGraph?: SceneGraph
 }
@@ -68,6 +83,26 @@ function handleNear(
   return nearest && nearest.gap <= toleranceMm ? nearest.handle : undefined
 }
 
+/** The drag that a press starts, or nothing when the press is on no handle. */
+function dragFrom(
+  event: PointerEvent<HTMLCanvasElement>,
+  { session, viewport }: ElementHandleDeps,
+  target: HandleTarget,
+): HandleDrag | undefined {
+  const pressed = eventToWorld(event, viewport)
+  const handle = handleNear(target.handles, pressed, HANDLE_GRAB_PIXELS / viewport.scale)
+  if (handle === undefined) return undefined
+  // The session's project is one live object, so the gesture keeps a copy.
+  const project = structuredClone(session.getProject())
+  return {
+    pointerId: event.pointerId,
+    grabOffset: subtract(handle.point, pressed),
+    handlePoint: handle.point,
+    editing: target.editing,
+    gesture: { project, ref: target.ref, handleId: handle.id },
+  }
+}
+
 /** Whether the newest undo step is the one this drag made. */
 function ownsNewestStep(session: EditorSession, drag: HandleDrag): boolean {
   return drag.leftGraph === session.getSceneGraph()
@@ -79,10 +114,21 @@ function asNewStep({ type, params, description }: Command): Command {
 }
 
 function sendMove(session: EditorSession, drag: HandleDrag, point: Point): void {
+  if (distance(point, drag.handlePoint) <= LENGTH_TOLERANCE_MM) return
+  drag.handlePoint = point
   const command = drag.editing.moveHandle(drag.gesture, point)
   if (command === undefined) return
   session.dispatch(ownsNewestStep(session, drag) ? command : asNewStep(command))
   drag.leftGraph = session.getSceneGraph()
+}
+
+/** Whether the plan still shows the handle that the drag holds. */
+function showsHandle(target: HandleTarget | undefined, { ref, handleId }: HandleGesture): boolean {
+  return (
+    target !== undefined &&
+    sameElement(target.ref, ref) &&
+    target.handles.some((handle) => handle.id === handleId)
+  )
 }
 
 /**
@@ -103,6 +149,18 @@ function useCancelOnEscape(dragRef: RefObject<HandleDrag | null>, cancel: () => 
   }, [dragRef])
 }
 
+/** The drag in progress, if any, and how to take it back, which Escape does too. */
+function useDragInProgress(session: EditorSession) {
+  const dragRef = useRef<HandleDrag | null>(null)
+
+  function cancel(): void {
+    if (dragRef.current && ownsNewestStep(session, dragRef.current)) session.undo()
+    dragRef.current = null
+  }
+  useCancelOnEscape(dragRef, cancel)
+  return { dragRef, cancel }
+}
+
 /**
  * The handles of the one selected element, for any kind whose editor defines them. Each move of a
  * drag sends the editor's command, so the 3D view follows, and the whole drag is one undo step.
@@ -112,41 +170,42 @@ export function useElementHandles(deps: ElementHandleDeps): ElementHandleEditing
   const { session, viewport, activeFloorId } = deps
   const target = useHandleTarget(deps)
   const snap = useCornerSnap(activeFloorId)
-  const dragRef = useRef<HandleDrag | null>(null)
-
-  function cancel(): void {
-    if (dragRef.current && ownsNewestStep(session, dragRef.current)) session.undo()
-    dragRef.current = null
-  }
-  useCancelOnEscape(dragRef, cancel)
+  const { dragRef, cancel } = useDragInProgress(session)
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): boolean {
+    if (dragRef.current !== null && dragRef.current.pointerId !== event.pointerId) return true
     if (target === undefined || event.button !== PRIMARY_BUTTON) return false
-    const pressed = eventToWorld(event, viewport)
-    const handle = handleNear(target.handles, pressed, HANDLE_GRAB_PIXELS / viewport.scale)
-    if (handle === undefined) return false
+    const drag = dragFrom(event, deps, target)
+    if (drag === undefined) return false
     event.currentTarget.setPointerCapture(event.pointerId)
-    // The session's project is one live object, so the gesture keeps a copy.
-    const project = structuredClone(session.getProject())
-    dragRef.current = {
-      editing: target.editing,
-      gesture: { project, ref: target.ref, handleId: handle.id },
-    }
+    dragRef.current = drag
     return true
   }
 
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>): boolean {
-    if (dragRef.current === null) return false
-    sendMove(session, dragRef.current, snap(eventToWorld(event, viewport)).point)
+    const drag = dragRef.current
+    if (drag === null) return false
+    if (drag.pointerId !== event.pointerId) return true
+    // A move with no button held means that the release never arrived.
+    if (event.buttons === 0 || !showsHandle(target, drag.gesture)) {
+      dragRef.current = null
+      return false
+    }
+    const point = translatePoint(eventToWorld(event, viewport), drag.grabOffset)
+    sendMove(session, drag, snap(point).point)
     return true
   }
 
   function onPointerUp(event: PointerEvent<HTMLCanvasElement>): void {
-    if (dragRef.current === null) return
+    if (dragRef.current === null || dragRef.current.pointerId !== event.pointerId) return
     event.currentTarget.releasePointerCapture(event.pointerId)
     dragRef.current = null
   }
 
+  function onPointerCancel(event: PointerEvent<HTMLCanvasElement>): void {
+    if (dragRef.current?.pointerId === event.pointerId) cancel()
+  }
+
   const points = useMemo(() => (target?.handles ?? []).map((handle) => handle.point), [target])
-  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: cancel, points }
+  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, points }
 }
