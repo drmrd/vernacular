@@ -50,7 +50,7 @@ function checkProfile(roof: Roof): void {
     checkNumber(
       roofBreak.pitchAbove,
       (pitchAbove) => pitchAbove >= 0 && pitchAbove < roof.pitch,
-      'The pitch above the break must be at least 0 and below the lower pitch',
+      'Upper pitch must be at least 0 and below Pitch',
     )
   }
 }
