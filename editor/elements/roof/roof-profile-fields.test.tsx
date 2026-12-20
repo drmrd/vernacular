@@ -7,7 +7,7 @@ import {
   MANSARD_UPPER_PITCH,
   mansardRoof,
 } from '../../../core/roof/two-plane-roof-samples-test-support'
-import { formatPitch, pitchOrLevelRangeMessage } from '../pitch-entry'
+import { formatPitch, parsePitchOrLevel, pitchOrLevelRangeMessage } from '../pitch-entry'
 import {
   renderRoofInspector,
   ruleSentenceFor,
@@ -176,6 +176,23 @@ describe('Roof inspector edits of Break height and Upper pitch', () => {
 
     expect(storedBreak(session)?.pitchAbove).toBe(0)
   })
+
+  it.each([
+    { units: 'metric', text: '0.04' },
+    { units: 'imperial', text: '0.004' },
+  ] as const)(
+    'stores a deck when the upper pitch typed in $units units prints as 0',
+    async ({ units, text }) => {
+      const typed = parsePitchOrLevel(text, units)
+      expect(typed).toBeGreaterThan(0)
+      expect(Number(formatPitch(typed ?? 0, units))).toBe(0)
+      const { session } = renderRoofInspector(mansardRoof(), { units })
+
+      await typeInto('Upper pitch', text)
+
+      expect(storedBreak(session)).toEqual({ height: MANSARD_BREAK_HEIGHT_MM, pitchAbove: 0 })
+    },
+  )
 
   it('accepts a break height above the ridge, which leaves the roof with no upper planes', async () => {
     const { session } = renderRoofInspector(mansardRoof())
