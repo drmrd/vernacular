@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { RuleName } from '../model/rejection'
 import type { Project } from '../model/types'
 import type { ProjectCommand } from './project-command-map'
 import { rejectionOfOutcome } from './testing/outcome-of'
@@ -41,4 +42,23 @@ describe('every place a handler checks a length', () => {
       expect(rejection.detail).toEqual({ label, valueMm })
     },
   )
+})
+
+// A rule that a command can break has a sample. The rule that only a closed handle refuses,
+// session/closed, is the one rule no command breaks (its test is document-handle-refuse-edits).
+type SampledRule =
+  | (typeof RULE_BREAKING_SAMPLES)[number]['rule']
+  | (typeof LENGTH_RULE_SITES)[number]['rule']
+type RuleWithoutSample = Exclude<RuleName, SampledRule | 'session/closed'>
+type NoRuleLacksASample = [RuleWithoutSample] extends [never] ? true : RuleWithoutSample
+
+describe('the rules that have a sample', () => {
+  it('lacks none that a command can break, and holds no rule with no name', () => {
+    const noRuleLacksASample: NoRuleLacksASample = true
+    const names = [...RULE_BREAKING_SAMPLES, ...LENGTH_RULE_SITES].map(({ rule }) => String(rule))
+
+    expect(noRuleLacksASample).toBe(true)
+    expect(names).not.toContain('rule/unnamed')
+    expect(new Set(names).size).toBeGreaterThan(1)
+  })
 })

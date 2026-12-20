@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { RuleName } from './rejection'
 import { RuleError, checkNumber, requireRule } from './require-rule'
 
 function thrownBy(run: () => void): unknown {
@@ -12,20 +13,24 @@ function thrownBy(run: () => void): unknown {
 
 describe('requireRule', () => {
   it('throws a RuleError with the message when the rule does not hold', () => {
-    const error = thrownBy(() => requireRule(false, 'The width must be above zero.'))
+    const error = thrownBy(() =>
+      requireRule(false, 'site/ground-level', 'The width must be above zero.'),
+    )
 
     expect(error).toBeInstanceOf(RuleError)
     expect((error as Error).message).toBe('The width must be above zero.')
   })
 
   it('names the error RuleError so a caller can tell a refusal from a failure', () => {
-    const error = thrownBy(() => requireRule(false, 'The width must be above zero.'))
+    const error = thrownBy(() =>
+      requireRule(false, 'site/ground-level', 'The width must be above zero.'),
+    )
 
     expect((error as Error).name).toBe('RuleError')
   })
 
   it('throws nothing when the rule holds', () => {
-    expect(() => requireRule(true, 'Never shown.')).not.toThrow()
+    expect(() => requireRule(true, 'site/ground-level', 'Never shown.')).not.toThrow()
   })
 })
 
@@ -63,16 +68,6 @@ describe('the rejection that a rule error carries', () => {
     expect(error.rejection).toEqual(rejection)
     expect(error.message).toBe('Width must be a positive length up to 100 m')
   })
-
-  it('reports a rule that was thrown without a name as rule/unnamed until every site names its rule', () => {
-    const error = ruleErrorThrownBy(() => requireRule(false, 'The width must be above zero.'))
-
-    expect(error.rejection).toEqual({
-      rule: 'rule/unnamed',
-      message: 'The width must be above zero.',
-      detail: null,
-    })
-  })
 })
 
 const positive = (value: number): boolean => value > 0
@@ -104,5 +99,22 @@ describe('checkNumber', () => {
     }
 
     expect(unnamed).toBeTypeOf('function')
+  })
+})
+
+describe('a rule that has no name', () => {
+  // RED while the legacy forms exist: each directive is then unused and the typecheck fails.
+  it('cannot be thrown: no name is rule/unnamed, and neither requireRule nor RuleError takes a bare message', () => {
+    // @ts-expect-error a rule needs a name, and rule/unnamed is not one
+    const unnamed: RuleName = 'rule/unnamed'
+    const bareRequire = (): void => {
+      // @ts-expect-error requireRule takes the rule name before the message
+      requireRule(true, 'A message with no rule.')
+    }
+    const bareError = (): RuleError =>
+      // @ts-expect-error a RuleError is built from a rejection, which names its rule
+      new RuleError('A message with no rule.')
+
+    expect([unnamed, bareRequire, bareError]).toHaveLength(3)
   })
 })
