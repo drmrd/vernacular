@@ -31,19 +31,20 @@ export class History<Commands> {
 
   /**
    * Adds the command that replaced the slices of the patch, as a step of its own or merged into the
-   * newest one. Either way the steps that were undone can no longer be redone.
+   * newest one. Either way the steps that were undone can no longer be redone. A reader that throws
+   * leaves every step as it was.
    */
   record(
     command: CommandOf<Commands> & LegacyCoalescing<Commands>,
     patch: DocumentPatch,
     changes: ChangeSet,
   ): void {
-    this.undone.length = 0
     const newest = this.done.at(-1)
     const newestCommand = newest?.commands.at(-1)
     const merged = newestCommand && command.coalesceWith?.(newestCommand)
     if (newest && merged) this.replaceNewest(merged, mergedPatch(newest.patch, patch))
     else this.add(entryOf(command, patch, changes))
+    this.undone.length = 0
   }
 
   /** Moves the newest step to the undone ones and returns it. */

@@ -32,16 +32,22 @@ export class Dispatcher<S extends object, Commands> {
     this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY, this.readChanges)
   }
 
-  /** A command that leaves the content as it was is undone at once and leaves no step. */
+  /** Atomic on error: a command that fails, or whose changes cannot be read, leaves no trace. */
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
-    const patch = this.run(command)
-    const changes = this.readChanges(patch)
-    if (isEmptyChangeSet(changes)) {
-      restoreBefore(this.state, patch)
-      return { status: 'unchanged' }
+    const handler = this.registry.handlerFor(command.type)
+    if (handler === undefined) {
+      throw new Error(`No handler registered for command "${command.type}"`)
     }
-    this.steps.record(command, patch, changes)
-    return { status: 'applied', changes }
+    const { state, patch } = recordAssignments(this.state)
+    try {
+      handler.apply(state, command.params)
+      return this.record(command, patch())
+    } catch (cause) {
+      restoreBefore(this.state, patch())
+      throw new Error(`Command "${command.type}" failed and was rolled back`, {
+        cause,
+      })
+    }
   }
 
   undo(): DispatchOutcome {
@@ -72,22 +78,14 @@ export class Dispatcher<S extends object, Commands> {
     return this.steps.entries()
   }
 
-  /** Runs the handler of the command and returns what it replaced in the state. */
-  private run(command: CommandOf<Commands>): DocumentPatch {
-    const handler = this.registry.handlerFor(command.type)
-    if (handler === undefined) {
-      throw new Error(`No handler registered for command "${command.type}"`)
+  /** A command that leaves the content as it was is undone at once and leaves no step. */
+  private record(command: CommandOf<Commands>, patch: DocumentPatch): DispatchOutcome {
+    const changes = this.readChanges(patch)
+    if (isEmptyChangeSet(changes)) {
+      restoreBefore(this.state, patch)
+      return { status: 'unchanged' }
     }
-    const { state, patch } = recordAssignments(this.state)
-    try {
-      handler.apply(state, command.params)
-    } catch (cause) {
-      // Atomic on error: put the replaced slices back so a failed command leaves no trace.
-      restoreBefore(this.state, patch())
-      throw new Error(`Command "${command.type}" failed and was rolled back`, {
-        cause,
-      })
-    }
-    return patch()
+    this.steps.record(command, patch, changes)
+    return { status: 'applied', changes }
   }
 }
