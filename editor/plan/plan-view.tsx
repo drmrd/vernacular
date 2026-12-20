@@ -38,6 +38,7 @@ import { oneDragAtATime, type ComposedPointerHandlers } from './compose-pointer-
 import { useDimensionTool, type DimensionTool } from './use-dimension-tool'
 import { useElementHandles, type ElementHandleEditing } from './use-element-handles'
 import { useFurnitureLayer, type FurnitureLayer } from './use-furniture-layer'
+import type { PlanDragHandlers } from './use-plan-drag'
 import type { CanvasPointerEvent } from './use-plan-gesture'
 import { useOpeningLayer, type OpeningLayer } from './use-opening-layer'
 import {
@@ -68,7 +69,7 @@ import { useSelectionMove, type SelectionMove } from './use-selection-move'
 import { useUnderlayMove, type UnderlayMove } from './use-underlay-move'
 import { useWallEditing, type WallEditing } from './use-wall-editing'
 import { useWallRun } from './use-wall-run'
-import { useStairEditing, type StairEditing } from './use-stair-editing'
+import { useStairEditing } from './use-stair-editing'
 import { useStairPlacement, type StairPlacement } from './use-stair-placement'
 import { singleSelectedStair } from './selected-stair'
 import { eventToWorld } from './plan-pointer'
@@ -127,7 +128,7 @@ interface PlanLayers {
   openingLayer: OpeningLayer
   furnitureLayer: FurnitureLayer
   stairPlacement: StairPlacement
-  stairEditing: StairEditing
+  stairEditing: PlanDragHandlers
   authoring: PlanAuthoringResult
   elementPrimitives: PlanScene['elementPrimitives']
   hiddenNodeIds: ReadonlySet<string>

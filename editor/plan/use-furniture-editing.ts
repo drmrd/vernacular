@@ -1,8 +1,7 @@
-import { useCallback, useRef, type PointerEvent } from 'react'
 import { moveFurniture, pointInPolygon, type FurnitureInstance, type Point } from '../../core'
 import type { EditorSession } from '../../bridge'
-import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { furnitureSymbol } from './draw-furniture'
+import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
 import type { Viewport } from './viewport'
 
 interface FurnitureEditingDeps {
@@ -12,15 +11,6 @@ interface FurnitureEditingDeps {
   // The floor the move targets (the active floor); null before any floor is selected.
   activeFloorId: string | null
   viewport: Viewport
-}
-
-export interface FurnitureEditing {
-  // Returns true when the pointer-down grabbed the furniture footprint and started
-  // a drag, so the composition can give the drag priority over the marquee/click
-  // selection, mirroring useOpeningEditing.onPointerDown.
-  onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
 // The instance grabbed for the move and the world point the grab began at, so the
@@ -41,52 +31,24 @@ function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
 }
 
 /**
- * The footprint-drag lifecycle for the single selected furniture under the select
- * tool: a pointer-down inside the footprint grabs it and consumes the pointer, and
- * release dispatches an undoable `moveFurniture` translating the instance by the
- * cursor's displacement from the grab point. No live preview this slice; the
- * dispatch lands on release only. All decisions live in the pure modules
- * (`pointInPolygon`, `furnitureSymbol`, `moveFurniture`); this hook only wires
- * them, mirroring useOpeningEditing.
+ * The footprint drag of the single selected furniture under the select tool: a press
+ * inside the footprint takes it, and release dispatches an undoable `moveFurniture`
+ * translating the instance by the cursor's displacement from the grab point. No live
+ * preview this slice.
  */
-export function useFurnitureEditing(deps: FurnitureEditingDeps): FurnitureEditing {
+export function useFurnitureEditing(deps: FurnitureEditingDeps): PlanDragHandlers {
   const { session, selectedFurniture, activeFloorId, viewport } = deps
-  const drag = useRef<FurnitureDrag | null>(null)
-
-  const onPointerDown = useCallback(
-    (event: PointerEvent<HTMLCanvasElement>): boolean => {
-      if (selectedFurniture === null || event.button !== PRIMARY_BUTTON) {
-        return false
+  return usePlanDrag<FurnitureDrag>({
+    viewport,
+    grab: (press) =>
+      selectedFurniture && pointInPolygon(press, furnitureSymbol(selectedFurniture).corners)
+        ? { instance: selectedFurniture, grab: press }
+        : null,
+    drop: (drag, at) => {
+      const position = movedPosition(drag, at)
+      if (activeFloorId !== null && position !== null) {
+        session.dispatch(moveFurniture(activeFloorId, drag.instance.id, position))
       }
-      const world = eventToWorld(event, viewport)
-      if (!pointInPolygon(world, furnitureSymbol(selectedFurniture).corners)) {
-        return false
-      }
-      event.currentTarget.setPointerCapture(event.pointerId)
-      drag.current = { instance: selectedFurniture, grab: world }
-      return true
     },
-    [selectedFurniture, viewport],
-  )
-
-  const onPointerMove = useCallback((): boolean => drag.current !== null, [])
-
-  const onPointerUp = useCallback(
-    (event: PointerEvent<HTMLCanvasElement>) => {
-      const active = drag.current
-      drag.current = null
-      if (active === null || activeFloorId === null) {
-        return
-      }
-      event.currentTarget.releasePointerCapture(event.pointerId)
-      const position = movedPosition(active, eventToWorld(event, viewport))
-      if (position === null) {
-        return
-      }
-      session.dispatch(moveFurniture(activeFloorId, active.instance.id, position))
-    },
-    [session, activeFloorId, viewport],
-  )
-
-  return { onPointerDown, onPointerMove, onPointerUp }
+  }).handlers
 }

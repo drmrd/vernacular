@@ -9,9 +9,7 @@ import type { PlanHover } from './use-plan-hover'
 import type { PlanInteraction } from './use-plan-interaction'
 import type { PlanSelection } from './use-plan-selection'
 import type { PlanUnderlayLayer } from './use-underlay'
-import type { FurnitureEditing } from './use-furniture-editing'
 import type { FurniturePlacementHandlers } from './use-furniture-layer'
-import type { StairEditing } from './use-stair-editing'
 import type { StairPlacement } from './use-stair-placement'
 import type { SelectionMove } from './use-selection-move'
 import type { UnderlayMove } from './use-underlay-move'
@@ -37,8 +35,8 @@ export interface PointerSources {
   elementHandles: ElementHandleEditing
   openingResizing: OpeningResizing
   openingEditing: PlanDragHandlers
-  furnitureEditing: FurnitureEditing
-  stairEditing: StairEditing
+  furnitureEditing: PlanDragHandlers
+  stairEditing: PlanDragHandlers
   selectionMove: SelectionMove
   // A press on an already-selected underlay drags it; sits beneath the entity
   // move-drag so a selected wall over the image still group-moves.
@@ -69,7 +67,14 @@ type HeldPointerHandlers = Pick<
 
 // The drags that run on the plan gesture. At most one of them has a pointer at a time.
 function planDrags(sources: PointerSources): readonly HeldPointerHandlers[] {
-  return [sources.wallEditing, sources.openingResizing, sources.openingEditing, sources.interaction]
+  return [
+    sources.wallEditing,
+    sources.openingResizing,
+    sources.openingEditing,
+    sources.furnitureEditing,
+    sources.stairEditing,
+    sources.interaction,
+  ]
 }
 
 // The select-tool grabs, in priority order: a handle of the selected element comes
