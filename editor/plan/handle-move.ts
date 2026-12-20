@@ -71,7 +71,9 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   const command = move.editing.moveHandle(move.gesture, point)
   if (command === undefined) return
   const parameters = parametersOf(command)
-  if (parameters === move.shownParameters) return
+  // An undo during the move takes the element back, so the last parameters no longer describe it.
+  const undone = move.leftGraph !== undefined && !ownsNewestStep(session, move)
+  if (parameters === move.shownParameters && !undone) return
   move.shownParameters = parameters
   session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
   move.leftGraph = session.getSceneGraph()
