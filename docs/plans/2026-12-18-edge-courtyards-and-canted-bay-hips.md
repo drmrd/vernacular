@@ -264,6 +264,17 @@ the rules refuse is refused as `roof-rule`.
 `too-few-corners`. An L of six corners and a bow tie of four: `turns-inward`. A rectangle 40 mm
 deep (no roof face) and a rectangle beyond the supported extent: `roof-rule`.
 
+Two more cases, from the cycle 4 review. An outline that doubles back, such as the trapezoid
+with a corner drawn past the front side and clicked back, (1800,-100), (2400,-700), (3600,-700),
+(3000,-700), (4200,-100), is `turns-inward`. The in-line filter of cycle 4 drops a corner that
+lies on the infinite line through its neighbors, so it would silently drop the doubled-back
+corner and return a lopsided roof. Fix the filter in this cycle: drop an in-line corner only
+when it lies between its neighbors, that is `dot(corner minus before, after minus corner) > 0`;
+a corner that is not between them must stay so the convexity check refuses it. A zero-area
+outline (three or more corners on one line, or a list that repeats a single point) is also
+refused; this kills the surviving mutant `polygonArea(corners) <= 0` at
+`core/roof/outline-roof.ts:32`.
+
 ### Cycle 6: the shape choice (#1659, editor)
 
 **Behavior.** The Roof tool's options offer the shape "Rectangle" or "Corners", and the choice
