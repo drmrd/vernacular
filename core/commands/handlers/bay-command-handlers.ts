@@ -62,16 +62,18 @@ function requireBay(floor: Floor, bayId: string): Bay {
   return bay as Bay
 }
 
+/** Changes the first bay with the id. A damaged file can hold two bays with one id. */
 function changeBay(
   state: Project,
   { floorId, bayId }: { floorId: string; bayId: string },
   change: (bay: Bay, floor: Floor) => Bay,
 ): void {
   const floor = requireFloor(state, floorId)
-  const changed = change(requireBay(floor, bayId), floor)
+  const before = requireBay(floor, bayId)
+  const changed = change(before, floor)
   mapTargetFloor(state, floorId, (target) => ({
     ...target,
-    bays: (target.bays ?? []).map((bay) => (bay.id === bayId ? changed : bay)),
+    bays: (target.bays ?? []).map((bay) => (bay === before ? changed : bay)),
   }))
 }
 
