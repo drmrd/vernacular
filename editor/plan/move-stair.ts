@@ -1,9 +1,9 @@
 import {
   moveStair,
   STAIR_NODE_PREFIX,
-  type Command,
-  type MoveStairParams,
+  type MOVE_STAIR,
   type Point,
+  type ProjectCommand,
   type StairSceneNode,
 } from '../../core'
 
@@ -17,7 +17,7 @@ export function stairMoveCommand(
   stair: StairSceneNode,
   grab: Point,
   world: Point,
-): Command<MoveStairParams> | null {
+): ProjectCommand<typeof MOVE_STAIR> | null {
   const delta = { x: world.x - grab.x, y: world.y - grab.y }
   if (delta.x === 0 && delta.y === 0) {
     return null

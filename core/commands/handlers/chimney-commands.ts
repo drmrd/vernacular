@@ -1,9 +1,8 @@
 import { requireRule } from '../../model/require-rule'
 import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Floor, Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf, LegacyCoalescing } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 export const ADD_CHIMNEY = 'project/add-chimney'
 export const REMOVE_CHIMNEY = 'project/remove-chimney'
@@ -13,7 +12,7 @@ export interface AddChimneyParams {
   chimney: Chimney
 }
 
-export function addChimney(chimney: Chimney): Command<AddChimneyParams> {
+export function addChimney(chimney: Chimney): CommandOf<ChimneyCommands, typeof ADD_CHIMNEY> {
   return {
     type: ADD_CHIMNEY,
     params: { chimney },
@@ -25,7 +24,9 @@ export interface RemoveChimneyParams {
   chimneyId: string
 }
 
-export function removeChimney(chimneyId: string): Command<RemoveChimneyParams> {
+export function removeChimney(
+  chimneyId: string,
+): CommandOf<ChimneyCommands, typeof REMOVE_CHIMNEY> {
   return {
     type: REMOVE_CHIMNEY,
     params: { chimneyId },
@@ -56,7 +57,7 @@ export function setChimney(
   chimneyId: string,
   changes: ChimneyChanges,
   gesture?: string,
-): Command<SetChimneyParams> {
+): CommandOf<ChimneyCommands, typeof SET_CHIMNEY> & LegacyCoalescing {
   return {
     type: SET_CHIMNEY,
     params: { chimneyId, changes, ...(gesture !== undefined && { gesture }) },
@@ -148,11 +149,16 @@ const setChimneyHandler: CommandHandler<Project, SetChimneyParams> = {
   },
 }
 
+export interface ChimneyCommands {
+  [ADD_CHIMNEY]: AddChimneyParams
+  [REMOVE_CHIMNEY]: RemoveChimneyParams
+  [SET_CHIMNEY]: SetChimneyParams
+}
+
 export function registerChimneyCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(ADD_CHIMNEY, addChimneyHandler)
-    .registerUntyped(REMOVE_CHIMNEY, removeChimneyHandler)
-    .registerUntyped(SET_CHIMNEY, setChimneyHandler)
+  registry: CommandRegistrar<Project, ChimneyCommands>,
+): void {
+  registry.register(ADD_CHIMNEY, addChimneyHandler)
+  registry.register(REMOVE_CHIMNEY, removeChimneyHandler)
+  registry.register(SET_CHIMNEY, setChimneyHandler)
 }

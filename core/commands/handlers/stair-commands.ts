@@ -1,7 +1,6 @@
 import type { Point, Project, Stair, StairRunType } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf, LegacyCoalescing } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const ADD_STAIR = 'project/add-stair'
@@ -14,7 +13,7 @@ export interface AddStairParams {
   stair: Stair
 }
 
-export function addStair(stair: Stair): Command<AddStairParams> {
+export function addStair(stair: Stair): CommandOf<StairCommands, typeof ADD_STAIR> {
   return {
     type: ADD_STAIR,
     params: { stair },
@@ -26,7 +25,7 @@ export interface RemoveStairParams {
   stairId: string
 }
 
-export function removeStair(stairId: string): Command<RemoveStairParams> {
+export function removeStair(stairId: string): CommandOf<StairCommands, typeof REMOVE_STAIR> {
   return {
     type: REMOVE_STAIR,
     params: { stairId },
@@ -39,7 +38,10 @@ export interface MoveStairParams {
   position: Point
 }
 
-export function moveStair(stairId: string, position: Point): Command<MoveStairParams> {
+export function moveStair(
+  stairId: string,
+  position: Point,
+): CommandOf<StairCommands, typeof MOVE_STAIR> & LegacyCoalescing {
   return {
     type: MOVE_STAIR,
     params: { stairId, position },
@@ -56,7 +58,10 @@ export interface RotateStairParams {
   rotation: number
 }
 
-export function rotateStair(stairId: string, rotation: number): Command<RotateStairParams> {
+export function rotateStair(
+  stairId: string,
+  rotation: number,
+): CommandOf<StairCommands, typeof ROTATE_STAIR> {
   return {
     type: ROTATE_STAIR,
     params: { stairId, rotation },
@@ -72,7 +77,7 @@ export interface SetStairRunTypeParams {
 export function setStairRunType(
   stairId: string,
   runType: StairRunType,
-): Command<SetStairRunTypeParams> {
+): CommandOf<StairCommands, typeof SET_STAIR_RUN_TYPE> {
   return {
     type: SET_STAIR_RUN_TYPE,
     params: { stairId, runType },
@@ -121,13 +126,18 @@ const setStairRunTypeHandler: CommandHandler<Project, SetStairRunTypeParams> = {
   },
 }
 
-export function registerStairCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(ADD_STAIR, addStairHandler)
-    .registerUntyped(REMOVE_STAIR, removeStairHandler)
-    .registerUntyped(MOVE_STAIR, moveStairHandler)
-    .registerUntyped(ROTATE_STAIR, rotateStairHandler)
-    .registerUntyped(SET_STAIR_RUN_TYPE, setStairRunTypeHandler)
+export interface StairCommands {
+  [ADD_STAIR]: AddStairParams
+  [REMOVE_STAIR]: RemoveStairParams
+  [MOVE_STAIR]: MoveStairParams
+  [ROTATE_STAIR]: RotateStairParams
+  [SET_STAIR_RUN_TYPE]: SetStairRunTypeParams
+}
+
+export function registerStairCommands(registry: CommandRegistrar<Project, StairCommands>): void {
+  registry.register(ADD_STAIR, addStairHandler)
+  registry.register(REMOVE_STAIR, removeStairHandler)
+  registry.register(MOVE_STAIR, moveStairHandler)
+  registry.register(ROTATE_STAIR, rotateStairHandler)
+  registry.register(SET_STAIR_RUN_TYPE, setStairRunTypeHandler)
 }
