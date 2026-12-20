@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { vi } from 'vitest'
@@ -156,6 +156,19 @@ function heldDuring({ button = PRIMARY_BUTTON, altKey = false }: PressOptions): 
   readonly up: Held
 } {
   return { down: { button, buttons: 1, altKey }, up: { button, buttons: 0, altKey } }
+}
+
+/**
+ * Puts a checkbox of no tool, such as a layer or snap toggle, on the page and the keyboard focus on
+ * it. The page does not hold one beside the tool options, so the test adds it.
+ */
+export function focusUnrelatedCheckbox(): HTMLElement {
+  render(
+    createElement('label', null, 'Scratch toggle', createElement('input', { type: 'checkbox' })),
+  )
+  const checkbox = screen.getByRole('checkbox', { name: 'Scratch toggle' })
+  act(() => checkbox.focus())
+  return checkbox
 }
 
 /** The sentence in the plan's live region. */

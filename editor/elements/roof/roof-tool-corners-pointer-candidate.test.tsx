@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CORNER_SET,
   OPEN_FIRST,
   OPEN_SECOND,
   OPEN_THIRD,
@@ -71,6 +72,31 @@ describe('the first arrow key with the Roof tool in Corners after a corner set w
     expect(liveRegionText()).toBe(`Candidate at ${moved.x}, ${moved.y}`)
     expect(inOrder(mounted.outlineCorners() ?? [])).toEqual(
       inOrder([OPEN_FIRST, OPEN_SECOND, moved]),
+    )
+  })
+})
+
+// Two corners on open ground south of the house, whose south face lies on y = -100, and a press
+// 110 mm south of that face. The house corner at (-100, -100) lies 120 mm from the snapped press.
+const SOUTH_WEST = { x: -800, y: -2000 }
+const SOUTH_EAST = { x: 1500, y: -2000 }
+const PRESSED_BY_THE_FACE = { x: 20, y: -210 }
+const ON_THE_FACE = { x: 20, y: -100 }
+const HOUSE_CORNER = { x: -100, y: -100 }
+
+describe('Enter with the Roof tool in Corners after a press and an arrow key', () => {
+  it('snaps the moved candidate to the corner of the house within reach, as before', async () => {
+    const mounted = await mountInCorners()
+    pressAll(mounted, [SOUTH_WEST, SOUTH_EAST, PRESSED_BY_THE_FACE])
+    await press('ArrowLeft')
+    expect(mounted.candidate()).toEqual({ x: ON_THE_FACE.x - STEP_MM, y: ON_THE_FACE.y })
+
+    await press('Enter')
+
+    expect(liveRegionText()).toContain(CORNER_SET)
+    expect(mounted.roofs()).toEqual([])
+    expect(inOrder(mounted.outlineCorners() ?? []).slice(0, 4)).toEqual(
+      inOrder([SOUTH_WEST, SOUTH_EAST, ON_THE_FACE, HOUSE_CORNER]),
     )
   })
 })
