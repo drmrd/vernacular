@@ -183,6 +183,11 @@ function dividedAtWallEnds(
   )
 }
 
+/** The point with no negative zero, which turning the rectangles back into the plan can leave. */
+function withoutNegativeZero({ x, y }: Point): Point {
+  return { x: x + 0, y: y + 0 }
+}
+
 /**
  * The plan of each roof body of a right-angled outline: one for each maximal rectangle, largest
  * first, divided where a wall ends along one of its sides (ADR-0281).
@@ -194,7 +199,7 @@ export function porchRoofPieces(porchOutline: readonly PorchEdge[]): RoofPieceSi
   }))
   return maximalRectangles([cornersOf(outline)], OUTLINE_TOLERANCE_MM).flatMap((corners) =>
     dividedAtWallEnds(
-      corners.map((start) => ({ start })),
+      corners.map((corner) => ({ start: withoutNegativeZero(corner) })),
       outline,
     ),
   )

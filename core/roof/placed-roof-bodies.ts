@@ -1,7 +1,7 @@
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
-import { porchRoof } from '../porch/porch-roof'
+import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { acceptedPorch } from '../porch/porch-rules'
 import { runOnAbuttingEdge } from './abutting-edge-run-on'
 import { roofBody, type RoofBody } from './roof-body'
@@ -49,28 +49,31 @@ function acceptedCandidates(candidates: RoofCandidate[]): RoofCandidate[] {
   })
 }
 
-function porchCandidatesOf(floor: Floor): RoofCandidate[] {
-  return (floor.porches ?? []).flatMap((porch) => {
-    const accepted = acceptedPorch(porch)
-    const roof = accepted === undefined ? undefined : porchRoof(accepted)
-    return roof === undefined ? [] : [{ source: porch, roof }]
-  })
-}
-
+/**
+ * One candidate for each roof body of an accepted porch. The roof of a porch with one body runs on
+ * into the roofs of its floor; several bodies join each other and end at the wall line (ADR-0281).
+ */
 function porchCandidatesJoinedTo(
+  porch: Porch,
   floor: Floor,
   floorRoofBodies: readonly RoofBody[],
 ): RoofCandidate[] {
-  return acceptedCandidates(porchCandidatesOf(floor)).map(({ source, roof }) => ({
+  const accepted = acceptedPorch(porch)
+  if (accepted === undefined) return []
+  const candidates = acceptedCandidates(
+    porchRoofBodies(accepted).map((roof) => ({ source: porch, roof })),
+  )
+  const runsOn = candidates.length === 1
+  return candidates.map(({ source, roof }) => ({
     source,
-    roof: runOnAbuttingEdge(roofBody(roof, floor), floorRoofBodies),
+    roof: runsOn ? runOnAbuttingEdge(roofBody(roof, floor), floorRoofBodies) : roof,
   }))
 }
 
 /**
  * Every roof body of the project in pass order: in the order of the floor list, then the roofs of a floor, then its
- * porches. A roof or porch that the rules reject is skipped, and a clockwise roof is wound first. A porch roof that
- * stands above the eave of a roof of its floor runs on into that roof.
+ * porches, each with all its bodies. A roof or porch that the rules reject is skipped, and a clockwise roof is wound
+ * first. A porch roof of one body that stands above the eave of a roof of its floor runs on into that roof.
  */
 export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBody[] {
   const placed: PlacedRoofBody[] = []
@@ -82,7 +85,10 @@ export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBo
       placed.push(placedBody(floorRoof, floor, placed.length))
     }
     const floorRoofBodies = floorRoofs.map(({ body }) => body)
-    for (const candidate of porchCandidatesJoinedTo(floor, floorRoofBodies)) {
+    const porchCandidates = (floor.porches ?? []).flatMap((porch) =>
+      porchCandidatesJoinedTo(porch, floor, floorRoofBodies),
+    )
+    for (const candidate of porchCandidates) {
       placed.push(placedRoofBodyOf(candidate, floor, placed.length))
     }
   }
