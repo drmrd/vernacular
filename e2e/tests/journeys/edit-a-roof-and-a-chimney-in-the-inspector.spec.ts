@@ -7,6 +7,7 @@ import { openPlantedProject, selectors } from './support'
 const NEW_STACK_WIDTH = '1.2'
 const NEW_ROOF_PITCH_DEGREES = '35'
 const NEW_ROOF_PITCH_SHOWN = '35.0'
+const PANEL_SCROLL_PX = 400
 
 async function selectThroughProxy(page: Page, name: string): Promise<void> {
   const proxy = page.getByRole('option', { name })
@@ -46,6 +47,9 @@ test.describe('Editing a roof and a chimney in the inspector', () => {
     await expect(hip).toHaveAttribute('aria-pressed', 'true')
     const pitch = page.getByLabel('Pitch')
     await expect(pitch).toBeInViewport()
+    // The panel scrolls down only: a field that sits beside the others instead of below stays hidden.
+    await pitch.hover()
+    await page.mouse.wheel(0, PANEL_SCROLL_PX)
     await expect(page.getByLabel('Plate height')).toBeInViewport()
     const firstPitch = await pitch.inputValue()
 

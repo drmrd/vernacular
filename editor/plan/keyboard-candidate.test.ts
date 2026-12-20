@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nudgeCandidate, CANDIDATE_STEP_MM } from './keyboard-candidate'
+import { candidateSentence, nudgeCandidate, CANDIDATE_STEP_MM } from './keyboard-candidate'
 
 const origin = { x: 0, y: 0 }
 
@@ -28,5 +28,21 @@ describe('nudgeCandidate', () => {
 describe('CANDIDATE_STEP_MM', () => {
   it('steps by the same grid step the selection nudge uses', () => {
     expect(CANDIDATE_STEP_MM).toBe(100)
+  })
+})
+
+describe('candidateSentence', () => {
+  it('names a point in whole millimeters', () => {
+    expect(candidateSentence({ x: 3058.58, y: -100 })).toBe('Candidate at 3059, -100')
+  })
+
+  it('drops the float noise of a point that came from a snap', () => {
+    expect(candidateSentence({ x: -12.721000000000004, y: -3017.31 })).toBe(
+      'Candidate at -13, -3017',
+    )
+  })
+
+  it('says 0 for a point that rounds to zero from below', () => {
+    expect(candidateSentence({ x: -0.2, y: 0.4 })).toBe('Candidate at 0, 0')
   })
 })

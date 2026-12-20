@@ -1,7 +1,17 @@
-import { screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
+import {
+  ActiveFloorProvider,
+  EditorSessionProvider,
+  SelectionProvider,
+  createActiveFloorStore,
+  createSelectionStore,
+} from '../../../bridge'
+import { createEditorSession } from '../../../session/testing'
+import { createEmptyProject, elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
+import { RoofToolOptions } from './roof-tool-options'
+import { RoofToolShapeProvider } from './roof-tool-shape-provider'
 import {
   armRoofTool,
   cantedBayWalls,
@@ -16,6 +26,12 @@ import {
   WALL_THICKNESS_MM,
 } from './roof-tool-test-support'
 
+const PROJECT_OPTIONS = {
+  name: 'House',
+  period: 'victorian',
+  units: 'metric',
+  appVersion: '0.0.0',
+} as const
 const HALF_WALL_MM = WALL_THICKNESS_MM / 2
 const VICTORIAN_PITCH = 0.75
 const VICTORIAN_OVERHANG_MM = 400
@@ -149,5 +165,82 @@ describe('the Roof tool option "Cover this story"', () => {
 
     expect(roofs()).toEqual([])
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+function shapeRadio(name: 'Rectangle' | 'Corners'): HTMLElement {
+  return within(screen.getByRole('radiogroup', { name: 'Shape' })).getByRole('radio', { name })
+}
+
+describe('the Roof tool option "Shape"', () => {
+  it('offers Rectangle, chosen by default, and Corners', async () => {
+    mountRoofTool()
+    await armRoofTool()
+
+    expect(shapeRadio('Rectangle')).toBeChecked()
+    expect(shapeRadio('Corners')).not.toBeChecked()
+  })
+
+  it('checks Corners and unchecks Rectangle when Corners is chosen', async () => {
+    mountRoofTool()
+    await armRoofTool()
+
+    await userEvent.click(shapeRadio('Corners'))
+
+    expect(shapeRadio('Corners')).toBeChecked()
+    expect(shapeRadio('Rectangle')).not.toBeChecked()
+  })
+
+  it('keeps Corners after the Roof tool is left and armed again', async () => {
+    mountRoofTool()
+    await armRoofTool()
+    await userEvent.click(shapeRadio('Corners'))
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Select' }))
+    await armRoofTool()
+
+    expect(shapeRadio('Corners')).toBeChecked()
+    expect(shapeRadio('Rectangle')).not.toBeChecked()
+  })
+
+  it('names its radio group with a visible legend reading Shape', async () => {
+    mountRoofTool()
+    await armRoofTool()
+
+    const group = screen.getByRole('radiogroup', { name: 'Shape' })
+
+    expect(group.querySelector('legend')).toHaveTextContent('Shape')
+    expect(within(group).getAllByRole('radio')).toHaveLength(2)
+  })
+
+  it('keeps one panel when another panel chooses Corners', async () => {
+    const session = createEditorSession(createEmptyProject(PROJECT_OPTIONS))
+    const activeFloor = createActiveFloorStore('ground')
+    const selection = createSelectionStore()
+    const panel = (label: string) => (
+      <section aria-label={label}>
+        <RoofToolShapeProvider>
+          <RoofToolOptions />
+        </RoofToolShapeProvider>
+      </section>
+    )
+    render(
+      <EditorSessionProvider session={session}>
+        <ActiveFloorProvider store={activeFloor}>
+          <SelectionProvider store={selection}>
+            {panel('First')}
+            {panel('Second')}
+          </SelectionProvider>
+        </ActiveFloorProvider>
+      </EditorSessionProvider>,
+    )
+    const radio = (panelLabel: string, name: string) =>
+      within(screen.getByRole('region', { name: panelLabel })).getByRole('radio', { name })
+
+    await userEvent.click(radio('Second', 'Corners'))
+
+    expect(radio('Second', 'Corners')).toBeChecked()
+    expect(radio('First', 'Rectangle')).toBeChecked()
+    expect(radio('First', 'Corners')).not.toBeChecked()
   })
 })

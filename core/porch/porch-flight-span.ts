@@ -2,10 +2,28 @@ import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { PorchEdge, PorchSteps } from '../model/porch'
+import type { Point } from '../model/types'
+
+/** Where an outline edge ends, which is where the next edge starts. */
+export function edgeEnd(outline: readonly PorchEdge[], edge: PorchEdge): Point {
+  return nextOf(outline, outline.indexOf(edge), edge).start
+}
 
 /** The length of an outline edge, from its start to the start of the next edge. */
 export function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): number {
-  return distance(edge.start, nextOf(outline, outline.indexOf(edge), edge).start)
+  return distance(edge.start, edgeEnd(outline, edge))
+}
+
+/** The longest of the candidate edges, the first of them on a tie in length; undefined when none. */
+export function longestEdge(
+  outline: readonly PorchEdge[],
+  candidates: readonly PorchEdge[],
+): PorchEdge | undefined {
+  return candidates.reduce<PorchEdge | undefined>(
+    (best, edge) =>
+      best === undefined || edgeLength(outline, edge) > edgeLength(outline, best) ? edge : best,
+    undefined,
+  )
 }
 
 /** Where the flight starts along its edge. */
@@ -35,4 +53,13 @@ export function flightsOverlap(first: PorchSteps, second: PorchSteps): boolean {
 /** Whether the flight spans no farther than either end of an edge of this length. */
 export function flightLiesWithin(flight: PorchSteps, length: number): boolean {
   return startOf(flight) >= -LENGTH_TOLERANCE_MM && endOf(flight) <= length + LENGTH_TOLERANCE_MM
+}
+
+/** The flight moved the least distance along an edge of this length, or narrowed to fill it. */
+export function flightFittedTo(flight: PorchSteps, length: number): PorchSteps {
+  if (flightLiesWithin(flight, length)) return flight
+  if (flight.width > length) return { ...flight, width: length, position: length / 2 }
+  const halfWidth = flight.width / 2
+  const position = Math.min(Math.max(flight.position, halfWidth), length - halfWidth)
+  return { ...flight, position }
 }

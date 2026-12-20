@@ -81,6 +81,7 @@ function buildContext() {
     graph: session.getSceneGraph(),
     kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId: UPPER_ID,
+    armedToolKeepsSelection: false,
     openPalette: vi.fn(),
   })
   return { session, selection, contextNow }

@@ -10,6 +10,11 @@
 const MUTATED_FOLDERS = ['core/', 'storage/', 'session/', 'scripts/']
 const TOOLING_FOLDER = 'scripts/'
 const BROWSER_TESTS_GLOB = '**/*.browser.test.ts'
+/**
+ * Stryker starts almost one process for each core by default, and half of them load the whole type
+ * program before the first mutant runs. A proof has few mutants, so most of that work is wasted.
+ */
+const MUTATION_PROCESSES = 4
 
 /**
  * @param {AddedLine[]} covered
@@ -75,6 +80,7 @@ export function strykerConfig(base, request) {
     jsonReporter: { fileName: request.reportFile },
     thresholds: { ...rest.thresholds, break: null },
     incremental: false,
+    concurrency: MUTATION_PROCESSES,
   }
   if (request.group === 'tooling') return { ...config, checkers: [] }
   return { ...config, checkers: ['typescript'], tsconfigFile: 'tsconfig.stryker.json' }

@@ -42,6 +42,7 @@ export function buildContext(): {
     graph: session.getSceneGraph(),
     kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId: floorId,
+    armedToolKeepsSelection: false,
     openPalette,
   }
 
@@ -57,6 +58,7 @@ export function documentContext(): { context: CommandContext; before: Project } 
     graph: session.getSceneGraph(),
     kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId: FIXTURE_IDS.groundFloor,
+    armedToolKeepsSelection: false,
     openPalette: vi.fn(),
   }
   return { context, before: structuredClone(session.getProject()) }

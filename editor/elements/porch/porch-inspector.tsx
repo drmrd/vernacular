@@ -23,6 +23,7 @@ import { PorchRoofGroup } from './porch-roof-group'
 import { PorchStepsList } from './porch-steps-list'
 import { porchStepsListProps } from './porch-steps-props'
 import { PorchSupportsGroup } from './porch-supports-group'
+import { useStepsPlacement } from './use-steps-placement'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
   const node = nodeForFloor(nodes, activeFloorId)
@@ -38,7 +39,7 @@ const UNAPPLIED_PRESS_MESSAGE = 'That change could not be applied.'
 interface PressRefusal {
   refusal: string | null
   commit: (command: Command) => void
-  press: (command: Command) => void
+  press: (command: Command, onApplied?: () => void) => void
 }
 
 /** A commit throws a refusal back to its field. A press keeps the rule's sentence instead. */
@@ -49,12 +50,14 @@ function usePressRefusal(dispatch: (command: Command) => void): PressRefusal {
     dispatch(command)
     clear()
   }
-  const press = (command: Command) => {
+  const press = (command: Command, onApplied?: () => void) => {
     try {
       commit(command)
     } catch (error) {
       setRefusal(lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE))
+      return
     }
+    onApplied?.()
   }
   return { refusal, commit, press }
 }
@@ -70,6 +73,7 @@ interface PorchInspectorBodyProps {
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
   const { refusal, commit, press } = usePressRefusal(dispatch)
+  const placement = useStepsPlacement()
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
@@ -84,7 +88,9 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
       <PorchRoofGroup {...partProps} />
-      <PorchStepsList {...porchStepsListProps({ floor, porch, units, site, commit, press })} />
+      <PorchStepsList
+        {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
+      />
       {refusal === null ? null : <p role="alert">{refusal}</p>}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>

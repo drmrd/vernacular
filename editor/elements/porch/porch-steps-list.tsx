@@ -16,8 +16,10 @@ export interface PorchStepsListProps {
   onCommitSteps: (steps: PorchSteps[]) => void
   /** Never throws. */
   onRemove: (stepsId: string) => void
-  /** Never throws. Not called while `canAdd` is false. */
+  /** Adds a flight at once, for a press from the keyboard. Never throws. Not called while `canAdd` is false. */
   onAdd: () => void
+  /** Arms the placement of a flight on the plan, for a pointer click. Absent: the click adds at once. */
+  onArmPlacement?: (() => void) | undefined
 }
 
 type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
@@ -65,11 +67,15 @@ function PorchFlightGroup({
   )
 }
 
+// Enter and Space click a button with no click count; a pointer click counts from one.
+const KEYBOARD_CLICK_COUNT = 0
+
 function AddStepsButton({
   canAdd,
   onAdd,
+  onArmPlacement,
   buttonRef,
-}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd'> & {
+}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement'> & {
   buttonRef: RefObject<HTMLButtonElement | null>
 }) {
   const unavailableReasonId = useId()
@@ -79,8 +85,12 @@ function AddStepsButton({
         ref={buttonRef}
         aria-disabled={canAdd ? undefined : true}
         aria-describedby={canAdd ? undefined : unavailableReasonId}
-        onClick={() => {
-          if (canAdd) onAdd()
+        // A held Enter clicks once for each repeat; stopping the repeat keeps it from adding more.
+        onKeyDown={(event) => event.repeat && event.key === 'Enter' && event.preventDefault()}
+        onClick={(event) => {
+          if (!canAdd) return
+          if (event.detail === KEYBOARD_CLICK_COUNT || !onArmPlacement) onAdd()
+          else onArmPlacement()
         }}
       >
         Add steps
@@ -95,10 +105,9 @@ export function PorchStepsList({
   units,
   northBearing,
   noRisers,
-  canAdd,
   onCommitSteps,
   onRemove,
-  onAdd,
+  ...adding
 }: PorchStepsListProps): ReactElement {
   const names = porchFlightNames(porch, northBearing)
   const addButtonRef = useRef<HTMLButtonElement>(null)
@@ -126,7 +135,7 @@ export function PorchStepsList({
         {noRisers && (
           <p role="status">The deck is at or below the ground, so these steps have no risers</p>
         )}
-        <AddStepsButton canAdd={canAdd} onAdd={onAdd} buttonRef={addButtonRef} />
+        <AddStepsButton {...adding} buttonRef={addButtonRef} />
       </Stack>
     </div>
   )

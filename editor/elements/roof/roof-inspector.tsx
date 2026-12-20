@@ -23,6 +23,7 @@ import { RoofFinishSection } from './roof-finish-section'
 import { RoofGableNotices } from './roof-gable-notices'
 import { RoofParameterFields } from './roof-parameter-fields'
 import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
+import { RoofWallSides } from './roof-wall-sides'
 
 const SHAPE_LABELS: Record<RoofShapeChoice, string> = {
   hip: 'Hip',
@@ -121,6 +122,7 @@ export function RoofInspector(props: ElementInspectorProps) {
   return (
     <Stack gap="space-2">
       <RoofShapeControls roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
+      <RoofWallSides roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
       <RoofParameterFields
         key={roof.id}
         roof={roof}

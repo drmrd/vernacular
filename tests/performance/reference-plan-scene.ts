@@ -9,6 +9,7 @@ import {
   surfaceKey,
   surfaceTintHex,
   type Floor,
+  type Point,
   type Project,
 } from '../../core'
 import type { DrawPlanOptions } from '../../editor/plan/draw-plan'
@@ -46,6 +47,9 @@ export const DIMENSIONS_HIDDEN = {
 } as const satisfies Required<OverlayVisibility>
 
 const NOTHING_SELECTED: ReadonlySet<string> = new Set()
+
+/** The points of the handles of the selected element: none while nothing is selected. */
+const NO_ELEMENT_HANDLES: { readonly elementHandles: readonly Point[] } = { elementHandles: [] }
 
 /** The viewport that the fit action gives for the walls and rooms of a floor, on the plan canvas. */
 function fitWholeFloor(walls: PlanScene['walls'], rooms: PlanScene['rooms']): Viewport {
@@ -95,6 +99,7 @@ export function referencePlanScene(project: Project, floor: Floor): PlanScene {
     marquee: undefined,
     endpointHandles: null,
     openingResizeHandles: null,
+    ...NO_ELEMENT_HANDLES,
     viewport: fitWholeFloor(graph.walls, graph.rooms),
     size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
     preferences: imperial ? DEFAULT_IMPERIAL_PREFERENCES : DEFAULT_METRIC_PREFERENCES,

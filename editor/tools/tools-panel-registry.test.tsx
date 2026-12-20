@@ -7,6 +7,7 @@ import { ToolsPanel } from './tools-panel'
 import { BUILTIN_TOOLS } from './builtin-tools'
 import { ToolRegistryProvider } from './tool-registry-context'
 import { createToolRegistry, type ToolEntry } from './tool-entry'
+import { chipNamesInSection } from './built-in-tools-editor-test-support'
 
 afterEach(cleanup)
 
@@ -42,13 +43,6 @@ function renderRegistry(entries: readonly ToolEntry[], initialTool?: string) {
   )
 }
 
-function annotateRadioNames(): string[] {
-  const section = screen.getByText('Annotate').closest('section') as HTMLElement
-  return within(section)
-    .getAllByRole('radio')
-    .map((radio) => radio.getAttribute('aria-label') ?? radio.textContent ?? '')
-}
-
 const hiddenActive: ToolEntry = { id: 'test-hidden', label: 'Hidden', cursor: 'default' }
 
 function tabStopNames(): string[] {
@@ -62,7 +56,7 @@ describe('ToolsPanel drawing from the tool registry', () => {
   it('lists a registered tool in its section by order and lets the user pick it', async () => {
     renderPanelWith({ extra: [stamp] })
 
-    expect(annotateRadioNames()).toEqual(['Dimension', 'Label', 'Stamp'])
+    expect(chipNamesInSection('Annotate')).toEqual(['Dimension', 'Label', 'Stamp'])
     await userEvent.click(screen.getByRole('radio', { name: 'Stamp' }))
     expect(screen.getByRole('radio', { name: 'Stamp' })).toHaveAttribute('aria-checked', 'true')
   })
@@ -78,7 +72,7 @@ describe('ToolsPanel drawing from the tool registry', () => {
     const second: ToolEntry = { ...stamp, id: 'test-second', label: 'Second' }
     renderPanelWith({ extra: [first, second] })
 
-    expect(annotateRadioNames()).toEqual(['Dimension', 'Label', 'First', 'Second'])
+    expect(chipNamesInSection('Annotate')).toEqual(['Dimension', 'Label', 'First', 'Second'])
   })
 
   it('shows no Stairs radio when the registry lacks the stair tool', () => {

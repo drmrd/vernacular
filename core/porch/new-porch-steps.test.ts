@@ -7,7 +7,7 @@ import {
   withNewPorchSteps,
 } from './new-porch-steps'
 import { checkedPorch } from './porch-rules'
-import { samplePorch } from './porch-samples-test-support'
+import { clockwiseForm, samplePorch } from './porch-samples-test-support'
 
 const DECK_DROP_MM = 450
 const SOUTH_EDGE_LENGTH_MM = 6000
@@ -104,6 +104,15 @@ describe('withNewPorchSteps', () => {
     const added = lastOf(withNewPorchSteps(rectangle(4000, 2400)))
 
     expect(added.edgeId).toBe('south')
+  })
+
+  it('picks the same edge for a porch that is stored clockwise', () => {
+    const porch = rectangle(SOUTH_EDGE_LENGTH_MM, 2400, { north: 'attached' })
+
+    const added = lastOf(withNewPorchSteps(clockwiseForm(porch)))
+
+    expect(added.edgeId).toBe(lastOf(withNewPorchSteps(porch)).edgeId)
+    expect(added.position).toBe(SOUTH_EDGE_LENGTH_MM / 2)
   })
 
   it('makes the flight as wide as the edge on an edge shorter than 1200', () => {

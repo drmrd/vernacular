@@ -8,6 +8,8 @@ export interface CommandContext {
   graph: SceneGraph
   kinds: ElementKindRegistry
   activeFloorId: string | null
+  /** True while the armed tool works on the selected element. */
+  armedToolKeepsSelection: boolean
   openPalette: () => void
 }
 

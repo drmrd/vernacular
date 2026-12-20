@@ -601,7 +601,7 @@ interface CommandHandler<P> {
 
 Commands live in `core/commands/handlers/`, grouped by domain. Single dispatcher in `core/commands/dispatcher.ts`. The editor session in `session/` (`createEditorSession`) is the only place outside `core/commands/` that builds a dispatcher. The rest of the application calls `dispatch` on that session, and `bridge/` gives the session to the React tree (ADR-0175).
 
-The architecture refactor round (`2026-11-14-architecture-refactor-round.md`, section 5.3) changes this section further as its command-layer work lands: a typed command map, data inverses, and change sets (ADR-0176), open transactions for a change in progress (ADR-0177), and domain rules enforced in the handlers (ADR-0179). The interfaces above show the original design.
+The architecture refactor round (`2026-11-14-architecture-refactor-round.md`, section 5.3) changes this section as its command-layer work lands: a typed command map, data inverses, and change sets (ADR-0176), open transactions for a change in progress (ADR-0177), and domain rules enforced in the handlers (ADR-0179). The design for that work is `2026-12-18-command-layer.md` (ADR-0282), and it is the source for the interfaces. Under it `dispatch` returns an outcome, a rule that a command breaks is a rejection the caller reads, and transactions take the place of `coalesceWith`, which is removed. The interfaces above show the original design.
 
 ### 7.2 i18n
 

@@ -1,0 +1,85 @@
+import {
+  distance,
+  LENGTH_TOLERANCE_MM,
+  type Command,
+  type ElementRef,
+  type Point,
+  type SceneGraph,
+} from '../../core'
+import type { EditorSession } from '../../bridge'
+import type { ElementHandle, ElementHandles, HandleGesture } from '../elements/element-handles'
+
+/** An element and its handles. */
+export interface HandleTarget {
+  readonly ref: ElementRef
+  readonly editing: ElementHandles
+  readonly handles: readonly ElementHandle[]
+}
+
+/** One move of a handle, by a drag or by a run of key presses, which is one undo step. */
+export interface HandleMove {
+  readonly editing: ElementHandles
+  readonly gesture: HandleGesture
+  /** Where the move last asked the handle to be; the handle's own point at first. */
+  handlePoint: Point
+  /** The scene graph as the move last left it. Absent until the move changes the project. */
+  graphAfterMove?: SceneGraph
+  /** The parameters of the command that the element as it stands answers to. Absent until needed. */
+  shownParameters?: string | undefined
+  /** Why the rules refused the last point the move asked for. Absent when they allowed it. */
+  refusal?: string | undefined
+}
+
+/** The start of a move of the handle, from the project as it is now. */
+export function startMove(
+  session: EditorSession,
+  { editing, ref }: HandleTarget,
+  handle: ElementHandle,
+): HandleMove {
+  // A command replaces the top-level slices it changes, so a shallow copy is a snapshot.
+  const project = { ...session.getProject() }
+  return {
+    editing,
+    gesture: { project, ref, handleId: handle.id },
+    handlePoint: handle.point,
+  }
+}
+
+/** Whether the newest undo step is the one this move made. */
+export function ownsNewestStep(session: EditorSession, move: HandleMove): boolean {
+  return move.graphAfterMove === session.getSceneGraph()
+}
+
+/** The command as a new undo step, whatever came before it. */
+function asNewStep({ type, params, description }: Command): Command {
+  return { type, params, description }
+}
+
+/** The parameters of a command to the length tolerance, as text that can be compared. */
+function parametersOf(command: Command | undefined): string | undefined {
+  return JSON.stringify(command?.params, (_key, value: unknown) =>
+    typeof value === 'number' ? Math.round(value / LENGTH_TOLERANCE_MM) : value,
+  )
+}
+
+/**
+ * Sends the command that puts the handle at the point, if the point is new, the rules allow it, and
+ * it changes the element. A step along an edge does not move the handle of that edge. The move
+ * keeps the sentence of a refusal for the caller to show.
+ */
+export function sendMove(session: EditorSession, move: HandleMove, point: Point): void {
+  // Saves building a command for a step that cannot change the element; the parameters would be equal.
+  if (distance(point, move.handlePoint) <= LENGTH_TOLERANCE_MM) return
+  move.shownParameters ??= parametersOf(move.editing.moveHandle(move.gesture, move.handlePoint))
+  move.handlePoint = point
+  const command = move.editing.moveHandle(move.gesture, point)
+  move.refusal = command ? undefined : move.editing.refusalSentence?.(move.gesture, point)
+  if (command === undefined) return
+  const parameters = parametersOf(command)
+  // An undo during the move takes the element back, so the last parameters no longer describe it.
+  const undone = move.graphAfterMove !== undefined && !ownsNewestStep(session, move)
+  if (parameters === move.shownParameters && !undone) return
+  move.shownParameters = parameters
+  session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
+  move.graphAfterMove = session.getSceneGraph()
+}

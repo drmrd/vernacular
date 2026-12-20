@@ -69,13 +69,15 @@ function checkLoopShape(edges: readonly LoopEdge[], owner: string): void {
   )
 }
 
-function cornerOnNeighborLine(before: Point, corner: Point, after: Point): boolean {
+/** Whether the corner lies within tolerance of the infinite line through its two neighbors. */
+export function cornerOnNeighborLine(before: Point, corner: Point, after: Point): boolean {
   // A zero-length segment at the corner asks whether the corner is within tolerance of the line
   // through its neighbors.
   return onOneLine(corner, corner, before, after)
 }
 
-function checkConvex(edges: readonly LoopEdge[], owner: string): void {
+/** Whether the loop, wound counterclockwise, turns left at every corner and goes around once. */
+export function isStrictlyConvex(edges: readonly LoopEdge[]): boolean {
   const corners = cornersOf(edges)
   const turns = corners.map((corner, index) => {
     const next = nextOf(corners, index, corner)
@@ -89,9 +91,15 @@ function checkConvex(edges: readonly LoopEdge[], owner: string): void {
     }
   })
   const turning = turns.reduce((sum, turn) => sum + Math.atan2(turn.cross, turn.along), 0)
-  requireRule(
+  return (
     turns.every((turn) => turn.cross > 0 && !turn.onLine) &&
-      Math.abs(turning - FULL_TURN_RAD) <= FULL_TURN_TOLERANCE_RAD,
+    Math.abs(turning - FULL_TURN_RAD) <= FULL_TURN_TOLERANCE_RAD
+  )
+}
+
+function checkConvex(edges: readonly LoopEdge[], owner: string): void {
+  requireRule(
+    isStrictlyConvex(edges),
     `A ${owner} outline must be strictly convex and go around once`,
   )
 }

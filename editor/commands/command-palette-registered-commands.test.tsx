@@ -47,6 +47,7 @@ function PaletteHarness({ onSave }: { onSave?: (() => void) | undefined }) {
     graph,
     kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId,
+    armedToolKeepsSelection: false,
     openPalette: palette.open,
   })
   return (

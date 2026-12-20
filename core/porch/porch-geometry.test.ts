@@ -8,7 +8,7 @@ import { porchLevels } from './porch-levels'
 import { porchRailing } from './porch-railing'
 import { porchRoof } from './porch-roof'
 import { checkedPorch } from './porch-rules'
-import { SAMPLE_PORCH_CONTEXT, samplePorch } from './porch-samples-test-support'
+import { SAMPLE_PORCH_CONTEXT, clockwiseForm, samplePorch } from './porch-samples-test-support'
 import { porchFlights } from './porch-steps'
 import { porchColumns, porchPiers } from './porch-supports'
 
@@ -65,17 +65,6 @@ function without(porch: Porch, ...keys: ('roof' | 'supports')[]): Porch {
   const copy = { ...porch }
   for (const key of keys) delete copy[key]
   return copy
-}
-
-/** The same porch wound clockwise: edges in reverse order, each starting where it used to end. */
-function clockwiseForm(porch: Porch): Porch {
-  const outline = porch.outline
-    .map((edge, index, edges) => ({
-      ...edge,
-      start: edges[(index + 1) % edges.length]?.start ?? edge.start,
-    }))
-    .reverse()
-  return { ...porch, outline }
 }
 
 function withFlightCenteredAt(position: number): Porch {

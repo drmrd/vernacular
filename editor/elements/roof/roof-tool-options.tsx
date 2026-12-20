@@ -1,7 +1,36 @@
+import { useId } from 'react'
 import { addRoofs, floorStoryCover, ROOF_KIND_ID } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { coverRefusalSentence, storyCoveredSentence } from './roof-tool-messages'
+import { roofsAgainstWalls } from './roofs-against-walls'
+import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
+
+const SHAPES: readonly { id: RoofToolShape; label: string }[] = [
+  { id: 'rectangle', label: 'Rectangle' },
+  { id: 'corners', label: 'Corners' },
+]
+
+function ShapeChoice() {
+  const { shape, setShape } = useRoofToolShape()
+  const groupName = useId()
+  return (
+    <fieldset role="radiogroup">
+      <legend>Shape</legend>
+      {SHAPES.map(({ id, label }) => (
+        <label key={id}>
+          <input
+            type="radio"
+            name={groupName}
+            checked={shape === id}
+            onChange={() => setShape(id)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
 
 export function RoofToolOptions() {
   const session = useEditorSession()
@@ -14,12 +43,13 @@ export function RoofToolOptions() {
 
   function coverStory() {
     if (floorId === null) return
-    const cover = floorStoryCover(session.getProject(), floorId)
+    const project = session.getProject()
+    const cover = floorStoryCover(project, floorId)
     if ('refusal' in cover) {
       showKeepingCandidate({ notice: coverRefusalSentence(cover.refusal) })
       return
     }
-    session.dispatch(addRoofs(floorId, cover.roofs))
+    session.dispatch(addRoofs(floorId, roofsAgainstWalls(project, floorId, cover.roofs).roofs))
     selection.setSelection(cover.roofs.map(({ id }) => ({ kind: ROOF_KIND_ID, id })))
     showKeepingCandidate({
       announcement: storyCoveredSentence(cover.roofs.length),
@@ -28,8 +58,11 @@ export function RoofToolOptions() {
   }
 
   return (
-    <button type="button" onClick={coverStory}>
-      Cover this story
-    </button>
+    <>
+      <ShapeChoice />
+      <button type="button" onClick={coverStory}>
+        Cover this story
+      </button>
+    </>
   )
 }

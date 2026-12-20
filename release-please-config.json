@@ -1,11 +1,11 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "node",
-  "last-release-sha": "c53e8b6c2a0e1823370d876ca356915e8a8002d1",
   "include-component-in-tag": false,
   "include-v-in-tag": true,
   "draft": false,
   "prerelease": false,
+  "commit-search-depth": 2000,
   "packages": {
     ".": {
       "package-name": "vernacular",

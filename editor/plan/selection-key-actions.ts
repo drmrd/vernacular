@@ -64,6 +64,14 @@ function nudgeDelta(key: string, step: number): Point | null {
   }
 }
 
+/** How far an arrow key moves what it acts on, in plan millimeters, or null for any other key. */
+export function arrowStep({
+  key,
+  shiftKey,
+}: Pick<KeyboardEvent, 'key' | 'shiftKey'>): Point | null {
+  return nudgeDelta(key, shiftKey ? NUDGE_SHIFT_STEP_MM : NUDGE_STEP_MM)
+}
+
 // The element references of a set of entities: the pasted copies to select, or the copied
 // originals to remove.
 function elementRefsOf(entities: ClipboardSnapshot): ElementRef[] {
@@ -139,7 +147,7 @@ function handleClipboardKey({ event, ctx, floor, ids }: ClipboardKeyAction): voi
 }
 
 function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
-  const delta = nudgeDelta(event.key, event.shiftKey ? NUDGE_SHIFT_STEP_MM : NUDGE_STEP_MM)
+  const delta = arrowStep(event)
   const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())
   if (delta !== null && movable.length > 0) {
     event.preventDefault()

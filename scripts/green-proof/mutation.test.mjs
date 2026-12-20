@@ -119,6 +119,7 @@ describe('strykerConfig', () => {
       jsonReporter: { fileName: '.green-proof/mutation-app.json' },
       thresholds: { high: 80, low: 60, break: null },
       incremental: false,
+      concurrency: 4,
       checkers: ['typescript'],
       tsconfigFile: 'tsconfig.stryker.json',
     })
@@ -135,6 +136,7 @@ describe('strykerConfig', () => {
     expect(config.checkers).toEqual([])
     expect(config).not.toHaveProperty('tsconfigFile')
     expect(config.mutate).toEqual(['scripts/d.mjs:1-2'])
+    expect(config.concurrency).toBe(4)
   })
 })
 

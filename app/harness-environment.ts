@@ -369,7 +369,9 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * hip roof with a cross gable, the canted bay roof, a one-story wing whose roof meets the main
  * wall, a porch roof joining the wing roof, and a walled courtyard with no roof. The
  * `two-plane-roof-house` scene is a two-story test house whose upper floor has a mansard roof with a
- * flat deck and whose one-story wing has a gambrel roof running into the main block.
+ * flat deck and whose one-story wing has a gambrel roof running into the main block. The
+ * `edge-courtyard-roof` scene is a one-story test house with a walled yard on its far side, roofed
+ * by the cover of its story over the house rooms only, so the yard and its garden wall stay bare.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -388,6 +390,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'every-roof-building',
   'chimney-breasts',
   'two-plane-roof-house',
+  'edge-courtyard-roof',
 ]
 
 /**

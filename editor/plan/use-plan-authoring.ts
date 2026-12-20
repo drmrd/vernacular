@@ -3,7 +3,7 @@ import { type LibraryItem, type Point, type SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { isActivationPressAlreadyHandled } from './activation-keys'
-import { buttonOwnsEnter, isTextEntry } from './keyboard-guard'
+import { buttonOwnsEnter, fieldOwnsKey } from './keyboard-guard'
 import { IDLE_DIMENSION_TOOL, type DimensionToolState } from './dimension-tool'
 import {
   handleDimensionKey,
@@ -138,7 +138,7 @@ function buildAuthoringTools(
 // (ADR-0155), except the armed tool's chip.
 function listenForAuthoringKeys(tools: AuthoringTools): () => void {
   const listener = (event: KeyboardEvent): void => {
-    if (isTextEntry(event.target) || buttonOwnsEnter(event.target, event.key)) {
+    if (fieldOwnsKey(event.target, event.key) || buttonOwnsEnter(event.target, event.key)) {
       return
     }
     if (!isActivationPressAlreadyHandled(event)) {

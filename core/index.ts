@@ -138,6 +138,12 @@ export {
   treatmentForPattern,
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
+export type { PorchPreset } from './registries/porch-presets'
+export {
+  PORCH_PRESET_REGISTRY_VERSION,
+  builtinPorchPresets,
+  porchPresetFor,
+} from './registries/porch-presets'
 export type { RoofPreset } from './registries/roof-presets'
 export type { TwoPlaneRoofPreset, TwoPlaneRoofPresets } from './registries/two-plane-roof-presets'
 export {
@@ -790,6 +796,7 @@ export {
   WALK_CONTACT_MM,
   WALL_BOUNDARY_MATCH_MM,
   WALL_FACE_DEGENERATE_LENGTH_MM,
+  pointsCoincide,
 } from './geometry/tolerance'
 export type { LinePath, WallPath } from './geometry/wall-path'
 export { linePath, pathEnd, pathStart, wallPath } from './geometry/wall-path'
@@ -1189,12 +1196,19 @@ export { exteriorFaceSide, SURFACE_TEXTURE_ROLES, surfaceRefsByRole } from './sc
 export type { Roof, RoofEdge, RoofEdgeKind, RoofProfile, RoofBreak } from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
-export type { RoofStartingValues, StoryCover, StoryCoverRefusal } from './roof/cover-story'
+export type {
+  OpenRoomArea,
+  RoofStartingValues,
+  StoryCover,
+  StoryCoverRefusal,
+} from './roof/cover-story'
 export { coverStoryRoofs, storyCover } from './roof/cover-story'
 export type { FloorStoryCoverRefusal } from './roof/floor-story-cover'
 export { floorStoryCover } from './roof/floor-story-cover'
 export type { RoofRectangle } from './roof/rectangle-roof'
 export { rectangleRoof, roofRectangleCorners } from './roof/rectangle-roof'
+export type { OutlineRoof, OutlineRoofRefusal } from './roof/outline-roof'
+export { outlineRoof } from './roof/outline-roof'
 export {
   MAXIMUM_ROOF_OVERHANG_MM,
   MAXIMUM_ROOF_PITCH,
@@ -1218,8 +1232,9 @@ export { onSamePlane, roofFaces } from './roof/roof-faces'
 export type { RoofLine, RoofLineKind } from './roof/roof-lines'
 export { roofLines } from './roof/roof-lines'
 export type { CompassPoint } from './geometry/outline-edge-facing'
-export { outlineEdgeFacing } from './geometry/outline-edge-facing'
+export { outlineCornerFacing, outlineEdgeFacing } from './geometry/outline-edge-facing'
 export { roofEdgeFacing } from './roof/roof-edge-facing'
+export { sidesAgainstWalls, withSidesAgainstWalls } from './roof/sides-against-walls'
 export type { GableEndWall, GableWallPiece } from './roof/gable-end-walls'
 export { gableEndWalls } from './roof/gable-end-walls'
 export { DEFAULT_ROOF_THICKNESS_MM, roofThickness } from './roof/roof-thickness'
@@ -1247,12 +1262,17 @@ export type {
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
+export type { NewFlightPlace } from './porch/new-porch-steps'
 export {
   NEW_PORCH_STEPS_TREAD_DEPTH_MM,
   NEW_PORCH_STEPS_WIDTH_MM,
   withNewPorchSteps,
 } from './porch/new-porch-steps'
+export { freeOpenEdgeSegments, openEdgeAt } from './porch/open-edge-at'
 export { withAttachedEdges } from './porch/porch-attachment'
+export { withResizedEdgesMarked } from './scene/porch-edit'
+export { porchHandles, porchResized } from './porch/porch-handles'
+export type { PorchHandle } from './porch/porch-handles'
 export type { RemovablePorchParameter } from './porch/porch-parameters'
 export {
   DEFAULT_PORCH_RAILING,
@@ -1272,6 +1292,9 @@ export { derivePorchGeometry } from './porch/porch-geometry'
 export type { PorchRailingRun } from './porch/porch-railing'
 export { porchRailing } from './porch/porch-railing'
 export { porchRoof } from './porch/porch-roof'
+export { porchHandleChangeRefusal } from './porch/porch-house-overlap'
+export type { PorchPlacement, PorchPlacementRefusal } from './porch/porch-placement'
+export { porchPlacement } from './porch/porch-placement'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'
 export { woundStoredPorch } from './porch/porch-winding'
 export type { PorchFlight, PorchTread } from './porch/porch-steps'

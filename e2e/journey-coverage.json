@@ -116,6 +116,11 @@
       "status": "required"
     },
     {
+      "id": "draw-a-canted-bay-roof",
+      "title": "draws a hip roof over a canted bay by its corners, against the wall that rises above it",
+      "status": "required"
+    },
+    {
       "id": "place-chimney-stack",
       "title": "places a chimney stack with a press in one undo step, then places one from the keyboard",
       "status": "required"
@@ -138,6 +143,11 @@
     {
       "id": "make-a-mansard-roof-in-the-inspector",
       "title": "picks Mansard in the inspector, edits its break, gives it a deck, and undoes the changes",
+      "status": "required"
+    },
+    {
+      "id": "draw-a-porch",
+      "title": "draws a porch against a wall, adds steps, and reshapes it with a handle",
       "status": "required"
     }
   ]

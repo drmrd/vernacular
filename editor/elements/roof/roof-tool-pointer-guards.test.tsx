@@ -216,7 +216,7 @@ describe('two presses that leave no rectangle to roof', () => {
   it('keep the notice through pointer moves while the outline follows, until the next press', async () => {
     const { pressAt, moveTo, roofs, outlineCorners } = await mountArmed()
     pressAt(OPEN_FIRST)
-    pressAt(OPEN_FIRST)
+    pressAt(OPEN_LEVEL_WITH_FIRST)
     expect(planNotice()).toBe(NO_FIT)
 
     moveTo(OPEN_NEAR_FIRST)
@@ -230,13 +230,13 @@ describe('two presses that leave no rectangle to roof', () => {
     expect(planNotice()).toBeNull()
   })
 
-  it('on one outline corner add nothing and dispatch no roof with a missing coordinate', async () => {
+  it('on one outline corner add nothing, say nothing, and dispatch no roof with a missing coordinate', async () => {
     const { pressAt, roofs, dispatched } = await mountArmed()
 
     pressAt(SOUTHWEST)
     pressAt(SOUTHWEST)
 
-    expect(planNotice()).toBe(NO_FIT)
+    expect(planNotice()).toBeNull()
     expect(roofs()).toEqual([])
     expect(dispatched()).toEqual([])
   })

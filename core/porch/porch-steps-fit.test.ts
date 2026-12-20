@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
+import type { Porch, PorchEdge } from '../model/porch'
 import { checkedPorch } from './porch-rules'
 import {
   SAMPLE_PORCH_LENGTH_MM,
   SAMPLE_STEPS_WIDTH_MM,
+  clockwiseForm,
   samplePorch,
 } from './porch-samples-test-support'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
@@ -24,17 +25,6 @@ const KEPT_FLIGHT_POSITION_MM = 1000
 
 function outlineWithSouthKind(porch: Porch, kind: PorchEdge['kind']): PorchEdge[] {
   return porch.outline.map((edge) => (edge.id === 'south' ? { ...edge, kind } : edge))
-}
-
-/** The same porch stored clockwise: edges in reverse order, each running the other way. */
-function storedClockwise(porch: Porch, steps: readonly PorchSteps[]): Porch {
-  const outline = porch.outline
-    .map((edge, index) => ({
-      ...edge,
-      start: (porch.outline[(index + 1) % porch.outline.length] ?? edge).start,
-    }))
-    .reverse()
-  return { ...porch, outline, steps: [...steps] }
 }
 
 describe('stepsFittedTo', () => {
@@ -114,7 +104,7 @@ describe('stepsFittedTo', () => {
   it('measures a flight along the counterclockwise edge when the porch is stored clockwise', () => {
     const sample = samplePorch()
     const flight = flightAt(sample, 'front-steps', CLOCKWISE_STEPS_POSITION_MM)
-    const porch = storedClockwise(sample, [flight])
+    const porch = { ...clockwiseForm(sample), steps: [flight] }
 
     const steps = stepsFittedTo(porch, sample.outline)
 
@@ -191,7 +181,7 @@ describe('stepsFittedTo outline winding and degenerate edges', () => {
   it('gives the same positions for a clockwise outline as for a counterclockwise one', () => {
     const porch = samplePorch()
     const counterclockwise = outlineWithSouthLength(porch, SHORTER_SOUTH_LENGTH_MM)
-    const clockwise = storedClockwise({ ...porch, outline: counterclockwise }, []).outline
+    const clockwise = clockwiseForm({ ...porch, outline: counterclockwise }).outline
 
     expect(stepsFittedTo(porch, clockwise)).toEqual(stepsFittedTo(porch, counterclockwise))
     expect(onlyFlight(stepsFittedTo(porch, clockwise)).position).toBe(

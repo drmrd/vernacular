@@ -63,7 +63,10 @@ export function ProxyListbox({
       aria-multiselectable="true"
       tabIndex={-1}
       onKeyDown={keyboard.onKeyDown}
-      onFocus={() => onFocusChange(true)}
+      onFocus={(event) => {
+        keyboard.onFocus(event)
+        onFocusChange(true)
+      }}
       onBlur={(event) => focusLeftContainer(event) && onFocusChange(false)}
     >
       <ProxyLayer

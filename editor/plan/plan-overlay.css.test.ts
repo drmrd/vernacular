@@ -19,6 +19,14 @@ describe('plan-overlay.css', () => {
     expect(ring).not.toMatch(/#f97316/i)
   })
 
+  it('routes the focus ring of a handle proxy through the focus-ring token', () => {
+    // The handle proxies are keyboard targets like the entity proxies, so a keyboard user must see
+    // which handle holds the focus, in the same token and so with the same contrast.
+    const ring = css.match(/\.plan-overlay__handle:focus-visible\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(ring).not.toBe('')
+    expect(ring).toMatch(/outline:[^;]*var\(--color-focus-ring\)/)
+  })
+
   it('sizes the plan stage to its pane and clips instead of scrolling, with no pixel size', () => {
     // The stage takes the size of the plan area, which the resize observer measures,
     // so the CSS must not state a pixel size. The minimum size is set inline from the

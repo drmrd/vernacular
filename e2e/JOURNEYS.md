@@ -28,7 +28,9 @@ adds the journey test.
 | two-projects                         | keeps two projects across a switch from the page, a reload, and the history                           | required |
 | failed-open-repair                   | opens a repaired copy of a project that did not open and keeps the stored project unchanged           | required |
 | draw-a-roof                          | covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard | required |
+| draw-a-canted-bay-roof               | draws a hip roof over a canted bay by its corners, against the wall that rises above it               | required |
 | place-chimney-stack                  | places a chimney stack with a press in one undo step, then places one from the keyboard               | required |
 | turn-a-chimney-stack                 | turns a new chimney stack with R, places it, and turns it back with Shift+R in one undo step          | required |
 | finish-a-chimney-stack               | chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack       | required |
 | make-a-mansard-roof-in-the-inspector | picks Mansard in the inspector, edits its break, gives it a deck, and undoes the changes              | required |
+| draw-a-porch                         | draws a porch against a wall, adds steps, and reshapes it with a handle                               | required |

@@ -9,6 +9,12 @@ import { repositoryPath } from './coverage.mjs'
 const MAX_DETAIL_LINES = 20
 
 /**
+ * The proof asks whether the tests pass, not how fast. Coverage and a busy machine slow a test that
+ * mounts the whole plan past Vitest's default of 5 seconds, and the proof then fails a correct commit.
+ */
+const TEST_TIMEOUT_MS = 30_000
+
+/**
  * @param {{ include: string[], dir: string }} coverage
  * @returns {string[]}
  */
@@ -36,9 +42,20 @@ export function vitestArgs(request) {
     'unit',
     '--reporter=json',
     `--outputFile=${request.jsonFile}`,
+    `--testTimeout=${TEST_TIMEOUT_MS}`,
     ...(request.coverage ? coverageArgs(request.coverage) : []),
     ...request.files,
   ]
+}
+
+/**
+ * @param {any} test
+ * @returns {string} the name of the test and the first line of its failure
+ */
+function failedTestLine(test) {
+  const name = test.fullName || test.title || ''
+  const [reason = ''] = (test.failureMessages?.[0] ?? '').split('\n')
+  return reason === '' ? name : `${name}: ${reason}`
 }
 
 /**
@@ -51,7 +68,7 @@ function failureLines(report) {
   for (const file of report.testResults) {
     if (file.status === 'failed' && file.message) entries.push(`${file.name}: ${file.message}`)
     for (const test of file.assertionResults ?? []) {
-      if (test.status === 'failed') entries.push(`${test.fullName || test.title || ''}`)
+      if (test.status === 'failed') entries.push(failedTestLine(test))
     }
   }
   return entries

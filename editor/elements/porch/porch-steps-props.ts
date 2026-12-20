@@ -8,6 +8,7 @@ import {
   type Command,
   type Floor,
   type Porch,
+  type PorchSteps,
   type Project,
   type UnitSystem,
   acceptedPorch,
@@ -15,6 +16,7 @@ import {
   woundStoredPorch,
 } from '../../../core'
 import type { PorchStepsListProps } from './porch-steps-list'
+import type { StepsPlacement } from './use-steps-placement'
 
 export interface PorchStepsWiring {
   floor: Floor
@@ -23,7 +25,10 @@ export interface PorchStepsWiring {
   site: Project['site']
   /** Dispatches, clears the refusal, and throws a refusal to the field. */
   commit: (command: Command) => void
-  press: (command: Command) => void
+  /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
+  press: (command: Command, onApplied?: () => void) => void
+  /** Absent in a list on its own, with no plan to place steps on. */
+  placement?: StepsPlacement
 }
 
 function hasNoRisers(porch: Porch, floor: Floor, site: Project['site']): boolean {
@@ -38,9 +43,13 @@ export function porchStepsListProps({
   site,
   commit,
   press,
+  placement,
 }: PorchStepsWiring): PorchStepsListProps {
   const porch = acceptedPorch(storedPorch) ?? woundStoredPorch(storedPorch)
   const newFlight = withNewPorchSteps(porch)?.at(-1)
+  // A hidden plan has no live region, so nothing is said there.
+  const addFlight = (flight: PorchSteps) =>
+    press(addPorchSteps(floor.id, porch.id, flight), placement?.arm ? placement.finish : undefined)
   return {
     porch,
     units,
@@ -49,6 +58,7 @@ export function porchStepsListProps({
     canAdd: newFlight !== undefined,
     onCommitSteps: (steps) => commit(setPorchSteps(floor.id, porch.id, steps)),
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
-    onAdd: () => newFlight && press(addPorchSteps(floor.id, porch.id, newFlight)),
+    onAdd: () => newFlight && addFlight(newFlight),
+    onArmPlacement: placement?.arm,
   }
 }

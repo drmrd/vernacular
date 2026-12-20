@@ -10,6 +10,7 @@ import type { Point } from '../model/types'
 import { checkedRoof, roofFormOf } from '../index'
 import type { RoofStartingValues } from './cover-story'
 import { rectangleRoof, roofRectangleCorners, type RoofRectangle } from './rectangle-roof'
+import { expectSameCorners, signedArea } from './roof-corners-test-support'
 import { SAMPLE_OVERHANG_MM, SAMPLE_PITCH } from './roof-samples-test-support'
 
 const VALUES: RoofStartingValues = { pitch: SAMPLE_PITCH, overhang: SAMPLE_OVERHANG_MM }
@@ -29,27 +30,6 @@ function at(x: number, y: number): Point {
 
 function plus(from: Point, direction: Point, length: number): Point {
   return at(from.x + direction.x * length, from.y + direction.y * length)
-}
-
-function signedArea(corners: readonly Point[]): number {
-  return (
-    corners.reduce((sum, corner, index) => {
-      const next = corners[(index + 1) % corners.length] ?? corner
-      return sum + corner.x * next.y - next.x * corner.y
-    }, 0) / 2
-  )
-}
-
-function expectSameCorners(actual: readonly Point[], expected: readonly Point[]): void {
-  expect(actual).toHaveLength(expected.length)
-  for (const corner of expected) {
-    const match = actual.find(
-      (candidate) =>
-        Math.abs(candidate.x - corner.x) < 10 ** -CLOSE_DIGITS &&
-        Math.abs(candidate.y - corner.y) < 10 ** -CLOSE_DIGITS,
-    )
-    expect(match, `a corner near ${corner.x}, ${corner.y}`).toBeDefined()
-  }
 }
 
 function cornerAt(corners: readonly Point[], index: number): Point {

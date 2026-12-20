@@ -27,6 +27,7 @@ import {
 import { ChimneyToolProvider } from '../elements/chimney/chimney-tool-rotation'
 import { useEntitySurfaceBridge } from '../paint/use-entity-surface-bridge'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
+import { RoofToolShapeProvider } from '../elements/roof/roof-tool-shape-provider'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
 import { OpeningToolProvider } from '../plan/opening-tool-context'
 import { PLAN_HEIGHT, PLAN_WIDTH } from '../plan/plan-scene'
@@ -42,10 +43,12 @@ import { useElementKinds } from '../plan/element-kinds-context'
 import { planFitBounds } from '../plan/fit'
 import { ViewportProvider, type ViewportInitialContent } from '../plan/viewport-context'
 import { PointerReadoutProvider } from '../plan/pointer-readout'
-import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
+import { ViewModeProvider, usePlanShown, useViewMode } from '../viewport/view-mode'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
+import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
+import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
 
 interface ShellCommandHandlers {
   onSave?: (() => void) | undefined
@@ -78,6 +81,18 @@ function FloorSwitchSelectionClearer() {
       selection.clear()
     })
   }, [activeFloorStore, selection])
+  return null
+}
+
+// A render-nothing layer that returns to Select when the plan is hidden while a tool works on the
+// selected element. Such a tool takes its presses on the plan and unmounts with it, so it cannot leave by itself.
+function HiddenPlanToolDisarmer() {
+  const { setTool } = useActiveTool()
+  const armedToolKeepsSelection = useArmedToolKeepsSelection()
+  const planShown = usePlanShown()
+  useEffect(() => {
+    if (armedToolKeepsSelection && !planShown) setTool(DEFAULT_TOOL)
+  }, [armedToolKeepsSelection, planShown, setTool])
   return null
 }
 
@@ -134,6 +149,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
         <FloorSwitchSelectionClearer />
+        <HiddenPlanToolDisarmer />
         <ToolSentenceEnder />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
@@ -201,9 +217,11 @@ export function ShellProviders({ onSave, onOpenSettings, children }: ProviderLay
                     <ChimneyToolProvider>
                       <ToolFeedbackProvider>
                         <FurniturePlacementProvider>
-                          <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
-                            {children}
-                          </SessionStateProviders>
+                          <RoofToolShapeProvider>
+                            <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
+                              {children}
+                            </SessionStateProviders>
+                          </RoofToolShapeProvider>
                         </FurniturePlacementProvider>
                       </ToolFeedbackProvider>
                     </ChimneyToolProvider>

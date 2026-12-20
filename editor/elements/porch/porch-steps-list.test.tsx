@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { porchWithFlightOnEveryOpenSide } from '../../../core/porch/porch-samples-test-support'
 import { PorchStepsList, type PorchStepsListProps } from './porch-steps-list'
@@ -29,9 +29,10 @@ describe('PorchStepsList add button', () => {
     expect(onAdd).not.toHaveBeenCalled()
   })
 
-  it('calls onAdd once when the available "Add steps" is pressed', async () => {
+  it('calls onAdd once when the available "Add steps" is activated with the Enter key', async () => {
     const onAdd = renderList(true)
-    await userEvent.click(screen.getByRole('button', { name: 'Add steps' }))
+    act(() => screen.getByRole('button', { name: 'Add steps' }).focus())
+    await userEvent.keyboard('{Enter}')
     expect(onAdd).toHaveBeenCalledTimes(1)
   })
 })

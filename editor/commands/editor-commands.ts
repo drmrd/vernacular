@@ -40,19 +40,23 @@ const redoCommand: EditorCommand = {
   },
 }
 
+// While a tool works on the selected element, Delete and Backspace must not remove it.
 const deleteSelectionCommand: EditorCommand = {
   id: 'delete-selection',
   label: 'Delete selection',
   keybindings: ['Delete', 'Backspace'],
-  isEnabled: (context) => removableSelection(context).length > 0,
+  isEnabled: (context) =>
+    !context.armedToolKeepsSelection && removableSelection(context).length > 0,
   run: deleteSelection,
 }
 
+// While a tool works on the selected element, Escape leaves the tool and keeps the selection.
 const deselectCommand: EditorCommand = {
   id: 'deselect',
   label: 'Deselect',
   keybindings: ['Escape'],
-  isEnabled: (context) => context.selection.getSelectedIds().size > 0,
+  isEnabled: (context) =>
+    !context.armedToolKeepsSelection && context.selection.getSelectedIds().size > 0,
   run: (context) => {
     context.selection.clear()
   },

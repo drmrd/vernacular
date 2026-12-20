@@ -73,7 +73,9 @@ For each GREEN commit the script runs the unit tests of its RED commits:
    failure. Vitest does not type-check, so when the run passes, the script type-checks the RED
    files at the parent with a generated tsconfig. A type error counts as a failure. A run that
    passes and type-checks clean blocks.
-2. **RED passes at GREEN.** Every test must pass.
+2. **RED passes at GREEN.** Every test must pass. Each test gets 30 seconds and not Vitest's
+   default of 5, because coverage and a busy machine slow the tests that mount the whole plan. The
+   step asks whether a test passes, not how fast.
 3. **RED runs every executable line the GREEN commit adds.** The run collects V8 coverage in lcov
    form for the changed source files and maps it to the added lines of the diff. An added line with
    a coverage entry and a count of zero blocks. Lines with no entry (types, imports, comments,
@@ -131,6 +133,11 @@ worktree removal deletes: a Vitest config that narrows `include` to the RED file
 `vitest.related` set to false, a Stryker config whose `mutate` array holds `path:start-end`
 ranges, the JSON reporter, and `thresholds.break` set to null. A green proof run sets
 `incremental` to false, so it never reads or writes the weekly incremental file.
+
+A proof runs Stryker with four processes. By default Stryker starts almost one for each core, and
+half of them load the whole type program before the first mutant runs. A proof has few mutants. On
+an 18-core machine under load, one commit with six mutated ranges took 883 s with the default and
+102 s with four processes, and both runs left the same one survivor.
 
 The checker differs by folder. Mutants in `core/`, `storage/`, and `session/` use the `typescript`
 checker with the committed `tsconfig.stryker.json`. Mutants in `scripts/` run with no checker: the

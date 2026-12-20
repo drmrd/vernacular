@@ -36,6 +36,7 @@ import { toDrawableDimensions } from './drawable-dimensions'
 import { singleSelectedWall } from './selected-wall'
 import { composePointerHandlers, type ComposedPointerHandlers } from './compose-pointer-handlers'
 import { useDimensionTool, type DimensionTool } from './use-dimension-tool'
+import { useElementHandles, type ElementHandleEditing } from './use-element-handles'
 import { useFurnitureLayer, type FurnitureLayer } from './use-furniture-layer'
 import { useOpeningLayer, type OpeningLayer } from './use-opening-layer'
 import {
@@ -119,6 +120,7 @@ interface PlanLayers {
   selectionMove: SelectionMove
   underlayMove: UnderlayMove
   wallEditing: WallEditing
+  elementHandles: ElementHandleEditing
   controls: ViewportControls
   underlayLayer: PlanUnderlayLayer
   openingLayer: OpeningLayer
@@ -161,6 +163,7 @@ function buildPlanScene(
     marquee: planSelection.marquee,
     endpointHandles: inputs.selectedWall,
     openingResizeHandles: openingLayer.selectedOpening,
+    elementHandles: inputs.elementHandles.points,
     viewport: inputs.viewport,
     size: inputs.stageSize,
     preferences: inputs.preferences,
@@ -337,6 +340,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     preferences,
   })
+  const elementHandles = useElementHandles({ session, tool, viewport, activeFloorId })
   const controls = useViewportControls(canvasRef, setViewport)
   useFitToContent({ graph, kinds, size: stageSize }, setViewport)
   // A calibration that cannot commit reports through the shell's notifications rather
@@ -396,6 +400,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectionMove,
     underlayMove,
     wallEditing,
+    elementHandles,
     controls,
     underlayLayer,
     openingLayer,
@@ -459,6 +464,7 @@ function buildOverlayProps(layers: PlanLayers, readout: DragReadout | undefined)
     authoringAnnouncement: layers.authoring.announcement,
     wallNotice: layers.authoring.wallNotice,
     northBearing: layers.northBearing,
+    handleTarget: layers.elementHandles.target,
     ...(interaction.preview ? { preview: interaction.preview } : {}),
     ...(readout ? { readout } : {}),
   }
@@ -488,6 +494,7 @@ function usePlanController(canvasRef: CanvasRef, handlersRef: ToolHandlersRef): 
     pointerHandlers: composePointerHandlers({
       controls,
       wallEditing,
+      elementHandles: layers.elementHandles,
       openingResizing: openingLayer.resizing,
       openingEditing: openingLayer.editing,
       furnitureEditing: layers.furnitureLayer.editing,
