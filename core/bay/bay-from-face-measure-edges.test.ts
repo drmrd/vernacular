@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BAY_MESSAGES } from './bay-messages'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { checkBaySize } from './bay-rules'
+import { sampleBoxBay } from './bay-test-support'
 import { HOUSE_WALL_THICKNESS_MM, houseWall, southBay } from './bay-house-test-support'
 
 const HOST = HOUSE_WALL_THICKNESS_MM
@@ -31,5 +32,19 @@ describe('a side typed that no side of the bay can have', () => {
 
       expect(checkBaySize(bay, HOST_WALL), String(value)).toBe(BAY_MESSAGES.sideAngleOutOfRange)
     }
+  })
+})
+
+describe('a side typed on a box bay', () => {
+  it('leaves the record as it was, since the sides of a box bay are square to the wall', () => {
+    const box = sampleBoxBay({ side: 'negative' })
+
+    const result = bayFromFaceMeasure(box, HOST, {
+      face: 'outer',
+      measure: 'startSide',
+      value: 1000,
+    })
+
+    expect(result).toEqual(box)
   })
 })
