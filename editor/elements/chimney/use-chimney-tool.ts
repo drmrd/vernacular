@@ -11,6 +11,11 @@ import { useChimneyPose } from './use-chimney-pose'
 import { useChimneyToolKeys } from './use-chimney-tool-keys'
 import { useChimneyTurn } from './use-chimney-turn'
 
+/** Whether the events come from a mouse, as one with no reported type is taken to. */
+function isMouse(pointerType: string | null): boolean {
+  return !pointerType || pointerType === 'mouse'
+}
+
 /** A press places at the point, and the ghost follows the pointer. */
 function useChimneyPointer(
   ghost: ChimneyGhost,
@@ -31,9 +36,9 @@ function useChimneyPointer(
     ghost.followPointer(eventToWorld(event, viewport))
   }
 
-  // A lifted finger leaves the plan too, but the user still looks at the place of the tap.
+  // A lifted finger or pen leaves the plan too, but the user still looks at the place of the tap.
   function onPointerLeave(): void {
-    if (lastPointerType.current !== 'touch') ghost.leavePlan()
+    if (isMouse(lastPointerType.current)) ghost.leavePlan()
   }
 
   return { onPointerDown, onPointerMove, onPointerLeave }
