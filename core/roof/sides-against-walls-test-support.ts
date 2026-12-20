@@ -4,6 +4,8 @@ import type { Floor, Point, Project, Wall } from '../model/types'
 
 export const GROUND_FLOOR_ID = 'floor-ground'
 export const UPPER_FLOOR_ID = 'floor-upper'
+export const TOP_FLOOR_ID = 'floor-top'
+export const ANNEX_FLOOR_ID = 'floor-annex'
 export const STORY_HEIGHT_MM = 3000
 export const CEILING_HEIGHT_MM = 2700
 /** The top of an upper-story wall: the story height plus the ceiling height. */
@@ -66,6 +68,31 @@ export function upperFloor(walls: Wall[] = []): Floor {
     defaultCeilingHeight: CEILING_HEIGHT_MM,
     walls,
   })
+}
+
+/** The third story, one story height above the upper floor. */
+export function topFloor(walls: Wall[] = []): Floor {
+  return createFloor('Top', {
+    id: TOP_FLOOR_ID,
+    elevation: STORY_HEIGHT_MM * 2,
+    defaultCeilingHeight: CEILING_HEIGHT_MM,
+    walls,
+  })
+}
+
+/** A second floor at the elevation of the upper floor, as a split-level house has. */
+export function annexFloor(walls: Wall[] = []): Floor {
+  return createFloor('Annex', {
+    id: ANNEX_FLOOR_ID,
+    elevation: STORY_HEIGHT_MM,
+    defaultCeilingHeight: CEILING_HEIGHT_MM,
+    walls,
+  })
+}
+
+/** One wall on the south center line of the block, between the given x positions. */
+export function southWall(id: string, fromX: number, toX: number): Wall {
+  return wallBetween(id, at(fromX, SOUTH), at(toX, SOUTH))
 }
 
 export function projectOf(...floors: Floor[]): Project {
