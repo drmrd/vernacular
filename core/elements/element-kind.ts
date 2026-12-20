@@ -20,6 +20,12 @@ export interface DerivationContext {
    * bodies is derived once for both. Absent in a context built by hand.
    */
   readonly placedBodies?: PlacedBodiesOfProject
+  /**
+   * A number that rises each time a field of the floor, or its place among the floors, changed. A
+   * kind that caches its nodes derives a node again when the number of its floor is another one.
+   * Absent for a derivation that keeps no cache.
+   */
+  readonly floorRevision?: (floorId: string) => number
 }
 
 /**

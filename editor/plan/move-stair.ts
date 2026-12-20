@@ -27,7 +27,7 @@ export function stairMoveCommand(
 }
 
 // The raw stair id behind a stair scene-node id: the `stair:` namespace that
-// `deriveStairNodes` prepends, stripped off, so the command names the model
+// `deriveStairNode` prepends, stripped off, so the command names the model
 // stair. Ids that never carried the prefix pass through.
 function rawStairId(stair: StairSceneNode): string {
   return stair.id.startsWith(STAIR_NODE_PREFIX)

@@ -21,6 +21,7 @@ import type {
   OpeningOrientation,
   Point,
   Project,
+  Stair,
   StairRunType,
   Underlay,
   UnderlayPlacement,
@@ -367,8 +368,8 @@ export function roomNodesFromPlanGeometry(
   }))
 }
 
-export function deriveStairNodes(project: Project): StairSceneNode[] {
-  return project.stairs.map((stair) => ({
+export function deriveStairNode(stair: Stair): StairSceneNode {
+  return {
     id: `${STAIR_NODE_PREFIX}${stair.id}`,
     kind: 'stair',
     element: { kind: 'stair', id: stair.id },
@@ -379,7 +380,7 @@ export function deriveStairNodes(project: Project): StairSceneNode[] {
     length: stair.length,
     rotation: stair.rotation,
     wellFloorId: stair.connection.toFloorId,
-  }))
+  }
 }
 
 /**
@@ -396,7 +397,7 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
   dimensionNodes: deriveDimensionNodesForFloor,
-  stairNodes: deriveStairNodes,
+  stairNodes: (project) => project.stairs.map(deriveStairNode),
   furnitureNode: deriveFurnitureNode,
   placedBodies: placedBodiesOfProject,
 }

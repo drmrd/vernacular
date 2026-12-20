@@ -20,6 +20,7 @@ export const PORCH_KIND_ID = 'porch'
 interface CachedPorchNode {
   porch: Porch
   floorId: string
+  floorRevision: number
   floorElevation: number
   defaultCeilingHeight: number
   gradeElevation: number
@@ -30,19 +31,21 @@ interface CachedPorchNode {
 
 /** A porch's node context with the bodies whose footprint boxes overlap those of its roof bodies. */
 interface PorchAmongBodies extends PorchNodeContext {
+  floorRevision: number
   overlapping: readonly OverlappingBody[]
 }
 
 /**
  * Whether `cached` was built from what the node reads: the same porch object, the floor's id,
- * elevation, and ceiling height, grade, and the floor above, by value, and the same overlapping
- * bodies.
+ * revision, elevation, and ceiling height, grade, and the floor above, by value, and the same
+ * overlapping bodies.
  */
 function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBodies): boolean {
   const { floor, gradeElevation } = context
   return (
     cached.porch === porch &&
     cached.floorId === floor.id &&
+    cached.floorRevision === context.floorRevision &&
     cached.floorElevation === floor.elevation &&
     cached.defaultCeilingHeight === floor.defaultCeilingHeight &&
     cached.gradeElevation === gradeElevation &&
@@ -60,10 +63,11 @@ function memoizedPorchNode(
   if (cached !== undefined && isCurrent(cached, porch, context)) return cached
   const accepted = acceptedPorch(porch)
   if (accepted === undefined) return undefined
-  const { floor, gradeElevation, floorAboveId, overlapping } = context
+  const { floor, floorRevision, gradeElevation, floorAboveId, overlapping } = context
   return {
     porch,
     floorId: floor.id,
+    floorRevision,
     floorElevation: floor.elevation,
     defaultCeilingHeight: floor.defaultCeilingHeight,
     gradeElevation,
@@ -77,6 +81,7 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
   let cache = new Map<string, CachedPorchNode>()
   let previous: readonly PorchSceneNode[] = []
   return (project, context) => {
+    const { floorRevision } = context
     const gradeElevation = resolveGradeElevation(project.site)
     const seen = new Map<string, CachedPorchNode>()
     const among = placedBodiesOfContext(project, context)
@@ -85,6 +90,7 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
         const { floorAboveId, joined, overlapping } = porchRoofSurroundingsOf(among, floor, porch)
         const entry = memoizedPorchNode(cache.get(porch.id), porch, {
           floor,
+          floorRevision: floorRevision?.(floor.id) ?? 0,
           gradeElevation,
           ...(floorAboveId === undefined ? {} : { floorAboveId }),
           joined,

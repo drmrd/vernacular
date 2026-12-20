@@ -556,7 +556,6 @@ export {
   deriveOpeningNodesForFloor,
   deriveRoomNodesForFloor,
   deriveSceneGraph,
-  deriveStairNodes,
   deriveUnderlayNode,
   deriveUnderlayNodesForFloor,
   deriveWallNode,
