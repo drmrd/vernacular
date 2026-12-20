@@ -1,7 +1,7 @@
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
 import { hitNearPolygon } from '../geometry/plan-hit'
 import { pointBetween } from '../geometry/point'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, onOneLine } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { alongEdge, valueAt, type AlongEdge } from './along-edge'
@@ -170,6 +170,21 @@ function raisedPieces(bottoms: WallBottoms, piece: GableWallPiece): GableWallPie
   return merged.map(({ piece: raised }) => raised)
 }
 
+/**
+ * Whether the other body leaves the wall to this one: a later body of the same porch with a gable
+ * side on the line of the wall. The first of the two bodies draws the wall they share, and the later
+ * one only what rises above it.
+ */
+function leavesWallTo(placed: PlacedRoofBody, other: PlacedRoofBody, wall: GableEndWall): boolean {
+  if (other.source !== placed.source || other.order < placed.order) return false
+  const { outline } = other.body.roof
+  return outline.some(
+    (side, index) =>
+      side.kind === 'gable' &&
+      onOneLine(wall.from, wall.to, side.start, nextOf(outline, index, side).start),
+  )
+}
+
 function wallBottoms(
   wall: GableEndWall,
   placed: PlacedRoofBody,
@@ -179,7 +194,9 @@ function wallBottoms(
     wall,
     length: Math.hypot(wall.to.x - wall.from.x, wall.to.y - wall.from.y),
     plate: { start: placed.body.plateHeight, rise: 0 },
-    others: others.map((other) => otherAlongEdge(wall, placed, other)),
+    others: others
+      .filter((other) => !leavesWallTo(placed, other, wall))
+      .map((other) => otherAlongEdge(wall, placed, other)),
   }
 }
 
