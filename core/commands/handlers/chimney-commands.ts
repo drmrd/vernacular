@@ -68,7 +68,7 @@ export function setChimney(
       if (previous.type !== SET_CHIMNEY) {
         return null
       }
-      const earlier = previous.params as SetChimneyParams
+      const earlier = previous.params
       const sameRun = earlier.chimneyId === chimneyId && earlier.gesture === gesture
       if (!sameRun || !sameKeySet(earlier.changes, changes)) {
         return null

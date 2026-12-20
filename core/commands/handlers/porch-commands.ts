@@ -62,7 +62,7 @@ function outlineCommand(
     description: 'Set porch outline',
     coalesceWith: (previous) => {
       const previousCarriesSteps =
-        (previous.params as Partial<SetPorchOutlineParams> | null | undefined)?.steps !== undefined
+        previous.type === SET_PORCH_OUTLINE && previous.params.steps !== undefined
       return payload.steps === undefined && previousCarriesSteps
         ? null
         : coalesceOntoMatching(previous)
