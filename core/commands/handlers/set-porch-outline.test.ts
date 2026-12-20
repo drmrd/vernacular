@@ -12,7 +12,7 @@ import {
   groundPorches,
   porchDispatcher,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
@@ -251,27 +251,35 @@ describe('setPorchOutline as one undo step for a drag', () => {
 
 describe('setPorchOutline when the outline does not fit', () => {
   it.each([
-    [
-      'an outline that shortens the south edge short of its flight',
-      outlineShorteningSouth(),
-      /lie within edge/i,
-    ],
-    [
-      'an outline that makes the edge with the flight an attached edge',
-      withSouthKind(outlineOf(SAMPLE_LENGTH_MM), 'attached'),
-      /attached/i,
-    ],
-    ['an outline that is dented and not square', dentedOutline(), /square corners/],
-  ])('throws and changes nothing for %s', (_label, outline, cause) => {
+    {
+      label: 'an outline that shortens the south edge short of its flight',
+      outline: outlineShorteningSouth(),
+      rule: 'porch/steps-within-edge',
+      message: /lie within edge/i,
+    },
+    {
+      label: 'an outline that makes the edge with the flight an attached edge',
+      outline: withSouthKind(outlineOf(SAMPLE_LENGTH_MM), 'attached'),
+      rule: 'porch/steps-open-edge',
+      message: /attached/i,
+    },
+    {
+      label: 'an outline that is dented and not square',
+      outline: dentedOutline(),
+      rule: 'porch/outline-square-corners',
+      message: /square corners/,
+    },
+  ])('rejects and changes nothing for $label', ({ outline, rule, message }) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outline),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 
@@ -280,30 +288,34 @@ describe('setPorchOutline when the outline does not fit', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       porchId: 'porch-sample',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a porch id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       porchId: 'p9',
-      cause: /Porch p9 is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch p9 is not on floor/,
     },
     {
       label: 'a porch id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       porchId: 'porch-sample',
-      cause: /Porch porch-sample is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch porch-sample is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, porchId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, porchId, rule, message }) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchOutline(floorId, porchId, outlineOf(LONGER_MM)),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

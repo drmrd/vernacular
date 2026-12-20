@@ -7,7 +7,7 @@ import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
   projectWithRoofs,
-  refusalCause,
+  refusalOf,
   roofDispatcher,
 } from './roof-commands-test-support'
 
@@ -125,17 +125,20 @@ describe('setRoofEdgeKinds when the kinds do not fit', () => {
     {
       label: 'an edge id that is not in the outline',
       kinds: { [MISSING]: 'gable' } as Record<string, RoofEdgeKind>,
-      cause: new RegExp(MISSING),
+      rule: 'roof/no-such-edge',
+      message: new RegExp(MISSING),
     },
     {
       label: 'a known edge id next to one that is not in the outline',
       kinds: { [EAST]: 'gable', [MISSING]: 'gable' } as Record<string, RoofEdgeKind>,
-      cause: new RegExp(MISSING),
+      rule: 'roof/no-such-edge',
+      message: new RegExp(MISSING),
     },
     {
       label: 'an empty kinds record',
       kinds: {} as Record<string, RoofEdgeKind>,
-      cause: /needs an edge/,
+      rule: 'roof/edge-kinds-empty',
+      message: /needs an edge/,
     },
     {
       label: 'a result with no eave',
@@ -145,18 +148,20 @@ describe('setRoofEdgeKinds when the kinds do not fit', () => {
         [NORTH]: 'gable',
         [WEST]: 'gable',
       } as Record<string, RoofEdgeKind>,
-      cause: /at least one eave edge/,
+      rule: 'roof/needs-eave',
+      message: /at least one eave edge/,
     },
-  ])('throws and changes nothing for $label', ({ kinds, cause }) => {
+  ])('rejects and changes nothing for $label', ({ kinds, rule, message }) => {
     const project = projectWithRoofs([hipRoof()])
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       roofDispatcher(project),
       setRoofEdgeKinds(GROUND_FLOOR_ID, 'r1', kinds),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 
@@ -165,30 +170,34 @@ describe('setRoofEdgeKinds when the kinds do not fit', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       roofId: 'r1',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a roof id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       roofId: 'r9',
-      cause: /Roof r9 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r9 is not on floor/,
     },
     {
       label: 'a roof id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       roofId: 'r1',
-      cause: /Roof r1 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r1 is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, roofId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, roofId, rule, message }) => {
     const project = projectWithRoofs([hipRoof()])
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       roofDispatcher(project),
       setRoofEdgeKinds(floorId, roofId, GABLE_ENDS),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

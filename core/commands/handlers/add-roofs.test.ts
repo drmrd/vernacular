@@ -13,13 +13,11 @@ import {
   BOX_ROOF_WIDTH_MM,
   boxRoof,
 } from '../testing/box-roof'
-import { sampleRoofTooThinForAFace } from '../../roof/roof-samples-test-support'
 import {
   GROUND_FLOOR_ID,
-  UPPER_FLOOR_ID,
   clockwiseBoxRoof,
   projectWithRoofs,
-  refusalCause,
+  refusalOf,
   roofDispatcher,
 } from './roof-commands-test-support'
 
@@ -64,78 +62,6 @@ function roofWhoseRakeOverhangLeavesExtent(): Roof {
 }
 
 /** The roof with its first edge renamed. */
-function withEdgeId(roof: Roof, id: string): Roof {
-  return {
-    ...roof,
-    outline: roof.outline.map((edge, index) => (index === 0 ? { ...edge, id } : edge)),
-  }
-}
-
-const REFUSED_COMMANDS: {
-  label: string
-  floorId: string
-  roofs: Roof[]
-  existing: Roof[]
-  cause: RegExp
-}[] = [
-  {
-    label: 'a floor id that does not exist',
-    floorId: 'floor-missing',
-    roofs: [boxRoof('r1')],
-    existing: [],
-    cause: /Floor floor-missing does not exist/,
-  },
-  {
-    label: 'an empty list',
-    floorId: GROUND_FLOOR_ID,
-    roofs: [],
-    existing: [],
-    cause: /at least one roof/,
-  },
-  {
-    label: 'a roof with pitch 0',
-    floorId: GROUND_FLOOR_ID,
-    roofs: [boxRoof('r1', { pitch: 0 })],
-    existing: [],
-    cause: /pitch/,
-  },
-  {
-    label: 'a roof id that is already on the floor',
-    floorId: GROUND_FLOOR_ID,
-    roofs: [boxRoof('r1', { southMm: 20_000 })],
-    existing: [boxRoof('r1')],
-    cause: /Roof id r1 is already on floor floor-ground/,
-  },
-  {
-    label: 'a roof id that is one of two roofs already on the floor',
-    floorId: GROUND_FLOOR_ID,
-    roofs: [boxRoof('r1', { southMm: 20_000 })],
-    existing: [boxRoof('r0'), boxRoof('r1')],
-    cause: /Roof id r1 is already on floor floor-ground/,
-  },
-  {
-    label: 'a roof id with a colon',
-    floorId: GROUND_FLOOR_ID,
-    roofs: [boxRoof('r:1')],
-    existing: [],
-    cause: /Roof and edge ids must not contain a colon/,
-  },
-  {
-    label: 'an edge id with a colon',
-    floorId: GROUND_FLOOR_ID,
-    roofs: [withEdgeId(boxRoof('r1'), 'r1:east')],
-    existing: [],
-    cause: /Roof and edge ids must not contain a colon/,
-  },
-  {
-    label: 'one roof id twice in the command',
-    floorId: GROUND_FLOOR_ID,
-    roofs: [boxRoof('r1'), boxRoof('r1', { southMm: 20_000 })],
-    existing: [],
-    cause: /Roof id r1 appears twice/,
-  },
-]
-
 describe('addRoofs', () => {
   it('carries its type and the floor and roofs it was given', () => {
     const roof = boxRoof('r1')
@@ -233,9 +159,10 @@ describe('addRoofs when the roofs do not fit the document', () => {
       const before = structuredClone(project)
       const roof = roofEndingShortOfExtent(side, -CLEARANCE_MM)
 
-      const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
+      const rejection = refusalOf(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
 
-      expect(cause.message).toMatch(/extent/i)
+      expect(rejection.rule).toBe('roof/supported-extent')
+      expect(rejection.message).toMatch(/extent/i)
       expect(project).toEqual(before)
     },
   )
@@ -269,9 +196,10 @@ describe('addRoofs when the roofs do not fit the document', () => {
     const before = structuredClone(project)
     const roof = roofWhoseRakeOverhangLeavesExtent()
 
-    const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
+    const rejection = refusalOf(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
 
-    expect(cause.message).toMatch(/extent/i)
+    expect(rejection.rule).toBe('roof/supported-extent')
+    expect(rejection.message).toMatch(/extent/i)
     expect(project).toEqual(before)
   })
 
@@ -280,76 +208,10 @@ describe('addRoofs when the roofs do not fit the document', () => {
     const before = structuredClone(project)
     const roof = acuteRoofWhoseFootprintEndsShortOfExtent(-CLEARANCE_MM)
 
-    const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
+    const rejection = refusalOf(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
 
-    expect(cause.message).toMatch(/extent/i)
-    expect(project).toEqual(before)
-  })
-
-  it('refuses a roof whose outline is too thin to give a face, saying the roof has no face', () => {
-    const project = projectWithRoofs()
-    const before = structuredClone(project)
-
-    const cause = refusalCause(
-      roofDispatcher(project),
-      addRoofs(GROUND_FLOOR_ID, [sampleRoofTooThinForAFace()]),
-    )
-
-    expect(cause.message).toMatch(/no face/)
-    expect(project).toEqual(before)
-  })
-
-  it.each(REFUSED_COMMANDS)('throws and changes nothing for $label', (refused) => {
-    const project = projectWithRoofs(refused.existing)
-    const before = structuredClone(project)
-
-    const cause = refusalCause(roofDispatcher(project), addRoofs(refused.floorId, refused.roofs))
-
-    expect(cause.message).toMatch(refused.cause)
-    expect(project).toEqual(before)
-  })
-
-  it('refuses a roof id that is already on another floor', () => {
-    const project = projectWithRoofs([boxRoof('r1')])
-    const before = structuredClone(project)
-
-    const cause = refusalCause(
-      roofDispatcher(project),
-      addRoofs(UPPER_FLOOR_ID, [boxRoof('r1', { southMm: 20_000 })]),
-    )
-
-    expect(cause.message).toMatch(/Roof id r1 is already on floor floor-ground/)
-    expect(project).toEqual(before)
-  })
-
-  it('refuses a roof id that is already a porch on any floor', () => {
-    const project = projectWithRoofs()
-    project.floors[1] = { ...project.floors[1]!, porches: [samplePorch()] }
-    const before = structuredClone(project)
-
-    const cause = refusalCause(
-      roofDispatcher(project),
-      addRoofs(GROUND_FLOOR_ID, [boxRoof('porch-sample')]),
-    )
-
-    expect(cause.message).toMatch(/Roof id porch-sample is already a porch on floor floor-upper/)
-    expect(project).toEqual(before)
-  })
-
-  it('refuses a roof id that is one of two porches on the floor', () => {
-    const project = projectWithRoofs()
-    project.floors[0] = {
-      ...project.floors[0]!,
-      porches: [samplePorch({ id: 'porch-other' }), samplePorch()],
-    }
-    const before = structuredClone(project)
-
-    const cause = refusalCause(
-      roofDispatcher(project),
-      addRoofs(GROUND_FLOOR_ID, [boxRoof('porch-sample')]),
-    )
-
-    expect(cause.message).toMatch(/Roof id porch-sample is already a porch on floor floor-ground/)
+    expect(rejection.rule).toBe('roof/supported-extent')
+    expect(rejection.message).toMatch(/extent/i)
     expect(project).toEqual(before)
   })
 

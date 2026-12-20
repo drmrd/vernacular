@@ -21,7 +21,7 @@ import {
   groundPorches,
   porchDispatcher,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const WRAP_AROUND_ID = 'porch-wrap-around'
@@ -106,7 +106,7 @@ describe('the porch commands with a porch that has inside corners', () => {
     const project = projectWithPorches({ ground: [wrapAroundPorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchOutline(
         GROUND_FLOOR_ID,
@@ -115,7 +115,8 @@ describe('the porch commands with a porch that has inside corners', () => {
       ),
     )
 
-    expect(thrown.message).toMatch(/square corners/)
+    expect(rejection.rule).toBe('porch/outline-square-corners')
+    expect(rejection.message).toMatch(/square corners/)
     expect(project).toStrictEqual(before)
   })
 })

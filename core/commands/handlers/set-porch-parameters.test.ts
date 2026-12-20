@@ -15,7 +15,7 @@ import {
   groundPorches,
   porchDispatcher,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const NEW_DECK_DROP_MM = 300
@@ -246,17 +246,20 @@ describe('setPorchParameters when the parameters do not fit', () => {
     {
       label: 'a roof pitch above the largest allowed',
       parameters: withPitch(TOO_STEEP_PITCH),
-      cause: /pitch/i,
+      rule: 'roof/pitch-range',
+      message: /pitch/i,
     },
     {
       label: 'a plate height of zero',
       parameters: { ...PARAMETERS, plateHeight: 0 },
-      cause: /plate height/i,
+      rule: 'porch/plate-height',
+      message: /plate height/i,
     },
     {
       label: 'a negative deck drop',
       parameters: { ...PARAMETERS, deckDrop: -1 },
-      cause: /deck drop/i,
+      rule: 'porch/deck-drop',
+      message: /deck drop/i,
     },
     {
       label: 'a pier width that the porch is too small for',
@@ -264,7 +267,8 @@ describe('setPorchParameters when the parameters do not fit', () => {
         ...PARAMETERS,
         supports: { ...sampleSupports(), pierWidth: PIER_WIDER_THAN_PORCH_MM },
       },
-      cause: /column line/i,
+      rule: 'porch/column-line',
+      message: /column line/i,
     },
     {
       label: 'a pier that rises above the beam on the wall height of the floor',
@@ -272,7 +276,8 @@ describe('setPorchParameters when the parameters do not fit', () => {
         deckDrop: samplePorch().deckDrop,
         supports: { ...sampleSupports(), pierHeight: PIER_ABOVE_WALL_HEIGHT_MM },
       },
-      cause: PIER_ERROR,
+      rule: 'porch/pier-below-beam',
+      message: PIER_ERROR,
     },
     {
       label: 'a plate height lowered under a pier',
@@ -281,18 +286,20 @@ describe('setPorchParameters when the parameters do not fit', () => {
         plateHeight: LOW_PLATE_HEIGHT_MM,
         supports: { ...sampleSupports(), pierHeight: PIER_ABOVE_LOW_PLATE_MM },
       },
-      cause: PIER_ERROR,
+      rule: 'porch/pier-below-beam',
+      message: PIER_ERROR,
     },
-  ])('throws and changes nothing for $label', ({ parameters, cause }) => {
+  ])('rejects and changes nothing for $label', ({ parameters, rule, message }) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', parameters),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 
@@ -301,30 +308,34 @@ describe('setPorchParameters when the parameters do not fit', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       porchId: 'porch-sample',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a porch id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       porchId: 'p9',
-      cause: /Porch p9 is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch p9 is not on floor/,
     },
     {
       label: 'a porch id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       porchId: 'porch-sample',
-      cause: /Porch porch-sample is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch porch-sample is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, porchId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, porchId, rule, message }) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchParameters(floorId, porchId, PARAMETERS),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

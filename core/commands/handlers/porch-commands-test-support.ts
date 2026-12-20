@@ -9,7 +9,7 @@ import { samplePorch } from '../../porch/porch-samples-test-support'
 import { projectWithRoofs } from './roof-commands-test-support'
 import { registerPorchCommands } from './porch-command-handlers'
 
-export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, refusalCause } from './roof-commands-test-support'
+export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, refusalOf } from './roof-commands-test-support'
 
 /** The beam depth of the placeholder sizes, so a test can name the bottom of the beam. */
 const BEAM_DEPTH_MM = 200

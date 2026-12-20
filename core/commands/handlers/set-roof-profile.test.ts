@@ -6,7 +6,7 @@ import { roofParametersOf, setRoofParameters, type RoofParameters } from './roof
 import {
   GROUND_FLOOR_ID,
   projectWithRoofs,
-  refusalCause,
+  refusalOf,
   roofDispatcher,
 } from './roof-commands-test-support'
 
@@ -167,38 +167,44 @@ describe('setRoofParameters with a profile the roof rules refuse', () => {
     {
       label: 'a pitch above equal to the new pitch',
       parameters: withBreaks({ ...BREAK, pitchAbove: STEEP_PITCH }),
-      cause: /upper pitch/i,
+      rule: 'roof/upper-pitch',
+      message: /upper pitch/i,
     },
     {
       label: 'a negative pitch above',
       parameters: withBreaks({ ...BREAK, pitchAbove: -GENTLE_PITCH_ABOVE }),
-      cause: /upper pitch/i,
+      rule: 'roof/upper-pitch',
+      message: /upper pitch/i,
     },
     {
       label: 'a break height of 0',
       parameters: withBreaks({ ...BREAK, height: 0 }),
-      cause: /break height/i,
+      rule: 'roof/break-height',
+      message: /break height/i,
     },
     {
       label: 'two breaks, because one is the limit',
       parameters: withBreaks(BREAK, { height: HIGHER_BREAK_HEIGHT_MM, pitchAbove: 0 }),
-      cause: /exactly one break/i,
+      rule: 'roof/profile-break-count',
+      message: /exactly one break/i,
     },
     {
       label: 'no break at all',
       parameters: withBreaks(),
-      cause: /exactly one break/i,
+      rule: 'roof/profile-break-count',
+      message: /exactly one break/i,
     },
-  ])('throws and changes nothing for $label', ({ parameters, cause }) => {
+  ])('rejects and changes nothing for $label', ({ parameters, rule, message }) => {
     const project = projectWithRoofs([profiledRoof()])
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       roofDispatcher(project),
       setRoofParameters(GROUND_FLOOR_ID, 'r1', parameters),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

@@ -8,7 +8,7 @@ import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
   projectWithRoofs,
-  refusalCause,
+  refusalOf,
   roofDispatcher,
 } from './roof-commands-test-support'
 
@@ -114,27 +114,31 @@ describe('removeRoof', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       roofId: 'r1',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a roof id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       roofId: 'r9',
-      cause: /Roof r9 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r9 is not on floor/,
     },
     {
       label: 'a roof id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       roofId: 'r1',
-      cause: /Roof r1 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r1 is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, roofId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, roofId, rule, message }) => {
     const project = projectWithTwoRoofsAndPaint()
     const before = structuredClone(project)
 
-    const thrown = refusalCause(roofDispatcher(project), removeRoof(floorId, roofId))
+    const rejection = refusalOf(roofDispatcher(project), removeRoof(floorId, roofId))
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

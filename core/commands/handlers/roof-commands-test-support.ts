@@ -1,5 +1,5 @@
-import { expect } from 'vitest'
 import { createEmptyProject, createFloor } from '../../model/factories'
+import type { Rejection } from '../../model/rejection'
 import type { Project } from '../../model/types'
 import type { Roof } from '../../model/roof'
 import type { ProjectCommand } from '../project-command-map'
@@ -7,6 +7,7 @@ import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
 import { boxRoof } from '../testing/box-roof'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import { registerRoofCommands } from './roof-command-handlers'
 
 export const GROUND_FLOOR_ID = 'floor-ground'
@@ -42,20 +43,10 @@ export function roofDispatcher(project: Project): Dispatcher<Project, ProjectCom
   return new Dispatcher(project, registry)
 }
 
-/** Dispatches a command that must be refused, checks that it was rolled back, and returns the rule's Error. */
-export function refusalCause(
+/** Dispatches a command that must be rejected and returns the rejection that names its rule. */
+export function refusalOf(
   dispatcher: Dispatcher<Project, ProjectCommandMap>,
   command: ProjectCommand,
-): Error {
-  let thrown: unknown
-  try {
-    dispatcher.dispatch(command)
-  } catch (error) {
-    thrown = error
-  }
-  expect(thrown).toBeInstanceOf(Error)
-  expect((thrown as Error).message).toMatch(/rolled back/)
-  const cause = (thrown as Error).cause
-  expect(cause).toBeInstanceOf(Error)
-  return cause as Error
+): Rejection {
+  return rejectionOfOutcome(dispatcher.dispatch(command))
 }

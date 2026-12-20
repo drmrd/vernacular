@@ -15,7 +15,7 @@ import {
   groundPorches,
   porchDispatcher,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const EXTENSIONS = { houseNote: 'kept' }
@@ -81,12 +81,13 @@ describe('addPorchSteps', () => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       addPorchSteps(GROUND_FLOOR_ID, 'porch-sample', flight({ id: 'front-steps' })),
     )
 
-    expect(thrown.message).toBe('Porch porch-sample already has steps front-steps')
+    expect(rejection.rule).toBe('porch/steps-id-taken')
+    expect(rejection.message).toBe('Porch porch-sample already has steps front-steps')
     expect(project).toStrictEqual(before)
   })
 
@@ -98,12 +99,13 @@ describe('addPorchSteps', () => {
     })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       addPorchSteps(GROUND_FLOOR_ID, 'porch-sample', flight({ id: 'side-steps', edgeId: 'east' })),
     )
 
-    expect(thrown.message).toBe('Porch porch-sample already has steps side-steps')
+    expect(rejection.rule).toBe('porch/steps-id-taken')
+    expect(rejection.message).toBe('Porch porch-sample already has steps side-steps')
     expect(project).toStrictEqual(before)
   })
 
@@ -111,12 +113,13 @@ describe('addPorchSteps', () => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       addPorchSteps(GROUND_FLOOR_ID, 'porch-sample', flight({ edgeId: 'east', position: 2000 })),
     )
 
-    expect(thrown.message).toMatch(/lie within edge/i)
+    expect(rejection.rule).toBe('porch/steps-within-edge')
+    expect(rejection.message).toMatch(/lie within edge/i)
     expect(project).toStrictEqual(before)
   })
 
@@ -124,12 +127,13 @@ describe('addPorchSteps', () => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       addPorchSteps(UPPER_FLOOR_ID, 'porch-sample', flight()),
     )
 
-    expect(thrown.message).toMatch(/Porch porch-sample is not on floor/)
+    expect(rejection.rule).toBe('porch/not-on-floor')
+    expect(rejection.message).toMatch(/Porch porch-sample is not on floor/)
     expect(project).toStrictEqual(before)
   })
 })
@@ -204,12 +208,13 @@ describe('removePorchSteps', () => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       removePorchSteps(GROUND_FLOOR_ID, 'porch-sample', 'missing-steps'),
     )
 
-    expect(thrown.message).toBe('Porch porch-sample has no steps missing-steps')
+    expect(rejection.rule).toBe('porch/no-such-steps')
+    expect(rejection.message).toBe('Porch porch-sample has no steps missing-steps')
     expect(project).toStrictEqual(before)
   })
 })

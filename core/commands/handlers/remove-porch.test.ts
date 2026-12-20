@@ -10,7 +10,7 @@ import {
   groundPorches,
   porchDispatcher,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
@@ -108,27 +108,31 @@ describe('removePorch', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       porchId: 'p1',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a porch id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       porchId: 'p9',
-      cause: /Porch p9 is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch p9 is not on floor/,
     },
     {
       label: 'a porch id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       porchId: 'p1',
-      cause: /Porch p1 is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch p1 is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, porchId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, porchId, rule, message }) => {
     const project = projectWithTwoPorchesAndPaint()
     const before = structuredClone(project)
 
-    const thrown = refusalCause(porchDispatcher(project), removePorch(floorId, porchId))
+    const rejection = refusalOf(porchDispatcher(project), removePorch(floorId, porchId))
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

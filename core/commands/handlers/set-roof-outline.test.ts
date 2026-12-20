@@ -12,7 +12,7 @@ import {
   UPPER_FLOOR_ID,
   clockwiseBoxRoof,
   projectWithRoofs,
-  refusalCause,
+  refusalOf,
   roofDispatcher,
 } from './roof-commands-test-support'
 
@@ -199,27 +199,35 @@ describe('setRoofOutline as one undo step for a drag', () => {
 
 describe('setRoofOutline when the outline does not fit', () => {
   it.each([
-    ['an outline that is not convex', dentedOutline(), /convex/i],
-    [
-      'a colon in an edge id',
-      outlineWithEdgeId('r1:west'),
-      /Roof and edge ids must not contain a colon/,
-    ],
-    [
-      'a footprint that leaves the supported extent',
-      outlineEndingShortOfExtent(-CLEARANCE_MM),
-      /extent/i,
-    ],
-  ])('throws and changes nothing for %s', (_label, outline, cause) => {
+    {
+      label: 'an outline that is not convex',
+      outline: dentedOutline(),
+      rule: 'loop/convex',
+      message: /convex/i,
+    },
+    {
+      label: 'a colon in an edge id',
+      outline: outlineWithEdgeId('r1:west'),
+      rule: 'roof/id-separator',
+      message: /Roof and edge ids must not contain a colon/,
+    },
+    {
+      label: 'a footprint that leaves the supported extent',
+      outline: outlineEndingShortOfExtent(-CLEARANCE_MM),
+      rule: 'roof/supported-extent',
+      message: /extent/i,
+    },
+  ])('rejects and changes nothing for $label', ({ outline, rule, message }) => {
     const project = projectWithRoofs([boxRoof('r1')])
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       roofDispatcher(project),
       setRoofOutline(GROUND_FLOOR_ID, 'r1', outline),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 
@@ -238,30 +246,34 @@ describe('setRoofOutline when the outline does not fit', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       roofId: 'r1',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a roof id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       roofId: 'r9',
-      cause: /Roof r9 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r9 is not on floor/,
     },
     {
       label: 'a roof id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       roofId: 'r1',
-      cause: /Roof r1 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r1 is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, roofId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, roofId, rule, message }) => {
     const project = projectWithRoofs([boxRoof('r1')])
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       roofDispatcher(project),
       setRoofOutline(floorId, roofId, outlineOf(WIDE_MM)),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

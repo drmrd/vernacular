@@ -7,8 +7,10 @@ import { encodeDocument } from '../../format/codec/encode-document'
 import { createFloor } from '../../model/factories'
 import { RuleError } from '../../model/require-rule'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
+import type { RuleName } from '../../model/rejection'
 import type { Chimney, Project } from '../../model/types'
 import { Dispatcher } from '../dispatcher'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import type { ProjectCommandMap } from '../project-command-map'
 import { ADD_CHIMNEY, REMOVE_CHIMNEY, addChimney, removeChimney } from './chimney-commands'
 import {
@@ -101,11 +103,24 @@ describe('adding a chimney stack', () => {
   })
 
   it.each([
-    ['a width of 0', { width: 0 }],
-    ['a negative width', { width: -1 }],
-    ['a depth of 0', { depth: 0 }],
-    ['a negative depth', { depth: -610 }],
-    ['a negative height above the roof', { heightAboveRoof: -1 }],
+    ['a width of 0', { width: 0 }, 'chimney/footprint-measure'],
+    ['a negative width', { width: -1 }, 'chimney/footprint-measure'],
+    ['a depth of 0', { depth: 0 }, 'chimney/footprint-measure'],
+    ['a negative depth', { depth: -610 }, 'chimney/footprint-measure'],
+    ['a negative height above the roof', { heightAboveRoof: -1 }, 'chimney/height-above-roof'],
+  ] satisfies [string, Partial<Chimney>, RuleName][])(
+    'rejects %s, names its rule, and changes nothing',
+    (_name, overrides, rule) => {
+      const project = chimneyProject()
+
+      const outcome = dispatcherFor(project).dispatch(addChimney(originChimney('c1', overrides)))
+
+      expect(rejectionOfOutcome(outcome).rule).toBe(rule)
+      expect(project.chimneys).toBeUndefined()
+    },
+  )
+
+  it.each([
     ['a width that is not a number', { width: Number.NaN }],
     ['a depth that is infinite', { depth: Number.POSITIVE_INFINITY }],
     ['a height above the roof that is infinite', { heightAboveRoof: Number.POSITIVE_INFINITY }],
@@ -120,34 +135,14 @@ describe('adding a chimney stack', () => {
     expect(project.chimneys).toBeUndefined()
   })
 
-  it('refuses a width of zero with a RuleError', () => {
-    const project = chimneyProject()
-
-    const failure = captureFailure(() =>
-      dispatcherFor(project).dispatch(addChimney(originChimney('c1', { width: 0 }))),
-    )
-
-    expect(failure.cause).toBeInstanceOf(RuleError)
-  })
-
-  it('refuses a negative height above the roof with a RuleError', () => {
-    const project = chimneyProject()
-
-    const failure = captureFailure(() =>
-      dispatcherFor(project).dispatch(addChimney(originChimney('c1', { heightAboveRoof: -1 }))),
-    )
-
-    expect(failure.cause).toBeInstanceOf(RuleError)
-  })
-
   it('tells the user a negative height above the roof is not allowed', () => {
     const project = chimneyProject()
 
-    const failure = captureFailure(() =>
-      dispatcherFor(project).dispatch(addChimney(originChimney('c1', { heightAboveRoof: -1 }))),
+    const outcome = dispatcherFor(project).dispatch(
+      addChimney(originChimney('c1', { heightAboveRoof: -1 })),
     )
 
-    expect((failure.cause as Error).message).toBe(
+    expect(rejectionOfOutcome(outcome).message).toBe(
       'Chimney height above the roof must not be negative',
     )
   })
