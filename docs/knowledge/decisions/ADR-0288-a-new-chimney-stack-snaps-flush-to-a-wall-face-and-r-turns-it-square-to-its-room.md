@@ -73,18 +73,18 @@ faces alike, when the pointer is within the plan's snap radius of it. The radius
 preference's pixel radius at the current zoom, as for the Roof tool. With snapping turned off in
 the snap preferences, the tool does not snap.
 
-- **Against a face,** the stack sits flush: one side lies on the face, on the side of the face
+- Against a face, the stack sits flush: one side lies on the face, on the side of the face
   where the pointer is. The stack's center is opposite the pointer's foot on the face, half the
   stack's depth out from it. A pointer inside a wall's thickness counts as being on the open side
   of the nearer face, so the stack never lands inside the wall.
-- **Near a corner,** the stack snaps into the corner. At an inside corner, two sides of the stack
+- Near a corner, the stack snaps into the corner. At an inside corner, two sides of the stack
   lie on the two faces. At an outside corner, the stack sits flush on the face nearer the pointer
   with its end in line with the other face. When the pointer is as near one face as another, the
   stack goes on the face whose open side the pointer is farther out on, then on the wall's positive
   side, then on the face with the smaller turn, and last on the face whose nearest point lies
   farther north, then farther west. The order in which the walls were drawn does not change the
   result.
-- **The snapped stack turns with the wall.** Its rotation is the direction of the face, kept in
+- The snapped stack turns with the wall. Its rotation is the direction of the face, kept in
   [0, 180) degrees, so its width runs along the wall.
 
 Holding Alt places the stack at the raw point with no snap, the bypass the wall tools already use
@@ -107,7 +107,7 @@ would really have.
 
 A stack that does not snap keeps the tool's held rotation, 0 when the tool is armed.
 
-**R** turns the held rotation to the next stop counterclockwise, and **Shift+R** to the next stop
+R turns the held rotation to the next stop counterclockwise, and Shift+R to the next stop
 clockwise. The stops are the directions square to the walls of the room that holds the stack's
 center: every side direction of the room and of any hole in it, and each of those turned by 90,
 180, and 270 degrees. In a rectangular room the stops are 90 degrees apart; a room with a
@@ -138,8 +138,8 @@ apart, a change of a stack can name its gesture. Two changes merge only when the
 stack, the same fields, and the same gesture. R names its turns, and the inspector names no gesture,
 so two typed angles in a row still merge.
 
-The angle sentence stands until the selection or the project changes next. That is a rule for every
-tool, and
+The angle sentence stands until the selection or the project changes next. Under Select, one rule
+ends every sentence that way, and
 [[ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys]] describes it.
 
 In the split view, walk mode also uses R, to shut the doors. While a walk runs there, R shuts the
@@ -179,18 +179,18 @@ colors, so with a pattern no chip is pressed.
 
 ### Owner decisions
 
-1. **The snap place:** flush against the face on the pointer's side, and into the corner near a
+1. The snap place: flush against the face on the pointer's side, and into the corner near a
    corner. This amends ADR-0275 decision 4.
-2. **The snap faces:** every wall face on the active floor, inner and outer. The Roof tool snaps
+2. The snap faces: every wall face on the active floor, inner and outer. The Roof tool snaps
    to outer faces only, because a roof covers the house from outside. A stack stands inside rooms
    as often as outside.
-3. **The bypass:** Alt, and Alt+Enter from the keyboard. The keyboard spec suspends all snapping
+3. The bypass: Alt, and Alt+Enter from the keyboard. The keyboard spec suspends all snapping
    with held X. That key is not built yet, and the wall tools already use Alt, so the tool follows
    the wall tools until #1512 settles one modifier.
-4. **The turn:** the stack turns with a wall only when it snaps; otherwise it keeps the held
+4. The turn: the stack turns with a wall only when it snaps; otherwise it keeps the held
    rotation, 0 by default. R and Shift+R step the rotation through the stops of its room, and a
    field takes a typed angle. This amends ADR-0275 decision 5.
-5. **The refusal** tests the snapped center.
+5. The refusal tests the snapped center.
 
 ### Defaults this record takes
 
@@ -204,18 +204,19 @@ colors, so with a pattern no chip is pressed.
 
 ### Open design questions
 
-1. **R against the Underlay letter.** The keyboard spec reserves R as the Underlay tool letter and
+1. R against the Underlay letter. The keyboard spec reserves R as the Underlay tool letter and
    Shift+R as "arm Underlay and open its drawer". Neither is built. The one shipping binding
-   that conflicts is walk mode in the split view, and the selection stands down there. The spec also reserves "R quarter-turn, Shift+R counter" as the one rotation grammar,
-   which this record follows. The router of #1512 should rank a tool's own keys and the
+   that conflicts is walk mode in the split view, and the selection stands down there. The spec also
+   reserves "R quarter-turn, Shift+R counter" as the one rotation grammar, which this record
+   follows. The router of #1512 should rank a tool's own keys and the
    selection's keys above the tool letters, as it already lets tool letters yield during a drag.
-2. **A ghost that shows the stops.** The tool could draw the room's square directions while R is
+2. A ghost that shows the stops. The tool could draw the room's square directions while R is
    in use. This record leaves the ghost as it is.
 
 ## Consequences
 
-- A user drops a stack against a wall, in a corner, or in the middle of a room and squares it up
-  with one or two keys, without the inspector.
+- A user can drop a stack against a wall, in a corner, or free in a room, and square it up with one
+  or two keys instead of the inspector.
 - Core gains a wall-face snap for a stack, the turn stops of a point on a floor, and a placement
   that takes a pose (a center and a rotation). The editor gains the bypass check, the options
   field, the selection turn hook, and the Finish section.
