@@ -1,5 +1,6 @@
 import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
 import { maximalRectangles } from '../geometry/maximal-rectangles'
+import { withoutNegativeZero } from '../geometry/point'
 import { overlapLength, type Span } from '../geometry/rectangle-union'
 import { sideSpan, spanOnSide, type Stretch } from '../geometry/stretch'
 import { LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
@@ -163,11 +164,6 @@ function dividedAtWallEnds(
   return piecesAlongSide(sides, divided, { runs: runs[mixed] ?? [], outline }).flatMap(
     (pieceSides) => dividedAtWallEnds(pieceSides, outline),
   )
-}
-
-/** The point with no negative zero, which turning the rectangles back into the plan can leave. */
-function withoutNegativeZero({ x, y }: Point): Point {
-  return { x: x + 0, y: y + 0 }
 }
 
 /**
