@@ -1,4 +1,5 @@
 import { planBoundsOf, planBoundsOverlap, type PlanBounds } from '../geometry/plan-bounds'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { floorAboveOf } from '../model/floor-above'
 import type { Porch } from '../model/porch'
 import type { Roof, RoofBreak, RoofEdge, RoofProfile } from '../model/roof'
@@ -111,37 +112,53 @@ export function sameOverlapping(
   )
 }
 
+/**
+ * The bodies, other than the placed one, that can touch it: those whose footprint box overlaps its
+ * own once the own box is widened by the length tolerance. The one test behind the bodies a roof
+ * is joined with and the bodies a cached node is reused against.
+ */
+function bodiesNearBody(
+  placed: PlacedRoofBody,
+  bodies: readonly PlacedRoofBody[],
+  footprintBounds: FootprintBounds,
+): PlacedRoofBody[] {
+  const ownBounds = footprintBounds.get(placed) ?? null
+  if (ownBounds === null) return []
+  const reach: PlanBounds = {
+    min: { x: ownBounds.min.x - LENGTH_TOLERANCE_MM, y: ownBounds.min.y - LENGTH_TOLERANCE_MM },
+    max: { x: ownBounds.max.x + LENGTH_TOLERANCE_MM, y: ownBounds.max.y + LENGTH_TOLERANCE_MM },
+  }
+  return bodies.filter((other) => {
+    const otherBounds = footprintBounds.get(other) ?? null
+    return other !== placed && otherBounds !== null && planBoundsOverlap(reach, otherBounds)
+  })
+}
+
 export function overlappingBodiesOf(
   joined: JoinedRoofBodies | undefined,
   footprintBounds: FootprintBounds,
 ): OverlappingBody[] {
   if (joined === undefined) return []
-  const ownBounds = footprintBounds.get(joined.placed) ?? null
-  if (ownBounds === null) return []
-  return joined.others
-    .filter((other) => {
-      const otherBounds = footprintBounds.get(other) ?? null
-      return otherBounds !== null && planBoundsOverlap(ownBounds, otherBounds)
-    })
-    .map((other) => ({
-      roof: other.body.roof,
-      precedes: other.order < joined.placed.order,
-      elevation: other.elevation,
-      plateHeight: other.body.plateHeight,
-    }))
+  return bodiesNearBody(joined.placed, joined.others, footprintBounds).map((other) => ({
+    roof: other.body.roof,
+    precedes: other.order < joined.placed.order,
+    elevation: other.elevation,
+    plateHeight: other.body.plateHeight,
+  }))
 }
 
 /**
- * The placed body of a stored roof or porch and the others. Undefined for a source that the rules
- * reject, which has no placed body.
+ * The placed body of a stored roof or porch and the bodies near it. Undefined for a source that
+ * the rules reject, which has no placed body.
  */
 export function joinedBodiesOf(
   bodies: readonly PlacedRoofBody[],
   source: Roof | Porch,
+  footprintBounds: FootprintBounds,
 ): JoinedRoofBodies | undefined {
   const placed = bodies.find((body) => body.source === source)
   if (placed === undefined) return undefined
-  return { placed, others: bodies.filter((body) => body !== placed) }
+  return { placed, others: bodiesNearBody(placed, bodies, footprintBounds) }
 }
 
 /** The placed roof bodies of a project with their footprint boxes, computed once per derivation. */
@@ -169,7 +186,7 @@ export function roofSurroundingsOf(
   floor: Floor,
   source: Roof | Porch,
 ): RoofSurroundings {
-  const joined = joinedBodiesOf(among.bodies, source)
+  const joined = joinedBodiesOf(among.bodies, source, among.footprintBounds)
   return {
     floorAboveId: floorAboveOf(among.floors, floor),
     joined,
