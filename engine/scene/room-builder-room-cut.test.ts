@@ -31,6 +31,8 @@ const JUST_OUTSIDE_MM = 50
 const STACK_AT_COURT_SIDE: Point = { x: 1000, y: 3000 }
 const COVERING_STACK: Size = { width: 4400, depth: 4400 }
 const SQUARE_ROOM: Size = { width: 4000, depth: 4000 }
+const CLOSET: Size = { width: 600, depth: 600 }
+const CLOSET_STACK: Size = { width: 490, depth: 490 }
 
 /** The footprint center and the four points `CORNER_INSET_MM` in from its corners. */
 function insideFootprint(center: Point, size: Size): Point[] {
@@ -223,6 +225,109 @@ describe('buildRoomShell ceiling of a room that no stack cuts', () => {
   it('has no ceiling when the cut room is open to the sky', () => {
     const room = { ...roomWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)]), openToSky: true }
 
+    expect(ceilingTriangles(room)).toEqual([])
+  })
+})
+
+function expectCeilingAreaOfClear(room: RoomSceneNode): void {
+  const area = trianglesArea(ceilingTriangles(room))
+  expect(Math.abs(area - regionsArea(room.cut!.clear))).toBeLessThan(AREA_TOLERANCE_MM2)
+}
+
+describe('buildRoomShell ceiling of a room with a stack through its middle', () => {
+  const stack = stackAt(WIDE_ROOM_CENTER)
+  const room = roomWith(WIDE_ROOM, [stack])
+
+  it('has no ceiling under the stack', () => {
+    const triangles = ceilingTriangles(room)
+
+    for (const point of insideFootprint(WIDE_ROOM_CENTER, { width: 610, depth: 610 }))
+      expect(isCapped(triangles, point), `${point.x}, ${point.y}`).toBe(false)
+  })
+
+  it('still has ceiling just outside the stack', () => {
+    const justOutside = { x: WIDE_ROOM_CENTER.x + stack.width / 2 + JUST_OUTSIDE_MM, y: 2000 }
+
+    expect(isCapped(ceilingTriangles(room), justOutside)).toBe(true)
+  })
+
+  it('covers exactly the clear area that the cut leaves', () => {
+    expectCeilingAreaOfClear(room)
+  })
+})
+
+describe('buildRoomShell ceiling of a room that a stack divides in two', () => {
+  const room = roomWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, DIVIDER_SIZE)])
+
+  it('covers both pieces and nothing under the stack', () => {
+    const triangles = ceilingTriangles(room)
+
+    expect(room.cut!.clear).toHaveLength(2)
+    expect(isCapped(triangles, { x: 557, y: 500 })).toBe(true)
+    expect(isCapped(triangles, { x: 557, y: 3000 })).toBe(true)
+    for (const point of insideFootprint(DIVIDER_CENTER, DIVIDER_SIZE))
+      expect(isCapped(triangles, point), `${point.x}, ${point.y}`).toBe(false)
+  })
+
+  it('covers exactly the clear area, which is smaller than the floor slab area here', () => {
+    const clearArea = regionsArea(room.cut!.clear)
+
+    expect(regionsArea(room.cut!.outer) - clearArea).toBeGreaterThan(AREA_TOLERANCE_MM2)
+    expectCeilingAreaOfClear(room)
+  })
+})
+
+describe('buildRoomShell ceiling of a room with an interior void and a stack', () => {
+  const room = roomWith(
+    WIDE_ROOM,
+    [stackAt(STACK_AT_COURT_SIDE)],
+    rectangleWalls('court', COURT_MIN, COURT_SIZE),
+  )
+
+  it('leaves both the void and the stack open and covers the room between them', () => {
+    const triangles = ceilingTriangles(room)
+
+    expect(room.cut!.clear[0]!.holes).toHaveLength(2)
+    for (const point of [
+      WIDE_ROOM_CENTER,
+      ...insideFootprint(STACK_AT_COURT_SIDE, { width: 610, depth: 610 }),
+    ])
+      expect(isCapped(triangles, point), `${point.x}, ${point.y}`).toBe(false)
+    expect(isCapped(triangles, { x: 500, y: 500 })).toBe(true)
+    expect(isCapped(triangles, { x: 1400, y: 3000 })).toBe(true)
+    expectCeilingAreaOfClear(room)
+  })
+})
+
+describe('buildRoomShell ceiling of a room with a stack across its north wall', () => {
+  const room = roomWith(WIDE_ROOM, [stackAt({ x: 3000, y: 0 })])
+
+  it('follows the clear outline of the notch, not the floor slab outline', () => {
+    const triangles = ceilingTriangles(room)
+
+    expect(regionsArea(room.cut!.outer) - regionsArea(room.cut!.clear)).not.toBeCloseTo(0, 0)
+    expect(isCapped(triangles, { x: 3000, y: 100 })).toBe(false)
+    expect(isCapped(triangles, { x: 3000, y: 400 })).toBe(true)
+    expectCeilingAreaOfClear(room)
+  })
+})
+
+describe('buildRoomShell ceiling of a room that a stack covers whole', () => {
+  it('has no ceiling geometry and builds without throwing', () => {
+    const room = roomWith(SQUARE_ROOM, [stackAt({ x: 2000, y: 2000 }, COVERING_STACK)])
+
+    expect(room.cut!.clear).toEqual([])
+    expect(() => ceilingTriangles(room)).not.toThrow()
+    expect(ceilingTriangles(room)).toEqual([])
+  })
+
+  it('has no ceiling in a closet that the stack fills clear while the slab and plan outlines remain', () => {
+    const room = roomWith(CLOSET, [stackAt({ x: 300, y: 300 }, CLOSET_STACK)])
+
+    expect(room.cut!.clear).toEqual([])
+    expect(room.cut!.outer.length).toBeGreaterThan(0)
+    expect(room.cut!.plan.length).toBeGreaterThan(0)
+    expect(() => ceilingTriangles(room)).not.toThrow()
     expect(ceilingTriangles(room)).toEqual([])
   })
 })
