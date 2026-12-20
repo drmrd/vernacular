@@ -11,7 +11,7 @@ of `docs/specs/2026-12-04-roofs-and-porches.md`. Decision record: ADR-0286 (curr
 ruled on 2026-12-18: automatic abutting in this plan, checkboxes, a roof tool provider). Prior rulings: ADR-0277 (open rooms and the sliver
 refusal), ADR-0274 (the Roof tool), ADR-0273 (tool feedback and keys), ADR-0269 (compass names),
 ADR-0227 (an unavailable control gives its reason). Related: #1552 and #1592 (1.0, corner handles
-and the kind of a selected edge), #1279 (mansard and gambrel, the parallel lane in core roof code).
+and the kind of a selected edge), #1279 (mansard and gambrel roofs, which change the same core roof code).
 
 ## Goal
 
@@ -76,7 +76,7 @@ cover.roofs)`). `ROOF_PLACED_SENTENCE` is in `roof-tool-messages.ts`.
   starting values: pitch 0.75, overhang 400.
 - US English. No em-dashes. No internal shorthand. No other product names.
 - Node 22 first on `PATH` (`/Users/dan/.nvm/versions/node/v22.22.3/bin`). Never `git stash`.
-- Merge sequencing with the mansard lane (#1279): see "Roof files this plan touches".
+- Merge sequencing with the mansard and gambrel work (#1279): see "Roof files this plan touches".
 
 ## Decisions this plan makes
 
@@ -484,7 +484,7 @@ only eave left cannot be checked.
 
 **Implementation files.** New `editor/elements/roof/roof-wall-sides.tsx`,
 `editor/elements/roof/roof-inspector.tsx` (one element added after `RoofShapeControls`; nothing
-else, because the mansard lane adds form buttons in that file).
+else, because the mansard and gambrel work adds form buttons in that file).
 
 **Public surface.** The inspector mounted as in `roof-inspector.test.tsx`. A group with the
 accessible name "Against a wall"; one checkbox per side, named "<Compass> side" from
@@ -527,30 +527,30 @@ Outside the cycle.
 
 ## Roof files this plan touches (for sequencing with #1279)
 
-| File                                                             | Cycles       | Overlap risk with the mansard lane                      |
-| ---------------------------------------------------------------- | ------------ | ------------------------------------------------------- |
-| `core/roof/cover-story.ts`                                       | 1            | low (cover makes hip bodies only)                       |
-| `core/roof/cover-story-open-rooms.ts` (new)                      | 1            | none                                                    |
-| `core/roof/floor-story-cover.ts`                                 | 1            | low                                                     |
-| `core/roof/outline-roof.ts` (new)                                | 4, 5         | none                                                    |
-| `core/index.ts`                                                  | 1, 4, 10, 11 | medium (export lines near the roof block; text merge)   |
-| `core/roof/cover-story-open-areas.test.ts`                       | 1            | none                                                    |
-| `core/roof/floor-story-cover-open-rooms.test.ts`                 | 1            | none                                                    |
-| `core/roof/outline-roof.test.ts` (new)                           | 4, 5         | none                                                    |
-| `core/roof/sides-against-walls.ts` (new)                         | 10, 11       | none                                                    |
-| `core/roof/sides-against-walls.test.ts` (new)                    | 10, 11       | none                                                    |
-| `editor/elements/roof/roof-inspector.tsx`                        | 13           | high (the mansard lane adds form buttons here)          |
-| `editor/elements/roof/roof-wall-sides.tsx` (new)                 | 13           | none                                                    |
-| `editor/elements/roof/every-roof-building-tools.test.tsx`        | 12           | medium if the mansard lane adds a mansard to that house |
-| `editor/elements/roof/` tool files                               | 6 to 9, 12   | none expected                                           |
-| `editor/shell/shell-providers.tsx`                               | 6            | none expected                                           |
-| `bridge/react/harness-fixtures.ts`, `app/harness-environment.ts` | 2            | medium if the mansard lane adds a scene (list merge)    |
-| `e2e/tests/scene-visual-regression.spec.ts`                      | 3            | medium (same reason)                                    |
+| File                                                             | Cycles       | Overlap risk with the mansard and gambrel work                      |
+| ---------------------------------------------------------------- | ------------ | ------------------------------------------------------------------- |
+| `core/roof/cover-story.ts`                                       | 1            | low (cover makes hip bodies only)                                   |
+| `core/roof/cover-story-open-rooms.ts` (new)                      | 1            | none                                                                |
+| `core/roof/floor-story-cover.ts`                                 | 1            | low                                                                 |
+| `core/roof/outline-roof.ts` (new)                                | 4, 5         | none                                                                |
+| `core/index.ts`                                                  | 1, 4, 10, 11 | medium (export lines near the roof block; text merge)               |
+| `core/roof/cover-story-open-areas.test.ts`                       | 1            | none                                                                |
+| `core/roof/floor-story-cover-open-rooms.test.ts`                 | 1            | none                                                                |
+| `core/roof/outline-roof.test.ts` (new)                           | 4, 5         | none                                                                |
+| `core/roof/sides-against-walls.ts` (new)                         | 10, 11       | none                                                                |
+| `core/roof/sides-against-walls.test.ts` (new)                    | 10, 11       | none                                                                |
+| `editor/elements/roof/roof-inspector.tsx`                        | 13           | high (the mansard and gambrel work adds form buttons here)          |
+| `editor/elements/roof/roof-wall-sides.tsx` (new)                 | 13           | none                                                                |
+| `editor/elements/roof/every-roof-building-tools.test.tsx`        | 12           | medium if the mansard and gambrel work adds a mansard to that house |
+| `editor/elements/roof/` tool files                               | 6 to 9, 12   | none expected                                                       |
+| `editor/shell/shell-providers.tsx`                               | 6            | none expected                                                       |
+| `bridge/react/harness-fixtures.ts`, `app/harness-environment.ts` | 2            | medium if the mansard and gambrel work adds a scene (list merge)    |
+| `e2e/tests/scene-visual-regression.spec.ts`                      | 3            | medium (same reason)                                                |
 
 Not touched: `core/model/roof.ts`, `core/roof/roof-form.ts`, `roof-faces.ts`, `roof-body.ts`,
 `roof-geometry.ts`, `roof-rules.ts`, `roof-on-corners.ts`, `core/commands/handlers/roof-*`,
-schemas. Suggested order: cycles 1 to 12 can merge before or after the mansard lane; land cycle 13
-after the mansard lane's inspector change, or rebase that one line.
+schemas. Suggested order: cycles 1 to 12 can merge before or after the mansard and gambrel work; land cycle 13
+after the inspector change of the mansard and gambrel work, or rebase that one line.
 
 ## Review focus
 

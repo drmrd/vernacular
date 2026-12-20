@@ -126,8 +126,9 @@ A move that the element's rules refuse sends nothing, so the element keeps the l
 When the editor has a sentence for the refusal, the plan shows it as a notice in the tool feedback
 (ADR-0273), over the plan and in the live region. A drag shows a sentence once, not on each pointer
 move. The notice goes away at the next move of a drag that is allowed, and, as any notice under
-Select does, when the project or the selection changes or the plan is hidden. The release of the
-pointer leaves it, so the user can read why the handle stopped.
+Select does, when the project or the selection changes or the plan is hidden. Escape and a pointer
+cancel during a press on a handle take it down too, and so does Escape on a handle's button. The
+release of the pointer leaves it, so the user can read why the handle stopped.
 
 ### Handles from the keyboard
 
@@ -212,6 +213,8 @@ length of a porch that stands square to the plan.
 - The application element is checked in markup and in a browser, not with a screen reader.
 - Only the handles and the Porch tool refuse a porch inside the house. A porch that is moved as a
   whole, or a wall that is moved, can still leave one there.
+- A courtyard that is open to the sky counts as a part of the house, so a porch in one is refused
+  (#1706).
 - Escape uses the session's undo, so Redo after it brings the dragged shape back.
 - An L-shaped or wrap-around porch (#1569) has no handles until its own reshaping rule exists.
 

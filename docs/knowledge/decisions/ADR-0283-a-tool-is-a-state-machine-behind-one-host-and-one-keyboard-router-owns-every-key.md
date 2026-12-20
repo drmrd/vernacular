@@ -56,8 +56,9 @@ The code still has three ways to wire a tool. Seven built-in tools are fixed hoo
 chain, each gated on the tool id. Three registered tools, Roof, Chimney, and Porch, bring a pointer
 hook and a key hook of their own, and the Porch's second tool, Add steps, brings a pointer hook.
 Six handle edits sit in the chain ahead of all of them, and the handles that an element editor
-defines (ADR-0289) add a seventh. The plan view mounts all of
-these whichever tool is armed, and about forty comparisons against a tool id literal remain.
+defines (ADR-0289) add a seventh. The plan view mounts the built-in hooks and the handle edits
+whichever tool is armed, and runs the hooks of a registered tool only while that tool is armed.
+About forty comparisons against a tool id literal remain.
 
 Keys have the same shape. Eleven production files add a key listener to the window, the document,
 or the body. They stay out of each other's way through target guards, a set of claimed events
