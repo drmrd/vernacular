@@ -5,6 +5,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { PorchEdge, Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { hasRoomForNewFlight, type NewFlightPlace } from './new-porch-steps'
+import { edgeEnd } from './porch-flight-span'
 import { woundStoredPorch } from './porch-winding'
 
 interface EdgeUnderPoint {
@@ -15,7 +16,7 @@ interface EdgeUnderPoint {
 }
 
 function edgeUnderPoint(wound: Porch, edge: PorchEdge, point: Point): EdgeUnderPoint {
-  const end = nextOf(wound.outline, wound.outline.indexOf(edge), edge).start
+  const end = edgeEnd(wound.outline, edge)
   const nearest = nearestPointOnSegment(point, edge.start, end)
   return {
     edge,
@@ -79,8 +80,5 @@ export function freeOpenEdgeSegments(porch: Porch): [Point, Point][] {
   return wound.outline
     .filter((edge) => edge.kind === 'open')
     .filter((edge) => hasRoomForNewFlight(wound, edge))
-    .map((edge): [Point, Point] => [
-      edge.start,
-      nextOf(wound.outline, wound.outline.indexOf(edge), edge).start,
-    ])
+    .map((edge): [Point, Point] => [edge.start, edgeEnd(wound.outline, edge)])
 }

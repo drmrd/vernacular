@@ -1,8 +1,8 @@
-import { nextOf, woundByArea } from '../geometry/convex-loop-rules'
+import { woundByArea } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
-import { edgeLength, flightFittedTo } from './porch-flight-span'
+import { edgeEnd, edgeLength, flightFittedTo } from './porch-flight-span'
 import { flightsSlidApart } from './porch-steps-slide'
 import { woundStoredPorch } from './porch-winding'
 
@@ -22,7 +22,7 @@ interface OutlineChange {
 
 /** The unit vector along an outline edge, from its start toward the start of the next edge. */
 function directionOf(outline: readonly PorchEdge[], edge: PorchEdge): Point {
-  const end = nextOf(outline, outline.indexOf(edge), edge).start
+  const end = edgeEnd(outline, edge)
   const length = edgeLength(outline, edge)
   return { x: (end.x - edge.start.x) / length, y: (end.y - edge.start.y) / length }
 }
