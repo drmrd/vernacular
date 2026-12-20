@@ -26,6 +26,15 @@ export interface LegacyCoalescing<Commands = ProjectCommandMap> {
   coalesceWith?(previous: CommandOf<Commands>): CommandOf<Commands> | null
 }
 
+/** The command as a new undo step, whatever came before it: its data, with no way to merge. */
+export function asNewStep<Commands>(
+  command: CommandOf<Commands> & LegacyCoalescing<Commands>,
+): CommandOf<Commands> {
+  const step = { ...command }
+  delete step.coalesceWith
+  return step
+}
+
 export interface CommandHandler<S, P> {
   /** Mutates the working `state` according to `params`. */
   apply(state: S, params: P): void

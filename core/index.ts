@@ -524,8 +524,6 @@ export {
   setRoomStyle,
   setRoomSubPurpose,
 } from './commands/handlers/room-commands'
-export type { CapturedInverse } from './commands/inverse-capture'
-export { captureInverse } from './commands/inverse-capture'
 export type {
   DimensionSceneNode,
   FurnitureSceneNode,

@@ -1,115 +1,81 @@
-import { captureInverse } from './inverse-capture'
-import type { CapturedInverse } from './inverse-capture'
+import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
-import type { CommandOf, LegacyCoalescing } from './command'
+import { mergedPatch, restoreBefore } from './document-patch'
+import type { DocumentPatch } from './document-patch'
+import { History } from './history'
+import type { HistoryEntry } from './history-entry'
+import { recordAssignments } from './inverse-capture'
 
 export interface DispatcherOptions {
   maxHistory?: number
 }
 
-// History is persisted with the project and bounded so autosave snapshots stay
-// small; design spec 7.1 caps it at roughly the 200 most recent commands.
+/** The most undo steps a document keeps; an older step is dropped. */
 export const DEFAULT_MAX_HISTORY = 200
 
-type MergeableCommand<Commands> = CommandOf<Commands> & LegacyCoalescing<Commands>
-
-interface HistoryEntry<Commands> {
-  command: MergeableCommand<Commands>
-  inverse: CapturedInverse
-}
-
 export class Dispatcher<S extends object, Commands> {
-  private readonly maxHistory: number
-  private readonly undoStack: HistoryEntry<Commands>[] = []
-  private readonly redoStack: MergeableCommand<Commands>[] = []
+  private readonly steps: History<Commands>
 
   constructor(
     private readonly state: S,
     private readonly registry: CommandRegistry<S, Commands>,
     options: DispatcherOptions = {},
   ) {
-    this.maxHistory = options.maxHistory ?? DEFAULT_MAX_HISTORY
+    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY)
   }
 
   dispatch(command: CommandOf<Commands>): void {
-    const inverse = this.run(command)
-    // Linear history: committing a new edit abandons any redo branch.
-    this.redoStack.length = 0
-    this.record({ command, inverse })
+    this.steps.record(command, this.run(command))
   }
 
   undo(): boolean {
-    const entry = this.undoStack.pop()
+    const entry = this.steps.stepBack()
     if (entry === undefined) {
       return false
     }
-    entry.inverse.revert()
-    this.redoStack.push(entry.command)
+    restoreBefore(this.state, entry.patch)
     return true
   }
 
   redo(): boolean {
-    const command = this.redoStack.pop()
-    if (command === undefined) {
+    const entry = this.steps.takeUndone()
+    if (entry === undefined) {
       return false
     }
-    // Re-running captures a fresh inverse for the replayed mutation.
-    const inverse = this.run(command)
-    this.undoStack.push({ command, inverse })
+    const patch = entry.commands.map((command) => this.run(command)).reduce(mergedPatch)
+    this.steps.putBack({ ...entry, patch })
     return true
   }
 
   canUndo(): boolean {
-    return this.undoStack.length > 0
+    return this.steps.canUndo()
   }
 
   canRedo(): boolean {
-    return this.redoStack.length > 0
+    return this.steps.canRedo()
   }
 
-  private record(entry: HistoryEntry<Commands>): void {
-    // A coalescing gesture replaces the top entry with the merged command and a
-    // combined inverse that reverts the newer effect before the older one, so a
-    // single undo unwinds the whole gesture.
-    const previous = this.undoStack.at(-1)
-    const merged = previous ? entry.command.coalesceWith?.(previous.command) : undefined
-    if (previous && merged) {
-      this.undoStack[this.undoStack.length - 1] = {
-        command: merged,
-        inverse: combineInverses(entry.inverse, previous.inverse),
-      }
-      return
-    }
-    this.undoStack.push(entry)
-    if (this.undoStack.length > this.maxHistory) {
-      this.undoStack.shift()
-    }
+  /** The steps that can be undone, the oldest first. */
+  history(): readonly HistoryEntry<Commands>[] {
+    return this.steps.entries()
   }
 
-  private run(command: CommandOf<Commands>): CapturedInverse {
+  /** Runs the handler of the command and returns what it replaced in the state. */
+  private run(command: CommandOf<Commands>): DocumentPatch {
     const handler = this.registry.handlerFor(command.type)
     if (handler === undefined) {
       throw new Error(`No handler registered for command "${command.type}"`)
     }
-    const { state, inverse } = captureInverse(this.state)
+    const { state, patch } = recordAssignments(this.state)
     try {
       handler.apply(state, command.params)
     } catch (cause) {
-      // Atomic on error: replay the inverse so a failed command leaves no trace.
-      inverse.revert()
+      // Atomic on error: put the replaced slices back so a failed command leaves no trace.
+      restoreBefore(this.state, patch())
       throw new Error(`Command "${command.type}" failed and was rolled back`, {
         cause,
       })
     }
-    return inverse
-  }
-}
-
-function combineInverses(newer: CapturedInverse, older: CapturedInverse): CapturedInverse {
-  return {
-    revert() {
-      newer.revert()
-      older.revert()
-    },
+    return patch()
   }
 }
