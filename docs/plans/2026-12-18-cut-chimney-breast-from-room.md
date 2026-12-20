@@ -213,6 +213,7 @@ After Task 12: run `pnpm schema:check` and the codec round-trip tests (criterion
 - **Allowed files:** `engine/scene/room-builder.ts`, and `engine/scene/room-cut-caps.ts` (create) if the builder nears 300 lines.
 - **Signature:** `buildRoomShell(node: RoomSceneNode, materials: MaterialProvider): THREE.Group`.
 - **Expected RED failure:** the top cap covers the footprint center.
+- **Ruling:** the bottom (base) cap has the same opening as the top cap, because the masonry passes through the floor; the side faces stay on the uncut outline until Task 15.
 
 #### Task 14: The ceiling has no cap under the stack
 
