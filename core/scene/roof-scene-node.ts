@@ -17,10 +17,13 @@ import type { SurfaceFrame } from './surface-frame'
 export const ROOF_NODE_PREFIX = 'roof:'
 
 export interface RoofPlaneNode {
-  edgeId: string
+  /** The eave edge the plane rises from; the deck belongs to no edge and leaves it out. */
+  edgeId?: string
+  /** Set on the one level plane above a break with no pitch. */
+  deck?: true
   /** The count of breaks below the plane; a lower plane leaves it out. */
   tier?: number
-  /** The `roof-plane` reference with the roof id, the edge id, and the tier of an upper plane. */
+  /** The `roof-plane` reference with the roof id, the edge id, and the tier of an upper plane; the `roof-deck` reference for the deck. */
   surface: SurfaceRef
   /** The `roof-plane` reference with the roof id only: the whole roof. */
   fallbackSurface: SurfaceRef

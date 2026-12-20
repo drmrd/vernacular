@@ -13,9 +13,10 @@ import {
 } from './roof-scene-node'
 
 function porchRoofPlane(plane: RoofPlaneNode, porchId: string): RoofPlaneNode {
+  const edgePart = plane.edgeId === undefined ? {} : { edgeId: plane.edgeId }
   return {
     ...plane,
-    surface: { kind: 'porch-roof', porchId, edgeId: plane.edgeId },
+    surface: { kind: 'porch-roof', porchId, ...edgePart },
     fallbackSurface: { kind: 'porch-roof', porchId },
   }
 }

@@ -71,6 +71,15 @@ function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: EdgeFace
   }
 }
 
+/** A level frame with its origin above the plan origin and its axes along plan x and y. */
+function levelFrame(height: number): SurfaceFrame {
+  return {
+    origin: { x: 0, y: 0, height },
+    uAxis: { x: 1, y: 0, height: 0 },
+    vAxis: { x: 0, y: 1, height: 0 },
+  }
+}
+
 type PlaneFaces = [EdgeFace, ...EdgeFace[]]
 
 /** The faces of each plane, one plane for each edge and tier, in the order each plane's first face appears. */
@@ -85,19 +94,34 @@ function groupFacesByPlane(faces: readonly EdgeFace[]): PlaneFaces[] {
   return [...planes.values()]
 }
 
+/** The one node of the deck, whose pieces are all the faces of the deck, or none when it has no face. */
+function deckNodeOf(roofId: string, deckFaces: readonly RoofFace[]): RoofPlaneNode[] {
+  const [first] = deckFaces
+  if (first === undefined) return []
+  return [
+    {
+      deck: true,
+      surface: { kind: 'roof-deck', roofId },
+      fallbackSurface: { kind: 'roof-plane', roofId },
+      frame: levelFrame(first.corners[0]?.height ?? 0),
+      pieces: deckFaces.map((face) => face.corners.map(snappedRoofPoint)),
+    },
+  ]
+}
+
 /**
- * One plane for each edge and tier that keeps a face, in the order of the faces; sliver faces and
- * the face of a deck, which has no edge, are dropped.
+ * One plane for each edge and tier that keeps a face, in the order of the faces, then the one deck
+ * plane when the roof has a deck; sliver faces are dropped.
  */
 export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[] {
   const woundRoof = acceptedRoof(roof)
   if (woundRoof === undefined) return []
-  const solidFaces = geometry.faces.filter(
-    (face): face is EdgeFace => face.edgeId !== undefined && !isDegeneratePolygon(face.corners),
-  )
+  const solidFaces = geometry.faces.filter((face) => !isDegeneratePolygon(face.corners))
+  const edgeFaces = solidFaces.filter((face): face is EdgeFace => face.edgeId !== undefined)
+  const deckFaces = solidFaces.filter((face) => face.deck === true)
   const body = { roof: woundRoof, plateHeight: geometry.plateHeight }
   const bodyPlanes = roofBodyPlanes(woundRoof)
-  return groupFacesByPlane(solidFaces).map((planeFaces) => {
+  const edgePlanes = groupFacesByPlane(edgeFaces).map((planeFaces): RoofPlaneNode => {
     const { edgeId, tier } = planeFaces[0]
     const tierPart = tier === undefined ? {} : { tier }
     return {
@@ -109,4 +133,5 @@ export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[
       pieces: planeFaces.map((face) => face.corners.map(snappedRoofPoint)),
     }
   })
+  return [...edgePlanes, ...deckNodeOf(roof.id, deckFaces)]
 }
