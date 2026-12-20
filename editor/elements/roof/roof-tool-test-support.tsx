@@ -25,6 +25,7 @@ import { createEditorSession } from '../../../session/testing'
 import { ThemeProvider } from '../../design-system'
 import { NotificationProvider } from '../../design-system/notifications/use-notifications'
 import { PlanView } from '../../plan/plan-view'
+import { Inspector } from '../../shell/inspector'
 import { ShellProviders } from '../../shell/shell-providers'
 import { ToolRail } from '../../shell/tool-rail'
 import { ViewToggles } from '../../shell/view-toggles'
@@ -147,11 +148,17 @@ export interface MountRoofToolOptions {
   readonly upperFloor?: boolean
   /** Renders under `<StrictMode>`, as the app does, so mount effects run twice. */
   readonly strictMode?: boolean
+  /** Mounts the inspector beside the plan, for a test that selects an element. */
+  readonly withInspector?: boolean
 }
 
 function shellOver(
   session: EditorSession,
-  stores: { selection: SelectionStore; activeFloor: ActiveFloorStore },
+  stores: {
+    selection: SelectionStore
+    activeFloor: ActiveFloorStore
+    withInspector: boolean
+  },
   probed: Probed,
 ): ReactElement {
   return (
@@ -167,6 +174,7 @@ function shellOver(
                     <ViewToggles />
                     <ToolRail />
                     <PlanView />
+                    {stores.withInspector ? <Inspector /> : null}
                   </ShellProviders>
                 </EditLayerProvider>
               </ActiveToolProvider>
@@ -185,13 +193,14 @@ export function mountRoofTool({
   activeFloorId = GROUND_FLOOR_ID,
   upperFloor = false,
   strictMode = false,
+  withInspector = false,
 }: MountRoofToolOptions = {}) {
   const session = createEditorSession(project ?? victorianProject(walls, upperFloor))
   const dispatch = vi.spyOn(session, 'dispatch')
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(activeFloorId)
   const probed: Probed = {}
-  const shell = shellOver(session, { selection, activeFloor }, probed)
+  const shell = shellOver(session, { selection, activeFloor, withInspector }, probed)
   render(strictMode ? <StrictMode>{shell}</StrictMode> : shell)
   const roofsOn = (floorId: string): readonly Roof[] =>
     session.getProject().floors.find((floor) => floor.id === floorId)?.roofs ?? []

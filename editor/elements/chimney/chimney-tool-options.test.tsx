@@ -1,0 +1,122 @@
+import { act, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { CHIMNEY_KIND_ID, type Point } from '../../../core'
+import {
+  liveRegionText,
+  mountArmed,
+  press,
+  stackAround,
+  stackTurnedAt,
+} from './chimney-tool-test-support'
+
+const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
+const QUARTER_TURN = Math.PI / 2
+const THIRTY_DEGREES = Math.PI / 6
+const FIELD_LABEL = 'Placement angle (deg)'
+
+function placementField(): HTMLElement {
+  return screen.getByLabelText(FIELD_LABEL)
+}
+
+/** Replaces what the placement angle field holds with `entry`, then presses Enter in it. */
+async function enterAngle(entry: string): Promise<void> {
+  const field = placementField()
+  await userEvent.clear(field)
+  await userEvent.type(field, `${entry}{Enter}`)
+}
+
+describe('the placement angle field of the Chimney tool', () => {
+  it('shows in the tool rail once the tool is armed, reading 0', async () => {
+    await mountArmed()
+
+    expect(placementField()).toHaveValue('0')
+  })
+
+  it('turns the ghost at once on Enter, and a press then places a stack turned by that angle', async () => {
+    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await enterAngle('30')
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, THIRTY_DEGREES))
+    pressAt(OPEN_FLOOR)
+    expect(chimneys()).toHaveLength(1)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(THIRTY_DEGREES, 9)
+  })
+
+  it('places nothing on Enter', async () => {
+    const { moveTo, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await enterAngle('30')
+
+    expect(chimneys()).toHaveLength(0)
+  })
+
+  it('turns the ghost when the field loses focus with an entry in it', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    const field = placementField()
+    await userEvent.clear(field)
+    await userEvent.type(field, '45')
+
+    await userEvent.tab()
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, Math.PI / 4))
+  })
+
+  it('reads the angle that R turned to', async () => {
+    const { moveTo } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await press('r')
+
+    expect(placementField()).toHaveValue('90')
+  })
+
+  it('does not turn the stack when R is typed inside it', async () => {
+    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    const saidBefore = liveRegionText()
+
+    await userEvent.type(placementField(), 'r')
+
+    expect(ghostCorners()).toEqual(stackAround(OPEN_FLOOR))
+    expect(liveRegionText()).toBe(saidBefore)
+    pressAt(OPEN_FLOOR)
+    expect(chimneys()[0]!.rotation).toBe(0)
+  })
+
+  it.each([
+    ['empty', ''],
+    ['not a number', 'abc'],
+  ])('keeps the last angle when the entry is %s', async (_name, entry) => {
+    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await press('r')
+
+    await enterAngle(entry)
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, QUARTER_TURN))
+    pressAt(OPEN_FLOOR)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(QUARTER_TURN, 9)
+  })
+})
+
+describe('the placement angle field of the Chimney tool next to the inspector of a selected stack', () => {
+  it('is a second field that turns no placed stack', async () => {
+    const { pressAt, selection, chimneys } = await mountArmed({ withInspector: true })
+    pressAt(OPEN_FLOOR)
+    const stack = chimneys()[0]!
+    act(() => selection.select({ kind: CHIMNEY_KIND_ID, id: stack.id }))
+
+    const stackField = screen.getByLabelText('Angle (deg)')
+    expect(stackField).not.toBe(placementField())
+
+    await enterAngle('45')
+
+    expect(chimneys()[0]!.rotation).toBe(0)
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('0')
+  })
+})
