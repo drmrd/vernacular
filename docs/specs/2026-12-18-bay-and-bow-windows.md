@@ -214,7 +214,8 @@ The command handlers hold the rules (ADR-0179). Each refusal has its own message
    taken from the width. For a bow the depth is at most half the width.
 5. Each side angle is from 15 to 89 degrees. The facet count of a bow is a whole number from 3
    to 9.
-6. The span of the bay on its wall overlaps no opening and no other bay on that wall.
+6. The span of the bay on its wall overlaps no opening and no other bay on that wall, each where
+   it is drawn.
 7. No other wall meets the host wall inside the span of the bay.
 8. An oriel is not on the lowest floor.
 9. A facet window that a command sets fits its facet: it is at least as wide as the smallest
@@ -360,14 +361,14 @@ and the cached room nodes of a floor are kept until its walls or its bays change
 ### 6.4 Room records
 
 A room record binds to its room by the wall faces that bound it and by an anchor point. A room
-that gains a bay still bears every face the record names, so the record stays bound. The anchor
-that a room command writes for a room with a bay lies in the part of the room inside the drawn
-walls, so the record also stays bound when the bay is deleted.
+that gains a bay still bears every face the record names, so the record stays bound. A record
+names the faces of its room without the facets of its bays, so a bay that is added, changed, or
+deleted leaves its faces as they were and the record stays bound when the bay is deleted.
 
 Records written by the version 19 migration bind by their exact set of wall ids. A bay adds facet
 ids to the room's set, which would unbind such a record. The binding therefore counts a facet as
-its host wall when it compares wall sets. A new binding of a room with a bay may name facet faces.
-Their ids are stable while the bay keeps its facet count.
+its host wall when it compares wall sets. A record saved with facet faces still binds, and the
+next wall edit rewrites it without them.
 
 ### 6.5 Scene nodes
 
@@ -447,8 +448,9 @@ from above.
 
 - A click on a facet, on one of its windows, or on the open stretch selects the bay. A marquee
   that crosses any of them selects it.
-- A drag slides the bay along its host wall. It stops at the ends of the wall, at openings, and at
-  other bays. The arrow keys nudge it along the wall. A drag never changes the depth and never
+- A drag slides the bay along its host wall. It stops at the ends of the wall, at a wall that meets
+  the host wall, at openings, and at other bays. Bays of one wall that are moved together keep
+  their spacing and stop together. The arrow keys nudge it along the wall. A drag never changes the depth and never
   moves the bay to another wall.
 - Delete removes the bay. The host wall is whole again and the room shrinks back. One undo
   restores all of it.

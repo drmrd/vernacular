@@ -30,7 +30,7 @@ sourceFiles:
     core/topology/room-records.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # ADR-0280: A bay window is a hosted element kind whose facets are derived as walls and openings
@@ -95,9 +95,9 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 5. **Room derivation does not know what a bay is.** With the facets in the network and the host
    wall open, the room walk finds one room that includes the projection, and the thickness-aware
    area counts it. The binding of room records counts a facet as its host wall when it compares
-   exact wall sets, so a record from the version 19 migration keeps its room. A record that a room
-   command writes for a room with a bay takes its anchor from the part of the room inside the
-   drawn walls, so the record still binds when the bay is deleted.
+   exact wall sets, so a record from the version 19 migration keeps its room. A record names the
+   faces of its room without the facets of its bays, so it still binds when a bay is added,
+   changed, or deleted.
 
 6. **Every derived part carries the element reference of the bay.** A facet node sits in the wall
    list and a window node in the opening list, and both name `{ kind: 'bay', id }`. Selection, the
