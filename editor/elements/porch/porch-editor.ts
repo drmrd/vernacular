@@ -1,5 +1,6 @@
 import { PORCH_KIND_ID } from '../../../core'
 import type { ElementEditor } from '../element-editor'
+import { porchHandleEditing } from './porch-handles'
 import { PorchInspector } from './porch-inspector'
 import { porchStepsTool } from './porch-steps-tool'
 import { porchTool } from './porch-tool'
@@ -10,4 +11,5 @@ export const porchEditor: ElementEditor = {
   Inspector: PorchInspector,
   tool: porchTool,
   secondaryTools: [porchStepsTool],
+  handles: porchHandleEditing,
 }
