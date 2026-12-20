@@ -25,6 +25,30 @@ export function footprintBoundsByBody(bodies: readonly PlacedRoofBody[]): Footpr
   return new Map(bodies.map((body) => [body, planBoundsOf(roofFootprint(body.body.roof))]))
 }
 
+/**
+ * A compile error when a field of a roof type is neither compared below nor named as irrelevant to
+ * the shape of the placed roof. The plate height reaches a body through `OverlappingBody`.
+ */
+type FieldsLeftOut<Type, Accounted extends keyof Type> = Exclude<keyof Type, Accounted>
+type MustBeEmpty<Left extends never> = Left
+export type RoofShapeComparisonIsComplete = MustBeEmpty<
+  | FieldsLeftOut<
+      Roof,
+      | 'id'
+      | 'pitch'
+      | 'overhang'
+      | 'rakeOverhang'
+      | 'outline'
+      | 'profile'
+      | 'name'
+      | 'extensions'
+      | 'plateHeight'
+    >
+  | FieldsLeftOut<RoofEdge, 'id' | 'kind' | 'start'>
+  | FieldsLeftOut<RoofProfile, 'breaks'>
+  | FieldsLeftOut<RoofBreak, 'height' | 'pitchAbove'>
+>
+
 function sameRoofEdge(first: RoofEdge, second: RoofEdge | undefined): boolean {
   return (
     second !== undefined &&
