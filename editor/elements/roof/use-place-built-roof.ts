@@ -4,6 +4,7 @@ import {
   resolvePeriod,
   roofPresetFor,
   ROOF_KIND_ID,
+  type Point,
   type Roof,
   type RoofRectangle,
   type RoofStartingValues,
@@ -24,6 +25,8 @@ export type RoofBuildResult = { readonly roof: Roof } | { readonly notice: strin
 export interface RoofRequest {
   readonly build: (values: RoofStartingValues) => RoofBuildResult
   readonly coveredNotice: string
+  /** The corners to keep drawn when the roof is refused. */
+  readonly outline?: readonly Point[]
 }
 
 export type PlaceBuiltRoof = (request: RoofRequest, floorId: string) => void
@@ -39,20 +42,25 @@ export function roofOnRectangle(rectangle: RoofRectangle): RoofRequest {
   }
 }
 
+/** Shows why no roof is placed, with the outline of the corners still drawn. */
+function showRefusal(corners: RectangleCorners, notice: string, outline?: readonly Point[]): void {
+  corners.show({ notice, ...(outline ? { outline: [...outline] } : {}) })
+}
+
 /** Places the roof the request builds from the period's starting values, or shows why it cannot. */
 export function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
   const session = useEditorSession()
   const selection = useSelection()
-  return ({ build, coveredNotice }, targetFloorId) => {
+  return ({ build, coveredNotice, outline }, targetFloorId) => {
     const project = session.getProject()
     const built = build(roofPresetFor(resolvePeriod(project, targetFloorId)))
     if ('notice' in built) {
-      corners.show({ notice: built.notice })
+      showRefusal(corners, built.notice, outline)
       return
     }
     const { roof } = built
     if (isRoofCoveredOnFloor(project, targetFloorId, roof)) {
-      corners.show({ notice: coveredNotice })
+      showRefusal(corners, coveredNotice, outline)
       return
     }
     session.dispatch(addRoofs(targetFloorId, [roof]))

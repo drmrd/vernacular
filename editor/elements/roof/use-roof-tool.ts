@@ -81,7 +81,11 @@ function useSetOutlineCorner(
     }
     const points = corners.all().map(({ point }) => point)
     placeBuiltRoof(
-      { build: (values) => roofOnOutline(points, values), coveredNotice: COVERED_OUTLINE_SENTENCE },
+      {
+        build: (values) => roofOnOutline(points, values),
+        coveredNotice: COVERED_OUTLINE_SENTENCE,
+        outline: points,
+      },
       targetFloorId,
     )
     return false
