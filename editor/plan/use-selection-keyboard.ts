@@ -1,11 +1,12 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import type { ClipboardStore, EditorSession, SelectionStore } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import { useElementKinds } from './element-kinds-context'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
-import { handleSelectionTurnKey, type SelectionTurnContext } from './selection-turn-key'
+import { handleSelectionTurnKey } from './selection-turn-key'
+import { useWalkBesidePlan } from './use-walk-beside-plan'
 
 interface SelectionKeyboardDeps {
   session: EditorSession
@@ -33,6 +34,24 @@ function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore)
   }, [tool, selection])
 }
 
+// The turn keys, R and Shift+R, which a walk beside the plan keeps for itself.
+function useSelectionTurnKey(
+  session: EditorSession,
+  selection: SelectionStore,
+): (event: KeyboardEvent) => void {
+  const editors = useElementEditors()
+  const { show } = useToolFeedback()
+  const walkRuns = useWalkBesidePlan()
+  return useCallback(
+    (event) => {
+      if (walkRuns()) return
+      const announce = (announcement: string): void => show({ announcement })
+      handleSelectionTurnKey(event, { session, selection, editors, announce })
+    },
+    [session, selection, editors, show, walkRuns],
+  )
+}
+
 /**
  * Binds the select-tool editing keystrokes to the window: the arrow keys move every
  * selected element whose kind can translate, R and Shift+R turn a lone element whose
@@ -45,8 +64,7 @@ function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore)
 export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
   const { session, selection, clipboard, selectedIds, tool, activeFloorId } = deps
   const kinds = useElementKinds()
-  const editors = useElementEditors()
-  const { show } = useToolFeedback()
+  const handleTurnKey = useSelectionTurnKey(session, selection)
   useSelectionScopedToSelectTool(tool, selection)
   useEffect(() => {
     if (tool !== 'select') {
@@ -60,19 +78,13 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
       kinds,
       activeFloorId,
     }
-    const turnCtx: SelectionTurnContext = {
-      session,
-      selection,
-      editors,
-      announce: (announcement) => show({ announcement }),
-    }
     const listener = (event: KeyboardEvent): void => {
       handleSelectionKey(event, ctx)
-      handleSelectionTurnKey(event, turnCtx)
+      handleTurnKey(event)
     }
     window.addEventListener('keydown', listener)
     return () => {
       window.removeEventListener('keydown', listener)
     }
-  }, [session, selection, clipboard, selectedIds, kinds, editors, show, tool, activeFloorId])
+  }, [session, selection, clipboard, selectedIds, kinds, handleTurnKey, tool, activeFloorId])
 }
