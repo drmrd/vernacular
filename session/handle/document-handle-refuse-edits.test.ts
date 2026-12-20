@@ -14,6 +14,12 @@ import {
 
 const PROJECT_ID = 'a'
 
+/** What a session returns for an edit that its closed handle refuses. */
+const CLOSED_REFUSAL = {
+  status: 'rejected',
+  rejection: { rule: 'session/closed', message: expect.stringMatching(/\S/), detail: null },
+}
+
 async function openStored(): Promise<{ handle: DocumentHandle; notices: HandleNotice[] }> {
   const ports = createTestPorts()
   await placeDocument(ports, PROJECT_ID, currentBytes())
@@ -59,7 +65,7 @@ describe('an edit sent to a document handle', () => {
     expect(notices).toEqual(['edit-refused-after-close'])
   })
 
-  it('after the close resolved returns unchanged and tells no subscriber of the session', async () => {
+  it('after the close resolved returns the rejection session/closed and tells no subscriber of the session', async () => {
     const { handle } = await openStored()
     expect(await handle.close()).toEqual({ ok: true })
     const changes: unknown[] = []
@@ -67,7 +73,7 @@ describe('an edit sent to a document handle', () => {
 
     const outcome = handle.session.dispatch(renameProject('After the close'))
 
-    expect(outcome).toEqual({ status: 'unchanged' })
+    expect(outcome).toEqual(CLOSED_REFUSAL)
     expect(changes).toEqual([])
   })
 
@@ -122,7 +128,7 @@ describe('an undo or redo sent to a document handle', () => {
     expect(await handle.close()).toEqual({ ok: true })
     const nameBefore = handle.session.getProject().meta.name
 
-    expect(handle.session.undo().status).toBe('unchanged')
+    expect(handle.session.undo()).toEqual(CLOSED_REFUSAL)
 
     expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])
@@ -135,8 +141,8 @@ describe('an undo or redo sent to a document handle', () => {
     expect(await handle.close()).toEqual({ ok: true })
     const nameBefore = handle.session.getProject().meta.name
 
-    expect(handle.session.redo().status).toBe('unchanged')
-    expect(handle.session.undo().status).toBe('unchanged')
+    expect(handle.session.redo()).toEqual(CLOSED_REFUSAL)
+    expect(handle.session.undo()).toEqual(CLOSED_REFUSAL)
 
     expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])
