@@ -14,24 +14,16 @@ import {
   type Roof,
   type RoofForm,
   type RoofParameters,
-  type RoofShape,
 } from '../../../core'
-import { Button, Segmented, Stack } from '../../design-system'
+import { Button, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { RoofFinishSection } from './roof-finish-section'
+import { RoofFormButtons } from './roof-form-buttons'
 import { RoofGableNotices } from './roof-gable-notices'
 import { RoofParameterFields } from './roof-parameter-fields'
 import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
 import { RoofWallSides } from './roof-wall-sides'
-
-const SHAPE_LABELS: Record<RoofShapeChoice, string> = {
-  hip: 'Hip',
-  mansard: 'Mansard',
-  gable: 'Gable',
-  gambrel: 'Gambrel',
-  shed: 'Shed',
-}
 
 // Mansard follows Hip and Gambrel follows Gable, wherever the outline can take the plain form.
 function shapesFor(forms: readonly RoofForm[]): RoofShapeChoice[] {
@@ -39,33 +31,6 @@ function shapesFor(forms: readonly RoofForm[]): RoofShapeChoice[] {
     if (form === 'hip') return ['hip', 'mansard']
     return form === 'gable' ? ['gable', 'gambrel'] : [form]
   })
-}
-
-interface RoofFormPickerProps {
-  roof: Roof
-  currentShape: RoofShape
-  onChoose: (shape: RoofShapeChoice) => void
-}
-
-function RoofFormPicker({ roof, currentShape, onChoose }: RoofFormPickerProps) {
-  const shapes = shapesFor(roofFormsFor(roof.outline))
-  return (
-    <Stack direction="horizontal" gap="space-2">
-      {/* Hidden from assistive tech: the Segmented group already names itself "Form". */}
-      <span aria-hidden="true">Form</span>
-      <Segmented
-        label="Form"
-        wrap
-        options={shapes.map((shape) => ({ value: shape, label: SHAPE_LABELS[shape] }))}
-        value={currentShape}
-        onSelect={(value) => {
-          const shape = shapes.find((candidate) => candidate === value)
-          if (shape !== undefined) onChoose(shape)
-        }}
-      />
-      {currentShape === 'mixed' ? <span>Mixed</span> : null}
-    </Stack>
-  )
 }
 
 function sameKinds(roof: Roof, turned: ReturnType<typeof edgeKindsWithRidgeTurned>): boolean {
@@ -101,7 +66,12 @@ function RoofShapeControls({ roof, floorId, project, dispatch }: RoofShapeContro
   const turnRidge = () => dispatch(setRoofEdgeKinds(floorId, roof.id, turned))
   return (
     <>
-      <RoofFormPicker roof={roof} currentShape={currentShape} onChoose={choose} />
+      <RoofFormButtons
+        label="Form"
+        shapes={shapesFor(roofFormsFor(roof.outline))}
+        currentShape={currentShape}
+        onChoose={choose}
+      />
       <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
         Turn ridge
       </Button>
