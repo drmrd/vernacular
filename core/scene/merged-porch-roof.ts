@@ -3,9 +3,10 @@ import { distance, pointBetween } from '../geometry/point'
 import { spanOf, withoutSpan, type Span } from '../geometry/rectangle-union'
 import { OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { crossProduct, dot, subtract, unit } from '../geometry/vector'
+import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
 import type { RoofPoint } from '../roof/roof-body'
 import { joinedCollinearLines } from '../roof/roof-line-segments'
-import type { RoofLine } from '../roof/roof-lines'
+import type { RoofLine, RoofLineKind } from '../roof/roof-lines'
 import { porchFascias, porchSoffits } from './porch-eave-boards'
 import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
@@ -59,14 +60,39 @@ function partsWhereRoofEnds(line: RoofLine, otherBodies: readonly RoofSceneNode[
     }))
 }
 
-function linesWhereRoofEnds(node: RoofSceneNode, nodes: readonly RoofSceneNode[]): RoofLine[] {
-  const otherBodies = nodes.filter((other) => other !== node)
-  return node.lines.flatMap((line) =>
-    line.kind === 'abutment' ? partsWhereRoofEnds(line, otherBodies) : [line],
-  )
+/** The roof node of one placed body of a porch. */
+export interface PorchBodyNode {
+  placed: PlacedRoofBody
+  node: RoofSceneNode
 }
 
-/** One plane for each outline edge, with the pieces that every body has of it. */
+interface PorchBodies {
+  /** The bodies that end at the wall line. */
+  bases: readonly PorchBodyNode[]
+  /** The bodies that carry the planes of a base on over the roof of the house. */
+  runOns: readonly PorchBodyNode[]
+}
+
+/** The lines of a base; one that runs on has no abutment line, because it does not end at the wall. */
+function linesOfBase(base: PorchBodyNode, { bases, runOns }: PorchBodies): RoofLine[] {
+  const runsOn = runOns.some(({ placed }) => placed.runOnOf === base.placed.body.roof)
+  const otherBodies = bases.filter((other) => other !== base).map(({ node }) => node)
+  return base.node.lines.flatMap((line) => {
+    if (line.kind !== 'abutment') return [line]
+    return runsOn ? [] : partsWhereRoofEnds(line, otherBodies)
+  })
+}
+
+const LINE_KINDS_BETWEEN_PLANES: ReadonlySet<RoofLineKind> = new Set(['hip', 'valley', 'ridge'])
+
+function linesBetweenPlanes({ lines }: RoofSceneNode): RoofLine[] {
+  return lines.filter(({ kind }) => LINE_KINDS_BETWEEN_PLANES.has(kind))
+}
+
+/**
+ * One plane for each outline edge, with the pieces that every body has of it. The last body with
+ * the plane gives its frame, and so the place of its finish.
+ */
 function planesMergedByEdge(planes: readonly RoofPlaneNode[]): RoofPlaneNode[] {
   const merged = new Map<string | undefined, RoofPlaneNode>()
   for (const plane of planes) {
@@ -78,21 +104,30 @@ function planesMergedByEdge(planes: readonly RoofPlaneNode[]): RoofPlaneNode[] {
 
 /**
  * The roof nodes of the bodies of one porch as one roof node. One body stays as it is, and no body
- * gives undefined.
+ * gives undefined. A run-on body gives only its planes, its gable walls, and the lines between its
+ * planes, because its sides end inside the roof of the house.
  */
-export function mergedPorchRoof(nodes: readonly RoofSceneNode[]): RoofSceneNode | undefined {
-  const [first] = nodes
-  if (first === undefined || nodes.length === 1) return first
+export function mergedPorchRoof(bodies: readonly PorchBodyNode[]): RoofSceneNode | undefined {
+  const all = bodies.map(({ node }) => node)
+  const [first] = all
+  if (first === undefined || all.length === 1) return first
+  const isBase = ({ placed }: PorchBodyNode): boolean => placed.runOnOf === undefined
+  const bases = bodies.filter(isBase)
+  const runOns = bodies.filter((body) => !isBase(body))
+  const nodes = bases.map(({ node }) => node)
   return {
     ...first,
-    planes: planesMergedByEdge(nodes.flatMap((node) => node.planes)),
-    gableWalls: nodes.flatMap((node) => node.gableWalls),
+    planes: planesMergedByEdge([...runOns, ...bases].flatMap(({ node }) => node.planes)),
+    gableWalls: all.flatMap((node) => node.gableWalls),
     soffits: porchSoffits(nodes.flatMap((node) => node.soffits)),
     fascias: porchFascias(nodes.flatMap((node) => node.fascias)),
     eaveEnds: nodes.flatMap((node) => node.eaveEnds),
-    lines: joinedCollinearLines(nodes.flatMap((node) => linesWhereRoofEnds(node, nodes))),
+    lines: [
+      ...joinedCollinearLines(bases.flatMap((base) => linesOfBase(base, { bases, runOns }))),
+      ...runOns.flatMap(({ node }) => linesBetweenPlanes(node)),
+    ],
     footprint: nodes.flatMap((node) => node.footprint),
-    edgesAboveAnotherRoof: [...new Set(nodes.flatMap((node) => node.edgesAboveAnotherRoof))],
-    top: Math.max(...nodes.map((node) => node.top)),
+    edgesAboveAnotherRoof: [...new Set(all.flatMap((node) => node.edgesAboveAnotherRoof))],
+    top: Math.max(...all.map((node) => node.top)),
   }
 }

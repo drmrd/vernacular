@@ -50,9 +50,11 @@ export function acceptedPorchRoofNode(
 ): RoofSceneNode | undefined {
   const storedRoof = porchRoof(porch)
   const node = mergedPorchRoof(
-    joined.map((body) =>
-      roofSceneNode(storedRoof ?? body.placed.body.roof, { ...floor, walls: [] }, body),
-    ),
+    joined.map((body) => {
+      const { placed } = body
+      const roof = storedRoof ?? placed.runOnOf ?? placed.body.roof
+      return { placed, node: roofSceneNode(roof, { ...floor, walls: [] }, body) }
+    }),
   )
   if (node === undefined) return undefined
   const trim = porchPartSurface(porch.id, 'trim')
