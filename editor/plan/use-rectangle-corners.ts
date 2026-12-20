@@ -37,7 +37,7 @@ export function useCornerSnap(floorId: string | null): (raw: Point) => Rectangle
  * change what the hook last showed.
  */
 function useDropFirstCornerOnFeedbackShownElsewhere(
-  firstRef: RefObject<RectangleCorner | undefined>,
+  cornersRef: RefObject<RectangleCorner[]>,
 ): (feedback: ToolFeedback) => void {
   const { feedback, attempt, show } = useToolFeedback()
   const shownRef = useRef<ToolFeedback | undefined>(undefined)
@@ -46,8 +46,8 @@ function useDropFirstCornerOnFeedbackShownElsewhere(
   useLayoutEffect(() => {
     // Transient feedback never stands while a first corner is set, so a `show({})` batched with
     // `moveOutline` cannot drop a corner.
-    if (feedbackRef.current !== shownRef.current) firstRef.current = undefined
-  }, [attempt, firstRef])
+    if (feedbackRef.current !== shownRef.current) cornersRef.current = []
+  }, [attempt, cornersRef])
   return useCallback(
     (shown) => {
       shownRef.current = shown
@@ -60,29 +60,33 @@ function useDropFirstCornerOnFeedbackShownElsewhere(
 /**
  * The first corner and the keyboard candidate, which starts at the plan origin. The effect runs at
  * mount, where it replaces the provider's feedback with the candidate before any corner exists,
- * and again on each change of floor, which drops the first corner along with its outline. Feedback
- * shown from elsewhere drops the first corner too.
+ * and again on each change of floor, or of the shape of a tool that draws more than one, which drops
+ * the first corner along with its outline. Feedback shown from elsewhere drops the first corner too.
  */
-export function useRectangleCorners(floorId: string | null): RectangleCorners {
-  const firstRef = useRef<RectangleCorner | undefined>(undefined)
+export function useRectangleCorners(floorId: string | null, shape?: string): RectangleCorners {
+  const cornersRef = useRef<RectangleCorner[]>([])
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
-  const showRecorded = useDropFirstCornerOnFeedbackShownElsewhere(firstRef)
+  const showRecorded = useDropFirstCornerOnFeedbackShownElsewhere(cornersRef)
   const showWithCandidate = useCallback(
     (feedback: ToolFeedback) => showRecorded({ ...feedback, candidate: candidateRef.current }),
     [showRecorded],
   )
   const drop = useCallback(
     (feedback: ToolFeedback = {}) => {
-      firstRef.current = undefined
+      cornersRef.current = []
       showWithCandidate(feedback)
     },
     [showWithCandidate],
   )
-  useEffect(drop, [floorId, drop])
+  useEffect(drop, [floorId, shape, drop])
   return {
-    first: () => firstRef.current,
+    first: () => cornersRef.current[0],
     setFirst: (corner) => {
-      firstRef.current = corner
+      cornersRef.current = [corner]
+    },
+    all: () => cornersRef.current,
+    add: (corner) => {
+      cornersRef.current = [...cornersRef.current, corner]
     },
     candidate: () => candidateRef.current,
     setCandidate: (point) => {

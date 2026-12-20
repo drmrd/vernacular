@@ -5,18 +5,29 @@ import {
   resolvePeriod,
   roofPresetFor,
   ROOF_KIND_ID,
+  type Point,
+  type Roof,
   type RoofRectangle,
+  type RoofStartingValues,
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
+import { useOptionalSnapPreferences } from '../../plan/snap-preferences-context'
 import { useViewport } from '../../plan/viewport-context'
 import { useViewOverlay } from '../../viewport/view-overlay-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { advanceCorners, outlineTo } from '../../plan/rectangle-corners'
+import {
+  advanceCorners,
+  outlineTo,
+  type RectangleCorner,
+  type RectangleCorners,
+} from '../../plan/rectangle-corners'
 import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
+import { closesOutline, previewOutline, roofOnOutline } from './roof-outline-corners'
+import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
 import {
   CORNER_CLEARED_SENTENCE,
   cornerSetSentence,
@@ -29,6 +40,13 @@ type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
 const ROOF_KEYS = {
   sentences: { cleared: CORNER_CLEARED_SENTENCE, cornerSet: cornerSetSentence },
+}
+
+/** Half the snap radius, in millimeters: a press this near the first or last corner closes the outline. */
+function useCloseRadius(): number {
+  const { viewport } = useViewport()
+  const preferences = useOptionalSnapPreferences()
+  return preferences.pixelRadius / viewport.scale / 2
 }
 
 /**
@@ -44,22 +62,29 @@ function useShowRoofLinesOnArming(): void {
   }, [])
 }
 
-/** Two primary presses, or two Enters at the keyboard candidate, draw a hip roof on their rectangle. */
-export function useRoofTool(): ToolPointerHandlers {
+/** The corner a pointer event sets, snapped. */
+function useCornerAtPointer(
+  snap: (raw: Point) => RectangleCorner,
+): (event: PlanPointerEvent) => RectangleCorner {
+  const { viewport } = useViewport()
+  return (event) => snap(eventToWorld(event, viewport))
+}
+
+function pointerOutline(shape: RoofToolShape, corners: RectangleCorners, corner: RectangleCorner) {
+  return shape === 'corners'
+    ? previewOutline(corners.all(), corner.point)
+    : outlineTo(corners, corner)
+}
+
+type BuildRoof = (values: RoofStartingValues) => Roof | undefined
+
+/** Places the roof the builder makes from the period's starting values, or shows why it cannot. */
+function usePlaceBuiltRoof(corners: RectangleCorners): (build: BuildRoof, floorId: string) => void {
   const session = useEditorSession()
   const selection = useSelection()
-  const floorId = useActiveFloorId()
-  const { feedback, moveOutline } = useToolFeedback()
-  const { viewport } = useViewport()
-  const snapCorner = useCornerSnap(floorId)
-  const corners = useRectangleCorners(floorId)
-  useShowRoofLinesOnArming()
-  const cornerAt = (event: PlanPointerEvent) => snapCorner(eventToWorld(event, viewport))
-
-  function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
+  return (build, targetFloorId) => {
     const project = session.getProject()
-    const { pitch, overhang } = roofPresetFor(resolvePeriod(project, targetFloorId))
-    const roof = rectangleRoof(rectangle, { pitch, overhang })
+    const roof = build(roofPresetFor(resolvePeriod(project, targetFloorId)))
     if (roof === undefined) {
       corners.show({ notice: RECTANGLE_REFUSAL_SENTENCE })
       return
@@ -72,20 +97,52 @@ export function useRoofTool(): ToolPointerHandlers {
     selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
     corners.drop({ announcement: ROOF_PLACED_SENTENCE, transient: true })
   }
+}
+
+/** Two primary presses, or two Enters at the keyboard candidate, draw a hip roof on their rectangle. */
+export function useRoofTool(): ToolPointerHandlers {
+  const floorId = useActiveFloorId()
+  const { feedback, moveOutline } = useToolFeedback()
+  const snapCorner = useCornerSnap(floorId)
+  const { shape } = useRoofToolShape()
+  const corners = useRectangleCorners(floorId, shape)
+  const closeRadius = useCloseRadius()
+  const placeBuiltRoof = usePlaceBuiltRoof(corners)
+  useShowRoofLinesOnArming()
+  const cornerAt = useCornerAtPointer(snapCorner)
+
+  function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
+    placeBuiltRoof((values) => rectangleRoof(rectangle, values), targetFloorId)
+  }
 
   useRectangleToolKeys(corners, { ...ROOF_KEYS, floorId, snap: snapCorner, place: placeRoof })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
-    const rectangle = advanceCorners(corners, cornerAt(event))
+    if (shape === 'corners') pressOutlineCorner(cornerAt(event), floorId)
+    else pressRectangleCorner(cornerAt(event), floorId)
+  }
+
+  function pressRectangleCorner(corner: RectangleCorner, targetFloorId: string): void {
+    const rectangle = advanceCorners(corners, corner)
     if (rectangle === undefined) corners.show({})
-    else placeRoof(rectangle, floorId)
+    else placeRoof(rectangle, targetFloorId)
+  }
+
+  function pressOutlineCorner(corner: RectangleCorner, targetFloorId: string): void {
+    if (!closesOutline(corners.all(), corner.point, closeRadius)) {
+      corners.add(corner)
+      corners.show({})
+      return
+    }
+    const points = corners.all().map((set) => set.point)
+    placeBuiltRoof((values) => roofOnOutline(points, values), targetFloorId)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
     // Two pointer moves before a re-render can both clear; the second empty show speaks nothing.
     if (feedback.transient) corners.show({})
-    const outline = outlineTo(corners, cornerAt(event))
+    const outline = pointerOutline(shape, corners, cornerAt(event))
     if (outline !== undefined) moveOutline(outline)
   }
 

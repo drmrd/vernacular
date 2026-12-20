@@ -24,6 +24,10 @@ export interface RectangleCorners {
   setCandidate(point: Point): void
   /** Replaces the feedback with this one and the candidate. */
   show(feedback: ToolFeedback): void
+  /** Every corner set so far, in the order set. */
+  all(): readonly RectangleCorner[]
+  /** Appends a corner to the outline being drawn. */
+  add(corner: RectangleCorner): void
   /** Forgets the first corner and the outline drawn from it, and shows this feedback instead. */
   drop(feedback?: ToolFeedback): void
 }
