@@ -138,6 +138,8 @@ export {
   treatmentForPattern,
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
+export type { BayDefaults, BayForm, BayPreset, BayType } from './registries/bay-types'
+export { BAY_TYPE_REGISTRY_VERSION, builtinBayTypes } from './registries/bay-types'
 export type { PorchPreset } from './registries/porch-presets'
 export {
   PORCH_PRESET_REGISTRY_VERSION,
