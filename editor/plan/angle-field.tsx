@@ -4,6 +4,8 @@ import { DEG_TO_RAD, formatDegrees } from './angles'
 
 export interface AngleFieldProps {
   inputId: string
+  /** Replaces the default visible label, for a field that sits beside another angle field. */
+  label?: string
   /** The current angle in radians; the field shows and reads it in degrees. */
   rotation: number
   /** Receives the committed angle in radians, on Enter or on blur. */
@@ -22,7 +24,12 @@ export interface AngleFieldProps {
  * up a new angle (the selection changed, or an undo restored a different one)
  * must remount it with a React key over the selected entity and its rotation.
  */
-export function AngleField({ inputId, rotation, onCommit }: AngleFieldProps): ReactElement {
+export function AngleField({
+  inputId,
+  label = 'Angle (deg)',
+  rotation,
+  onCommit,
+}: AngleFieldProps): ReactElement {
   const [text, setText] = useState(formatDegrees(rotation))
 
   function commit(): void {
@@ -39,7 +46,7 @@ export function AngleField({ inputId, rotation, onCommit }: AngleFieldProps): Re
   }
 
   return (
-    <Field htmlFor={inputId} label="Angle (deg)">
+    <Field htmlFor={inputId} label={label}>
       <input
         id={inputId}
         type="text"
