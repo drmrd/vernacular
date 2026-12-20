@@ -9,6 +9,8 @@ import { resizeOpening, resizeOpeningEdge } from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry, type RuleBreakingSample } from './rule-breaking-entry'
+import { LOOP_RULE_SAMPLES } from './loop-rule-samples'
+import { PORCH_RULE_SAMPLES } from './porch-rule-samples'
 import { ROOF_RULE_SAMPLES } from './roof-rule-samples'
 
 const ids = FIXTURE_IDS
@@ -22,6 +24,8 @@ export const RULE_BREAKING_SAMPLES = [
   entry('length/positive', () => setWallThickness(FLOOR, ids.mainWall, 0)),
   entry('length/non-negative', () => setFurnitureElevation(FLOOR, ids.furniture, NEGATIVE_MM)),
   ...ROOF_RULE_SAMPLES,
+  ...LOOP_RULE_SAMPLES,
+  ...PORCH_RULE_SAMPLES,
 ]
 
 /** One place where a handler checks a length: the rule it names, the label, and the bad value. */
