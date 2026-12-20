@@ -1,6 +1,11 @@
 import type { CommandOf } from './command'
 import type { ChimneyCommands } from './handlers/chimney-commands'
 import type { DimensionCommands } from './handlers/dimension-commands'
+import type { EntranceCommands } from './handlers/entrance-commands'
+import type { EnvironmentSceneCommands } from './handlers/environment-scene-commands'
+import type { PaintCommands } from './handlers/paint-commands'
+import type { PaletteCommands } from './handlers/palette-commands'
+import type { SiteCommands } from './handlers/site-commands'
 import type { FurnitureCommands } from './handlers/furniture-commands'
 import type { FurnitureElevationAndFitCommands } from './handlers/furniture-elevation-and-fit-commands'
 import type { OpeningCommands } from './handlers/opening-commands'
@@ -30,7 +35,12 @@ export interface ProjectCommandMap
     ChimneyCommands,
     UnderlayCommands,
     RoofCommands,
-    PorchCommands {}
+    PorchCommands,
+    PaintCommands,
+    PaletteCommands,
+    SiteCommands,
+    EnvironmentSceneCommands,
+    EntranceCommands {}
 
 export type ProjectCommandType = keyof ProjectCommandMap
 

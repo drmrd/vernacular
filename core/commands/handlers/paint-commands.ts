@@ -7,9 +7,8 @@ import {
   withoutPaintEntry,
 } from '../../model/paint'
 import type { Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 /** The finish a surface takes when none is named explicitly. */
 const DEFAULT_FINISH_ID = 'matte'
@@ -24,7 +23,7 @@ export interface AssignSurfaceTreatmentParams {
 export function assignSurfaceTreatment(
   ref: SurfaceRef,
   treatment: SurfaceTreatment,
-): Command<AssignSurfaceTreatmentParams> {
+): CommandOf<PaintCommands, typeof ASSIGN_SURFACE_TREATMENT> {
   return {
     type: ASSIGN_SURFACE_TREATMENT,
     params: { key: surfaceKey(ref), treatment },
@@ -36,7 +35,7 @@ export function assignSurfacePaint(
   ref: SurfaceRef,
   color: Color,
   finishId: string = DEFAULT_FINISH_ID,
-): Command<AssignSurfaceTreatmentParams> {
+): CommandOf<PaintCommands, typeof ASSIGN_SURFACE_TREATMENT> {
   return assignSurfaceTreatment(ref, solidTreatment(color, finishId))
 }
 
@@ -55,7 +54,9 @@ export interface ClearSurfacePaintParams {
   key: string
 }
 
-export function clearSurfacePaint(ref: SurfaceRef): Command<ClearSurfacePaintParams> {
+export function clearSurfacePaint(
+  ref: SurfaceRef,
+): CommandOf<PaintCommands, typeof CLEAR_SURFACE_PAINT> {
   return {
     type: CLEAR_SURFACE_PAINT,
     params: { key: surfaceKey(ref) },
@@ -69,10 +70,12 @@ const clearSurfacePaintHandler: CommandHandler<Project, ClearSurfacePaintParams>
   },
 }
 
-export function registerPaintCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(ASSIGN_SURFACE_TREATMENT, assignSurfaceTreatmentHandler)
-    .registerUntyped(CLEAR_SURFACE_PAINT, clearSurfacePaintHandler)
+export interface PaintCommands {
+  [ASSIGN_SURFACE_TREATMENT]: AssignSurfaceTreatmentParams
+  [CLEAR_SURFACE_PAINT]: ClearSurfacePaintParams
+}
+
+export function registerPaintCommands(registry: CommandRegistrar<Project, PaintCommands>): void {
+  registry.register(ASSIGN_SURFACE_TREATMENT, assignSurfaceTreatmentHandler)
+  registry.register(CLEAR_SURFACE_PAINT, clearSurfacePaintHandler)
 }
