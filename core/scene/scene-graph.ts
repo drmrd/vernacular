@@ -331,6 +331,7 @@ export function deriveFurnitureNode(floor: Floor, item: FurnitureInstance): Furn
   }
 }
 
+/** The floor's room nodes before any element cuts them, so `area` is the uncut area. */
 export function deriveRoomNodesForFloor(
   floor: Floor,
   records?: Project['roomRecords'],

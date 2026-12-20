@@ -110,8 +110,8 @@ function openingNodesFor(
 
 /**
  * Derives a floor's room nodes before any element cuts them, reusing the cached
- * nodes while the floor's walls array, the plan geometry's `rooms` reference, `defaultCeilingHeight`, and the floor's id
- * are all unchanged. Keying on
+ * nodes while the floor's walls array, the plan geometry's `rooms` reference,
+ * `defaultCeilingHeight`, and the floor's id are all unchanged. Keying on
  * `floor.walls` lets an edit that yields a new floor with the same walls (an
  * opening edit) reuse the rooms, while a record or ceiling height
  * edit still rebuilds them. A miss reads the rooms of the floor's plan
@@ -141,9 +141,9 @@ function roomNodesFor(
   return nodes
 }
 
-/** The room nodes after the cut, plus the corners of the footprints that cut them. */
+/** The room nodes after the cut, plus the key of the footprints that cut them. */
 interface CachedCutRoomNodes {
-  footprintCorners: string
+  footprintsKey: string
   nodes: RoomSceneNode[]
 }
 
@@ -157,11 +157,11 @@ function cutRoomNodesFor(
   uncutNodes: readonly RoomSceneNode[],
   footprints: readonly (readonly Point[])[],
 ): RoomSceneNode[] {
-  const footprintCorners = JSON.stringify(footprints)
+  const footprintsKey = JSON.stringify(footprints)
   const cached = cutRoomCache.get(uncutNodes)
-  if (cached?.footprintCorners === footprintCorners) return cached.nodes
+  if (cached?.footprintsKey === footprintsKey) return cached.nodes
   const nodes = uncutNodes.map((room) => cutRoomNode(room, footprints))
-  cutRoomCache.set(uncutNodes, { footprintCorners, nodes })
+  cutRoomCache.set(uncutNodes, { footprintsKey, nodes })
   return nodes
 }
 
