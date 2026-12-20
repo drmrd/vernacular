@@ -13,6 +13,7 @@ import {
 import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
 
 import {
+  SLAB_SIDE_FACE_INSET_MM,
   fanPositions,
   quadPositions,
   reversedVertexOrder,
@@ -89,11 +90,12 @@ function topMesh(block: Block, meshOf: MasonryMesh): THREE.Mesh {
 
 /**
  * The level face at the base of the block, facing down, so a view from below does not see into it,
- * even with the floors below hidden.
+ * even with the floors below hidden. It lies the slab inset above the base, so the ceiling of the
+ * room below wins where it lies at the base (ADR-0150).
  */
 function bottomMesh(block: Block, meshOf: MasonryMesh): THREE.Mesh {
   const facingUp = fanPositions(
-    block.corners.map((corner) => ({ ...corner, height: block.bottom })),
+    block.corners.map((corner) => ({ ...corner, height: block.bottom + SLAB_SIDE_FACE_INSET_MM })),
   )
   const positions = reversedVertexOrder(facingUp)
   return meshOf(positions, (placement) => planSurfaceUvs(positions, 'down', placement))

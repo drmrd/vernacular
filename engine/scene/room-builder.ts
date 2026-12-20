@@ -16,6 +16,7 @@ import {
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
 import {
+  SLAB_SIDE_FACE_INSET_MM,
   geometryFromSections,
   reverseTriangleWinding,
   type GeometrySection,
@@ -25,20 +26,6 @@ import { withPlanUvs } from './surface-uvs'
 
 /** The finished-floor datum: the slab's top sits at local world Y = 0. */
 const FLOOR_DATUM_Y = 0
-
-/**
- * How far each slab side face is pulled inboard of its footprint boundary, in
- * plan millimeters. Two adjacent rooms both reach a shared wall centerline after
- * ADR-0129, so their side faces there are back to back with opposite normals and
- * coplanar; the depth-bias ladder cannot break that tie, because both faces draw
- * the same `exteriorFace` role and so carry the same offset. Pulling every side
- * face this far toward its own interior separates the two so neither wins by a
- * coin flip. The distance is far above the float32 geometric resolution at the
- * maximum plan extent and far below both the wall junction tolerance and any
- * visible threshold, so it removes the coincidence without reading as a gap
- * (ADR-0150).
- */
-const SLAB_SIDE_FACE_INSET_MM = 0.1
 
 /**
  * The inward unit normal of a canonical (plan counterclockwise) boundary edge:
