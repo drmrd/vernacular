@@ -65,8 +65,9 @@ function* unusedEdgeIds(previous: readonly PorchEdge[]): Generator<string, never
  * The edges of a new porch outline, edge `k` from `corners[k]`, with the ids, kinds, and roof edge
  * kinds of the old edges that they lie along. Both outlines are wound counterclockwise. The first
  * part of a split edge keeps the id, and the other parts are new edges with a copy of its roof edge
- * kind. Edges that become one take the id of the first of them. An old edge that no side lies along
- * moves with its id to the parallel side that it overlaps most. A new edge is open.
+ * kind. Edges that become one take the id of the first of them, and the kinds of one against the
+ * house if there is one. An old edge that no side lies along moves with its id to the parallel side
+ * that it overlaps most. A new edge is open.
  */
 export function porchOutlineCarriedOver(
   previous: readonly PorchEdge[],
@@ -85,9 +86,13 @@ export function porchOutlineCarriedOver(
   const taken = firstComeMatches([...onLine, ...moved])
   const newIds = unusedEdgeIds(previous)
   return sides.map((side) => {
-    const kept = taken.find((match) => match.side === side)
-    if (kept !== undefined) return { ...kept.edge, start: side.start }
-    const roofEdge = onLine.find((match) => match.side === side)?.edge.roofEdge
+    const along = onLine.filter((match) => match.side === side).map(({ edge }) => edge)
+    const kept = taken.find((match) => match.side === side)?.edge
+    if (kept !== undefined) {
+      const onHouse = along.find(({ kind }) => kind === 'attached')
+      return { ...(onHouse ?? kept), id: kept.id, start: side.start }
+    }
+    const roofEdge = along[0]?.roofEdge
     const added: PorchEdge = { id: newIds.next().value, start: side.start, kind: 'open' }
     return roofEdge === undefined ? added : { ...added, roofEdge }
   })

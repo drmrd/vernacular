@@ -84,7 +84,7 @@ function resizeCommand({ floor, porch, resized }: HandleChange): Command | undef
   )
 }
 
-/** The corner and edge handles of a rectangle porch, which keep it a rectangle. */
+/** The corner and edge handles of a right-angled porch, which keep its corners square. */
 export const porchHandleEditing: ElementHandles = {
   handlesOf: (project, ref) => {
     const porch = hostedPorch(project, ref)?.porch
