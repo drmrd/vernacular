@@ -1,6 +1,11 @@
 import {
+  dot,
   formatAdaptiveLength,
+  formatArea,
+  hasInsideCorner,
+  porchArea,
   preferencesForUnits,
+  shift,
   subtract,
   unit,
   type Point,
@@ -61,14 +66,31 @@ export function porchArmCornerSetSentence(corner: OutlineCorner): string {
   return cornerSetSentence('Arm', corner)
 }
 
+const ORIGIN: Point = { x: 0, y: 0 }
+
+/** The sides of the box around the porch in the directions of its first edge, as vectors. */
+function boxSides({ outline }: Porch): [Point, Point] {
+  const [first, second] = outline.map((edge) => edge.start) as [Point, Point]
+  const along = unit(subtract(second, first))
+  const across = { x: -along.y, y: along.x }
+  const extent = (direction: Point): number => {
+    const reaches = outline.map(({ start }) => dot(start, direction))
+    return Math.max(...reaches) - Math.min(...reaches)
+  }
+  return [shift(ORIGIN, along, extent(along)), shift(ORIGIN, across, extent(across))]
+}
+
 /**
- * The size of a rectangle porch in the units of the project; the first length is the side that runs
- * more across the plan.
+ * The size of a porch in the units of the project: the box around it in the directions of its first
+ * edge, which for a rectangle is the rectangle. The first length is the side that runs more across
+ * the plan. A porch with inside corners also gives its floor area.
  */
-export function porchSizeSentence({ outline }: Porch, units: UnitSystem): string {
-  const [first, second, third] = outline.map((edge) => edge.start) as [Point, Point, Point]
-  const [across, along] = [subtract(second, first), subtract(third, second)]
+export function porchSizeSentence(porch: Porch, units: UnitSystem): string {
+  const preferences = preferencesForUnits(units)
+  const [across, along] = boxSides(porch)
     .sort((one, other) => Math.abs(unit(other).x) - Math.abs(unit(one).x))
-    .map((side) => formatAdaptiveLength(Math.hypot(side.x, side.y), preferencesForUnits(units)))
-  return `Porch ${across} by ${along}`
+    .map((side) => formatAdaptiveLength(Math.hypot(side.x, side.y), preferences))
+  const size = `Porch ${across} by ${along}`
+  if (!hasInsideCorner(porch.outline.map(({ start }) => start))) return size
+  return `${size}, floor area ${formatArea(porchArea(porch), preferences)}`
 }
