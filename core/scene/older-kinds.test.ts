@@ -259,7 +259,8 @@ describe('the bounds of every built-in kind', () => {
       }
     }
 
-    expect(kindsWithoutNodes).toEqual([])
+    // The bay kind derives no node until a bay is expanded into walls (#1544).
+    expect(kindsWithoutNodes).toEqual(['bay'])
     expect(unbounded).toEqual([])
   })
 })

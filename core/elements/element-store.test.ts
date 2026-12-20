@@ -15,6 +15,7 @@ const STORES: readonly (readonly [kind: string, store: ElementStore, ids: readon
   ['underlay', { floorList: 'underlays' }, [ids.mainUnderlay, ids.spareUnderlay]],
   ['roof', { floorList: 'roofs' }, [ids.mainRoof, ids.spareRoof]],
   ['porch', { floorList: 'porches' }, [ids.mainPorch, ids.sparePorch]],
+  ['bay', { floorList: 'bays' }, [ids.mainBay, ids.spareBay]],
   ['stair', { projectList: 'stairs' }, [ids.mainStair, ids.spareStair]],
   ['chimney', { projectList: 'chimneys' }, [ids.mainChimney, ids.spareChimney]],
 ]

@@ -41,6 +41,7 @@ export function elementKeysOf(project: Project): string[] {
     ...floor.underlays.map((item) => elementKey({ kind: 'underlay', id: item.id })),
     ...(floor.roofs ?? []).map((item) => elementKey({ kind: 'roof', id: item.id })),
     ...(floor.porches ?? []).map((item) => elementKey({ kind: 'porch', id: item.id })),
+    ...(floor.bays ?? []).map((item) => elementKey({ kind: 'bay', id: item.id })),
   ])
   const perProject = [
     ...project.stairs.map((item) => elementKey({ kind: 'stair', id: item.id })),
