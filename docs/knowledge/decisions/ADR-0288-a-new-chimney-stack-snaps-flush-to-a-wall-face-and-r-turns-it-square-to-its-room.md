@@ -83,6 +83,12 @@ Holding Alt places the stack at the raw point with no snap, the bypass the wall 
 for their angle assist. Alt+Enter does the same from the keyboard. One function decides whether
 the bypass is held, so the keyboard router of #1512 can take it over without a search.
 
+### The ghost after a tap
+
+A touch tap leaves the ghost at the place of the tap, so R turns it there. A browser reports that the
+pointer leaves the plan when the finger lifts, and the tool ignores that report for a touch. A mouse
+that leaves the plan still sends the ghost back to the keyboard candidate, as in ADR-0275.
+
 ### The refusal
 
 The "A chimney already stands there" refusal tests the snapped center, the center the new stack
@@ -116,13 +122,15 @@ editor entry returns the command for one turn, so the selection keys name no kin
 on one stack coalesces into one undo step, as other edits to a stack do.
 
 The tool's options strip gets a "Placement angle (deg)" field that sets the held rotation by
-typing. The inspector's "Angle (deg)" field already sets the rotation of a placed stack, and the
-two labels differ so that the fields are never confused while a placed stack is selected and the
-tool stays armed. R changes the number in the field wherever the focus is, and Enter keeps the
-focus in the field. The field commits nothing when the text still reads as it was seeded or last
-committed, so a held angle that is not a round number (33.69 shown for 33.690067 degrees) stays
-exact when a user tabs through the field. The chimney, stair, and furniture inspectors share that
-behavior.
+typing. The ghost turns at each entry that reads as a number, before Enter, so a press on the plan
+places the stack the user sees. That changes only the state of the tool and adds no undo step. The
+field never rewrites the text during the edit, and an empty or invalid entry keeps the last held
+angle. The inspector's "Angle (deg)" field already sets the rotation of a placed stack, and the two
+labels differ so that the fields are never confused while a placed stack is selected and the tool
+stays armed. R changes the number in the field wherever the focus is, and Enter keeps the focus in
+the field. An angle field that nobody has edited commits nothing, so a held angle that is not a
+round number (33.69 shown for 33.690067 degrees) stays exact when a user tabs through the field. The
+chimney, stair, and furniture inspectors share that behavior.
 
 ### The finish
 
