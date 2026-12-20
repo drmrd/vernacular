@@ -12,7 +12,12 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
 
-import { fanPositions, quadPositions, uprightQuadPositions } from './geometry-utils'
+import {
+  fanPositions,
+  quadPositions,
+  reversedVertexOrder,
+  uprightQuadPositions,
+} from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { frameSurfaceUvs, planSurfaceUvs } from './surface-uvs'
 
@@ -82,6 +87,15 @@ function topMesh(block: Block, meshOf: MasonryMesh): THREE.Mesh {
   return meshOf(positions, (placement) => planSurfaceUvs(positions, 'up', placement))
 }
 
+/** The level face at the base of the block, facing down, so a view from below does not see into it. */
+function bottomMesh(block: Block, meshOf: MasonryMesh): THREE.Mesh {
+  const facingUp = fanPositions(
+    block.corners.map((corner) => ({ ...corner, height: block.bottom })),
+  )
+  const positions = reversedVertexOrder(facingUp)
+  return meshOf(positions, (placement) => planSurfaceUvs(positions, 'down', placement))
+}
+
 /** The corners moved out by `overhang` along both edges that meet at each corner. */
 function widened(corners: Corners, overhang: number): Corners {
   return corners.map((corner, index) => {
@@ -131,6 +145,7 @@ export function buildChimneySegment(
     if (block.top > block.bottom) group.add(sidesMesh(block, meshOf))
   }
   if (cap !== undefined) group.add(capUndersideMesh(shaft, cap, meshOf))
+  if (node.isLowest === true) group.add(bottomMesh(shaft, meshOf))
   group.add(topMesh(cap ?? shaft, meshOf))
   return group
 }
