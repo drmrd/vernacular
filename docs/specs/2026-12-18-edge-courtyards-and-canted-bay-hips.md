@@ -89,6 +89,9 @@ the period's pitch and overhang and every edge an eave. Corners that repeat a co
 on the line between their neighbors, are dropped first. The new roof is selected, the plan says
 "Roof placed", and the tool stays armed with no corners.
 
+A press moves the keyboard candidate to its snapped point, whether the tool accepts the corner or
+refuses it, so the keyboard carries on from the last press.
+
 From the keyboard, Enter sets a corner at the candidate, and Enter again without moving closes the
 outline. Backspace removes the last corner and says "Roof corner removed". Escape clears every
 corner and says "Roof corner cleared", as it does for the rectangle.

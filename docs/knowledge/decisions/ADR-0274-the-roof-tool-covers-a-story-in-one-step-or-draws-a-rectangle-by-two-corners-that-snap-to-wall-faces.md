@@ -139,6 +139,10 @@ the roof as the second press does. Without an active floor, Enter sets nothing. 
 corner drops it, says "Roof corner cleared", and claims the key. Escape at rest returns to Select.
 A change of floor drops the first corner.
 
+In Corners, a press moves the candidate to its snapped point, whether the tool accepts the corner or
+refuses it, as Enter does in ADR-0115. The next arrow key steps from that point, and Enter acts
+there.
+
 ### "Roof lines" turn on when the tool arms
 
 With the "Roof lines" view toggle off, a new roof is not drawn and has no proxy in the accessible
