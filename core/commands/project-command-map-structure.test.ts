@@ -1,9 +1,11 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { LegacyCoalescing } from './command'
+import * as dimensions from './handlers/dimension-commands'
 import * as lights from './handlers/opening-light-commands'
 import * as openings from './handlers/opening-commands'
 import * as projects from './handlers/project-commands'
 import * as rooms from './handlers/room-commands'
+import * as transforms from './handlers/transform-commands'
 import * as walls from './handlers/wall-commands'
 import type { ProjectCommand } from './project-command-map'
 import { typesRegisteredBy } from './testing/types-registered-by'
@@ -249,5 +251,51 @@ describe('the floor and project commands', () => {
     const params = { units: 'cubits' } as const
     // @ts-expect-error cubits are not a system of units
     accepted({ type: projects.SET_UNITS, params, description: 'Set the units' })
+  })
+})
+
+describe('the dimension commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(dimensions.registerDimensionCommands)).toEqual(
+      [dimensions.ADD_DIMENSION, dimensions.REMOVE_DIMENSION].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    expectTypeOf(dimensions.addDimension).returns.toEqualTypeOf<
+      ProjectCommand<typeof dimensions.ADD_DIMENSION>
+    >()
+    expectTypeOf(dimensions.removeDimension).returns.toEqualTypeOf<
+      ProjectCommand<typeof dimensions.REMOVE_DIMENSION>
+    >()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    const params = { floorId: FLOOR }
+    // @ts-expect-error a removal needs the dimension
+    accepted({ type: dimensions.REMOVE_DIMENSION, params, description: 'Remove' })
+  })
+})
+
+describe('the transform commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(transforms.registerTransformCommands)).toEqual(
+      [transforms.ROTATE_ENTITIES, transforms.PASTE_ENTITIES].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    expectTypeOf(transforms.rotateEntities).returns.toEqualTypeOf<
+      ProjectCommand<typeof transforms.ROTATE_ENTITIES>
+    >()
+    expectTypeOf(transforms.pasteEntities).returns.toEqualTypeOf<
+      ProjectCommand<typeof transforms.PASTE_ENTITIES>
+    >()
+  })
+
+  it('do not compile with a wrong parameter', () => {
+    const params = { floorId: FLOOR, entityIds: OPENING, pivot: { x: 0, y: 0 }, radians: 1 }
+    // @ts-expect-error a rotation takes a list of ids
+    accepted({ type: transforms.ROTATE_ENTITIES, params, description: 'Rotate' })
   })
 })
