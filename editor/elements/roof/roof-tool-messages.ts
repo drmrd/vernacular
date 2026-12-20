@@ -44,11 +44,13 @@ export function storyCoveredSentence(count: number): string {
   return `Story covered with ${count} ${count === 1 ? 'roof' : 'roofs'}`
 }
 
+export const NO_FLOOR_SENTENCE = 'Choose a floor to draw a roof'
+
 export const CORNER_CLEARED_SENTENCE = 'Roof corner cleared'
 
 export const CORNER_REMOVED_SENTENCE = 'Roof corner removed'
 
-/** The sentence for a corner set from the keyboard, which says whether it snapped. */
+/** The sentence for a corner set, which says whether it snapped to a wall face. */
 export function cornerSetSentence(corner: RectangleCorner): string {
   return corner.along === undefined ? 'Roof corner set' : 'Roof corner set on a wall face'
 }

@@ -27,7 +27,7 @@ const KEYBOARD_CLOSE_DISTANCE_MM = 75
 
 export interface RoofOutlineKeyActions extends Pick<
   RectangleKeyActions,
-  'armed' | 'floorId' | 'snap'
+  'armed' | 'floorId' | 'snap' | 'noFloor'
 > {
   /** Adds the corner and returns true, or closes the outline when it lies within the distance. */
   readonly setCorner: (corner: RectangleCorner, floorId: string, closeDistanceMm: number) => boolean
@@ -72,7 +72,10 @@ function setCornerAtCandidate(
   actions: RoofOutlineKeyActions,
 ): void {
   const { floorId } = actions
-  if (floorId === null) return
+  if (floorId === null) {
+    if (!event.repeat) actions.noFloor?.()
+    return
+  }
   event.preventDefault()
   if (event.repeat) return
   const corner = cornerAtCandidate(corners, actions.snap)

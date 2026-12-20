@@ -15,7 +15,7 @@ import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
 import { closingCorner, previewOutline } from './roof-outline-corners'
 import { outlineRoofRequest, rectangleRoofRequest } from './roof-request'
-import { CORNER_CLEARED_SENTENCE, cornerSetSentence } from './roof-tool-messages'
+import { CORNER_CLEARED_SENTENCE, cornerSetSentence, NO_FLOOR_SENTENCE } from './roof-tool-messages'
 import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
 import { usePlaceBuiltRoof, type PlaceBuiltRoof } from './use-place-built-roof'
 import { useRoofOutlineKeys } from './use-roof-outline-keys'
@@ -100,7 +100,8 @@ export function useRoofTool(): ToolPointerHandlers {
   const snapRadiusMm = useSnapRadiusMm()
   useShowRoofLinesOnArming()
 
-  const keys = { ...ROOF_KEYS, floorId, snap: snapCorner }
+  const noFloor = () => corners.show({ notice: NO_FLOOR_SENTENCE })
+  const keys = { ...ROOF_KEYS, floorId, snap: snapCorner, noFloor }
   useRectangleToolKeys(corners, { ...keys, armed: shape === 'rectangle', place: placeRoof })
   useRoofOutlineKeys(corners, {
     ...keys,
@@ -110,19 +111,20 @@ export function useRoofTool(): ToolPointerHandlers {
   })
 
   function pressCorner(corner: RectangleCorner): void {
-    if (floorId === null) return
+    if (floorId === null) return noFloor()
     if (shape !== 'corners') pressRectangleCorner(corner, floorId)
     else pressOutlineCorner(corner, floorId)
   }
 
   function pressOutlineCorner(corner: RectangleCorner, targetFloorId: string): void {
     if (!setOutlineCorner(corner, targetFloorId, snapRadiusMm)) return
-    corners.show({ outline: [...corners.all().map(({ point }) => point), corner.point] })
+    const outline = [...corners.all().map(({ point }) => point), corner.point]
+    corners.show({ announcement: cornerSetSentence(corner), outline })
   }
 
   function pressRectangleCorner(corner: RectangleCorner, targetFloorId: string): void {
     const rectangle = advanceCorners(corners, corner)
-    if (rectangle === undefined) corners.show({})
+    if (rectangle === undefined) corners.show({ announcement: cornerSetSentence(corner) })
     else placeRoof(rectangle, targetFloorId)
   }
 
