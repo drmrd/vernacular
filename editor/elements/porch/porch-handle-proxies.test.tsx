@@ -1,0 +1,79 @@
+import { act, cleanup, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it } from 'vitest'
+import { PORCH_KIND_ID } from '../../../core'
+import {
+  focusHandle,
+  HANDLE_SIDES,
+  handleButton,
+  handleButtons,
+  handleName,
+} from './porch-handle-keys-test-support'
+import { clickAddSteps, mountSelectedPorch } from './porch-steps-test-support'
+
+afterEach(cleanup)
+
+function porchProxy(): HTMLElement {
+  return screen.getByRole('option', { name: 'Porch 1' })
+}
+
+describe('the proxies of the handles of the selected porch', () => {
+  it('are eight buttons, named by compass side and the porch', () => {
+    mountSelectedPorch()
+
+    const names = handleButtons().map((button) => button.getAttribute('aria-label') ?? '')
+
+    expect([...names].sort()).toEqual(HANDLE_SIDES.map(handleName).sort())
+  })
+
+  it('go when the porch is deselected', () => {
+    const { selection } = mountSelectedPorch()
+    expect(handleButtons()).toHaveLength(HANDLE_SIDES.length)
+
+    act(() => selection.clear())
+
+    expect(handleButtons()).toEqual([])
+  })
+
+  it('are not there while the placement of steps is armed', async () => {
+    mountSelectedPorch()
+    expect(handleButtons()).toHaveLength(HANDLE_SIDES.length)
+
+    await clickAddSteps()
+
+    expect(handleButtons()).toEqual([])
+  })
+})
+
+describe('Escape on the proxy of a handle', () => {
+  it('returns the focus to the proxy of the porch, which stays selected', async () => {
+    const { selection, porch, dispatched } = mountSelectedPorch()
+    focusHandle('North edge')
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(porchProxy()).toHaveFocus()
+    expect(selection.getSelectedElements()).toEqual([{ kind: PORCH_KIND_ID, id: porch.id }])
+    expect(dispatched()).toEqual([])
+  })
+})
+
+describe('the tab order around the proxy of a selected porch', () => {
+  it('runs from the porch proxy through its eight handles in order, and back', async () => {
+    mountSelectedPorch()
+    act(() => porchProxy().focus())
+
+    const visited: number[] = []
+    for (let step = 0; step < HANDLE_SIDES.length; step += 1) {
+      await userEvent.tab()
+      visited.push(handleButtons().indexOf(document.activeElement as HTMLElement))
+    }
+
+    expect(visited).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    for (let step = 0; step < HANDLE_SIDES.length; step += 1) {
+      await userEvent.tab({ shift: true })
+    }
+    expect(porchProxy()).toHaveFocus()
+    expect(handleButton('North edge')).toBeInTheDocument()
+  })
+})
