@@ -44,3 +44,35 @@ describe('merging a run of changes to the angle of one chimney stack', () => {
     expect(dispatcher.undo()).toBe(false)
   })
 })
+
+describe('ending a run of turns at a change that is not a turn', () => {
+  it('does not merge a turn into a typed angle before it', () => {
+    const merged = setChimney('c1', { rotation: QUARTER_TURN }, TURN).coalesceWith?.(
+      setChimney('c1', { rotation: FIRST_ANGLE }),
+    )
+
+    expect(merged).toBeNull()
+  })
+
+  it('does not merge a typed angle into a turn before it', () => {
+    const merged = setChimney('c1', { rotation: FIRST_ANGLE }).coalesceWith?.(
+      setChimney('c1', { rotation: QUARTER_TURN }, TURN),
+    )
+
+    expect(merged).toBeNull()
+  })
+
+  it('undoes a turn after a typed angle to the typed angle, and then to the start', () => {
+    const project = chimneyProject([originChimney('c1')])
+    const dispatcher = chimneyDispatcher(project)
+    dispatcher.dispatch(setChimney('c1', { rotation: FIRST_ANGLE }))
+    dispatcher.dispatch(setChimney('c1', { rotation: QUARTER_TURN }, TURN))
+
+    dispatcher.undo()
+    expect(rotationOf(project)).toBe(FIRST_ANGLE)
+    dispatcher.undo()
+
+    expect(rotationOf(project)).toBe(0)
+    expect(dispatcher.undo()).toBe(false)
+  })
+})
