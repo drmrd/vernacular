@@ -1,4 +1,11 @@
-import type { Color, Command, EavePlane, Roof, SurfaceRef, SurfaceTreatment } from '../../../core'
+import type {
+  Color,
+  Command,
+  RoofBodyPlane,
+  Roof,
+  SurfaceRef,
+  SurfaceTreatment,
+} from '../../../core'
 import {
   clearSurfacePaint,
   eavePlanes,
@@ -37,7 +44,7 @@ function planeLabel(roof: Roof, number: number, tier: number | undefined): strin
   return `Plane ${number} (${tier === undefined ? 'lower' : 'upper'})`
 }
 
-function planeOption(roof: Roof, edgeIds: readonly string[], plane: EavePlane): ScopeOption {
+function planeOption(roof: Roof, edgeIds: readonly string[], plane: RoofBodyPlane): ScopeOption {
   const { edgeId, tier } = plane
   const surface: SurfaceRef =
     edgeId === undefined
@@ -50,7 +57,7 @@ function planeOption(roof: Roof, edgeIds: readonly string[], plane: EavePlane): 
 // A plane above a break is on the roof only where the roof alone has a face for it: a break above
 // the ridge, or slopes that meet below it, leave a plane with no face. A plate height of 0 is
 // enough, since it moves every plane by the same amount and so changes no face.
-function planesOnRoof(roof: Roof): EavePlane[] {
+function planesOnRoof(roof: Roof): RoofBodyPlane[] {
   const faces = roofFaces({ roof, plateHeight: 0 })
   return roofBodyPlanes(roof).filter(
     (plane) => plane.tier === undefined || faces.some((face) => onSamePlane(face, plane)),

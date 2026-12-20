@@ -12,7 +12,7 @@ import {
   type RegionLines,
 } from './keyed-region-clip'
 import {
-  type EavePlane,
+  type RoofBodyPlane,
   lowestEavePlaneHeightAt,
   outsetHalfPlane,
   roofBodyPlanes,
@@ -131,7 +131,7 @@ function polygonOnSharedCorners(polygon: Point[], shared: Map<Point, Point>): Po
 }
 
 /** What names the plane of a face: the eave edge and the tier above a break, or the deck. */
-function planeNameOf(plane: EavePlane): Pick<RoofFace, 'edgeId' | 'deck' | 'tier'> {
+function planeNameOf(plane: RoofBodyPlane): Pick<RoofFace, 'edgeId' | 'deck' | 'tier'> {
   if (plane.deck) return { deck: true, tier: plane.tier }
   const tier = plane.tier === undefined ? {} : { tier: plane.tier }
   return { edgeId: plane.edgeId, ...tier }

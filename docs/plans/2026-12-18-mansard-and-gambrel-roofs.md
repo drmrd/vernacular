@@ -28,10 +28,10 @@ edited in the inspector.
 
 Each point was read on this branch at e98dea8ab.
 
-1. **One plane per eave edge.** `EavePlane` (`core/roof/roof-body.ts`) is
+1. **One plane per eave edge.** `EavePlane` (`core/roof/roof-body.ts`; renamed `RoofBodyPlane` at the end of the lane, once the union held the deck) is
    `{ edgeId, origin, inward }`. Its height is `plateHeight + roof.pitch * dot(p - origin, inward)`
    (`eavePlaneHeightAt`). `eavePlanes(roof)` makes one plane for each eave edge in outline order.
-   Only `roof-body.ts` builds `EavePlane` values, in production and in tests.
+   Only `roof-body.ts` builds these plane values, in production and in tests.
 2. **The crease between two planes ignores pitch.** `halfPlaneBelow(plane, other)`
    (`core/roof/keyed-region-clip.ts`) returns `{ normal: other.inward - plane.inward, offset:
 dot(other.origin, other.inward) - dot(plane.origin, plane.inward) }`, which holds only when the
@@ -115,7 +115,7 @@ form))`; `roofFormsFor(outline)` lists the forms an outline can take.
    rules for strictly rising heights, each `pitchAbove` below the pitch under it, and a level
    break (pitch 0) only as the last break; without them the loop gives non-finite or misplaced
    origins.
-4. **Planes carry their own pitch and rise.** `EavePlane` gains `pitch: number` and `rise: number`
+4. **Planes carry their own pitch and rise.** `RoofBodyPlane` gains `pitch: number` and `rise: number`
    (the height above the plate at the origin line) and `tier?: number`. For a lower plane,
    `pitch = roof.pitch`, `rise = 0`, and no `tier`. For the upper plane above break `k` (counting
    from 1), the origin is on the break line (`breakRun = height / roof.pitch` in from the plate
@@ -312,9 +312,9 @@ Behavior: `eavePlaneHeightAt` adds the plane's rise and uses the plane's pitch, 
 different pitch and rise, while for two planes of one pitch and rise 0 it returns the same bits as
 before.
 
-Public surface: `EavePlane` gains `pitch: number`, `rise: number`, `tier?: number`;
-`eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point): number`;
-`halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane` from
+Public surface: `RoofBodyPlane` gains `pitch: number`, `rise: number`, `tier?: number`;
+`eavePlaneHeightAt(body: RoofBody, plane: RoofBodyPlane, point: Point): number`;
+`halfPlaneBelow(plane: RoofBodyPlane, other: RoofBodyPlane): HalfPlane` from
 `core/roof/keyed-region-clip.ts` (an internal module; the test imports it directly, as other
 `core/roof` tests import internal modules). `eavePlanes(roof)` now fills `pitch: roof.pitch` and
 `rise: 0`.
@@ -336,7 +336,7 @@ Behavior: for a roof without a profile, `roofBodyPlanes(roof)` equals `eavePlane
 mansard it returns the four lower planes in outline order, then four upper planes with origin on
 the break line, `pitch` 0.5, `rise` 2000, and `tier: 1`.
 
-Public surface: `roofBodyPlanes(roof: Roof): EavePlane[]`, exported from `core/index.ts`. Tests
+Public surface: `roofBodyPlanes(roof: Roof): RoofBodyPlane[]`, exported from `core/index.ts`. Tests
 check `edgeId`, `tier`, `pitch`, `rise`, and that each upper origin is 1000 mm from its edge's
 plate line along `inward`, and that the upper plane's height at its origin is plate + 2000.
 

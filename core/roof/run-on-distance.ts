@@ -9,13 +9,13 @@ import {
   roofBodyPlanes,
   roofFootprint,
   SUPPORTED_SQUARE,
-  type EavePlane,
+  type RoofBodyPlane,
   type RoofBody,
 } from './roof-body'
 
 interface BodyPlane {
   body: RoofBody
-  plane: EavePlane
+  plane: RoofBodyPlane
 }
 
 function clippedTo(polygon: Point[], halfPlanes: readonly HalfPlane[]): Point[] {
@@ -47,7 +47,7 @@ export function bandBeyondEdge(body: RoofBody, edgeId: string): EdgeBand | undef
   return { beyond, band: clippedTo([...SUPPORTED_SQUARE], [...otherLimits, beyond]) }
 }
 
-function planeSlope(plane: EavePlane): Point {
+function planeSlope(plane: RoofBodyPlane): Point {
   return { x: plane.inward.x * plane.pitch, y: plane.inward.y * plane.pitch }
 }
 

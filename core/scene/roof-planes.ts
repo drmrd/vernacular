@@ -3,7 +3,7 @@ import { snapToDerivedGrid } from '../geometry/tolerance'
 import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Roof } from '../model/roof'
 import {
-  type EavePlane,
+  type RoofBodyPlane,
   nextEdge,
   type RoofBody,
   roofBodyPlanes,
@@ -28,7 +28,7 @@ export function snappedRoofPoint(point: RoofPoint): RoofPoint {
 }
 
 /** The surface plane of the face, and the outline edge it rises from with the edge after it. */
-function planeOnItsEdge(roof: Roof, planes: readonly EavePlane[], face: EdgeFace) {
+function planeOnItsEdge(roof: Roof, planes: readonly RoofBodyPlane[], face: EdgeFace) {
   const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === face.edgeId)
   const edge = roof.outline[edgeIndex]
   if (edge === undefined) throw new Error(`roof ${roof.id} has no edge ${face.edgeId}`)
@@ -45,7 +45,11 @@ function planeOnItsEdge(roof: Roof, planes: readonly EavePlane[], face: EdgeFace
  * runs on from the frame below: its origin sits one lower slope length below the break line, down
  * the plane, so a point on the break line has the same v in both frames.
  */
-function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: EdgeFace): SurfaceFrame {
+function planeFrame(
+  body: RoofBody,
+  planes: readonly RoofBodyPlane[],
+  face: EdgeFace,
+): SurfaceFrame {
   const { roof, plateHeight } = body
   const { plane, edge, next } = planeOnItsEdge(roof, planes, face)
   const base = edgeLineFrameBase(edge.start, next.start, plateHeight)

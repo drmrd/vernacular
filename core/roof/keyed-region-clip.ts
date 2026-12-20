@@ -7,7 +7,7 @@ import {
 } from '../geometry/tolerance'
 import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
-import type { EavePlane } from './roof-body'
+import type { RoofBodyPlane } from './roof-body'
 
 /**
  * What defines a line or a corner of a region: footprint lines and eave planes, each by index, in
@@ -38,7 +38,7 @@ export interface KeyedCut {
  */
 export interface RegionLines {
   footprintLines: readonly HalfPlane[]
-  planes: readonly EavePlane[]
+  planes: readonly RoofBodyPlane[]
   pointByKey: Map<string, Point>
 }
 
@@ -49,7 +49,7 @@ export interface RegionLines {
  * result keeps the bits of the equal-pitch formula. Two level planes have no crease: a zero normal
  * and an offset of their rise difference, which holds every point or none.
  */
-export function halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane {
+export function halfPlaneBelow(plane: RoofBodyPlane, other: RoofBodyPlane): HalfPlane {
   const scale = Math.max(plane.pitch, other.pitch)
   if (scale === 0) return { normal: { x: 0, y: 0 }, offset: plane.rise - other.rise }
   const planeRatio = plane.pitch / scale

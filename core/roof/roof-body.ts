@@ -48,7 +48,7 @@ export interface DeckPlane {
 }
 
 /** A plane of the roof surface. */
-export type EavePlane = EdgePlane | DeckPlane
+export type RoofBodyPlane = EdgePlane | DeckPlane
 
 /** The height of the roof's plate above the finished floor of its floor. */
 export function roofPlateHeight(roof: Roof, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
@@ -143,9 +143,9 @@ function deckPlane(rise: number, tier: number): DeckPlane {
  *
  * The breaks rise, as `checkedRoof` ensures today with one break.
  */
-export function roofBodyPlanes(roof: Roof): EavePlane[] {
+export function roofBodyPlanes(roof: Roof): RoofBodyPlane[] {
   const lowerPlanes = eavePlanes(roof)
-  const planes: EavePlane[] = [...lowerPlanes]
+  const planes: RoofBodyPlane[] = [...lowerPlanes]
   let previousBreakRun = 0
   let previousPitch = roof.pitch
   let previousRise = 0
@@ -167,7 +167,7 @@ export function roofBodyPlanes(roof: Roof): EavePlane[] {
   return planes
 }
 
-export function eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point): number {
+export function eavePlaneHeightAt(body: RoofBody, plane: RoofBodyPlane, point: Point): number {
   return (
     body.plateHeight + plane.rise + plane.pitch * dot(subtract(point, plane.origin), plane.inward)
   )
@@ -176,7 +176,7 @@ export function eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point
 /** The height of the lowest of the eave planes over the point. */
 export function lowestEavePlaneHeightAt(
   body: RoofBody,
-  planes: readonly EavePlane[],
+  planes: readonly RoofBodyPlane[],
   point: Point,
 ): number {
   return Math.min(...planes.map((plane) => eavePlaneHeightAt(body, plane, point)))
