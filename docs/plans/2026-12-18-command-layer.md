@@ -69,7 +69,7 @@ Checked at `e98dea8ab`.
 1. **Handler files take a narrow registrar.** `CommandRegistrar<S, Map>` has only `register`. `registerWallCommands(registry: CommandRegistrar<Project, WallCommands>)` compiles against a `CommandRegistry<Project, ProjectCommandMap>` and keeps every handler file free of the joined map. This was checked with `tsc` under the repository's strict options.
 2. **The untyped path has its own name while it lasts.** In cycle 2 every existing `.register(` call becomes `.registerUntyped(`, and `register` is the typed method. A file moves by changing its calls back. Cycle 17 deletes `registerUntyped`.
 3. **`dispatch` takes `ProjectCommand | Command` until cycle 17.** While the untyped member is in the union, a wrong literal still compiles at `dispatch`, so the type-level tests of #1451 check the creator's return type and a `ProjectCommand<Type>` annotation. Cycle 17 narrows `dispatch` and adds the test at the call.
-4. **A coalescing creator keeps its member until #1459.** It returns `ProjectCommand<Type> & LegacyCoalescing`, where `LegacyCoalescing` is `{ coalesceWith?(previous: Command): Command | null }` in `core/commands/command.ts`. The dispatcher stores `{ type, params, description }` in the history entry and nothing else.
+4. **A coalescing creator keeps its member until #1459.** It returns `ProjectCommand<Type> & LegacyCoalescing`, where `LegacyCoalescing<Commands = ProjectCommandMap>` is `{ coalesceWith?(previous: CommandOf<Commands>): CommandOf<Commands> | null }` in `core/commands/command.ts`. The dispatcher stores `{ type, params, description }` in the history entry and nothing else.
 5. **The dispatcher gets its change reader injected.** `DispatcherOptions.readChanges?: (patch: DocumentPatch) => ChangeSet`. The session passes `projectChangeReader(BUILTIN_ELEMENT_KINDS)`. The default lists each replaced key whose content differs as a part, which is enough for tests of the dispatcher on a small state. `core/commands/` never imports the built-in kinds.
 6. **`unchanged` is decided by the change reader.** An empty change set means the dispatcher reverts the patch and records nothing, even when a handler built a new array with the same items.
 7. **The rule types live beside the rules.** `Rejection`, `RuleName`, and `RuleDetails` go in `core/model/rejection.ts`, next to `require-rule.ts`. `rejectionOf(error)` goes in `core/commands/rejection-of.ts`, because it also knows `InvalidLengthError`.
@@ -105,13 +105,8 @@ export type CommandOf<Map, Type extends keyof Map = keyof Map> = {
 export interface CommandHandler<S, P> {
   apply(state: S, params: P): void
 }
-/** Until cycle 17. */ export interface Command<P = unknown> {
-  type: string
-  params: P
-  description: string
-}
-/** Until cycle 80. */ export interface LegacyCoalescing {
-  coalesceWith?(previous: Command): Command | null
+/** Until cycle 80. */ export interface LegacyCoalescing<Commands = ProjectCommandMap> {
+  coalesceWith?(previous: CommandOf<Commands>): CommandOf<Commands> | null
 }
 
 // core/commands/command-registry.ts
@@ -123,7 +118,6 @@ export interface CommandRegistrar<S, Map> {
 }
 export class CommandRegistry<S, Map> implements CommandRegistrar<S, Map> {
   register<Type extends keyof Map & string>(type: Type, handler: CommandHandler<S, Map[Type]>): this
-  /** Until cycle 17. */ registerUntyped<P>(type: string, handler: CommandHandler<S, P>): this
   handlerFor<Type extends keyof Map & string>(type: Type): CommandHandler<S, Map[Type]> | undefined
   types(): (keyof Map & string)[]
 }
@@ -353,9 +347,9 @@ Before cycle 17, after cycle 16, two commits change the name of the command in e
 
 - One `refactor:` commit changes every production and story file in `editor/`, `app/`, and `bridge/` that names `Command` to `ProjectCommand`, or to `ProjectCommand<Type>` where the type is one literal. About 40 production files in `editor/` name `Command`, and 30 of them have a `command: Command` prop or callback.
 - One `test:` commit does the same in the test, story, and support files, about 70 of them.
-- `asNewStep` in `editor/plan/handle-move.ts` removes `coalesceWith` with a rest copy (`const { coalesceWith, ...step } = command`), which keeps each member of the union whole and needs no cast.
+- `asNewStep` in `editor/plan/handle-move.ts` removes `coalesceWith` from a copy (`const step = { ...command }; delete step.coalesceWith`), which keeps each member of the union whole and needs no cast. A rest copy would leave `coalesceWith` as an unused name.
 
-Cycle 17 keeps `LegacyCoalescing`, which now names its parameter `previous: ProjectCommand`. Toy-state dispatcher tests declare a small map of their own in the RED commit.
+Cycle 17 keeps `LegacyCoalescing`, which takes the map as a type parameter and defaults it to the project map, so its `previous` is a `ProjectCommand`. Toy-state dispatcher tests declare a small map of their own in the RED commit.
 
 ### #1453 Make undo steps plain data
 
