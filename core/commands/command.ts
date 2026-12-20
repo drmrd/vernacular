@@ -17,6 +17,14 @@ export interface Command<P = unknown> {
   coalesceWith?(previous: Command): Command | null
 }
 
+/**
+ * The command of a type in a map from command types to parameters. A union over the map's types
+ * when no type is given, so the parameters of each member follow from its `type`.
+ */
+export type CommandOf<Map, Type extends keyof Map = keyof Map> = {
+  [T in Type]: { readonly type: T; readonly params: Map[T]; readonly description: string }
+}[Type]
+
 export interface CommandHandler<S, P> {
   /** Mutates the working `state` according to `params`. */
   apply(state: S, params: P): void
