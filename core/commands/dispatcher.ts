@@ -9,6 +9,7 @@ import { History } from './history'
 import type { HistoryEntry } from './history-entry'
 import { recordAssignments } from './inverse-capture'
 import { partChanges } from './part-changes'
+import { rejectionOf } from './rejection-of'
 
 export interface DispatcherOptions {
   maxHistory?: number
@@ -32,7 +33,10 @@ export class Dispatcher<S extends object, Commands> {
     this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY, this.readChanges)
   }
 
-  /** Atomic on error: a command that fails, or whose changes cannot be read, leaves no trace. */
+  /**
+   * Atomic: a command that breaks a rule is rejected, one that fails for any other reason, or whose
+   * changes cannot be read, is thrown, and neither leaves a trace.
+   */
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
     const handler = this.registry.handlerFor(command.type)
     if (handler === undefined) {
@@ -44,6 +48,8 @@ export class Dispatcher<S extends object, Commands> {
       return this.record(command, patch())
     } catch (cause) {
       restoreBefore(this.state, patch())
+      const rejection = rejectionOf(cause)
+      if (rejection !== null) return { status: 'rejected', rejection }
       throw new Error(`Command "${command.type}" failed and was rolled back`, {
         cause,
       })
