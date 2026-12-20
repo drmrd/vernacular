@@ -1,6 +1,6 @@
 import './plan-overlay.css'
 import { useState, type ReactElement } from 'react'
-import { sameElement, type Point, type SceneGraph, type UnitPreferences } from '../../core'
+import { type Point, type SceneGraph, type UnitPreferences } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { EditLayer } from '../tools/edit-layer-context'
@@ -9,7 +9,7 @@ import { dimensionChips, type DimensionChip } from './dimension-chip'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { formatReadout, segmentReadout } from './draw-readout'
-import { ElementHandleProxies } from './element-handle-proxies'
+import { HandleLayer } from './handle-layer'
 import { ProxyListbox } from './proxy-listbox'
 import { useOpeningTool } from './opening-tool-context'
 import type { OverlayEntity } from './overlay-entities'
@@ -26,11 +26,10 @@ import { CandidateDot } from './candidate-marker'
 import { Compass } from './compass'
 import { scaleBar } from './scale-bar'
 import type { HandleTarget } from './handle-move'
-import { useHandleKeys } from './use-handle-keys'
 import type { WallDrawNotice } from './use-plan-authoring'
 import { useOverlayEntities } from './use-overlay-entities'
 import { ToolFeedbackLayer } from './tool-feedback-layer'
-import { useOverlayKeyboard, type OverlayKeyboard } from './use-overlay-keyboard'
+import { useOverlayKeyboard } from './use-overlay-keyboard'
 import { useToolSpeech } from './use-tool-speech'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 
@@ -251,54 +250,6 @@ function ScaleBar({
   )
 }
 
-interface TargetHandleProxiesProps {
-  target: HandleTarget
-  entity: OverlayEntity
-  viewport: Viewport
-  onEscape: () => void
-}
-
-function TargetHandleProxies({
-  target,
-  entity,
-  viewport,
-  onEscape,
-}: TargetHandleProxiesProps): ReactElement {
-  const moveByKey = useHandleKeys(target)
-  return (
-    <ElementHandleProxies
-      handles={target.handles}
-      elementLabel={entity.label}
-      viewport={viewport}
-      onMove={moveByKey}
-      onEscape={onEscape}
-    />
-  )
-}
-
-interface HandleLayerProps {
-  overlay: PlanOverlayProps
-  entities: readonly OverlayEntity[]
-  keyboard: OverlayKeyboard
-}
-
-// The buttons of the handles on the plan. They stand next to the listbox in the tab order, and
-// Escape on one returns the focus to the proxy of the element.
-function HandleLayer({ overlay, entities, keyboard }: HandleLayerProps): ReactElement | null {
-  const { handleTarget: target, viewport } = overlay
-  const index = entities.findIndex(({ element }) => target && sameElement(element, target.ref))
-  const entity = entities[index]
-  if (target === undefined || entity === undefined) return null
-  return (
-    <TargetHandleProxies
-      target={target}
-      entity={entity}
-      viewport={viewport}
-      onEscape={() => keyboard.focusProxy(index)}
-    />
-  )
-}
-
 interface StatusLayerProps {
   overlay: PlanOverlayProps
   selected: readonly OverlayEntity[]
@@ -368,7 +319,12 @@ export function PlanOverlay(props: PlanOverlayProps): ReactElement {
         keyboard={keyboard}
         onFocusChange={setFocused}
       />
-      <HandleLayer overlay={props} entities={entities} keyboard={keyboard} />
+      <HandleLayer
+        target={props.handleTarget}
+        entities={entities}
+        viewport={viewport}
+        focusProxy={keyboard.focusProxy}
+      />
       <ChipLayer chips={dimensionChips(graph.dimensions, viewport, preferences)} />
       <FocusTooltip entity={focusedEntity} viewport={viewport} visible={focused} />
       <CandidateMarker candidate={authoringCandidate} tool={tool} viewport={viewport} />

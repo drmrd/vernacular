@@ -23,7 +23,7 @@ export interface HandleMove {
   /** Where the move last asked the handle to be; the handle's own point at first. */
   handlePoint: Point
   /** The scene graph as the move last left it. Absent until the move changes the project. */
-  leftGraph?: SceneGraph
+  graphAfterMove?: SceneGraph
   /** The parameters of the command that the element as it stands answers to. Absent until needed. */
   shownParameters?: string | undefined
 }
@@ -45,7 +45,7 @@ export function startMove(
 
 /** Whether the newest undo step is the one this move made. */
 export function ownsNewestStep(session: EditorSession, move: HandleMove): boolean {
-  return move.leftGraph === session.getSceneGraph()
+  return move.graphAfterMove === session.getSceneGraph()
 }
 
 /** The command as a new undo step, whatever came before it. */
@@ -65,6 +65,7 @@ function parametersOf(command: Command | undefined): string | undefined {
  * it changes the element. A step along an edge does not move the handle of that edge.
  */
 export function sendMove(session: EditorSession, move: HandleMove, point: Point): void {
+  // Saves building a command for a step that cannot change the element; the parameters would be equal.
   if (distance(point, move.handlePoint) <= LENGTH_TOLERANCE_MM) return
   move.shownParameters ??= parametersOf(move.editing.moveHandle(move.gesture, move.handlePoint))
   move.handlePoint = point
@@ -72,9 +73,9 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   if (command === undefined) return
   const parameters = parametersOf(command)
   // An undo during the move takes the element back, so the last parameters no longer describe it.
-  const undone = move.leftGraph !== undefined && !ownsNewestStep(session, move)
+  const undone = move.graphAfterMove !== undefined && !ownsNewestStep(session, move)
   if (parameters === move.shownParameters && !undone) return
   move.shownParameters = parameters
   session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
-  move.leftGraph = session.getSceneGraph()
+  move.graphAfterMove = session.getSceneGraph()
 }

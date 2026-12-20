@@ -19,6 +19,8 @@ export interface ElementHandles {
   /**
    * The command that puts the handle at the point, built from the element at the gesture's start;
    * undefined to send nothing. Each command must coalesce with the one before it in the same gesture.
+   * The plan compares the command's numbers to the length tolerance to tell whether a move changed
+   * anything, so a kind whose numbers are not lengths, such as a pitch in radians, must settle that first.
    */
   readonly moveHandle: (gesture: HandleGesture, point: Point) => Command | undefined
   /** What is said after a key moved a handle, for example "Porch 6.00 m by 2.50 m". Absent: nothing. */

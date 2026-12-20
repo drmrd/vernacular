@@ -356,6 +356,12 @@ export const UNCOVERED_COMPONENTS: {
       'the flip hinge, facing (swap sash sides on a hung window), and remove buttons split out of opening-inspector.tsx to keep that module under its size budget; it is only rendered inside OpeningInspector, whose story shows it, and its DOM is exercised through the opening inspector tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
+    component: 'HandleLayer',
+    file: 'editor/plan/handle-layer.tsx',
+    reason:
+      'the handle buttons of the selected element, split out of plan-overlay.tsx to keep that module under its size budget; it is only rendered inside PlanOverlay, and its buttons are shown by the element-handle-proxies story and exercised by the plan overlay tests (see ADR-0111).',
+  },
+  {
     component: 'PlanOverlay',
     file: 'editor/plan/plan-overlay.tsx',
     reason:
