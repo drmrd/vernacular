@@ -33,12 +33,15 @@ describe('furnitureInspectorKey', () => {
     )
   })
 
-  it.each([
-    ['rotation', { rotation: 90 }],
-    ['name', { name: 'Armchair' }],
-  ])('changes when the %s changes', (_field, change) => {
+  it('stays the same when only the rotation changes, so the angle field keeps its focus', () => {
+    expect(furnitureInspectorKey(buildFurniture({ rotation: 0 }))).toBe(
+      furnitureInspectorKey(buildFurniture({ rotation: 90 })),
+    )
+  })
+
+  it('changes when the name changes', () => {
     expect(furnitureInspectorKey(buildFurniture())).not.toBe(
-      furnitureInspectorKey(buildFurniture(change)),
+      furnitureInspectorKey(buildFurniture({ name: 'Armchair' })),
     )
   })
 })

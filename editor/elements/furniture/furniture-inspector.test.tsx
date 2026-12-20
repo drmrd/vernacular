@@ -78,16 +78,35 @@ describe('Furniture editor inspector section', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Chair')
   })
 
-  it.each([
-    ['rotation', () => rotateFurniture('g', FURNITURE_ID, QUARTER_TURN_DEGREES)],
-    ['name', () => setFurnitureName('g', FURNITURE_ID, 'Stool')],
-  ])('mounts the fields again when the %s of the piece changes', (_what, change) => {
+  it('mounts the fields again when the name of the piece changes', () => {
     const { session } = renderPieceOnGround()
     const staleField = screen.getByLabelText('Name')
 
-    act(() => session.dispatch(change()))
+    act(() => session.dispatch(setFurnitureName('g', FURNITURE_ID, 'Stool')))
 
     expect(screen.getByLabelText('Name')).not.toBe(staleField)
+  })
+
+  it('keeps the focus in the angle field when Enter commits the angle', async () => {
+    const user = userEvent.setup()
+    renderPieceOnGround()
+
+    const field = screen.getByLabelText('Angle (deg)')
+    await user.clear(field)
+    await user.type(field, `${QUARTER_TURN_DEGREES}{Enter}`)
+
+    expect(screen.getByLabelText('Angle (deg)')).toBe(field)
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('90')
+  })
+
+  it('keeps the fields mounted when the rotation of the piece changes', () => {
+    const { session } = renderPieceOnGround()
+    const field = screen.getByLabelText('Name')
+
+    act(() => session.dispatch(rotateFurniture('g', FURNITURE_ID, QUARTER_TURN_DEGREES)))
+
+    expect(screen.getByLabelText('Name')).toBe(field)
   })
 
   it('shows the angle that an undo of a turn of the piece restores', async () => {
