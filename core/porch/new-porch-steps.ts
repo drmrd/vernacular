@@ -19,9 +19,9 @@ function longestFreeOpenEdge(porch: Porch): PorchEdge | undefined {
   return longestEdge(porch.outline, free)
 }
 
-function newFlightOn(edge: PorchEdge, position: number): PorchSteps {
+function newFlightOn(edge: PorchEdge, position: number, id: string): PorchSteps {
   return {
-    id: globalThis.crypto.randomUUID(),
+    id,
     edgeId: edge.id,
     position,
     width: NEW_PORCH_STEPS_WIDTH_MM,
@@ -55,15 +55,27 @@ function flightWithinGap(flight: PorchSteps, gap: Gap): PorchSteps[] {
   return [{ ...flight, position }]
 }
 
+/** Where a new flight fits on the open edge, one placement per gap that holds it, id left empty. */
+function placementsOn(wound: Porch, edge: PorchEdge, position: number): PorchSteps[] {
+  const length = edgeLength(wound.outline, edge)
+  const fitted = flightFittedTo(newFlightOn(edge, position, ''), length)
+  const onEdge = wound.steps.filter((flight) => flight.edgeId === edge.id)
+  return gapsAround(onEdge, length).flatMap((gap) => flightWithinGap(fitted, gap))
+}
+
+/** Whether a gap on the open edge of the wound porch holds one more flight. */
+export function hasRoomForNewFlight(wound: Porch, edge: PorchEdge): boolean {
+  return (
+    edge.kind === 'open' &&
+    placementsOn(wound, edge, edgeLength(wound.outline, edge) / 2).length > 0
+  )
+}
+
 /** The steps with one more flight at the place, in the nearest gap that holds it. */
 function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] | undefined {
   const edge = wound.outline.find((candidate) => candidate.id === place.edgeId)
   if (edge === undefined || edge.kind !== 'open') return undefined
-  const length = edgeLength(wound.outline, edge)
-  const fitted = flightFittedTo(newFlightOn(edge, place.position), length)
-  const onEdge = wound.steps.filter((flight) => flight.edgeId === edge.id)
-  const placements = gapsAround(onEdge, length).flatMap((gap) => flightWithinGap(fitted, gap))
-  const nearest = placements.reduce<PorchSteps | undefined>(
+  const nearest = placementsOn(wound, edge, place.position).reduce<PorchSteps | undefined>(
     (best, candidate) =>
       best === undefined ||
       Math.abs(candidate.position - place.position) < Math.abs(best.position - place.position)
@@ -71,7 +83,9 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
         : best,
     undefined,
   )
-  return nearest === undefined ? undefined : [...wound.steps, nearest]
+  return nearest === undefined
+    ? undefined
+    : [...wound.steps, { ...nearest, id: globalThis.crypto.randomUUID() }]
 }
 
 /**
@@ -93,6 +107,9 @@ export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps
   const edge = longestFreeOpenEdge(wound)
   if (edge === undefined) return undefined
   const length = edgeLength(wound.outline, edge)
-  const flight = flightFittedTo(newFlightOn(edge, length / 2), length)
+  const flight = flightFittedTo(
+    newFlightOn(edge, length / 2, globalThis.crypto.randomUUID()),
+    length,
+  )
   return [...wound.steps, flight]
 }

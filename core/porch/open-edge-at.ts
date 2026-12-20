@@ -4,27 +4,31 @@ import { nearestPointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { PorchEdge, Porch } from '../model/porch'
 import type { Point } from '../model/types'
-import { withNewPorchSteps, type NewFlightPlace } from './new-porch-steps'
-import { edgeLength } from './porch-flight-span'
+import { hasRoomForNewFlight, type NewFlightPlace } from './new-porch-steps'
 import { woundStoredPorch } from './porch-winding'
 
 interface EdgeUnderPoint {
   readonly edge: PorchEdge
   readonly position: number
   readonly gap: number
+  readonly hasRoom: boolean
 }
 
-function edgeUnderPoint(
-  outline: readonly PorchEdge[],
-  edge: PorchEdge,
-  point: Point,
-): EdgeUnderPoint {
-  const end = nextOf(outline, outline.indexOf(edge), edge).start
+function edgeUnderPoint(wound: Porch, edge: PorchEdge, point: Point): EdgeUnderPoint {
+  const end = nextOf(wound.outline, wound.outline.indexOf(edge), edge).start
   const nearest = nearestPointOnSegment(point, edge.start, end)
-  return { edge, position: distance(edge.start, nearest), gap: distance(point, nearest) }
+  return {
+    edge,
+    position: distance(edge.start, nearest),
+    gap: distance(point, nearest),
+    hasRoom: hasRoomForNewFlight(wound, edge),
+  }
 }
 
-/** Whether `candidate` is closer than `best`, or as close and the earlier of the two around the loop. */
+/**
+ * Whether `candidate` is closer than `best`. As close, the one with room for a flight wins, and
+ * with room on both or neither, the one that ends at the shared corner.
+ */
 function closerThan(
   outline: readonly PorchEdge[],
   candidate: EdgeUnderPoint,
@@ -32,49 +36,49 @@ function closerThan(
 ): boolean {
   if (best === undefined) return true
   if (Math.abs(candidate.gap - best.gap) > LENGTH_TOLERANCE_MM) return candidate.gap < best.gap
+  if (candidate.hasRoom !== best.hasRoom) return candidate.hasRoom
   return nextOf(outline, outline.indexOf(candidate.edge), candidate.edge) === best.edge
 }
 
 /**
  * The open edge of the porch within `toleranceMm` of the point, and the point's distance from the
  * edge's start along the outline wound counterclockwise, whichever way the outline is stored. An
- * attached edge is never found. The nearest edge wins; on a tie, as at a corner two open edges
- * share, the edge that comes first in the counterclockwise outline wins, the one that ends at
- * the corner.
+ * attached edge is never found, and an open edge is not found when an attached edge is strictly
+ * nearer the point. The nearest open edge wins; on a tie, as at a corner two open edges share,
+ * the edge with room for one more flight wins, else the edge that ends at the shared corner.
  */
 export function openEdgeAt(
   porch: Porch,
   point: Point,
   toleranceMm: number,
 ): NewFlightPlace | undefined {
-  const { outline } = woundStoredPorch(porch)
+  const wound = woundStoredPorch(porch)
+  const { outline } = wound
   const found = outline
     .filter((edge) => edge.kind === 'open')
-    .map((edge) => edgeUnderPoint(outline, edge, point))
+    .map((edge) => edgeUnderPoint(wound, edge, point))
     .filter(({ gap }) => gap <= toleranceMm)
     .reduce<EdgeUnderPoint | undefined>(
       (best, candidate) => (closerThan(outline, candidate, best) ? candidate : best),
       undefined,
     )
-  return found === undefined ? undefined : { edgeId: found.edge.id, position: found.position }
+  if (found === undefined) return undefined
+  const attachedIsNearer = outline
+    .filter((edge) => edge.kind === 'attached')
+    .some((edge) => edgeUnderPoint(wound, edge, point).gap < found.gap - LENGTH_TOLERANCE_MM)
+  return attachedIsNearer ? undefined : { edgeId: found.edge.id, position: found.position }
 }
 
 /**
  * The open edges of the porch that hold room for one more flight, as segments from the start to
  * the end of each edge along the counterclockwise outline, in outline order. Room is whatever
- * `withNewPorchSteps` can place a flight in.
+ * `hasRoomForNewFlight` finds.
  */
 export function freeOpenEdgeSegments(porch: Porch): [Point, Point][] {
   const wound = woundStoredPorch(porch)
   return wound.outline
     .filter((edge) => edge.kind === 'open')
-    .filter(
-      (edge) =>
-        withNewPorchSteps(wound, {
-          edgeId: edge.id,
-          position: edgeLength(wound.outline, edge) / 2,
-        }) !== undefined,
-    )
+    .filter((edge) => hasRoomForNewFlight(wound, edge))
     .map((edge): [Point, Point] => [
       edge.start,
       nextOf(wound.outline, wound.outline.indexOf(edge), edge).start,
