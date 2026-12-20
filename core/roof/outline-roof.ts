@@ -16,12 +16,26 @@ export type OutlineRoofRefusal = 'too-few-corners' | 'turns-inward' | 'roof-rule
 
 export type OutlineRoof = { readonly roof: Roof } | { readonly refusal: OutlineRoofRefusal }
 
-/** A corner closer to the next than the shortest roof edge counts as a repeat of it. */
+function closerThanShortestEdge(first: Point, second: Point): boolean {
+  return distance(first, second) < MINIMUM_ROOF_EDGE_LENGTH_MM
+}
+
+/**
+ * A corner closer to the last kept corner than the shortest roof edge counts as a repeat of it, and
+ * so does a last corner that closes back onto the first.
+ */
 function withoutRepeatedCorners(corners: readonly Point[]): Point[] {
-  return corners.filter(
-    (corner, index) =>
-      distance(corner, nextOf(corners, index, corner)) >= MINIMUM_ROOF_EDGE_LENGTH_MM,
-  )
+  const kept: Point[] = []
+  for (const corner of corners) {
+    const last = kept.at(-1)
+    if (last === undefined || !closerThanShortestEdge(last, corner)) kept.push(corner)
+  }
+  while (kept.length > 1 && closerThanShortestEdge(kept[kept.length - 1]!, kept[0]!)) kept.pop()
+  return kept
+}
+
+function everyCornerFinite(corners: readonly Point[]): boolean {
+  return corners.every((corner) => Number.isFinite(corner.x) && Number.isFinite(corner.y))
 }
 
 /**
@@ -60,6 +74,7 @@ function outlineConvex(roof: Roof): boolean {
  * wound counterclockwise, or the reason no such roof is given.
  */
 export function outlineRoof(corners: readonly Point[], values: RoofStartingValues): OutlineRoof {
+  if (!everyCornerFinite(corners)) return { refusal: 'roof-rule' }
   const kept = withoutInLineCorners(withoutRepeatedCorners(corners))
   if (kept.length < MINIMUM_ROOF_EDGES) return { refusal: 'too-few-corners' }
   const roof = createRoof({
