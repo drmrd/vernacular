@@ -69,7 +69,8 @@ function checkLoopShape(edges: readonly LoopEdge[], owner: string): void {
   )
 }
 
-function cornerOnNeighborLine(before: Point, corner: Point, after: Point): boolean {
+/** Whether the corner lies within tolerance of the infinite line through its two neighbors. */
+export function cornerOnNeighborLine(before: Point, corner: Point, after: Point): boolean {
   // A zero-length segment at the corner asks whether the corner is within tolerance of the line
   // through its neighbors.
   return onOneLine(corner, corner, before, after)

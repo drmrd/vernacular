@@ -1,6 +1,6 @@
-import { nextOf, previousOf } from '../geometry/convex-loop-rules'
+import { cornerOnNeighborLine, nextOf, previousOf } from '../geometry/convex-loop-rules'
 import { polygonArea } from '../geometry/polygon'
-import { onOneLine, pointsCoincide } from '../geometry/tolerance'
+import { pointsCoincide } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import type { Roof } from '../model/roof'
 import { createRoof } from './create-roof'
@@ -15,14 +15,11 @@ function withoutRepeatedCorners(corners: readonly Point[]): Point[] {
 }
 
 function withoutInLineCorners(corners: readonly Point[]): Point[] {
-  // A zero-length segment at the corner asks whether the corner is within tolerance of the line
-  // through its neighbors.
   return corners.filter(
     (corner, index) =>
-      !onOneLine(
-        corner,
-        corner,
+      !cornerOnNeighborLine(
         previousOf(corners, index, corner),
+        corner,
         nextOf(corners, index, corner),
       ),
   )
@@ -32,7 +29,10 @@ function woundCounterclockwise(corners: readonly Point[]): Point[] {
   return polygonArea(corners) < 0 ? [...corners].reverse() : [...corners]
 }
 
-/** A hip roof with every edge an eave on the corners, wound counterclockwise. */
+/**
+ * A hip roof with every edge an eave on the corners, with repeated and in-line corners dropped and
+ * wound counterclockwise.
+ */
 export function outlineRoof(corners: readonly Point[], values: RoofStartingValues): OutlineRoof {
   const kept = woundCounterclockwise(withoutInLineCorners(withoutRepeatedCorners(corners)))
   return {
