@@ -47,12 +47,9 @@ export function porchStepsListProps({
 }: PorchStepsWiring): PorchStepsListProps {
   const porch = acceptedPorch(storedPorch) ?? woundStoredPorch(storedPorch)
   const newFlight = withNewPorchSteps(porch)?.at(-1)
-  const addFlight = (flight: PorchSteps) => {
-    const command = addPorchSteps(floor.id, porch.id, flight)
-    // A hidden plan has no live region, so nothing is said there.
-    if (placement?.arm) press(command, placement.finish)
-    else press(command)
-  }
+  // A hidden plan has no live region, so nothing is said there.
+  const addFlight = (flight: PorchSteps) =>
+    press(addPorchSteps(floor.id, porch.id, flight), placement?.arm ? placement.finish : undefined)
   return {
     porch,
     units,

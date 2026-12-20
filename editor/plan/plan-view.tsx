@@ -80,7 +80,6 @@ import {
   scopeSceneToShownAnnotations,
   usePlanRedraw,
   type CanvasRef,
-  type EditedPlanScene,
   type PlanScene,
 } from './plan-scene'
 import { useViewOverlay } from '../viewport/view-overlay-context'
@@ -146,7 +145,7 @@ function buildPlanScene(
   inputs: PlanLayers,
   surfacePaint: PlanScene['surfacePaint'],
   roomFillColor: string | undefined,
-): EditedPlanScene {
+): PlanScene {
   const { graph, interaction, dimensionTool, planSelection } = inputs
   const { wallEditing, underlayLayer, openingLayer, furnitureLayer } = inputs
   const guide = wallEditing.preview ?? dimensionTool.preview

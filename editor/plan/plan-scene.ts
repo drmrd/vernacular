@@ -72,10 +72,6 @@ export interface PlanScene {
   roomFillColor: string | undefined
   // What the element kinds draw on the active floor.
   elementPrimitives: readonly PlacedPlanPrimitive[]
-}
-
-/** The scene of the plan being edited, which can have handles to paint. */
-export interface EditedPlanScene extends PlanScene {
   // Where the handles of the selected element paint, in plan millimeters, or absent for none.
   elementHandles?: readonly Point[]
 }
@@ -119,7 +115,7 @@ function optionalDrawOptions(scene: PlanScene): Partial<DrawPlanOptions> {
  * canvas palette, and what the header's view toggles show.
  */
 export function buildDrawOptions(
-  scene: EditedPlanScene,
+  scene: PlanScene,
   palette: PlanPalette,
   overlay: OverlayVisibility,
 ): DrawPlanOptions {
@@ -161,11 +157,7 @@ export function buildDrawOptions(
  * after a resize would paint one blank frame.
  */
 // eslint-disable-next-line max-lines-per-function -- one draw-meaningful scene leaf per line reads clearer than merging unrelated dependencies.
-export function usePlanRedraw(
-  canvasRef: CanvasRef,
-  scene: EditedPlanScene,
-  palette: PlanPalette,
-): void {
+export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: PlanPalette): void {
   const overlay = useViewOverlay()
   const [wallGraphFor] = useState(createPlanWallGraphMemo)
   const options = { ...buildDrawOptions(scene, palette, overlay), wallGraphFor }
