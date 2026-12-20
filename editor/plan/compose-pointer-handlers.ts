@@ -231,6 +231,17 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
 }
 
 /**
+ * Cancels, with no commit, the drag whose own pointer presses again: that press proves that the
+ * drag's release was lost. A drag of another pointer ignores the press.
+ */
+function cancelDragWithLostRelease(
+  sources: PointerSources,
+  press: PointerEvent<HTMLCanvasElement>,
+): void {
+  planDrags(sources).forEach((drag) => drag.onPointerCancel(press))
+}
+
+/**
  * The composed handlers, refusing a press while a drag has a pointer. One drag at a time acts on
  * the plan, so a second finger cannot start another one or use a tool.
  */
@@ -240,8 +251,7 @@ export function oneDragAtATime(sources: PointerSources): ComposedPointerHandlers
   return {
     ...composed,
     onPointerDown: (event) => {
-      // A press from the pointer that a drag holds proves that the drag's release was lost.
-      planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
+      cancelDragWithLostRelease(sources, event)
       if (!isDragHeld()) composed.onPointerDown(event)
     },
   }
