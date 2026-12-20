@@ -452,8 +452,8 @@ from above.
   moves the bay to another wall.
 - Delete removes the bay. The host wall is whole again and the room shrinks back. One undo
   restores all of it.
-- The accessible overlay has one proxy for a bay, with its size at the outer face spoken, such as
-  "Bay window, 2462 millimeters wide, 600 millimeters deep".
+- The accessible overlay has one proxy for a bay, with its size at the outer face spoken in the
+  units of the project, such as "Bay window 1, 2.46 m wide, 60.0 cm deep".
 - Width and depth handles on the plan are a follow-up. The inspector covers both.
 
 ### 9.2 The inspector and measures at the wall faces
