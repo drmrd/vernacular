@@ -1,13 +1,13 @@
 # The tool contract and the keyboard router
 
 Date: 2026-12-18
-Status: proposed; the owner rules on the four decisions of section 12
+Status: accepted; the owner ruled on the four decisions of section 12 on 18 December 2026
 Issues: #1512 (this specification), under the tool epic #691. It is written for the issues that
 build from it: the gesture primitive (#589), the keyboard router (#1520, #1521), the command
 registry (#1522), and the tool machines (#1523 to #1528). The measure tool (#430) is the proof at
 the end.
-Decision records: ADR-0283, written with this document. It builds on ADR-0050, ADR-0106, ADR-0155,
-ADR-0177, ADR-0243, ADR-0272, and ADR-0273.
+Decision records: ADR-0283, written with this document. It builds on ADR-0050, ADR-0060, ADR-0106,
+ADR-0155, ADR-0177, ADR-0243, ADR-0272, and ADR-0273.
 
 ## 1. Purpose
 
@@ -142,9 +142,8 @@ Limits:
 
 ## 4. What this assumes about the command layer
 
-The command layer is specified in parallel (#1450, ADR-0282, epic #686), and that specification
-was not written when this one was. The tool contract depends on these properties only, all of
-which ADR-0177 already states:
+The command layer is specified in parallel (#1450, ADR-0282, epic #686). The tool contract depends
+on these properties only, all of which ADR-0177 already states:
 
 1. The session can open a transaction with a label. One is open at a time.
 2. A command dispatched while a transaction is open applies to a working copy, and every reader
@@ -157,14 +156,13 @@ The contract names none of the session's methods. The host reaches the session t
 port, `ToolSessionPort` (section 6.1), and the adapter behind it is the only file that changes
 when the command layer settles its names.
 
-Two requests go to the command layer. Neither blocks the first machines.
+One request goes to the command layer, and it blocks no machine: a way to ask whether the newest
+history entry is one that a given caller recorded. The wall tool's Backspace needs it (ADR-0155).
+Today `useHistoryOwnership` infers it from scene graph identity, and the runner can keep doing so
+until the session answers directly.
 
-- Entry identity: a way to ask whether the newest history entry is one that a given caller
-  recorded. The wall tool's Backspace needs it (ADR-0155). Today `useHistoryOwnership` infers it
-  from scene graph identity, and the runner can keep doing so until the session answers
-  directly.
-- A merge of adjacent entries: a way to turn the entries that one run recorded into one entry.
-  Only option D of decision 1 needs it.
+The wall run asks for nothing else. It opens no transaction, and nothing joins its history
+entries into one (section 6.6).
 
 ## 5. The tool contract
 
@@ -259,7 +257,6 @@ export type ToolEffect =
   | { type: 'commit' }
   | { type: 'discard' }
   | { type: 'revert-own-entry' }
-  | { type: 'merge-own-entries'; label: string }
   | { type: 'select'; elements: readonly ElementRef[] }
   | { type: 'announce'; sentence: string; transient?: boolean }
   | { type: 'refuse'; sentence: string }
@@ -272,8 +269,6 @@ export type ToolEffect =
 - `begin`, `commit`, and `discard` map to the transaction of section 4.
 - `revert-own-entry` undoes the newest history entry. The machine sends it only when
   `context.ownsNewestEntry` is true, which is the rule of ADR-0155 for Backspace in a wall run.
-- `merge-own-entries` asks the session to merge the entries of this run into one. It does nothing
-  where the session cannot merge.
 - `select` sets the selection. `arm` arms another registered tool, for a tool that returns to
   Select when it finishes.
 - `hand-over` runs another machine inside this tool, starting with the input `first`. When that
@@ -381,7 +376,7 @@ press, a keyboard nudge, and a keyboard release in three lines and read the sess
 The tests for "started with the pointer, finished from the keyboard" are written at this level.
 
 `ToolSessionPort` is the runner's whole view of the editor: dispatch, the transaction calls, the
-two history requests of section 4, the selection, the announcer, and arming. The production
+undo of the run's own newest entry, the selection, the announcer, and arming. The production
 adapter wraps `EditorSession` and the bridge stores. Tests use a recording double.
 
 The runner also keeps the record of which history entries the run made, and it answers
@@ -446,6 +441,11 @@ writing one.
   a click sends `release` at the clicked point.
 - Escape while the status is `in-progress` or `holding` sends `cancel`. At rest the key is
   not the tool's, and the router's ladder moves on (section 8.6).
+- A held modifier rides on the input and is never a binding of its own. Enter with Alt held is
+  the same press with `modifiers.alt` set, so a tool that reads Alt on a press gets it from the
+  keys as it does from the pointer. Alt stays the snap bypass of every tool that has one: the
+  wall tools today, and the Chimney tool with Alt and Alt+Enter (ADR-0288). The check moves
+  into the machine, which reads `modifiers` and nothing else.
 
 The arrow steps are today's: the candidate step, and the two steps of the selection nudge for a
 held move. The step back, the rotation, and any other key of a tool are actions (section 5.6).
@@ -464,10 +464,22 @@ transaction.
 | Select: click and marquee           | a selection        | `select` only.                                                                                        |
 | Select: move                        | one drag           | `begin` when the press becomes a drag, `dispatch` per move, `commit` on release, `discard` on cancel. |
 | Handle edits                        | one drag           | The same as a move.                                                                                   |
-| Wall                                | one run            | Decision 1 (section 12).                                                                              |
+| Wall                                | one wall           | One `dispatch` when the end corner of the wall is placed (ADR-0060). A run opens no transaction.      |
 
 A placement that needs more than one command opens a transaction around them, so it is still one
 entry.
+
+A wall run is not a unit of work in the history (owner ruling 1, section 12). Each wall is
+committed as its own undo entry when its end corner is placed, as ADR-0060 decided. Autosave sees
+every wall, and a crash during a run loses no placed wall. After a run, each undo removes one
+wall, so a room of six walls takes six. During a run:
+
+- Escape ends the run and keeps the walls already placed;
+- Backspace steps one wall back with `revert-own-entry`, and only while the newest history entry
+  is still the run's own;
+- putting the tool away or changing the active floor ends the run and keeps its walls.
+
+ADR-0282 records the same rule for the command layer.
 
 ### 6.7 Handle edits
 
@@ -482,8 +494,40 @@ The alternative was to make every handle a state of one select machine. That mac
 name every kind, and a new kind would have to edit it. The hand-over keeps the rule that a kind
 is added by registration.
 
-Starting a handle edit from the keyboard is new behavior, and #1528 requires it for a wall
-endpoint and an opening jamb. Decision 3 picks how.
+### 6.8 Starting a handle edit from the keyboard
+
+No handle can be picked up from the keyboard today. #1528 requires it for a wall endpoint and an
+opening jamb, and every handle that has a machine gets it in the same way, through a focusable
+proxy (owner ruling 3, section 12).
+
+While the select tool is at rest with one element selected, each handle of that element has a
+proxy in the plan overlay. A handle proxy is built like an entity proxy
+(`editor/plan/entity-proxy.tsx`): a focusable element placed at the handle, with a name such as
+"Start of the wall" or "Left jamb". It is not a native button, so the target rules of section 8.5
+leave its keys to the router. The handle's entry on the element editor supplies what the proxy
+needs: an id, a label, the point of the handle, and the machine.
+
+The proxies of one element form a group with one tab stop, which follows the list of plan
+entities. While no handle is held, the arrows move the focus from handle to handle. The group
+stops those presses, so they do not also nudge the selection.
+
+The keys of a proxy:
+
+- Enter picks the handle up. The proxy sends `press` at the point of the handle with
+  `via: 'keyboard'`. The select machine hit tests that press as it would a pointer press and
+  hands over. The handle machine opens its transaction and reports `holding`.
+- While the handle is held, the rules of section 6.5 apply and the proxy handles no key itself.
+  An arrow sends `drag`. Enter sends `release`, and the edit commits as one undo step. Escape
+  sends `cancel`, which discards the transaction and puts the handle back.
+- The focus stays on the proxy, and the proxy follows the handle.
+- The handle machine announces the pick-up, the set-down with the new measure, and the put-back.
+
+A handle picked up from the keys can be set down with the pointer. A handle dragged with the
+pointer can be nudged with the arrows and set down with Enter. Both follow from section 6.5.
+
+The proxies show only while one element is selected and the select tool is at rest or holds one
+of that element's handles. With several elements selected the arrows nudge the selection, as
+today.
 
 ## 7. The gesture primitive
 
@@ -528,7 +572,8 @@ The router has a pure part and an attachment.
   code that reads the event target, and the only `keydown` and `keyup` listeners on the window.
 
 The split follows from the layers. The walk camera in `bridge/` has keys, and `bridge/` cannot
-import `editor/`, so the router cannot live in `editor/`. Decision 2 gives the other placements.
+import `editor/`, so the router cannot live in `editor/`. Section 12 names the placements that
+were not taken (owner ruling 2).
 
 ### 8.2 Layers and rungs
 
@@ -550,7 +595,7 @@ top:
 | 4    | `panel`        | A focused panel's own keys.                                                       |
 | 5    | `selection`    | Nudge, clipboard, delete, and the verbs of the selection.                         |
 | 6    | `tool`         | The host, while the tool is at rest: the candidate keys and the `always` actions. |
-| 7    | `pane`         | Keys that depend on the focused pane: the walk keys of the 3D view.               |
+| 7    | `pane`         | Keys that depend on the focused pane: the walk keys, and later the tool letters.  |
 | 8    | `global`       | The chords of the command registry, and the frame.                                |
 
 ADR-0155 has the ladder and no layers. The layer stack is what this document adds to it. It
@@ -628,7 +673,7 @@ Escape resolves like any key. Its ladder is the order of the bindings that claim
 7. with any other tool at rest, Select is armed.
 
 This is the ladder ADR-0155 describes after its updates, and one press does one of these. The
-first Escape in a wall run cancels the run, and the second returns to Select.
+first Escape in a wall run ends the run and keeps its walls, and the second returns to Select.
 
 ### 8.7 Modifiers and held keys
 
@@ -686,7 +731,20 @@ the router from the registry, so a key and a palette row cannot drift apart. The
 commands are why a tool registered in a test registry gets its command with no edit to a shared
 file.
 
-Whether the tool commands get letter keys now is decision 4.
+The tool commands have no key in this work (owner ruling 4, section 12). A tool is armed from the
+palette, the tools panel, or the tool rail, as today. The letters that ADR-0155 reserves arrive
+with the tool rack (#500), the surface that shows them, in a follow-up issue to be filed. That
+issue also settles the two reserved letters that are in use: `F` is fit to content, and `R`
+rotates.
+
+The router fixes one thing about the letters ahead of that issue. A tool letter registers on the
+`pane` rung, where ADR-0155 places it, beneath the `gesture`, `selection`, and `tool` rungs. A key
+of the armed tool or of the selection therefore wins over a tool letter on the same key. `R` and
+`Shift+R` are the case in hand. They turn a chimney stack that is being placed or is selected
+(ADR-0288), and `r` rotates the piece of the furniture tool. The first two are an action of the
+armed tool and a verb of the selection, on rungs 6 and 5, and no letter that arms a tool can take
+them. Each pair of a tool letter and a key that shadows it will appear in the pinned list of
+section 8.8, so the follow-up issue reviews every such pair when it adds the letters.
 
 Host keys and held controls (the candidate arrows, Space to pan, the walk keys) are labeled
 bindings and are not palette commands, because running one from a list means nothing. The
@@ -742,8 +800,9 @@ series.
 No key changes what it does in steps 2 to 4. The viewport and walk keys keep today's reach.
 Narrowing them to the focused pane, which rung 7 allows, is later work with its own issue. The
 pointer behavior of each tool is pinned by its present tests and journeys before its machine
-replaces its hooks. The two named changes are the marquee threshold (section 7) and whatever the
-owner rules for the wall run (decision 1).
+replaces its hooks. The one named change is the marquee threshold (section 7). The wall run keeps
+the history it has today (section 6.6), and the keyboard start of a handle edit (section 6.8) is
+an addition.
 
 ## 11. Boundaries
 
@@ -752,78 +811,70 @@ owner rules for the wall run (decision 1).
 - The tool rack and the status rail (#500) own the layout, the look, and the key hints. This
   work gives them data: the tool registry, the status of the active tool, the readouts of the
   preview, and the labeled binding list. The tools panel keeps its present look through every
-  step here.
+  step here. The tool letters arrive with the rack (section 9).
 - The measure tool (#430) is not part of this work. It is the check that goal 6 holds.
 - Direct manipulation in the 3D view stays as it is. The view's keys move onto the router, and
   nothing else in it changes.
 - Rebinding keys is later work over the binding list: the setting, its storage, and its
   conflict display.
 
-## 12. Decisions for the owner
+## 12. Owner rulings
 
-Best practice settles most of this design, but not these four choices. The contract supports
-every option of each, so none of them delays step 1 or step 2.
+Best practice settles most of this design. Four choices were the owner's, and the owner ruled on
+them on 18 December 2026. Each ruling is below with the options that were not taken.
 
-### Decision 1: what a wall run is in the history
+### Ruling 1: each wall of a run is its own undo entry
 
-A run of six walls is drawn. What do Escape and undo do?
+A wall is committed when its end corner is placed, as ADR-0060 decided, and a run opens no
+transaction. Autosave sees each wall. After a run, undo removes one wall for each step, so a room
+of six walls takes six. Escape ends the run and keeps its walls, and Backspace steps one wall back
+during the run. Section 6.6 has the rule. ADR-0060 stands unchanged, and #1523 does not depend on
+#1456 for the run.
 
-- A. One transaction, and Escape discards the whole run. This is the wording of #1523. One undo
-  step per room. A slip on Escape deletes every wall of the run with no redo, and autosave does
-  not see the run until it ends.
-- B. One transaction, and Escape keeps the placed walls. One undo step per room and no loss on
-  Escape. Autosave and export still do not see the run until it ends, and a run can last
-  minutes.
-- C. Each wall commits when it is placed. This is today's behavior (ADR-0060). Autosave sees each
-  wall. Undo removes one wall per step, so a room takes six.
-- D. Each wall commits when it is placed, and the run merges into one undo step when it
-  ends. Autosave sees each wall, Backspace steps back during the run, and afterward one undo
-  removes the run. It needs the merge of section 4 from the command layer.
+Not taken:
 
-Recommended: D, built as C first. The machine is the same for both, and the merge is one
-effect that does nothing until the session supports it, so there is no rework. A and B break the
-rule of section 6.6 that no transaction stays open while the tool waits. Under C or D, #1523 no
-longer depends on #1456.
+- One transaction for the run, with Escape discarding the whole run. This was the wording of
+  #1523. A slip on Escape would delete every wall of the run with no redo, and autosave would not
+  see the run until it ended.
+- One transaction for the run, with Escape keeping the placed walls. Autosave and export would
+  still not see the run until it ended, and a run can last minutes.
+- Committing each wall and joining the run into one undo entry when it ends. It would need a
+  history operation from the command layer that only the wall tool uses.
 
-### Decision 2: which layer holds the router
+### Ruling 2: the pure router in `session/`, the attachment in `bridge/`
 
-1. The pure part in `session/`, the attachment in `bridge/`. The session layer's lint rules keep
-   the pure part free of the DOM and React. The settings service, which will store rebound keys,
-   is in the same layer.
-2. All of it in `bridge/`. One folder. The selection and clipboard stores are there
-   already. Purity is then a convention.
-3. In `editor/`, with a port for the walk camera. This is closest to the commands. The walk camera
-   cannot import `editor/`, so its keys would arrive through an indirection that exists only for
-   it.
+The pure part is in `session/keyboard/` and the React attachment is in `bridge/react/`
+(section 8.1). The session layer's lint rules keep the pure part free of the DOM and React, and
+the settings service, which will store rebound keys, is in the same layer.
 
-Recommended: 1.
+Not taken:
 
-### Decision 3: how a handle edit starts from the keyboard
+- All of it in `bridge/`. One folder, with the selection and clipboard stores beside it. Purity
+  would then be a convention.
+- In `editor/`, with a port for the walk camera. The walk camera cannot import `editor/`, so its
+  keys would arrive through an indirection that exists only for it.
 
-#1528 asks that a handle edit can be started from the keyboard. Nothing does that today.
+### Ruling 3: a handle edit starts from the keyboard at a focusable handle proxy
 
-- a. Focusable handle proxies. The selected element's handles join the plan's entity proxies.
-  Enter picks a handle up, the arrows move it, Enter sets it down, and Escape puts it back.
-- b. A palette command ("Move the start of this wall") that grabs the handle.
-- c. No keyboard start. The inspector's fields stay the keyboard path, and the done condition
-  of #1528 changes.
+The handles of the selected element are focusable proxies. Enter picks a handle up, the arrows
+move it, Enter sets it down, and Escape puts it back (section 6.8). It is the usual pattern for
+drag and drop from the keyboard, and the host's grab rules are all it needs.
 
-Recommended: a. It is the usual pattern for drag-and-drop from the keyboard, and it reuses the
-host's grab rules without a second mechanism.
+Not taken:
 
-### Decision 4: when tools get letter keys
+- A palette command for each handle ("Move the start of this wall") that grabs it.
+- No keyboard start, with the inspector's fields as the only keyboard path and a changed done
+  condition for #1528.
 
-ADR-0155 reserves a letter per tool. None is live. Two of them, `F` and `R`, are the keys that
-fit to content and rotate use today.
+### Ruling 4: the tool letters arrive with the tool rack
 
-- a. With the command registry (#1522). The tools get their letters now, and fit and rotate
-  move to other keys in the same change.
-- b. With the tool rack (#500). The tool commands exist now and are reachable from the
-  palette. The letters arrive with the rack, which shows them, and the two collisions are
-  settled there.
+The tool commands exist from #1522 and have no key. The letters of ADR-0155 arrive with the tool
+rack (#500) in a follow-up issue to be filed, which also settles `F` (fit to content today) and
+`R` (rotate today). Section 9 has the rule that a tool's own key and a selection's key outrank a
+tool letter. Step 4 of the migration then changes no key.
 
-Recommended: b. Step 4 then changes no key, and the letters arrive together with the surface
-that teaches them. It needs an issue for the letters, linked from #500.
+Not taken: giving the tools their letters with the command registry (#1522) and moving fit and
+rotate to other keys in the same change.
 
 ## 13. Tests
 
@@ -835,7 +886,7 @@ that teaches them. It needs an issue for the letters, linked from #500.
 | Router (pure) | Rung order, blocking and pass-through layers, held keys, repeats, conflicts, the Tab refusal.                |
 | Attachment    | Target facts, composition keys, prevent-default at capture, and the run at bubble, with real DOM events.     |
 | Host          | A registered test tool gets pointer input, keys, palette actions, and options with no edit to a shared file. |
-| Journeys      | The present wall, placement, selection, and modal journeys pass unchanged, except for the two named changes. |
+| Journeys      | The present wall, placement, selection, and modal journeys pass unchanged, except for the marquee threshold. |
 
 Before a listener or a hook moves, a characterization test pins what it does now. The plan puts
 that test in the same cycle as the move.
@@ -851,7 +902,7 @@ that test in the same cycle as the move.
 | Every key the editor answers outside a text field has a registry entry                 | section 9            |
 | With another tool active, no wall tool code runs on a pointer move                     | section 6.2          |
 | A move started with the pointer and nudged with the arrows is one undo step            | sections 6.5 and 6.6 |
-| A handle edit can start with the pointer and finish from the keyboard, and the reverse | sections 6.7 and 12  |
+| A handle edit can start with the pointer and finish from the keyboard, and the reverse | sections 6.7 and 6.8 |
 | Adding the measure tool edits no shared file                                           | sections 5.7 and 9   |
 
 ## 15. Changes to earlier records
@@ -866,9 +917,8 @@ decisions:
 - ADR-0155: the ladder is unchanged. The layer stack is added above it, and the claim set
   and the deferred return to Select are replaced by single resolution.
 
-If the owner picks option C or D for decision 1, the wording of #1523 changes ("a wall run is
-one transaction") and ADR-0060 stands. If the owner picks A or B, ADR-0060 is superseded in
-part, and ADR-0283 is updated to say so before step 5 starts.
+ADR-0060 stands unchanged: a wall commits when it is placed, and a run opens no transaction. The
+line of #1523 that reads "a wall run is one transaction" is replaced by the rule of section 6.6.
 
 ## 16. References
 
@@ -879,6 +929,6 @@ part, and ADR-0283 is updated to say so before step 5 starts.
   decision 5.
 - `docs/plans/2026-12-17-tool-registry.md`.
 - ADR-0050, ADR-0055, ADR-0060, ADR-0106, ADR-0115, ADR-0155, ADR-0177, ADR-0243, ADR-0264,
-  ADR-0272, ADR-0273.
+  ADR-0272, ADR-0273, ADR-0282, ADR-0288.
 - Issues #430, #497, #498, #500, #502, #589, #690, #691, #1121, #1450, #1456 to #1458, #1512,
   #1520 to #1528.

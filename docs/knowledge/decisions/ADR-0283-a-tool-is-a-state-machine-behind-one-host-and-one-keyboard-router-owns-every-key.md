@@ -23,7 +23,7 @@ sourceFiles:
     editor/plan/keyboard-guard.ts,
     editor/commands/use-keybindings.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-18
 ---
 
@@ -31,12 +31,11 @@ updated: 2026-12-18
 
 ## Status
 
-Proposed on 18 December 2026 with the specification
+Accepted on 18 December 2026 with the specification
 `docs/specs/2026-12-18-tool-contract-and-keyboard-router.md` and its plan, for issue #1512 under
-the tool epic #691. It becomes accepted when the owner has ruled on the four decisions of section
-12 of the specification. One of them, the wall run, decides whether
-[[ADR-0060-immediate-commit-wall-drawing]] stands or is superseded in part, and this record is
-updated with that ruling before the wall machine is built.
+the tool epic #691. The owner ruled on the four decisions in section 12 of the specification the
+same day, and this record states each ruling. One of them is about the wall run: it opens no
+transaction, and [[ADR-0060-immediate-commit-wall-drawing]] stands as it is.
 
 Issue #1512 asks for decision records for the tool contract and for the router. This one record
 holds both, because the two meet in the tool host and neither can be read without the other.
@@ -80,10 +79,11 @@ gesture primitive, and for one router.
    millimeters. The host turns arrow keys and Enter into the same `move`, `press`, `drag`, and
    `release` that the pointer sends. A machine has one set of transitions as a result. A tool
    started with the pointer can be finished from the keyboard, and the reverse, and the tool
-   writes no keyboard path of its own.
+   writes no keyboard path of its own. The held modifiers ride on every input, so Alt, the snap
+   bypass, reaches a machine from Enter as it does from the pointer.
 3. **A machine returns effects and never runs one.** The effects are `dispatch`, `begin`,
-   `commit`, `discard`, `revert-own-entry`, `merge-own-entries`, `select`, `announce`, `refuse`,
-   `arm`, and `hand-over`. A runner without React applies them to the session through one port.
+   `commit`, `discard`, `revert-own-entry`, `select`, `announce`, `refuse`, `arm`, and
+   `hand-over`. A runner without React applies them to the session through one port.
 4. **A status tells the editor how to treat the tool.** `at-rest`, `in-progress`, or `holding`.
    The router reads it to place the tool's keys on the ladder and to decide what Escape does.
 5. **One host runs the active tool.** `ToolHost` is keyed by tool id, so the machine of an
@@ -98,32 +98,46 @@ gesture primitive, and for one router.
    editor entry carries the machines for its handles, so a new kind edits no shared tool.
 9. **A tool's own keys are named actions.** Each has a label, registers with the router while
    the tool is armed, and appears in the palette for the same time. That keeps ADR-0050's rule.
+10. **A wall run opens no transaction, and each wall is its own undo entry.** A wall is committed
+    when its end corner is placed, as [[ADR-0060-immediate-commit-wall-drawing]] decided. Escape
+    ends the run and keeps its walls. Backspace during a run undoes the newest entry only while
+    that entry is the run's own. Nothing joins the entries of a run into one.
+11. **A handle edit starts from the keyboard at a focusable handle proxy.** The handles of the
+    selected element are focusable, like the plan's entity proxies. Enter picks a handle up, the
+    arrows move it, Enter sets it down, and Escape puts it back. The grab runs on the host's
+    keyboard rules, so a handle has no keyboard code of its own.
 
 ### The gesture primitive
 
-10. **One recognizer turns pointer events into the tool inputs.** It applies one button guard,
+12. **One recognizer turns pointer events into the tool inputs.** It applies one button guard,
     one capture rule, one cancel rule, and one drag threshold in canvas CSS pixels (4 for a
     mouse, 10 for touch and pen). The marquee's threshold of 50 plan millimeters is replaced by
     the pixel rule.
 
 ### The keyboard router
 
-11. **One listener receives every key.** The pure router lives in `session/keyboard/`, and the
+13. **One listener receives every key.** The pure router lives in `session/keyboard/`, and the
     React attachment with the only window listeners lives in `bridge/react/`. The walk camera in
     `bridge/` has keys and cannot import `editor/`, so the router sits beneath both.
-12. **Bindings sit on the eight rungs of ADR-0155, inside a stack of layers.** The base layer is
+14. **Bindings sit on the eight rungs of ADR-0155, inside a stack of layers.** The base layer is
     the editor. A menu pushes a pass-through layer. A modal surface pushes a blocking layer, and
     nothing beneath it is asked.
-13. **A key has one owner, chosen once.** The owner is resolved in the capture phase against the
+15. **A key has one owner, chosen once.** The owner is resolved in the capture phase against the
     stack as it is at that instant, and it runs in the bubble phase. Nothing falls through after
     a binding ran.
-14. **Every binding is labeled data.** A command, a tool action, a host key, and a held control
+16. **Every binding is labeled data.** A command, a tool action, a host key, and a held control
     each have an id and a label, so a test can list every key the editor answers.
-15. **Two bindings on one rung with the same keystroke are an error at registration.** A higher
+17. **Two bindings on one rung with the same keystroke are an error at registration.** A higher
     rung may shadow a lower one, and a test pins the list of shadowed pairs.
-16. **No binding claims Tab** until issue #497 is answered.
-17. **The first router steps change no key.** Each listener that moves keeps what it does and
+18. **No binding claims Tab** until issue #497 is answered.
+19. **The first router steps change no key.** Each listener that moves keeps what it does and
     how far it reaches.
+20. **Tools get their letter keys with the tool rack.** The commands that arm the tools exist and
+    have no key. A follow-up issue to be filed adds the letters that ADR-0155 reserves, together
+    with the rack (#500) that shows them, and settles `F` and `R`, which fit to content and
+    rotate use today. A tool letter registers on the `pane` rung, so a key of the armed tool or of
+    the selection outranks it. `R` and `Shift+R` keep turning a chimney stack that is being placed
+    or is selected (ADR-0288).
 
 ### What changes in earlier records
 
@@ -136,24 +150,27 @@ gesture primitive, and for one router.
   Select.
 - ADR-0106: the focus trap keeps the Tab wrap and the focus restore. Holding keys back from
   the editor becomes the job of the blocking layer.
+- ADR-0060: unchanged. A wall still commits when it is placed.
 
 No earlier specification is edited.
 
-## Open decisions
+## Owner rulings
 
-The owner rules on these. The contract supports each option, so the gesture primitive and the
-router can be built before the rulings.
+The owner ruled on four choices on 18 December 2026. Section 12 of the specification has each in
+full.
 
-1. The wall run in the history. Recommended: each wall commits when it is placed, as
-   ADR-0060 has it, and the run merges into one undo step when it ends, once the session can
-   merge. The wording of #1523 ("a wall run is one transaction: Escape discards it") is the
-   alternative, and it would supersede ADR-0060 in part.
-2. The layer of the router. Recommended as decided above. The alternatives are all of it in
-   `bridge/`, or in `editor/` with a port for the walk camera.
-3. The keyboard start of a handle edit. Recommended: focusable handle proxies beside the
-   plan's entity proxies.
-4. When tools get letter keys. Recommended: with the tool rack (#500), because two reserved
-   letters are in use for fit and rotate today.
+1. Each wall of a run is its own undo entry (decision 10). The owner did not take one
+   transaction for the run, whether Escape discards the run, as #1523 had it, or keeps its walls.
+   Nor did the owner take committing each wall and then joining the run into one undo entry when
+   it ends.
+2. The pure part of the router is in `session/` and the attachment is in `bridge/`
+   (decision 13). The other placements were all of it in `bridge/`, and `editor/` with a port for
+   the walk camera.
+3. A handle edit starts from the keyboard at a focusable handle proxy (decision 11). The other
+   choices were a palette command for each handle, and no keyboard start at all.
+4. The tool letter keys arrive with the tool rack (decision 20). The other choice was to add
+   them with the command registry (#1522) and move fit and rotate to other keys in the same
+   change.
 
 ## Rejected
 
@@ -186,9 +203,15 @@ router can be built before the rulings.
   comparison against a tool id literal outside a tool entry.
 - The marquee starts after 4 pixels of movement at every zoom. Its feel changes when the plan
   is zoomed far in or far out.
-- The contract asks the command layer for two things beyond ADR-0177: the identity of history
-  entries, and a merge of adjacent entries. The first has a stand-in today. The second is needed
-  only for the recommended wall rule.
+- The contract asks the command layer for one thing beyond ADR-0177: the identity of history
+  entries, so that Backspace in a wall run undoes only an entry the run made. It has a stand-in
+  today.
+- A wall run keeps the history it has today: one undo entry for each wall, saved as it is drawn.
+  A room of six walls takes six undo steps. Issue #1523 does not wait for the session's
+  transactions (#1456) for the run.
+- The handles of the selected element become one more focus stop in the plan, and each handle
+  needs a label.
+- `F` and `R` keep what they do, and the tools have no letter keys until the rack lands.
 
 ## References
 
