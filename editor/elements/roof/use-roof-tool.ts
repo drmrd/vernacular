@@ -42,11 +42,11 @@ const ROOF_KEYS = {
   sentences: { cleared: CORNER_CLEARED_SENTENCE, cornerSet: cornerSetSentence },
 }
 
-/** Half the snap radius, in millimeters: a press this near the first or last corner closes the outline. */
+/** The snap radius, in millimeters: a press this near the first or last corner closes the outline. */
 function useCloseRadius(): number {
   const { viewport } = useViewport()
   const preferences = useOptionalSnapPreferences()
-  return preferences.pixelRadius / viewport.scale / 2
+  return preferences.pixelRadius / viewport.scale
 }
 
 /**
