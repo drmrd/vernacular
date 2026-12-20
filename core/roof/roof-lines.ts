@@ -24,14 +24,19 @@ export function creaseKind(from: RoofPoint, to: RoofPoint): RoofLineKind {
 
 type LineKindOf = (face: RoofFace, from: RoofPoint, to: RoofPoint) => RoofLineKind
 
-/** Whether the face edge meets a plane of the same eave across a break, above or below it. */
+/**
+ * Whether the face edge is a break: it meets a plane of the same eave across a break, above or
+ * below it, or it lies between the deck and a lower face, whatever the slopes.
+ */
 function isBreakEdge(
   faces: readonly RoofFace[],
   face: RoofFace,
   [from, to]: readonly [RoofPoint, RoofPoint],
 ): boolean {
   return faces.some(
-    (other) => other.edgeId === face.edgeId && other.tier !== face.tier && hasEdge(other, to, from),
+    (other) =>
+      hasEdge(other, to, from) &&
+      (other.deck !== face.deck || (other.edgeId === face.edgeId && other.tier !== face.tier)),
   )
 }
 
