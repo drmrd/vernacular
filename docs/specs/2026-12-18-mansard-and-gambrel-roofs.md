@@ -1,6 +1,10 @@
 # Mansard and gambrel roofs
 
-Status: draft, 18 December 2026. Issue #1279. ADR-0284 records the changes this spec makes to
+Date: 2026-12-18
+Status: accepted on 2026-12-18
+Issues: #1279 (mansard and gambrel roofs) and #1689 (join a roof only with the roofs that can touch
+it)
+Decision record: ADR-0284, which records the changes this spec makes to
 `docs/specs/2026-12-04-roofs-and-porches.md` (the roofs spec).
 
 ## 1. Purpose
@@ -183,6 +187,10 @@ plane along valleys, and the part of the gambrel under the cross gable is hidden
 rises above a deck meets it along a level valley. The run-on of a porch roof into the roof above
 it (ADR-0279) reads the upper planes and the deck of that roof too.
 
+A roof is joined only with the bodies whose footprint boxes can touch its own (ADR-0267). Roofs
+that stand apart are each derived on their own, so a plan of many separate roofs gives the same
+geometry as before and costs about what the same roofs cost one at a time.
+
 ## 4. Finishes
 
 ### 4.1 Surfaces
@@ -321,6 +329,11 @@ Added by this spec:
 6. A mansard with an upper pitch of 0 shows a level deck inside its break lines, and the deck
    takes a finish of its own.
 7. Pitch, Break height, and Upper pitch are stored on each roof and edited in the inspector.
+
+From issue #1689:
+
+8. A plan of 20 separate roofs gives the same scene nodes as joining every roof with every other
+   body, and a roof that stands apart is derived against no other body.
 
 A scene baseline of an invented test house with a decked mansard main block and a gambrel wing
 covers items 1 to 3 and 6 in 3D.

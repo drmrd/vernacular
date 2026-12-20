@@ -25,9 +25,9 @@ updated: 2026-12-20
 ## Status
 
 Accepted on 18 December 2026 with the spec `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`
-and the plan `docs/plans/2026-12-18-mansard-and-gambrel-roofs.md`, for issue #1279. It amends
-sections 4.1, 5, 6.3, 9.1, 9.2, and 16 of `docs/specs/2026-12-04-roofs-and-porches.md` (the roofs
-spec). It extends ADR-0245 and treats that record's conventions as provisional.
+and the plan `docs/plans/2026-12-18-mansard-and-gambrel-roofs.md`, for issues #1279 and #1689. It
+amends sections 4.1, 5, 6.3, 9.1, 9.2, and 16 of `docs/specs/2026-12-04-roofs-and-porches.md` (the
+roofs spec). It extends ADR-0245 and treats that record's conventions as provisional.
 
 ## Context
 
