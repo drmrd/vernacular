@@ -117,8 +117,11 @@ chip, as Calibrate has none.
 
 A pointer click on "Add steps" in the inspector arms that tool, and the live region says "Click an
 open side of the porch to add steps". The button tells a pointer click from a keyboard activation by
-the click's `detail`. A keyboard activation, or a screen reader's virtual click, still adds the
-flight at once at the middle of the longest open edge with none, so that path needs no pointing.
+the click's `detail`. A keyboard activation adds the flight at once at the middle of the longest
+open edge with none, so that path needs no pointing. A screen reader's virtual click does the same
+only when the click carries no click count. Some readers send a click that counts as a pointer
+press, and then the button asks for a side of the porch instead; those readers have no way to add a
+flight at once from the button. No screen reader has been run against this yet.
 
 While the tool is armed, a click within the snap radius of a free open edge of the selected porch
 adds a flight centered on the click and moved to fit, in one `floor/add-porch-steps` command. The

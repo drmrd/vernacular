@@ -485,3 +485,21 @@ or the control key that is not Mod (Ctrl on a Mac, Meta elsewhere), stops a bind
 name it from firing, so Ctrl+Alt+Z does not undo. The match is
 `keystrokesMatch` in `editor/commands/keybinding.ts`, which compares `alt` and `nonModControl`
 along with the key, Mod, and Shift.
+
+## Update (2026-12-19): a tool that works on the selected element keeps the selection
+
+The Escape ladder above rests on the selection being dropped whenever the editor leaves the select
+tool. That holds for every tool that draws something new. The tool that places steps on a selected
+porch ([[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]])
+works on the selected element, and dropping the selection on arming it would close the porch's
+inspector and leave the tool nothing to work on.
+
+A tool of that kind says so with `keepsSelection: true` in its `ToolEntry`
+(`editor/tools/tool-entry.ts`). `useSelectionScopedToSelectTool` in
+`editor/plan/use-selection-keyboard.ts` reads the field through the tool registry and leaves the
+selection alone while that tool is armed. Every other tool clears the selection as before, and
+nothing in `editor/plan` branches on a tool id.
+
+With the selection kept, the editor-wide deselect and delete commands stay enabled while such a
+tool is armed, so one Escape can clear the selection and also return to Select, as it already does
+after a placement that selects what it placed.
