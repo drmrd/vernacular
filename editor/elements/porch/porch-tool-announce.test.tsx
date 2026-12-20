@@ -16,6 +16,15 @@ const CORNER_SET_ON_FACE = 'Porch corner set on a wall face'
 const PORCH_PLACED = 'Porch placed'
 const NO_FIT = 'No porch fits that rectangle'
 
+// On the outer face of the north wall, so a porch drawn from it stands apart from the first one.
+const NORTH_WEST_ON_FACE: Point = { x: 1000, y: 6100 }
+const NORTH_EAST_OUT: Point = { x: 7000, y: 8600 }
+
+/** The element that carries the live region's sentence; a repeated sentence replaces it. */
+function carrier(): Element | null {
+  return document.querySelector('.plan-overlay__live > *')
+}
+
 // Far from every wall face, so a corner set here stays where it is set.
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
 
@@ -93,6 +102,23 @@ describe('a porch placed with the Porch tool', () => {
     moveTo(OPEN_FIRST)
 
     expect(liveRegionText()).toMatch(/^Selected Porch 1/)
+  })
+})
+
+describe('a second porch placed in a row with the Porch tool', () => {
+  it('is announced again, in a new live region element', async () => {
+    const { pressAt, porches } = await mountArmed()
+    pressAt(WEST_ON_FACE)
+    pressAt(EAST_OUT)
+    expect(liveRegionText()).toBe(PORCH_PLACED)
+    const first = carrier()
+
+    pressAt(NORTH_WEST_ON_FACE)
+    pressAt(NORTH_EAST_OUT)
+
+    expect(porches()).toHaveLength(2)
+    expect(liveRegionText()).toBe(PORCH_PLACED)
+    expect(carrier()).not.toBe(first)
   })
 })
 
