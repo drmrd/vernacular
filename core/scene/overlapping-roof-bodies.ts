@@ -9,7 +9,7 @@ import type { JoinedRoofBodies } from './roof-scene-node'
 
 /** What a joined roof node reads from a body whose footprint box overlaps its own. */
 export interface OverlappingBody {
-  /** The stored roof or porch object. A new object with the same roof shape counts as the same body. */
+  /** The stored roof or porch object. */
   source: Roof | Porch
   /** The roof the body places, which the joined roof pass reads. */
   roof: Roof
@@ -64,7 +64,7 @@ function sameRoofShape(first: Roof, second: Roof): boolean {
 function sameOverlappingBody(first: OverlappingBody, second: OverlappingBody | undefined): boolean {
   return (
     second !== undefined &&
-    (first.source === second.source || sameRoofShape(first.roof, second.roof)) &&
+    (first.roof === second.roof || sameRoofShape(first.roof, second.roof)) &&
     first.precedes === second.precedes &&
     first.elevation === second.elevation &&
     first.plateHeight === second.plateHeight
