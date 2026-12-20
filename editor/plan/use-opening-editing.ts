@@ -1,5 +1,6 @@
 import {
   clampOpeningMove,
+  drawnBays,
   moveOpening,
   pointInPolygon,
   type Bay,
@@ -25,7 +26,7 @@ interface OpeningEditingDeps {
 interface MoveTarget {
   opening: Opening
   hostWall: Wall
-  // The openings and the bays on the dragged opening's floor, used to clamp the move against
+  // The openings and the drawn bays on the dragged opening's floor, used to clamp the move against
   // same-wall neighbors; `clampOpeningMove` filters by host wall and id.
   siblings: readonly Opening[]
   bays: readonly Bay[]
@@ -41,7 +42,7 @@ function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): 
   if (floor === undefined || opening === undefined || hostWall === undefined) {
     return null
   }
-  return { opening, hostWall, siblings: floor.openings, bays: floor.bays ?? [] }
+  return { opening, hostWall, siblings: floor.openings, bays: drawnBays(floor) }
 }
 
 // Dispatch the undoable along-wall move for the dragged opening, clamped so it

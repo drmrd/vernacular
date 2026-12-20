@@ -1,4 +1,5 @@
 import {
+  drawnBays,
   entranceOf,
   entranceRoleOf,
   OPENING_NODE_PREFIX,
@@ -26,9 +27,10 @@ export function floorOpenings(project: Readonly<Project>, floorId: string): read
   return project.floors.find((floor) => floor.id === floorId)?.openings ?? []
 }
 
-/** The bays on the given floor, which a widened opening is clamped against too. */
+/** The bays drawn on the given floor, which a widened opening is clamped against too. */
 export function floorBays(project: Readonly<Project>, floorId: string): readonly Bay[] {
-  return project.floors.find((floor) => floor.id === floorId)?.bays ?? []
+  const floor = project.floors.find((candidate) => candidate.id === floorId)
+  return floor === undefined ? [] : drawnBays(floor)
 }
 
 export interface SelectedOpening {

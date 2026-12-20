@@ -1,0 +1,70 @@
+import { pathLength, wallPath } from '../geometry/wall-path'
+import type { Bay } from '../model/bay'
+import { overlapsAnySpan } from '../model/opening-overlap'
+import type { Floor, Opening, Wall } from '../model/types'
+import { clampedOpeningPlacement } from '../topology/openings'
+import { checkBaySize } from './bay-rules'
+
+/** The lists of a floor that decide which of its bays are drawn, and where. */
+export type BayFloor = Pick<Floor, 'walls' | 'openings' | 'bays'>
+
+/** A bay that fits on its wall, at the place where it is drawn. */
+export interface PlacedBay {
+  readonly bay: Bay
+  readonly hostWall: Wall
+}
+
+export interface BayPlacements {
+  readonly placed: readonly PlacedBay[]
+  /** The bays with no place on a wall of the floor, in the order of the record. */
+  readonly setAsideBayIds: readonly string[]
+}
+
+/** The bay moved along its wall to the nearest place that keeps clear of both wall ends. */
+function slidOntoWall(bay: Bay, wallLength: number, endClearance: number): Bay {
+  const reach = bay.width / 2 + endClearance
+  return { ...bay, position: Math.max(reach, Math.min(bay.position, wallLength - reach)) }
+}
+
+/** The opening where derivation draws it, kept on its wall. */
+function drawnOpening(opening: Opening, wallLength: number): Opening {
+  return { ...opening, ...clampedOpeningPlacement(opening.position, opening.width, wallLength) }
+}
+
+function placeOnWall(
+  bay: Bay,
+  floor: BayFloor,
+  earlier: readonly PlacedBay[],
+): PlacedBay | undefined {
+  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
+  if (hostWall === undefined) return undefined
+  const wallLength = pathLength(wallPath(hostWall))
+  const slid = slidOntoWall(bay, wallLength, hostWall.thickness)
+  const openings = floor.openings
+    .filter((opening) => opening.hostWallId === hostWall.id)
+    .map((opening) => drawnOpening(opening, wallLength))
+  const isBlocked =
+    checkBaySize(slid, hostWall) !== undefined ||
+    overlapsAnySpan(slid, [...openings, ...earlier.map((placement) => placement.bay)])
+  return isBlocked ? undefined : { bay: slid, hostWall }
+}
+
+/**
+ * The place of each bay of a floor. A bay past the end of a shortened wall slides back onto it. One
+ * that still does not fit, or that would stand on an opening or on an earlier bay, is set aside.
+ */
+export function placeBays(floor: BayFloor): BayPlacements {
+  const placed: PlacedBay[] = []
+  const setAsideBayIds: string[] = []
+  for (const bay of floor.bays ?? []) {
+    const placement = placeOnWall(bay, floor, placed)
+    if (placement === undefined) setAsideBayIds.push(bay.id)
+    else placed.push(placement)
+  }
+  return { placed, setAsideBayIds }
+}
+
+/** The bays of a floor that are drawn, each with the position where it is drawn. */
+export function drawnBays(floor: BayFloor): Bay[] {
+  return placeBays(floor).placed.map((placement) => placement.bay)
+}

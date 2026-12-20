@@ -18,6 +18,7 @@ import {
 import type { EditorSession } from '../../bridge'
 import { lengthReadout, type DragReadout } from './drag-readout'
 import { projectPointOntoWall, rawOpeningId } from './opening-geometry'
+import { floorBays } from './opening-inspector-context'
 import {
   computeOpeningResize,
   pickOpeningResizeHandle,
@@ -81,7 +82,7 @@ function resolveResizeModel(
 ): Pick<JambDrag, 'model' | 'siblings' | 'bays'> {
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
   const model = floor?.openings.find((candidate) => candidate.id === rawOpeningId(node)) ?? null
-  return { model, siblings: floor?.openings ?? [], bays: floor?.bays ?? [] }
+  return { model, siblings: floor?.openings ?? [], bays: floorBays(project, node.floorId) }
 }
 
 // The clamped, snapped resize for the cursor: project the cursor onto the host wall to

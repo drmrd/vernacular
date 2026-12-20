@@ -11,6 +11,7 @@ import {
 } from '../../core'
 import { hitTestWalls } from './hit-test'
 import { projectPointOntoWall } from './opening-geometry'
+import { floorBays, floorOpenings } from './opening-inspector-context'
 
 export interface OpeningPlacement {
   floorId: string
@@ -44,8 +45,8 @@ export function placeOpeningTarget(
 }
 
 /**
- * Whether placing `opening` on `floorId` would overlap an opening or a bay already
- * on the same wall. Every placement path asks this before it dispatches, because the
+ * Whether placing `opening` on `floorId` would overlap an opening or a drawn bay
+ * already on the same wall. Every placement path asks this before it dispatches, because the
  * place-opening command does not check.
  */
 export function placementWouldOverlap(
@@ -53,6 +54,5 @@ export function placementWouldOverlap(
   floorId: string,
   opening: Opening,
 ): boolean {
-  const floor = project.floors.find((candidate) => candidate.id === floorId)
-  return openingWouldOverlap(opening, floor?.openings ?? [], floor?.bays)
+  return openingWouldOverlap(opening, floorOpenings(project, floorId), floorBays(project, floorId))
 }
