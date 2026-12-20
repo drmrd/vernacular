@@ -1,6 +1,7 @@
 import type { Dimension, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { mapTargetFloor } from './map-target-floor'
 
 export const ADD_DIMENSION = 'floor/add-dimension'
@@ -55,9 +56,9 @@ const removeDimensionHandler: CommandHandler<Project, RemoveDimensionParams> = {
 }
 
 export function registerDimensionCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ADD_DIMENSION, addDimensionHandler)
-    .register(REMOVE_DIMENSION, removeDimensionHandler)
+    .registerUntyped(ADD_DIMENSION, addDimensionHandler)
+    .registerUntyped(REMOVE_DIMENSION, removeDimensionHandler)
 }

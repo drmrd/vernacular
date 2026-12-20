@@ -13,6 +13,7 @@ import {
 } from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { mapTargetFloor } from './map-target-floor'
 import {
   ADD_PORCH,
@@ -169,14 +170,14 @@ const removePorchStepsHandler: CommandHandler<Project, RemovePorchStepsParams> =
 }
 
 export function registerPorchCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ADD_PORCH, addPorchHandler)
-    .register(REMOVE_PORCH, removePorchHandler)
-    .register(ADD_PORCH_STEPS, addPorchStepsHandler)
-    .register(REMOVE_PORCH_STEPS, removePorchStepsHandler)
-    .register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
-    .register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
-    .register(SET_PORCH_STEPS, setPorchStepsHandler)
+    .registerUntyped(ADD_PORCH, addPorchHandler)
+    .registerUntyped(REMOVE_PORCH, removePorchHandler)
+    .registerUntyped(ADD_PORCH_STEPS, addPorchStepsHandler)
+    .registerUntyped(REMOVE_PORCH_STEPS, removePorchStepsHandler)
+    .registerUntyped(SET_PORCH_OUTLINE, setPorchOutlineHandler)
+    .registerUntyped(SET_PORCH_PARAMETERS, setPorchParametersHandler)
+    .registerUntyped(SET_PORCH_STEPS, setPorchStepsHandler)
 }

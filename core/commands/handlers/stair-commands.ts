@@ -1,6 +1,7 @@
 import type { Point, Project, Stair, StairRunType } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const ADD_STAIR = 'project/add-stair'
@@ -121,12 +122,12 @@ const setStairRunTypeHandler: CommandHandler<Project, SetStairRunTypeParams> = {
 }
 
 export function registerStairCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ADD_STAIR, addStairHandler)
-    .register(REMOVE_STAIR, removeStairHandler)
-    .register(MOVE_STAIR, moveStairHandler)
-    .register(ROTATE_STAIR, rotateStairHandler)
-    .register(SET_STAIR_RUN_TYPE, setStairRunTypeHandler)
+    .registerUntyped(ADD_STAIR, addStairHandler)
+    .registerUntyped(REMOVE_STAIR, removeStairHandler)
+    .registerUntyped(MOVE_STAIR, moveStairHandler)
+    .registerUntyped(ROTATE_STAIR, rotateStairHandler)
+    .registerUntyped(SET_STAIR_RUN_TYPE, setStairRunTypeHandler)
 }

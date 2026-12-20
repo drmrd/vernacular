@@ -218,9 +218,15 @@ export {
   categoriesOfDomain,
   defaultCategoryName,
 } from './registries/asset-categories'
-export type { Command, CommandHandler } from './commands/command'
+export type { Command, CommandHandler, CommandOf } from './commands/command'
 export { asNewUndoStep } from './commands/as-new-undo-step'
 export { CommandRegistry } from './commands/command-registry'
+export type { CommandRegistrar } from './commands/command-registry'
+export type {
+  ProjectCommand,
+  ProjectCommandMap,
+  ProjectCommandType,
+} from './commands/project-command-map'
 export type { DispatcherOptions } from './commands/dispatcher'
 export { DEFAULT_MAX_HISTORY, Dispatcher } from './commands/dispatcher'
 export type {

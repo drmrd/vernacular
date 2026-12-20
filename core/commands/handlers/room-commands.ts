@@ -12,6 +12,7 @@ import { derivePlanRooms } from '../../topology/wall-network'
 import { wallNetworkFor } from '../../topology/wall-network-memo'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { newRoomRecordId } from '../room-record-binding'
 import { assertPositiveLength } from '../../units/length-bounds'
 
@@ -233,13 +234,15 @@ const setRoomCeilingHeightHandler: CommandHandler<Project, SetRoomCeilingHeightP
   },
 }
 
-export function registerRoomCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
+export function registerRoomCommands(
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(SET_ROOM_NAME, setRoomNameHandler)
-    .register(SET_ROOM_CUSTOM_POLYGON, setRoomCustomPolygonHandler)
-    .register(SET_ROOM_PURPOSE, setRoomPurposeHandler)
-    .register(SET_ROOM_SUB_PURPOSE, setRoomSubPurposeHandler)
-    .register(SET_ROOM_PERIOD, setRoomPeriodHandler)
-    .register(SET_ROOM_STYLE, setRoomStyleHandler)
-    .register(SET_ROOM_CEILING_HEIGHT, setRoomCeilingHeightHandler)
+    .registerUntyped(SET_ROOM_NAME, setRoomNameHandler)
+    .registerUntyped(SET_ROOM_CUSTOM_POLYGON, setRoomCustomPolygonHandler)
+    .registerUntyped(SET_ROOM_PURPOSE, setRoomPurposeHandler)
+    .registerUntyped(SET_ROOM_SUB_PURPOSE, setRoomSubPurposeHandler)
+    .registerUntyped(SET_ROOM_PERIOD, setRoomPeriodHandler)
+    .registerUntyped(SET_ROOM_STYLE, setRoomStyleHandler)
+    .registerUntyped(SET_ROOM_CEILING_HEIGHT, setRoomCeilingHeightHandler)
 }

@@ -1,6 +1,7 @@
 import type { FurnitureFootprint, FurnitureInstance, Point, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { assertPositiveLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
 import { mapTargetFurniture } from './map-target-furniture'
@@ -223,14 +224,14 @@ const removeFurnitureHandler: CommandHandler<Project, RemoveFurnitureParams> = {
 }
 
 export function registerFurnitureCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(PLACE_FURNITURE, placeFurnitureHandler)
-    .register(MOVE_FURNITURE, moveFurnitureHandler)
-    .register(ROTATE_FURNITURE, rotateFurnitureHandler)
-    .register(RESIZE_FURNITURE, resizeFurnitureHandler)
-    .register(SET_FURNITURE_HEIGHT, setFurnitureHeightHandler)
-    .register(SET_FURNITURE_NAME, setFurnitureNameHandler)
-    .register(REMOVE_FURNITURE, removeFurnitureHandler)
+    .registerUntyped(PLACE_FURNITURE, placeFurnitureHandler)
+    .registerUntyped(MOVE_FURNITURE, moveFurnitureHandler)
+    .registerUntyped(ROTATE_FURNITURE, rotateFurnitureHandler)
+    .registerUntyped(RESIZE_FURNITURE, resizeFurnitureHandler)
+    .registerUntyped(SET_FURNITURE_HEIGHT, setFurnitureHeightHandler)
+    .registerUntyped(SET_FURNITURE_NAME, setFurnitureNameHandler)
+    .registerUntyped(REMOVE_FURNITURE, removeFurnitureHandler)
 }

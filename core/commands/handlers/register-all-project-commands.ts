@@ -1,6 +1,7 @@
 import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { Project } from '../../model/types'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { bindRoomRecordsInEveryHandler } from '../room-record-binding'
 import { registerChimneyCommands } from './chimney-commands'
 import { registerDimensionCommands } from './dimension-commands'
@@ -24,9 +25,9 @@ import { registerUnderlayCommands } from './underlay-commands'
 import { registerWallCommands } from './wall-commands'
 
 export function registerAllProjectCommands(
-  registry: CommandRegistry<Project>,
+  registry: CommandRegistry<Project, ProjectCommandMap>,
   kinds: ElementKindRegistry,
-): CommandRegistry<Project> {
+): CommandRegistry<Project, ProjectCommandMap> {
   registerProjectCommands(registry)
   registerPaletteCommands(registry)
   registerWallCommands(registry)

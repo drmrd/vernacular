@@ -2,6 +2,7 @@ import { createFloor, type NewFloorOptions } from '../../model/factories'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag, UnitSystem } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { withoutEntranceMark } from '../entrance-rule'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
@@ -340,19 +341,19 @@ const setProjectStyleHandler: CommandHandler<Project, SetProjectStyleParams> = {
 }
 
 export function registerProjectCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(RENAME_PROJECT, renameProjectHandler)
-    .register(SET_UNITS, setUnitsHandler)
-    .register(ADD_FLOOR, addFloorHandler)
-    .register(REMOVE_FLOOR, removeFloorHandler)
-    .register(RENAME_FLOOR, renameFloorHandler)
-    .register(REORDER_FLOOR, reorderFloorHandler)
-    .register(SET_FLOOR_CEILING_HEIGHT, setFloorCeilingHeightHandler)
-    .register(SET_FLOOR_ELEVATION, setFloorElevationHandler)
-    .register(SET_FLOOR_PERIOD, setFloorPeriodHandler)
-    .register(SET_FLOOR_STYLE, setFloorStyleHandler)
-    .register(SET_PROJECT_PERIOD, setProjectPeriodHandler)
-    .register(SET_PROJECT_STYLE, setProjectStyleHandler)
+    .registerUntyped(RENAME_PROJECT, renameProjectHandler)
+    .registerUntyped(SET_UNITS, setUnitsHandler)
+    .registerUntyped(ADD_FLOOR, addFloorHandler)
+    .registerUntyped(REMOVE_FLOOR, removeFloorHandler)
+    .registerUntyped(RENAME_FLOOR, renameFloorHandler)
+    .registerUntyped(REORDER_FLOOR, reorderFloorHandler)
+    .registerUntyped(SET_FLOOR_CEILING_HEIGHT, setFloorCeilingHeightHandler)
+    .registerUntyped(SET_FLOOR_ELEVATION, setFloorElevationHandler)
+    .registerUntyped(SET_FLOOR_PERIOD, setFloorPeriodHandler)
+    .registerUntyped(SET_FLOOR_STYLE, setFloorStyleHandler)
+    .registerUntyped(SET_PROJECT_PERIOD, setProjectPeriodHandler)
+    .registerUntyped(SET_PROJECT_STYLE, setProjectStyleHandler)
 }

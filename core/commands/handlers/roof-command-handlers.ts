@@ -5,6 +5,7 @@ import { requireRule } from '../../model/require-rule'
 import { checkedRoof } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { mapTargetFloor } from './map-target-floor'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
@@ -161,12 +162,14 @@ const setRoofFormHandler: CommandHandler<Project, SetRoofFormParams> = {
   },
 }
 
-export function registerRoofCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
+export function registerRoofCommands(
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ADD_ROOFS, addRoofsHandler)
-    .register(REMOVE_ROOF, removeRoofHandler)
-    .register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
-    .register(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
-    .register(SET_ROOF_PARAMETERS, setRoofParametersHandler)
-    .register(SET_ROOF_FORM, setRoofFormHandler)
+    .registerUntyped(ADD_ROOFS, addRoofsHandler)
+    .registerUntyped(REMOVE_ROOF, removeRoofHandler)
+    .registerUntyped(SET_ROOF_OUTLINE, setRoofOutlineHandler)
+    .registerUntyped(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
+    .registerUntyped(SET_ROOF_PARAMETERS, setRoofParametersHandler)
+    .registerUntyped(SET_ROOF_FORM, setRoofFormHandler)
 }

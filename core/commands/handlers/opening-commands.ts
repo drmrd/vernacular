@@ -5,6 +5,7 @@ import { getEntry } from '../../registries/registry'
 import { assertNonNegativeLength, assertPositiveLength } from '../../units/length-bounds'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { withoutEntranceMark } from '../entrance-rule'
 import { mapTargetFloor } from './map-target-floor'
 
@@ -280,14 +281,14 @@ const removeOpeningHandler: CommandHandler<Project, RemoveOpeningParams> = {
 }
 
 export function registerOpeningCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(PLACE_OPENING, placeOpeningHandler)
-    .register(MOVE_OPENING, moveOpeningHandler)
-    .register(RESIZE_OPENING, resizeOpeningHandler)
-    .register(RESIZE_OPENING_EDGE, resizeOpeningEdgeHandler)
-    .register(FLIP_OPENING, flipOpeningHandler)
-    .register(SET_OPENING_TYPE, setOpeningTypeHandler)
-    .register(REMOVE_OPENING, removeOpeningHandler)
+    .registerUntyped(PLACE_OPENING, placeOpeningHandler)
+    .registerUntyped(MOVE_OPENING, moveOpeningHandler)
+    .registerUntyped(RESIZE_OPENING, resizeOpeningHandler)
+    .registerUntyped(RESIZE_OPENING_EDGE, resizeOpeningEdgeHandler)
+    .registerUntyped(FLIP_OPENING, flipOpeningHandler)
+    .registerUntyped(SET_OPENING_TYPE, setOpeningTypeHandler)
+    .registerUntyped(REMOVE_OPENING, removeOpeningHandler)
 }

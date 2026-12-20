@@ -2,6 +2,7 @@ import type { EnvironmentScene } from '../../model/environment-scene'
 import type { Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 
 export const ADD_ENVIRONMENT_SCENE = 'environment-scene/add'
 
@@ -67,10 +68,10 @@ const renameEnvironmentSceneHandler: CommandHandler<Project, RenameEnvironmentSc
 }
 
 export function registerEnvironmentSceneCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ADD_ENVIRONMENT_SCENE, addEnvironmentSceneHandler)
-    .register(REMOVE_ENVIRONMENT_SCENE, removeEnvironmentSceneHandler)
-    .register(RENAME_ENVIRONMENT_SCENE, renameEnvironmentSceneHandler)
+    .registerUntyped(ADD_ENVIRONMENT_SCENE, addEnvironmentSceneHandler)
+    .registerUntyped(REMOVE_ENVIRONMENT_SCENE, removeEnvironmentSceneHandler)
+    .registerUntyped(RENAME_ENVIRONMENT_SCENE, renameEnvironmentSceneHandler)
 }

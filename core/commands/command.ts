@@ -22,8 +22,12 @@ export interface Command<P = unknown> {
  * when no type is given, so the parameters of each member follow from its `type`.
  */
 export type CommandOf<Map, Type extends keyof Map = keyof Map> = {
-  [T in Type]: { readonly type: T; readonly params: Map[T]; readonly description: string }
-}[Type]
+  [T in Type & string]: {
+    readonly type: T
+    readonly params: Map[T]
+    readonly description: string
+  }
+}[Type & string]
 
 export interface CommandHandler<S, P> {
   /** Mutates the working `state` according to `params`. */

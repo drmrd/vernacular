@@ -2,6 +2,7 @@ import { translatePoint } from '../../geometry/point'
 import type { Floor, Point, Project, Underlay, UnderlayPlacement } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { mapTargetFloor } from './map-target-floor'
 
 // Returns a new floor whose underlay matching `underlayId` is replaced by `update(underlay)`;
@@ -195,13 +196,13 @@ const removeUnderlayHandler: CommandHandler<Project, RemoveUnderlayParams> = {
 }
 
 export function registerUnderlayCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(PLACE_UNDERLAY, placeUnderlayHandler)
-    .register(CALIBRATE_UNDERLAY, calibrateUnderlayHandler)
-    .register(MOVE_UNDERLAY, moveUnderlayHandler)
-    .register(SET_UNDERLAY_OPACITY, setUnderlayOpacityHandler)
-    .register(SET_UNDERLAY_VISIBILITY, setUnderlayVisibilityHandler)
-    .register(REMOVE_UNDERLAY, removeUnderlayHandler)
+    .registerUntyped(PLACE_UNDERLAY, placeUnderlayHandler)
+    .registerUntyped(CALIBRATE_UNDERLAY, calibrateUnderlayHandler)
+    .registerUntyped(MOVE_UNDERLAY, moveUnderlayHandler)
+    .registerUntyped(SET_UNDERLAY_OPACITY, setUnderlayOpacityHandler)
+    .registerUntyped(SET_UNDERLAY_VISIBILITY, setUnderlayVisibilityHandler)
+    .registerUntyped(REMOVE_UNDERLAY, removeUnderlayHandler)
 }

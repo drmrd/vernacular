@@ -9,6 +9,7 @@ import {
 import type { Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 
 /** The finish a surface takes when none is named explicitly. */
 const DEFAULT_FINISH_ID = 'matte'
@@ -69,9 +70,9 @@ const clearSurfacePaintHandler: CommandHandler<Project, ClearSurfacePaintParams>
 }
 
 export function registerPaintCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ASSIGN_SURFACE_TREATMENT, assignSurfaceTreatmentHandler)
-    .register(CLEAR_SURFACE_PAINT, clearSurfacePaintHandler)
+    .registerUntyped(ASSIGN_SURFACE_TREATMENT, assignSurfaceTreatmentHandler)
+    .registerUntyped(CLEAR_SURFACE_PAINT, clearSurfacePaintHandler)
 }

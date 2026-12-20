@@ -1,7 +1,7 @@
 import { captureInverse } from './inverse-capture'
 import type { CapturedInverse } from './inverse-capture'
 import type { CommandRegistry } from './command-registry'
-import type { Command } from './command'
+import type { Command, CommandOf } from './command'
 
 export interface DispatcherOptions {
   maxHistory?: number
@@ -16,20 +16,20 @@ interface HistoryEntry {
   inverse: CapturedInverse
 }
 
-export class Dispatcher<S extends object> {
+export class Dispatcher<S extends object, Commands> {
   private readonly maxHistory: number
   private readonly undoStack: HistoryEntry[] = []
   private readonly redoStack: Command[] = []
 
   constructor(
     private readonly state: S,
-    private readonly registry: CommandRegistry<S>,
+    private readonly registry: CommandRegistry<S, Commands>,
     options: DispatcherOptions = {},
   ) {
     this.maxHistory = options.maxHistory ?? DEFAULT_MAX_HISTORY
   }
 
-  dispatch(command: Command): void {
+  dispatch(command: CommandOf<Commands> | Command): void {
     const inverse = this.run(command)
     // Linear history: committing a new edit abandons any redo branch.
     this.redoStack.length = 0
@@ -85,7 +85,7 @@ export class Dispatcher<S extends object> {
   }
 
   private run(command: Command): CapturedInverse {
-    const handler = this.registry.handlerFor(command.type)
+    const handler = this.registry.handlerForUntyped(command.type)
     if (handler === undefined) {
       throw new Error(`No handler registered for command "${command.type}"`)
     }

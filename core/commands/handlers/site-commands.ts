@@ -3,6 +3,7 @@ import type { Project } from '../../model/types'
 import { checkNumber } from '../../model/require-rule'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { MAX_LENGTH_MM } from '../../units/length-bounds'
 
 export const SET_SITE_LOCATION = 'site/set-location'
@@ -153,13 +154,15 @@ const removeObstructionHandler: CommandHandler<Project, RemoveObstructionParams>
   },
 }
 
-export function registerSiteCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
+export function registerSiteCommands(
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(SET_SITE_LOCATION, setSiteLocationHandler)
-    .register(SET_SITE_NORTH_BEARING, setSiteNorthBearingHandler)
-    .register(SET_SITE_TIMEZONE, setSiteTimezoneHandler)
-    .register(SET_SITE_GRADE_ELEVATION, setSiteGradeElevationHandler)
-    .register(CLEAR_SITE_GRADE_ELEVATION, clearSiteGradeElevationHandler)
-    .register(ADD_OBSTRUCTION, addObstructionHandler)
-    .register(REMOVE_OBSTRUCTION, removeObstructionHandler)
+    .registerUntyped(SET_SITE_LOCATION, setSiteLocationHandler)
+    .registerUntyped(SET_SITE_NORTH_BEARING, setSiteNorthBearingHandler)
+    .registerUntyped(SET_SITE_TIMEZONE, setSiteTimezoneHandler)
+    .registerUntyped(SET_SITE_GRADE_ELEVATION, setSiteGradeElevationHandler)
+    .registerUntyped(CLEAR_SITE_GRADE_ELEVATION, clearSiteGradeElevationHandler)
+    .registerUntyped(ADD_OBSTRUCTION, addObstructionHandler)
+    .registerUntyped(REMOVE_OBSTRUCTION, removeObstructionHandler)
 }

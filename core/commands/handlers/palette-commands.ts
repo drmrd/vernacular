@@ -2,6 +2,7 @@ import type { NamedColor } from '../../color/color'
 import type { Project, ProjectPalette } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 
 export const CREATE_PROJECT_PALETTE = 'palette/create'
 
@@ -133,12 +134,12 @@ const removePaletteColorHandler: CommandHandler<Project, RemovePaletteColorParam
 }
 
 export function registerPaletteCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(CREATE_PROJECT_PALETTE, createProjectPaletteHandler)
-    .register(REMOVE_PROJECT_PALETTE, removeProjectPaletteHandler)
-    .register(RENAME_PROJECT_PALETTE, renameProjectPaletteHandler)
-    .register(ADD_PALETTE_COLOR, addPaletteColorHandler)
-    .register(REMOVE_PALETTE_COLOR, removePaletteColorHandler)
+    .registerUntyped(CREATE_PROJECT_PALETTE, createProjectPaletteHandler)
+    .registerUntyped(REMOVE_PROJECT_PALETTE, removeProjectPaletteHandler)
+    .registerUntyped(RENAME_PROJECT_PALETTE, renameProjectPaletteHandler)
+    .registerUntyped(ADD_PALETTE_COLOR, addPaletteColorHandler)
+    .registerUntyped(REMOVE_PALETTE_COLOR, removePaletteColorHandler)
 }

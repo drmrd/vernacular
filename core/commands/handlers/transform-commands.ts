@@ -4,6 +4,7 @@ import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { withoutEntranceMark } from '../entrance-rule'
 import { mapTargetFloor } from './map-target-floor'
 
@@ -134,9 +135,9 @@ export function selectionCenter(floor: Floor, entityIds: Iterable<string>): Poin
 }
 
 export function registerTransformCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ROTATE_ENTITIES, rotateEntitiesHandler)
-    .register(PASTE_ENTITIES, pasteEntitiesHandler)
+    .registerUntyped(ROTATE_ENTITIES, rotateEntitiesHandler)
+    .registerUntyped(PASTE_ENTITIES, pasteEntitiesHandler)
 }

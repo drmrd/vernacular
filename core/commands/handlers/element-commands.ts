@@ -4,6 +4,7 @@ import { requireRule } from '../../model/require-rule'
 import type { Point, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 
 export const REMOVE_ELEMENTS = 'elements/remove'
 
@@ -131,10 +132,10 @@ function translateElementsHandler(
 }
 
 export function registerElementCommands(
-  registry: CommandRegistry<Project>,
+  registry: CommandRegistry<Project, ProjectCommandMap>,
   kinds: ElementKindRegistry,
-): CommandRegistry<Project> {
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(REMOVE_ELEMENTS, removeElementsHandler(kinds))
-    .register(TRANSLATE_ELEMENTS, translateElementsHandler(kinds))
+    .registerUntyped(REMOVE_ELEMENTS, removeElementsHandler(kinds))
+    .registerUntyped(TRANSLATE_ELEMENTS, translateElementsHandler(kinds))
 }

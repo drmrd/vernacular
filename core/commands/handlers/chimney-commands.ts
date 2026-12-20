@@ -3,6 +3,7 @@ import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Floor, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 
 export const ADD_CHIMNEY = 'project/add-chimney'
 export const REMOVE_CHIMNEY = 'project/remove-chimney'
@@ -148,10 +149,10 @@ const setChimneyHandler: CommandHandler<Project, SetChimneyParams> = {
 }
 
 export function registerChimneyCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ADD_CHIMNEY, addChimneyHandler)
-    .register(REMOVE_CHIMNEY, removeChimneyHandler)
-    .register(SET_CHIMNEY, setChimneyHandler)
+    .registerUntyped(ADD_CHIMNEY, addChimneyHandler)
+    .registerUntyped(REMOVE_CHIMNEY, removeChimneyHandler)
+    .registerUntyped(SET_CHIMNEY, setChimneyHandler)
 }

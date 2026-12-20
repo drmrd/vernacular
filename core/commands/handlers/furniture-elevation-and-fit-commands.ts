@@ -1,6 +1,7 @@
 import type { FurnitureFit, FurnitureInstance, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { DEFAULT_FURNITURE_FIT, isFurnitureFit } from '../../model/furniture-fit'
 import { assertNonNegativeLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
@@ -78,9 +79,9 @@ const setFurnitureFitHandler: CommandHandler<Project, SetFurnitureFitParams> = {
 }
 
 export function registerFurnitureElevationAndFitCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(SET_FURNITURE_ELEVATION, setFurnitureElevationHandler)
-    .register(SET_FURNITURE_FIT, setFurnitureFitHandler)
+    .registerUntyped(SET_FURNITURE_ELEVATION, setFurnitureElevationHandler)
+    .registerUntyped(SET_FURNITURE_FIT, setFurnitureFitHandler)
 }

@@ -2,6 +2,7 @@ import type { Project } from '../../model/types'
 import { openingKindOfType } from '../../registries/opening-kind'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { withoutEntranceMark } from '../entrance-rule'
 
 export const MARK_MAIN_ENTRANCE = 'project/mark-main-entrance'
@@ -59,9 +60,9 @@ const clearMainEntranceHandler: CommandHandler<Project, Record<string, never>> =
 }
 
 export function registerEntranceCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(MARK_MAIN_ENTRANCE, markMainEntranceHandler)
-    .register(CLEAR_MAIN_ENTRANCE, clearMainEntranceHandler)
+    .registerUntyped(MARK_MAIN_ENTRANCE, markMainEntranceHandler)
+    .registerUntyped(CLEAR_MAIN_ENTRANCE, clearMainEntranceHandler)
 }

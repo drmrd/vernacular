@@ -4,6 +4,7 @@ import { uncoveredParts } from '../../topology/uncovered-parts'
 import { assertPositiveLength } from '../../units/length-bounds'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { mapTargetFloor } from './map-target-floor'
 
 export type { WallEnd } from '../../model/types'
@@ -133,9 +134,11 @@ const setWallThicknessHandler: CommandHandler<Project, SetWallThicknessParams> =
   },
 }
 
-export function registerWallCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
+export function registerWallCommands(
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(ADD_WALL, addWallHandler)
-    .register(MOVE_WALL_ENDPOINT, moveWallEndpointHandler)
-    .register(SET_WALL_THICKNESS, setWallThicknessHandler)
+    .registerUntyped(ADD_WALL, addWallHandler)
+    .registerUntyped(MOVE_WALL_ENDPOINT, moveWallEndpointHandler)
+    .registerUntyped(SET_WALL_THICKNESS, setWallThicknessHandler)
 }

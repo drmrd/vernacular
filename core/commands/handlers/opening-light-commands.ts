@@ -2,6 +2,7 @@ import type { OpeningLight, ViewingConditions } from '../../model/environment-sc
 import type { Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 
 export const SET_OPENING_LIGHT = 'opening-light/set'
 
@@ -42,9 +43,9 @@ const clearOpeningLightHandler: CommandHandler<Project, Record<string, never>> =
 }
 
 export function registerOpeningLightCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
+  registry: CommandRegistry<Project, ProjectCommandMap>,
+): CommandRegistry<Project, ProjectCommandMap> {
   return registry
-    .register(SET_OPENING_LIGHT, setOpeningLightHandler)
-    .register(CLEAR_OPENING_LIGHT, clearOpeningLightHandler)
+    .registerUntyped(SET_OPENING_LIGHT, setOpeningLightHandler)
+    .registerUntyped(CLEAR_OPENING_LIGHT, clearOpeningLightHandler)
 }

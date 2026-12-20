@@ -5,6 +5,7 @@ import {
   createSceneGraphDeriver,
   registerAllProjectCommands,
   type Command,
+  type ProjectCommandMap,
   type Project,
   type SceneGraph,
 } from '../../core'
@@ -39,7 +40,7 @@ export interface EditorSession {
 }
 
 export function createEditorSession(project: Project): EditorSession {
-  const dispatcher = new Dispatcher<Project>(project, createCommandRegistry())
+  const dispatcher = new Dispatcher<Project, ProjectCommandMap>(project, createCommandRegistry())
   const notifier = createChangeNotifier()
   const sceneGraph = createMemoizedSceneGraph(project)
 
@@ -75,8 +76,11 @@ export function createEditorSession(project: Project): EditorSession {
   }
 }
 
-function createCommandRegistry(): CommandRegistry<Project> {
-  return registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
+function createCommandRegistry(): CommandRegistry<Project, ProjectCommandMap> {
+  return registerAllProjectCommands(
+    new CommandRegistry<Project, ProjectCommandMap>(),
+    BUILTIN_ELEMENT_KINDS,
+  )
 }
 
 interface ChangeNotifier {
