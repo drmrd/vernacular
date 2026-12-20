@@ -559,7 +559,10 @@ function openingNodesOf(options: DrawPlanOptions): OpeningSceneNode[] {
   return (options.openings ?? []).map((opening) => opening.node)
 }
 
-/** Use the graph runs for overlapping walls. Other bands keep their authored endpoints at junctions. */
+/**
+ * Use the graph runs for overlapping walls. Other bands keep their authored endpoints at junctions.
+ * The runs stop at an open stretch, so they carry none.
+ */
 function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly DrawableWallEdge[]) {
   const overlappingIds = new Set<string>()
   for (const { centerline } of edges) {
@@ -582,6 +585,7 @@ function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly Drawable
     return (runsByWallId.get(wallId) ?? []).map(({ start, end, covers }) => ({
       ...wall,
       path: linePath(start, end),
+      openStretches: [],
       covers,
     }))
   })
