@@ -100,3 +100,28 @@ describe('the shared angle field in a caller that does not remount it', () => {
     expect(commit).toHaveBeenCalledWith(30.456 * DEG_TO_RAD)
   })
 })
+
+describe('the shared angle field for an entry that is a signed plain decimal', () => {
+  it.each([
+    { entry: '45.', degrees: 45 },
+    { entry: '.5', degrees: 0.5 },
+    { entry: '-30', degrees: -30 },
+  ])('commits $entry as $degrees degrees', async ({ entry, degrees }) => {
+    const { field, commit } = renderField(NOT_A_ROUND_NUMBER_DEGREES)
+
+    await userEvent.clear(field)
+    await userEvent.type(field, `${entry}{Enter}`)
+
+    expect(commit).toHaveBeenCalledTimes(1)
+    expect(commit.mock.calls[0]?.[0]).toBeCloseTo(degrees * DEG_TO_RAD, 12)
+  })
+})
+
+describe('the shared angle field before any entry is refused', () => {
+  it('shows no hint and no invalid mark', () => {
+    const { field } = renderField(NOT_A_ROUND_NUMBER_DEGREES)
+
+    expect(screen.queryByText('Enter an angle in degrees, such as 45')).not.toBeInTheDocument()
+    expect(field).not.toHaveAttribute('aria-invalid', 'true')
+  })
+})

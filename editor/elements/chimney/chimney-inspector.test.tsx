@@ -234,3 +234,18 @@ describe('Chimney editor inspector notice', () => {
     expect(screen.getByRole('combobox', { name: 'Base floor' })).toBeEnabled()
   })
 })
+
+describe('Chimney editor inspector angle field', () => {
+  it('shows the angle that an undo restores', async () => {
+    const user = userEvent.setup()
+    const { session } = renderStack()
+    const field = screen.getByLabelText('Angle (deg)')
+    await user.clear(field)
+    await user.type(field, '45{Enter}')
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('45')
+
+    act(() => session.undo())
+
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('90')
+  })
+})
