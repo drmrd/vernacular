@@ -35,15 +35,14 @@ function handleId({ kind, edgeId }: PorchHandle): string {
   return `${kind}:${edgeId}`
 }
 
-/** "North-east corner" or "South edge": the compass side of the porch that the handle is on. */
+/** "Northeast corner" or "South edge": the compass side of the porch that the handle is on. */
 function handleLabel(porch: Porch, handle: PorchHandle, northBearing = 0): string {
   // A corner stands at the start of its edge, an eighth of a turn back along the outline from the
   // side the edge faces, so north turned by as much gives the side the corner is on.
   const windingSign = Math.sign(polygonArea(porch.outline.map((edge) => edge.start)))
   const turn = handle.kind === 'corner' ? windingSign * EIGHTH_TURN : 0
   const side = outlineEdgeFacing(porch.outline, handle.edgeId, northBearing + turn) ?? ''
-  const hyphenated = side.replace(/^(north|south)(?=.)/, '$1-')
-  return `${hyphenated.charAt(0).toUpperCase()}${hyphenated.slice(1)} ${handle.kind}`
+  return `${side.charAt(0).toUpperCase()}${side.slice(1)} ${handle.kind}`
 }
 
 /**

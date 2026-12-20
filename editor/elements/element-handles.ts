@@ -3,7 +3,7 @@ import type { Command, ElementRef, Point, Project } from '../../core'
 export interface ElementHandle {
   readonly id: string
   readonly point: Point
-  /** The proxy's name, for example "North-east corner". */
+  /** The proxy's name, for example "Northeast corner". */
   readonly label: string
 }
 
