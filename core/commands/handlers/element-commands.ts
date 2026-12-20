@@ -1,3 +1,4 @@
+import { withoutHostedElements } from '../../elements/element-host'
 import type { ElementKind, ElementKindRegistry } from '../../elements/element-kind'
 import type { ElementRef } from '../../elements/element-ref'
 import { requireRule } from '../../model/require-rule'
@@ -107,6 +108,7 @@ function removeElementsHandler(
       walkKinds(kinds, params.elements)(state, (kind, project, ids) =>
         kind.remove === undefined ? project : kind.remove(project, ids),
       )
+      assignChangedSlices(state, withoutHostedElements(kinds, state, params.elements))
     },
   }
 }
