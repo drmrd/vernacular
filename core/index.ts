@@ -352,8 +352,20 @@ export {
   setPorchSteps,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
-export type { AddBayParams } from './commands/handlers/bay-commands'
-export { ADD_BAY, addBay } from './commands/handlers/bay-commands'
+export type {
+  AddBayParams,
+  BayChanges,
+  MoveBayParams,
+  SetBayParams,
+} from './commands/handlers/bay-commands'
+export {
+  ADD_BAY,
+  MOVE_BAY,
+  SET_BAY,
+  addBay,
+  moveBay,
+  setBay,
+} from './commands/handlers/bay-commands'
 export { registerBayCommands } from './commands/handlers/bay-command-handlers'
 export type {
   RemoveElementsParams,

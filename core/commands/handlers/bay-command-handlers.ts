@@ -2,10 +2,20 @@ import { checkBayPlace } from '../../bay/bay-rules'
 import { checkBayWindows } from '../../bay/bay-window-rules'
 import { bayRejection } from '../../bay/bay-rejection'
 import { requireRule, RuleError } from '../../model/require-rule'
-import type { Project } from '../../model/types'
+import type { Bay } from '../../model/bay'
+import type { Floor, Project } from '../../model/types'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
-import { ADD_BAY, type AddBayParams, type BayCommands } from './bay-commands'
+import {
+  ADD_BAY,
+  MOVE_BAY,
+  SET_BAY,
+  type AddBayParams,
+  type BayCommands,
+  type BayChanges,
+  type MoveBayParams,
+  type SetBayParams,
+} from './bay-commands'
 import { mapTargetFloor } from './map-target-floor'
 import { requireFloor } from './require-floor'
 
@@ -34,6 +44,56 @@ const addBayHandler: CommandHandler<Project, AddBayParams> = {
   },
 }
 
+function requireBay(floor: Floor, bayId: string): Bay {
+  const bay = floor.bays?.find((candidate) => candidate.id === bayId)
+  requireRule(
+    bay !== undefined,
+    'bay/not-on-floor',
+    `Bay ${bayId} does not exist on floor ${floor.id}`,
+  )
+  return bay as Bay
+}
+
+function acceptedPlace(bay: Bay, floor: Floor): Bay {
+  requireNoRefusal(checkBayPlace(bay, floor))
+  return bay
+}
+
+function changeBay(
+  state: Project,
+  { floorId, bayId }: { floorId: string; bayId: string },
+  change: (bay: Bay, floor: Floor) => Bay,
+): void {
+  const floor = requireFloor(state, floorId)
+  const changed = change(requireBay(floor, bayId), floor)
+  mapTargetFloor(state, floorId, (target) => ({
+    ...target,
+    bays: (target.bays ?? []).map((bay) => (bay.id === bayId ? changed : bay)),
+  }))
+}
+
+function withChanges(bay: Bay, changes: BayChanges): Bay {
+  const values = Object.entries({ ...bay, ...changes }).filter(([, value]) => value !== null)
+  return Object.fromEntries(values) as unknown as Bay
+}
+
+// A facet window may stop fitting here: derivation then moves or narrows it (ADR-0280).
+const setBayHandler: CommandHandler<Project, SetBayParams> = {
+  apply(state, params) {
+    changeBay(state, params, (bay, floor) => acceptedPlace(withChanges(bay, params.changes), floor))
+  },
+}
+
+const moveBayHandler: CommandHandler<Project, MoveBayParams> = {
+  apply(state, params) {
+    changeBay(state, params, (bay, floor) =>
+      acceptedPlace({ ...bay, position: params.position }, floor),
+    )
+  },
+}
+
 export function registerBayCommands(registry: CommandRegistrar<Project, BayCommands>): void {
   registry.register(ADD_BAY, addBayHandler)
+  registry.register(SET_BAY, setBayHandler)
+  registry.register(MOVE_BAY, moveBayHandler)
 }

@@ -67,6 +67,7 @@ type PorchRuleName =
 /** The rules of a bay. Each message of a bay belongs to one of them. */
 export type BayRuleName =
   | 'bay/id-taken'
+  | 'bay/not-on-floor'
   | 'bay/host-wall'
   | 'bay/on-the-wall'
   | 'bay/size'
