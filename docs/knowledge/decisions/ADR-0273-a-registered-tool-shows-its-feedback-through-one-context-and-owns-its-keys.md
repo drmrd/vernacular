@@ -22,6 +22,7 @@ sourceFiles:
     editor/plan/candidate-marker.tsx,
     editor/plan/plan-overlay.tsx,
     editor/plan/overlay-announce.ts,
+    editor/plan/use-tool-speech.ts,
     editor/plan/use-escape-to-select.ts,
     editor/plan/keyboard-guard.ts,
     editor/elements/roof/use-roof-tool.ts,
@@ -72,7 +73,8 @@ tool shows on the plan:
 - `candidate`: where the keyboard would set the next point;
 - `notice`: a refusal, shown over the plan and spoken;
 - `announcement`: one sentence for the live region;
-- `transient`: marks an announcement that the next pointer move clears.
+- `transient`: marks an announcement that the next pointer move clears. A change of selection ends
+  every announcement, marked or not (see "The live region and the notice").
 
 `ToolFeedbackProvider` sits in the editor shell's providers and empties the feedback when the
 active tool changes. Outside a provider, as in a story or an isolated plan test, `useToolFeedback()`
@@ -128,6 +130,24 @@ live region reads, in order:
 5. the angle lock;
 6. the snap;
 7. the selection.
+
+A tool's announcement has a second end besides the pointer move: it stops when the selection on the
+plan changes after the announcement was shown. Without this, someone who works from the keyboard
+never moves the pointer, so "Porch placed" would hide "Selected Wall 1, 8.00 m" until the tool
+spoke again. `useToolSpeech` (`editor/plan/use-tool-speech.ts`) holds the rule once for every
+registered tool:
+
+- It applies to every announcement, marked `transient` or not. "Porch corner set" is not marked,
+  so a pointer move leaves it standing, but a new selection ends it.
+- A placement selects what it placed. That selection reaches the plan in the same commit as the new
+  attempt, so it does not end the sentence, whichever of the two calls the tool makes first.
+- It compares the selected elements that the plan shows, not the selection store. Undo takes a
+  placed porch off the plan and leaves its reference in the store, and the region must then say
+  "Selection cleared".
+- An ended announcement stays ended, even when the earlier selection returns, until the tool calls
+  `show()` again.
+- Only the speech ends. The feedback itself does not change, so the outline, the candidate, and the
+  first corner stay. A notice is not affected.
 
 The visible notice strip reads the placement refusal, else the wall notice, else the tool's
 notice. The carrier element is keyed by the refusal's attempt, else the tool's attempt, else the
