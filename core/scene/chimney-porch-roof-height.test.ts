@@ -99,6 +99,16 @@ describe('one session scene graph deriver with a stack over a porch roof', () =>
     expect(after).toBe(before)
   })
 
+  it('gives the same chimney array after a railing edit, which leaves every roof alone', () => {
+    const derive = createSceneGraphDeriver()
+    const before = nodesOf(derive(houseWithPorch(samplePorch())), chimneyKind)
+    const edited = houseWithPorch(samplePorch({ railing: { height: TALLER_RAILING_MM } }))
+
+    const after = nodesOf(derive(edited), chimneyKind)
+
+    expect(after).toBe(before)
+  })
+
   it('gives the stack the top of a fresh derivation after a railing edit', () => {
     const derive = createSceneGraphDeriver()
     derive(houseWithPorch(samplePorch()))
