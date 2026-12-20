@@ -1,5 +1,6 @@
-import { useState, type KeyboardEvent, type ReactElement } from 'react'
+import type { KeyboardEvent, ReactElement } from 'react'
 import { Field, isComposingKey } from '../design-system'
+import { useFollowingText } from '../elements/use-following-text'
 import { DEG_TO_RAD, formatDegrees } from './angles'
 
 export interface AngleFieldProps {
@@ -27,26 +28,30 @@ function useAngleEntry({
   onCommit,
   onTypedAngle,
 }: Pick<AngleFieldProps, 'rotation' | 'onCommit' | 'onTypedAngle'>) {
-  const [text, setText] = useState(formatDegrees(rotation))
-  const [settledText, setSettledText] = useState(text)
+  const shown = formatDegrees(rotation)
+  const { text, edited, typeText, settle } = useFollowingText(shown)
 
-  function typeText(typed: string): void {
-    setText(typed)
+  function type(typed: string): void {
+    typeText(typed)
     const angle = angleOf(typed)
     if (angle !== undefined) onTypedAngle?.(angle)
   }
 
   function commit(): void {
-    if (text === settledText) return
-    const committed = angleOf(text)
-    if (committed === undefined) return
-    const committedText = formatDegrees(committed)
-    setText(committedText)
-    setSettledText(committedText)
-    onCommit(committed)
+    const angle = angleOf(text)
+    if (!edited || angle === undefined) return
+    const committedText = formatDegrees(angle)
+    typeText(committedText)
+    settle()
+    if (committedText !== shown) onCommit(angle)
   }
 
-  return { text, typeText, commit }
+  function blur(): void {
+    commit()
+    settle()
+  }
+
+  return { text, type, commit, blur }
 }
 
 /**
@@ -54,22 +59,18 @@ function useAngleEntry({
  * degrees, since that is what people type, and commits it back in radians, the
  * unit the model and the rotation commands carry. An entry that does not parse
  * as a finite number commits nothing, leaving the last good angle standing. An
- * entry that still reads as the field seeded or last committed it commits nothing
- * either: the text is rounded, so committing it would shift a finer angle.
- *
- * Seed-once contract, which both the stair and furniture inspectors depend on:
- * the text seeds from `rotation` at mount and never re-seeds, so a half-typed
- * entry survives an unrelated re-render. A caller that needs the field to pick
- * up a new angle (the selection changed, or an undo restored a different one)
- * must remount it with a React key over the selected entity and its rotation.
+ * entry that reads as the angle shown commits nothing either: the text is
+ * rounded, so committing it would shift a finer angle (30.46 typed over a shown
+ * 30.46 leaves 30.456 alone). The text follows a new `rotation` unless an edit
+ * is pending, so a half-typed entry survives an unrelated re-render.
  */
 export function AngleField(props: AngleFieldProps): ReactElement {
   const { inputId, label = 'Angle (deg)' } = props
-  const { text, typeText, commit } = useAngleEntry(props)
+  const entry = useAngleEntry(props)
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key === 'Enter' && !isComposingKey(event)) {
-      commit()
+      entry.commit()
     }
   }
 
@@ -78,10 +79,10 @@ export function AngleField(props: AngleFieldProps): ReactElement {
       <input
         id={inputId}
         type="text"
-        value={text}
-        onChange={(event) => typeText(event.target.value)}
+        value={entry.text}
+        onChange={(event) => entry.type(event.target.value)}
         onKeyDown={handleKeyDown}
-        onBlur={commit}
+        onBlur={entry.blur}
       />
     </Field>
   )

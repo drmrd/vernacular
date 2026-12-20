@@ -34,10 +34,7 @@ function ChimneyMeasureFields({ chimney, preferences, onChange }: ChimneyMeasure
         preferences={preferences}
         onCommitMm={(depth) => onChange({ depth })}
       />
-      {/* The key remounts the angle field when an undo restores a different rotation;
-          the field seeds at mount. */}
       <AngleField
-        key={`${chimney.id}:${chimney.rotation}`}
         inputId={`chimney-angle-${chimney.id}`}
         rotation={chimney.rotation}
         onCommit={(rotation) => onChange({ rotation })}
