@@ -122,7 +122,10 @@ function signedArea(corners: readonly Point[]): number {
  * Asserts the outline has these corners, in this order but starting at any of them, counterclockwise,
  * each within a millimeter.
  */
-export function expectOutlineCorners(porch: Porch, expected: readonly Point[]): void {
+export function expectOutlineCorners(
+  porch: Pick<Porch, 'outline'>,
+  expected: readonly Point[],
+): void {
   const actual = porch.outline.map((edge) => edge.start)
   expect(actual).toHaveLength(expected.length)
   const first = actual.findIndex(
