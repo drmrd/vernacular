@@ -1,5 +1,6 @@
 import type { NamedColor } from '../color/color'
 import type { AssetReference } from './asset-reference'
+import type { Bay } from './bay'
 import type { EnvironmentScene, OpeningLight } from './environment-scene'
 import type { SurfaceTreatment } from './paint'
 import type { Porch } from './porch'
@@ -197,6 +198,8 @@ export interface Floor {
   roofs?: Roof[]
   /** Porches hosted by this floor; their heights are measured from its finished floor. Absent when the floor has no porch. */
   porches?: Porch[]
+  /** Bay windows on the walls of this floor. Absent when the floor has no bay. */
+  bays?: Bay[]
   /** Third-party extension data; see {@link Extensions}. */
   extensions?: Extensions
 }

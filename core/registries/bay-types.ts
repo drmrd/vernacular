@@ -1,4 +1,4 @@
-import type { BayGlazing, BaySupport } from '../model/bay'
+import type { BayGlazing } from '../model/bay'
 import { createRegistry, type Registry, type RegistryEntry } from './registry'
 
 /** The function that lays out the facets of a bay. */
@@ -10,7 +10,7 @@ export interface BayDefaults {
   readonly depth: number
   /** Degrees between a side facet and the host wall. Only the canted form has it. */
   readonly sideAngle?: number
-  readonly support?: BaySupport
+  readonly support?: 'bracket'
   readonly glazing: BayGlazing
 }
 
