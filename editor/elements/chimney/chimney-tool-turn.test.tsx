@@ -20,6 +20,8 @@ const EIGHTH_TURN = Math.PI / 4
 const NEAR_WEST_WALL: Point = { x: 150, y: 3000 }
 const ANOTHER_OPEN_SPOT: Point = { x: 5000, y: 3000 }
 const OCCUPIED = 'A chimney already stands there'
+const AT_A_WALL_45 = 'The wall sets the angle here. Held angle 45 degrees'
+const NEAR_SOUTH_WALL: Point = { x: 4000, y: 150 }
 const SKEW_DEGREES = 33.69
 const SKEW_RADIANS = (SKEW_DEGREES * Math.PI) / 180
 
@@ -103,7 +105,7 @@ describe('R and Shift+R with the Chimney tool', () => {
 
     await press('r')
 
-    expect(liveRegionText()).toBe('Angle 45 degrees')
+    expect(liveRegionText()).toBe(AT_A_WALL_45)
     expect(ghostCorners()).toEqual(stackWhereItSnaps(NEAR_WEST_WALL))
     pressAt(NEAR_WEST_WALL)
     expect(chimneys()[0]!.rotation).toBeCloseTo(QUARTER_TURN, 9)
@@ -266,5 +268,99 @@ describe('R with the Chimney tool in the cases of a held key, a placement, a can
 
     expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, EIGHTH_TURN))
     expect(liveRegionText()).toBe('Angle 45 degrees')
+  })
+})
+
+describe('what R says at a wall and away from one', () => {
+  it('says that the wall sets the angle, and what angle is held, while the ghost snaps to a wall', async () => {
+    const { moveTo } = await mountArmed()
+    moveTo(NEAR_SOUTH_WALL)
+
+    await press('r')
+
+    expect(liveRegionText()).toBe('The wall sets the angle here. Held angle 90 degrees')
+  })
+
+  it('says the held angle after each press of R at a wall', async () => {
+    const { moveTo } = await mountArmed(SLANTED_ROOM)
+    moveTo(NEAR_WEST_WALL)
+
+    await press('r', 2)
+
+    expect(liveRegionText()).toBe('The wall sets the angle here. Held angle 90 degrees')
+  })
+
+  it('says only the angle when the pointer is away from every wall', async () => {
+    const { moveTo } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await press('r')
+
+    expect(liveRegionText()).toBe('Angle 90 degrees')
+  })
+
+  it('says only the angle again after the pointer leaves the wall and R is pressed', async () => {
+    const { moveTo } = await mountArmed()
+    moveTo(NEAR_SOUTH_WALL)
+    await press('r')
+
+    moveTo(OPEN_FLOOR)
+    await press('r')
+
+    expect(liveRegionText()).toBe('Angle 180 degrees')
+  })
+})
+
+describe('a press with no pointer move before it', () => {
+  it('sets the ghost where the press landed, so R turns it there by the stops of that room', async () => {
+    const { moveTo, tapAt, ghostCorners } = await mountArmed(SLANTED_ROOM)
+    moveTo(OPEN_FLOOR)
+    await press('ArrowLeft')
+
+    tapAt(ANOTHER_OPEN_SPOT)
+    await press('r')
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(ANOTHER_OPEN_SPOT, EIGHTH_TURN))
+    expect(liveRegionText()).toBe('Angle 45 degrees')
+  })
+})
+
+describe('R as a key the Chimney tool claims', () => {
+  function keyDown(key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...modifiers,
+    })
+    act(() => {
+      window.dispatchEvent(event)
+    })
+    return event
+  }
+
+  it.each([
+    ['R', {}],
+    ['R', { shiftKey: true }],
+  ])('keeps the browser from acting on %s with %o', async (key, modifiers) => {
+    await mountArmed()
+
+    expect(keyDown(key, modifiers).defaultPrevented).toBe(true)
+  })
+
+  it('leaves Ctrl+R to the browser', async () => {
+    await mountArmed()
+
+    expect(keyDown('r', { ctrlKey: true }).defaultPrevented).toBe(false)
+  })
+
+  it('leaves R typed in a text field to the field', async () => {
+    await mountArmed()
+    const field = focusedElement('input')
+    const event = new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true })
+
+    field.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
   })
 })

@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { CHIMNEY_KIND_ID, type Point } from '../../../core'
-import { cantedBayWalls } from '../roof/roof-tool-test-support'
+import { cantedBayWalls, turned, turnedRectangleWalls } from '../roof/roof-tool-test-support'
 import {
   liveRegionText,
   mountArmed,
@@ -121,5 +121,51 @@ describe('the placement angle field of the Chimney tool next to the inspector of
 
     expect(chimneys()[0]!.rotation).toBe(0)
     expect(screen.getByLabelText('Angle (deg)')).toHaveValue('0')
+  })
+})
+
+describe('the placement angle field of the Chimney tool and the focus', () => {
+  it('keeps the focus in the field after Enter, reading what was entered', async () => {
+    const { moveTo } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await enterAngle('30')
+
+    expect(placementField()).toHaveFocus()
+    expect(placementField()).toHaveValue('30')
+  })
+
+  it('still reads the angle that R turns to once the focus has left the field', async () => {
+    const { moveTo } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await enterAngle('30')
+    act(() => (document.activeElement as HTMLElement).blur())
+
+    await press('r')
+
+    const said = /Angle (\S+) degrees/.exec(liveRegionText())
+    expect(said).not.toBeNull()
+    expect(placementField()).toHaveValue(said![1])
+    expect(placementField()).not.toHaveValue('30')
+  })
+})
+
+describe('the placement angle field of the Chimney tool when nobody has edited it', () => {
+  it('leaves a held angle that is not a round number alone when focus passes through the field', async () => {
+    const skewDegrees = Math.atan(2 / 3) * (180 / Math.PI)
+    const { moveTo, pressAt, chimneys } = await mountArmed({
+      walls: turnedRectangleWalls(skewDegrees),
+    })
+    const inRoom = turned({ x: 4000, y: 3000 }, skewDegrees)
+    const roomCenter = { x: Math.round(inRoom.x), y: Math.round(inRoom.y) }
+    moveTo(roomCenter)
+    await press('r')
+    expect(placementField()).toHaveValue('33.69')
+
+    await userEvent.click(placementField())
+    await userEvent.tab()
+    pressAt(roomCenter)
+
+    expect(chimneys()[0]!.rotation).toBeCloseTo((skewDegrees * Math.PI) / 180, 12)
   })
 })
