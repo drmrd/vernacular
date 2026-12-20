@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { Roof } from '../model/roof'
+import { porchRoof } from '../porch/porch-roof'
 import { createRoof } from './create-roof'
-import { sampleFloor } from './joined-roof-samples-test-support'
+import { joinedSamplePorch, sampleFloor } from './joined-roof-samples-test-support'
 import { roofBody, type RoofBody } from './roof-body'
 import { runOnDistance } from './run-on-distance'
-import { gambrelRoof } from './two-plane-roof-samples-test-support'
+import { gambrelRoof, mansardRoof } from './two-plane-roof-samples-test-support'
 
 const FLOOR = sampleFloor('ground', 0)
 const TOLERANCE_DIGITS = 6
 const SHED_DEPTH_MM = 2000
 
-function bodyOf(roof: Roof): RoofBody {
+function bodyOf(roof: Roof | undefined): RoofBody {
+  if (roof === undefined) throw new Error('expected a roof')
   return roofBody(roof, FLOOR)
 }
 
@@ -62,5 +64,33 @@ describe('the run-on of a porch roof that meets a two-plane roof no higher than 
     const shed = shedInFront({ atWall: 4000, pitch: 1 })
 
     expect(runOnDistance(shed, 'north', gambrel)).toBeCloseTo(1000, TOLERANCE_DIGITS)
+  })
+})
+
+describe('the run-on of a porch roof that stands above the break of a two-plane roof', () => {
+  const gambrel = bodyOf(gambrelRoof())
+  const mansard = bodyOf(mansardRoof())
+
+  it('ends where the porch roof meets the upper plane', () => {
+    // 5250 + y / 4 = 4500 + y / 2 at y = 3000, height 6000.
+    const shed = shedInFront({ atWall: 5250, pitch: 0.25 })
+
+    expect(runOnDistance(shed, 'north', gambrel)).toBeCloseTo(3000, TOLERANCE_DIGITS)
+  })
+
+  it('ends where the level ridge of a hipped porch roof meets the upper plane of a mansard', () => {
+    // The porch is 6 m wide, so its ridge runs level at 4750 + 3000 / 4 = 5500 from y = 1000 on,
+    // and 5500 = 4500 + y / 2 at y = 2000.
+    const porch = bodyOf(porchRoof(joinedSamplePorch({ plateHeight: 4750 })))
+
+    expect(runOnDistance(porch, 'north', mansard)).toBeCloseTo(2000, TOLERANCE_DIGITS)
+  })
+
+  it('reaches the far side of the house when the porch roof clears the break and is steeper than the upper plane', () => {
+    // 4200 + y is above the lower plane before y = 1200 and above the upper plane from y = 600 on,
+    // so it is above the house all the way to the north wall.
+    const shed = shedInFront({ atWall: 4200, pitch: 1 })
+
+    expect(runOnDistance(shed, 'north', gambrel)).toBeCloseTo(8000, TOLERANCE_DIGITS)
   })
 })
