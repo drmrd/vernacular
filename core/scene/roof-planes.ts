@@ -71,12 +71,20 @@ function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: EdgeFace
   }
 }
 
-/** A level frame with its origin above the plan origin and its axes along plan x and y. */
-function levelFrame(height: number): SurfaceFrame {
+/**
+ * The frame of the deck, which is level: its origin is the plan origin at the height of the deck,
+ * `uAxis` runs along the first eave edge in outline order of the wound roof, and `vAxis` is that edge's inward normal.
+ */
+function deckFrame(roof: Roof, height: number): SurfaceFrame {
+  const index = roof.outline.findIndex((candidate) => candidate.kind === 'eave')
+  const edge = roof.outline[index]
+  if (edge === undefined) throw new Error(`roof ${roof.id} has no eave edge`)
+  const { uAxis } = edgeLineFrameBase(edge.start, nextEdge(roof, index, edge).start, height)
+  const inward = leftPerp(uAxis)
   return {
     origin: { x: 0, y: 0, height },
-    uAxis: { x: 1, y: 0, height: 0 },
-    vAxis: { x: 0, y: 1, height: 0 },
+    uAxis,
+    vAxis: { x: inward.x, y: inward.y, height: 0 },
   }
 }
 
@@ -95,15 +103,15 @@ function groupFacesByPlane(faces: readonly EdgeFace[]): PlaneFaces[] {
 }
 
 /** The one node of the deck, whose pieces are all the faces of the deck, or none when it has no face. */
-function deckNodeOf(roofId: string, deckFaces: readonly RoofFace[]): RoofPlaneNode[] {
+function deckNodeOf(roof: Roof, deckFaces: readonly RoofFace[]): RoofPlaneNode[] {
   const [first] = deckFaces
   if (first === undefined) return []
   return [
     {
       deck: true,
-      surface: { kind: 'roof-deck', roofId },
-      fallbackSurface: { kind: 'roof-plane', roofId },
-      frame: levelFrame(first.corners[0]?.height ?? 0),
+      surface: { kind: 'roof-deck', roofId: roof.id },
+      fallbackSurface: { kind: 'roof-plane', roofId: roof.id },
+      frame: deckFrame(roof, first.corners[0]?.height ?? 0),
       pieces: deckFaces.map((face) => face.corners.map(snappedRoofPoint)),
     },
   ]
@@ -133,5 +141,5 @@ export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[
       pieces: planeFaces.map((face) => face.corners.map(snappedRoofPoint)),
     }
   })
-  return [...edgePlanes, ...deckNodeOf(roof.id, deckFaces)]
+  return [...edgePlanes, ...deckNodeOf(woundRoof, deckFaces)]
 }
