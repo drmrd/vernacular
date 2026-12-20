@@ -27,20 +27,32 @@ function sideReach(depth: number, angle: number | undefined): number {
   return angle === undefined ? 0 : depth / Math.tan(toRadians(angle))
 }
 
-function sideAngles(bay: Bay): { start?: number | undefined; end?: number | undefined } {
+interface BaySideAngles {
+  readonly start: number | undefined
+  readonly end: number | undefined
+}
+
+/** The angles of the two sides in degrees. Undefined for a box, whose sides stand square. */
+export function sideAngles(bay: Bay): BaySideAngles | undefined {
   const isBox = getEntry(builtinBayTypes, bay.type)?.form === 'box'
-  return isBox ? {} : { start: bay.sideAngle, end: bay.endSideAngle ?? bay.sideAngle }
+  return isBox ? undefined : { start: bay.sideAngle, end: bay.endSideAngle ?? bay.sideAngle }
 }
 
 function bayCorners(bay: Bay): BayCorner[] {
-  const { start, end } = sideAngles(bay)
+  const angles = sideAngles(bay)
   const half = bay.width / 2
   return [
     { along: -half, out: 0 },
-    { along: -half + sideReach(bay.depth, start), out: bay.depth },
-    { along: half - sideReach(bay.depth, end), out: bay.depth },
+    { along: -half + sideReach(bay.depth, angles?.start), out: bay.depth },
+    { along: half - sideReach(bay.depth, angles?.end), out: bay.depth },
     { along: half, out: 0 },
   ]
+}
+
+/** What the sides leave of the width for the front. Below 0 when the sides cross. */
+export function frontLength(bay: Bay): number {
+  const angles = sideAngles(bay)
+  return bay.width - sideReach(bay.depth, angles?.start) - sideReach(bay.depth, angles?.end)
 }
 
 /** The facets of a bay in plan, from the one nearest the start of the host wall. */

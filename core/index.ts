@@ -1274,6 +1274,8 @@ export type {
 export type { Bay, BayFacet, BayFacetWindow, BayGlazing } from './model/bay'
 export type { BayFacetLine } from './bay/bay-facets'
 export { bayFacets } from './bay/bay-facets'
+export { BAY_MESSAGES } from './bay/bay-messages'
+export { checkBaySize } from './bay/bay-rules'
 export type { NewBayOptions } from './bay/create-bay'
 export { createBay } from './bay/create-bay'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
