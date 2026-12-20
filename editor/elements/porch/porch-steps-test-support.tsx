@@ -28,6 +28,7 @@ import {
 } from '../../../core'
 import { createEditorSession } from '../../../session/testing'
 import { ThemeProvider } from '../../design-system'
+import { AppFrame } from '../../design-system/app-frame'
 import { NotificationProvider } from '../../design-system/notifications/use-notifications'
 import { PlanView } from '../../plan/plan-view'
 import { screenToWorld } from '../../plan/viewport'
@@ -152,7 +153,36 @@ interface Stores {
   readonly activeFloor: ActiveFloorStore
 }
 
-function shellOver({ session, selection, activeFloor }: Stores, probed: Probed): ReactElement {
+/** The rail, the inspector, and the viewport, in a frame whose inspector pane can collapse or not. */
+function panels(collapsibleInspector: boolean): ReactElement {
+  const viewport = <ViewModeViewport plan={<PlanView />} preview={<div />} />
+  if (!collapsibleInspector) {
+    return (
+      <>
+        <ToolRail />
+        <Inspector />
+        {viewport}
+      </>
+    )
+  }
+  return (
+    <AppFrame
+      header={null}
+      railLabel="Tool rail"
+      rail={<ToolRail />}
+      mainLabel="Viewport"
+      main={viewport}
+      inspectorLabel="Inspector"
+      inspector={<Inspector />}
+    />
+  )
+}
+
+function shellOver(
+  { session, selection, activeFloor }: Stores,
+  probed: Probed,
+  collapsibleInspector: boolean,
+): ReactElement {
   return (
     <NotificationProvider>
       <ThemeProvider>
@@ -164,9 +194,7 @@ function shellOver({ session, selection, activeFloor }: Stores, probed: Probed):
                   <EditLayerProvider>
                     <ShellProviders>
                       {planProbeElement(probed)}
-                      <ToolRail />
-                      <Inspector />
-                      <ViewModeViewport plan={<PlanView />} preview={<div />} />
+                      {panels(collapsibleInspector)}
                       <ActiveToolStatus />
                     </ShellProviders>
                   </EditLayerProvider>
@@ -185,6 +213,8 @@ export interface MountSelectedPorchOptions {
   readonly upperFloor?: boolean
   /** The porch comes in by an `addPorch` command, so one undo takes it away again. */
   readonly addedByCommand?: boolean
+  /** The inspector sits in a pane of the app frame that unmounts its children when it collapses. */
+  readonly collapsibleInspector?: boolean
 }
 
 /**
@@ -193,7 +223,11 @@ export interface MountSelectedPorchOptions {
  */
 export function mountSelectedPorch(
   porch: Porch = frontPorch(),
-  { upperFloor = false, addedByCommand = false }: MountSelectedPorchOptions = {},
+  {
+    upperFloor = false,
+    addedByCommand = false,
+    collapsibleInspector = false,
+  }: MountSelectedPorchOptions = {},
 ) {
   const session = createEditorSession(
     projectHolding(addedByCommand ? undefined : porch, upperFloor),
@@ -203,7 +237,7 @@ export function mountSelectedPorch(
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
   const probed: Probed = {}
-  render(shellOver({ session, selection, activeFloor }, probed))
+  render(shellOver({ session, selection, activeFloor }, probed, collapsibleInspector))
   act(() => selection.setSelection([{ kind: PORCH_KIND_ID, id: porch.id }]))
   const markedSides = (): Side[] => {
     const viewport = probed.viewport?.viewport
