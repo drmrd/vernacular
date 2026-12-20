@@ -404,6 +404,12 @@ export const UNCOVERED_COMPONENTS: {
       'the Door and Window chips of the opening tool, drawn inside the radio group of the Tools panel, so the tools-panel story shows them; a chip outside its group has no roving tab stop to show, and an isolated story would be a contrived wrapper (see ADR-0111).',
   },
   {
+    component: 'RoofFormButtons',
+    file: 'editor/elements/roof/roof-form-buttons.tsx',
+    reason:
+      'the form buttons that the roof inspector and the porch inspector share; the stories of the roof inspector and of the porch roof form show them in both places (see ADR-0111).',
+  },
+  {
     component: 'StairToolChip',
     file: 'editor/elements/stair/stair-tool-chip.tsx',
     reason:
