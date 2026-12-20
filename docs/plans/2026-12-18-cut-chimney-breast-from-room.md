@@ -156,14 +156,14 @@ Each task is one red, green, blue cycle unless it says otherwise. Steps for ever
 - **Signature:** `addChimney`, `setChimney`, `removeChimney`, `Dispatcher`, `deriveSceneGraph`.
 - **Expected RED failure:** none expected; a pin as in Task 4. Keep it in the plan because the issue asks for it.
 
-#### Task 8: The memoized deriver re-derives the rooms when a stack moves
+#### Task 8: The memoized deriver re-derives the rooms when a stack moves (pins that already hold)
 
 - **Behavior:** With one `createSceneGraphDeriver()` instance: moving a stack changes the cut rooms of each crossed floor; an opening edit with the stack in place returns the same room node objects (`toBe`); re-deriving an unchanged project returns the same room node objects.
 - **Layer / issue:** core / #1562.
 - **Test:** `core/scene/scene-graph-room-cut-memo.test.ts` (create).
 - **Allowed files:** `core/scene/scene-graph-deriver.ts`.
 - **Signature:** `createSceneGraphDeriver(kinds?)`.
-- **Expected RED failure:** after the move the cached rooms still carry the old cut.
+- **Expected RED failure:** none. The memo already re-derives the cut rooms when a stack moves, so these tests are pins that pass on their first run. Keep the `test:` commit as a pin, skip GREEN, and close with the BLUE marker (`pnpm rgb:audit` pools a RED commit into the next GREEN commit). Cases, one warm deriver each: adding a stack cuts the room on each crossed floor; moving it within the room changes `cut` while `area` stays equal; resizing and turning it equal the pure graph; a new base floor restores the old base floor's room and cuts the new one's; removing it gives the full area and no `cut` key; a wall edit with the stack in place equals the pure graph and the other floors' rooms keep identity; a record edit renames the cut room and keeps an equal `cut`; the same room objects after an opening edit, after `{ ...project }`, and with the same stacks in new objects; a room no stack overlaps keeps its object when a stack in another room moves.
 
 #### Task 9: The label anchor moves off a stack that covers the centroid
 
@@ -176,10 +176,10 @@ Each task is one red, green, blue cycle unless it says otherwise. Steps for ever
 
 #### Task 10: The plan fills a cut room around the stack
 
-- **Behavior:** `roomFillRings` returns `[polygon, ...holes reversed]` for an uncut room and, for a cut room, each `cut.plan` piece's outline followed by its holes as given. `drawPlan` with a recording context traces those rings for the room fill and the selection stroke.
+- **Behavior:** `roomFillRings` returns `[polygon, ...holes reversed]` for an uncut room and, for a cut room, each `cut.plan` piece's outline followed by its holes as given. `drawPlan` with a recording context traces those rings for the room fill, the selection stroke, and the hover outline. A room that a stack covers whole (`cut.plan` is `[]`) traces no ring for any of the three.
 - **Layer / issue:** editor / #1562.
 - **Test:** `editor/plan/room-fill-rings.test.ts` (create) and one case in `editor/plan/draw-plan-room-cut.test.ts` (create) with `recordingContext()` and `rectangleRoom` from `editor/plan/draw-plan-test-fixtures.ts`.
-- **Allowed files:** `editor/plan/room-fill-rings.ts` (create), `editor/plan/draw-plan.ts` (`drawRoom` only, no net growth past its exception).
+- **Allowed files:** `editor/plan/room-fill-rings.ts` (create), `editor/plan/draw-plan.ts` (`drawRoom` and `strokeHoverRing` only, no net growth past its exception). The hover outline at `draw-plan.ts:282` strokes `room.polygon` today; it follows `cut.plan` instead.
 - **Signature:** `roomFillRings(room: RoomSceneNode): readonly (readonly Point[])[]`; `drawPlan(ctx, options)`.
 - **Expected RED failure:** no such module; the recorded path has one ring.
 
@@ -194,7 +194,7 @@ Each task is one red, green, blue cycle unless it says otherwise. Steps for ever
 
 #### Task 12: The SVG export writes a cut room as an even-odd path
 
-- **Behavior:** `svgRoomShape` returns today's `<polygon>` markup for an uncut room and a `<path ... fill-rule="evenodd">` whose `d` has one closed subpath per ring of `cut.plan` for a cut room; `SvgPlanExporter` output for the center-stack project contains that path, the cut area in the label, and the label at `roomLabelAnchor`. An uncut project exports byte-identical to `main`.
+- **Behavior:** `svgRoomShape` returns today's `<polygon>` markup for an uncut room and a `<path ... fill-rule="evenodd">` whose `d` has one closed subpath per ring of `cut.plan` for a cut room; `SvgPlanExporter` output for the center-stack project contains that path, the cut area in the label, and the label at `roomLabelAnchor`. An uncut project exports byte-identical to `main`. A room that a stack covers whole (`cut.plan` is `[]`) writes no `<path d="">`.
 - **Layer / issue:** core / #1562.
 - **Test:** `core/export/svg/svg-room-shape.test.ts` (create) and `core/export/svg/svg-plan-exporter-room-cut.test.ts` (create).
 - **Allowed files:** `core/export/svg/svg-room-shape.ts` (create), `core/export/svg/svg-plan-exporter.ts` (call sites only; keep its line exception).
@@ -207,7 +207,7 @@ After Task 12: run `pnpm schema:check` and the codec round-trip tests (criterion
 
 #### Task 13: The floor slab has no top cap under the stack
 
-- **Behavior:** `buildRoomShell` on a cut room (center stack) gives a slab whose top-cap triangles cover no point inside the footprint (sample the footprint center and four points 50 mm in from its corners) and cover a point just outside it; the top-cap area equals `regionsArea(cut.outer)` within 1 mm².
+- **Behavior:** `buildRoomShell` on a cut room (center stack) gives a slab whose top-cap triangles cover no point inside the footprint (sample the footprint center and four points 50 mm in from its corners) and cover a point just outside it; the top-cap area equals `regionsArea(cut.outer)` within 1 mm². A room that a stack covers whole (`cut.outer` is `[]`) gets no slab geometry and does not throw.
 - **Layer / issue:** engine / #1563 (criterion 4).
 - **Test:** `engine/scene/room-builder-room-cut.test.ts` (create), using `readPositions`, `materialGroups` from `engine/testing` and the slab finder pattern of `room-builder-side-faces.test.ts`.
 - **Allowed files:** `engine/scene/room-builder.ts`, and `engine/scene/room-cut-caps.ts` (create) if the builder nears 300 lines.
@@ -216,7 +216,7 @@ After Task 12: run `pnpm schema:check` and the codec round-trip tests (criterion
 
 #### Task 14: The ceiling has no cap under the stack
 
-- **Behavior:** The ceiling mesh of the same cut room covers no point of the footprint and its area equals `regionsArea(cut.clear)` within 1 mm²; an open-to-sky cut room still has no ceiling.
+- **Behavior:** The ceiling mesh of the same cut room covers no point of the footprint and its area equals `regionsArea(cut.clear)` within 1 mm²; an open-to-sky cut room still has no ceiling. A room that a stack covers whole (`cut.clear` is `[]`) gets no ceiling geometry and does not throw, and so does a closet whose `clear` is `[]` while `outer` and `plan` are still present (a 490 mm stack in a 486 mm clear closet).
 - **Layer / issue:** engine / #1563 (criterion 4).
 - **Test:** `engine/scene/room-builder-room-cut.test.ts` (add a `describe`).
 - **Allowed files:** as Task 13.
