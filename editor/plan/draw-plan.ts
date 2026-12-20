@@ -105,6 +105,8 @@ export interface DrawPlanOptions {
   endpointHandles?: WallSceneNode
   /** The opening whose two jamb resize handles paint over the wall, or absent for none. */
   openingResizeHandles?: OpeningSceneNode
+  /** Where the handles of the selected element paint, in plan millimeters. Default: none. */
+  elementHandles?: readonly Point[]
   /** The id of the single entity to highlight as a hover preview, or absent for none. */
   hoveredId?: string
   roomLabels?: RoomLabelOptions
@@ -240,6 +242,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   if (options.endpointHandles) drawEndpointHandles(ctx, options.endpointHandles, options)
   if (options.openingResizeHandles)
     drawOpeningResizeHandles(ctx, options.openingResizeHandles, options.viewport)
+  drawElementHandles(ctx, options)
   drawPreview(ctx, options, coverage)
   if (options.snap) drawSnapIndicator(ctx, options.snap, options.viewport)
   if (options.marquee) drawMarquee(ctx, options.marquee, options)
@@ -718,6 +721,14 @@ export function drawOpeningResizeHandles(
   const { start, end } = openingJambs(opening)
   drawEndpointHandle(ctx, worldToScreen(start, viewport))
   drawEndpointHandle(ctx, worldToScreen(end, viewport))
+}
+
+/** Paint a handle marker at each handle of the selected element. */
+function drawElementHandles(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
+  const color = paletteOf(options).selection
+  for (const point of options.elementHandles ?? []) {
+    drawEndpointHandle(ctx, worldToScreen(point, options.viewport), color)
+  }
 }
 
 function drawEndpointHandle(

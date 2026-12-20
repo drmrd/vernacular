@@ -12,6 +12,7 @@ import type {
 } from '../../core'
 import type { PreviewSegment } from '../plan/draw-plan'
 import type { ToolEntry } from '../tools/tool-entry'
+import type { ElementHandles } from './element-handles'
 
 export interface ElementInspectorProps {
   readonly element: ElementRef
@@ -50,6 +51,8 @@ export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode>
   readonly tool?: ToolEntry
   /** Tools of the kind that a control other than a chip arms. */
   readonly secondaryTools?: readonly ToolEntry[]
+  /** The handles a selected element of the kind shows. */
+  readonly handles?: ElementHandles
   /** Turns the element one stop, for R on it under Select. Absent when R does not turn the kind. */
   turn?(request: ElementTurnRequest): ElementTurn | undefined
 }

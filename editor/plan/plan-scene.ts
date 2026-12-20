@@ -3,6 +3,7 @@ import {
   sceneGraphOf,
   type OpeningSceneNode,
   type PlacedPlanPrimitive,
+  type Point,
   type SceneGraph,
   type UnitPreferences,
   type WallSceneNode,
@@ -73,6 +74,12 @@ export interface PlanScene {
   elementPrimitives: readonly PlacedPlanPrimitive[]
 }
 
+/** The scene of the plan being edited, which can have handles to paint. */
+export interface EditedPlanScene extends PlanScene {
+  // Where the handles of the selected element paint, in plan millimeters, or absent for none.
+  elementHandles?: readonly Point[]
+}
+
 /**
  * The scene graph as the plan's DOM overlay should read it. The overlay lays out a
  * measurement chip and a focusable proxy per dimension from the graph, not from the
@@ -112,7 +119,7 @@ function optionalDrawOptions(scene: PlanScene): Partial<DrawPlanOptions> {
  * canvas palette, and what the header's view toggles show.
  */
 export function buildDrawOptions(
-  scene: PlanScene,
+  scene: EditedPlanScene,
   palette: PlanPalette,
   overlay: OverlayVisibility,
 ): DrawPlanOptions {
@@ -132,6 +139,7 @@ export function buildDrawOptions(
     underlays: scene.underlays,
     openings: scene.openings,
     furniture: scene.furniture,
+    elementHandles: scene.elementHandles ?? [],
     // A hidden dimension is not drawn and not hover-highlighted either, both of
     // which the draw reads off this one list.
     dimensions: overlay.showDimensions ? scene.dimensions : [],
@@ -152,7 +160,12 @@ export function buildDrawOptions(
  * in the layout phase because a canvas clears when its width is set, so a later redraw
  * after a resize would paint one blank frame.
  */
-export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: PlanPalette): void {
+// eslint-disable-next-line max-lines-per-function -- one draw-meaningful scene leaf per line reads clearer than merging unrelated dependencies.
+export function usePlanRedraw(
+  canvasRef: CanvasRef,
+  scene: EditedPlanScene,
+  palette: PlanPalette,
+): void {
   const overlay = useViewOverlay()
   const [wallGraphFor] = useState(createPlanWallGraphMemo)
   const options = { ...buildDrawOptions(scene, palette, overlay), wallGraphFor }
@@ -173,6 +186,7 @@ export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: P
     scene.marquee,
     scene.endpointHandles,
     scene.openingResizeHandles,
+    scene.elementHandles,
     scene.viewport,
     scene.size,
     scene.preferences,

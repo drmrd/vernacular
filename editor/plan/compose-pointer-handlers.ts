@@ -1,6 +1,7 @@
 import type { PointerEvent } from 'react'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import type { DimensionTool } from './use-dimension-tool'
+import type { ElementHandleEditing } from './use-element-handles'
 import type { OpeningEditing } from './use-opening-editing'
 import type { OpeningPlacement } from './use-opening-placement'
 import type { OpeningResizing } from './use-opening-resizing'
@@ -30,6 +31,7 @@ export interface ComposedPointerHandlers {
 export interface PointerSources {
   controls: ViewportControls
   wallEditing: WallEditing
+  elementHandles: ElementHandleEditing
   openingResizing: OpeningResizing
   openingEditing: OpeningEditing
   furnitureEditing: FurnitureEditing
@@ -57,14 +59,15 @@ export interface PointerSources {
   activeTool: () => ToolPointerHandlers
 }
 
-// The select-tool footprint grabs, in priority order: an opening jamb resize beats
-// an opening move, either beats a furniture move, and a stair move sits last,
-// under the furniture that paints over it.
+// The select-tool grabs, in priority order: a handle of the selected element comes
+// first, an opening jamb resize beats an opening move, either beats a furniture move,
+// and a stair move sits last, under the furniture that paints over it.
 function entityPointerDown(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
 ): boolean {
   return (
+    sources.elementHandles.onPointerDown(event) ||
     sources.openingResizing.onPointerDown(event) ||
     sources.openingEditing.onPointerDown(event) ||
     sources.furnitureEditing.onPointerDown(event) ||
@@ -77,6 +80,7 @@ function entityPointerMove(
   event: PointerEvent<HTMLCanvasElement>,
 ): boolean {
   return (
+    sources.elementHandles.onPointerMove(event) ||
     sources.openingResizing.onPointerMove(event) ||
     sources.openingEditing.onPointerMove(event) ||
     sources.furnitureEditing.onPointerMove(event) ||
@@ -143,6 +147,7 @@ function composedPointerUp(sources: PointerSources, event: PointerEvent<HTMLCanv
   const { controls, wallEditing, openingResizing, openingEditing, selectionMove } = sources
   controls.onPanPointerUp(event)
   wallEditing.onPointerUp(event)
+  sources.elementHandles.onPointerUp(event)
   openingResizing.onPointerUp(event)
   openingEditing.onPointerUp(event)
   sources.furnitureEditing.onPointerUp(event)
@@ -157,6 +162,7 @@ function composedPointerCancel(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
+  sources.elementHandles.onPointerCancel()
   sources.interaction.onPointerCancel()
   sources.underlayMove.onPointerCancel(event)
   sources.activeTool().onPointerCancel?.(event)
