@@ -104,7 +104,7 @@ function usePointerMovedTo(): RectangleCorners['pointerMovedTo'] {
 
 /**
  * The corners set so far, one to place a rectangle or the whole outline of a tool that draws by
- * corners, and the keyboard candidate, which starts at the plan origin. The effect runs at mount,
+ * corners, and the candidate, which starts at the plan origin. The effect runs at mount,
  * where it replaces the provider's feedback with the candidate before any corner exists, and again
  * on each change of floor, or of the shape of a tool that draws more than one, which drops the
  * corners along with their outline and leaves the candidate at its point, to snap again. Feedback
@@ -133,9 +133,6 @@ export function useRectangleCorners(floorId: string | null, shape?: string): Rec
   }, [floorId, shape, drop])
   return {
     first: () => cornersRef.current[0],
-    setFirst: (corner) => {
-      cornersRef.current = [corner]
-    },
     all: () => cornersRef.current,
     add: (corner) => {
       cornersRef.current = [...cornersRef.current, corner]

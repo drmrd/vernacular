@@ -1,4 +1,4 @@
-import { roofRectangleCorners, type Point, type RoofRectangle } from '../../core'
+import type { Point, RoofRectangle } from '../../core'
 import type { ToolFeedback } from '../tools/tool-feedback-context'
 import type { ScreenPoint } from './viewport'
 
@@ -17,10 +17,9 @@ export function rectangleFromCorners(
   return { first: first.point, second: second.point, ...(along ? { along } : {}) }
 }
 
-/** The corners of the outline being drawn and the keyboard candidate, both shown as feedback. */
+/** The corners of the outline being drawn and the candidate that Enter sets the next one at. */
 export interface RectangleCorners {
   first(): RectangleCorner | undefined
-  setFirst(corner: RectangleCorner): void
   candidate(): Point
   /** Moves the candidate to a point that still has to snap. */
   setCandidate(point: Point): void
@@ -30,7 +29,7 @@ export interface RectangleCorners {
   setCandidateCorner(corner: RectangleCorner): void
   /** Rests the candidate on the corner under the pointer, which it keeps whole. */
   followPointer(corner: RectangleCorner): void
-  /** Whether the candidate rests where a pointer move left it. */
+  /** Whether the pointer, by a move or a press, put the candidate where it is. */
   candidateFollowsPointer(): boolean
   /** Records where the pointer is, and says whether it moved any distance to get there. */
   pointerMovedTo(position: ScreenPoint): boolean
@@ -59,21 +58,27 @@ export function cornerAtCandidate(
   return corners.candidateCorner() ?? snap(corners.candidate())
 }
 
-/** Sets the first corner when none exists and returns undefined, else returns the rectangle to place. */
-export function advanceCorners(
+/** Says a sentence and draws the outline that goes with it, if there is one. */
+export function sayWithOutline(
   corners: RectangleCorners,
-  corner: RectangleCorner,
-): RoofRectangle | undefined {
-  const first = corners.first()
-  if (first === undefined) {
-    corners.setFirst(corner)
-    return undefined
-  }
-  return rectangleFromCorners(first, corner)
+  announcement: string,
+  outline: readonly Point[] | undefined,
+): void {
+  corners.show({ announcement, ...(outline ? { outline } : {}) })
 }
 
-/** The outline from the first corner to this one, or undefined before the first corner exists. */
-export function outlineTo(corners: RectangleCorners, corner: RectangleCorner): Point[] | undefined {
-  const first = corners.first()
-  return first && roofRectangleCorners(rectangleFromCorners(first, corner))
+/** How a placement ended: the sentence for what was placed, or the reason nothing was. */
+export type PlacementResult = { readonly placed: string } | { readonly refusal: string }
+
+/**
+ * Shows how a placement ended. A refusal keeps the corners and leaves the refused outline on the
+ * plan. A placement drops the corners, so the next one starts a new outline.
+ */
+export function showPlacement(
+  corners: RectangleCorners,
+  result: PlacementResult,
+  outline: readonly Point[] | undefined,
+): void {
+  if ('placed' in result) corners.drop({ announcement: result.placed, transient: true })
+  else corners.show({ notice: result.refusal, ...(outline ? { outline } : {}) })
 }

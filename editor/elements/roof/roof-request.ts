@@ -1,7 +1,6 @@
 import {
   outlineRoof,
   rectangleRoof,
-  roofRectangleCorners,
   type Point,
   type Roof,
   type RoofRectangle,
@@ -21,8 +20,6 @@ type RoofBuildResult = { readonly roof: Roof } | { readonly notice: string }
 export interface RoofRequest {
   readonly build: (values: RoofStartingValues) => RoofBuildResult
   readonly coveredNotice: string
-  /** The outline to keep drawn when the roof is refused. */
-  readonly outline?: readonly Point[]
 }
 
 /** The request for a hip roof on the rectangle. */
@@ -33,18 +30,16 @@ export function rectangleRoofRequest(rectangle: RoofRectangle): RoofRequest {
       return roof === undefined ? { notice: RECTANGLE_REFUSAL_SENTENCE } : { roof }
     },
     coveredNotice: COVERED_RECTANGLE_SENTENCE,
-    outline: roofRectangleCorners(rectangle),
   }
 }
 
-/** The request for a hip roof on the corners, whose outline the closing point ends. */
-export function outlineRoofRequest(corners: readonly Point[], closingPoint: Point): RoofRequest {
+/** The request for a hip roof on the corners. */
+export function outlineRoofRequest(corners: readonly Point[]): RoofRequest {
   return {
     build: (values) => {
       const result = outlineRoof(corners, values)
       return 'roof' in result ? result : { notice: outlineRefusalSentence(result.refusal) }
     },
     coveredNotice: COVERED_OUTLINE_SENTENCE,
-    outline: [...corners, closingPoint],
   }
 }

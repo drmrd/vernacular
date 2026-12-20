@@ -1,30 +1,21 @@
 import type { PointerEvent } from 'react'
-import type { Point } from '../../core'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
-import type { RectangleCorner, RectangleCorners } from './rectangle-corners'
+import type { RectangleCorners } from './rectangle-corners'
+import type { CornerToolActions } from './use-corner-tool-keys'
 import { useViewport } from './viewport-context'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
-
-export interface CornerPointerActions {
-  /** The corner a point sets, snapped. */
-  readonly snap: (raw: Point) => RectangleCorner
-  /** Sets the corner that a primary press is on. */
-  readonly press: (corner: RectangleCorner) => void
-  /** The outline from the corners set to this one, or undefined before the first corner exists. */
-  readonly outlineTo: (corner: RectangleCorner) => readonly Point[] | undefined
-}
 
 /**
  * The pointer of a tool that draws by corners. A press and a move both rest the candidate on the
  * snapped corner under the pointer, so the outline ends where Enter sets the next corner. An event
  * with the pointer where it was is no move, and the candidate stays where an arrow key took it.
  */
-export function useCornerPointer(
+export function useCornerToolPointer(
   corners: RectangleCorners,
-  { snap, press, outlineTo }: CornerPointerActions,
+  { snap, setCorner, outlineTo }: Pick<CornerToolActions, 'snap' | 'setCorner' | 'outlineTo'>,
 ): ToolPointerHandlers {
   const { viewport } = useViewport()
   const { feedback } = useToolFeedback()
@@ -36,8 +27,8 @@ export function useCornerPointer(
     if (event.button !== PRIMARY_BUTTON) return
     movedTo(event)
     const corner = cornerAt(event)
-    corners.setCandidateCorner(corner)
-    press(corner)
+    corners.followPointer(corner)
+    setCorner(corner)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {

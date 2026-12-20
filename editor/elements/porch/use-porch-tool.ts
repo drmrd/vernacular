@@ -1,21 +1,14 @@
 import {
   addPorch,
-  pointsCoincide,
   porchPlacement,
   PORCH_KIND_ID,
   roofRectangleCorners,
   type RoofRectangle,
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
-import {
-  advanceCorners,
-  outlineTo,
-  type RectangleCorner,
-  type RectangleCorners,
-} from '../../plan/rectangle-corners'
-import { useCornerPointer } from '../../plan/use-corner-pointer'
-import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
-import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
+import type { PlacementResult } from '../../plan/rectangle-corners'
+import { useRectangleCorners } from '../../plan/use-rectangle-corners'
+import { useRectangleTool } from '../../plan/use-rectangle-tool'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import {
   PORCH_CORNER_CLEARED_SENTENCE,
@@ -24,55 +17,27 @@ import {
   porchRefusalSentence,
 } from './porch-tool-messages'
 
-const PORCH_KEYS = {
-  armed: true,
-  sentences: { cleared: PORCH_CORNER_CLEARED_SENTENCE, cornerSet: porchCornerSetSentence },
+const PORCH_SENTENCES = {
+  noFloor: porchRefusalSentence('no-floor'),
+  cornerSet: porchCornerSetSentence,
+  cleared: PORCH_CORNER_CLEARED_SENTENCE,
 }
 
-/** The reason a porch cannot be drawn with no active floor, for a press and for Enter alike. */
-function showNoFloorNotice(corners: RectangleCorners): void {
-  corners.show({ notice: porchRefusalSentence('no-floor') })
-}
-
-/** Two primary presses, or two Enters at the keyboard candidate, draw a porch on their rectangle, with corners that snap to wall faces. */
+/** Two primary presses, or two Enters at the candidate, draw a porch on their rectangle, with corners that snap to wall faces. */
 export function usePorchTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const snapCorner = useCornerSnap(floorId)
   const corners = useRectangleCorners(floorId)
 
-  function placePorch(rectangle: RoofRectangle, targetFloorId: string): void {
-    if (pointsCoincide(rectangle.first, rectangle.second)) return corners.moveOutline([])
+  function place(rectangle: RoofRectangle, targetFloorId: string): PlacementResult {
     const outline = roofRectangleCorners(rectangle)
     const placement = porchPlacement(session.getProject(), targetFloorId, outline)
-    if ('refusal' in placement) {
-      corners.show({ notice: porchRefusalSentence(placement.refusal), outline })
-      return
-    }
+    if ('refusal' in placement) return { refusal: porchRefusalSentence(placement.refusal) }
     session.dispatch(addPorch(targetFloorId, placement.porch))
     selection.setSelection([{ kind: PORCH_KIND_ID, id: placement.porch.id }])
-    corners.drop({ announcement: PORCH_PLACED_SENTENCE, transient: true })
+    return { placed: PORCH_PLACED_SENTENCE }
   }
 
-  useRectangleToolKeys(corners, {
-    ...PORCH_KEYS,
-    floorId,
-    snap: snapCorner,
-    place: placePorch,
-    noFloor: () => showNoFloorNotice(corners),
-  })
-
-  function pressCorner(corner: RectangleCorner): void {
-    if (floorId === null) return showNoFloorNotice(corners)
-    const rectangle = advanceCorners(corners, corner)
-    if (rectangle === undefined) corners.show({ announcement: porchCornerSetSentence(corner) })
-    else placePorch(rectangle, floorId)
-  }
-
-  return useCornerPointer(corners, {
-    snap: snapCorner,
-    press: pressCorner,
-    outlineTo: (corner) => outlineTo(corners, corner),
-  })
+  return useRectangleTool(corners, { armed: true, floorId, sentences: PORCH_SENTENCES, place })
 }
