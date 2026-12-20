@@ -162,23 +162,38 @@ describe('covering a story with a room that is open to the sky', () => {
     )
   })
 
-  it('refuses a story whose Courtyard room is on its edge as having a short side', () => {
-    const house: Point[] = [
+  describe('with a Courtyard room on the edge of the story', () => {
+    const HOUSE_CORNERS: Point[] = [
       { x: 0, y: 0 },
       { x: 8000, y: 0 },
       { x: 8000, y: 6000 },
       { x: 0, y: 6000 },
     ]
-    const yardWalls = [
-      spoke('yard-west', { x: 0, y: 6000 }, { x: 0, y: 10000 }),
-      spoke('yard-north', { x: 0, y: 10000 }, { x: 8000, y: 10000 }),
-      spoke('yard-east', { x: 8000, y: 10000 }, { x: 8000, y: 6000 }),
-    ]
-    const project = projectOf(
-      [...wallsOf('house', house), ...yardWalls],
-      [recordOf(['yard-west', 'yard-north', 'yard-east', 'house-2'], 'courtyard')],
-    )
 
-    expect(floorStoryCover(project, GROUND_FLOOR_ID)).toEqual({ refusal: 'short-side' })
+    function houseWithYard(yardWallThickness: number): Project {
+      const yardWall = (id: string, from: Point, to: Point): Wall =>
+        createWall(from, to, { id, thickness: yardWallThickness })
+      const yardWalls = [
+        yardWall('yard-west', { x: 0, y: 6000 }, { x: 0, y: 10000 }),
+        yardWall('yard-north', { x: 0, y: 10000 }, { x: 8000, y: 10000 }),
+        yardWall('yard-east', { x: 8000, y: 10000 }, { x: 8000, y: 6000 }),
+      ]
+      return projectOf(
+        [...wallsOf('house', HOUSE_CORNERS), ...yardWalls],
+        [recordOf(['yard-west', 'yard-north', 'yard-east', 'house-2'], 'courtyard')],
+      )
+    }
+
+    it.each([WALL_THICKNESS_MM, 400])(
+      'roofs the house with one hip body and leaves the yard and its %i mm garden walls bare',
+      (yardWallThickness) => {
+        const roofs = roofsOf(houseWithYard(yardWallThickness))
+
+        expect(roofs).toHaveLength(1)
+        expect(sortedCorners(roofs[0]!)).toEqual(
+          barCorners({ x: -100, y: -100 }, { x: 8100, y: 6100 }),
+        )
+      },
+    )
   })
 })
