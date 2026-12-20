@@ -1,4 +1,4 @@
-import { pointsCoincide, roofRectangleCorners, type RoofRectangle } from '../../core'
+import { pointsCoincide, roofRectangleCorners, type Point, type RoofRectangle } from '../../core'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import {
   rectangleFromCorners,
@@ -27,6 +27,11 @@ export interface RectangleToolOptions {
   readonly sentences: RectangleToolSentences
   /** Places the shape on the rectangle that the two corners span, on the floor. */
   readonly place: (rectangle: RoofRectangle, floorId: string) => PlacementResult
+  /**
+   * The outline that a second corner at the pointer would place, or undefined where nothing fits. It
+   * is drawn while the corner moves. Absent, or undefined for the rectangle: the rectangle is drawn.
+   */
+  readonly outlineOf?: (rectangle: RoofRectangle, floorId: string) => readonly Point[] | undefined
 }
 
 /**
@@ -37,7 +42,7 @@ export interface RectangleToolOptions {
  */
 export function useRectangleTool(
   corners: OutlineCorners,
-  { armed, floorId, sentences, place }: RectangleToolOptions,
+  { armed, floorId, sentences, place, outlineOf }: RectangleToolOptions,
 ): ToolPointerHandlers {
   const snap = useCornerSnap(floorId)
 
@@ -59,7 +64,9 @@ export function useRectangleTool(
 
   function outlineTo(corner: OutlineCorner) {
     const first = corners.first()
-    return first && roofRectangleCorners(rectangleFromCorners(first, corner))
+    if (first === undefined || floorId === null) return undefined
+    const rectangle = rectangleFromCorners(first, corner)
+    return outlineOf?.(rectangle, floorId) ?? roofRectangleCorners(rectangle)
   }
 
   const actions = { armed, floorId, snap, setCorner, outlineTo, clearedSentence: sentences.cleared }

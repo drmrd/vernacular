@@ -3,6 +3,7 @@ import {
   porchPlacement,
   PORCH_KIND_ID,
   roofRectangleCorners,
+  type PorchPlacement,
   type RoofRectangle,
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
@@ -23,21 +24,39 @@ const PORCH_SENTENCES = {
   cleared: PORCH_CORNER_CLEARED_SENTENCE,
 }
 
-/** Two primary presses, or two Enters at the candidate, draw a porch on their rectangle, with corners that snap to wall faces. */
+/**
+ * Two primary presses, or two Enters at the candidate, draw a porch on their rectangle, with corners
+ * that snap to wall faces. The house is cut out of the rectangle, and the outline on the plan is that
+ * of the porch that a second press would place.
+ */
 export function usePorchTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
   const corners = useOutlineCorners(floorId)
 
+  function placementOn(rectangle: RoofRectangle, targetFloorId: string): PorchPlacement {
+    return porchPlacement(session.getProject(), targetFloorId, roofRectangleCorners(rectangle))
+  }
+
+  function outlineOf(rectangle: RoofRectangle, targetFloorId: string) {
+    const placement = placementOn(rectangle, targetFloorId)
+    return 'porch' in placement ? placement.porch.outline.map(({ start }) => start) : undefined
+  }
+
   function place(rectangle: RoofRectangle, targetFloorId: string): PlacementResult {
-    const outline = roofRectangleCorners(rectangle)
-    const placement = porchPlacement(session.getProject(), targetFloorId, outline)
+    const placement = placementOn(rectangle, targetFloorId)
     if ('refusal' in placement) return { refusal: porchRefusalSentence(placement.refusal) }
     session.dispatch(addPorch(targetFloorId, placement.porch))
     selection.setSelection([{ kind: PORCH_KIND_ID, id: placement.porch.id }])
     return { placed: PORCH_PLACED_SENTENCE }
   }
 
-  return useRectangleTool(corners, { armed: true, floorId, sentences: PORCH_SENTENCES, place })
+  return useRectangleTool(corners, {
+    armed: true,
+    floorId,
+    sentences: PORCH_SENTENCES,
+    place,
+    outlineOf,
+  })
 }
