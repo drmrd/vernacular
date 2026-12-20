@@ -144,6 +144,7 @@ describe('paintTargetForSelection with a selected roof', () => {
   const planeOfR2: SurfaceRef = { kind: 'roof-plane', roofId: 'r2', edgeId: 'e2' }
   const wholeRoofR2: SurfaceRef = { kind: 'roof-plane', roofId: 'r2' }
   const upperPlaneOfR1: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'e2', tier: 1 }
+  const deckOfR1: SurfaceRef = { kind: 'roof-deck', roofId: 'r1' }
   const deckOfR2: SurfaceRef = { kind: 'roof-deck', roofId: 'r2' }
   const leftOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
 
@@ -151,6 +152,7 @@ describe('paintTargetForSelection with a selected roof', () => {
     ['one plane of the same roof', planeOfR1],
     ['the whole of the same roof', wholeRoofR1],
     ['an upper plane of the same roof', upperPlaneOfR1],
+    ['the deck of the same roof', deckOfR1],
   ])('keeps the target when it is %s', (_, active) => {
     expect(paintTargetForSelection(selected, active, [])).toEqual({ kind: 'keep' })
   })
