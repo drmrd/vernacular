@@ -459,7 +459,7 @@ ADR-0281 covers this plan. The knowledge curation step brings it up to date when
 ## Follow-ups
 
 - A porch with a canted or rounded corner and inside corners, and a porch that rings the whole house (#1675).
-- A pitch for each open edge, so arms of different depth meet the wall at one height. A follow-up for a future milestone (follow-up issue to be filed).
+- A pitch for each open edge, so arms of different depth meet the wall at one height. A follow-up for a future milestone (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
 - The run-on of ADR-0279 for a porch with an inside corner above a one-story eave (#1677).
 - A check that a flight does not run into another arm or another flight at an inside corner (#1678).

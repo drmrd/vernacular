@@ -1,7 +1,7 @@
 # L-shaped and wrap-around porches
 
 Date: 2026-12-18
-Status: proposed. The owner ruled on every decision of section 13 on 18 December 2026, and no
+Status: accepted. The owner ruled on every decision of section 13 on 18 December 2026, and no
 decision is open
 Issues: #1564 (this design). It gates #1565 (store the outline), #1566 (derive one porch), #1567
 (the hip at an outside corner), #1572 (valleys and arms that differ), #1569 (draw one with the
@@ -540,7 +540,7 @@ this design had assumed.
    stored as the outline, never as the rectangle (section 8.1). "Add arm" in the inspector is
    accepted with it.
 4. **Arms of different depth.** One pitch for each porch. A pitch for each edge is a follow-up
-   for a future milestone (follow-up issue to be filed).
+   for a future milestone (#1685).
 5. **Removing an arm.** The user drags the arm flat. One undo restores it.
 6. **Scope of #1572.** The valley lands with the hip of #1567, from one mechanism. #1572 keeps
    only its test scene and baselines. Arms of different pitch leave #1572 and join the follow-up
@@ -565,12 +565,11 @@ this design had assumed.
 
 ## 15. Out of scope, and what follows
 
-Each follow-up has its own issue, except the pitch for each edge. That one is for a future
-milestone (follow-up issue to be filed).
+Each follow-up has its own issue.
 
 - A canted or rounded corner on a porch with inside corners, and a porch that rings the whole
   house (#1675). These need a roof over a general polygon, or a polygon with a hole.
-- A pitch for each open edge, so that arms of different depth meet the wall at one height.
+- A pitch for each open edge, so that arms of different depth meet the wall at one height (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
 - A wrap-around porch roof above a one-story eave running on into the house roof (#1677). ADR-0279
   does this for a straight porch. It needs the test of ADR-0279 to read only the part of a body's

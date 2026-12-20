@@ -197,11 +197,11 @@ This record explains three edits.
 
 ## Known limits and follow-ups
 
-Every follow-up has an issue except the pitch for each edge (follow-up issue to be filed).
+Every follow-up has an issue.
 
 - Canted or rounded corners on a porch with inside corners, and a porch that rings the whole
   house (#1675).
-- A pitch for each open edge, so arms of different pitch or depth can meet at one height.
+- A pitch for each open edge, so arms of different pitch or depth can meet at one height (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
 - The run-on of ADR-0279 for a porch with an inside corner whose roof stands above a one-story
   eave (#1677).
