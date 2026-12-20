@@ -21,10 +21,12 @@ sourceFiles:
     core/scene/scene-graph-assembly.ts,
     core/elements/element-kind.ts,
     core/scene/chimney-kind.ts,
+    core/scene/room-cut.ts,
     engine/scene/room-builder.ts,
+    engine/scene/chimney-builder.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # ADR-0285: A chimney stack cuts its footprint out of the rooms on each floor it crosses
@@ -66,10 +68,11 @@ the same wall faces. Room records bind to the uncut topology by the faces that b
    `outerPolygon`, and `holes` keep the values the walls give them. Room keys, room ids, and the
    record binding do not change. Every reader of those fields keeps working, and no snap can see a
    notch made by the stack it is placing.
-3. **One optional field carries the cut.** `RoomSceneNode.cut` holds three regions: `plan`, cut
-   from the centerline outline; `clear`, cut from the clear outline; and `outer`, cut from the
-   slab outline. Each region is a list of pieces, and each piece is an outline with holes. The room
-   holes are part of each region before the cut. A room that is not cut has no `cut` key.
+3. **One optional field carries the cut.** `RoomSceneNode.cut` holds four regions: `plan`, cut
+   from the centerline outline; `clear`, cut from the clear outline; `outer`, cut from the slab
+   outline; and `ceiling`, cut from the clear outline by fewer stacks (point 8). Each region is a
+   list of pieces, and each piece is an outline with holes. The room holes are part of each region
+   before the cut. A room that is not cut has no `cut` key.
 4. **Area is the clear area after the cut.** `area` is the area of the `clear` region. With no cut
    it equals today's value, the clear outline less the room holes. A stack that stands only in the
    wall band leaves the area alone.
@@ -79,18 +82,27 @@ the same wall faces. Room records bind to the uncut topology by the faces that b
    edge within `LENGTH_TOLERANCE_MM` of a room edge as lying on it, so a stack flush with a wall
    face leaves no sliver.
 7. **An element kind names its room cut.** `ElementKind` gains an optional member that returns the
-   footprint a node takes out of rooms on its floor, or nothing. The scene assembly derives the
-   element kinds before the room nodes and passes each floor's footprints to the room derivation,
-   so the assembly names no kind. The chimney kind implements the member. A fireplace kind can use
-   it later.
+   footprint a node takes out of rooms on its floor and the height of its top, or nothing. The scene
+   assembly derives the element kinds before the room nodes and passes each floor's shapes to the
+   room derivation, so the assembly names no kind. The chimney kind implements the member. A
+   fireplace kind can use it later.
 8. **Readers.** The plan fill, the selection and hover outline, and the SVG export draw
    `cut.plan`. A cut room is written to SVG as one `<path>` with `fill-rule="evenodd"`, and an
    uncut room stays a `<polygon>`. One core function places the room label: the centroid of
    `polygon` unless the room is cut and that point is outside `cut.clear`, and then the interior
    point of the largest clear piece. The slab builds each piece of `cut.outer`, and the ceiling
-   builds each piece of `cut.clear`. The live view's room equality compares `cut`.
+   builds each piece of `cut.ceiling`. A stack opens the ceiling of a room only when its segment on
+   that floor ends above that room's own ceiling, with the room's ceiling height override counted.
+   A stack that ends at the ceiling or below it leaves the ceiling whole, because an opening there
+   would show a hole with no masonry in it. The floor, the plan, the label, and the area keep the
+   cut either way. The live view's room equality compares `cut`.
 9. **Walls are not cut.** The stack stands against a wall face. Masonry draws front faces only, so
    a stack face that lies on a wall face points away from it and they do not fight for depth.
+10. **The lowest segment of a stack is closed at its base.** It has a face at its bottom that looks
+    down and covers the footprint. The slab of the base floor is open under the stack, so on a floor
+    that overhangs the one below, a view from underneath would otherwise look through the slab into
+    the hollow stack. The segments above need no such face, because the segment below each of them
+    fills the hole. The chimney node says whether it is the lowest segment.
 
 ## Alternatives considered
 
@@ -112,13 +124,17 @@ the same wall faces. Room records bind to the uncut topology by the faces that b
 - A room that no stack cuts derives exactly as before, so its plan, export, and 3D output and their
   baselines stay as they are. The existing `chimney` harness scene has a stack in the middle of its
   room, so its scene baselines may change.
-- The room node cache now depends on the floor's chimney footprints as well as its walls.
+- The room node cache now depends on the floor's chimney footprints and tops as well as its walls.
+  A roof, porch, or grade edit that moves the top of a stack derives the rooms on its floors again.
 - The area readout, the label, and the inspector measure all follow the cut through `area`.
 
 ## Known limits and follow-ups
 
 - The SVG export writes no holes for an uncut room that has holes. That predates this record. File
   it for `1.0` unless the owner ranks it higher.
+- A segment ends where the next floor starts. A room whose ceiling is raised above the next floor
+  that the stack crosses therefore keeps a whole ceiling. Where the stack reaches that ceiling, the
+  part over the footprint lies inside the masonry, so nobody sees it.
 - A marquee drawn wholly inside a stack still crosses the room under it. The stack wins a press,
   so this waits for a user report.
 - A fireplace opening in the breast is not modeled yet. It will use the same kind member.

@@ -215,9 +215,11 @@ After Task 12: run `pnpm schema:check` and the codec round-trip tests (criterion
 - **Expected RED failure:** the top cap covers the footprint center.
 - **Ruling:** the bottom (base) cap has the same opening as the top cap, because the masonry passes through the floor; the side faces stay on the uncut outline until Task 15.
 
-#### Task 14: The ceiling has no cap under the stack
+#### Task 14: The ceiling has no cap under a stack that goes through it
 
-- **Behavior:** The ceiling mesh of the same cut room covers no point of the footprint and its area equals `regionsArea(cut.clear)` within 1 mm²; an open-to-sky cut room still has no ceiling. A room that a stack covers whole (`cut.clear` is `[]`) gets no ceiling geometry and does not throw, and so does a closet whose `clear` is `[]` while `outer` and `plan` are still present (a 490 mm stack in a 486 mm clear closet).
+- **Ruling (2026-12-19, replaces `cut.clear` for the ceiling in decisions 1, 5, and 10):** a stack opens the ceiling of a room only when its top on that floor is above that room's ceiling height, the room's override included. A top equal to the ceiling keeps it whole. `RoomCut.ceiling: readonly PlanRegion[]` is on every cut room: the clear region less the footprints of those stacks only, or the whole clear region when there are none. `RoomCutShape` carries `top`, and the room memo of decision 6 compares the tops with the footprints. The area, the plan, the label, and the floor keep the full cut.
+- **Ruling (2026-12-19):** the lowest segment of every stack has a bottom face at its base that faces down. `ChimneySceneNode.isLowest` marks that segment, and the segments above have no such face.
+- **Behavior:** The ceiling mesh of the same cut room, whose stack ends above the ceiling, covers no point of the footprint and its area equals `regionsArea(cut.ceiling)` within 1 mm²; a stack that ends at or below the ceiling leaves the ceiling whole while the slab stays cut; an open-to-sky cut room still has no ceiling. A room that a stack through its ceiling covers whole (`cut.ceiling` is `[]`) gets no ceiling geometry and does not throw, and so does a closet whose `clear` and `ceiling` are `[]` while `outer` and `plan` are still present (a 490 mm stack in a 486 mm clear closet).
 - **Layer / issue:** engine / #1563 (criterion 4).
 - **Test:** `engine/scene/room-builder-room-cut.test.ts` (add a `describe`).
 - **Allowed files:** as Task 13.

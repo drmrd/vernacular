@@ -36,13 +36,15 @@ step.
 
 ### 2.1 What the cut takes away
 
-The room has three outlines today, and each one is cut on its own:
+The room has three outlines today, and each one is cut on its own. The ceiling gets its own cut of
+the clear outline, made only by the stacks that end above the ceiling (section 7):
 
-| Region  | Cut from                                                | Read by                                                            |
-| ------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
-| `plan`  | the centerline outline and the room holes               | the plan fill, the selection and hover outline, and the SVG export |
-| `clear` | the clear outline and the room holes                    | the room area, the label anchor, and the ceiling                   |
-| `outer` | the outer outline (the slab outline) and the room holes | the floor slab and its finish                                      |
+| Region    | Cut from                                                | Read by                                                            |
+| --------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
+| `plan`    | the centerline outline and the room holes               | the plan fill, the selection and hover outline, and the SVG export |
+| `clear`   | the clear outline and the room holes                    | the room area and the label anchor                                 |
+| `outer`   | the outer outline (the slab outline) and the room holes | the floor slab and its finish                                      |
+| `ceiling` | the clear outline and the room holes                    | the ceiling and its finish                                         |
 
 Each region is a list of pieces. A piece is one outline with its holes. A stack wholly inside a
 room makes a hole in each region. A stack that overlaps the edge of a region makes a notch in that
@@ -100,6 +102,7 @@ interface RoomCut {
   readonly plan: readonly PlanRegion[]
   readonly clear: readonly PlanRegion[]
   readonly outer: readonly PlanRegion[]
+  readonly ceiling: readonly PlanRegion[]
 }
 
 interface RoomSceneNode {
@@ -108,9 +111,10 @@ interface RoomSceneNode {
 }
 ```
 
-An element kind names the footprint it takes out of rooms through an optional kind member, so the
-scene assembly names no kind (ADR-0257, ADR-0262). The chimney kind is the first to use it. A fireplace kind
-can use the same member later, which is the shared footprint rule #1311 asks for.
+An element kind names the footprint it takes out of rooms, and the height of its top, through an
+optional kind member, so the scene assembly names no kind (ADR-0257, ADR-0262). The chimney kind is
+the first to use it. A fireplace kind can use the same member later, which is the shared footprint
+rule #1311 asks for.
 
 ## 4. The plan view
 
@@ -143,11 +147,15 @@ has no segment either.
 ## 7. The 3D view
 
 - **Floor.** The slab builds one top cap, one base cap, and one set of side faces for each piece of
-  `cut.outer`. The side faces keep the 0.1 mm inset of ADR-0150 on each piece's outline. The stack
-  segment of the floor below runs up to this floor's elevation, so it fills the hole that the cut
-  leaves in this floor's slab. On the lowest floor the stack starts at the floor or at grade,
-  whichever is lower (section 8.2 of the roofs and porches spec).
-- **Ceiling.** The ceiling builds one cap for each piece of `cut.clear`.
+  `cut.outer`. The side faces keep the 0.1 mm inset of ADR-0150 on each piece's outline. Where the
+  stack also stands on the floor below, that segment runs up to this floor's elevation and fills the
+  hole that the cut leaves in this floor's slab. On the stack's base floor no segment stands below,
+  so the lowest segment has a bottom face at its base that faces down and closes the stack. On the
+  lowest floor the stack starts at the floor or at grade, whichever is lower (section
+  8.2 of the roofs and porches spec).
+- **Ceiling.** The ceiling builds one cap for each piece of `cut.ceiling`. A stack opens the ceiling
+  only when its top on that floor is above the room's own ceiling height. A stack that ends at the
+  ceiling or below it leaves the ceiling whole, while the floor under it stays cut.
 - **Per-room finishes** follow the cut caps, so a floor or ceiling finish stops at the stack.
 - **The live view** rebuilds a room when its `cut` changes, because the room node equality
   compares it.
