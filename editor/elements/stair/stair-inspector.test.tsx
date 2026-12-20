@@ -78,6 +78,18 @@ describe('Stair editor inspector section', () => {
     expect(screen.getByLabelText('Angle (deg)')).toHaveValue('0')
   })
 
+  it('keeps the focus in the field when Enter commits the angle', async () => {
+    const user = userEvent.setup()
+    renderStairAt(0)
+
+    const field = screen.getByLabelText('Angle (deg)')
+    await user.clear(field)
+    await user.type(field, `${ENTERED_DEGREES}{Enter}`)
+
+    expect(screen.getByLabelText('Angle (deg)')).toHaveFocus()
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue(ENTERED_DEGREES)
+  })
+
   it('shows an angle that changes outside the field', () => {
     const { session } = renderStairAt(0)
 
