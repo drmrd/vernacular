@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BAY_MESSAGES } from '../../bay/bay-messages'
 import { SAMPLE_GLAZING, sampleBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
+import { clampOpeningMove } from '../../model/opening-overlap'
 import type { Opening } from '../../model/types'
 import type { ProjectCommand } from '../project-command-map'
 import { MOVE_BAY, SET_BAY, addBay, moveBay, setBay } from './bay-commands'
@@ -16,6 +17,7 @@ import {
 } from './bay-commands-test-support'
 
 const NEIGHBOR = sampleBay({ id: 'bay-neighbor', position: 1200, width: 1200 })
+const INCH_MM = 25.4
 const WIDE_GLAZING = { ...SAMPLE_GLAZING, height: 1800, sillHeight: 400 }
 
 function storedBay(project: ReturnType<typeof projectWithBays>, id = 'bay-1'): Bay {
@@ -86,6 +88,17 @@ describe('setBay', () => {
 
     expect(storedBay(project, 'bay-neighbor')).toBe(neighborBefore)
     expect(project.floors[1]).toBe(upperBefore)
+  })
+
+  it('goes through beside an opening that was dragged flush against the bay', () => {
+    const bay = sampleBay({ position: 150 * INCH_MM, width: 73 * INCH_MM })
+    const door = doorOnHostWall(1500, 24 * INCH_MM)
+    const flush = { ...door, position: clampOpeningMove(door, bay.position, [], [bay]) }
+    const project = projectWithBays({ ground: [bay], openings: [flush] })
+
+    bayDispatcher(project).dispatch(setBay(GROUND_FLOOR_ID, 'bay-1', { depth: 550 }))
+
+    expect(storedBay(project).depth).toBe(550)
   })
 
   it('takes the change back with one undo and restores it with one redo', () => {

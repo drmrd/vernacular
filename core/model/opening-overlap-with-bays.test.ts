@@ -107,3 +107,45 @@ describe('clampOpeningResizeJamb beside a bay', () => {
     expect(clampOpeningResizeJamb(door('d', 1500), 'end', 4000, [], [otherWallBay])).toBe(4000)
   })
 })
+
+// A size in inches has no exact value in binary, so the place where an opening and a bay meet is
+// off by less than a millionth of a millimeter.
+describe('an opening that was dragged flush against a bay', () => {
+  const inches = (count: number) => count * 25.4
+  const bayPast = sampleBay({ position: inches(150), width: inches(73) })
+  const bayBefore = sampleBay({ position: inches(100), width: inches(63) })
+
+  function draggedTo(target: number, from: number, inchBay: typeof bay): Opening {
+    const start = door('d', from, { width: inches(24) })
+    return { ...start, position: clampOpeningMove(start, target, [], [inchBay]) }
+  }
+
+  const beforeIt = draggedTo(bayPast.position, 1500, bayPast)
+  const pastIt = draggedTo(bayBefore.position, 6500, bayBefore)
+
+  it('touches the bay and does not overlap it', () => {
+    expect(beforeIt.position).toBeCloseTo(inches(101.5), 6)
+    expect(openingWouldOverlap(beforeIt, [], [bayPast])).toBe(false)
+    expect(pastIt.position).toBeCloseTo(inches(143.5), 6)
+    expect(openingWouldOverlap(pastIt, [], [bayBefore])).toBe(false)
+  })
+
+  it('overlaps the bay when it stands one millimeter further in', () => {
+    const further = { ...beforeIt, position: beforeIt.position + 1 }
+
+    expect(openingWouldOverlap(further, [], [bayPast])).toBe(true)
+  })
+
+  it('is stopped by the bay again in a second drag', () => {
+    expect(clampOpeningMove(beforeIt, 6500, [], [bayPast])).toBeCloseTo(inches(101.5), 6)
+    expect(clampOpeningMove(pastIt, 500, [], [bayBefore])).toBeCloseTo(inches(143.5), 6)
+  })
+
+  it('is stopped by the bay when its jamb beside the bay is dragged', () => {
+    const endJamb = clampOpeningResizeJamb(beforeIt, 'end', 5000, [], [bayPast])
+    const startJamb = clampOpeningResizeJamb(pastIt, 'start', 500, [], [bayBefore])
+
+    expect(endJamb).toBeCloseTo(inches(113.5), 6)
+    expect(startJamb).toBeCloseTo(inches(131.5), 6)
+  })
+})
