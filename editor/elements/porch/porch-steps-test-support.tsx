@@ -29,6 +29,7 @@ import { createEditorSession } from '../../../session/testing'
 import { ThemeProvider } from '../../design-system'
 import { NotificationProvider } from '../../design-system/notifications/use-notifications'
 import { PlanView } from '../../plan/plan-view'
+import { screenToWorld } from '../../plan/viewport'
 import { Inspector } from '../../shell/inspector'
 import { ShellProviders } from '../../shell/shell-providers'
 import { ToolRail } from '../../shell/tool-rail'
@@ -112,6 +113,29 @@ function projectHolding(porch: Porch | undefined, upperFloor: boolean): Project 
   return project
 }
 
+/** A segment of the plan, as the plan marks one. */
+export type Side = readonly [Point, Point]
+
+const wholeMillimeters = (point: Point): Point => ({
+  x: Math.round(point.x) + 0,
+  y: Math.round(point.y) + 0,
+})
+const westToEast = (a: Point, b: Point): number => a.x - b.x || a.y - b.y
+
+/**
+ * The segments in whole millimeters, each with its ends ordered west to east and south to north and
+ * the list ordered the same way by first end, so two lists compare whichever way round the
+ * segments run and in whatever order they come.
+ */
+export function normalizedSides(segments: readonly Side[]): Side[] {
+  return segments
+    .map(([from, to]): Side => {
+      const ends = [wholeMillimeters(from), wholeMillimeters(to)].sort(westToEast)
+      return [ends[0]!, ends[1]!]
+    })
+    .sort(([a1, a2], [b1, b2]) => westToEast(a1, b1) || westToEast(a2, b2))
+}
+
 interface Stores {
   readonly session: EditorSession
   readonly selection: SelectionStore
@@ -171,6 +195,17 @@ export function mountSelectedPorch(
   const probed: Probed = {}
   render(shellOver({ session, selection, activeFloor }, probed))
   act(() => selection.setSelection([{ kind: PORCH_KIND_ID, id: porch.id }]))
+  const markedSides = (): Side[] => {
+    const viewport = probed.viewport?.viewport
+    if (viewport === undefined) throw new Error('expected a viewport for the plan')
+    const end = (line: Element, x: string, y: string): Point =>
+      screenToWorld({ x: Number(line.getAttribute(x)), y: Number(line.getAttribute(y)) }, viewport)
+    return normalizedSides(
+      screen
+        .queryAllByTestId('plan-tool-mark')
+        .map((line): Side => [end(line, 'x1', 'y1'), end(line, 'x2', 'y2')]),
+    )
+  }
   return {
     session,
     selection,
@@ -180,6 +215,8 @@ export function mountSelectedPorch(
     /** The porch as the session stores it. */
     storedPorch: (): Porch | undefined =>
       session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.porches?.[0],
+    /** The segments the plan marks right now, normalized as `normalizedSides` does. */
+    markedSides,
     ...planPointer(probed, activeFloor),
   }
 }
