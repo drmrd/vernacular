@@ -84,7 +84,8 @@ first corner.
 
 The user closes the outline in one of two ways: by setting a corner on the first corner, or by
 setting one on the last corner again. A press within the snap radius of the first corner counts as
-that corner whether snapping is on or off. When the outline closes, the tool places a hip roof with
+that corner whether snapping is on or off. A press within the radius of both the first and the last
+corner closes on the nearer one. When the outline closes, the tool places a hip roof with
 the period's pitch and overhang and every edge an eave. Corners that repeat a corner, or that lie
 on the line between their neighbors, are dropped first. The new roof is selected, the plan says
 "Roof placed", and the tool stays armed with no corners.

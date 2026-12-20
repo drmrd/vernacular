@@ -390,9 +390,10 @@ floor, but must not change either.
 export function sidesAgainstWalls(project: Project, floorId: string, roof: Roof): string[]
 ```
 
-**The rule (spec 4.1).** A side passes when walls of the host floor or of a floor with a higher
-elevation, each with its top (floor elevation plus wall height) above the plate line (host
-elevation plus `roof.plateHeight ?? defaultCeilingHeight`), have a face parallel to the side and
+**The rule (spec 4.1).** A side passes when walls of the host floor, or of the floors at the lowest
+elevation above it that has a wall reaching above the plate line, each with its top (floor
+elevation plus wall height) above the plate line (host elevation plus
+`roof.plateHeight ?? defaultCeilingHeight`), have a face parallel to the side and
 within `OUTLINE_TOLERANCE_MM` of it, stand outside the outline beyond the side, and together run
 the side from corner to corner within that tolerance.
 
@@ -412,8 +413,12 @@ the side from corner to corner within that tolerance.
 6. Two upper walls end to end along one side (the east face split at y = 3000): the side passes.
 7. The bay's back corners at y = 1 pass; at y = 2 nothing passes.
 8. A wall on a floor below the host floor never counts.
-9. The result follows outline order for a roof whose every side passes (a small roof in a court
-   ringed by upper walls): all four ids.
+9. A wall on a floor above the lowest one that has a wall above the plate line never counts: when
+   the floor above is set back and only the floor above that has a wall beside the roof, nothing
+   passes; when the floor above has a wall along part of a side and the floor above that the rest,
+   nothing passes. The walls of every floor at the lowest such elevation count, end to end.
+10. The result follows outline order for a roof whose every side passes (a small roof in a court
+    ringed by upper walls): all four ids.
 
 ### Cycle 11: set those sides against the wall (#1659, core)
 
@@ -560,8 +565,8 @@ after the mansard lane's inspector change, or rebase that one line.
    nothing to remove (cycle 8).
 6. **The last eave.** The handler already refuses a roof with no eave; the rule leaves every side
    an eave when all pass (cycle 11), and the control must not even dispatch (cycle 13).
-7. **Which walls count.** Only walls beyond the side, on the host floor or above, taller than the
-   plate line, along the whole side (cycle 10). A wall over the outline must never count, or every
+7. **Which walls count.** Only walls beyond the side, on the host floor or on the lowest floor
+   above it that has a wall taller than the plate line, along the whole side (cycle 10). A wall over the outline must never count, or every
    ground roof under an upper story would lose its eaves.
 8. **One undo step.** The kinds are set on the roof before `addRoofs`, never by a second command
    (cycle 12).

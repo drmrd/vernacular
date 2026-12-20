@@ -17,12 +17,20 @@ sourceFiles:
     docs/plans/2026-12-18-edge-courtyards-and-canted-bay-hips.md,
     docs/specs/2026-12-04-roofs-and-porches.md,
     core/roof/cover-story.ts,
+    core/roof/cover-story-open-rooms.ts,
     core/roof/floor-story-cover.ts,
     core/roof/outline-roof.ts,
-    editor/elements/roof/roof-tool-options.tsx,
-    editor/elements/roof/use-roof-tool.ts,
-    editor/elements/roof/roof-inspector.tsx,
     core/roof/sides-against-walls.ts,
+    editor/elements/roof/roof-tool-options.tsx,
+    editor/elements/roof/roof-tool-shape-provider.tsx,
+    editor/elements/roof/roof-outline-corners.ts,
+    editor/elements/roof/roof-request.ts,
+    editor/elements/roof/roofs-against-walls.ts,
+    editor/elements/roof/use-place-built-roof.ts,
+    editor/elements/roof/use-roof-outline-keys.ts,
+    editor/elements/roof/use-roof-tool.ts,
+    editor/elements/roof/roof-wall-sides.tsx,
+    editor/elements/roof/roof-inspector.tsx,
   ]
 status: current
 updated: 2026-12-18
@@ -77,9 +85,10 @@ eaves on every edge, and no control makes an edge abutting.
 5. **A side along a taller wall becomes abutting by itself.** When the Roof tool places a roof, by
    either shape or by "Cover this story", `withSidesAgainstWalls` sets to `abutting` each side
    that runs, from corner to corner and within 1 mm, along the face of a wall standing outside the
-   outline. The wall must be on the roof's floor or a floor above, with its top above the roof's
-   plate line. A roof keeps every side an eave when every side passes or when the roof rules
-   refuse the result. The rule runs at placement only, and later wall edits leave the roof alone.
+   outline. The wall must be on the roof's floor or on the lowest floor above it that has a wall
+   with its top above the roof's plate line. A wall farther up does not reach down to the roof. A
+   roof keeps every side an eave when every side passes or when the roof rules refuse the result.
+   The rule runs at placement only, and later wall edits leave the roof alone.
 
 ## Alternatives considered
 
