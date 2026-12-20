@@ -115,8 +115,14 @@ The same keys turn a selected stack under the Select tool. A new optional field 
 editor entry returns the command for one turn, so the selection keys name no kind. A run of turns
 on one stack coalesces into one undo step, as other edits to a stack do.
 
-The tool's options strip gets an "Angle (deg)" field that sets the held rotation by typing. The
-inspector's "Angle (deg)" field already sets the rotation of a placed stack.
+The tool's options strip gets a "Placement angle (deg)" field that sets the held rotation by
+typing. The inspector's "Angle (deg)" field already sets the rotation of a placed stack, and the
+two labels differ so that the fields are never confused while a placed stack is selected and the
+tool stays armed. R changes the number in the field wherever the focus is, and Enter keeps the
+focus in the field. The field commits nothing when the text still reads as it was seeded or last
+committed, so a held angle that is not a round number (33.69 shown for 33.690067 degrees) stays
+exact when a user tabs through the field. The chimney, stair, and furniture inspectors share that
+behavior.
 
 ### The finish
 
