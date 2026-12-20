@@ -95,10 +95,31 @@ export function setBayFacetWindows(
   }
 }
 
+export const SET_BAY_TYPE = 'floor/set-bay-type'
+
+export interface SetBayTypeParams {
+  floorId: string
+  bayId: string
+  type: string
+}
+
+export function setBayType(
+  floorId: string,
+  bayId: string,
+  type: string,
+): CommandOf<BayCommands, typeof SET_BAY_TYPE> {
+  return {
+    type: SET_BAY_TYPE,
+    params: { floorId, bayId, type },
+    description: 'Change bay type',
+  }
+}
+
 /** The bay commands of the project map. */
 export interface BayCommands {
   [ADD_BAY]: AddBayParams
   [SET_BAY]: SetBayParams
   [MOVE_BAY]: MoveBayParams
   [SET_BAY_FACET_WINDOWS]: SetBayFacetWindowsParams
+  [SET_BAY_TYPE]: SetBayTypeParams
 }

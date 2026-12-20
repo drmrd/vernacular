@@ -1,7 +1,7 @@
 import type { Bay, BayFacet, BayGlazing } from '../model/bay'
 import type { WallSide } from '../model/types'
-import { builtinBayTypes, type BayPreset, type BayType } from '../registries/bay-types'
-import { getEntry } from '../registries/registry'
+import type { BayPreset, BayType } from '../registries/bay-types'
+import { bayTypeNamed } from './bay-type-named'
 
 export interface NewBayOptions {
   hostWallId: string
@@ -17,12 +17,6 @@ export interface NewBayOptions {
 
 const DEFAULT_BAY_TYPE_ID = 'canted-bay'
 const FACET_COUNT = 3
-
-function bayTypeNamed(id: string): BayType {
-  const bayType = getEntry(builtinBayTypes, id)
-  if (bayType === undefined) throw new Error(`Bay type "${id}" is not registered`)
-  return bayType
-}
 
 function presetValues(
   bayType: BayType,

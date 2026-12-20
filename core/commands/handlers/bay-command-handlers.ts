@@ -3,6 +3,7 @@ import { facetLengths } from '../../bay/bay-facets'
 import { checkBayPlace } from '../../bay/bay-rules'
 import { checkBayWindows } from '../../bay/bay-window-rules'
 import { bayRejection } from '../../bay/bay-rejection'
+import { convertedToBayType } from '../../bay/convert-bay-type'
 import { requireRule, RuleError } from '../../model/require-rule'
 import type { Bay } from '../../model/bay'
 import type { Floor, Project } from '../../model/types'
@@ -13,12 +14,14 @@ import {
   MOVE_BAY,
   SET_BAY,
   SET_BAY_FACET_WINDOWS,
+  SET_BAY_TYPE,
   type AddBayParams,
   type BayCommands,
   type BayChanges,
   type MoveBayParams,
   type SetBayFacetWindowsParams,
   type SetBayParams,
+  type SetBayTypeParams,
 } from './bay-commands'
 import { mapTargetFloor } from './map-target-floor'
 import { requireFloor } from './require-floor'
@@ -129,9 +132,18 @@ const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParam
   },
 }
 
+const setBayTypeHandler: CommandHandler<Project, SetBayTypeParams> = {
+  apply(state, params) {
+    changeBay(state, params, (bay, floor) =>
+      acceptedPlace(convertedToBayType(bay, params.type), floor),
+    )
+  },
+}
+
 export function registerBayCommands(registry: CommandRegistrar<Project, BayCommands>): void {
   registry.register(ADD_BAY, addBayHandler)
   registry.register(SET_BAY, setBayHandler)
   registry.register(MOVE_BAY, moveBayHandler)
   registry.register(SET_BAY_FACET_WINDOWS, setBayFacetWindowsHandler)
+  registry.register(SET_BAY_TYPE, setBayTypeHandler)
 }

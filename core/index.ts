@@ -358,16 +358,19 @@ export type {
   MoveBayParams,
   SetBayFacetWindowsParams,
   SetBayParams,
+  SetBayTypeParams,
 } from './commands/handlers/bay-commands'
 export {
   ADD_BAY,
   MOVE_BAY,
   SET_BAY,
   SET_BAY_FACET_WINDOWS,
+  SET_BAY_TYPE,
   addBay,
   moveBay,
   setBay,
   setBayFacetWindows,
+  setBayType,
 } from './commands/handlers/bay-commands'
 export { registerBayCommands } from './commands/handlers/bay-command-handlers'
 export type {
