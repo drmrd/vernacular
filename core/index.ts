@@ -221,6 +221,7 @@ export {
 export type { CommandHandler, CommandOf, LegacyCoalescing } from './commands/command'
 export { asNewStep } from './commands/command'
 export type { ChangeSet, ProjectPart } from './commands/change-set'
+export { isEmptyChangeSet, partChanged } from './commands/change-set'
 export { projectChangeReader } from './commands/changes-between'
 export type { DispatchOutcome } from './commands/dispatch-outcome'
 export { CommandRegistry } from './commands/command-registry'
