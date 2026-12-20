@@ -34,12 +34,12 @@ describe.each([7000, 8000, 12000])(
       roof = roofOfAlonePorch(teePorch(eastEnd))
     })
 
-    it('runs a valley from the inside corner of the deck to the ridge of the open piece', () => {
+    it('runs one valley from the ridge of the open piece through the inside corner of the deck to the eave', () => {
+      const valleys = ofKind(roof.lines, 'valley')
+
+      expect(valleys).toHaveLength(1)
       expect(
-        hasLine(
-          ofKind(roof.lines, 'valley'),
-          between([5000, 0, 2400], [4000, -1000, RIDGE_HEIGHT_MM]),
-        ),
+        hasLine(valleys, between([4000, -1000, RIDGE_HEIGHT_MM], [5300, 300, EAVE_HEIGHT_MM])),
       ).toBe(true)
     })
 
@@ -82,7 +82,7 @@ describe.each([7000, 8000, 12000])(
       expect(
         hasLine(
           ofKind(roof.lines, 'valley'),
-          between([5000, 0, 2400], [5300, 300, EAVE_HEIGHT_MM]),
+          between([4000, -1000, RIDGE_HEIGHT_MM], [5300, 300, EAVE_HEIGHT_MM]),
         ),
       ).toBe(true)
       expect(

@@ -131,13 +131,10 @@ describe('the roof node of a wrap-around porch whose west arm is deeper than its
     roof = roofOfAlonePorch(deeper)
   })
 
-  it('turns the hip at the south wall line and runs it on to the west wall', () => {
+  it('runs the hip straight from the corner of the eave across the south wall line to the west wall', () => {
     const hips = ofKind(roof.lines, 'hip')
 
-    expect(hasLine(hips, between([-3300, -2300, EAVE_HEIGHT_MM], [-1000, 0, WALL_HEIGHT_MM]))).toBe(
-      true,
-    )
-    expect(hasLine(hips, between([-1000, 0, WALL_HEIGHT_MM], [0, 1000, 3150]))).toBe(true)
+    expect(hasLine(hips, between([-3300, -2300, EAVE_HEIGHT_MM], [0, 1000, 3150]))).toBe(true)
     expect(hasLine(hips, between([-3300, 6300, EAVE_HEIGHT_MM], [0, 3000, 3150]))).toBe(true)
   })
 
