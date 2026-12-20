@@ -19,12 +19,14 @@ interface SceneOptions {
   units?: UnitSystem
   /** A period of the upper floor's own, which wins over the period of the project. */
   floorPeriod?: PeriodId
+  /** Roofs on the same floor as the roof, such as a wing that covers part of it. */
+  otherRoofs?: Roof[]
 }
 
 /** A project whose upper floor holds the roof, in a period and a unit system. */
 export function projectWithRoof(
   roof: Roof,
-  { period = 'edwardian', units = 'metric', floorPeriod }: SceneOptions = {},
+  { period = 'edwardian', units = 'metric', floorPeriod, otherRoofs = [] }: SceneOptions = {},
 ): Project {
   const project = createEmptyProject({ name: 'T', units, period, appVersion: '0.0.0' })
   const upper = createFloor('Upper', { id: UPPER_FLOOR_ID })
@@ -32,7 +34,7 @@ export function projectWithRoof(
     createFloor('Ground', { id: 'ground' }),
     {
       ...upper,
-      roofs: [roof],
+      roofs: [roof, ...otherRoofs],
       ...(floorPeriod === undefined ? {} : { periodOverride: floorPeriod }),
     },
   ]
