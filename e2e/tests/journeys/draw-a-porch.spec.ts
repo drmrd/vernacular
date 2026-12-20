@@ -107,3 +107,70 @@ test('draws a porch against a wall, adds steps, and reshapes it with a handle', 
   await page.keyboard.press('ArrowLeft')
   await expect(selectors.liveRegion(page)).toHaveText('Porch 6\'6 3/4" by 6\'6 3/4"')
 })
+
+// A press that the rules refuse leaves the porch as it was, so the one sign of it is the notice. The
+// notice has to be in view wherever the person has scrolled the inspector, or the press looks as if
+// it did nothing.
+const WINDOW = { width: 1400, height: 900 }
+const ONLY_EAVE_REASON = 'A roof needs at least one eave edge'
+
+test.describe('A refused roof press in the porch inspector', () => {
+  test.use({ viewport: WINDOW })
+
+  async function refuseGableOnTheSouthEdge(page: Page, beforeThePress: () => Promise<void>) {
+    await gotoEditor(page)
+    await drawClosedRoom(page)
+    await armTool(page, 'Porch')
+    const canvas = selectors.planCanvas(page)
+    const { left, right, bottom } = CLOSED_ROOM
+    await canvas.click({ position: { x: left + PORCH_INSET_PX, y: bottom + OUTER_FACE_PX } })
+    await canvas.click({
+      position: { x: right - PORCH_INSET_PX, y: bottom + OUTER_FACE_PX + PORCH_DEPTH_PX },
+    })
+    await expect(porchNamed(page, 'Porch 1')).toHaveAttribute('aria-selected', 'true')
+    const form = page.getByRole('group', { name: 'Roof form' })
+    await form.getByRole('button', { name: 'Shed' }).click()
+    await expect(form.getByRole('button', { name: 'Shed' })).toHaveAttribute('aria-pressed', 'true')
+    await beforeThePress()
+    await page
+      .getByRole('group', { name: 'South edge' })
+      .getByRole('button', { name: 'Gable' })
+      .click()
+    await expect(page.getByRole('alert').filter({ hasText: ONLY_EAVE_REASON })).toBeVisible()
+  }
+
+  function southRowInTheMiddleOfThePanel(page: Page): () => Promise<void> {
+    return () =>
+      page
+        .getByRole('group', { name: 'South edge' })
+        .evaluate((row) => row.scrollIntoView({ block: 'center' }))
+  }
+
+  test.beforeEach(({ browserName }) => {
+    test.skip(
+      browserName === 'webkit',
+      'Headless WebKit does not render the editor shell, so the plan is unreachable',
+    )
+  })
+
+  test('is in view when the pressed row is in the middle of the panel', async ({ page }) => {
+    await refuseGableOnTheSouthEdge(page, southRowInTheMiddleOfThePanel(page))
+
+    await expect(page.getByRole('alert').filter({ hasText: ONLY_EAVE_REASON })).toBeInViewport({
+      ratio: 1,
+    })
+  })
+
+  test('is in view when the panel is scrolled to its top', async ({ page }) => {
+    await refuseGableOnTheSouthEdge(page, async () => undefined)
+    await page.getByRole('group', { name: 'South edge' }).evaluate((row) => {
+      for (let parent = row.parentElement; parent; parent = parent.parentElement) {
+        if (parent.scrollTop > 0) parent.scrollTop = 0
+      }
+    })
+
+    await expect(page.getByRole('alert').filter({ hasText: ONLY_EAVE_REASON })).toBeInViewport({
+      ratio: 1,
+    })
+  })
+})
