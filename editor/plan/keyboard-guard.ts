@@ -123,10 +123,28 @@ export function useArmedToolKeydown(
   }, [armed])
 }
 
-/** Whether a key is not the armed tool's: a text field, a button's own Enter, or a press an entity proxy already handled. */
+const TOGGLE_INPUT_TYPES: ReadonlySet<string> = new Set(['radio', 'checkbox'])
+
+// A radio or checkbox answers only to the arrows, Home, End and Space; Enter, Escape
+// and Backspace pass through, so the armed tool keeps them while such a control holds focus.
+function fieldOwnsKey(target: EventTarget | null, key: string): boolean {
+  if (!isTextEntry(target)) {
+    return false
+  }
+  if (target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)) {
+    return CONTROL_NAVIGATION_KEYS.has(key) || key === ' '
+  }
+  return true
+}
+
+/**
+ * Whether a key is not the armed tool's: a field that answers to it (a radio or
+ * checkbox answers only to its navigation keys and Space, every other field to every
+ * key), a button's own Enter, or a press an entity proxy already handled.
+ */
 export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   return (
-    isTextEntry(event.target) ||
+    fieldOwnsKey(event.target, event.key) ||
     buttonOwnsEnter(event.target, event.key) ||
     isActivationPressAlreadyHandled(event)
   )
