@@ -21,6 +21,8 @@ import {
   UPPER_FLOOR_ID,
   mountRoofTool,
   rectangleWalls,
+  turned,
+  turnedRectangleWalls,
 } from '../elements/roof/roof-tool-test-support'
 
 afterEach(cleanup)
@@ -28,6 +30,15 @@ afterEach(cleanup)
 const STACK_ID = 'c1'
 const OTHER_STACK_ID = 'c2'
 const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
+const FLUSH_ON_SOUTH_OUTER_FACE: Point = { x: 4000, y: -405 }
+const QUARTER_TURN = Math.PI / 2
+const SKEW_DEGREES = 30
+const SKEW = Math.PI / 6
+const SKEW_PLUS_QUARTER = SKEW + QUARTER_TURN
+const PRECISION = 9
+/** Flush on the inner face of the south wall of the turned room: 100 mm of wall and half a stack in. */
+const AGAINST_TURNED_WALL: Point = turned({ x: 4000, y: 405 }, SKEW_DEGREES)
+const TURNED_ROOM_CENTER: Point = turned({ x: 4000, y: 3000 }, SKEW_DEGREES)
 
 function stackOf(id: string, position: Point, rotation: number) {
   return createChimney({ id, position, rotation, baseFloorId: GROUND_FLOOR_ID })
@@ -76,6 +87,120 @@ function mountStory(options: StoryOptions & { readonly activeFloorId?: string })
     turnCommands: () => mounted.dispatched().filter((command) => command.type === SET_CHIMNEY),
   }
 }
+
+describe('R and Shift+R with one stack selected under Select', () => {
+  it('turns the stack to the next quarter turn of its room with one change and says the angle', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+
+    await press('r')
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(QUARTER_TURN, PRECISION)
+    expect(story.turnCommands()).toHaveLength(1)
+    expect(story.turnCommands()[0]!.params).toEqual({
+      chimneyId: STACK_ID,
+      changes: { rotation: expect.closeTo(QUARTER_TURN, PRECISION) },
+    })
+    expect(liveRegionText()).toBe('Angle 90 degrees')
+  })
+
+  it('turns it back with Shift+R and says the angle', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, QUARTER_TURN)] })
+    story.select(STACK_ID)
+
+    await press('R', 1, { shiftKey: true })
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(0, PRECISION)
+    expect(liveRegionText()).toBe('Angle 0 degrees')
+  })
+
+  it('wraps to 270 degrees with Shift+R from 0', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+
+    await press('R', 1, { shiftKey: true })
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(3 * QUARTER_TURN, PRECISION)
+    expect(liveRegionText()).toBe('Angle 270 degrees')
+  })
+
+  it('is one undo step for three turns', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+
+    await press('r', 3)
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(3 * QUARTER_TURN, PRECISION)
+    act(() => story.session.undo())
+
+    expect(story.rotationOf(STACK_ID)).toBe(0)
+    expect(story.session.canUndo()).toBe(false)
+  })
+
+  it('turns one stop on each repeat of a held R, and one undo takes back the whole run', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+
+    await press('r')
+    await press('r', 2, { repeat: true })
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(3 * QUARTER_TURN, PRECISION)
+    expect(liveRegionText()).toBe('Angle 270 degrees')
+    act(() => story.session.undo())
+    expect(story.rotationOf(STACK_ID)).toBe(0)
+    expect(story.session.canUndo()).toBe(false)
+  })
+})
+
+describe('R with one stack selected, by the walls around it', () => {
+  it('turns a stack that stands against a wall of a turned room to the next stop square to it', async () => {
+    const story = mountStory({
+      walls: turnedRectangleWalls(SKEW_DEGREES),
+      stacks: [stackOf(STACK_ID, AGAINST_TURNED_WALL, SKEW)],
+    })
+    story.select(STACK_ID)
+
+    await press('r')
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(SKEW_PLUS_QUARTER, PRECISION)
+    expect(liveRegionText()).toBe('Angle 120 degrees')
+  })
+
+  it('turns a stack that stands against the outer face of a wall by the quarter turns of that wall', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, FLUSH_ON_SOUTH_OUTER_FACE, 0)] })
+    story.select(STACK_ID)
+
+    await press('r')
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(QUARTER_TURN, PRECISION)
+  })
+
+  it('reads the walls of the base floor of the stack, not those of the active floor', async () => {
+    const story = mountStory({
+      walls: turnedRectangleWalls(SKEW_DEGREES),
+      upperFloor: true,
+      activeFloorId: UPPER_FLOOR_ID,
+      stacks: [stackOf(STACK_ID, AGAINST_TURNED_WALL, SKEW)],
+    })
+    story.select(STACK_ID)
+
+    await press('r')
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(SKEW_PLUS_QUARTER, PRECISION)
+  })
+
+  it('reads no wall of another floor than the base floor of the stack', async () => {
+    const story = mountStory({
+      walls: turnedRectangleWalls(SKEW_DEGREES),
+      upperFloor: true,
+      stacks: [{ ...stackOf(STACK_ID, TURNED_ROOM_CENTER, 0), baseFloorId: UPPER_FLOOR_ID }],
+    })
+    story.select(STACK_ID)
+
+    await press('r')
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(QUARTER_TURN, PRECISION)
+  })
+})
 
 describe('R with something else than one stack selected, or aimed elsewhere', () => {
   it.each([
