@@ -1,6 +1,14 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { CommandHandler } from './command'
 import { CommandRegistry, type CommandRegistrar } from './command-registry'
+import {
+  REMOVE_FLOOR,
+  RENAME_FLOOR,
+  type RemoveFloorParams,
+  type RenameFloorParams,
+} from './handlers/project-commands'
+import type { ProjectCommandMap } from './project-command-map'
+import type { Project } from '../model/types'
 
 interface Box {
   value: number
@@ -68,6 +76,26 @@ describe('the types of CommandRegistry', () => {
   it('does not register a handler for the parameters of another type', () => {
     // @ts-expect-error the label command carries a string and this handler takes a number
     registry.register('label', setHandler)
+  })
+
+  it('does not register a handler that needs a parameter its type does not carry', () => {
+    const floors = new CommandRegistry<Project, ProjectCommandMap>()
+    const registrar: CommandRegistrar<Project, ProjectCommandMap> = floors
+    const renamer: CommandHandler<Project, RenameFloorParams> = { apply() {} }
+
+    // @ts-expect-error the command that removes a floor carries no name
+    floors.register(REMOVE_FLOOR, renamer)
+    // @ts-expect-error a registrar refuses it too
+    registrar.register(REMOVE_FLOOR, renamer)
+  })
+
+  it('registers a handler that needs fewer parameters than its type carries', () => {
+    const floors = new CommandRegistry<Project, ProjectCommandMap>()
+    const remover: CommandHandler<Project, RemoveFloorParams> = { apply() {} }
+
+    floors.register(RENAME_FLOOR, remover)
+
+    expect(floors.handlerFor(RENAME_FLOOR)).toBe(remover)
   })
 
   it('does not look up a type the map lacks', () => {
