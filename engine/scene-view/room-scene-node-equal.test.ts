@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
-import type { RoomSceneNode } from '../../core'
+import type { RoomCut, RoomSceneNode } from '../../core'
 import {
   DIVIDER_CENTER,
-  DIVIDER_SIZE,
   NARROW_ROOM,
   WIDE_ROOM,
   stackAt,
@@ -204,9 +203,26 @@ describe('roomSceneNodeEqual', () => {
   })
 })
 
+const DIVIDING_STACK = { width: 1400, depth: 1100 }
+const REGION_FIELDS = ['plan', 'clear', 'outer', 'ceiling'] as const
+
 describe('roomSceneNodeEqual on a room with a cut', () => {
-  function cutRoom(): RoomSceneNode {
-    return roomWith(WIDE_ROOM, [stackAt({ x: 2000, y: 2000 })])
+  function cutRoom(position = { x: 2000, y: 2000 }): RoomSceneNode {
+    return roomWith(WIDE_ROOM, [stackAt(position)])
+  }
+
+  // Wider than the room's walls reach, so even the outer region falls into two pieces.
+  function dividedRoom(): RoomSceneNode {
+    return roomWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, DIVIDING_STACK)])
+  }
+
+  function cutOf(room: RoomSceneNode): RoomCut {
+    if (room.cut === undefined) throw new Error('the room has no cut')
+    return room.cut
+  }
+
+  function withCut(room: RoomSceneNode, cut: RoomCut): RoomSceneNode {
+    return { ...room, cut }
   }
 
   it('treats two cuts built separately with equal values as equal', () => {
@@ -220,10 +236,66 @@ describe('roomSceneNodeEqual on a room with a cut', () => {
   })
 
   it('treats two rooms that a stack divides, built separately, as equal', () => {
-    const divided = (): RoomSceneNode =>
-      roomWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, DIVIDER_SIZE)])
-
-    expect(divided().cut?.clear).toHaveLength(2)
-    expect(roomSceneNodeEqual(divided(), divided())).toBe(true)
+    expect(dividedRoom().cut?.clear).toHaveLength(2)
+    expect(roomSceneNodeEqual(dividedRoom(), dividedRoom())).toBe(true)
   })
+
+  it('treats two rooms of equal area whose stacks sit in different places as unequal', () => {
+    const a = cutRoom({ x: 2000, y: 2000 })
+    const b = cutRoom({ x: 4000, y: 2000 })
+
+    expect(a.area).toBe(b.area)
+    expect(roomSceneNodeEqual(a, b)).toBe(false)
+  })
+
+  it('treats a room with a cut against the same room with none as unequal in both orders', () => {
+    const cut = cutRoom()
+    const uncut: RoomSceneNode = { ...cut }
+    delete (uncut as { cut?: RoomCut }).cut
+
+    expect(roomSceneNodeEqual(cut, uncut)).toBe(false)
+    expect(roomSceneNodeEqual(uncut, cut)).toBe(false)
+  })
+
+  it('treats two cuts that differ only in the ceiling as unequal', () => {
+    const a = cutRoom()
+    const closed = [{ outline: a.clearPolygon, holes: [] }]
+    const b = withCut(cutRoom(), { ...cutOf(cutRoom()), ceiling: closed })
+
+    expect(cutOf(a).ceiling).not.toEqual(closed)
+    expect(b.area).toBe(a.area)
+    expect(cutOf(b).clear).toEqual(cutOf(a).clear)
+    expect(cutOf(b).plan).toEqual(cutOf(a).plan)
+    expect(cutOf(b).outer).toEqual(cutOf(a).outer)
+    expect(roomSceneNodeEqual(a, b)).toBe(false)
+  })
+
+  it.each(REGION_FIELDS)(
+    'treats a piece with its holes dropped from the %s regions as unequal',
+    (field) => {
+      const a = cutRoom()
+      const [piece, ...rest] = cutOf(a)[field]
+      const b = withCut(cutRoom(), {
+        ...cutOf(cutRoom()),
+        [field]: [{ outline: piece!.outline, holes: [] }, ...rest],
+      })
+
+      expect(piece!.holes).toHaveLength(1)
+      expect(roomSceneNodeEqual(a, b)).toBe(false)
+    },
+  )
+
+  it.each(REGION_FIELDS)(
+    'treats the %s pieces of a divided room in another order as unequal',
+    (field) => {
+      const a = dividedRoom()
+      const b = withCut(dividedRoom(), {
+        ...cutOf(dividedRoom()),
+        [field]: [...cutOf(dividedRoom())[field]].reverse(),
+      })
+
+      expect(cutOf(a)[field]).toHaveLength(2)
+      expect(roomSceneNodeEqual(a, b)).toBe(false)
+    },
+  )
 })
