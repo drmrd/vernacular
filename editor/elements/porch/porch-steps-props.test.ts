@@ -37,7 +37,7 @@ describe('porchStepsListProps onAdd', () => {
     const { props, press } = propsFor(porch)
     props.onAdd()
     expect(press).toHaveBeenCalledTimes(1)
-    expect(press).toHaveBeenCalledWith(
+    expect(press.mock.calls[0]?.[0]).toEqual(
       addPorchSteps(PORCH_FLOOR_ID, porch.id, { ...newFlight, id: expect.any(String) }),
     )
   })
