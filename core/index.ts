@@ -1259,6 +1259,7 @@ export {
   NEW_PORCH_STEPS_WIDTH_MM,
   withNewPorchSteps,
 } from './porch/new-porch-steps'
+export { freeOpenEdgeSegments, openEdgeAt } from './porch/open-edge-at'
 export { withAttachedEdges } from './porch/porch-attachment'
 export type { RemovablePorchParameter } from './porch/porch-parameters'
 export {
