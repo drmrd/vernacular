@@ -139,6 +139,11 @@
       "id": "make-a-mansard-roof-in-the-inspector",
       "title": "picks Mansard in the inspector, edits its break, gives it a deck, and undoes the changes",
       "status": "required"
+    },
+    {
+      "id": "draw-a-porch",
+      "title": "draws a porch against a wall, adds steps, and reshapes it with a handle",
+      "status": "required"
     }
   ]
 }

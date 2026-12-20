@@ -32,3 +32,4 @@ adds the journey test.
 | turn-a-chimney-stack                 | turns a new chimney stack with R, places it, and turns it back with Shift+R in one undo step          | required |
 | finish-a-chimney-stack               | chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack       | required |
 | make-a-mansard-roof-in-the-inspector | picks Mansard in the inspector, edits its break, gives it a deck, and undoes the changes              | required |
+| draw-a-porch                         | draws a porch against a wall, adds steps, and reshapes it with a handle                               | required |
