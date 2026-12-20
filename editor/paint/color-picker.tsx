@@ -107,6 +107,7 @@ export function ColorPicker({ surface, finishId, treatment, recent, dispatch }: 
   const chosenHex = chosenHexOf(treatment)
 
   function choose(color: Color) {
+    if (color.srgbHex === chosenHex) return
     dispatch(colorChoiceCommand({ surface, finishId, treatment }, color))
   }
 
