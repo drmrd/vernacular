@@ -529,10 +529,11 @@ another. Escape on a focused toggle did not return to Select, and Enter on any c
 placed a chimney while the Chimney tool was armed.
 
 One rule now covers every radio button and checkbox: it owns every key except Escape. Both
-`ownsKeystroke` and `keyBelongsElsewhere` in `editor/plan/keyboard-guard.ts` use it, so on any
-toggle Escape cancels a pointer wall run or the corners of a roof, and returns to Select when the
-tool has nothing to cancel. The key listener of the built-in tools in
-`editor/plan/use-plan-authoring.ts` still skips every key on a toggle.
+`ownsKeystroke` and `keyBelongsElsewhere` in `editor/plan/keyboard-guard.ts` use it, and so does the
+key listener of the built-in tools in `editor/plan/use-plan-authoring.ts`, which cancels a run. On
+any toggle, Escape therefore cancels a wall run, a measurement, or the corners of a roof and keeps
+the tool. When the tool has nothing to cancel, Escape returns to Select. Under Select it clears the
+selection, so Escape on a checkbox of an inspector closes that inspector.
 
 There is one exception. On a toggle inside the options of the armed tool, Enter and Backspace go to
 the tool, so a user who has just picked "Corners" can draw at once. `ToolsNav` in
@@ -545,7 +546,8 @@ The exception is in `keyBelongsElsewhere` only. `ownsKeystroke` also guards the 
 whole editor, and there Backspace on the focused "Corners" button would delete the roof the tool has
 just placed and selected.
 
-Tests: `editor/plan/keyboard-guard.test.ts`,
+Tests: `editor/plan/keyboard-guard.test.ts`, `editor/plan/dimension-escape-on-toggle.test.tsx`,
+`editor/plan/escape-on-toggle-deselects.test.ts`,
 `editor/elements/roof/roof-tool-corners-toggle-guard.test.tsx`,
 `editor/elements/roof/roof-tool-corners-radio-focus.test.tsx`, and
 `editor/elements/chimney/chimney-tool-unrelated-toggle.test.tsx`.

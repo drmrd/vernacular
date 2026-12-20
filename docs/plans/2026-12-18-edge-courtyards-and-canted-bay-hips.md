@@ -327,7 +327,8 @@ face", "Roof placed".
 outline through them to the pointer; a fifth press on the first corner places one roof whose
 corners are the four pressed points and every edge an eave; the roof is selected, "Roof placed" is
 announced, and the tool stays armed with no corners. The same with the last press repeated instead
-of the first. Snapping off: a press within the snap radius of the first corner still closes.
+of the first. Snapping off: a press within the snap radius of the first corner still closes. A press
+within the radius of both the first and the last corner closes on the nearer one.
 Choosing Rectangle while corners are set clears them. Rectangle mode still places on the second
 press (existing tests keep passing unchanged).
 

@@ -133,7 +133,9 @@ whole side. That is the case when all four of these hold:
 
 - The wall stands on the roof's floor or on a floor above it, and its top is higher than the
   roof's plate line. The top of a wall is its floor's elevation plus the wall's height
-  (`wallHeight`). The plate line is the host floor's elevation plus the roof's plate height.
+  (`wallHeight`). The plate line is the host floor's elevation plus the roof's plate height. Of the
+  floors above, only those at the lowest elevation that has a wall this high count, because a wall
+  farther up does not reach down to the roof.
 - One face of the wall is parallel to the side and lies within 1 mm of it (`OUTLINE_TOLERANCE_MM`).
 - The wall stands outside the outline, beyond the side. A wall over the outline is under the roof,
   not beside it.

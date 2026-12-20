@@ -141,7 +141,8 @@ A change of floor drops the first corner.
 
 In Corners, a press and Enter move the candidate to the corner they set, as Enter does in ADR-0115.
 A press or Enter that closes the outline moves it to the first or last corner it closed on, also
-when the tool refuses the outline. The next arrow key steps from that point.
+when the tool refuses the outline. A point within the snap radius of both corners closes on the
+nearer one. The next arrow key steps from that point.
 
 The candidate keeps the whole corner, with the direction of the wall face it snapped to, until an
 arrow key moves it. Enter uses the kept corner as it is. A corner wins over a side when a point
