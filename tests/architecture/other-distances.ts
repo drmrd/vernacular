@@ -22,6 +22,11 @@ export const OTHER_DISTANCES: readonly OtherDistance[] = [
     reason: 'Snap radius, 12 px',
   },
   {
+    name: 'STEP_TOLERANCE_MM',
+    file: 'core/roof/side-in-the-air.ts',
+    reason: 'Rule: a roof side stands on a roof when it is no more than 1 mm above it, a height',
+  },
+  {
     name: 'CLICK_TOLERANCE_PX',
     file: 'bridge/react/scene-selection.tsx',
     reason: 'Click threshold, 6 px',

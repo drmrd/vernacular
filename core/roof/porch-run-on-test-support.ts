@@ -31,6 +31,19 @@ export function cornersOf(roof: Pick<Roof, 'outline'>): string[] {
   return roof.outline.map(({ start }) => `${start.x},${start.y}`).sort()
 }
 
+/** The sides of a rectangle in plan millimeters. */
+export interface Bounds {
+  west: number
+  south: number
+  east: number
+  north: number
+}
+
+/** The corners of a rectangle as sorted "x,y" text. */
+export function rectangle({ west, south, east, north }: Bounds): string[] {
+  return [`${west},${south}`, `${east},${south}`, `${east},${north}`, `${west},${north}`].sort()
+}
+
 /** The corners of every run-on body of the porch, one sorted list for each, in a sorted order. */
 export function runOnCornersOf(building: Building, porch: Porch): string[][] {
   return runOnsOf(building, porch)

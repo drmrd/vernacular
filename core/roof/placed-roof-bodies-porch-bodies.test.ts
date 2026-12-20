@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import {
   entryBayPorch,
@@ -9,7 +8,14 @@ import {
 } from '../porch/porch-inside-corner-samples-test-support'
 import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { mainRoof, oneStory, sampleFloor } from './joined-roof-samples-test-support'
-import { placedRoofBodies, type PlacedRoofBody } from './placed-roof-bodies'
+import { placedRoofBodies } from './placed-roof-bodies'
+import {
+  baseBodiesOf,
+  cornersOf,
+  rectangle,
+  runOnCornersOf,
+  runOnOf,
+} from './porch-run-on-test-support'
 import { roofSurfaceHeightAt } from './roof-surface-height'
 
 const WEST_ARM_POINT: Point = { x: -1000, y: 3000 }
@@ -17,25 +23,13 @@ const SOUTH_ARM_POINT: Point = { x: 3000, y: -1000 }
 /** The plate at 2400, less 300 * 0.25 at the eave, plus 0.25 over the 1300 mm run from the eave. */
 const HEIGHT_OVER_ARM_MM = 2650
 
-function porchBodiesOf(porch: Porch): PlacedRoofBody[] {
-  return placedRoofBodies(oneStory([mainRoof()], [porch])).filter(({ source }) => source === porch)
-}
-
-function cornersOf(roof: { outline: { start: Point }[] }): string[] {
-  return roof.outline.map(({ start }) => `${start.x},${start.y}`).sort()
-}
-
-function withoutPlateHeight(porch: Porch): Porch {
-  const wallHeight = { ...porch }
-  delete wallHeight.plateHeight
-  return wallHeight
-}
-
 describe('the roof bodies of a porch with inside corners', () => {
   it('places one body for each maximal rectangle of a wrap-around porch, after the roofs', () => {
     const porch = wrapAroundPorch()
 
-    const placed = placedRoofBodies(oneStory([mainRoof()], [porch]))
+    const placed = placedRoofBodies(oneStory([mainRoof()], [porch])).filter(
+      (body) => runOnOf(body) === undefined,
+    )
 
     expect(placed).toHaveLength(3)
     const [house, first, second] = placed
@@ -48,7 +42,7 @@ describe('the roof bodies of a porch with inside corners', () => {
   it('places the bodies of the porch in the order porchRoofBodies lists them', () => {
     const porch = wrapAroundPorch()
 
-    const placed = porchBodiesOf(porch)
+    const placed = baseBodiesOf(oneStory([mainRoof()], [porch]), porch)
 
     expect(placed.map(({ body }) => cornersOf(body.roof))).toStrictEqual(
       porchRoofBodies(porch).map(cornersOf),
@@ -56,16 +50,19 @@ describe('the roof bodies of a porch with inside corners', () => {
   })
 
   it('places three bodies for a porch around three sides', () => {
-    expect(porchBodiesOf(threeSidedPorch())).toHaveLength(3)
+    const porch = threeSidedPorch()
+
+    expect(baseBodiesOf(oneStory([mainRoof()], [porch]), porch)).toHaveLength(3)
   })
 
-  it('places no run-on for the two bodies of a porch with an entry bay', () => {
-    const porch = withoutPlateHeight(entryBayPorch())
+  it('places the two bodies of a porch with an entry bay at the wall line and one run-on for the front', () => {
+    const porch = entryBayPorch()
+    const building = oneStory([mainRoof()], [porch])
 
-    const placed = porchBodiesOf(porch)
+    const bodies = baseBodiesOf(building, porch)
 
-    expect(placed).toHaveLength(2)
-    for (const { body } of placed) {
+    expect(bodies).toHaveLength(2)
+    for (const { body } of bodies) {
       const { outline } = body.roof
       outline.forEach((edge, index) => {
         if (edge.kind !== 'abutting') return
@@ -75,6 +72,9 @@ describe('the roof bodies of a porch with inside corners', () => {
       expect(outline.some((edge) => edge.kind === 'abutting')).toBe(true)
       expect(Math.max(...outline.map((edge) => edge.start.y))).toBe(0)
     }
+    expect(runOnCornersOf(building, porch)).toStrictEqual([
+      rectangle({ west: 0, south: -2000, east: 8000, north: 800 }),
+    ])
   })
 })
 
