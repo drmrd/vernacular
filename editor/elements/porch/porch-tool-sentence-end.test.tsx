@@ -1,8 +1,12 @@
-import { act, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../../core'
-import { inMillimeters, liveRegionText } from '../roof/roof-tool-plan-test-support'
+import {
+  inMillimeters,
+  liveRegionText,
+  pressEnterOnTheWallProxy,
+  WALL_SELECTED,
+} from '../roof/roof-tool-plan-test-support'
 import { planNotice } from '../roof/roof-tool-test-support'
 import {
   armPorchTool,
@@ -13,7 +17,6 @@ import {
 } from './porch-tool-test-support'
 
 const NO_FIT = 'No porch fits that rectangle'
-const WALL_SELECTED = 'Selected Wall 1, 8.00 m'
 
 // Far from every wall face, so a corner pressed here stays where it is pressed.
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
@@ -23,11 +26,6 @@ async function mountArmed() {
   const mounted = mountPorchTool()
   await armPorchTool()
   return mounted
-}
-
-async function pressEnterOnTheWallProxy(): Promise<void> {
-  screen.getByRole('option', { name: /^Wall 1/ }).focus()
-  await userEvent.keyboard('{Enter}')
 }
 
 describe('a refusal notice of the Porch tool', () => {

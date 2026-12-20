@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../../core'
-import { liveRegionText, press } from '../roof/roof-tool-plan-test-support'
+import { liveRegionText, nudgeCandidateBy, press } from '../roof/roof-tool-plan-test-support'
 import {
   armPorchTool,
   EAST_OUT,
   mountPorchTool,
-  nudgeCandidateBy,
   setFirstCornerOnTheFace,
   setPorchCornersFromTheFace,
   WEST_ON_FACE,

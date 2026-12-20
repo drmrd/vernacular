@@ -1,8 +1,7 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Point, Porch } from '../../../core'
-import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
-import { inMillimeters, press } from '../roof/roof-tool-plan-test-support'
+import { inMillimeters, nudgeCandidateBy, press } from '../roof/roof-tool-plan-test-support'
 import {
   GROUND_FLOOR_ID,
   mountRoofTool,
@@ -41,12 +40,6 @@ export function mountPorchTool(options?: MountRoofToolOptions) {
 export async function armPorchTool(): Promise<void> {
   await userEvent.click(screen.getByRole('radio', { name: 'Porch' }))
   act(() => (document.activeElement as HTMLElement).blur())
-}
-
-/** Arrow keys that move the candidate by `dx` and `dy` millimeters, whole steps each. */
-export async function nudgeCandidateBy(dx: number, dy: number): Promise<void> {
-  await press(dx < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(dx) / CANDIDATE_STEP_MM)
-  await press(dy < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(dy) / CANDIDATE_STEP_MM)
 }
 
 /** Moves the candidate from the origin to the front face and sets the first corner there. */

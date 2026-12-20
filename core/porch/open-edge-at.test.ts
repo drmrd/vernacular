@@ -32,7 +32,6 @@ const BOTH_WINDINGS: readonly [string, (porch: Porch) => Porch][] = [
 ]
 
 const SHORT_EDGE_MM = 800
-const EDGE_SHORTER_THAN_A_FLIGHT_MM = 800
 const SIDE_FLIGHT_POSITION_MM = 600
 
 /** The same porch with its outline stored starting at the edge `shift` places later, same winding. */
@@ -172,7 +171,10 @@ describe('openEdgeAt', () => {
   })
 })
 
-/** The sample porch with a flight that fills the whole of the edge, so it holds no more. */
+/**
+ * The sample porch with a flight that fills the whole of each named edge, so it holds no more.
+ * Each flight is centered on its edge, so storing the outline in another form leaves it in place.
+ */
 function porchWithFullEdges(...edgeIds: readonly string[]): Porch {
   return samplePorch({
     steps: edgeIds.map((edgeId) => ({
@@ -183,61 +185,68 @@ function porchWithFullEdges(...edgeIds: readonly string[]): Porch {
   })
 }
 
-describe('openEdgeAt at a corner two open edges share, when only one has room for a flight', () => {
-  const SOUTH_END_NEIGHBORHOOD: readonly Point[] = [
-    { x: SAMPLE_PORCH_LENGTH_MM + 10, y: -5 },
-    { x: SAMPLE_PORCH_LENGTH_MM + 40, y: -1 },
-    SOUTH_END,
-  ]
+describe.each(EVERY_STORED_FORM)(
+  'openEdgeAt at a corner two open edges share, when only one has room for a flight, stored %s',
+  (_form, form) => {
+    const SOUTH_END_NEIGHBORHOOD: readonly Point[] = [
+      { x: SAMPLE_PORCH_LENGTH_MM + 10, y: -5 },
+      { x: SAMPLE_PORCH_LENGTH_MM + 40, y: -1 },
+      SOUTH_END,
+    ]
 
-  it.each(SOUTH_END_NEIGHBORHOOD)(
-    'gives the edge with room when the other is full, for the point %j',
-    (point) => {
-      expect(openEdgeAt(porchWithFullEdges('south'), point, TOLERANCE_MM)).toEqual({
-        edgeId: 'east',
-        position: 0,
+    it.each(SOUTH_END_NEIGHBORHOOD)(
+      'gives the edge with room when the other is full, for the point %j',
+      (point) => {
+        expect(openEdgeAt(form(porchWithFullEdges('south')), point, TOLERANCE_MM)).toEqual({
+          edgeId: 'east',
+          position: 0,
+        })
+      },
+    )
+
+    it('gives the edge that ends at the corner when it has room and the other is full', () => {
+      expect(openEdgeAt(form(porchWithFullEdges('east')), SOUTH_END, TOLERANCE_MM)).toEqual({
+        edgeId: 'south',
+        position: SAMPLE_PORCH_LENGTH_MM,
       })
-    },
-  )
-
-  it('gives the edge that ends at the corner when it has room and the other is full', () => {
-    expect(openEdgeAt(porchWithFullEdges('east'), SOUTH_END, TOLERANCE_MM)).toEqual({
-      edgeId: 'south',
-      position: SAMPLE_PORCH_LENGTH_MM,
     })
-  })
 
-  it('gives the edge that ends at the corner when both have room', () => {
-    expect(openEdgeAt(samplePorch(), SOUTH_END, TOLERANCE_MM)).toEqual({
-      edgeId: 'south',
-      position: SAMPLE_PORCH_LENGTH_MM,
+    it('gives the edge that ends at the corner when both have room', () => {
+      expect(openEdgeAt(form(samplePorch()), SOUTH_END, TOLERANCE_MM)).toEqual({
+        edgeId: 'south',
+        position: SAMPLE_PORCH_LENGTH_MM,
+      })
     })
-  })
 
-  it('gives the edge that ends at the corner when both are full', () => {
-    expect(openEdgeAt(porchWithFullEdges('south', 'east'), SOUTH_END, TOLERANCE_MM)).toEqual({
-      edgeId: 'south',
-      position: SAMPLE_PORCH_LENGTH_MM,
+    it('gives the edge that ends at the corner when both are full', () => {
+      const porch = form(porchWithFullEdges('south', 'east'))
+      expect(openEdgeAt(porch, SOUTH_END, TOLERANCE_MM)).toEqual({
+        edgeId: 'south',
+        position: SAMPLE_PORCH_LENGTH_MM,
+      })
     })
-  })
-})
+  },
+)
 
-describe('openEdgeAt for a point nearer the attached edge than any open edge', () => {
-  it.each([5980, 5800])('gives nothing for the point (%d, 2400) at a tolerance of 250', (x) => {
-    expect(openEdgeAt(samplePorch(), { x, y: PORCH_DEPTH_MM }, 250)).toBeUndefined()
-  })
+describe.each(EVERY_STORED_FORM)(
+  'openEdgeAt for a point nearer the attached edge than any open edge, stored %s',
+  (_form, form) => {
+    it.each([5980, 5800])('gives nothing for the point (%d, 2400) at a tolerance of 250', (x) => {
+      expect(openEdgeAt(form(samplePorch()), { x, y: PORCH_DEPTH_MM }, 250)).toBeUndefined()
+    })
 
-  it('still gives the open edge for a point exactly at the corner it shares with the attached edge', () => {
-    expect(openEdgeAt(samplePorch(), EAST_END, 250)).toEqual({
-      edgeId: 'east',
-      position: PORCH_DEPTH_MM,
+    it('still gives the open edge for a point exactly at the corner it shares with the attached edge', () => {
+      expect(openEdgeAt(form(samplePorch()), EAST_END, 250)).toEqual({
+        edgeId: 'east',
+        position: PORCH_DEPTH_MM,
+      })
+      expect(openEdgeAt(form(porchWithFullEdges('east')), EAST_END, 250)).toEqual({
+        edgeId: 'east',
+        position: PORCH_DEPTH_MM,
+      })
     })
-    expect(openEdgeAt(porchWithFullEdges('east'), EAST_END, 250)).toEqual({
-      edgeId: 'east',
-      position: PORCH_DEPTH_MM,
-    })
-  })
-})
+  },
+)
 
 describe('freeOpenEdgeSegments', () => {
   it('lists each open edge as a segment from its start to its end', () => {
@@ -270,7 +279,7 @@ describe('freeOpenEdgeSegments', () => {
     const base = samplePorch({ steps: [] })
     const porch = {
       ...base,
-      outline: outlineWithSouthLength(base, EDGE_SHORTER_THAN_A_FLIGHT_MM),
+      outline: outlineWithSouthLength(base, SHORT_EDGE_MM),
     }
     expect(freeOpenEdgeSegments(porch)).toContainEqual([SOUTH_START, { x: SHORT_EDGE_MM, y: 0 }])
   })

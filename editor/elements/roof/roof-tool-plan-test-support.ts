@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { vi } from 'vitest'
 import {
@@ -7,6 +8,7 @@ import {
   type SceneSessionStore,
 } from '../../../bridge'
 import type { Point, Roof } from '../../../core'
+import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
 import { DEFAULT_SNAP_PREFERENCES } from '../../plan/snap-preferences'
 import { useSnapPreferencesStore } from '../../plan/snap-preferences-context'
@@ -111,6 +113,21 @@ export async function press(key: string, times = 1, init: KeyPressInit = {}): Pr
       )
     })
   }
+}
+
+/** Arrow keys that move the candidate by `dx` and `dy` millimeters, whole steps each. */
+export async function nudgeCandidateBy(dx: number, dy: number): Promise<void> {
+  await press(dx < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(dx) / CANDIDATE_STEP_MM)
+  await press(dy < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(dy) / CANDIDATE_STEP_MM)
+}
+
+/** What the live region says once the invented story's first wall is the selected one. */
+export const WALL_SELECTED = 'Selected Wall 1, 8.00 m'
+
+/** Focuses the first wall's option in the selection list and presses Enter, which selects it. */
+export async function pressEnterOnTheWallProxy(): Promise<void> {
+  screen.getByRole('option', { name: /^Wall 1/ }).focus()
+  await userEvent.keyboard('{Enter}')
 }
 
 /** Whether the tool chip of that name is the chosen one. */
