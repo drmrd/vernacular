@@ -36,6 +36,7 @@ import {
 } from '../plan/snap-preferences-store'
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
+import { useEndOfToolSentence } from '../plan/use-end-of-tool-sentence'
 import { UnderlayProvider } from '../plan/use-underlay'
 import { useElementKinds } from '../plan/element-kinds-context'
 import { planFitBounds } from '../plan/fit'
@@ -87,6 +88,13 @@ function EntitySurfaceBridge() {
   return null
 }
 
+// A render-nothing layer that ends a tool sentence under Select. It sits in the shell so that it also
+// runs while no plan is mounted.
+function ToolSentenceEnder() {
+  useEndOfToolSentence()
+  return null
+}
+
 // The snap preferences store over the settings of the tree, made once for each settings service.
 function useSnapPreferencesStoreOfSettings(): SnapPreferencesStore {
   const settings = useSettingsService()
@@ -126,6 +134,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
         <FloorSwitchSelectionClearer />
+        <ToolSentenceEnder />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
