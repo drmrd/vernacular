@@ -236,3 +236,44 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     candidate: () => shownCandidate(viewport()),
   }
 }
+
+/** The `buttons` bit that a held button sets: primary 1, middle 4, secondary 2. */
+function heldMask(button: number): number {
+  const PRIMARY_BIT = 1
+  const MIDDLE_BIT = 4
+  const SECONDARY_BIT = 2
+  if (button === PRIMARY_BUTTON) return PRIMARY_BIT
+  return button === 1 ? MIDDLE_BIT : SECONDARY_BIT
+}
+
+/**
+ * Pointer input that keeps a press down across several events, for a drag the test steers move by
+ * move. The plan must already have the fixed viewport that `planPointer` sets.
+ */
+export function heldPointer(probed: Probed) {
+  const send = (type: string, point: Point, { button, buttons }: Held): void => {
+    if (probed.viewport === undefined) throw new Error('expected a viewport for the plan')
+    const at = worldToScreen(point, probed.viewport.viewport)
+    const init = { bubbles: true, clientX: at.x, clientY: at.y, button, buttons }
+    fireEvent(canvasOfPlan(), new MouseEvent(type, init))
+  }
+  return {
+    /** A move to `point`, then a press there that stays down: the start of a drag. */
+    pressDown(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
+      send('pointermove', point, MOVE)
+      send('pointerdown', point, { button, buttons: heldMask(button) })
+    },
+    /** A move to `point` while the button of the press is still held. */
+    dragTo(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
+      send('pointermove', point, { button, buttons: heldMask(button) })
+    },
+    /** The release of a press that stayed down. */
+    release(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
+      send('pointerup', point, { button, buttons: 0 })
+    },
+    /** The system takes the pointer away, as it does when a palm rests on a touch screen. */
+    cancelAt(point: Point): void {
+      send('pointercancel', point, MOVE)
+    },
+  }
+}

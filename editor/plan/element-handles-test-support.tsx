@@ -1,0 +1,217 @@
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
+import {
+  type ActiveFloorStore,
+  type SelectionStore,
+  ActiveFloorProvider,
+  createActiveFloorStore,
+  createSelectionStore,
+  createSurfaceSelectionStore,
+  EditorSessionProvider,
+  SelectionProvider,
+  SurfaceSelectionProvider,
+} from '../../bridge'
+import {
+  createEmptyProject,
+  createFloor,
+  ROOF_KIND_ID,
+  setRoofOutline,
+  type Point,
+  type Project,
+  type Roof,
+} from '../../core'
+import { sampleRoof } from '../../core/roof/roof-samples-test-support'
+import type { EditorSession } from '../../session'
+import { createEditorSession } from '../../session/testing'
+import { ThemeProvider } from '../design-system'
+import { NotificationProvider } from '../design-system/notifications/use-notifications'
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { createElementEditorRegistry, type ElementEditorRegistry } from '../elements/element-editor'
+import { ElementEditorsProvider } from '../elements/element-editors-context'
+import type { ElementHandles } from '../elements/element-handles'
+import { testElementEditor } from '../elements/element-editor-test-support'
+import {
+  heldPointer,
+  planPointer,
+  planProbeElement,
+  type Probed,
+} from '../elements/roof/roof-tool-plan-test-support'
+import { GROUND_FLOOR_ID } from '../elements/roof/roof-tool-test-support'
+import { ShellProviders } from '../shell/shell-providers'
+import { ToolRail } from '../shell/tool-rail'
+import { ActiveToolProvider } from '../tools/active-tool-provider'
+import { EditLayerProvider } from '../tools/edit-layer-provider'
+import { recordingContext } from './draw-plan-test-fixtures'
+import { PlanView } from './plan-view'
+import { screenToWorld } from './viewport'
+
+export const FIRST_ROOF_ID = 'roof-sample'
+export const SECOND_ROOF_ID = 'roof-second'
+/** The corner of the first roof that the handle of the edge `south` sits on. */
+export const SOUTH_CORNER: Point = { x: 0, y: 0 }
+/** The handle that the test editor gives no command for. */
+export const FIXED_HANDLE_ID = 'north'
+const SECOND_ROOF_SHIFT_MM = 20000
+
+/** What the test editor was asked: the stored start of the edge `south` in each gesture's project. */
+export interface EditorCalls {
+  readonly southStartSeen: Point[]
+}
+
+function floorHoldingRoof(project: Project, roofId: string) {
+  const floor = project.floors.find((candidate) =>
+    candidate.roofs?.some((roof) => roof.id === roofId),
+  )
+  const roof = floor?.roofs?.find((candidate) => candidate.id === roofId)
+  if (floor === undefined || roof === undefined)
+    throw new Error(`No roof "${roofId}" in the project`)
+  return { floor, roof }
+}
+
+/**
+ * Handles of a roof for the tests of the seam, which belong to no real editor: one at the start of
+ * each edge, and a drag of one moves that start. The handle `north` gets no command.
+ */
+export function cornerHandles(calls: EditorCalls): ElementHandles {
+  return {
+    handlesOf: (project, ref) =>
+      floorHoldingRoof(project, ref.id).roof.outline.map((edge) => ({
+        id: edge.id,
+        point: edge.start,
+        label: `${edge.id} corner`,
+      })),
+    moveHandle: ({ project, ref, handleId }, point) => {
+      const { floor, roof } = floorHoldingRoof(project, ref.id)
+      const south = roof.outline.find((edge) => edge.id === 'south')
+      calls.southStartSeen.push({ x: south!.start.x, y: south!.start.y })
+      if (handleId === FIXED_HANDLE_ID) return undefined
+      const outline = roof.outline.map((edge) =>
+        edge.id === handleId ? { ...edge, start: point } : edge,
+      )
+      return setRoofOutline(floor.id, roof.id, outline)
+    },
+  }
+}
+
+function secondRoof(): Roof {
+  const roof = sampleRoof({}, { id: SECOND_ROOF_ID })
+  return {
+    ...roof,
+    outline: roof.outline.map((edge) => ({
+      ...edge,
+      start: { x: edge.start.x + SECOND_ROOF_SHIFT_MM, y: edge.start.y },
+    })),
+  }
+}
+
+function projectWithTwoRoofs(): Project {
+  const project = createEmptyProject({
+    name: 'House',
+    period: 'victorian',
+    units: 'metric',
+    appVersion: '0.0.0',
+  })
+  const roofs = [sampleRoof({}, { id: FIRST_ROOF_ID }), secondRoof()]
+  project.floors = [{ ...createFloor('Ground', { id: GROUND_FLOOR_ID }), roofs }]
+  return project
+}
+
+/** The dots that the last paint of the plan put on the canvas, in whole plan millimeters. */
+function lastPaintedDots(recorder: ReturnType<typeof recordingContext>, probed: Probed): Point[] {
+  const viewport = probed.viewport?.viewport
+  if (viewport === undefined) throw new Error('expected a viewport for the plan')
+  const afterTheLastClear = recorder.ops.slice(recorder.ops.lastIndexOf('clearRect') + 1)
+  const arcCount = afterTheLastClear.filter((op) => op === 'arc').length
+  return recorder.arcs.slice(recorder.arcs.length - arcCount).map((arc) => {
+    const world = screenToWorld({ x: arc.x, y: arc.y }, viewport)
+    return { x: Math.round(world.x) + 0, y: Math.round(world.y) + 0 }
+  })
+}
+
+interface PlanParts {
+  readonly registry: ElementEditorRegistry
+  readonly session: EditorSession
+  readonly selection: SelectionStore
+  readonly activeFloor: ActiveFloorStore
+  readonly probed: Probed
+}
+
+function renderPlan({ registry, session, selection, activeFloor, probed }: PlanParts): void {
+  render(
+    <ElementEditorsProvider value={registry}>
+      <NotificationProvider>
+        <ThemeProvider>
+          <EditorSessionProvider session={session}>
+            <SelectionProvider store={selection}>
+              <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+                <ActiveFloorProvider store={activeFloor}>
+                  <ActiveToolProvider>
+                    <EditLayerProvider>
+                      <ShellProviders>
+                        {planProbeElement(probed)}
+                        <ToolRail />
+                        <PlanView />
+                      </ShellProviders>
+                    </EditLayerProvider>
+                  </ActiveToolProvider>
+                </ActiveFloorProvider>
+              </SurfaceSelectionProvider>
+            </SelectionProvider>
+          </EditorSessionProvider>
+        </ThemeProvider>
+      </NotificationProvider>
+    </ElementEditorsProvider>,
+  )
+}
+
+/**
+ * The plan and the tool rail over a floor with two roofs, whose element editor is the test editor of
+ * `cornerHandles` in place of the built-in one, and the first roof selected. The plan paints on a
+ * recording canvas, and snapping is off, so a pointer move reaches the editor at the point it names.
+ */
+export function mountRoofsWithTestHandles() {
+  const recorder = recordingContext()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
+  const calls: EditorCalls = { southStartSeen: [] }
+  const roofEditor = BUILTIN_ELEMENT_EDITORS.editor(ROOF_KIND_ID)
+  const registry = createElementEditorRegistry([
+    ...BUILTIN_ELEMENT_EDITORS.editors.filter((editor) => editor.kind !== ROOF_KIND_ID),
+    testElementEditor({ ...roofEditor, kind: ROOF_KIND_ID, handles: cornerHandles(calls) }),
+  ])
+  const session = createEditorSession(projectWithTwoRoofs())
+  const dispatch = vi.spyOn(session, 'dispatch')
+  const selection = createSelectionStore()
+  const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
+  const probed: Probed = {}
+  renderPlan({ registry, session, selection, activeFloor, probed })
+  const pointer = planPointer(probed, activeFloor)
+  pointer.turnSnappingOff()
+  const held = heldPointer(probed)
+  act(() => selection.setSelection([{ kind: ROOF_KIND_ID, id: FIRST_ROOF_ID }]))
+  const roofOutline = (roofId = FIRST_ROOF_ID) =>
+    floorHoldingRoof(session.getProject(), roofId).roof.outline.map((edge) => ({
+      id: edge.id,
+      start: { x: Math.round(edge.start.x) + 0, y: Math.round(edge.start.y) + 0 },
+    }))
+  return {
+    session,
+    selection,
+    calls,
+    ...pointer,
+    ...held,
+    /** The commands dispatched since the mount, in order. */
+    dispatched: () => dispatch.mock.calls.map(([command]) => command),
+    /** The types of those commands. */
+    dispatchedTypes: () => dispatch.mock.calls.map(([command]) => command.type),
+    /** The start of every edge of a roof as the session stores it, in whole millimeters. */
+    roofOutline,
+    /** The dots of the last paint of the plan, in whole plan millimeters. */
+    paintedDots: () => lastPaintedDots(recorder, probed),
+    /** Selects the elements by roof id, as a click on each would. */
+    select: (...roofIds: string[]) =>
+      act(() => selection.setSelection(roofIds.map((id) => ({ kind: ROOF_KIND_ID, id })))),
+    /** Chooses a tool in the tools panel. */
+    chooseTool: (name: string) => userEvent.click(screen.getByRole('radio', { name })),
+  }
+}
