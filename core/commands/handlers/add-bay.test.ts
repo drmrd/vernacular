@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BAY_MESSAGES } from '../../bay/bay-messages'
-import { sampleBay } from '../../bay/bay-test-support'
+import { SAMPLE_WINDOW, sampleBay, sampleBoxBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
 import type { RuleName } from '../../model/rejection'
 import type { Opening } from '../../model/types'
@@ -61,6 +61,35 @@ describe('addBay', () => {
     bayDispatcher(project).dispatch(addBay(GROUND_FLOOR_ID, sampleBay({ position: 3000 })))
 
     expect(groundBays(project)?.map((bay) => bay.id)).toEqual(['bay-1'])
+  })
+
+  it.each([
+    ['a box bay whose sides are 300 long', sampleBoxBay({ depth: 300 })],
+    ['a canted bay whose front is 300 long', sampleBay({ width: 1200, depth: 450 })],
+  ])('adds %s, too short for a window, and keeps the setting of every facet', (_, bay) => {
+    const project = projectWithBays()
+
+    bayDispatcher(project).dispatch(addBay(GROUND_FLOOR_ID, bay))
+
+    expect(groundBays(project)).toEqual([bay])
+  })
+
+  it('keeps a jamb of 150 at each end of a facet window on a bay with no default window', () => {
+    const bayWithFrontWindow = (width: number): Bay => {
+      const bay = sampleBay({ facets: [{}, { window: { ...SAMPLE_WINDOW, width } }, {}] })
+      delete bay.glazing
+      return bay
+    }
+    const project = projectWithBays()
+
+    bayDispatcher(project).dispatch(addBay(GROUND_FLOOR_ID, bayWithFrontWindow(1200 - 2 * 150)))
+    expect(groundBays(project)?.map((bay) => bay.id)).toEqual(['bay-1'])
+
+    const rejection = refusalOf(
+      bayDispatcher(projectWithBays()),
+      addBay(GROUND_FLOOR_ID, bayWithFrontWindow(1200 - 2 * 150 + 1)),
+    )
+    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
   })
 
   it('takes the bay back with one undo, leaving no bays key, and restores it with one redo', () => {
