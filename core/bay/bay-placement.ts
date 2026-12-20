@@ -51,13 +51,16 @@ function placeOnWall(
 
 /**
  * The place of each bay of a floor. A bay past the end of a shortened wall slides back onto it. One
- * that still does not fit, or that would stand on an opening or on an earlier bay, is set aside.
+ * that still does not fit, or that would stand on an opening or on an earlier bay, is set aside. So
+ * is each bay that has the id of an earlier bay, whether or not that bay is drawn.
  */
 export function placeBays(floor: BayFloor): BayPlacements {
   const placed: PlacedBay[] = []
   const setAsideBayIds: string[] = []
+  const seenIds = new Set<string>()
   for (const bay of floor.bays ?? []) {
-    const placement = placeOnWall(bay, floor, placed)
+    const placement = seenIds.has(bay.id) ? undefined : placeOnWall(bay, floor, placed)
+    seenIds.add(bay.id)
     if (placement === undefined) setAsideBayIds.push(bay.id)
     else placed.push(placement)
   }
