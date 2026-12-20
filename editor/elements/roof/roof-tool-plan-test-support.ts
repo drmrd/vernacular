@@ -194,16 +194,19 @@ function clientPosition(point: Point, viewport: Viewport): { clientX: number; cl
   return { clientX: at.x, clientY: at.y }
 }
 
+/** The viewport the plan shows now. */
+function liveViewport(probed: Probed): Viewport {
+  if (probed.viewport === undefined) throw new Error('expected a viewport for the plan')
+  return probed.viewport.viewport
+}
+
 /**
  * Pointer input on the plan canvas, mapped through a fixed viewport so a pointer event lands on a
  * known plan point. jsdom has no layout, so the canvas gets a bounding box the size of its pixels.
  */
 export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
   act(() => probed.viewport?.setViewport({ scale: PLAN_SCALE, offset: PLAN_OFFSET_PX }))
-  const viewport = (): Viewport => {
-    if (probed.viewport === undefined) throw new Error('expected a viewport for the plan')
-    return probed.viewport.viewport
-  }
+  const viewport = (): Viewport => liveViewport(probed)
   const send = (type: string, point: Point, held: Held): void => {
     const at = worldToScreen(point, viewport())
     const init = { bubbles: true, clientX: at.x, clientY: at.y, ...held }
@@ -236,6 +239,9 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
     turnSnappingOff: () => act(() => probed.snap?.setEnabled(false)),
+    /** Zooms the plan to `scale` pixels per millimeter, which sets the catch radius in millimeters. */
+    zoomTo: (scale: number) =>
+      act(() => probed.viewport?.setViewport({ scale, offset: PLAN_OFFSET_PX })),
     /** The catch radius of the default snap preferences, in plan millimeters at the live zoom. */
     snapRadiusMm: () => DEFAULT_SNAP_PREFERENCES.pixelRadius / viewport().scale,
     outlineCorners: () => shownOutline(viewport()),
@@ -256,8 +262,7 @@ function heldMask(button: number): number {
 function heldSender(probed: Probed) {
   return (type: string, point: Point, held: Held): void => {
     const { button, buttons, pointerId, isPrimary = true } = held
-    if (probed.viewport === undefined) throw new Error('expected a viewport for the plan')
-    const at = worldToScreen(point, probed.viewport.viewport)
+    const at = worldToScreen(point, liveViewport(probed))
     const init = { bubbles: true, clientX: at.x, clientY: at.y, button, buttons }
     const event = new MouseEvent(type, init)
     if (pointerId !== undefined) Object.defineProperty(event, 'pointerId', { value: pointerId })
