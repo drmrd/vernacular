@@ -7,8 +7,8 @@
 
 Branch `feat/roof-edge-courtyards-and-canted-bay-hips`, from `main` at e98dea8ab. Spec:
 `docs/specs/2026-12-18-edge-courtyards-and-canted-bay-hips.md`, which amends sections 7.1 and 12.1
-of `docs/specs/2026-12-04-roofs-and-porches.md`. Decision record: ADR-0286 (status proposed until
-the owner answers its three open questions). Prior rulings: ADR-0277 (open rooms and the sliver
+of `docs/specs/2026-12-04-roofs-and-porches.md`. Decision record: ADR-0286 (current; the owner
+ruled on 2026-12-18: automatic abutting in this lane, checkboxes, a roof tool provider). Prior rulings: ADR-0277 (open rooms and the sliver
 refusal), ADR-0274 (the Roof tool), ADR-0273 (tool feedback and keys), ADR-0269 (compass names),
 ADR-0227 (an unavailable control gives its reason). Related: #1552 and #1592 (1.0, corner handles
 and the kind of a selected edge), #1279 (mansard and gambrel, the parallel lane in core roof code).
@@ -17,9 +17,9 @@ and the kind of a selected edge), #1279 (mansard and gambrel, the parallel lane 
 
 1. #1658: a story with a Courtyard or Light Well on its edge gets hip bodies over the house rooms
    only, and the yard and its garden walls stay open, whatever the garden wall thickness.
-2. #1659: a user draws the roof of a canted bay with the tools (the Roof tool's new "Corners"
-   shape, then the inspector's "Against a wall" checkbox) and gets a hip roof with three facets
-   against the wall.
+2. #1659: a user draws the roof of a canted bay with the Roof tool's new "Corners" shape and gets
+   a hip roof with three facets whose back side goes against the wall by itself, because the wall
+   rises above the roof. The inspector's "Against a wall" checkboxes override the kinds.
 
 ## What the code does today (read at e98dea8ab)
 
@@ -54,6 +54,14 @@ and the kind of a selected edge), #1279 (mansard and gambrel, the parallel lane 
 8. `editor/elements/roof/every-roof-building-tools.test.tsx` builds the every-roof test building
    with the tools, but filters out the bay roof (`isBayRoof`) and dispatches the wing roof's
    abutting edge by hand.
+9. Walls carry no height of their own: `wallHeight(node)` in `core/scene/wall-height.ts` reads the
+   scene node, whose height is the host floor's `defaultCeilingHeight`. A roof's `plateHeight` is
+   measured from its host floor and defaults to the same ceiling height. `Floor.elevation` places
+   a floor. The test support's upper floor (`mountRoofTool({ upperFloor: true })`) has no walls,
+   so the existing Roof tool tests see no wall above a roof.
+10. Placement points: `placeRoof` in `use-roof-tool.ts` (line 164, `addRoofs(targetFloorId,
+[roof])`) and `coverStory` in `roof-tool-options.tsx` (line 22, `addRoofs(floorId,
+cover.roofs)`). `ROOF_PLACED_SENTENCE` is in `roof-tool-messages.ts`.
 
 ## Global constraints
 
@@ -78,26 +86,34 @@ and the kind of a selected edge), #1279 (mansard and gambrel, the parallel lane 
    has no area inside the covered rooms; it is never trimmed. Inner courts are unchanged.
 3. **Corners is a second shape of the same tool,** not a new tool, so the chip, cursor, keys, and
    feedback stay one tool's.
-4. **Abutting is set in the inspector,** by an "Against a wall" checkbox for each side.
+4. **Abutting is set by the tool at placement, and the inspector overrides it.** A core query
+   finds the sides that run along a wall rising above the roof; every placement (Rectangle,
+   Corners, Cover this story) applies it inside the one `addRoofs` command. The rule runs at
+   placement only (no stored flag, no schema change). The "Against a wall" checkboxes change any
+   side afterward.
 5. **No new scene baseline for #1659.** The `canted-bay-roof` and `every-roof-building` scenes
-   already show the result; cycle 10 proves the tools build the same roof as those fixtures.
+   already show the result; cycle 12 proves the tools build the same roofs as those fixtures with
+   no side set by hand.
 
 ## Cycles
 
-| #   | Issue | Layer        | Behavior (one sentence)                                                                                                         |
-| --- | ----- | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | #1658 | core         | A story with an open room on its edge gets hip bodies over the covered rooms only, and its garden walls stay bare.              |
-| 2   | #1658 | bridge, app  | The scene harness has an edge-courtyard house whose only roof is the cover of its house rooms.                                  |
-| 3   | #1658 | e2e baseline | The edge-courtyard house is pinned to darwin and Linux scene baselines.                                                         |
-| 4   | #1659 | core         | Convex corners in either winding give a hip roof with every edge an eave, with repeated and in-line corners dropped.            |
-| 5   | #1659 | core         | Corners that are too few or turn inward are refused with their reason, and a roof the rules refuse is refused as `roof-rule`.   |
-| 6   | #1659 | editor       | The Roof tool's options offer the shape "Rectangle" or "Corners", and the choice lasts while the session does.                  |
-| 7   | #1659 | editor       | In Corners, presses set corners, and a press on the first or the last corner places a hip roof on the outline and selects it.   |
-| 8   | #1659 | editor       | In Corners, Enter sets a corner, Enter again closes the outline, Backspace removes the last corner, and Escape clears them.     |
-| 9   | #1659 | editor       | In Corners, an outline that is too short, turns inward, is hidden by roofs, or breaks a roof rule is refused with its notice.   |
-| 10  | #1659 | editor       | The roof inspector's "Against a wall" checkboxes set a side abutting or back to eave, and the only eave left cannot be checked. |
-| 11  | #1659 | stories      | Stories cover the Corners shape option and the "Against a wall" control, with their visual baselines.                           |
-| 12  | #1659 | e2e journey  | A user draws a canted bay roof by its corners and sets its back side against the wall.                                          |
+| #   | Issue | Layer        | Behavior (one sentence)                                                                                                       |
+| --- | ----- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1   | #1658 | core         | A story with an open room on its edge gets hip bodies over the covered rooms only, and its garden walls stay bare.            |
+| 2   | #1658 | bridge, app  | The scene harness has an edge-courtyard house whose only roof is the cover of its house rooms.                                |
+| 3   | #1658 | e2e baseline | The edge-courtyard house is pinned to darwin and Linux scene baselines.                                                       |
+| 4   | #1659 | core         | Convex corners in either winding give a hip roof with every edge an eave, with repeated and in-line corners dropped.          |
+| 5   | #1659 | core         | Corners that are too few or turn inward are refused with their reason, and a roof the rules refuse is refused as `roof-rule`. |
+| 6   | #1659 | editor       | The Roof tool's options offer the shape "Rectangle" or "Corners", and the choice lasts while the session does.                |
+| 7   | #1659 | editor       | In Corners, presses set corners, and a press on the first or the last corner places a hip roof on the outline and selects it. |
+| 8   | #1659 | editor       | In Corners, Enter sets a corner, Enter again closes the outline, Backspace removes the last corner, and Escape clears them.   |
+| 9   | #1659 | editor       | In Corners, an outline that is too short, turns inward, is hidden by roofs, or breaks a roof rule is refused with its notice. |
+| 10  | #1659 | core         | The sides of a roof that run along the face of a wall rising above the roof are found, from corner to corner.                 |
+| 11  | #1659 | core         | Those sides become abutting, unless that would leave no eave or the roof rules refuse the roof.                               |
+| 12  | #1659 | editor       | Every way of placing a roof sets the sides along a taller wall against it, in one undo step, and says how many.               |
+| 13  | #1659 | editor       | The roof inspector's "Against a wall" checkboxes override a side's kind, and the only eave left cannot be checked.            |
+| 14  | #1659 | stories      | Stories cover the Corners shape option and the "Against a wall" control, with their visual baselines.                         |
+| 15  | #1659 | e2e journey  | A user draws a canted bay roof by its corners, its back side goes against the wall by itself, and the checkbox can undo that. |
 
 ### Cycle 1: an edge courtyard leaves its garden walls bare (#1658, core)
 
@@ -344,16 +360,110 @@ six corners closed: second notice. A triangle inside an existing roof: third not
 triangle with no roof face: fourth notice. After each refusal, Escape clears and the next outline
 places normally.
 
-### Cycle 10: "Against a wall" in the inspector (#1659, editor)
+### Cycle 10: the sides along a taller wall (#1659, core)
 
-**Behavior.** The roof inspector's "Against a wall" checkboxes set a side abutting or back to eave,
-and the only eave left cannot be checked.
+**Behavior.** The sides of a roof that run along the face of a wall rising above the roof are
+found, from corner to corner.
 
-**Test files.** New `editor/elements/roof/roof-inspector-wall-sides.test.tsx`, and the retrofit of
-`editor/elements/roof/every-roof-building-tools.test.tsx`: draw the bay roof with Corners
-(its four outer-face corners from the fixture), check its back side, check the wing roof's west
-side through the control instead of dispatching `setRoofEdgeKinds`, and drop the `isBayRoof`
-filter, so "builds roofs on every floor equal to the fixture roofs" includes the bay.
+**Test file.** New `core/roof/sides-against-walls.test.ts`.
+
+**Implementation files.** New `core/roof/sides-against-walls.ts`, `core/index.ts`. The implementer
+may read wall faces from `core/topology/` and heights from `core/scene/wall-height.ts` or the
+floor, but must not change either.
+
+**Public signature the tests use** (from `core/index.ts`):
+
+```ts
+/** The ids of the roof's edges that run along a wall rising above the roof, in outline order. */
+export function sidesAgainstWalls(project: Project, floorId: string, roof: Roof): string[]
+```
+
+**The rule (spec 4.1).** A side passes when walls of the host floor or of a floor with a higher
+elevation, each with its top (floor elevation plus wall height) above the plate line (host
+elevation plus `roof.plateHeight ?? defaultCeilingHeight`), have a face parallel to the side and
+within `OUTLINE_TOLERANCE_MM` of it, stand outside the outline beyond the side, and together run
+the side from corner to corner within that tolerance.
+
+**Cases** (invented buildings, walls 200 mm, stories 3000 mm with ceilings 2700 mm):
+
+1. A two-story block 0..8000 by 0..6000 on center lines 100 mm inside the outer faces, the same
+   walls on both floors, and a ground-floor roof over a bay in front: corners (400,0), (1000,-600),
+   (2200,-600), (2800,0). Only the back edge (along y = 0) passes.
+2. The same bay roof on a one-story block: nothing passes (the ground wall's top equals the plate).
+3. The same with the roof's `plateHeight` lowered to 2000: the back edge passes (the host floor's
+   wall stands above it).
+4. A roof over the whole block on the ground floor under the upper story: nothing passes (the
+   walls stand over the outline, not beyond it).
+5. A wing roof east of the block, corners (8000,0), (12000,0), (12000,4000), (8000,4000): the west
+   edge passes; a wing roof (8000,0)-(12000,7000) that runs past the block's north face: nothing
+   passes (the wall covers part of the side).
+6. Two upper walls end to end along one side (the east face split at y = 3000): the side passes.
+7. The bay's back corners at y = 1 pass; at y = 2 nothing passes.
+8. A wall on a floor below the host floor never counts.
+9. The result follows outline order for a roof whose every side passes (a small roof in a court
+   ringed by upper walls): all four ids.
+
+### Cycle 11: set those sides against the wall (#1659, core)
+
+**Behavior.** Those sides become abutting, unless that would leave no eave or the roof rules
+refuse the roof.
+
+**Test file.** `core/roof/sides-against-walls.test.ts` (new describe).
+
+**Implementation files.** `core/roof/sides-against-walls.ts`, `core/index.ts`.
+
+**Public signature:**
+
+```ts
+/** The roof with every side along a taller wall set to `abutting`, or the roof as it was. */
+export function withSidesAgainstWalls(project: Project, floorId: string, roof: Roof): Roof
+```
+
+**Cases.** Case 1's bay roof comes back with the back edge `abutting`, the other three `eave`, the
+same ids, corners, pitch, and overhangs, and `roofFormOf` gives hip. Case 2's roof comes back
+equal (`toBe` or deep equal). Case 9's roof comes back with every side an eave. A roof the rules
+refuse once a side is set (pick a thin roof whose only face would vanish; the test author finds
+one through the public `checkedRoof` or `acceptedRoof` refusal, or drops this case if no public
+surface yields one) comes back with every side an eave.
+
+### Cycle 12: the Roof tool sets sides against walls on placement (#1659, editor)
+
+**Behavior.** Every way of placing a roof sets the sides along a taller wall against it, in one
+undo step, and says how many.
+
+**Test files.** New `editor/elements/roof/roof-tool-sides-against-walls.test.tsx`, and the
+retrofit of `editor/elements/roof/every-roof-building-tools.test.tsx`: draw the bay roof with
+Corners at its four outer-face corners, draw the wing roof with Rectangle as today, delete the
+hand dispatch of `setRoofEdgeKinds` for the wing's west edge, and drop the `isBayRoof` filter, so
+"builds roofs on every floor equal to the fixture roofs" includes the bay. The test author also
+greps the other roof tool tests and `e2e/tests/journeys/draw-a-roof.spec.ts` for a roof drawn
+beside walls of an upper floor and fixes any expectation of an eave there (the support's upper
+floor has no walls, so none is expected).
+
+**Implementation files.** `editor/elements/roof/use-roof-tool.ts` (and
+`use-roof-outline-tool.ts` if cycle 7 made it), `editor/elements/roof/roof-tool-options.tsx`,
+`editor/elements/roof/roof-tool-messages.ts`.
+
+**Public surface.** `mountRoofTool({ project })` with a two-story project (the test builds it
+with `createFloor` and `createWall`, as the support's `victorianProject` does), `armRoofTool`,
+`coverStory`, the plan helpers, `liveRegionText`, the session's project and undo. Sentences:
+"Roof placed with 1 side against a wall", "Roof placed with 2 sides against a wall"; "Roof placed"
+when none; Cover keeps "Story covered with N roofs".
+
+**Cases.** A Rectangle drawn east of a two-story block against its upper east wall: the west edge
+is `abutting`, the announcement names 1 side, and one undo removes the roof. The bay by Corners:
+the back edge is `abutting`. A rectangle away from every wall: all eaves and "Roof placed". "Cover
+this story" on a two-story project whose ground floor holds only a wing room with outer faces
+8000..12000 by 0..4000, and whose upper floor holds a block with its east outer face on x = 8000
+(center line x = 7900): the cover body's west edge is `abutting`, the sentence stays "Story covered
+with 1 roof", and one undo removes it.
+
+### Cycle 13: "Against a wall" in the inspector (#1659, editor)
+
+**Behavior.** The roof inspector's "Against a wall" checkboxes override a side's kind, and the
+only eave left cannot be checked.
+
+**Test file.** New `editor/elements/roof/roof-inspector-wall-sides.test.tsx`.
 
 **Implementation files.** New `editor/elements/roof/roof-wall-sides.tsx`,
 `editor/elements/roof/roof-inspector.tsx` (one element added after `RoofShapeControls`; nothing
@@ -365,13 +475,13 @@ accessible name "Against a wall"; one checkbox per side, named "<Compass> side" 
 when two sides share a point. The unavailable checkbox has `aria-disabled="true"`, stays in the tab
 order, and its description is "A roof needs at least one eave".
 
-**Cases.** A selected bay roof with four eaves lists "North side", "Southwest side", "South side",
-"Southeast side" (or the actual compass names of its sides) unchecked; checking "North side"
-dispatches one command, makes that edge `abutting`, and one undo restores it; the form picker then
-shows Hip. Unchecking returns `eave`. A shed roof with one eave and three abutting sides: the eave's
-checkbox is unavailable with its reason, and pressing it dispatches nothing.
+**Cases.** A selected bay roof whose back side the tool set abutting shows "North side" checked
+and the other three unchecked; unchecking it dispatches one command, makes that edge `eave`, and
+one undo restores `abutting`. Checking a front side makes it `abutting`; the form picker still
+shows Hip for three eaves and one abutting side. A shed roof with one eave and three abutting
+sides: the eave's checkbox is unavailable with its reason, and pressing it dispatches nothing.
 
-### Cycle 11: stories and their baselines (#1659, `test:`)
+### Cycle 14: stories and their baselines (#1659, `test:`)
 
 Outside the red, green, blue sequence, as `test:` commits like
 `test: add a story for the roof gable-end wall notices`.
@@ -382,45 +492,47 @@ Outside the red, green, blue sequence, as `test:` commits like
 3. Story visual baselines come from CI (the story baseline refresh), after the push; look at each
    before committing it. Update the story-coverage allowlist only if the gate asks.
 
-### Cycle 12: the canted bay journey (#1659, `test(e2e):`)
+### Cycle 15: the canted bay journey (#1659, `test(e2e):`)
 
 Outside the cycle.
 
 1. New journey in `e2e/tests/journeys/draw-a-roof.spec.ts` (or a sibling file
    `draw-a-canted-bay-roof.spec.ts` if the first passes 300 lines):
-   `test('draws a hip roof over a canted bay by its corners and sets its back side against the wall', ...)`.
-   Steps: open a project with a canted bay ground floor (build it with the wall tool or the e2e
-   seed the roof journey uses), arm the Roof tool, choose Corners, press the four corners and the
-   first again, check "Against a wall" for the back side in the inspector, and assert three eave
-   planes in the roof's accessible proxy or its inspector form "Hip". Wait on conditions, never on
-   time.
+   `test('draws a hip roof over a canted bay by its corners, against the wall that rises above it', ...)`.
+   Steps: open a two-story project whose ground floor has a canted bay (build it with the wall
+   tool or the e2e seed the roof journey uses), arm the Roof tool, choose Corners, press the four
+   corners and the first again, read "Roof placed with 1 side against a wall", see the back side
+   checked under "Against a wall" in the inspector, uncheck it and see it unchecked, undo and see
+   it checked again. Wait on conditions, never on time.
 2. Add the journey to `e2e/journey-coverage.json` with id `draw-a-canted-bay-roof`, the same title,
    status `required`; run `pnpm integration:audit`.
 3. Build fresh and run it on its own port before committing. CI runs all of `e2e/tests`.
 
 ## Roof files this plan touches (for sequencing with #1279)
 
-| File                                                             | Cycles | Overlap risk with the mansard lane                      |
-| ---------------------------------------------------------------- | ------ | ------------------------------------------------------- |
-| `core/roof/cover-story.ts`                                       | 1      | low (cover makes hip bodies only)                       |
-| `core/roof/cover-story-open-rooms.ts` (new)                      | 1      | none                                                    |
-| `core/roof/floor-story-cover.ts`                                 | 1      | low                                                     |
-| `core/roof/outline-roof.ts` (new)                                | 4, 5   | none                                                    |
-| `core/index.ts`                                                  | 1, 4   | medium (export lines near the roof block; text merge)   |
-| `core/roof/cover-story-open-areas.test.ts`                       | 1      | none                                                    |
-| `core/roof/floor-story-cover-open-rooms.test.ts`                 | 1      | none                                                    |
-| `core/roof/outline-roof.test.ts` (new)                           | 4, 5   | none                                                    |
-| `editor/elements/roof/roof-inspector.tsx`                        | 10     | high (the mansard lane adds form buttons here)          |
-| `editor/elements/roof/roof-wall-sides.tsx` (new)                 | 10     | none                                                    |
-| `editor/elements/roof/every-roof-building-tools.test.tsx`        | 10     | medium if the mansard lane adds a mansard to that house |
-| `editor/elements/roof/` tool files                               | 6 to 9 | none expected                                           |
-| `editor/shell/shell-providers.tsx`                               | 6      | none expected                                           |
-| `bridge/react/harness-fixtures.ts`, `app/harness-environment.ts` | 2      | medium if the mansard lane adds a scene (list merge)    |
-| `e2e/tests/scene-visual-regression.spec.ts`                      | 3      | medium (same reason)                                    |
+| File                                                             | Cycles       | Overlap risk with the mansard lane                      |
+| ---------------------------------------------------------------- | ------------ | ------------------------------------------------------- |
+| `core/roof/cover-story.ts`                                       | 1            | low (cover makes hip bodies only)                       |
+| `core/roof/cover-story-open-rooms.ts` (new)                      | 1            | none                                                    |
+| `core/roof/floor-story-cover.ts`                                 | 1            | low                                                     |
+| `core/roof/outline-roof.ts` (new)                                | 4, 5         | none                                                    |
+| `core/index.ts`                                                  | 1, 4, 10, 11 | medium (export lines near the roof block; text merge)   |
+| `core/roof/cover-story-open-areas.test.ts`                       | 1            | none                                                    |
+| `core/roof/floor-story-cover-open-rooms.test.ts`                 | 1            | none                                                    |
+| `core/roof/outline-roof.test.ts` (new)                           | 4, 5         | none                                                    |
+| `core/roof/sides-against-walls.ts` (new)                         | 10, 11       | none                                                    |
+| `core/roof/sides-against-walls.test.ts` (new)                    | 10, 11       | none                                                    |
+| `editor/elements/roof/roof-inspector.tsx`                        | 13           | high (the mansard lane adds form buttons here)          |
+| `editor/elements/roof/roof-wall-sides.tsx` (new)                 | 13           | none                                                    |
+| `editor/elements/roof/every-roof-building-tools.test.tsx`        | 12           | medium if the mansard lane adds a mansard to that house |
+| `editor/elements/roof/` tool files                               | 6 to 9, 12   | none expected                                           |
+| `editor/shell/shell-providers.tsx`                               | 6            | none expected                                           |
+| `bridge/react/harness-fixtures.ts`, `app/harness-environment.ts` | 2            | medium if the mansard lane adds a scene (list merge)    |
+| `e2e/tests/scene-visual-regression.spec.ts`                      | 3            | medium (same reason)                                    |
 
 Not touched: `core/model/roof.ts`, `core/roof/roof-form.ts`, `roof-faces.ts`, `roof-body.ts`,
 `roof-geometry.ts`, `roof-rules.ts`, `roof-on-corners.ts`, `core/commands/handlers/roof-*`,
-schemas. Suggested order: cycles 1 to 5 can merge before or after the mansard lane; land cycle 10
+schemas. Suggested order: cycles 1 to 12 can merge before or after the mansard lane; land cycle 13
 after the mansard lane's inspector change, or rebase that one line.
 
 ## Review focus
@@ -434,8 +546,13 @@ after the mansard lane's inspector change, or rebase that one line.
 4. **Winding.** `outlineRoof` returns counterclockwise for clockwise corners (cycle 4).
 5. **Closing the outline with snapping off** (cycle 7), and Backspace not swallowed when there is
    nothing to remove (cycle 8).
-6. **The last eave.** The handler already refuses a roof with no eave; the control must not even
-   dispatch (cycle 10).
+6. **The last eave.** The handler already refuses a roof with no eave; the rule leaves every side
+   an eave when all pass (cycle 11), and the control must not even dispatch (cycle 13).
+7. **Which walls count.** Only walls beyond the side, on the host floor or above, taller than the
+   plate line, along the whole side (cycle 10). A wall over the outline must never count, or every
+   ground roof under an upper story would lose its eaves.
+8. **One undo step.** The kinds are set on the roof before `addRoofs`, never by a second command
+   (cycle 12).
 
 ## Done when
 
@@ -443,7 +560,7 @@ after the mansard lane's inspector change, or rebase that one line.
 | ----- | -------------------------------------------------------------------------------- | ------------------------- |
 | #1658 | A story with a Courtyard room on its edge gets bodies over the house rooms only  | Cycle 1, scene cycles 2-3 |
 | #1658 | A test pins the case that #1602 refused                                          | Cycle 1 (both test files) |
-| #1659 | A user can draw a canted bay roof with the tools and gets three facets on a wall | Cycles 7, 10, 12          |
+| #1659 | A user can draw a canted bay roof with the tools and gets three facets on a wall | Cycles 7, 12, 13, 15      |
 
 ## Gate
 
@@ -453,19 +570,18 @@ pnpm rgb:audit && pnpm integration:audit
 ```
 
 The orchestrating session runs `pnpm green:proof --commit HEAD` in the background after each GREEN
-(ADR-0225). Before landing, `/clean-code-review` and `/review`. ADR-0286 moves from proposed to
-current, with the owner's answers, in a `docs:` commit before the PR opens.
+(ADR-0225). Before landing, `/clean-code-review` and `/review`. ADR-0286 is already current, with
+the owner's rulings.
 
 ## Records
 
 - Spec `docs/specs/2026-12-18-edge-courtyards-and-canted-bay-hips.md`; sections 7.1 and 12.1 of the
   roofs and porches spec; ADR-0286; dated notes in ADR-0274 and ADR-0277. All in this branch's
   first `docs:` commit.
-- After cycle 10, refresh ADR-0286's `sourceFiles` with the real file names.
+- After cycle 13, refresh ADR-0286's `sourceFiles` with the real file names.
 
 ## Not in this plan
 
-- Setting a side abutting by itself when it is drawn along a wall that rises above the roof
-  (ADR-0286, open question 1). Recommend a follow-up issue in `1.0`.
+- Rerunning the abutting rule when walls change after placement (ADR-0286, decision 5).
 - Lower garden walls (a height for each wall); section 16 of the roofs and porches spec.
 - Corner and edge handles (#1552) and the kind of a selected edge (#1592).
