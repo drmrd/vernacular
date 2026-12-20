@@ -21,12 +21,15 @@ sourceFiles:
     docs/specs/2026-12-11-porch-views.md,
     docs/specs/2026-12-04-roofs-and-porches.md,
     core/porch/new-porch-steps.ts,
+    core/porch/open-edge-at.ts,
     core/porch/porch-attachment.ts,
     core/registries/roof-presets.ts,
     core/roof/rectangle-roof.ts,
     editor/elements/element-editor.ts,
     editor/elements/porch/porch-editor.ts,
     editor/elements/porch/porch-steps-list.tsx,
+    editor/elements/porch/use-porch-steps-tool.ts,
+    editor/elements/porch/use-steps-placement.ts,
     editor/elements/roof/roof-corners.ts,
     editor/elements/roof/use-roof-tool.ts,
     editor/plan/use-rectangle-tool-keys.ts,
@@ -127,6 +130,31 @@ adds a flight centered on the click and moved to fit, in one `floor/add-porch-st
 live region says "Steps added" and the tool returns to Select. A click anywhere else adds nothing,
 shows "Steps go on an open side", and leaves the tool armed. Escape returns to Select. The tool
 also returns to Select when the selection stops being one porch.
+
+Enter or Space on "Add steps" while the tool is armed adds the flight at the same place as from
+Select, the middle of the longest open edge with none. The live region says "Steps added" and the
+tool returns to Select, so an armed placement can be finished without a pointer.
+
+The tool needs the plan. In the 3D-only view there is no plan to click on, so a pointer click on
+"Add steps" adds the flight at once and arms nothing. A switch to the 3D-only view while the tool is
+armed returns to Select and keeps the porch selected. The porch inspector does this, because the
+tool itself unmounts with the plan.
+
+### Which open edge a click finds
+
+`openEdgeAt` finds the open edge nearest the click. Every open edge within the length tolerance of
+that least distance ties with it, as happens at a corner, or at the center of a square porch. The
+tie is decided in three steps:
+
+1. If any of the tied edges has room for one more flight, only those with room stay.
+2. Of the edges left, those whose previous edge is not also left stay, if there are any. The
+   previous edge is the one before it along the outline wound counterclockwise, so at a corner of
+   two open edges with room the edge that ends there wins.
+3. The edge whose id sorts first wins.
+
+The rule looks at all the tied edges together. Comparing them two at a time went in a circle when
+three edges tied, and the edge found then depended on which way the outline was stored and where it
+began.
 
 ### The plan marks the open edges
 
