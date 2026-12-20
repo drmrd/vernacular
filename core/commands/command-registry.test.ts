@@ -18,6 +18,14 @@ describe('CommandRegistry', () => {
     expect(registry.handlerFor('set')).toBe(handler)
   })
 
+  it('keeps only the newer handler of a type that is registered again', () => {
+    const replaced: CommandHandler<Box, number> = { apply() {} }
+    const newer: CommandHandler<Box, number> = { apply() {} }
+    const registry = new CommandRegistry<Box>().register('set', replaced).register('set', newer)
+
+    expect(registry.handlerFor('set')).toBe(newer)
+  })
+
   it('returns undefined for an unregistered type', () => {
     expect(new CommandRegistry<Box>().handlerFor('missing')).toBeUndefined()
   })
