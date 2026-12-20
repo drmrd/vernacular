@@ -39,16 +39,24 @@ function useGhostPoseAt(poseAt: ChimneyPoseAt): (raw: Point) => ChimneyToolPose 
 
 interface FollowedPoint {
   readonly candidateRef: MutableRefObject<Point>
-  /** Where the pointer last moved over the plan, or `null` while the candidate has the ghost. */
-  readonly pointerRef: MutableRefObject<Point | null>
   readonly followedPoint: () => Point
+  /** Makes the ghost follow the pointer, which last moved to `raw` over the plan. */
+  readonly follow: (raw: Point) => void
+  /** Gives the ghost back to the candidate until the pointer moves again. */
+  readonly forget: () => void
 }
 
 function useFollowedPoint(): FollowedPoint {
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
   const pointerRef = useRef<Point | null>(null)
   const followedPoint = useCallback((): Point => pointerRef.current ?? candidateRef.current, [])
-  return { candidateRef, pointerRef, followedPoint }
+  const follow = useCallback((raw: Point): void => {
+    pointerRef.current = raw
+  }, [])
+  const forget = useCallback((): void => {
+    pointerRef.current = null
+  }, [])
+  return { candidateRef, followedPoint, follow, forget }
 }
 
 /** Draws the ghost at the followed point, again whenever the pose rules change, and speaks for it. */
@@ -93,13 +101,9 @@ function useGhostDrawing(poseAt: ChimneyPoseAt, { candidateRef, followedPoint }:
 export function useChimneyGhost(poseAt: ChimneyPoseAt): ChimneyGhost {
   const { feedback } = useToolFeedback()
   const followed = useFollowedPoint()
-  const { candidateRef, pointerRef, followedPoint } = followed
+  const { candidateRef, followedPoint, follow, forget: forgetPointer } = followed
   const drawing = useGhostDrawing(poseAt, followed)
   const { followedPose, showCandidateOnly, redraw, showAt, announce } = drawing
-
-  function forgetPointer(): void {
-    pointerRef.current = null
-  }
 
   function moveCandidate(point: Point): void {
     forgetPointer()
@@ -108,7 +112,7 @@ export function useChimneyGhost(poseAt: ChimneyPoseAt): ChimneyGhost {
   }
 
   function followPointer(raw: Point): void {
-    pointerRef.current = raw
+    follow(raw)
     if (feedback.transient) showCandidateOnly()
     redraw()
   }

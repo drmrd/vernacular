@@ -66,6 +66,10 @@ function preferredFace(best: FaceCandidate | undefined, candidate: FaceCandidate
   return best === undefined || comparePreference(candidate, best) < 0 ? candidate : best
 }
 
+function preferredCandidate(nearby: readonly FaceCandidate[]): FaceCandidate | undefined {
+  return nearby.reduce<FaceCandidate | undefined>(preferredFace, undefined)
+}
+
 function facesWithinTolerance(raw: Point, query: ChimneyWallSnapQuery): readonly FaceCandidate[] {
   return query.faces
     .map((face) => ({
@@ -136,10 +140,7 @@ export function preferredWallFace(
   raw: Point,
   query: ChimneyWallSnapQuery,
 ): WallFaceLine | undefined {
-  return facesWithinTolerance(raw, query).reduce<FaceCandidate | undefined>(
-    preferredFace,
-    undefined,
-  )?.face
+  return preferredCandidate(facesWithinTolerance(raw, query))?.face
 }
 
 /** The face direction as a turn of at least zero and less than a half turn. */
@@ -160,7 +161,7 @@ export function chimneyPoseAgainstWall(
   query: ChimneyWallSnapQuery,
 ): ChimneyPose | undefined {
   const nearby = facesWithinTolerance(raw, query)
-  const preferred = nearby.reduce<FaceCandidate | undefined>(preferredFace, undefined)
+  const preferred = preferredCandidate(nearby)
   if (preferred === undefined) return undefined
   const { face, foot } = preferred
   const corner = cornerEnd(raw, face, {
