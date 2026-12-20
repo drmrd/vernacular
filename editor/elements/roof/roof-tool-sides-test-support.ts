@@ -15,20 +15,12 @@ import {
 import { armRoofTool, mountRoofTool } from './roof-tool-test-support'
 
 export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, twoStoryBlock }
+export { BAY_CORNERS, WING_CORNERS } from './roof-wall-sides-model-test-support'
 
-// The invented block has its outer faces on x = 0..8000 and y = 0..6000, on both stories.
-const BLOCK_EAST_MM = 8000
-const WING_EAST_MM = 12_000
-const WING_NORTH_MM = 4000
 const OPEN_WEST_MM = 14_000
 const OPEN_EAST_MM = 18_000
 const OPEN_SOUTH_MM = 1000
 const OPEN_NORTH_MM = 4000
-const BAY_BACK_WEST_MM = 400
-const BAY_FRONT_WEST_MM = 1000
-const BAY_FRONT_EAST_MM = 2200
-const BAY_BACK_EAST_MM = 2800
-const BAY_FRONT_MM = -600
 const WALL_MIDDLE_MM = 100
 const NEIGHBOR_WEST_CENTER_MM = 12_100
 const NEIGHBOR_EAST_CENTER_MM = 15_900
@@ -37,13 +29,6 @@ const WING_WEST_CENTER_MM = 8100
 const WING_EAST_CENTER_MM = 11_900
 const WING_NORTH_CENTER_MM = 3900
 
-/** A rectangle east of the block whose west side runs along the east face of its upper wall. */
-export const WING_CORNERS: readonly Point[] = [
-  at(BLOCK_EAST_MM, 0),
-  at(WING_EAST_MM, 0),
-  at(WING_EAST_MM, WING_NORTH_MM),
-  at(BLOCK_EAST_MM, WING_NORTH_MM),
-]
 /** A rectangle east of the block and far from every wall. */
 export const OPEN_GROUND_CORNERS: readonly Point[] = [
   at(OPEN_WEST_MM, OPEN_SOUTH_MM),
@@ -51,14 +36,7 @@ export const OPEN_GROUND_CORNERS: readonly Point[] = [
   at(OPEN_EAST_MM, OPEN_NORTH_MM),
   at(OPEN_WEST_MM, OPEN_NORTH_MM),
 ]
-/** The back, left, front, and right corners of a canted bay on the south face of the block. */
-export const BAY_CORNERS: readonly Point[] = [
-  at(BAY_BACK_WEST_MM, 0),
-  at(BAY_FRONT_WEST_MM, BAY_FRONT_MM),
-  at(BAY_FRONT_EAST_MM, BAY_FRONT_MM),
-  at(BAY_BACK_EAST_MM, 0),
-]
-/** The kinds of the wing and bay sides, in the order of the corners above, when only the side along the wall is set. */
+/** The kinds of the wing and bay sides, in the order of the corners of each, when only the side along the wall is set. */
 export const ONE_SIDE_AGAINST_THE_WALL: readonly RoofEdgeKind[] = [
   'eave',
   'eave',

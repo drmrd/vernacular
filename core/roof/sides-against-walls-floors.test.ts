@@ -11,6 +11,7 @@ import {
   roofOver,
   southWall,
   annexFloor,
+  tallHallFloor,
   topFloor,
   upperFloor,
 } from './sides-against-walls-test-support'
@@ -66,5 +67,14 @@ describe('the floors whose walls count against a roof on the ground floor', () =
     )
 
     expect(sidesAgainstWalls(project, GROUND_FLOOR_ID, roofOver(BAY))).toEqual([BAY_BACK])
+  })
+
+  it('finds nothing when the only wall that stands beside the roof is on another floor at the elevation of the roof itself', () => {
+    const project = projectOf(
+      groundFloor(),
+      tallHallFloor([southWall('hall-south', 100, SOUTH_WALL_EAST_END_MM)]),
+    )
+
+    expect(sidesAgainstWalls(project, GROUND_FLOOR_ID, roofOver(BAY))).toEqual([])
   })
 })

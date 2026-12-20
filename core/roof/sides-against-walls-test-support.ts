@@ -6,6 +6,8 @@ export const GROUND_FLOOR_ID = 'floor-ground'
 export const UPPER_FLOOR_ID = 'floor-upper'
 export const TOP_FLOOR_ID = 'floor-top'
 export const ANNEX_FLOOR_ID = 'floor-annex'
+export const HALL_FLOOR_ID = 'floor-hall'
+export const HALL_CEILING_HEIGHT_MM = 6000
 export const STORY_HEIGHT_MM = 3000
 export const CEILING_HEIGHT_MM = 2700
 /** The top of an upper-story wall: the story height plus the ceiling height. */
@@ -86,6 +88,16 @@ export function annexFloor(walls: Wall[] = []): Floor {
     id: ANNEX_FLOOR_ID,
     elevation: STORY_HEIGHT_MM,
     defaultCeilingHeight: CEILING_HEIGHT_MM,
+    walls,
+  })
+}
+
+/** A second floor at the elevation of the ground floor, whose walls rise to a tall hall ceiling. */
+export function tallHallFloor(walls: Wall[] = []): Floor {
+  return createFloor('Hall', {
+    id: HALL_FLOOR_ID,
+    elevation: 0,
+    defaultCeilingHeight: HALL_CEILING_HEIGHT_MM,
     walls,
   })
 }

@@ -1,9 +1,10 @@
-import { act, cleanup } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ROOF_KIND_ID } from '../../../core'
 import { renderElementInspector } from '../element-editor-test-support'
 import { roofEditor } from './roof-editor'
+import { RoofWallSides } from './roof-wall-sides'
 import {
   drawByCorners,
   chooseShape,
@@ -100,6 +101,18 @@ describe('the "Against a wall" group of the roof inspector', () => {
   })
 })
 
+describe('the focus on an "Against a wall" box', () => {
+  it('stays on the box after Space changes it', async () => {
+    renderWallSides(projectWithRoof(roofOfKinds(BAY_CORNERS, BACK_AGAINST_THE_WALL)))
+    act(() => sideCheckbox('North side').focus())
+
+    await userEvent.keyboard(' ')
+
+    expect(sideCheckbox('North side')).not.toBeChecked()
+    expect(sideCheckbox('North side')).toHaveFocus()
+  })
+})
+
 describe('the "Against a wall" box of the only eave left', () => {
   const shedKinds = ['eave', 'abutting', 'abutting', 'abutting'] as const
 
@@ -113,7 +126,7 @@ describe('the "Against a wall" box of the only eave left', () => {
     expect(box).toHaveAccessibleDescription(LAST_EAVE_REASON)
   })
 
-  it('dispatches nothing when it is pressed', async () => {
+  it('leaves the project and the undo history alone when it is pressed', async () => {
     const { session } = renderWallSides(projectWithRoof(roofOfKinds(WING_CORNERS, shedKinds)))
 
     await userEvent.click(sideCheckbox('South side'))
@@ -121,6 +134,23 @@ describe('the "Against a wall" box of the only eave left', () => {
     expect(storedKinds(session.getProject())).toEqual(shedKinds)
     expect(session.canUndo()).toBe(false)
     expect(sideCheckbox('South side')).not.toBeChecked()
+  })
+
+  it('sends no command when it is pressed', async () => {
+    const roof = roofOfKinds(WING_CORNERS, shedKinds)
+    const dispatch = vi.fn()
+    render(
+      <RoofWallSides
+        roof={roof}
+        floorId={GROUND_FLOOR_ID}
+        project={projectWithRoof(roof)}
+        dispatch={dispatch}
+      />,
+    )
+
+    await userEvent.click(sideCheckbox('South side'))
+
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('leaves the boxes of the sides against a wall available', () => {
