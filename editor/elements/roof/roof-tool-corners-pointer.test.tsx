@@ -92,6 +92,30 @@ describe('presses with the Roof tool in Corners', () => {
     expectBayRoofOnly(mounted)
   })
 
+  it('close the outline at three quarters of the snap radius from the first corner', async () => {
+    const mounted = await mountInCorners()
+    mounted.turnSnappingOff()
+    const nearFirst = { x: BAY_BACK_WEST.x + mounted.snapRadiusMm() * 0.75, y: BAY_BACK_WEST.y }
+
+    pressAll(mounted, [...BAY_CORNERS, nearFirst])
+
+    expectBayRoofOnly(mounted)
+  })
+
+  it('add a corner instead when pressed beyond the snap radius of the first corner', async () => {
+    const mounted = await mountInCorners()
+    mounted.turnSnappingOff()
+    const beyondFirst = { x: BAY_BACK_WEST.x + mounted.snapRadiusMm() * 1.25, y: BAY_BACK_WEST.y }
+
+    pressAll(mounted, [...BAY_CORNERS, beyondFirst])
+    mounted.moveTo(OPEN_GROUND)
+
+    expect(mounted.roofs()).toEqual([])
+    expect(inMillimeters(mounted.outlineCorners() ?? [])).toEqual(
+      inMillimeters([...BAY_CORNERS, beyondFirst, OPEN_GROUND]),
+    )
+  })
+
   it('start a new outline after a roof is placed', async () => {
     const mounted = await mountInCorners()
     pressAll(mounted, [...BAY_CORNERS, BAY_BACK_WEST])
