@@ -49,7 +49,10 @@ function answerChangesNearby(
   )
 }
 
-type PlaneKey = Pick<RoofFace, 'edgeId' | 'tier'>
+interface PlaneKey {
+  edgeId?: string | undefined
+  tier?: number | undefined
+}
 
 /** Whether both lie on one plane of a body: the same edge, and the same side of its break. */
 function isOnSamePlane(first: PlaneKey, second: PlaneKey): boolean {

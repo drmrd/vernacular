@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { Roof } from '../model/roof'
-import { checkedRoof, eavePlanes, roofBodyPlanes } from '../index'
+import { checkedRoof, eavePlanes, roofBody, roofBodyPlanes } from '../index'
+import { eavePlaneHeightAt } from './roof-body'
 import { createRoof } from './create-roof'
 import {
   gambrelDeckRoof,
@@ -13,7 +14,9 @@ import {
   mansardRoof,
 } from './two-plane-roof-samples-test-support'
 
+const FLOOR = { defaultCeilingHeight: 2438 }
 const PLATE_HEIGHT_MM = 3000
+const FAR_MM = 1000000
 const OUTLINE_WIDTH_MM = 10000
 const OUTLINE_DEPTH_MM = 8000
 
@@ -117,5 +120,112 @@ describe('the lower planes of roofBodyPlanes for a roof with a deck', () => {
     expect(
       lower.map((plane) => dot(subtract(center, plane.origin), plane.inward) > 0),
     ).toStrictEqual(Array.from({ length: count }, () => true))
+  })
+})
+
+/** The fields of a plane, whichever way the plane type models a deck. */
+function fieldsOf(plane: object): Record<string, unknown> {
+  return { ...plane }
+}
+
+function deckPlanesOf(roof: Roof) {
+  return roofBodyPlanes(roof).filter((plane) => fieldsOf(plane).deck === true)
+}
+
+function numbersIn(value: unknown): number[] {
+  if (typeof value === 'number') return [value]
+  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(numbersIn)
+  return []
+}
+
+// The deck sits at the plate height plus the break height: 3000 + 2000 = 5000.
+const DECK_HEIGHT_MM = PLATE_HEIGHT_MM + MANSARD_BREAK_HEIGHT_MM
+
+function probePoints(roof: Roof): Point[] {
+  return [
+    centerOf(roof),
+    roof.outline[0]!.start,
+    { x: -FAR_MM, y: FAR_MM },
+    { x: FAR_MM, y: -FAR_MM },
+  ]
+}
+
+describe('roofBodyPlanes for a roof with a deck', () => {
+  it.each(DECKED_ROOFS)(
+    'ends with one deck plane after the lower planes of %s',
+    (_name, roof, count) => {
+      // Each of the `count` eave edges has a lower plane; the break gives one deck, not one per edge.
+      expect(roofBodyPlanes(roof)).toHaveLength(count + 1)
+      expect(deckPlanesOf(roof)).toStrictEqual(roofBodyPlanes(roof).slice(count))
+    },
+  )
+
+  it.each(DECKED_ROOFS)(
+    'makes that plane level at the break height, tier 1, with no edge on %s',
+    (_name, roof) => {
+      const [deck] = deckPlanesOf(roof)
+
+      expect(fieldsOf(deck!)).toMatchObject({
+        deck: true,
+        pitch: 0,
+        rise: MANSARD_BREAK_HEIGHT_MM,
+        tier: 1,
+      })
+      expect(fieldsOf(deck!).edgeId).toBeUndefined()
+    },
+  )
+
+  it.each(DECKED_ROOFS)(
+    'has a deck plane at the same finite height everywhere on %s',
+    (_name, roof) => {
+      const body = roofBody(roof, FLOOR)
+      const [deck] = deckPlanesOf(roof)
+      expect(deckPlanesOf(roof)).toHaveLength(1)
+
+      const heights = probePoints(roof).map((point) => eavePlaneHeightAt(body, deck!, point))
+
+      expect(heights).toStrictEqual(heights.map(() => DECK_HEIGHT_MM))
+    },
+  )
+})
+
+describe('roofBodyPlanes for a roof with a break above its deck', () => {
+  // Break 1 at 2000 is the deck. Break 2 at 3000 stands above the deck, so nothing lies on it.
+  const roof: Roof = {
+    ...mansardDeckRoof(),
+    profile: {
+      breaks: [
+        { height: MANSARD_BREAK_HEIGHT_MM, pitchAbove: 0 },
+        { height: 3000, pitchAbove: 0.5 },
+      ],
+    },
+  }
+
+  it('gives the four lower planes and the deck, and no plane for the second break', () => {
+    expect(roofBodyPlanes(roof)).toHaveLength(5)
+    expect(deckPlanesOf(roof)).toStrictEqual(roofBodyPlanes(roof).slice(4))
+  })
+
+  it('keeps the deck at the first break height and tier 1', () => {
+    const [deck] = deckPlanesOf(roof)
+
+    expect(fieldsOf(deck!)).toMatchObject({ pitch: 0, rise: MANSARD_BREAK_HEIGHT_MM, tier: 1 })
+  })
+
+  it('has only finite numbers in every plane', () => {
+    const numbers = numbersIn(roofBodyPlanes(roof))
+
+    expect(numbers.length).toBeGreaterThan(0)
+    expect(numbers.filter((number) => !Number.isFinite(number))).toStrictEqual([])
+  })
+
+  it('has a deck plane at the plate height plus the first break height everywhere', () => {
+    const body = roofBody(roof, FLOOR)
+    const [deck] = deckPlanesOf(roof)
+    expect(deckPlanesOf(roof)).toHaveLength(1)
+
+    const heights = probePoints(roof).map((point) => eavePlaneHeightAt(body, deck!, point))
+
+    expect(heights).toStrictEqual(heights.map(() => DECK_HEIGHT_MM))
   })
 })

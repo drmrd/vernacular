@@ -21,7 +21,14 @@ const LOWER_PLANE_COUNT = 4
 const FASCIA_OVERHANG_MM = 500
 
 /** How far in from its edge's plate line a plane's origin lies, along the plane's `inward`. */
-function runInFromPlateLine(roof: Roof, plane: { edgeId: string; origin: Point; inward: Point }) {
+/** A plane as `roofBodyPlanes` types it: a deck has no edge, so reading its run is an error. */
+interface PlaneOfAnEdge {
+  edgeId?: string | undefined
+  origin: Point
+  inward: Point
+}
+
+function runInFromPlateLine(roof: Roof, plane: PlaneOfAnEdge) {
   const edge = roof.outline.find((candidate) => candidate.id === plane.edgeId)
   if (edge === undefined) throw new Error(`no edge ${plane.edgeId}`)
   return dot(subtract(plane.origin, edge.start), plane.inward)
