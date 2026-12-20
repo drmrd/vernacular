@@ -1,12 +1,12 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RuleError } from '../../core'
-import { lengthRejectionMessage } from '../plan/length-rejection-message'
+import { rejectedOutcome } from '../plan/rejected-outcome-test-support'
 import { PlateHeightField } from './plate-height-field'
 
 afterEach(cleanup)
 
+const REFUSAL_SENTENCE = 'The plate height must be above the deck.'
 const INPUT_ID = 'plate-height-sample'
 const MILLIMETERS_PER_METER = 1000
 const SHOWN_HEIGHT_MM = 2400
@@ -111,21 +111,17 @@ describe('PlateHeightField', () => {
     expect(onUseWallHeight).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the message of a commit that throws and marks the field invalid', async () => {
+  it('shows the message of a commit that was refused and marks the field invalid', async () => {
     const user = userEvent.setup()
-    const refusal = new Error('Command "set-plate-height" failed and was rolled back', {
-      cause: new RuleError('The plate height must be above the deck.'),
-    })
     renderField(false, {
-      onCommit: () => {
-        throw refusal
-      },
+      onCommit: () =>
+        rejectedOutcome({ rule: 'roof/plate-height', message: REFUSAL_SENTENCE, detail: null }),
     })
 
     await user.clear(plateHeightInput())
     await user.type(plateHeightInput(), `${metersText(TYPED_HEIGHT_MM)}{Enter}`)
 
-    expect(screen.getByText(lengthRejectionMessage(refusal))).toBeInTheDocument()
+    expect(screen.getByText(REFUSAL_SENTENCE)).toBeInTheDocument()
     expect(plateHeightInput()).toHaveAttribute('aria-invalid', 'true')
   })
 })

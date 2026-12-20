@@ -1,14 +1,15 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MAXIMUM_ROOF_PITCH, RuleError, type UnitSystem } from '../../core'
-import { lengthRejectionMessage } from '../plan/length-rejection-message'
+import { MAXIMUM_ROOF_PITCH, type UnitSystem } from '../../core'
+import { FAULT_SENTENCE, rejectedOutcome } from '../plan/rejected-outcome-test-support'
 import { PitchField } from './pitch-field'
 import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
 
 const INPUT_ID = 'roof-pitch-sample'
 const LABEL = 'Pitch'
 const HALF_PITCH = 0.5
+const REFUSAL_SENTENCE = 'The roof pitch must be steeper than the eave.'
 
 afterEach(cleanup)
 
@@ -194,18 +195,28 @@ describe('PitchField entry', () => {
 
   it('shows the rejection message and keeps the typed text when the commit is refused', async () => {
     const user = userEvent.setup()
-    const refusal = new Error('Command "set-roof-pitch" failed and was rolled back', {
-      cause: new RuleError('The roof pitch must be steeper than the eave.'),
-    })
+    const onCommitPitch = vi.fn(() =>
+      rejectedOutcome({ rule: 'roof/pitch-range', message: REFUSAL_SENTENCE, detail: null }),
+    )
+    renderField('imperial', onCommitPitch)
+
+    await replaceText(user, '9{Enter}')
+
+    expect(screen.getByText(REFUSAL_SENTENCE)).toBeInTheDocument()
+    expect(pitchInput()).toHaveValue('9')
+    expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('says the change could not be applied when the commit throws an error with no cause', async () => {
+    const user = userEvent.setup()
     const onCommitPitch = vi.fn(() => {
-      throw refusal
+      throw new Error('Command "set-roof-pitch" failed and was rolled back')
     })
     renderField('imperial', onCommitPitch)
 
     await replaceText(user, '9{Enter}')
 
-    expect(screen.getByText(lengthRejectionMessage(refusal))).toBeInTheDocument()
-    expect(pitchInput()).toHaveValue('9')
+    expect(screen.getByText(FAULT_SENTENCE)).toBeInTheDocument()
     expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
   })
 })
@@ -236,18 +247,5 @@ describe('PitchField re-typed and refused commits', () => {
     await user.tab()
 
     expect(onCommitPitch).not.toHaveBeenCalled()
-  })
-
-  it('shows the pitch range sentence when a refused commit carries no cause', async () => {
-    const user = userEvent.setup()
-    const onCommitPitch = vi.fn(() => {
-      throw new Error('Command "set-roof-pitch" failed and was rolled back')
-    })
-    renderField('imperial', onCommitPitch)
-
-    await replaceText(user, '9{Enter}')
-
-    expect(screen.getByText(pitchRangeMessage('imperial'))).toBeInTheDocument()
-    expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
   })
 })

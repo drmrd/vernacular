@@ -34,7 +34,12 @@ export function builtinMoveGhostOf(...nodes: ElementSceneNode[]): readonly Previ
 /** Renders the entry's section on a session of the project, and renders again on a change. */
 export function renderElementInspector(
   editor: ElementEditor,
-  scene: { project: Project; element: ElementRef; activeFloorId?: string | null },
+  scene: {
+    project: Project
+    element: ElementRef
+    activeFloorId?: string | null
+    dispatch?: EditorSession['dispatch']
+  },
 ): { session: EditorSession } {
   const session = createEditorSession(scene.project)
   const activeFloorId =
@@ -47,6 +52,7 @@ export function renderElementInspector(
           session={session}
           element={scene.element}
           activeFloorId={activeFloorId}
+          {...(scene.dispatch !== undefined && { dispatch: scene.dispatch })}
         />
       </SurfaceSelectionProvider>
     </EditorSessionProvider>,

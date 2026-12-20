@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { DEFAULT_METRIC_PREFERENCES, RuleError } from '../../core'
+import { DEFAULT_METRIC_PREFERENCES, type DispatchOutcome } from '../../core'
 import { LengthField } from './length-field'
+import { rejectedOutcome } from './rejected-outcome-test-support'
 
 const LABEL = 'Ground level'
 const NOTICE = 'Measured from the top of the first floor.'
@@ -10,7 +11,7 @@ const UNPARSEABLE_HINT = 'Enter a number, or a length such as 2.4 m or 8 ft 6 in
 
 interface Handlers {
   onCommitMm: (mm: number) => void
-  onClear?: () => void
+  onClear?: () => DispatchOutcome | void
 }
 
 function renderField({ onCommitMm, onClear }: Handlers) {
@@ -85,12 +86,14 @@ describe('LengthField with a clear action', () => {
     expect(hint()).toHaveTextContent(NOTICE)
   })
 
-  it('shows the sentence of a rule the clear action throws, as it does for a rejected commit', async () => {
-    const onClear = vi.fn(() => {
-      const rejection = new Error('Command "clear-ground-level" failed and was rolled back')
-      rejection.cause = new RuleError('The ground level cannot be cleared while a porch needs it.')
-      throw rejection
-    })
+  it('shows the sentence of a rule the clear action was refused by, as it does for a rejected commit', async () => {
+    const onClear = vi.fn(() =>
+      rejectedOutcome({
+        rule: 'site/ground-level',
+        message: 'The ground level cannot be cleared while a porch needs it.',
+        detail: null,
+      }),
+    )
     const user = userEvent.setup()
     const input = renderField({ onCommitMm: vi.fn(), onClear })
 

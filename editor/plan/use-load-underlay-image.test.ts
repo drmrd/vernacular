@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { loadImageFile } from './use-load-underlay-image'
-import type { AssetReference } from '../../core'
+import type { AssetReference, DispatchOutcome } from '../../core'
+import { rejectedOutcome, SETTLED_OUTCOME } from './rejected-outcome-test-support'
 import type { AssetCache, EditorSession } from '../../bridge'
 
 const FLOOR_ID = 'f'
@@ -21,8 +22,11 @@ function pickedImage(): File {
 // Loads one picked image against a project holding the named floor (or no floor
 // at all when it is null), and hands back the two effects a user can observe:
 // what was dispatched and what they were told.
-async function loadPickedImage(activeFloorId: string | null) {
-  const dispatch = vi.fn()
+async function loadPickedImage(
+  activeFloorId: string | null,
+  outcome: (command: unknown) => DispatchOutcome = () => SETTLED_OUTCOME,
+) {
+  const dispatch = vi.fn<(command: unknown) => DispatchOutcome>(outcome)
   const notify = vi.fn()
   const floors = activeFloorId === null ? [] : [{ id: activeFloorId }]
   const session = { dispatch, getProject: () => ({ floors }) } as unknown as EditorSession
@@ -78,5 +82,19 @@ describe('loadImageFile', () => {
     }
     expect(command.params.underlay.source.image.contentHash).toMatch(SHA256_HEX)
     expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('tells the user the sentence of the rule that refused the placement', async () => {
+    stubDecoder(vi.fn().mockResolvedValue(DECODED_SIZE))
+    const refusal = rejectedOutcome({
+      rule: 'floor/missing',
+      message: `Floor ${FLOOR_ID} does not exist`,
+      detail: null,
+    })
+
+    const { notify } = await loadPickedImage(FLOOR_ID, () => refusal)
+
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith(`Floor ${FLOOR_ID} does not exist`)
   })
 })

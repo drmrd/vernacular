@@ -1,25 +1,13 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 import { ADD_DIMENSION, ADD_WALL } from '../../core'
-import type { DispatchOutcome } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { APPLIED_OUTCOME } from './rejected-outcome-test-support'
 import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 
 afterEach(cleanup)
-
-// The outcome of a dispatch that applied and changed something, as a fake session returns it.
-const APPLIED_OUTCOME: DispatchOutcome = {
-  status: 'applied',
-  changes: {
-    created: [],
-    changed: [],
-    removed: [],
-    floors: { created: [], changed: [], removed: [] },
-    parts: [],
-  },
-}
 
 const FLOOR_ID = 'g'
 const UPPER_FLOOR_ID = 'u'

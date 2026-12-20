@@ -2,13 +2,13 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
-  RuleError,
   clearSiteGradeElevation,
   setSiteGradeElevation,
   type Site,
   type UnitSystem,
 } from '../../core'
 import { SiteEditor } from './site-editor'
+import { rejectedOutcome } from '../plan/rejected-outcome-test-support'
 
 afterEach(cleanup)
 
@@ -112,9 +112,9 @@ describe('a ground level the rule refuses', () => {
   const RULE_SENTENCE = 'The ground level must be a number within 100 m of floor zero.'
 
   it('keeps the typed text, marks the field invalid, and shows the rule sentence', async () => {
-    const refusing = vi.fn(() => {
-      throw new Error('Command refused', { cause: new RuleError(RULE_SENTENCE) })
-    })
+    const refusing = vi.fn(() =>
+      rejectedOutcome({ rule: 'site/ground-level', message: RULE_SENTENCE, detail: null }),
+    )
     const user = userEvent.setup()
     render(<SiteEditor site={{}} units="metric" dispatch={refusing} />)
     const field = screen.getByRole('textbox', { name: 'Ground level' })

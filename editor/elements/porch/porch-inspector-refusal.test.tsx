@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DEFAULT_PORCH_SUPPORTS, checkedPorch, type Porch } from '../../../core'
+import { FAULT_SENTENCE } from '../../plan/rejected-outcome-test-support'
 import { samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { enterLength, renderPorch, storedPorch } from './porch-inspector-test-support'
 
@@ -127,5 +128,16 @@ describe('Porch inspector refused presses', () => {
 
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(supportsBox()).not.toBeChecked()
+  })
+
+  it('shows the fault sentence in an alert when the commit of a press throws, and leaves the porch as it was', async () => {
+    const { session } = renderPorch(porchWithPlateAbovePier(), undefined, () => {
+      throw new Error('Command "set-porch-parameters" failed and was rolled back')
+    })
+
+    await pressUseWallHeight()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(FAULT_SENTENCE)
+    expect(storedPorch(session)).toStrictEqual(porchWithPlateAbovePier())
   })
 })
