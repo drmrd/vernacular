@@ -19,7 +19,7 @@ import {
   type Project,
 } from '../../../core'
 import type { ElementHandles, HandleGesture } from '../element-handles'
-import { namedBySide } from './porch-flight-names'
+import { namedBySide } from '../compass-side-names'
 import { porchRefusalSentence, porchSizeSentence } from './porch-tool-messages'
 
 interface HostedPorch {

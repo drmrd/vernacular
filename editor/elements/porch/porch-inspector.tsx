@@ -93,7 +93,11 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
-      <PorchRoofGroup {...partProps} onPressOutline={pressOutline} />
+      <PorchRoofGroup
+        {...partProps}
+        northBearing={site?.northBearing}
+        onPressOutline={pressOutline}
+      />
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
       />
