@@ -22,23 +22,28 @@ import type { SceneNodeDerivations } from './scene-graph-assembly'
 import type { Floor, Opening, Project, Stair, Wall } from '../model/types'
 import { getOrCreate } from '../topology/get-or-create'
 import { createPlanGeometryDeriver, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { deriveWallNodesForFloor, type WallNodeDeriver } from './wall-node'
+import type { FacetWall } from '../bay/bay-expansion'
 import type {
   OpeningSceneNode,
   RoomSceneNode,
   SceneGraph,
   SceneNode,
   StairSceneNode,
+  WallSceneNode,
 } from './scene-graph'
 
 const ROOM_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
 const OPENING_FLOOR_FIELDS = ['id'] as const
+const WALL_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
 
 /**
  * Cached uncut room nodes plus the inputs they were built from. The room cache is
  * keyed on `floor.walls`, not the floor, so an edit that yields a new `Floor`
  * but keeps the same walls array (such as an opening edit) reuses the rooms.
  * Two inputs are not captured by the walls key: the plan geometry's `rooms`
- * reference (a new records list binds new ids over the same walls), and the floor's
+ * reference (a new records list binds new ids over the same walls, and a bay changes the room
+ * behind it), and the floor's
  * id and ceiling height, which each room node copies.
  */
 interface CachedRoomNodes {
@@ -156,6 +161,38 @@ function cutRoomNodesFor(
 }
 
 /**
+/** A wall node, the fields of its floor that it was derived from, and the open stretches of its wall. */
+interface CachedWallNode {
+  floor: FloorFields<(typeof WALL_FLOOR_FIELDS)[number]>
+  openStretches: WallSceneNode['openStretches']
+  node: WallSceneNode
+}
+
+/**
+ * Derives the node of a drawn wall or of a facet of a bay, and keeps it while the wall is the same
+ * object, the listed fields of its floor have the same values, and the bays give the wall the same
+ * list of open stretches. A bay edit replaces the floor and keeps the same wall objects, so the open
+ * stretches are compared as well.
+ */
+function cachedWallNodes(): WallNodeDeriver {
+  const cache = new WeakMap<Wall | FacetWall, CachedWallNode>()
+  return (floor, wall, openStretches) => {
+    const cached = cache.get(wall)
+    if (
+      cached !== undefined &&
+      sameFloorFields(cached.floor, floor, WALL_FLOOR_FIELDS) &&
+      cached.openStretches === openStretches
+    ) {
+      return cached.node
+    }
+    const copy = copyFloorFields(floor, WALL_FLOOR_FIELDS)
+    const node = deriveWallNode(copy, wall, openStretches)
+    cache.set(wall, { floor: copy, openStretches, node })
+    return node
+  }
+}
+
+/**
  * Builds a stateful deriver that memoizes each element's scene node by the source object's
  * reference. This is the entity-keyed dirty tracking from
  * the design specification, sections 6.1 and 6.10: re-deriving reuses cached
@@ -167,7 +204,7 @@ function cutRoomNodesFor(
  * cache compares those fields by value. The derivation reads a copy of them, so it cannot read a
  * field that the cache does not compare: a node is never stale, and a node whose inputs did not
  * change keeps its identity, with no notice from whoever changed the project. The room entry also
- * compares the plan geometry's rooms, and the opening entry its host wall, the owning wall's
+ * compares the plan geometry's rooms, the wall entry the open stretches of its wall, and the opening entry its host wall, the owning wall's
  * thickness, and the room side.
  *
  * Each registered element kind's node deriver is made once here, so a kind that caches its
@@ -185,7 +222,7 @@ export function createSceneGraphDeriver(
   const planGeometryOfFloor = createPlanGeometryDeriver()
   const placedBodiesOfFloors = createPlacedBodiesDeriver()
   const uncutRoomNodes = cachedRoomNodes()
-  const wallNode = cachedByFloorFields(['id', 'defaultCeilingHeight'], deriveWallNode)
+  const wallNode = cachedWallNodes()
   const underlayNode = cachedByFloorFields(['id'], deriveUnderlayNode)
   const dimensionNode = cachedByFloorFields(['id'], deriveDimensionNode)
   const stairNode = (stair: Stair) => getOrCreate(stairCache, stair, () => deriveStairNode(stair))
@@ -193,7 +230,7 @@ export function createSceneGraphDeriver(
   const derivations: SceneNodeDerivations = {
     ...PURE_NODE_DERIVATIONS,
     floorNode: (floor) => getOrCreate(floorCache, floor, () => deriveFloorNode(floor)),
-    wallNodes: (floor) => floor.walls.map((wall) => wallNode(floor, wall)),
+    wallNodes: (floor) => deriveWallNodesForFloor(floor, wallNode),
     planGeometry: (floor, records) => planGeometryOfFloor(floor, records),
     roomNodes: (floor, geometry, cutShapes) =>
       cutRoomNodesFor(cutRoomCache, uncutRoomNodes(floor, geometry), cutShapes),

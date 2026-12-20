@@ -28,10 +28,20 @@ export function deriveWallNode(
   }
 }
 
+/** The node of a drawn wall or of a facet of a bay, with the open stretches that the bays give it. */
+export type WallNodeDeriver = (
+  floor: Floor,
+  wall: Wall | FacetWall,
+  openStretches?: readonly OpenStretch[],
+) => WallSceneNode
+
 /** The nodes of the drawn walls of a floor and then of the facets of its bays. */
-export function deriveWallNodesForFloor(floor: Floor): WallSceneNode[] {
+export function deriveWallNodesForFloor(
+  floor: Floor,
+  wallNodeOf: WallNodeDeriver = deriveWallNode,
+): WallSceneNode[] {
   const { walls: facets, openStretches } = expandBays(floor)
   return [...floor.walls, ...facets].map((wall) =>
-    deriveWallNode(floor, wall, openStretches.get(wall.id)),
+    wallNodeOf(floor, wall, openStretches.get(wall.id)),
   )
 }
