@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { addRoofs, floorStoryCover, ROOF_KIND_ID } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
@@ -11,20 +12,22 @@ const SHAPES: readonly { id: RoofToolShape; label: string }[] = [
 
 function ShapeChoice() {
   const { shape, setShape } = useRoofToolShape()
+  const groupName = useId()
   return (
-    <div role="radiogroup" aria-label="Shape">
+    <fieldset role="radiogroup">
+      <legend>Shape</legend>
       {SHAPES.map(({ id, label }) => (
         <label key={id}>
           <input
             type="radio"
-            name="roof-tool-shape"
+            name={groupName}
             checked={shape === id}
             onChange={() => setShape(id)}
           />
           {label}
         </label>
       ))}
-    </div>
+    </fieldset>
   )
 }
 
