@@ -70,10 +70,10 @@ function pointerAt(world: Point): PointerEvent<HTMLCanvasElement> {
 }
 
 // Snapping off, so the end lands where the pointer is released unless the join moves it.
-function mountWithSnappingOff() {
+function mountWithSnappingOff(snapping = false) {
   const session = sessionWithCorner()
   const snapStore = createSnapPreferencesStore()
-  snapStore.setEnabled(false)
+  snapStore.setEnabled(snapping)
   const wrapper = ({ children }: { children: ReactNode }) => (
     <SnapPreferencesProvider store={snapStore}>{children}</SnapPreferencesProvider>
   )
@@ -115,5 +115,28 @@ describe('dragging a wall end with the pointer near a junction', () => {
     expect(draggedWall().start).toEqual(DRAGGED_START)
     expect(draggedWall().end.x).toBeCloseTo(nearOwnStart.x, 6)
     expect(draggedWall().end.y).toBeCloseTo(nearOwnStart.y, 6)
+  })
+})
+
+describe('holding or releasing Alt during the drag of a wall end', () => {
+  const OFF_AXIS: Point = { x: 3000, y: 400 }
+
+  function pressAlt(altKey: boolean) {
+    act(
+      () => void window.dispatchEvent(new KeyboardEvent(altKey ? 'keydown' : 'keyup', { altKey })),
+    )
+  }
+
+  it('moves the previewed end onto the free angle and back at once, with no pointer move', () => {
+    const { hook } = mountWithSnappingOff(true)
+    act(() => void hook.result.current.onPointerDown(pointerAt(DRAGGED_END)))
+    act(() => hook.result.current.onPointerMove(pointerAt(OFF_AXIS)))
+    expect(hook.result.current.preview?.end).toEqual({ x: 3000, y: 0 })
+
+    pressAlt(true)
+    expect(hook.result.current.preview?.end).toEqual(OFF_AXIS)
+
+    pressAlt(false)
+    expect(hook.result.current.preview?.end).toEqual({ x: 3000, y: 0 })
   })
 })

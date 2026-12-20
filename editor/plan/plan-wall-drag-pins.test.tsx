@@ -79,6 +79,20 @@ describe('dragging an end of the selected wall under the Select tool', () => {
     expect(plan.wallEnd()).toEqual(WALL_END)
   })
 
+  it('moves the whole wall, not one end, for a press on it away from both ends', () => {
+    const plan = mountDragPlan('wall')
+    const midWall = { x: WALL_END.x / 2, y: 0 }
+    const northOfMidWall = { x: midWall.x, y: 1000 }
+
+    plan.pressDown(midWall)
+    plan.dragTo(northOfMidWall)
+    plan.release(northOfMidWall)
+
+    expect(plan.dispatchedTypes()).toEqual(['elements/translate'])
+    expect(plan.project().floors[0]?.walls[0]?.start).toEqual({ x: WALL_START.x, y: 1000 })
+    expect(plan.wallEnd()).toEqual({ x: WALL_END.x, y: 1000 })
+  })
+
   it('moves the end for a mouse release 8 px from the press', () => {
     const plan = mountDragPlan('wall')
 
