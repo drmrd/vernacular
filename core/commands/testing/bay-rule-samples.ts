@@ -5,7 +5,7 @@
 
 import { SAMPLE_WINDOW, sampleBoxBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
-import { addBay, moveBay } from '../handlers/bay-commands'
+import { addBay, moveBay, setBayFacetWindows } from '../handlers/bay-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
 
@@ -18,6 +18,8 @@ const NARROW_WIDTH_MM = 100
 const PAST_THE_END_MM = 3900
 const ACROSS_THE_OPENING_MM = 1500
 const WIDE_WINDOW_MM = 5000
+const NO_SUCH_FACET = 9
+const FRONT_FACET = 1
 
 /** A box bay that fits on the main wall, with the given values changed. */
 function freeBay(overrides: Partial<Bay> = {}): Bay {
@@ -40,6 +42,12 @@ function bayWithAWideWindow(): Bay {
 export const BAY_RULE_SAMPLES = [
   entry('bay/id-taken', () => addBay(FLOOR, freeBay({ id: ids.mainBay }))),
   entry('bay/not-on-floor', () => moveBay(FLOOR, 'bay-nobody', FREE_POSITION_MM)),
+  entry('bay/no-such-facet', () =>
+    setBayFacetWindows(FLOOR, ids.mainBay, [{ facet: NO_SUCH_FACET, window: SAMPLE_WINDOW }]),
+  ),
+  entry('bay/facet-named-once', () =>
+    setBayFacetWindows(FLOOR, ids.mainBay, [{ facet: FRONT_FACET }, { facet: FRONT_FACET }]),
+  ),
   entry('bay/host-wall', () => addBay(FLOOR, freeBay({ hostWallId: 'wall-nobody' }))),
   entry('bay/on-the-wall', () => addBay(FLOOR, freeBay({ position: PAST_THE_END_MM }))),
   entry('bay/size', () => addBay(FLOOR, freeBay({ width: NARROW_WIDTH_MM }))),

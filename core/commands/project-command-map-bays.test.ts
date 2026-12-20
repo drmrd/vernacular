@@ -20,7 +20,7 @@ function accepted(command: ProjectCommand): ProjectCommand {
 describe('the bay commands', () => {
   it('register by the types of the project map', () => {
     expect(typesRegisteredBy(registerBayCommands)).toEqual(
-      [bays.ADD_BAY, bays.SET_BAY, bays.MOVE_BAY].sort(),
+      [bays.ADD_BAY, bays.SET_BAY, bays.MOVE_BAY, bays.SET_BAY_FACET_WINDOWS].sort(),
     )
   })
 
@@ -28,6 +28,7 @@ describe('the bay commands', () => {
     interface Returned {
       [bays.ADD_BAY]: ReturnType<typeof bays.addBay>
       [bays.SET_BAY]: ReturnType<typeof bays.setBay>
+      [bays.SET_BAY_FACET_WINDOWS]: ReturnType<typeof bays.setBayFacetWindows>
     }
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
