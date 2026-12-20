@@ -19,7 +19,6 @@ import {
   selectionAnnouncement,
   snapAnnouncement,
   snapStatusLabel,
-  toolFeedbackSpeech,
 } from './overlay-announce'
 import type { SnapResult } from './snap'
 import { CandidateDot } from './candidate-marker'
@@ -29,6 +28,7 @@ import type { WallDrawNotice } from './use-plan-authoring'
 import { useOverlayEntities } from './use-overlay-entities'
 import { ToolFeedbackLayer } from './tool-feedback-layer'
 import { useOverlayKeyboard } from './use-overlay-keyboard'
+import { useToolSpeech } from './use-tool-speech'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 
 // The width the scale bar reaches toward before rounding down to a nice round
@@ -263,7 +263,7 @@ interface StatusLayerProps {
 function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
   const { placementRefusal, refusalAttempt } = useOpeningTool()
   const { feedback, attempt: feedbackAttempt } = useToolFeedback()
-  const toolSpeech = toolFeedbackSpeech(feedback)
+  const toolSpeech = useToolSpeech(selected)
   const refusal = refusalText(overlay.tool, placementRefusal)
   const notice = refusal || overlay.wallNotice?.text || feedback.notice
   const announcementKey = announcementCarrierKey({
