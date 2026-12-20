@@ -37,8 +37,12 @@ plan `docs/plans/2026-12-18-command-layer.md`, for issue #1450. The owner ruled 
 decisions in section 19 of the specification the same day, and this record states each ruling.
 Seven rulings confirm what was proposed. The eighth does not: a wall run opens no transaction, and
 [[ADR-0060-immediate-commit-wall-drawing]] stands as it is. The owner also widened the fifth: the
-project enforces every refusal the editor makes, with one exception, and decision 10 gives the
-reason for it.
+project enforces every refusal the editor makes, and no tool habit remains. Decision 10 narrows
+decisions 2 and 5 of
+[[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
+and the permission that
+[[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]] gives stacks to
+overlap. It supersedes neither record as a whole.
 
 It answers the questions that [[ADR-0176-commands-as-data-and-session-undo-history]],
 [[ADR-0177-open-transactions-for-changes-in-progress]], and
@@ -120,18 +124,22 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
    field can show as it is, and detail whose type follows from the rule name. Handlers keep
    breaking off by throwing a rule error, and the dispatcher turns it into the outcome.
 
-10. **The project enforces every refusal the editor makes, with one exception.** A refusal is a
-    project rule when the project would be wrong with it broken, however the state got there, and
-    the handlers enforce project rules. The twelve refusals in section 10.3 of the specification
-    move into the handlers. Four more that only a tool or a field makes today are settled this way:
+10. **The project enforces every refusal the editor makes.** A refusal is a project rule when the
+    project would be wrong with it broken, however the state got there, and the handlers enforce
+    project rules. The twelve refusals in section 10.3 of the specification move into the
+    handlers. Four more that only a tool or a field makes today are settled this way:
     - Two roofs on one floor do not have the same footprint (`roof/distinct-footprint`). A roof
       under another roof stays valid, on its own floor or on another. The Roof tool and its cover
-      option refuse exactly what this rule refuses.
-    - No two chimney stacks have the same footprint (`chimney/distinct-footprint`).
+      option refuse exactly what this rule refuses. This narrows decisions 2 and 5 of ADR-0274,
+      and the owner accepted that.
+    - Two chimney stacks that stand on a shared floor may touch and may not overlap
+      (`chimney/no-overlap`). The floors a stack stands on are the ones its segments cross. Stacks
+      that share no floor may overlap in plan. The rule is enforced on add chimney, set chimney,
+      and translate. The Chimney tool's press refusal now follows from it, so the tool keeps no
+      test of its own. This narrows ADR-0275, which let two stacks partly overlap and let a move
+      or an inspector edit put one on another.
     - The pitch range is already enforced by the roof handlers. The pitch field stops keeping its
       own copy of the comparison and asks the function in `core/` that the handlers use.
-    - A press whose point lies inside a standing chimney stack stays the one refusal that only a
-      tool makes. It reads an inexact pointer press, and a paste or an import has no press.
 
 11. **A stored document that breaks a rule is reported and not repaired.** Opening lists the breaks
     with their element references and raises one handle notice. Rules are checked only on the value
@@ -199,15 +207,16 @@ For the refusals the editor makes:
 
 - **Leave four of them to the tools**, as first proposed: the two roof refusals, the chimney
   press, and the pitch range in the field. The owner ruled that the project must enforce each.
-  Rejected, except for the chimney press.
+  Rejected.
 - **Turn the roof refusals into rules as the tools apply them**, so that no roof may lie where
   another roof covers it. A roof under another roof is a valid thing to build, and the test building
   holds one. Rejected.
-- **A rule that the footprints of two chimney stacks do not overlap.** It would take in the press
-  refusal and leave no tool habit. It would also refuse a move or an inspector edit that makes two
-  stacks overlap, which [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]
-  allows on purpose. Not taken in this record. It is the rule to adopt if the owner rules against
-  the remaining habit.
+- **No two chimney stacks with the same footprint (`chimney/distinct-footprint`), with the press
+  test kept as a tool habit.** It kept ADR-0275's permission for stacks to overlap. A press is
+  inexact, so the footprint rule alone would let a second stack land a few millimeters from the
+  first, and only the habit caught that. The owner chose no overlap on shared floors instead:
+  overlap almost never makes sense in a building, a compound stack can be drawn as stacks that
+  touch, and overlapping solids fight for the same pixels in the 3D view. Rejected.
 
 For a wall run:
 
@@ -241,8 +250,13 @@ For a stored document that breaks a rule:
   placed, and a story whose roofs have other footprints can be covered. Decisions 2 and 5 of
   [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
   are narrowed to the new rule, and that record gets a dated note when #1462 lands.
-- A stored plan with two roofs on one footprint, or two chimney stacks on one, is listed when it
-  opens.
+- The Chimney tool and the chimney edits refuse more than they did. A move or an inspector edit
+  that makes two stacks overlap on a shared floor is refused, and a press beside a stack is refused
+  when the new stack would cut into it. A compound stack is drawn as stacks that touch.
+  [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]] gets a dated note
+  when #1462 lands.
+- A stored plan with two roofs on one footprint, or two chimney stacks that overlap on a shared
+  floor, is listed when it opens.
 - A tool cannot assume that its transaction is still open. It checks, and a step sent to a
   transaction that has ended is rejected and changes nothing.
 - The editor keeps calling the rule functions to clamp and to explain. The handlers are what
@@ -261,6 +275,13 @@ For a stored document that breaks a rule:
 - The report on open lists the breaks and offers no fix. The owner wants a later feature that
   proposes fixes for each break and asks the user which to apply, including for an overlap, where
   no single fix is right. It is out of scope here; a follow-up issue is to be filed.
+- A stack ends only above the roof over it, so it crosses every floor between its base and that
+  roof. Two stacks one above the other nearly always share the upper floor, and a stack that
+  narrows above a floor cannot yet be two stacked records. That needs a stack that can end at a
+  floor, a model change with its own issue.
+- The floors a stack crosses follow the roofs and the floor elevations, and a roof or floor edit
+  does not check `chimney/no-overlap`. Such an edit can leave two stacks overlapping on a floor
+  they now share, and the report on open lists it.
 - Removing a floor checks only for chimneys, and a paste does not check for id collisions. Neither
   is covered by a sub-issue of #686. Each needs an issue.
 - The slice patch holds whole slices by reference. A design that sends undo steps between windows
