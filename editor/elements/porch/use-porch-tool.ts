@@ -24,6 +24,7 @@ import {
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
 const PORCH_KEYS = {
+  armed: true,
   sentences: { cleared: PORCH_CORNER_CLEARED_SENTENCE, cornerSet: porchCornerSetSentence },
 }
 

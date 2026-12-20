@@ -28,6 +28,8 @@ export interface RectangleCorners {
   all(): readonly RectangleCorner[]
   /** Appends a corner to the outline being drawn. */
   add(corner: RectangleCorner): void
+  /** Takes the corner set last off the outline being drawn. */
+  removeLast(): void
   /** Forgets every corner and the outline drawn from them, and shows this feedback instead. */
   drop(feedback?: ToolFeedback): void
 }

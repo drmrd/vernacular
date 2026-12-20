@@ -19,6 +19,8 @@ export interface RectangleKeySentences {
 }
 
 export interface RectangleKeyActions {
+  /** Whether these keys answer: a tool with more than one shape has its own keys for each. */
+  readonly armed: boolean
   /** What the tool says after the keys that change its corners. */
   readonly sentences: RectangleKeySentences
   /** The active floor, or null with none: a drawn shape needs an active floor to stand on. */
@@ -75,12 +77,12 @@ function moveCandidate(
   corners.show({ announcement: candidateSentence(next), ...(outline ? { outline } : {}) })
 }
 
-/** The arrow keys, Enter, and Escape of a two-corner rectangle tool, on the one key listener the tool owns. */
+/** The arrow keys, Enter, and Escape of a tool while it draws a rectangle by two corners. */
 export function useRectangleToolKeys(
   corners: RectangleCorners,
   actions: RectangleKeyActions,
 ): void {
-  useArmedToolKeydown(true, (event) => {
+  useArmedToolKeydown(actions.armed, (event) => {
     if (keyBelongsElsewhere(event)) return
     if (event.key === ESCAPE_KEY) dropOnEscape(corners, event, actions)
     else if (event.key === ENTER_KEY) setCorner(event, corners, actions)

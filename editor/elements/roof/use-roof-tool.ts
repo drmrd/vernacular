@@ -35,6 +35,7 @@ import {
   RECTANGLE_REFUSAL_SENTENCE,
   ROOF_PLACED_SENTENCE,
 } from './roof-tool-messages'
+import { useRoofOutlineKeys } from './use-roof-outline-keys'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
@@ -74,9 +75,10 @@ function pointerOutline(
 }
 
 type BuildRoof = (values: RoofStartingValues) => Roof | undefined
+type PlaceBuiltRoof = (build: BuildRoof, floorId: string) => void
 
 /** Places the roof the builder makes from the period's starting values, or shows why it cannot. */
-function usePlaceBuiltRoof(corners: RectangleCorners): (build: BuildRoof, floorId: string) => void {
+function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
   const session = useEditorSession()
   const selection = useSelection()
   return (build, targetFloorId) => {
@@ -97,9 +99,29 @@ function usePlaceBuiltRoof(corners: RectangleCorners): (build: BuildRoof, floorI
 }
 
 /**
+ * Sets a corner of the outline for the pointer and the keyboard alike: adds it and returns true, or
+ * closes the outline and returns false when it repeats the first or last corner.
+ */
+function useSetOutlineCorner(
+  corners: RectangleCorners,
+  placeBuiltRoof: PlaceBuiltRoof,
+): (corner: RectangleCorner, floorId: string) => boolean {
+  const closeRadius = useSnapRadiusMm()
+  return (corner, targetFloorId) => {
+    if (!closesOutline(corners.all(), corner.point, closeRadius)) {
+      corners.add(corner)
+      return true
+    }
+    const points = corners.all().map(({ point }) => point)
+    placeBuiltRoof((values) => roofOnOutline(points, values), targetFloorId)
+    return false
+  }
+}
+
+/**
  * In Rectangle, two primary presses, or two Enters at the keyboard candidate, draw a hip roof on
- * their rectangle. In Corners, presses set the outline's corners and a press on the first or last
- * corner closes the outline into a hip roof.
+ * their rectangle. In Corners, presses and Enters set the outline's corners, and one on the first or
+ * last corner closes the outline into a hip roof.
  */
 export function useRoofTool(): ToolPointerHandlers {
   const floorId = useActiveFloorId()
@@ -107,8 +129,8 @@ export function useRoofTool(): ToolPointerHandlers {
   const snapCorner = useCornerSnap(floorId)
   const { shape } = useRoofToolShape()
   const corners = useRectangleCorners(floorId, shape)
-  const closeRadius = useSnapRadiusMm()
   const placeBuiltRoof = usePlaceBuiltRoof(corners)
+  const setOutlineCorner = useSetOutlineCorner(corners, placeBuiltRoof)
   useShowRoofLinesOnArming()
   const cornerAt = useCornerAtPointer(snapCorner)
 
@@ -116,28 +138,25 @@ export function useRoofTool(): ToolPointerHandlers {
     placeBuiltRoof((values) => rectangleRoof(rectangle, values), targetFloorId)
   }
 
-  useRectangleToolKeys(corners, { ...ROOF_KEYS, floorId, snap: snapCorner, place: placeRoof })
+  const keys = { floorId, snap: snapCorner }
+  useRectangleToolKeys(corners, {
+    ...ROOF_KEYS,
+    ...keys,
+    armed: shape === 'rectangle',
+    place: placeRoof,
+  })
+  useRoofOutlineKeys(corners, { ...keys, armed: shape === 'corners', setCorner: setOutlineCorner })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
-    if (shape === 'corners') pressOutlineCorner(cornerAt(event), floorId)
-    else pressRectangleCorner(cornerAt(event), floorId)
+    if (shape !== 'corners') pressRectangleCorner(cornerAt(event), floorId)
+    else if (setOutlineCorner(cornerAt(event), floorId)) corners.show({})
   }
 
   function pressRectangleCorner(corner: RectangleCorner, targetFloorId: string): void {
     const rectangle = advanceCorners(corners, corner)
     if (rectangle === undefined) corners.show({})
     else placeRoof(rectangle, targetFloorId)
-  }
-
-  function pressOutlineCorner(corner: RectangleCorner, targetFloorId: string): void {
-    if (!closesOutline(corners.all(), corner.point, closeRadius)) {
-      corners.add(corner)
-      corners.show({})
-      return
-    }
-    const points = corners.all().map(({ point }) => point)
-    placeBuiltRoof((values) => roofOnOutline(points, values), targetFloorId)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {

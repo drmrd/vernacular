@@ -28,7 +28,9 @@ export function storyCoveredSentence(count: number): string {
 
 export const CORNER_CLEARED_SENTENCE = 'Roof corner cleared'
 
-/** The sentence for a first corner set from the keyboard, which says whether it snapped. */
+export const CORNER_REMOVED_SENTENCE = 'Roof corner removed'
+
+/** The sentence for a corner set from the keyboard, which says whether it snapped. */
 export function cornerSetSentence(corner: RectangleCorner): string {
   return corner.along === undefined ? 'Roof corner set' : 'Roof corner set on a wall face'
 }

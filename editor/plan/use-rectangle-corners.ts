@@ -89,6 +89,9 @@ export function useRectangleCorners(floorId: string | null, shape?: string): Rec
     add: (corner) => {
       cornersRef.current = [...cornersRef.current, corner]
     },
+    removeLast: () => {
+      cornersRef.current = cornersRef.current.slice(0, -1)
+    },
     candidate: () => candidateRef.current,
     setCandidate: (point) => {
       candidateRef.current = point
