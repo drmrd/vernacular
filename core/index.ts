@@ -1296,6 +1296,12 @@ export { porchRailing } from './porch/porch-railing'
 export { porchRoof } from './porch/porch-roof'
 export type { PorchRoofSide } from './porch/porch-roof-bodies'
 export { porchRoofBodies, porchRoofSides } from './porch/porch-roof-bodies'
+export {
+  porchOutlineForForm,
+  porchOutlineWithSideKind,
+  porchRoofFormOf,
+  porchRoofForms,
+} from './porch/porch-roof-form'
 export { porchHandleChangeRefusal } from './porch/porch-house-overlap'
 export type { PorchPlacement, PorchPlacementRefusal } from './porch/porch-placement'
 export { porchPlacement } from './porch/porch-placement'

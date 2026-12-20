@@ -2,7 +2,7 @@ import { isStrictlyConvex, woundByArea } from '../geometry/convex-loop-rules'
 import type { Porch, PorchEdge, PorchRoof } from '../model/porch'
 import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
 
-function defaultRoofEdgeKind(edge: PorchEdge): RoofEdgeKind {
+export function defaultRoofEdgeKind(edge: PorchEdge): RoofEdgeKind {
   return edge.kind === 'attached' ? 'abutting' : 'eave'
 }
 
