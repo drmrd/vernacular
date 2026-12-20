@@ -29,7 +29,7 @@ sourceFiles:
     editor/elements/porch/porch-steps-list.tsx,
     editor/elements/roof/roof-corners.ts,
     editor/elements/roof/use-roof-tool.ts,
-    editor/elements/roof/use-roof-tool-keys.ts,
+    editor/plan/use-rectangle-tool-keys.ts,
     editor/tools/builtin-tools.ts,
     editor/tools/tool-feedback-context.ts,
     editor/plan/tool-feedback-layer.tsx,

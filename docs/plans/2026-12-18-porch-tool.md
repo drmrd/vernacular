@@ -331,7 +331,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 
 ### Cycle 8: the same porch from the keyboard
 
-- **Tests.** With the tool armed and the plan focused: the arrows move the candidate 100 mm and say "Candidate at x, y"; Enter sets the first corner; arrows then Enter set the second and place the porch, one undo step, selected. Escape after a first corner drops it, says "Porch corner cleared", and the tool stays armed; Escape at rest returns to Select. An arrow or Enter in a text field, on a focused button, or on a proxy does nothing to the tool. Shift with an arrow moves the candidate as the roof's does.
+- **Tests.** With the tool armed and the plan focused: the arrows move the candidate 100 mm and say "Candidate at x, y"; Enter sets the first corner; arrows then Enter set the second and place the porch, one undo step, selected. Escape after a first corner drops it, says "Porch corner cleared", and the tool stays armed; Escape at rest returns to Select. An arrow or Enter in a text field does nothing to the tool. Enter on a focused button presses the button, and Enter on a proxy selects the entity; neither sets a corner. An arrow on a focused plain button moves the candidate, as under every other tool. An arrow on a proxy is left as it is (#910). Shift with an arrow moves the candidate as the roof's does.
 - **Implementer.** Move `useRoofToolKeys` to `editor/plan/use-rectangle-tool-keys.ts` as `useRectangleToolKeys` and point the roof at it, then use it in `usePorchTool`. No porch-specific key code.
 
 ### Cycle 9: announcements and the proxy
@@ -394,7 +394,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 1. **No copy of the roof input.** The roof imports the moved files, and `pnpm dup` stays at zero (cycles 6 and 8).
 2. **One undo step each.** Placing a porch, adding a flight, and one handle drag are each one undo step (cycles 6, 12, 16). Two drags in a row of one porch merge, as two stair moves do; this is accepted, not a defect of this plan.
 3. **Replay.** The porch and the flight are built before the command, so the command carries their ids and values (cycles 4 and 12).
-4. **Mixed input.** A pointer press and the keyboard share one first corner; a key in a text field, on a button, or on a proxy never places or moves anything (cycles 8 and 17).
+4. **Mixed input.** A pointer press and the keyboard share one first corner; a key in a text field never places or moves anything, and Enter on a button or on a proxy never places anything (cycles 8 and 17).
 5. **Leaving the tool.** A tool change, Escape, or a floor change leaves no outline, mark, candidate, notice, or sentence (cycles 6, 8, 12, 13).
 6. **No id branch.** No file outside `editor/elements/porch/` names `draw-porch` or `place-porch-steps`, and `editor/plan/` names no porch (cycles 5, 11, 15).
 7. **Pointer versus keyboard on "Add steps".** The click's `detail` is the test, and a screen reader's virtual click (detail 0) gets the keyboard path (cycle 11).

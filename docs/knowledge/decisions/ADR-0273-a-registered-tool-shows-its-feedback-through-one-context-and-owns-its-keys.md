@@ -25,7 +25,7 @@ sourceFiles:
     editor/plan/use-escape-to-select.ts,
     editor/plan/keyboard-guard.ts,
     editor/elements/roof/use-roof-tool.ts,
-    editor/elements/roof/use-roof-tool-keys.ts,
+    editor/plan/use-rectangle-tool-keys.ts,
     editor/tools/registered-tool-feedback.test.tsx,
     editor/tools/registered-tool-escape.test.tsx,
   ]

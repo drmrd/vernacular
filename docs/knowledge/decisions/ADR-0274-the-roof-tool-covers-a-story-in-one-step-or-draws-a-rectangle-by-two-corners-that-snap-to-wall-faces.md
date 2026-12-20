@@ -29,7 +29,7 @@ sourceFiles:
     editor/elements/roof/roof-corners.ts,
     editor/elements/roof/roof-covered-on-floor.ts,
     editor/elements/roof/use-roof-tool.ts,
-    editor/elements/roof/use-roof-tool-keys.ts,
+    editor/plan/use-rectangle-tool-keys.ts,
     editor/viewport/view-overlay-context.ts,
     e2e/tests/journeys/draw-a-roof.spec.ts,
   ]
