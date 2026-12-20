@@ -20,9 +20,7 @@ export function refuseEditsAfterClose(
   const dispatchEdit = session.dispatch.bind(session)
   const undoEdit = session.undo.bind(session)
   const redoEdit = session.redo.bind(session)
-  session.dispatch = (command) => {
-    if (!refusesEdit()) dispatchEdit(command)
-  }
+  session.dispatch = (command) => (refusesEdit() ? { status: 'unchanged' } : dispatchEdit(command))
   session.undo = () => !refusesEdit() && undoEdit()
   session.redo = () => !refusesEdit() && redoEdit()
 }

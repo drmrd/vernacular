@@ -1,6 +1,7 @@
 // The session layer holds application state and logic. It imports no React,
 // no Three.js, and no browser global. See ADR-0175.
 export type { EditorSession } from './editor-session/editor-session'
+export type { SessionChange } from './editor-session/session-change'
 export type { GuardDestructiveOptions } from './editor-session/discard-guard'
 export { guardDestructive, needsDiscardConfirmation } from './editor-session/discard-guard'
 export type { AutosaveStatus } from './autosave/create-autosave'
