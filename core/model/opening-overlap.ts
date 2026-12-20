@@ -4,6 +4,19 @@ import type { Opening } from './types'
 // width / HALF. Naming the divisor keeps the no-magic-numbers rule quiet.
 const HALF = 2
 
+/** What an element that stands on a wall takes of it: `width` millimeters around `position`. */
+export type HostedSpan = Pick<Opening, 'id' | 'hostWallId' | 'position' | 'width'>
+
+/** Whether the candidate strictly overlaps another of the spans on its host wall. */
+export function overlapsAnySpan(candidate: HostedSpan, spans: readonly HostedSpan[]): boolean {
+  return spans.some(
+    (other) =>
+      other.id !== candidate.id &&
+      other.hostWallId === candidate.hostWallId &&
+      Math.abs(other.position - candidate.position) < (other.width + candidate.width) / HALF,
+  )
+}
+
 /**
  * Whether placing `candidate` would overlap an existing opening on the same host
  * wall. An opening occupies the along-wall span `[position - width / 2, position
