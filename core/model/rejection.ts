@@ -6,6 +6,7 @@ export type RuleNameWithoutDetail =
   | ChimneyRuleName
   | 'element/translation-finite'
   | 'floor/missing'
+  | 'site/ground-level'
   | 'rule/unnamed'
 
 type RoofRuleName =

@@ -35,9 +35,7 @@ export interface NamedRule {
 export function checkNumber(
   value: number,
   within: (value: number) => boolean,
-  named: NamedRule | string,
+  { rule, message }: NamedRule,
 ): void {
-  const { rule, message } =
-    typeof named === 'string' ? ({ rule: 'rule/unnamed', message: named } as const) : named
   requireRule(Number.isFinite(value) && within(value), rule, message)
 }

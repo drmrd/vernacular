@@ -84,11 +84,10 @@ export function setSiteGradeElevation(
 
 const setSiteGradeElevationHandler: CommandHandler<Project, SetSiteGradeElevationParams> = {
   apply(state, params) {
-    checkNumber(
-      params.gradeElevation,
-      (value) => Math.abs(value) <= MAX_LENGTH_MM,
-      'The ground level must be a number within 100 m of floor zero.',
-    )
+    checkNumber(params.gradeElevation, (value) => Math.abs(value) <= MAX_LENGTH_MM, {
+      rule: 'site/ground-level',
+      message: 'The ground level must be a number within 100 m of floor zero.',
+    })
     state.site = { ...state.site, gradeElevation: params.gradeElevation }
   },
 }
