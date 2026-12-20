@@ -162,16 +162,15 @@ describe('checkedPorch outline refusals', () => {
       /1 mm/,
     ],
     [
-      'a non-convex loop',
+      'a dented loop whose dent is not square',
       porchThrough([
         { x: 0, y: 0 },
         { x: 6000, y: 0 },
         { x: 6000, y: 2400 },
-        { x: 3000, y: 2400 },
-        { x: 3000, y: 4800 },
-        { x: 0, y: 4800 },
+        { x: 3000, y: 1200 },
+        { x: 0, y: 2400 },
       ]),
-      /convex/,
+      /square corners/,
     ],
     ['a loop that goes around twice', porchThrough(starCorners()), /convex/],
     [
