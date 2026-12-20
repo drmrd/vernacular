@@ -1,3 +1,4 @@
+import { expect } from 'vitest'
 import type { Bay } from '../../model/bay'
 import { createEmptyProject, createFloor, createOpening, createWall } from '../../model/factories'
 import type { Opening, Project } from '../../model/types'
@@ -59,4 +60,10 @@ export function groundBays(project: Project): Bay[] | undefined {
 /** A door on the host wall, centered at `position`, as wide as `width`. */
 export function doorOnHostWall(position: number, width: number): Opening {
   return createOpening({ id: 'door-1', type: 'door', hostWallId: HOST_WALL_ID, position, width })
+}
+
+/** Checks that a refusal names its rule: a message the rule owns, or a pattern for one that takes names. */
+export function expectCause(error: { readonly message: string }, cause: RegExp | string): void {
+  if (typeof cause === 'string') expect(error.message).toContain(cause)
+  else expect(error.message).toMatch(cause)
 }

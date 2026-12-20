@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import type { LegacyCoalescing } from './command'
 import * as bays from './handlers/bay-commands'
 import { registerBayCommands } from './handlers/bay-command-handlers'
 import type { ProjectCommand, ProjectCommandType } from './project-command-map'
@@ -18,14 +19,23 @@ function accepted(command: ProjectCommand): ProjectCommand {
 
 describe('the bay commands', () => {
   it('register by the types of the project map', () => {
-    expect(typesRegisteredBy(registerBayCommands)).toEqual([bays.ADD_BAY].sort())
+    expect(typesRegisteredBy(registerBayCommands)).toEqual(
+      [bays.ADD_BAY, bays.SET_BAY, bays.MOVE_BAY].sort(),
+    )
   })
 
   it('come from creators that return the command of their type', () => {
     interface Returned {
       [bays.ADD_BAY]: ReturnType<typeof bays.addBay>
+      [bays.SET_BAY]: ReturnType<typeof bays.setBay>
     }
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
+  })
+
+  it('keep the merge of repeated edits beside the command of their type', () => {
+    expectTypeOf(bays.moveBay).returns.toEqualTypeOf<
+      ProjectCommand<typeof bays.MOVE_BAY> & LegacyCoalescing
+    >()
   })
 
   it('do not compile with a missing parameter', () => {

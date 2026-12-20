@@ -11,6 +11,8 @@ const ids = FIXTURE_IDS
 const ADDED_BAY_POSITION_MM = 600
 const ADDED_BAY_WIDTH_MM = 600
 const ADDED_BAY_DEPTH_MM = 400
+const DEEPER_BAY_DEPTH_MM = 500
+const MOVED_BAY_POSITION_MM = 3100
 
 export const BAY_SAMPLES: CommandSamples<bays.BayCommands> = {
   [bays.ADD_BAY]: () =>
@@ -24,4 +26,7 @@ export const BAY_SAMPLES: CommandSamples<bays.BayCommands> = {
         depth: ADDED_BAY_DEPTH_MM,
       }),
     ).params,
+  [bays.SET_BAY]: () =>
+    bays.setBay(ids.groundFloor, ids.mainBay, { depth: DEEPER_BAY_DEPTH_MM }).params,
+  [bays.MOVE_BAY]: () => bays.moveBay(ids.groundFloor, ids.mainBay, MOVED_BAY_POSITION_MM).params,
 }

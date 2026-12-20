@@ -9,6 +9,7 @@ import {
   GROUND_FLOOR_ID,
   bayDispatcher,
   doorOnHostWall,
+  expectCause,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -185,9 +186,7 @@ describe('addBay refusals', () => {
       const rejection = refusalOf(bayDispatcher(project), addBay(floorId, bay))
 
       expect(rejection.rule).toBe(rule)
-      expect(rejection.message).toMatch(
-        message instanceof RegExp ? message : new RegExp(escaped(message)),
-      )
+      expectCause(rejection, message)
       expect(project).toEqual(before)
     },
   )
@@ -205,7 +204,3 @@ describe('addBay refusals', () => {
     expect(new Set(messages).size).toBe(messages.length)
   })
 })
-
-function escaped(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}

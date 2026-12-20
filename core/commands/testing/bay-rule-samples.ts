@@ -5,7 +5,7 @@
 
 import { SAMPLE_WINDOW, sampleBoxBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
-import { addBay } from '../handlers/bay-commands'
+import { addBay, moveBay } from '../handlers/bay-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
 
@@ -39,6 +39,7 @@ function bayWithAWideWindow(): Bay {
 
 export const BAY_RULE_SAMPLES = [
   entry('bay/id-taken', () => addBay(FLOOR, freeBay({ id: ids.mainBay }))),
+  entry('bay/not-on-floor', () => moveBay(FLOOR, 'bay-nobody', FREE_POSITION_MM)),
   entry('bay/host-wall', () => addBay(FLOOR, freeBay({ hostWallId: 'wall-nobody' }))),
   entry('bay/on-the-wall', () => addBay(FLOOR, freeBay({ position: PAST_THE_END_MM }))),
   entry('bay/size', () => addBay(FLOOR, freeBay({ width: NARROW_WIDTH_MM }))),
