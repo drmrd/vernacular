@@ -5,8 +5,12 @@ import {
   signedDistance,
 } from '../geometry/convex-clip'
 import type { HalfPlane } from '../geometry/convex-clip'
-import { COINCIDENT_GRADIENT_TOLERANCE, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { dot, subtract } from '../geometry/vector'
+import {
+  ANGLE_TOLERANCE_RAD,
+  COINCIDENT_GRADIENT_TOLERANCE,
+  LENGTH_TOLERANCE_MM,
+} from '../geometry/tolerance'
+import { dot, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import {
   nextEdge,
@@ -100,6 +104,19 @@ function spanBeyond(corners: readonly Point[], beyond: HalfPlane): Span[] {
     : [{ near: Math.min(...distances), far: Math.max(...distances) }]
 }
 
+/** How far beyond the edge the body stands above the given planes of the other roof. */
+function distanceAbovePlanes(
+  body: RoofBody,
+  { beyond, band }: EdgeBand,
+  other: { body: RoofBody; planes: readonly RoofBodyPlane[] },
+): number {
+  const bandOverRoof = roofFootprint(other.body.roof, band)
+  const spans = other.planes.flatMap((plane) =>
+    spanBeyond(standingAbovePlane(bandOverRoof, body, { body: other.body, plane }), beyond),
+  )
+  return reachOfJoinedSpans(spans)
+}
+
 /**
  * How far, in millimeters beyond the line of the edge, the body stands above the other roof in one
  * unbroken stretch from that line, or 0 when it stands above no part of it there. The stretch ends
@@ -108,10 +125,20 @@ function spanBeyond(corners: readonly Point[], beyond: HalfPlane): Span[] {
 export function runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number {
   const edgeBand = bandBeyondEdge(body, edgeId)
   if (!edgeBand) return 0
-  const { beyond } = edgeBand
-  const band = roofFootprint(other.roof, edgeBand.band)
-  const spans = roofBodyPlanes(other.roof).flatMap((plane) =>
-    spanBeyond(standingAbovePlane(band, body, { body: other, plane }), beyond),
+  return distanceAbovePlanes(body, edgeBand, { body: other, planes: roofBodyPlanes(other.roof) })
+}
+
+/** As `runOnDistance`, against only the planes of the other roof that rise away from the edge. */
+export function runOnDistanceUpFacingSlopes(
+  body: RoofBody,
+  edgeId: string,
+  other: RoofBody,
+): number {
+  const edgeBand = bandBeyondEdge(body, edgeId)
+  if (!edgeBand) return 0
+  const outward = unit(edgeBand.beyond.normal)
+  const planes = roofBodyPlanes(other.roof).filter(
+    (plane) => dot(plane.inward, outward) > ANGLE_TOLERANCE_RAD,
   )
-  return reachOfJoinedSpans(spans)
+  return distanceAbovePlanes(body, edgeBand, { body: other, planes })
 }
