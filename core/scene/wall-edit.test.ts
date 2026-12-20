@@ -43,7 +43,7 @@ function translate(project: Project, ids: string[], delta: Point): Project {
 }
 
 describe('removing a wall as an element', () => {
-  it('drops the named wall and every opening hosted on it from its floor', () => {
+  it('drops the named wall from its floor and leaves its openings to the opening kind', () => {
     const project = projectWith([
       floorWith('ground', {
         walls: [wall('a'), wall('b')],
@@ -54,7 +54,7 @@ describe('removing a wall as an element', () => {
     const floor = remove(project, 'a').floors[0]
 
     expect(floor?.walls.map((kept) => kept.id)).toEqual(['b'])
-    expect(floor?.openings.map((kept) => kept.id)).toEqual(['d3'])
+    expect(floor?.openings.map((kept) => kept.id)).toEqual(['d1', 'd2', 'd3'])
   })
 
   it('keeps the other walls, the openings on other walls, and the dimensions as the same objects', () => {
@@ -70,7 +70,7 @@ describe('removing a wall as an element', () => {
     const floor = remove(project, 'a').floors[0]
 
     expect(floor?.walls[0]).toBe(other)
-    expect(floor?.openings[0]).toBe(hosted)
+    expect(floor?.openings.find((kept) => kept.id === 'd3')).toBe(hosted)
     expect(floor?.dimensions[0]).toBe(measure)
   })
 
@@ -83,7 +83,6 @@ describe('removing a wall as an element', () => {
 
     expect(result.floors[0]).toBe(ground)
     expect(result.floors[1]?.walls.map((kept) => kept.id)).toEqual(['c'])
-    expect(result.floors[1]?.openings).toEqual([])
     expect(result.floors[2]).toBe(attic)
   })
 
