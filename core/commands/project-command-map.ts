@@ -9,6 +9,7 @@ import type { ProjectCommands } from './handlers/project-command-types'
 import type { RoomCommands } from './handlers/room-commands'
 import type { StairCommands } from './handlers/stair-commands'
 import type { TransformCommands } from './handlers/transform-commands'
+import type { UnderlayCommands } from './handlers/underlay-commands'
 import type { WallCommands } from './handlers/wall-commands'
 
 /** The parameters of every project command, by command type. */
@@ -24,7 +25,8 @@ export interface ProjectCommandMap
     FurnitureCommands,
     FurnitureElevationAndFitCommands,
     StairCommands,
-    ChimneyCommands {}
+    ChimneyCommands,
+    UnderlayCommands {}
 
 export type ProjectCommandType = keyof ProjectCommandMap
 

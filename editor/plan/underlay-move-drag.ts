@@ -1,9 +1,9 @@
 import {
   moveUnderlay,
   UNDERLAY_NODE_PREFIX,
-  type Command,
-  type MoveUnderlayParams,
+  type MOVE_UNDERLAY,
   type Point,
+  type ProjectCommand,
 } from '../../core'
 import type { DrawableUnderlay } from './draw-underlay'
 
@@ -15,7 +15,7 @@ export const IDLE_UNDERLAY_MOVE_DRAG: UnderlayMoveDragState = { phase: 'idle' }
 
 export interface UnderlayMoveDragResult {
   state: UnderlayMoveDragState
-  command?: Command<MoveUnderlayParams>
+  command?: ProjectCommand<typeof MOVE_UNDERLAY>
 }
 
 function dragDelta(origin: Point, pointer: Point): Point {

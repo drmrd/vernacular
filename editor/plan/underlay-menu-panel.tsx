@@ -1,4 +1,3 @@
-import type { Command } from '../../core'
 import { useActiveFloorId, useEditorSession, useSceneGraph } from '../../bridge'
 import { UnderlayMenu } from './underlay-menu'
 import { useUnderlay } from './use-underlay'
@@ -21,7 +20,7 @@ export function UnderlayMenuPanel() {
     <UnderlayMenu
       floorId={floor.id}
       underlays={floor.underlays}
-      dispatch={(command) => session.dispatch(command as Command)}
+      dispatch={(command) => session.dispatch(command)}
       onLoadImage={underlay.loadImage}
       onCalibrate={underlay.startCalibration}
       armedUnderlayId={underlay.armedUnderlayId}
