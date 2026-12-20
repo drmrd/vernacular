@@ -35,6 +35,7 @@ import {
 } from './extensions-fixture'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { boxRoof } from './box-roof'
+import { BAY_SAMPLES } from './bay-command-samples'
 import type { CommandSamples } from './project-command-samples'
 
 const ids = FIXTURE_IDS
@@ -317,5 +318,6 @@ export const FLOOR_COMMAND_SAMPLES = {
   ...DIMENSION_SAMPLES,
   ...ROOF_SAMPLES,
   ...PORCH_SAMPLES,
+  ...BAY_SAMPLES,
   ...TRANSFORM_SAMPLES,
 }

@@ -9,6 +9,7 @@ import { resizeOpening, resizeOpeningEdge } from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry, type RuleBreakingSample } from './rule-breaking-entry'
+import { BAY_RULE_SAMPLES } from './bay-rule-samples'
 import { LOOP_RULE_SAMPLES } from './loop-rule-samples'
 import { OTHER_RULE_SAMPLES } from './other-rule-samples'
 import { PORCH_RULE_SAMPLES } from './porch-rule-samples'
@@ -27,6 +28,7 @@ export const RULE_BREAKING_SAMPLES = [
   ...ROOF_RULE_SAMPLES,
   ...LOOP_RULE_SAMPLES,
   ...PORCH_RULE_SAMPLES,
+  ...BAY_RULE_SAMPLES,
   ...OTHER_RULE_SAMPLES,
 ]
 
