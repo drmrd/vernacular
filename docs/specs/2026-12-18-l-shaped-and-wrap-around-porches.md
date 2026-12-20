@@ -405,7 +405,11 @@ inside the house". This gesture replaces that refusal wherever the part outside 
 outline that the rules accept. The refusal stays for a rectangle that lies inside the house, one
 that the house cuts into two pieces, one that surrounds the house, and one that meets a wall that
 is not square to it. Only the walls inside the rectangle count, so a canted bay elsewhere on the
-house does not get in the way.
+house does not get in the way. A slanted wall between two rooms does not count either, because it
+does not show on the outline of the house.
+
+The rooms of the floor are cut out together, at the outer faces of their walls. A cut moves no
+corner for an overlap within the join distance of 1 mm, and it leaves no strip thinner than that.
 
 Core owns the shape. `porchPlacement`, the one function of #1515 that turns corners into a porch
 or a named refusal, takes the same two corners and returns a porch whose outline is the cut
@@ -424,11 +428,13 @@ the tool returns to Select.
 An edge of the old outline that survives keeps its id, its roof edge kind, and its flights. When
 the arm splits an edge in two, the part that comes first counterclockwise keeps the id, and the
 other part gets a new id and a copy of the roof edge kind. The first edge of a slope gives the
-slope its id (section 6.2), so the slope keeps its id and its paint. A flight under the new arm is dropped, as `stepsFittedTo` drops a
-flight whose edge is gone.
+slope its id (section 6.2), so the slope keeps its id and its paint. Every edge is then marked open or
+attached from the walls. A flight keeps its place in plan, on the edge that is there after the arm
+joins. A flight whose middle is under the new arm is dropped.
 
 A rectangle that does not touch the selected porch adds nothing and shows "An arm must touch the
-porch". A union that the rules refuse shows "No porch fits that rectangle".
+porch". A union that the rules refuse shows "No porch fits that rectangle", and so does a rectangle
+that adds nothing to the porch because it lies inside the porch or the house.
 
 A rectangle drawn with the Porch tool itself never joins an existing porch, even when it touches
 one. Two porches that touch stay possible, which section 6.8 needs.
@@ -452,7 +458,8 @@ attached edge. On a wrap-around that is the longest outer edge.
 The preset's roof form sets the starting edge kinds. For `hip`, every open edge is an eave, so
 the arm ends are hipped and the corner gets its hip. For `shed`, the open edges that touch an
 attached edge (the arm ends) are gables and the others are eaves, so each arm is a shed against
-its wall and the corner still gets its hip.
+its wall and the corner still gets its hip. When every open edge touches an attached edge, all of
+them are eaves, because a roof needs one.
 
 ## 9. Resizing and moving
 
@@ -467,15 +474,17 @@ middle of each edge. A rectangle shows the eight handles of #1515. An L shows tw
   depth of both arms at once. At the inside corner on the house it would pull both attached
   edges off the wall, and the handle snaps back to the wall faces as any handle point does.
 
-A drag keeps every corner square. It stops at the last outline that the rules accept, so it
-cannot cross the outline over itself or squeeze an arm thinner than a pier. After each move the
-wall edges are marked again and the flights are fitted, as for a rectangle.
+A drag keeps every corner square. A step that the rules refuse changes nothing: the porch stays at
+the last outline that held, as a rectangle does, and it is not moved on to the limit of the rules.
+So a drag cannot cross the outline over itself or squeeze an arm thinner than a pier. After each
+move the wall edges are marked again and the flights are fitted, as for a rectangle.
 
-One drag removes an arm. When the end edge of an arm is dragged back until it lies in line with
-the edges on either side of the arm, the arm is gone: its two side edges and the two corners
-vanish, and the three edges in line become one edge that takes the id of the first of them, counterclockwise. Because a
-handle drag is always computed from the porch as it stood when the drag began, dragging back out
-restores the arm before release.
+One drag removes an arm. When the end edge of an arm is dragged back until it lies within 1 mm of
+the line of the edges on either side of the arm, the arm is gone: its side edges vanish, and the
+edges in line become one edge. That edge takes the id of the first of them, counterclockwise, and
+the kinds of one that is against the house, if there is one. Between that line and the narrowest arm
+that the rules accept, a step changes nothing. Because a handle drag is always computed from the
+porch as it stood when the drag began, dragging back out restores the arm before release.
 
 A drag never adds a corner. To add one, the user has "Add arm".
 

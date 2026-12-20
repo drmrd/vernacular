@@ -102,14 +102,15 @@ The tool's chip sits in the Draw section, after Roof. The Roof tool and the Porc
 two-corner input (ADR-0287).
 
 The tool refuses a rectangle with no width or no depth, or one the porch rules refuse, with "No porch
-fits that rectangle". It refuses a rectangle that overlaps a room by more than a strip 1 mm deep with
-"A porch cannot stand inside the house". After a refusal nothing is added, and the first corner and
+fits that rectangle". It cuts a rectangle that reaches into the house at the outer wall faces, and
+refuses it with "A porch cannot stand inside the house" where the cut leaves no single right-angled
+outline (section 8.1 of the spec for L-shaped and wrap-around porches). After a refusal nothing is added, and the first corner and
 the refused outline stay. A second corner on the first one sets nothing and says nothing. Without an
 active floor the tool shows "Choose a floor to draw a porch".
 
 The tool draws only rectangles. Its corners go to one core function that takes any list of
-corners (section 9.2), so a later input can draw an L-shaped or wrap-around porch. Section 11.1
-says what that porch still needs.
+corners (section 9.2) and gives an L-shaped or wrap-around porch for a rectangle across a corner of
+the house.
 
 The tool works from the keyboard (ADR-0115): the arrow keys move the corner candidate, the
 activation key sets a corner, and the cancel key drops a half-drawn rectangle. A pointer move and a
@@ -150,8 +151,8 @@ proposed text is "The deck is at or below the ground, so these steps have no ris
 ### 3.5 Moving and resizing
 
 A selected porch shows a handle at each corner and at the middle of each edge. An edge handle
-moves its edge in or out. A corner handle moves the two edges that meet at it. The outline stays
-a rectangle, and the handle snaps to wall faces as the tool's corners do. The porch editor
+moves its edge in or out. A corner handle moves the two edges that meet at it. The corners stay
+square, and the handle snaps to wall faces as the tool's corners do. The porch editor
 defines the handles, and one plan hook that serves any element kind draws them and runs the drag
 (ADR-0289). A selected roof gets its handles the same way (#1552).
 

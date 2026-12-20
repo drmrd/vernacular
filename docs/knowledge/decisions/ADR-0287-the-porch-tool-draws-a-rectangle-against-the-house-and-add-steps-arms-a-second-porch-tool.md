@@ -182,7 +182,7 @@ draws through (ADR-0273).
    edge.
 2. A rectangle that overlaps a room is refused.
    [[ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle]]
-   plans to replace this with a cut at the walls, which is not built yet.
+   replaces this with a cut at the walls. The refusal stays where the cut leaves no single outline.
 3. The chip goes in the Draw section, after Roof.
 4. "Add steps" arms a second porch tool with no chip, through `ElementEditor.secondaryTools`, and
    not a mode of the Porch tool.

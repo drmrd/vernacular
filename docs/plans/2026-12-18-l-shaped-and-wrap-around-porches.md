@@ -128,9 +128,10 @@ export function rightAngleRegionOutline(
 
 // core/porch/porch-outline-carried-over.ts (new; exported from core/index.ts)
 /**
- * Edges for `corners` that keep the id, kind, and roof edge kind of the old edge each lies along. A
- * split edge keeps its id on the part that comes first counterclockwise, and edges merged into one
- * take the id of the first of them.
+ * Edges for `corners`, edge k from `corners[k]`, that keep the id, kind, and roof edge kind of the old
+ * edge each lies along. A split edge keeps its id on the part that comes first counterclockwise.
+ * Edges merged into one take the id of the first of them and the kinds of one against the house. An
+ * old edge that no side lies along gives its id to the parallel side that it overlaps most.
  */
 export function porchOutlineCarriedOver(
   previous: readonly PorchEdge[],
@@ -355,7 +356,7 @@ Layer: core. Serves #1569.
   - A cut polygon with a side 20 degrees off the rectangle gives `'not-square'`. A cut polygon that is canted elsewhere but whose part inside the rectangle is square gives an outline.
   - Everything turned 30 degrees gives the turned result.
   - Corners closer than the tolerance merge, so a cut that leaves a strip thinner than the tolerance leaves no strip.
-- **Implementer.** `core/geometry/right-angle-region.ts` (new) and `core/index.ts`. Clip each cut polygon to the bounds of `include` first. Work on the grid of all corner coordinates in the frame of the longest side of `include`, as `maximal-rectangles.ts` does; move the shared frame and grid code to a module both import.
+- **Implementer.** `core/geometry/right-angle-region.ts` (new) and `core/index.ts`. Clip each cut polygon to the maximal rectangles of `include` first, so that a canted wall in the notch of an L does not count. A slanted line that two cut polygons share, such as the wall between two rooms, does not count either. Work on the grid of all corner coordinates in the frame of the longest side of `include`, as `maximal-rectangles.ts` does; move the shared frame and grid code to a module both import.
 
 ### Cycle 14: A new outline keeps the edge ids and roof edge kinds of the outline it replaces
 
@@ -364,7 +365,7 @@ Layer: core. Serves #1569.
 - **Tests.** `core/porch/porch-outline-carried-over.test.ts` (new):
   - The same corners give the same edges.
   - Moving one side of a rectangle out keeps all four ids.
-  - Turning the rectangle sample into an L by adding an arm on its east end: the three untouched edges keep their ids and `roofEdge`; the edge the arm splits keeps its id on the part that comes first counterclockwise, whether the arm stands in the first third of the edge or in the last; new edges get `edge-1`, `edge-2`, and so on, skipping ids in use; a new edge that continues the line of a split edge copies its `roofEdge`.
+  - Turning the rectangle sample into an L by adding an arm on its east end: the two untouched edges and the edge that the arm lengthens keep their ids and `roofEdge`; the edge the arm splits keeps its id on the part that comes first counterclockwise, whether the arm stands in the first third of the edge or in the last; new edges get `edge-1`, `edge-2`, and so on, skipping ids in use; a new edge that continues the line of a split edge copies its `roofEdge`.
   - Each old id is used at most once. Every result id is unique and has no colon.
   - Folding an arm away merges three edges on a line into one with the id of the first of them, counterclockwise, so a split and then a fold gives the old ids back.
   - Every new edge has kind `open` and no `roofEdge` unless copied. The caller marks attached edges afterwards.
@@ -377,7 +378,7 @@ Layer: core. Serves #1569.
 - **Tests.** `core/porch/starting-porch-inside-corners.test.ts` (new), on the `startingPorch` of #1515:
   - The six corners of the wrap-around with `exampleBuildingWalls()` and a Victorian period give a porch the rules accept, with `south-wall` and `west-wall` attached, the Victorian preset's supports, railing, pitch, and overhang, and every open edge an eave.
   - Its one flight stands at the middle of the longest open edge that shares no corner with an attached edge (the south edge here).
-  - With a preset whose roof form is `shed` (Contemporary), the open edges that share a corner with an attached edge are gables and the others eaves.
+  - With a preset whose roof form is `shed` (Contemporary), the open edges that share a corner with an attached edge are gables and the others eaves. When every open edge shares a corner with an attached edge, all of them are eaves.
   - Four corners give exactly the porch that #1515's tests pin.
 - **Implementer.** `core/porch/starting-porch.ts`.
 
@@ -392,7 +393,7 @@ Layer: core. Serves #1569.
   - A rectangle wholly inside a room gives `'inside-the-house'`. So do one the house cuts in two, one around the house, and one across a wall 20 degrees off.
   - A cut that leaves an arm narrower than a pier gives `'no-porch-fits'`.
   - Retrofit in this RED: the #1515 test that expects `'inside-the-house'` for a rectangle reaching 300 mm into the room now expects a porch cut at the wall face. Keep its case of a rectangle wholly inside.
-- **Implementer.** `core/porch/porch-placement.ts`: the room outer polygons of the floor as the cut of `rightAngleRegionOutline`, then `startingPorch`.
+- **Implementer.** `core/porch/porch-placement.ts`: the room outer polygons of the floor as the cut of `rightAngleRegionOutline`, then `startingPorch`. Where the region has a fault, or the cut moves no corner by more than a join, the drawn corners stay, with the overlap rule of #1515 for a fault.
 
 ### Cycle 17: The Porch tool shows and places the porch that a rectangle across a corner gives
 
@@ -419,7 +420,7 @@ Layer: core. Serves #1569.
   - A union the rules refuse (an arm narrower than a pier, an arm 20 degrees off) gives `'no-porch-fits'`.
   - The result goes through `floor/set-porch-outline` with its steps in one command, and one undo restores the old porch.
   - An unknown floor or porch gives `'no-floor'` or `'no-porch'`.
-- **Implementer.** `core/porch/porch-arm.ts` (new) and `core/index.ts`, from `rightAngleRegionOutline`, `porchOutlineCarriedOver`, `withAttachedEdges`, `stepsFittedTo`, and `checkedPorch`.
+- **Implementer.** `core/porch/porch-arm.ts` (new) and `core/index.ts`, from `rightAngleRegionOutline`, `porchOutlineCarriedOver`, `withAttachedEdges`, `stepsFittedTo`, and `acceptedPorch`. `stepsFittedTo` alone would slide a flight under the arm along the edge, so each flight is first put on the edge at its place in plan, or dropped. A rectangle that adds nothing to the porch gives `'no-porch-fits'`.
 
 ### Cycle 19: "Add arm" in the porch inspector arms one placement that joins a rectangle to the porch
 
@@ -443,7 +444,7 @@ Layer: core. Serves #1569.
   - Dragging the `south` edge handle of `wrapAroundPorch` 500 south moves both of its corners; every corner stays square; ids are kept.
   - Dragging the inside corner at (0, 0) moves the two attached edges, each along its own normal.
   - Dragging the outer corner at (-2000, -2000) changes the depth of both arms.
-  - A drag past the last outline the rules accept returns that last outline: an arm cannot get narrower than a pier, and an edge cannot pass the opposite edge.
+  - A step that the rules refuse gives `undefined`, with no clamp to the limit of the rules, so the drag stays at the last outline that held: an arm cannot get narrower than a pier, and an edge cannot pass the opposite edge.
   - Dragging `north-end` south to y = 0 removes the west arm: the result is a rectangle of four edges whose merged edge has the id of the first of them, counterclockwise, by `porchOutlineCarriedOver`. Dragging it back to y = 6000 from the same starting porch gives the L again.
   - No drag adds a corner.
 - **Implementer.** `core/porch/porch-handles.ts`.

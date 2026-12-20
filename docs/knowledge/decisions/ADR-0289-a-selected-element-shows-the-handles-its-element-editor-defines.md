@@ -166,10 +166,12 @@ porch's buttons then become those proxies, and the one-press arrow move above go
 
 ### The porch's handles
 
-A rectangle porch has a handle at each corner and at the middle of each edge. A porch outline that
-is not a rectangle has none. `porchResized` in core keeps the outline a rectangle: an edge handle
-moves its edge along its normal, and a corner handle moves the two edges that meet there. A move
-that would flip the rectangle or leave a side 1 mm or shorter stops at the last outline that held.
+A rectangle porch has a handle at each corner and at the middle of each edge, and so has a
+right-angled outline with inside corners (ADR-0281). Any other outline has none. `porchResized` in
+core keeps the corners square: an edge handle moves its edge along its normal, and a corner handle
+moves the two edges that meet there. A move that would flip a side, or leave a side of a rectangle
+1 mm or shorter, stops at the last outline that held. On an outline with inside corners a side that
+short vanishes, which removes an arm.
 The handle point snaps to wall faces as the Porch tool's corners do. Each move sends
 `setPorchOutlineAndSteps` with the edges marked again (`withAttachedEdges`) and the steps fitted
 from the porch at the start of the drag (`stepsFittedTo`). A resize that lands an open edge on a

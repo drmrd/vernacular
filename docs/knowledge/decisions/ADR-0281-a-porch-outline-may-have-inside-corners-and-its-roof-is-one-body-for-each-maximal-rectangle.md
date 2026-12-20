@@ -28,7 +28,13 @@ sourceFiles:
     core/porch/porch-roof-pieces.ts,
     core/porch/porch-roof-cover.ts,
     core/porch/porch-roof-form.ts,
+    core/porch/porch-arm.ts,
+    core/porch/porch-handles.ts,
+    core/porch/porch-outline-carried-over.ts,
+    core/porch/porch-placement.ts,
+    core/porch/starting-porch.ts,
     core/geometry/right-angle-loop.ts,
+    core/geometry/right-angle-region.ts,
     core/roof/joined-gable-end-walls.ts,
     core/roof/porch-run-on-bodies.ts,
     core/roof/run-on-distance.ts,
@@ -57,8 +63,9 @@ arm" is accepted with it.
 
 The document model, the porch rules, the convex parts of the deck and the ceiling, the joined roof
 in the porch node, and the roof controls in the inspector have landed, which are Parts 1 to 4 of
-the plan without the scene fixtures and baselines of Parts 2 and 3. The drawing, "Add arm", and
-the handles (Part 5) have not.
+the plan without the scene fixtures and baselines of Parts 2 and 3. Of Part 5 the core
+functions have landed: the cut at the walls, the arm, and the handles of a right-angled outline. The
+preview of the cut in the Porch tool, the "Add arm" button, and the handle names have not.
 
 On 20 December 2026 decision 6 was extended with the division of a rectangle where a wall ends, the
 slope id, and the rule for an edge with no roof, and decision 2 with the rule for a neck.
@@ -211,8 +218,10 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    "Add arm" in the porch inspector joins one more rectangle to the selected porch in one
    command. A rectangle drawn with the Porch tool never joins a porch it touches.
 10. **Resizing.** A right-angle outline has one handle at each corner and each edge, inside
-    corners included. A drag keeps the corners square and stops at the last outline the rules
-    accept. Folding an arm flat removes it. A drag never adds a corner.
+    corners included. A drag keeps the corners square. A step that the rules refuse changes nothing,
+    for a rectangle and for an outline with inside corners, so the porch stays at the last outline
+    that held. It is not moved on to the limit of the rules. Folding an arm flat removes it. A drag
+    never adds a corner.
 11. **Inspector.** The roof group gains the form buttons of the roof inspector and a roof edge
     kind for each roof side, stored in `PorchEdge.roofEdge`. On a convex porch a roof side is one
     open edge. A porch with an inside corner offers "Hip" as its one named form. Each press is an
@@ -221,7 +230,7 @@ give one deck, one set of fields, one selection, or a plan without a line on the
 
 ## Changes to existing specs
 
-This record explains four edits.
+This record explains five edits.
 
 - **`docs/specs/2026-12-04-roofs-and-porches.md`, section 4.2.** The sentence "A porch that
   wraps a corner is two porches that touch" is replaced by a pointer to the new spec. It lands
@@ -237,6 +246,9 @@ This record explains four edits.
 - **`docs/specs/2026-12-04-roofs-and-porches.md`, section 6.2.** It said that a body hides nothing
   under a rake overhang. It gains the two exceptions of decision 7: a gable line that two bodies
   share, and a slope that runs on past a gable line in the same plane.
+- **`docs/specs/2026-12-11-porch-views.md`, sections 3.3 and 3.5.** They said that the tool refuses a
+  rectangle that overlaps a room, and that the handles keep a rectangle. They now describe the cut of
+  decision 9 and the square corners of decision 10.
 
 ## Alternatives considered
 
@@ -306,11 +318,10 @@ This record explains four edits.
 - The hip of #1567 and the valley of #1572 come from one mechanism, and neither waits for new
   roof geometry. #1572 keeps only its test scene and baselines, and no longer waits for #1034.
   Arms of different pitch leave #1572 and join the pitch for each edge follow-up.
-- The Porch tool of #1515 will stop refusing every rectangle that overlaps a room. This is not
-  built yet. Today `porchPlacement` refuses any overlap deeper than a strip, as
+- The Porch tool no longer refuses every rectangle that overlaps a room, as
   [[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]]
-  records in ruling 2. When it is built, `porchPlacement` cuts the house out of the rectangle and
-  refuses only when no single accepted outline is left. This replaces part of the owner's ruling
+  records in ruling 2. `porchPlacement` cuts the house out of the rectangle and refuses only when no
+  single accepted outline is left. This replaces part of the owner's ruling
   for #1515 of 18 December 2026, by the later ruling of the same day that decision 9 quotes. The
   refusal "A porch cannot stand inside the house" stays for a rectangle wholly inside the house.
 - `core/` gains pure functions only: the right-angle loop rule, the body list, the outline
