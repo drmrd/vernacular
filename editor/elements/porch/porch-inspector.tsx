@@ -21,6 +21,7 @@ import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { PorchDeckFields } from './porch-deck-fields'
 import type { PorchPartProps } from './porch-part-props'
+import { PorchRefusalNotice } from './porch-refusal-notice'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
 import { PorchStepsList } from './porch-steps-list'
@@ -115,7 +116,7 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
       />
-      {refusal === null ? null : <p role="alert">{refusal}</p>}
+      {refusal === null ? null : <PorchRefusalNotice message={refusal} />}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>
   )
