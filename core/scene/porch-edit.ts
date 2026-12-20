@@ -1,9 +1,12 @@
 import type { ElementEditFields } from '../elements/element-edit'
 import { mapFloors, mapIds } from '../elements/project-slices'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { dot, leftNormal, subtract } from '../geometry/vector'
 import { withAttachedEdges } from '../porch/porch-attachment'
+import { edgeEnd } from '../porch/porch-flight-span'
 import { acceptedPorch } from '../porch/porch-rules'
 import { isPorchPaintKey } from '../paint/porch-paint-keys'
-import type { Porch } from '../model/porch'
+import type { Porch, PorchEdge } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
 import { floorOutlineEdit } from './floor-outline-edit'
 
@@ -19,6 +22,41 @@ function remarked(porch: Porch, walls: Floor['walls']): Porch {
     flightEdgeIds.has(edge.id) ? { ...edge, kind: 'open' as const } : edge,
   )
   return acceptedPorch({ ...porch, outline }) ?? porch
+}
+
+/** Whether a resized edge is on the line it had, whatever its length is now. */
+function staysOnItsLine(
+  before: readonly PorchEdge[],
+  after: readonly PorchEdge[],
+  edge: PorchEdge,
+): boolean {
+  const stored = before.find((candidate) => candidate.id === edge.id)
+  if (stored === undefined) return false
+  const normal = leftNormal(stored.start, edgeEnd(before, stored))
+  return [edge.start, edgeEnd(after, edge)].every(
+    (end) => Math.abs(dot(subtract(end, stored.start), normal)) <= LENGTH_TOLERANCE_MM,
+  )
+}
+
+/**
+ * The resized outline with each edge marked from the walls, except that an open edge holding a
+ * flight stays open where the resize leaves it on its line. Only a resize that brings the edge onto
+ * a wall face attaches it.
+ */
+export function withResizedEdgesMarked(
+  porch: Porch,
+  resized: readonly PorchEdge[],
+  walls: Floor['walls'],
+): PorchEdge[] {
+  const flightEdgeIds = new Set(porch.steps.map((flight) => flight.edgeId))
+  const heldOpen = (edge: PorchEdge) =>
+    edge.kind === 'open' &&
+    flightEdgeIds.has(edge.id) &&
+    staysOnItsLine(porch.outline, resized, edge)
+  const openIds = new Set(resized.filter(heldOpen).map((edge) => edge.id))
+  return withAttachedEdges(resized, walls).map((edge) =>
+    openIds.has(edge.id) ? { ...edge, kind: 'open' as const } : edge,
+  )
 }
 
 function withRemarkedPorches(floor: Floor, named: ReadonlySet<string>): Floor {

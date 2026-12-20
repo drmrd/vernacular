@@ -6,7 +6,7 @@ import {
   porchResized,
   setPorchOutlineAndSteps,
   stepsFittedTo,
-  withAttachedEdges,
+  withResizedEdgesMarked,
   type Command,
   type ElementRef,
   type Floor,
@@ -54,7 +54,7 @@ function resizeCommand(
   { floor, porch }: HostedPorch,
   resized: readonly PorchEdge[],
 ): Command | undefined {
-  const outline = withAttachedEdges(resized, floor.walls)
+  const outline = withResizedEdgesMarked(porch, resized, floor.walls)
   const steps = stepsFittedTo(porch, outline)
   return (
     acceptedPorch({ ...porch, outline, steps }) &&

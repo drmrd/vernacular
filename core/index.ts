@@ -1261,6 +1261,7 @@ export {
 } from './porch/new-porch-steps'
 export { freeOpenEdgeSegments, openEdgeAt } from './porch/open-edge-at'
 export { withAttachedEdges } from './porch/porch-attachment'
+export { withResizedEdgesMarked } from './scene/porch-edit'
 export { porchHandles, porchResized } from './porch/porch-handles'
 export type { PorchHandle } from './porch/porch-handles'
 export type { RemovablePorchParameter } from './porch/porch-parameters'
