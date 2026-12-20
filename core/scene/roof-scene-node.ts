@@ -18,7 +18,9 @@ export const ROOF_NODE_PREFIX = 'roof:'
 
 export interface RoofPlaneNode {
   edgeId: string
-  /** The `roof-plane` reference with the roof id and the edge id. */
+  /** The count of breaks below the plane; a lower plane leaves it out. */
+  tier?: number
+  /** The `roof-plane` reference with the roof id, the edge id, and the tier of an upper plane. */
   surface: SurfaceRef
   /** The `roof-plane` reference with the roof id only: the whole roof. */
   fallbackSurface: SurfaceRef
