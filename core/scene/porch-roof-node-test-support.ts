@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import type { Porch } from '../model/porch'
+import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import { distanceToSegment } from '../roof/roof-face-test-support'
 import { totalArea } from '../roof/joined-roof-samples-test-support'
@@ -15,12 +16,17 @@ const registry = createElementKindRegistry([roofKind, porchKind])
 const AREA_TOLERANCE_MM2 = 1
 const NEAR_MM = 1
 
-/** The roof node of a porch alone on a floor, as the scene graph derives it. */
-export function roofOfAlonePorch(porch: Porch): RoofSceneNode {
-  const graph = createSceneGraphDeriver(registry)(projectOf([], [porch]))
+/** The roof node of a porch on a floor with the given roofs, as the scene graph derives it. */
+export function roofOfPorchBeside(roofs: Roof[], porch: Porch): RoofSceneNode {
+  const graph = createSceneGraphDeriver(registry)(projectOf(roofs, [porch]))
   const node = nodesOf(graph, porchKind).find((candidate) => candidate.id === `porch:${porch.id}`)
   expect(node?.roof, `the roof node of ${porch.id}`).toBeDefined()
   return node!.roof!
+}
+
+/** The roof node of a porch alone on a floor, as the scene graph derives it. */
+export function roofOfAlonePorch(porch: Porch): RoofSceneNode {
+  return roofOfPorchBeside([], porch)
 }
 
 /** The area in plan of the planes along the given edges, added up. */
