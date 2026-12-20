@@ -1,4 +1,5 @@
 import { cornersOf } from '../geometry/convex-loop-rules'
+import { convexParts } from '../geometry/convex-parts'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { beamBottomUnder } from './porch-dimensions'
@@ -19,6 +20,8 @@ export interface PorchBeam {
 /** The underside of the porch roof, flat at the plate height. */
 export interface PorchCeiling {
   outline: Point[]
+  /** Convex, counterclockwise parts that tile the outline once. */
+  parts: Point[][]
   height: number
 }
 
@@ -40,5 +43,6 @@ export function porchBeams(porch: Porch, levels: PorchLevels): PorchBeam[] {
 /** The ceiling under the roof of a porch. Absent without a roof. */
 export function porchCeiling(porch: Porch, levels: PorchLevels): PorchCeiling | undefined {
   if (porch.roof === undefined) return undefined
-  return { outline: cornersOf(porch.outline), height: levels.plateHeight }
+  const outline = cornersOf(porch.outline)
+  return { outline, parts: convexParts(outline), height: levels.plateHeight }
 }
