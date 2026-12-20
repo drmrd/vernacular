@@ -380,6 +380,12 @@ export const UNCOVERED_COMPONENTS: {
       'a test harness that wraps the plan view in the full editor provider tree under the wall tool so the wall tests can mount it; it renders PlanView, which has no isolated story, so a story of the harness would be a contrived wrapper around an untestable subject (see ADR-0111).',
   },
   {
+    component: 'ActiveToolStatus',
+    file: 'editor/tools/active-tool-status-test-support.tsx',
+    reason:
+      'a test harness that shows the name of the armed tool as text so the tool tests can read it; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
     component: 'ElementInspectorScene',
     file: 'editor/elements/element-inspector-scene-test-support.tsx',
     reason:
