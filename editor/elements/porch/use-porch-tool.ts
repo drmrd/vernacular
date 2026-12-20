@@ -47,7 +47,8 @@ export function usePorchTool(): ToolPointerHandlers {
   function place(rectangle: RoofRectangle, targetFloorId: string): PlacementResult {
     const placement = placementOn(rectangle, targetFloorId)
     if ('refusal' in placement) return { refusal: porchRefusalSentence(placement.refusal) }
-    session.dispatch(addPorch(targetFloorId, placement.porch))
+    const outcome = session.dispatch(addPorch(targetFloorId, placement.porch))
+    if (outcome.status === 'rejected') return { refusal: outcome.rejection.message }
     selection.setSelection([{ kind: PORCH_KIND_ID, id: placement.porch.id }])
     return { placed: PORCH_PLACED_SENTENCE }
   }

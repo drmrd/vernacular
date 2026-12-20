@@ -49,7 +49,12 @@ export function RoofToolOptions() {
       showKeepingCandidate({ notice: coverRefusalSentence(cover.refusal) })
       return
     }
-    session.dispatch(addRoofs(floorId, roofsAgainstWalls(project, floorId, cover.roofs).roofs))
+    const roofs = roofsAgainstWalls(project, floorId, cover.roofs).roofs
+    const outcome = session.dispatch(addRoofs(floorId, roofs))
+    if (outcome.status === 'rejected') {
+      showKeepingCandidate({ notice: outcome.rejection.message })
+      return
+    }
     selection.setSelection(cover.roofs.map(({ id }) => ({ kind: ROOF_KIND_ID, id })))
     showKeepingCandidate({
       announcement: storyCoveredSentence(cover.roofs.length),
