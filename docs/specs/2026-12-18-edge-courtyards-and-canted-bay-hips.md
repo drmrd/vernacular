@@ -89,12 +89,22 @@ the period's pitch and overhang and every edge an eave. Corners that repeat a co
 on the line between their neighbors, are dropped first. The new roof is selected, the plan says
 "Roof placed", and the tool stays armed with no corners.
 
-A press moves the keyboard candidate to its snapped point, whether the tool accepts the corner or
-refuses it, so the keyboard carries on from the last press.
+A press and Enter both move the keyboard candidate to the corner they set. When one of them closes
+the outline, the candidate moves to the first or last corner it closed on, whether the tool places
+the roof or refuses the outline. The candidate keeps that corner until an arrow key moves it.
+Enter then sets the same corner and does not snap again, because a second snap could pick another
+corner than the press did. A moved candidate snaps when Enter sets a corner. A change of floor or
+shape leaves the candidate at its point but drops the kept corner, so the next Enter snaps again.
+Turning snapping off does not drop it.
 
 From the keyboard, Enter sets a corner at the candidate, and Enter again without moving closes the
 outline. Backspace removes the last corner and says "Roof corner removed". Escape clears every
-corner and says "Roof corner cleared", as it does for the rectangle.
+corner and says "Roof corner cleared", as it does for the rectangle. The plan gives the place of
+the candidate in whole millimeters, such as "Candidate at 3059, -100".
+
+While a radio button of the "Shape" choice has the focus, Enter and Backspace still go to the tool.
+They do not reach it from a radio button or checkbox anywhere else on the page. Escape reaches it
+from all of them.
 
 The plan refuses an outline in four cases. The corners stay, so the user can fix the outline.
 

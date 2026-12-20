@@ -34,7 +34,7 @@ sourceFiles:
     e2e/tests/journeys/draw-a-roof.spec.ts,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 
 # ADR-0274: The Roof tool covers a story in one step or draws a rectangle by two corners that snap to wall faces
@@ -139,9 +139,21 @@ the roof as the second press does. Without an active floor, Enter sets nothing. 
 corner drops it, says "Roof corner cleared", and claims the key. Escape at rest returns to Select.
 A change of floor drops the first corner.
 
-In Corners, a press moves the candidate to its snapped point, whether the tool accepts the corner or
-refuses it, as Enter does in ADR-0115. The next arrow key steps from that point, and Enter acts
-there.
+In Corners, a press and Enter move the candidate to the corner they set, as Enter does in ADR-0115.
+A press or Enter that closes the outline moves it to the first or last corner it closed on, also
+when the tool refuses the outline. The next arrow key steps from that point.
+
+The candidate keeps the whole corner, with the direction of the wall face it snapped to, until an
+arrow key moves it. Enter uses the kept corner as it is. A corner wins over a side when a point
+snaps, so a second snap of a point on a side could pick a corner nearby, and Enter would then add a
+corner that nobody drew. Only a moved candidate snaps again (`cornerAtCandidate` in
+`editor/elements/roof/roof-corners.ts`). A change of floor or shape drops the kept corner and leaves
+the candidate at its point, because the walls it snapped to may not be on the new floor. Turning
+snapping off keeps the corner.
+
+The candidate holds the exact point. Only the sentence rounds it, to whole millimeters, and it does
+so for every tool (`candidateSentence` in `editor/plan/keyboard-candidate.ts`). ADR-0155 says which
+keys reach the tool while one of its options has the focus.
 
 ### "Roof lines" turn on when the tool arms
 

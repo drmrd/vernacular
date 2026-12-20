@@ -7,6 +7,7 @@ related:
   [
     decisions/ADR-0154-arris-visual-design-language,
     decisions/ADR-0106-modal-focus-trap-and-focus-restore,
+    decisions/ADR-0272-a-tool-is-one-entry-in-a-tool-registry-and-its-readers-name-no-tool,
   ]
 sourceFiles:
   [
@@ -28,6 +29,7 @@ sourceFiles:
     editor/plan/use-plan-authoring-stair-keys.test.tsx,
     editor/plan/use-plan-authoring-focused-button-enter.test.tsx,
     editor/plan/keyboard-guard.ts,
+    editor/shell/tool-rail.tsx,
     editor/plan/use-wall-keyboard.ts,
     editor/plan/use-plan-interaction-focused-button-enter.test.tsx,
     editor/plan/use-plan-interaction.ts,
@@ -173,7 +175,8 @@ applied to the code as it stands:
 
 - **One guard decides whether a keystroke belongs to a control.** `ownsKeystroke` in
   `editor/plan/keyboard-guard.ts` replaces the two predicates that had drifted apart. A field owns
-  every key typed into it. A button owns only the arrows and Home and End it roves with, so a tool
+  every key typed into it (since 2026-12-19 a radio or checkbox leaves Escape, see the update of
+  that date). A button owns only the arrows and Home and End it roves with, so a tool
   chip still holding focus after a click cannot swallow Escape or Delete.
 - **A key has one owner.** Delete and Backspace belong to the delete-selection command, which now
   also removes selected furniture, the piece of coverage that only the plan hook used to provide.
@@ -517,3 +520,32 @@ The delete command is disabled in the same case. With any other tool armed there
 Delete and Backspace remove nothing, and the steps tool keeps that behavior. The inspector's remove
 button still removes the porch, and the steps tool then returns to Select because it has nothing
 left to work on.
+
+## Update (2026-12-19): a radio or checkbox leaves Escape, and the armed tool keeps two keys on its own
+
+The options of a tool can hold radio buttons and checkboxes, such as the "Shape" choice of the Roof
+tool. The guards treated such a toggle as a text field in one place and as almost nothing in
+another. Escape on a focused toggle did not return to Select, and Enter on any checkbox of the page
+placed a chimney while the Chimney tool was armed.
+
+One rule now covers every radio button and checkbox: it owns every key except Escape. Both
+`ownsKeystroke` and `keyBelongsElsewhere` in `editor/plan/keyboard-guard.ts` use it, so on any
+toggle Escape cancels a pointer wall run or the corners of a roof, and returns to Select when the
+tool has nothing to cancel. The key listener of the built-in tools in
+`editor/plan/use-plan-authoring.ts` still skips every key on a toggle.
+
+There is one exception. On a toggle inside the options of the armed tool, Enter and Backspace go to
+the tool, so a user who has just picked "Corners" can draw at once. `ToolsNav` in
+`editor/shell/tool-rail.tsx` shows the options of the armed tool only. It wraps them in an element
+with the attribute named by `ARMED_TOOL_OPTIONS_ATTRIBUTE`, and the guard looks for that element
+around the toggle. The guard therefore names no tool (ADR-0272). The Chimney tool has no options, so
+no toggle passes it Enter.
+
+The exception is in `keyBelongsElsewhere` only. `ownsKeystroke` also guards the shortcuts of the
+whole editor, and there Backspace on the focused "Corners" button would delete the roof the tool has
+just placed and selected.
+
+Tests: `editor/plan/keyboard-guard.test.ts`,
+`editor/elements/roof/roof-tool-corners-toggle-guard.test.tsx`,
+`editor/elements/roof/roof-tool-corners-radio-focus.test.tsx`, and
+`editor/elements/chimney/chimney-tool-unrelated-toggle.test.tsx`.
