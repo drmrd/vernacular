@@ -7,6 +7,7 @@ import {
   pointInPolygon,
   roomTarget,
   setRoofEdgeKinds,
+  setRoofParameters,
   addRoofs,
   BUILTIN_ELEMENT_KINDS,
   createRoof,
@@ -18,6 +19,7 @@ import {
   type Roof,
 } from '../../../core'
 import { planHitTest } from '../../plan/plan-hit-test'
+import { chooseShape } from './roof-tool-sides-test-support'
 import {
   armRoofTool,
   coverStory,
@@ -27,11 +29,19 @@ import {
   UPPER_FLOOR_ID,
 } from './roof-tool-test-support'
 
-const BUILT_BY_TOOLS = ['main-hip', 'cross-gable', 'wing-roof', 'covered-roof']
+const BUILT_BY_TOOLS = ['main-hip', 'cross-gable', 'wing-roof', 'bay-roof', 'covered-roof']
 const CROSS_GABLE_FRONT_LEFT: Point = { x: 3000, y: -1000 }
 const CROSS_GABLE_BACK_RIGHT: Point = { x: 7000, y: 3500 }
 const WING_FRONT_LEFT: Point = { x: 10_000, y: 0 }
 const WING_BACK_RIGHT: Point = { x: 14_000, y: 5000 }
+const BAY_CORNERS: readonly Point[] = [
+  { x: 400, y: 0 },
+  { x: 1000, y: -600 },
+  { x: 2200, y: -600 },
+  { x: 2800, y: 0 },
+]
+const BAY_PITCH = 0.5
+const BAY_OVERHANG_MM = 300
 const COURT_CENTER: Point = { x: 12_000, y: 7000 }
 const MAIN_EAST_WALL_FACE_MM = 10_000
 const BAY_ROOF_ID = 'bay-roof'
@@ -72,10 +82,6 @@ function normalized(roof: Roof): NormalRoof {
     plateHeight: roof.plateHeight,
     edges: [...edges.slice(first), ...edges.slice(0, first)],
   }
-}
-
-function isBayRoof(roof: Roof): boolean {
-  return roof.id === BAY_ROOF_ID
 }
 
 function roofsOf(project: Project, floorId: string): readonly Roof[] {
@@ -129,7 +135,8 @@ function dispatch(mounted: Mounted, command: Command): void {
   act(() => mounted.session.dispatch(command))
 }
 
-function drawCrossGable(mounted: Mounted): void {
+async function drawCrossGable(mounted: Mounted): Promise<void> {
+  await chooseShape('Rectangle')
   mounted.changeActiveFloor(UPPER_FLOOR_ID)
   mounted.pressAt(CROSS_GABLE_FRONT_LEFT)
   mounted.pressAt(CROSS_GABLE_BACK_RIGHT)
@@ -142,23 +149,36 @@ function drawCrossGable(mounted: Mounted): void {
 
 /**
  * The wing roof's west corners lie on the outer face of the upper wall, 100 mm east of the shared
- * wall center line the Roof tool would snap to, so snapping is off. The west edge has no control
- * that makes it abutting yet, so the test dispatches that.
+ * wall center line the Roof tool would snap to, so snapping is off. Its west side goes against that
+ * wall by itself.
  */
-function drawWingRoof(mounted: Mounted): void {
+async function drawWingRoof(mounted: Mounted): Promise<void> {
+  await chooseShape('Rectangle')
   mounted.changeActiveFloor(GROUND_FLOOR_ID)
   mounted.turnSnappingOff()
   mounted.pressAt(WING_FRONT_LEFT)
   mounted.pressAt(WING_BACK_RIGHT)
-  const roof = mounted.roofsOn(GROUND_FLOOR_ID).find((candidate) => !isBayRoof(candidate))!
-  const westEdge = roof.outline.find((edge, index) => {
-    const next = roof.outline[(index + 1) % roof.outline.length]!
-    return (
-      Math.abs(edge.start.x - MAIN_EAST_WALL_FACE_MM) < 1 &&
-      Math.abs(next.start.x - MAIN_EAST_WALL_FACE_MM) < 1
-    )
-  })!
-  dispatch(mounted, setRoofEdgeKinds(GROUND_FLOOR_ID, roof.id, { [westEdge.id]: 'abutting' }))
+}
+
+/**
+ * The bay roof's back corners lie on the outer face of the upper wall in front of it, so snapping
+ * is off, and its back side goes against that wall by itself. The tool places the period's pitch
+ * and overhang, and the fixture's bay roof has its own, so the test sets those two.
+ */
+async function drawBayRoof(mounted: Mounted): Promise<void> {
+  await chooseShape('Corners')
+  mounted.changeActiveFloor(GROUND_FLOOR_ID)
+  mounted.turnSnappingOff()
+  for (const corner of [...BAY_CORNERS, BAY_CORNERS[0]!]) mounted.pressAt(corner)
+  const [roof] = mounted.roofsOn(GROUND_FLOOR_ID).slice(-1)
+  dispatch(
+    mounted,
+    setRoofParameters(GROUND_FLOOR_ID, roof!.id, {
+      pitch: BAY_PITCH,
+      overhang: BAY_OVERHANG_MM,
+      rakeOverhang: BAY_OVERHANG_MM,
+    }),
+  )
 }
 
 /**
@@ -213,20 +233,17 @@ describe('the Roof tool, with edge kind and purpose commands, builds the roofs o
   it('draws the cross gable with the Roof tool and gables it like the fixture', async () => {
     const mounted = await mountArmed()
 
-    drawCrossGable(mounted)
+    await drawCrossGable(mounted)
 
     expect(builtRoofs(mounted, UPPER_FLOOR_ID)).toEqual([normalized(fixtureRoof(CROSS_GABLE_ID))])
   })
 
-  it('draws the wing roof with the Roof tool and abuts its west edge like the fixture', async () => {
+  it('draws the wing roof with the Roof tool and abuts its west edge by itself like the fixture', async () => {
     const mounted = await mountArmed()
 
-    drawWingRoof(mounted)
+    await drawWingRoof(mounted)
 
-    const wing = mounted
-      .roofsOn(GROUND_FLOOR_ID)
-      .filter((roof) => !isBayRoof(roof))
-      .map(normalized)
+    const wing = mounted.roofsOn(GROUND_FLOOR_ID).map(normalized)
     expect(wing).toEqual([normalized(fixtureRoof(WING_ROOF_ID))])
     const westCorners = wing[0]!.edges.filter((edge) => edge.x < WING_FRONT_LEFT.x + 1)
     expect(westCorners.map((edge) => edge.x)).toEqual([
@@ -235,17 +252,26 @@ describe('the Roof tool, with edge kind and purpose commands, builds the roofs o
     ])
   })
 
+  it('draws the bay roof by its corners and abuts its back side by itself like the fixture', async () => {
+    const mounted = await mountArmed()
+
+    await drawBayRoof(mounted)
+
+    expect(builtRoofs(mounted, GROUND_FLOOR_ID)).toEqual([normalized(fixtureRoof(BAY_ROOF_ID))])
+  })
+
   it('builds roofs on every floor equal to the fixture roofs and refuses nothing', async () => {
     const mounted = await mountArmed()
     const fixture = everyRoofProject()
 
     mounted.changeActiveFloor(UPPER_FLOOR_ID)
     await coverStory()
-    drawCrossGable(mounted)
+    await drawCrossGable(mounted)
     addCoveredRoof(mounted)
     mounted.changeActiveFloor(GROUND_FLOOR_ID)
     setCourtyardPurpose(mounted)
-    drawWingRoof(mounted)
+    await drawWingRoof(mounted)
+    await drawBayRoof(mounted)
 
     for (const floorId of [UPPER_FLOOR_ID, GROUND_FLOOR_ID]) {
       expect(builtRoofs(mounted, floorId), floorId).toEqual(
