@@ -17,6 +17,9 @@ import { planNotice } from './roof/roof-tool-test-support'
 // Open ground south of the invented house, where nothing snaps.
 const FIRST: Point = { x: 2000, y: -4000 }
 const OPPOSITE: Point = { x: 5000, y: -6000 }
+// On the front face of the invented house, which lies on y = -100, and one arrow step south of it,
+// which still snaps back to the face.
+const ON_THE_FACE: Point = { x: 3000, y: -100 }
 
 describe('a second corner on the first one, which spans nothing', () => {
   it.each(withInputs(RECTANGLE_TOOLS))(
@@ -44,6 +47,25 @@ describe('a second corner on the first one, which spans nothing', () => {
       await setCorners(mounted, input, [FIRST, FIRST, OPPOSITE])
 
       expect(mounted.drawn()).toEqual([axisRectangle(FIRST, OPPOSITE)])
+    },
+  )
+})
+
+describe('an Enter that spans nothing after an arrow key', () => {
+  it.each(RECTANGLE_TOOLS)(
+    'leaves the candidate where it was, so the next arrow key leaves the wall face with $label',
+    async ({ mount }) => {
+      const mounted = await mount()
+      mounted.pressAt(ON_THE_FACE)
+      await press('ArrowDown')
+      expect(liveRegionText()).toBe('Candidate at 3000, -200')
+
+      await press('Enter')
+
+      expect(liveRegionText()).toBe('Candidate at 3000, -200')
+      expect(mounted.drawn()).toEqual([])
+      await press('ArrowDown')
+      expect(liveRegionText()).toBe('Candidate at 3000, -300')
     },
   )
 })
