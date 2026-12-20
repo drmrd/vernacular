@@ -3,6 +3,7 @@ import {
   patternTreatment,
   solidTreatment,
   surfaceKey,
+  surfaceKeyOwnerId,
   surfaceTint,
   surfaceTintHex,
   tiledImageTreatment,
@@ -130,6 +131,32 @@ describe('surfaceKey', () => {
     expect(stackKey).not.toBe(surfaceKey(sameIdFloor))
     expect(stackKey).not.toBe(surfaceKey(sameIdCeiling))
     expect(stackKey).not.toBe(surfaceKey(sameIdFace))
+  })
+})
+
+describe('surfaceKey for the upper tier of a roof edge', () => {
+  const lowerTier: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'south' }
+  const upperTier: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'south', tier: 1 }
+  const higherTier: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'south', tier: 2 }
+
+  it('appends the tier after the edge id', () => {
+    expect(surfaceKey(upperTier)).toBe('roof-plane:r1:south:upper-1')
+  })
+
+  it('keeps the key of an edge without a tier as stored projects have it', () => {
+    expect(surfaceKey(lowerTier)).toBe('roof-plane:r1:south')
+  })
+
+  it('distinguishes two different tiers of one edge', () => {
+    expect(surfaceKey(upperTier)).not.toBe(surfaceKey(higherTier))
+  })
+
+  it('distinguishes an upper tier from the lower plane of the same edge', () => {
+    expect(surfaceKey(upperTier)).not.toBe(surfaceKey(lowerTier))
+  })
+
+  it('names the roof as the owner of the key', () => {
+    expect(surfaceKeyOwnerId(surfaceKey(upperTier))).toBe('r1')
   })
 })
 

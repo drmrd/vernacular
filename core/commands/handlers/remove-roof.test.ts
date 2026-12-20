@@ -17,6 +17,7 @@ const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const PAINT_OF_R1 = [
   'roof-plane:r1',
   'roof-plane:r1:south',
+  'roof-plane:r1:south:upper-1',
   'gable-wall:r1:east:outside',
   'roof-trim:r1',
 ]
