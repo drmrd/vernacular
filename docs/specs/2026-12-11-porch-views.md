@@ -153,8 +153,9 @@ defines the handles, and one plan hook that serves any element kind draws them a
 (ADR-0289). A selected roof gets its handles the same way (#1552).
 
 The handles work from the keyboard. While the porch is selected, the accessible overlay has a
-button for each handle, such as "North-east corner of Porch 1". An arrow key moves a focused
-handle 100 mm, and Shift with an arrow moves it 1000 mm.
+button for each handle, such as "Northeast corner of Porch 1". An arrow key moves a focused
+handle 100 mm, and Shift with an arrow moves it 1000 mm. Then the live region says the size of
+the porch, for example "Porch 6000 by 2500".
 
 The roof of a porch has no outline and no handles of its own. Its plate outline is the porch
 outline, so it is resized with the porch and reaches past it by the overhang.
@@ -164,7 +165,8 @@ A porch is moved as any other element is (section 7).
 After a move or a resize the edges are marked again: an edge that now lies on a wall face is
 attached, and the others are open (9.1). An edge that holds a flight is treated differently in
 the two cases. A move keeps it open, so a move never drops steps. A resize that brings it onto a
-wall face attaches it and drops the flight (9.3).
+wall face attaches it and drops the flight (9.3). A resize that leaves the edge on the line it had
+keeps it open with its flight, even where a wall face lies on that line.
 
 ## 4. The porch kind in the scene graph
 

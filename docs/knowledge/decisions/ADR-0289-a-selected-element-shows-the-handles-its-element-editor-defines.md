@@ -20,11 +20,17 @@ sourceFiles:
     editor/elements/element-handles.ts,
     editor/elements/porch/porch-handles.ts,
     editor/plan/use-element-handles.ts,
+    editor/plan/handle-move.ts,
+    editor/plan/use-handle-keys.ts,
+    editor/plan/element-handle-proxies.tsx,
+    editor/plan/plan-overlay.tsx,
     editor/plan/compose-pointer-handlers.ts,
     editor/plan/draw-plan.ts,
     editor/plan/selection-key-actions.ts,
+    core/porch/porch-handles.ts,
     core/porch/porch-steps-fit.ts,
     core/porch/porch-attachment.ts,
+    core/scene/porch-edit.ts,
     core/commands/handlers/porch-commands.ts,
   ]
 status: proposed
@@ -35,10 +41,11 @@ updated: 2026-12-20
 
 ## Status
 
-Proposed with the plan `docs/plans/2026-12-18-porch-tool.md`, for issue #1515. No code has landed
-yet. The porch is the first kind to use it. The owner chose this on 2026-12-18. It settles the
-condition of decision 5 of `docs/specs/2026-12-11-porch-views.md`, and sections 3.5, 8, and
-decision 5 of that spec are edited with this record.
+Proposed with the plan `docs/plans/2026-12-18-porch-tool.md`, for issue #1515. The seam, the porch's
+handles, and their keyboard buttons are built. The porch is the first kind to use them. The owner
+chose this on 2026-12-18. It settles the condition of decision 5 of
+`docs/specs/2026-12-11-porch-views.md`, and sections 3.5, 8, and decision 5 of that spec are edited
+with this record.
 
 ## Context
 
@@ -59,10 +66,12 @@ roof would need a third copy.
 `ElementEditor` gains `handles?: ElementHandles`:
 
 - `handlesOf(project, ref)` gives the handles of one element, each with an id, a plan point, and a
-  label such as "North-east corner".
+  label such as "Northeast corner".
 - `moveHandle(gesture, point)` gives the command that puts the handle at the point. The gesture
   holds the project as it stood when the drag began, the element reference, and the handle id. It
   may give nothing, and then nothing is sent.
+- `sizeSentence(project, ref)`, which is optional, gives what the live region says after a key moved
+  a handle.
 
 One hook in `editor/plan/`, `useElementHandles`, serves every kind. When exactly one element is
 selected, its editor has `handles`, and Select is the active tool, the plan paints its handles with
@@ -71,6 +80,12 @@ the selection move. The dragged point snaps to wall faces as the corners of a dr
 A press on a handle starts a gesture, and each pointer move sends the editor's command, so the 3D
 view follows the drag. A press off every handle falls through to the rest of the chain.
 `editor/plan/` names no kind.
+
+The handle keeps its distance from the press during the drag, so a press a little way off it makes no
+jump. A drag belongs to the pointer that started it, and another finger on the plan does nothing
+until it ends. It ends at the release, at a move with no button held (the release was lost), and at a
+move after its handle has left the plan: the element was deleted or undone, or the floor, the
+selection, or the tool changed. The last outline then stays, as one undo step.
 
 ### One undo step per drag
 
@@ -90,10 +105,23 @@ move then opens a new step, and an Escape before that move undoes nothing.
 ### Handles from the keyboard
 
 While one element with handles is selected, the accessible overlay has a button for each handle,
-named by the handle's label and the element's name, for example "North-east corner of Porch 1". An
-arrow key on a focused handle moves it 100 mm, and Shift with an arrow moves it 1000 mm, the steps
-of the selection nudge. The button claims the keys (ADR-0155), so the element itself does not move.
-Escape on a handle returns focus to the element's proxy.
+named by the handle's label and the element's name, for example "Northeast corner of Porch 1". The
+buttons come after the list of plan entities in the tab order, and each is a tab stop. A button shows
+nothing but its focus ring, drawn around the handle.
+
+An arrow key on a focused handle moves it 100 mm, and Shift with an arrow moves it 1000 mm, the steps
+of the selection nudge. The handle moves by the step exactly and does not snap. The button claims the
+keys (ADR-0155), so the element itself does not move. It leaves an arrow with Alt, Control, or
+Command to the browser.
+
+A key held down is one undo step, and each new press is another, also right after a drag of the same
+handle. A step along an edge moves no edge, and the rules can refuse a step. Neither sends a command.
+After every press the live region says the editor's size sentence, so a press that changed nothing
+says the size that still holds.
+
+Escape on a handle returns focus to the element's proxy, and the element stays selected. The roving
+focus of the entity list follows any proxy that gets the focus, so Shift and Tab from the first
+handle goes back to the proxy that the user left.
 
 ### The porch's handles
 
@@ -104,7 +132,17 @@ that would flip the rectangle or leave a side 1 mm or shorter stops at the last 
 The handle point snaps to wall faces as the Porch tool's corners do. Each move sends
 `setPorchOutlineAndSteps` with the edges marked again (`withAttachedEdges`) and the steps fitted
 from the porch at the start of the drag (`stepsFittedTo`). A resize that lands an open edge on a
-wall face attaches it and drops its flight.
+wall face attaches it and drops its flight. An open edge with a flight that the resize leaves on the
+line it had stays open with its flight, even where that line is a wall face: the user did not move
+that edge.
+
+The handles are those of the outline wound counterclockwise, as the command stores it. A file can
+store a porch clockwise. Its handles have the same ids, in the same order, before and after its first
+resize, so a focused button stays on its corner.
+
+The size sentence is, for example, "Porch 6000 by 2500", in whole millimeters. The first number is the
+side that runs more across the plan, so the left and right arrow keys change the first number of a
+porch that stands square to the plan.
 
 ## Consequences
 
@@ -117,6 +155,10 @@ wall face attaches it and drops its flight.
 ## Known limits and follow-ups
 
 - Handles show only with Select armed.
+- The size sentence is in millimeters in an imperial project too, as the sentence for the keyboard
+  candidate is.
+- The buttons are not in an application region, so a screen reader in browse mode can keep the arrow
+  keys until the user turns on its focus mode.
 - Escape uses the session's undo, so Redo after it brings the dragged shape back.
 - An L-shaped or wrap-around porch (#1569) has no handles until its own reshaping rule exists.
 
