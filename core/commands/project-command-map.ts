@@ -1,5 +1,7 @@
 import type { CommandOf } from './command'
 import type { DimensionCommands } from './handlers/dimension-commands'
+import type { FurnitureCommands } from './handlers/furniture-commands'
+import type { FurnitureElevationAndFitCommands } from './handlers/furniture-elevation-and-fit-commands'
 import type { OpeningCommands } from './handlers/opening-commands'
 import type { OpeningLightCommands } from './handlers/opening-light-commands'
 import type { ProjectCommands } from './handlers/project-command-types'
@@ -16,7 +18,9 @@ export interface ProjectCommandMap
     RoomCommands,
     ProjectCommands,
     DimensionCommands,
-    TransformCommands {}
+    TransformCommands,
+    FurnitureCommands,
+    FurnitureElevationAndFitCommands {}
 
 export type ProjectCommandType = keyof ProjectCommandMap
 

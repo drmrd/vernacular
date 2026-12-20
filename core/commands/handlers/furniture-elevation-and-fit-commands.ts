@@ -1,7 +1,6 @@
 import type { FurnitureFit, FurnitureInstance, Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { DEFAULT_FURNITURE_FIT, isFurnitureFit } from '../../model/furniture-fit'
 import { assertNonNegativeLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
@@ -19,7 +18,7 @@ export function setFurnitureElevation(
   floorId: string,
   furnitureId: string,
   elevationZ: number,
-): Command<SetFurnitureElevationParams> {
+): CommandOf<FurnitureElevationAndFitCommands, typeof SET_FURNITURE_ELEVATION> {
   return {
     type: SET_FURNITURE_ELEVATION,
     params: { floorId, furnitureId, elevationZ },
@@ -52,7 +51,7 @@ export function setFurnitureFit(
   floorId: string,
   furnitureId: string,
   fit: FurnitureFit,
-): Command<SetFurnitureFitParams> {
+): CommandOf<FurnitureElevationAndFitCommands, typeof SET_FURNITURE_FIT> {
   return {
     type: SET_FURNITURE_FIT,
     params: { floorId, furnitureId, fit },
@@ -78,10 +77,14 @@ const setFurnitureFitHandler: CommandHandler<Project, SetFurnitureFitParams> = {
   },
 }
 
+export interface FurnitureElevationAndFitCommands {
+  [SET_FURNITURE_ELEVATION]: SetFurnitureElevationParams
+  [SET_FURNITURE_FIT]: SetFurnitureFitParams
+}
+
 export function registerFurnitureElevationAndFitCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(SET_FURNITURE_ELEVATION, setFurnitureElevationHandler)
-    .registerUntyped(SET_FURNITURE_FIT, setFurnitureFitHandler)
+  registry: CommandRegistrar<Project, FurnitureElevationAndFitCommands>,
+): void {
+  registry.register(SET_FURNITURE_ELEVATION, setFurnitureElevationHandler)
+  registry.register(SET_FURNITURE_FIT, setFurnitureFitHandler)
 }

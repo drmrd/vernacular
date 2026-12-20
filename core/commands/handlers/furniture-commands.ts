@@ -1,7 +1,6 @@
 import type { FurnitureFootprint, FurnitureInstance, Point, Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { assertPositiveLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
 import { mapTargetFurniture } from './map-target-furniture'
@@ -22,7 +21,7 @@ export interface PlaceFurnitureParams {
 export function placeFurniture(
   floorId: string,
   furniture: FurnitureInstance,
-): Command<PlaceFurnitureParams> {
+): CommandOf<FurnitureCommands, typeof PLACE_FURNITURE> {
   return {
     type: PLACE_FURNITURE,
     params: { floorId, furniture },
@@ -51,7 +50,7 @@ export function moveFurniture(
   floorId: string,
   furnitureId: string,
   position: Point,
-): Command<MoveFurnitureParams> {
+): CommandOf<FurnitureCommands, typeof MOVE_FURNITURE> {
   return {
     type: MOVE_FURNITURE,
     params: { floorId, furnitureId, position },
@@ -82,7 +81,7 @@ export function rotateFurniture(
   floorId: string,
   furnitureId: string,
   rotation: number,
-): Command<RotateFurnitureParams> {
+): CommandOf<FurnitureCommands, typeof ROTATE_FURNITURE> {
   return {
     type: ROTATE_FURNITURE,
     params: { floorId, furnitureId, rotation },
@@ -113,7 +112,7 @@ export function resizeFurniture(
   floorId: string,
   furnitureId: string,
   footprint: FurnitureFootprint,
-): Command<ResizeFurnitureParams> {
+): CommandOf<FurnitureCommands, typeof RESIZE_FURNITURE> {
   return {
     type: RESIZE_FURNITURE,
     params: { floorId, furnitureId, footprint },
@@ -146,7 +145,7 @@ export function setFurnitureHeight(
   floorId: string,
   furnitureId: string,
   height: number,
-): Command<SetFurnitureHeightParams> {
+): CommandOf<FurnitureCommands, typeof SET_FURNITURE_HEIGHT> {
   return {
     type: SET_FURNITURE_HEIGHT,
     params: { floorId, furnitureId, height },
@@ -178,7 +177,7 @@ export function setFurnitureName(
   floorId: string,
   furnitureId: string,
   name: string,
-): Command<SetFurnitureNameParams> {
+): CommandOf<FurnitureCommands, typeof SET_FURNITURE_NAME> {
   return {
     type: SET_FURNITURE_NAME,
     params: { floorId, furnitureId, name },
@@ -206,7 +205,7 @@ export interface RemoveFurnitureParams {
 export function removeFurniture(
   floorId: string,
   furnitureId: string,
-): Command<RemoveFurnitureParams> {
+): CommandOf<FurnitureCommands, typeof REMOVE_FURNITURE> {
   return {
     type: REMOVE_FURNITURE,
     params: { floorId, furnitureId },
@@ -223,15 +222,24 @@ const removeFurnitureHandler: CommandHandler<Project, RemoveFurnitureParams> = {
   },
 }
 
+export interface FurnitureCommands {
+  [PLACE_FURNITURE]: PlaceFurnitureParams
+  [MOVE_FURNITURE]: MoveFurnitureParams
+  [ROTATE_FURNITURE]: RotateFurnitureParams
+  [RESIZE_FURNITURE]: ResizeFurnitureParams
+  [SET_FURNITURE_HEIGHT]: SetFurnitureHeightParams
+  [SET_FURNITURE_NAME]: SetFurnitureNameParams
+  [REMOVE_FURNITURE]: RemoveFurnitureParams
+}
+
 export function registerFurnitureCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(PLACE_FURNITURE, placeFurnitureHandler)
-    .registerUntyped(MOVE_FURNITURE, moveFurnitureHandler)
-    .registerUntyped(ROTATE_FURNITURE, rotateFurnitureHandler)
-    .registerUntyped(RESIZE_FURNITURE, resizeFurnitureHandler)
-    .registerUntyped(SET_FURNITURE_HEIGHT, setFurnitureHeightHandler)
-    .registerUntyped(SET_FURNITURE_NAME, setFurnitureNameHandler)
-    .registerUntyped(REMOVE_FURNITURE, removeFurnitureHandler)
+  registry: CommandRegistrar<Project, FurnitureCommands>,
+): void {
+  registry.register(PLACE_FURNITURE, placeFurnitureHandler)
+  registry.register(MOVE_FURNITURE, moveFurnitureHandler)
+  registry.register(ROTATE_FURNITURE, rotateFurnitureHandler)
+  registry.register(RESIZE_FURNITURE, resizeFurnitureHandler)
+  registry.register(SET_FURNITURE_HEIGHT, setFurnitureHeightHandler)
+  registry.register(SET_FURNITURE_NAME, setFurnitureNameHandler)
+  registry.register(REMOVE_FURNITURE, removeFurnitureHandler)
 }
