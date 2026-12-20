@@ -4,6 +4,7 @@ import { Button, Stack } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { porchFlightNames } from './porch-flight-names'
+import type { CommitOutcome } from '../../plan/rejection-message'
 
 export interface PorchStepsListProps {
   porch: Porch
@@ -13,8 +14,8 @@ export interface PorchStepsListProps {
   noRisers: boolean
   /** False when every open edge holds a flight. */
   canAdd: boolean
-  /** A field commit with the whole list. A refused value throws. */
-  onCommitSteps: (steps: PorchSteps[]) => void
+  /** A field commit with the whole list. The field shows the sentence of a rule that refuses it. */
+  onCommitSteps: (steps: PorchSteps[]) => CommitOutcome
   /** Never throws. */
   onRemove: (stepsId: string) => void
   /** Adds a flight at once, for a press from the keyboard. Never throws. Not called while `canAdd` is false. */
@@ -27,7 +28,7 @@ type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
   porchId: string
   flight: PorchSteps
   name: string
-  onCommitFlight: (flight: PorchSteps) => void
+  onCommitFlight: (flight: PorchSteps) => CommitOutcome
   onRemove: () => void
 }
 

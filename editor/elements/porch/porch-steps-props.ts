@@ -17,6 +17,7 @@ import {
 } from '../../../core'
 import type { PorchStepsListProps } from './porch-steps-list'
 import type { StepsPlacement } from './use-steps-placement'
+import type { CommitOutcome } from '../../plan/rejection-message'
 
 export interface PorchStepsWiring {
   floor: Floor
@@ -24,7 +25,7 @@ export interface PorchStepsWiring {
   units: UnitSystem
   site: Project['site']
   /** Dispatches, clears the refusal, and throws a refusal to the field. */
-  commit: (command: ProjectCommand) => void
+  commit: (command: ProjectCommand) => CommitOutcome
   /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
   press: (command: ProjectCommand, onApplied?: () => void) => void
   /** Absent in a list on its own, with no plan to place steps on. */

@@ -25,6 +25,7 @@ import { OpeningControls } from './opening-controls'
 import { LengthField } from './length-field'
 import { OpeningOptionGroup } from './opening-type-chooser'
 import { groupedOpeningTypes } from './opening-type-options'
+import type { CommitOutcome } from './rejection-message'
 
 // Decimal places the rounded millimeter value keeps after the whole-plus-fraction
 // inch conversion below, chosen to erase floating point noise (e.g. 774.6999999999999)
@@ -125,7 +126,7 @@ export interface OpeningInspectorProps {
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
   entranceRole?: EntranceRole | undefined
-  dispatch: (command: ProjectCommand) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
 }
 
 // The three editable dimensions, each described by its visible label and the key
@@ -172,7 +173,7 @@ interface DimensionFieldsProps {
   opening: Opening
   preferences: UnitPreferences
   units: UnitSystem
-  onResize: (dimensions: OpeningDimensions) => void
+  onResize: (dimensions: OpeningDimensions) => CommitOutcome
   // Only the width is clamped against neighbors, so only its field is given a notice.
   widthNotice?: string | undefined
 }
@@ -240,7 +241,7 @@ interface MainEntranceFieldProps {
   floorId: string
   opening: Opening
   entranceRole: EntranceRole
-  dispatch: (command: ProjectCommand) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
 }
 
 function MainEntranceField({

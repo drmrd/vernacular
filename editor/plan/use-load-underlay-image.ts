@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { createUnderlay, placeUnderlay, type AssetReference } from '../../core'
 import { useActiveFloorId, type AssetCache, type EditorSession } from '../../bridge'
 import type { NotifyUser } from './notify-user'
+import { rejectionMessage } from './rejection-message'
 
 // The write-on-load half of the underlay persistence round trip: pick a raster
 // file, decode it, persist its source bytes through the asset cache, and place
@@ -63,7 +64,8 @@ async function persistUnderlayBytes(
 // selected). No floor means nothing to place, so the load is dropped and the user
 // is told to add one. The image bytes are read once: the same buffer feeds the
 // content hash, the bitmap decode, and the durable write. A failed read, hash, or
-// decode is logged and reported to the user through notify.
+// decode is logged and reported to the user through notify, and so is the sentence of a rule
+// that refuses the placement.
 export async function loadImageFile(file: File, deps: LoadImageDeps): Promise<void> {
   const floorId = deps.activeFloorId ?? deps.session.getProject().floors[0]?.id
   if (floorId === undefined) {
@@ -78,7 +80,8 @@ export async function loadImageFile(file: File, deps: LoadImageDeps): Promise<vo
     await persistUnderlayBytes(deps.assets, contentHash, bytes)
     const image: AssetReference = { scope: 'project', contentHash }
     const underlay = createUnderlay({ image, width: bitmap.width, height: bitmap.height })
-    deps.session.dispatch(placeUnderlay(floorId, underlay))
+    const refusal = rejectionMessage(deps.session.dispatch(placeUnderlay(floorId, underlay)))
+    if (refusal !== null) deps.notify(refusal)
   } catch (error) {
     console.error('Failed to load underlay image', error)
     deps.notify(UNREADABLE_IMAGE_MESSAGE)

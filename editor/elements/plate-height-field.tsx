@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import { preferencesForUnits, type UnitSystem } from '../../core'
 import { Button } from '../design-system'
 import { LengthField } from '../plan/length-field'
+import type { CommitOutcome } from '../plan/rejection-message'
 
 export interface PlateHeightFieldProps {
   inputId: string
@@ -10,7 +11,7 @@ export interface PlateHeightFieldProps {
   plateHeight: number
   /** True when no plate height is stored. */
   followsWalls: boolean
-  onCommit: (plateHeight: number) => void
+  onCommit: (plateHeight: number) => CommitOutcome
   onUseWallHeight: () => void
 }
 
@@ -22,10 +23,8 @@ export function PlateHeightField({
   onCommit,
   onUseWallHeight,
 }: PlateHeightFieldProps): ReactElement {
-  const skipUnchangedWallHeight = (committed: number) => {
-    if (followsWalls && committed === plateHeight) return
-    onCommit(committed)
-  }
+  const skipUnchangedWallHeight = (committed: number) =>
+    followsWalls && committed === plateHeight ? undefined : onCommit(committed)
   return (
     <>
       <LengthField

@@ -6,11 +6,12 @@ import {
   type UnitPreferences,
 } from '../../core'
 import { LengthField } from './length-field'
+import type { CommitOutcome } from './rejection-message'
 
 export interface RoomCeilingHeightEditorProps {
   target: RoomTarget
   ceilingHeight: number
-  dispatch: (command: ProjectCommand) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
   preferences: UnitPreferences
 }
 

@@ -1,7 +1,11 @@
 import type { KeyboardEvent, ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
-import { lengthRejectionMessage } from '../plan/length-rejection-message'
+import {
+  COMMIT_FAULT_MESSAGE,
+  rejectionMessage,
+  type CommitOutcome,
+} from '../plan/rejection-message'
 import {
   formatPitch,
   parsePitch,
@@ -18,7 +22,7 @@ export interface PitchFieldProps {
   /** Rise over run. */
   pitch: number
   units: UnitSystem
-  onCommitPitch: (pitch: number) => void
+  onCommitPitch: (pitch: number) => CommitOutcome
   /** Whether 0, a level plane, is a value of the field. */
   acceptsLevel?: boolean
 }
@@ -63,14 +67,14 @@ function usePitchEntry({ pitch, units, onCommitPitch, rules }: PitchEntryProps) 
       settle()
       return
     }
+    let refusal: string | null
     try {
-      onCommitPitch(parsed)
-    } catch (err) {
-      setError(lengthRejectionMessage(err, rules.rangeMessage(units)))
-      return
+      refusal = rejectionMessage(onCommitPitch(parsed))
+    } catch {
+      refusal = COMMIT_FAULT_MESSAGE
     }
-    setError(null)
-    settle()
+    setError(refusal)
+    if (refusal === null) settle()
   }
   const blur = () => {
     commit()
