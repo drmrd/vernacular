@@ -14,18 +14,19 @@ import {
 import { GROUND_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
 import {
   armPorchTool,
-  FRONT_FACE_MM,
+  EAST_OUT,
   mountPorchTool,
+  nudgeCandidateBy,
   porchCorners,
+  setFirstCornerOnTheFace,
+  setPorchCornersFromTheFace,
+  WEST_ON_FACE,
 } from './porch-tool-test-support'
 
 const CORNER_CLEARED = 'Porch corner cleared'
 const NO_FLOOR = 'Choose a floor to draw a porch'
 
 const ORIGIN: Point = { x: 0, y: 0 }
-// A press here lands on the front face, so the porch stands against the wall.
-const WEST_ON_FACE: Point = { x: 1000, y: FRONT_FACE_MM }
-const EAST_OUT: Point = { x: 7000, y: -2500 }
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
 const OPEN_SECOND: Point = { x: 5000, y: -6000 }
 
@@ -33,23 +34,6 @@ async function mountArmed(options?: Parameters<typeof mountPorchTool>[0]) {
   const mounted = mountPorchTool(options)
   await armPorchTool()
   return mounted
-}
-
-/** Arrow keys that move the candidate by `dx` and `dy` millimeters, whole steps each. */
-async function nudgeCandidateBy(dx: number, dy: number): Promise<void> {
-  await press(dx < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(dx) / CANDIDATE_STEP_MM)
-  await press(dy < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(dy) / CANDIDATE_STEP_MM)
-}
-
-async function setFirstCornerOnTheFace(): Promise<void> {
-  await nudgeCandidateBy(WEST_ON_FACE.x, WEST_ON_FACE.y)
-  await press('Enter')
-}
-
-async function setPorchCornersFromTheFace(): Promise<void> {
-  await setFirstCornerOnTheFace()
-  await nudgeCandidateBy(EAST_OUT.x - WEST_ON_FACE.x, EAST_OUT.y - WEST_ON_FACE.y)
-  await press('Enter')
 }
 
 function withNeutralId(porch: Porch): unknown {
