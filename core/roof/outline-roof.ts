@@ -1,8 +1,9 @@
 import {
   cornerOnNeighborLine,
+  isStrictlyConvex,
   nextOf,
   previousOf,
-  woundConvexLoop,
+  woundByArea,
 } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
 import { dot, subtract } from '../geometry/vector'
@@ -30,7 +31,7 @@ function withoutRepeatedCorners(corners: readonly Point[]): Point[] {
     const last = kept.at(-1)
     if (last === undefined || !closerThanShortestEdge(last, corner)) kept.push(corner)
   }
-  while (kept.length > 1 && closerThanShortestEdge(kept[kept.length - 1]!, kept[0]!)) kept.pop()
+  while (kept.length > 1 && closerThanShortestEdge(kept.at(-1)!, kept[0]!)) kept.pop()
   return kept
 }
 
@@ -61,12 +62,7 @@ function withoutInLineCorners(corners: readonly Point[]): Point[] {
 }
 
 function outlineConvex(roof: Roof): boolean {
-  try {
-    woundConvexLoop(roof.outline, 'roof')
-    return true
-  } catch {
-    return false
-  }
+  return isStrictlyConvex(woundByArea(roof.outline).edges)
 }
 
 /**
