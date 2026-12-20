@@ -1,5 +1,6 @@
 import { withFacetWindows, type FacetWindowChange } from '../../bay/bay-facet-windows'
 import { facetLengths } from '../../bay/bay-facets'
+import { drawnBays } from '../../bay/bay-placement'
 import { checkBayPlace } from '../../bay/bay-rules'
 import { checkBayWindows } from '../../bay/bay-window-rules'
 import { bayRejection } from '../../bay/bay-rejection'
@@ -46,7 +47,7 @@ const addBayHandler: CommandHandler<Project, AddBayParams> = {
   apply(state, { floorId, bay }) {
     const floor = requireFloor(state, floorId)
     requireNoBayIdTaken(state, bay.id)
-    requireNoRefusal(checkBayPlace(bay, floor))
+    requireNoRefusal(checkBayPlace(bay, { ...floor, bays: drawnBays(floor) }))
     requireNoRefusal(checkBayWindows(bay))
     mapTargetFloor(state, floorId, (target) => ({ ...target, bays: [...(target.bays ?? []), bay] }))
   },
