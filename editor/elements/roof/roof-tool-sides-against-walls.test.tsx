@@ -15,7 +15,7 @@ import {
   wingBesideUpperBlock,
   type MountedRoofTool,
 } from './roof-tool-sides-test-support'
-import { coverStory } from './roof-tool-test-support'
+import { coverStory, planNotice } from './roof-tool-test-support'
 
 function undoOnce({ session }: MountedRoofTool): void {
   act(() => session.undo())
@@ -87,5 +87,30 @@ describe('placing a roof beside a wall that rises above it', () => {
     expect(kindsAlong(mounted.roofs()[0]!, WING_CORNERS)).toEqual(ONE_SIDE_AGAINST_THE_WALL)
     expect(liveRegionText()).toBe('Story covered with 1 roof')
     expectOneStepOnly(mounted)
+  })
+})
+
+describe('placing the same roof again beside a wall that rises above it', () => {
+  it('refuses a second rectangle over the wing and says a roof already covers it', async () => {
+    const mounted = await mountRoofToolOver()
+    drawRectangle(mounted, WING_CORNERS)
+
+    drawRectangle(mounted, WING_CORNERS)
+
+    expect(mounted.roofs()).toHaveLength(1)
+    expect(mounted.dispatched().map((command) => command.type)).toEqual(['floor/add-roofs'])
+    expect(planNotice()).toBe('A roof already covers that rectangle')
+  })
+
+  it('refuses a second canted bay drawn by its corners and says a roof already covers it', async () => {
+    const mounted = await mountRoofToolOver()
+    await chooseShape('Corners')
+    drawByCorners(mounted, BAY_CORNERS)
+
+    drawByCorners(mounted, BAY_CORNERS)
+
+    expect(mounted.roofs()).toHaveLength(1)
+    expect(mounted.dispatched().map((command) => command.type)).toEqual(['floor/add-roofs'])
+    expect(planNotice()).toBe('A roof already covers that outline')
   })
 })
