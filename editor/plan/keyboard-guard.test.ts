@@ -48,11 +48,15 @@ describe('ownsKeystroke', () => {
     expect(ownsKeystroke(field, 'Delete')).toBe(true)
   })
 
-  it('gives a focused radio every key, so Backspace on it never deletes the selection', () => {
+  it('gives a focused radio the keys it answers to, so Backspace on it never deletes the selection', () => {
     const radio = mount('<input type="radio" />')
 
     expect(ownsKeystroke(radio, 'Backspace')).toBe(true)
     expect(ownsKeystroke(radio, 'ArrowRight')).toBe(true)
+  })
+
+  it.each(['radio', 'checkbox'])('leaves a focused %s the Escape key', (type) => {
+    expect(ownsKeystroke(mount(`<input type="${type}" />`), 'Escape')).toBe(false)
   })
 
   it('gives a focused button only the keys it navigates with', () => {
@@ -82,16 +86,27 @@ function belongsElsewhere(target: HTMLElement, key: string): boolean {
 }
 
 describe('keyBelongsElsewhere', () => {
-  it.each(['radio', 'checkbox'])('leaves a focused %s only the keys it answers to', (type) => {
-    const control = mount(`<input type="${type}" />`)
+  it.each(['radio', 'checkbox'])(
+    'leaves a focused %s outside the tool options every key but Escape',
+    (type) => {
+      const control = mount(`<input type="${type}" />`)
 
-    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' ']) {
-      expect(belongsElsewhere(control, key)).toBe(true)
-    }
-    for (const key of ['Enter', 'Escape', 'Backspace']) {
-      expect(belongsElsewhere(control, key)).toBe(false)
-    }
-  })
+      for (const key of [
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+        'Home',
+        'End',
+        ' ',
+        'Enter',
+        'Backspace',
+      ]) {
+        expect(belongsElsewhere(control, key)).toBe(true)
+      }
+      expect(belongsElsewhere(control, 'Escape')).toBe(false)
+    },
+  )
 
   it('leaves a text and a number field every key', () => {
     for (const field of [mount('<input />'), mount('<input type="number" />')]) {
