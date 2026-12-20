@@ -27,16 +27,21 @@ function hasStraightCorner(corners: readonly Point[]): boolean {
   )
 }
 
-/** True when the loop, in either winding, has a corner that turns the other way from the loop. */
-export function hasInsideCorner(corners: readonly Point[]): boolean {
+/** The corners of the loop, in either winding, that turn the other way from the loop. */
+export function insideCornersOf(corners: readonly Point[]): Point[] {
   const winding = polygonArea(corners) < 0 ? -1 : 1
-  return corners.some((corner, index) => {
+  return corners.filter((corner, index) => {
     const before = previousOf(corners, index, corner)
     const after = nextOf(corners, index, corner)
     return (
       winding * leftTurn(before, corner, after) < 0 && !cornerOnNeighborLine(before, corner, after)
     )
   })
+}
+
+/** True when the loop, in either winding, has a corner that turns the other way from the loop. */
+export function hasInsideCorner(corners: readonly Point[]): boolean {
+  return insideCornersOf(corners).length > 0
 }
 
 function hasEndOn(side: Side, other: Side): boolean {

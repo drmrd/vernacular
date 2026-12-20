@@ -1,7 +1,5 @@
 import {
   acceptedPorch,
-  outlineCornerFacing,
-  outlineEdgeFacing,
   porchHandleChangeRefusal,
   porchHandles,
   porchResized,
@@ -15,11 +13,10 @@ import {
   type Point,
   type Porch,
   type PorchEdge,
-  type PorchHandle,
   type Project,
 } from '../../../core'
 import type { ElementHandles, HandleGesture } from '../element-handles'
-import { namedBySide } from '../compass-side-names'
+import { porchHandleId, porchHandleNames } from './porch-handle-names'
 import { porchRefusalSentence, porchSizeSentence } from './porch-tool-messages'
 
 interface HostedPorch {
@@ -38,18 +35,6 @@ function hostedPorch(project: Project, ref: ElementRef): HostedPorch | undefined
   return hosted && { floor: hosted.floor, porch: woundStoredPorch(hosted.porch) }
 }
 
-// A porch has one corner handle and one edge handle for each edge.
-function handleId({ kind, edgeId }: PorchHandle): string {
-  return `${kind}:${edgeId}`
-}
-
-/** "Northeast corner" or "South edge": the compass side of the porch that the handle is on. */
-function handleLabel(porch: Porch, handle: PorchHandle, northBearing = 0): string {
-  const facing = handle.kind === 'corner' ? outlineCornerFacing : outlineEdgeFacing
-  const side = facing(porch.outline, handle.edgeId, northBearing)
-  return side === undefined ? '' : namedBySide(side, handle.kind)
-}
-
 interface HandleChange extends HostedPorch {
   readonly resized: PorchEdge[]
 }
@@ -61,7 +46,7 @@ function handleChange(
 ): HandleChange | undefined {
   const hosted = hostedPorch(project, ref)
   if (hosted === undefined) return undefined
-  const handle = porchHandles(hosted.porch).find((candidate) => handleId(candidate) === id)
+  const handle = porchHandles(hosted.porch).find((candidate) => porchHandleId(candidate) === id)
   const resized = handle && porchResized(hosted.porch, handle, point)
   return resized && { ...hosted, resized }
 }
@@ -89,10 +74,12 @@ export const porchHandleEditing: ElementHandles = {
   handlesOf: (project, ref) => {
     const porch = hostedPorch(project, ref)?.porch
     if (porch === undefined) return []
-    return porchHandles(porch).map((handle) => ({
-      id: handleId(handle),
+    const handles = porchHandles(porch)
+    const names = porchHandleNames(porch, handles, project.site?.northBearing)
+    return handles.map((handle) => ({
+      id: porchHandleId(handle),
       point: handle.point,
-      label: handleLabel(porch, handle, project.site?.northBearing),
+      label: names.get(porchHandleId(handle)) ?? '',
     }))
   },
   moveHandle: (gesture, point) => {
