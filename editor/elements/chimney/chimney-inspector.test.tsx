@@ -249,3 +249,23 @@ describe('Chimney editor inspector angle field', () => {
     expect(screen.getByLabelText('Angle (deg)')).toHaveValue('90')
   })
 })
+
+describe('Chimney editor inspector angle field for an entry it cannot read', () => {
+  it.each(['4,5', '45abc', '1e3'])(
+    'turns nothing and shows the hint with the invalid mark for %s',
+    async (entry) => {
+      const user = userEvent.setup()
+      const { session } = renderStack()
+
+      const field = screen.getByLabelText('Angle (deg)')
+      await user.clear(field)
+      await user.type(field, `${entry}{Enter}`)
+
+      expect(session.canUndo()).toBe(false)
+      expect(session.getProject().chimneys).toEqual([stack()])
+      expect(screen.getByText('Enter an angle in degrees, such as 45')).toBeInTheDocument()
+      expect(field).toHaveAttribute('aria-invalid', 'true')
+      expect(field).toHaveValue(entry)
+    },
+  )
+})

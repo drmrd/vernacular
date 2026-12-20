@@ -260,3 +260,55 @@ describe('the placement angle field of the Chimney tool when nobody has edited i
     expect(chimneys()[0]!.rotation).toBeCloseTo((skewDegrees * Math.PI) / 180, 12)
   })
 })
+
+describe('the placement angle field of the Chimney tool for an entry it cannot read', () => {
+  const HINT = 'Enter an angle in degrees, such as 45'
+  const ONE_DEGREE = Math.PI / 180
+
+  it('keeps the angle of the last entry that read as an angle while an exponent is typed after it', async () => {
+    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await userEvent.clear(placementField())
+    await userEvent.type(placementField(), '1')
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, ONE_DEGREE))
+
+    await userEvent.type(placementField(), 'e3')
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, ONE_DEGREE))
+    pressAt(OPEN_FLOOR)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(ONE_DEGREE, 9)
+  })
+
+  it.each([
+    ['letters', 'abc'],
+    ['a comma for the point', '4,5'],
+    ['nothing, after 45 is erased', ''],
+  ])('shows the hint with the invalid mark and keeps the text for %s', async (_name, entry) => {
+    const { moveTo } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await userEvent.clear(placementField())
+    await userEvent.type(placementField(), '45')
+    await userEvent.clear(placementField())
+    if (entry !== '') await userEvent.type(placementField(), entry)
+
+    await userEvent.tab()
+
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+    expect(placementField()).toHaveAttribute('aria-invalid', 'true')
+    expect(placementField()).toHaveValue(entry)
+  })
+
+  it('reads the angle that R turns to, with no hint and no invalid mark, once the focus has left', async () => {
+    const { moveTo } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await enterAngle('abc')
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+    act(() => (document.activeElement as HTMLElement).blur())
+
+    await press('r')
+
+    expect(placementField()).toHaveValue('90')
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    expect(placementField()).not.toHaveAttribute('aria-invalid', 'true')
+  })
+})
