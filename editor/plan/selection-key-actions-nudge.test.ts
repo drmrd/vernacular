@@ -146,7 +146,9 @@ describe('nudging a selection through the element move command', () => {
     ])
     editor.selection.setSelection(['plaque:brass', 'sconce:oil'].map(elementRefOf))
     // The session's own registry does not know the fake kinds, so the command is only recorded.
-    const dispatch = vi.spyOn(editor.session, 'dispatch').mockImplementation(() => undefined)
+    const dispatch = vi
+      .spyOn(editor.session, 'dispatch')
+      .mockImplementation(() => ({ status: 'unchanged' }))
 
     press(editor, 'ArrowRight', { kinds })
 

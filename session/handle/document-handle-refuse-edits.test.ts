@@ -59,6 +59,18 @@ describe('an edit sent to a document handle', () => {
     expect(notices).toEqual(['edit-refused-after-close'])
   })
 
+  it('after the close resolved returns unchanged and tells no subscriber of the session', async () => {
+    const { handle } = await openStored()
+    expect(await handle.close()).toEqual({ ok: true })
+    const changes: unknown[] = []
+    handle.session.subscribe((change) => changes.push(change))
+
+    const outcome = handle.session.dispatch(renameProject('After the close'))
+
+    expect(outcome).toEqual({ status: 'unchanged' })
+    expect(changes).toEqual([])
+  })
+
   it('after the last flush while the lock is not yet released is refused', async () => {
     const locks = createControlledLocks()
     const ports = createTestPorts()
