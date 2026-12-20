@@ -1,22 +1,35 @@
-import type { Floor, Project, RoomFaceRef, RoomRecord } from '../model/types'
-import { bindRoomRecords, facetHostsOf, holdsAnchor } from './room-records'
-import { roomAnchorInDrawnWalls } from './room-anchor-inside-drawn-walls'
+import type { Project, RoomFaceRef, RoomRecord } from '../model/types'
+import {
+  bindRoomRecords,
+  facetHostsOf,
+  holdsAnchor,
+  roomAnchor,
+  type FacetHosts,
+} from './room-records'
 import type { PlanRoom } from './wall-face-records'
 import { derivePlanRooms } from './wall-network'
 import { floorNetworkFor } from './wall-network-memo'
 
-/** The faces of a room as record faces, each with its side. */
-function boundaryOf(room: PlanRoom): RoomFaceRef[] {
-  return room.faces.map(({ wallId, side }) => ({ wallId, side }))
+/** A room, with the facets that the bays of its floor add to the drawn walls. */
+export interface RoomBesideFacets {
+  readonly room: PlanRoom
+  readonly facetHosts: FacetHosts
+}
+
+/**
+ * The faces of a room as record faces, each with its side. The facets of its bays are left out, so
+ * a record names the same faces whatever bay is added, changed, or deleted.
+ */
+function boundaryOf({ room, facetHosts }: RoomBesideFacets): RoomFaceRef[] {
+  return room.faces
+    .filter(({ wallId }) => !facetHosts.has(wallId))
+    .map(({ wallId, side }) => ({ wallId, side }))
 }
 
 /** The faces and anchor that bind a record to the room as it is now; no anchor when the room has none. */
-export function bindingOfRoom(
-  room: PlanRoom,
-  floor: Floor,
-): Pick<RoomRecord, 'boundary' | 'anchor'> {
-  const anchor = roomAnchorInDrawnWalls(room, floor)
-  return { boundary: boundaryOf(room), ...(anchor !== undefined && { anchor }) }
+export function bindingOfRoom(bound: RoomBesideFacets): Pick<RoomRecord, 'boundary' | 'anchor'> {
+  const anchor = roomAnchor(bound.room)
+  return { boundary: boundaryOf(bound), ...(anchor !== undefined && { anchor }) }
 }
 
 function sameBoundary(first: readonly RoomFaceRef[], second: readonly RoomFaceRef[]): boolean {
@@ -28,28 +41,21 @@ function sameBoundary(first: readonly RoomFaceRef[], second: readonly RoomFaceRe
   )
 }
 
-/** A room that a record binds to, with the floor that holds it. */
-interface BoundRoom {
-  readonly room: PlanRoom
-  readonly floor: Floor
-}
-
 /** The room each record of the given floors binds to, by record id, on the floors as they are. */
 function roomsOfBoundRecords(
   project: Project,
   floorIds: readonly string[],
-): Map<string, BoundRoom> {
-  const roomByRecord = new Map<string, BoundRoom>()
+): Map<string, RoomBesideFacets> {
+  const roomByRecord = new Map<string, RoomBesideFacets>()
   for (const floor of project.floors.filter((candidate) => floorIds.includes(candidate.id))) {
     const network = floorNetworkFor(floor)
     const rooms = derivePlanRooms(network)
+    const facetHosts = facetHostsOf(network)
     const records = (project.roomRecords ?? []).filter((record) => record.floorId === floor.id)
-    bindRoomRecords(rooms, records, facetHostsOf(network)).recordByRoom.forEach(
-      (recordId, roomIndex) => {
-        const room = rooms[roomIndex]
-        if (room !== undefined) roomByRecord.set(recordId, { room, floor })
-      },
-    )
+    bindRoomRecords(rooms, records, facetHosts).recordByRoom.forEach((recordId, roomIndex) => {
+      const room = rooms[roomIndex]
+      if (room !== undefined) roomByRecord.set(recordId, { room, facetHosts })
+    })
   }
   return roomByRecord
 }
@@ -58,7 +64,7 @@ function roomsOfBoundRecords(
 function updateBoundRecords(
   project: Project,
   floorIds: readonly string[],
-  update: (record: RoomRecord, bound: BoundRoom) => RoomRecord,
+  update: (record: RoomRecord, bound: RoomBesideFacets) => RoomRecord,
 ): Project {
   const roomByRecord = roomsOfBoundRecords(project, floorIds)
   let changed = false
@@ -71,14 +77,13 @@ function updateBoundRecords(
   return changed ? { ...project, roomRecords } : project
 }
 
-function rebindRecord(record: RoomRecord, { room, floor }: BoundRoom): RoomRecord {
+function rebindRecord(record: RoomRecord, bound: RoomBesideFacets): RoomRecord {
+  const { room } = bound
   const { anchor: previousAnchor, ...unanchored } = record
-  const faces = boundaryOf(room)
+  const faces = boundaryOf(bound)
   const boundary = sameBoundary(record.boundary, faces) ? record.boundary : faces
   const anchor =
-    previousAnchor !== undefined && holdsAnchor(room, record)
-      ? previousAnchor
-      : roomAnchorInDrawnWalls(room, floor)
+    previousAnchor !== undefined && holdsAnchor(room, record) ? previousAnchor : roomAnchor(room)
   if (boundary === record.boundary && anchor === previousAnchor) return record
   return anchor === undefined ? { ...unanchored, boundary } : { ...unanchored, boundary, anchor }
 }
@@ -96,9 +101,9 @@ export function rebindRoomRecords(project: Project, floorIds: readonly string[])
  * floors as they are.
  */
 export function anchorUnanchoredRecords(project: Project, floorIds: readonly string[]): Project {
-  return updateBoundRecords(project, floorIds, (record, { room, floor }) => {
+  return updateBoundRecords(project, floorIds, (record, bound) => {
     if (record.anchor !== undefined) return record
-    const binding = bindingOfRoom(room, floor)
+    const binding = bindingOfRoom(bound)
     return binding.anchor === undefined ? record : { ...record, ...binding }
   })
 }
