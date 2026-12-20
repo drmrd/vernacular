@@ -42,10 +42,12 @@ import { useElementKinds } from '../plan/element-kinds-context'
 import { planFitBounds } from '../plan/fit'
 import { ViewportProvider, type ViewportInitialContent } from '../plan/viewport-context'
 import { PointerReadoutProvider } from '../plan/pointer-readout'
-import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
+import { ViewModeProvider, usePlanShown, useViewMode } from '../viewport/view-mode'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
+import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
+import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
 
 interface ShellCommandHandlers {
   onSave?: (() => void) | undefined
@@ -78,6 +80,18 @@ function FloorSwitchSelectionClearer() {
       selection.clear()
     })
   }, [activeFloorStore, selection])
+  return null
+}
+
+// A render-nothing layer that returns to Select when the plan is hidden while a tool works on the
+// selected element. Such a tool takes its presses on the plan and unmounts with it, so it cannot leave by itself.
+function HiddenPlanToolDisarmer() {
+  const { setTool } = useActiveTool()
+  const armedToolKeepsSelection = useArmedToolKeepsSelection()
+  const planShown = usePlanShown()
+  useEffect(() => {
+    if (armedToolKeepsSelection && !planShown) setTool(DEFAULT_TOOL)
+  }, [armedToolKeepsSelection, planShown, setTool])
   return null
 }
 
@@ -134,6 +148,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
         <FloorSwitchSelectionClearer />
+        <HiddenPlanToolDisarmer />
         <ToolSentenceEnder />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
