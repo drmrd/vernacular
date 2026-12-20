@@ -60,6 +60,8 @@ const EDITED_ROOF_PITCH = 0.75
 const EDITED_ROOF_OVERHANG_MM = 300
 const EDITED_ROOF_RAKE_OVERHANG_MM = 200
 const EDITED_ROOF_PLATE_HEIGHT_MM = 2800
+const EDITED_ROOF_BREAK_HEIGHT_MM = 1000
+const EDITED_ROOF_PITCH_ABOVE = 0.25
 
 /** A fresh point one step from the origin, so no sample shares an object with the document. */
 function step(): Point {
@@ -206,6 +208,19 @@ const ROOF_SAMPLES: CommandSamples = {
       overhang: EDITED_ROOF_OVERHANG_MM,
       rakeOverhang: EDITED_ROOF_RAKE_OVERHANG_MM,
       plateHeight: EDITED_ROOF_PLATE_HEIGHT_MM,
+    }).params,
+  [roofs.SET_ROOF_FORM]: () =>
+    roofs.setRoofForm(floor, ids.mainRoof, {
+      kinds: { [`${ids.mainRoof}-east`]: 'gable', [`${ids.mainRoof}-west`]: 'gable' },
+      parameters: {
+        pitch: EDITED_ROOF_PITCH,
+        overhang: EDITED_ROOF_OVERHANG_MM,
+        rakeOverhang: EDITED_ROOF_RAKE_OVERHANG_MM,
+        plateHeight: EDITED_ROOF_PLATE_HEIGHT_MM,
+        profile: {
+          breaks: [{ height: EDITED_ROOF_BREAK_HEIGHT_MM, pitchAbove: EDITED_ROOF_PITCH_ABOVE }],
+        },
+      },
     }).params,
 }
 
