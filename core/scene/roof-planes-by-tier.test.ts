@@ -8,7 +8,12 @@ import { gambrelRoof, mansardRoof, SIDES } from '../roof/two-plane-roof-samples-
 import { roofPlanesOf } from './roof-planes'
 import { roofSceneNode, type RoofPlaneNode } from './roof-scene-node'
 
+const UPPER_TIER = 1
 const AREA_TOLERANCE_DIGITS = 0
+const SOUTH_NORTH_LOWER_MM2 = 9_000_000
+const SOUTH_NORTH_UPPER_MM2 = 15_000_000
+const EAST_WEST_LOWER_MM2 = 7_000_000
+const EAST_WEST_UPPER_MM2 = 9_000_000
 const OUTLINE_MM2 = 80_000_000
 
 const floor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2438 })
@@ -47,6 +52,93 @@ describe('the paint keys of the planes of one roof', () => {
   })
 })
 
+interface PlaneIdentity {
+  edgeId: string
+  tier: number | 'none'
+  surface: RoofPlaneNode['surface']
+  fallbackSurface: RoofPlaneNode['fallbackSurface']
+}
+
+function identityOf(plane: RoofPlaneNode): PlaneIdentity {
+  const { edgeId, surface, fallbackSurface } = plane
+  return {
+    edgeId,
+    tier: 'tier' in plane ? (plane.tier as number) : 'none',
+    surface,
+    fallbackSurface,
+  }
+}
+
+function expectedIdentity(roof: Roof, edgeId: string, tier?: number): PlaneIdentity {
+  return {
+    edgeId,
+    tier: tier ?? 'none',
+    surface:
+      tier === undefined
+        ? { kind: 'roof-plane', roofId: roof.id, edgeId }
+        : { kind: 'roof-plane', roofId: roof.id, edgeId, tier },
+    fallbackSurface: { kind: 'roof-plane', roofId: roof.id },
+  }
+}
+
+function sortedByKey(planes: readonly RoofPlaneNode[]): PlaneIdentity[] {
+  return planes
+    .map(identityOf)
+    .sort((a, b) => surfaceKey(a.surface).localeCompare(surfaceKey(b.surface)))
+}
+
+function sortedExpected(identities: PlaneIdentity[]): PlaneIdentity[] {
+  return identities.sort((a, b) => surfaceKey(a.surface).localeCompare(surfaceKey(b.surface)))
+}
+
+function planOf(planes: readonly RoofPlaneNode[], edgeId: string, tier?: number): RoofPlaneNode {
+  const plane = planes.find((candidate) => candidate.edgeId === edgeId && candidate.tier === tier)
+  if (plane === undefined) throw new Error(`no plane for edge ${edgeId} and tier ${tier}`)
+  return plane
+}
+
+describe('the planes of a mansard', () => {
+  const roof = mansardRoof()
+  const expected = sortedExpected([
+    ...SIDES.map((side) => expectedIdentity(roof, side)),
+    ...SIDES.map((side) => expectedIdentity(roof, side, UPPER_TIER)),
+  ])
+
+  it('are eight: a lower plane and an upper plane, with tier 1, for each side', () => {
+    const planes = roofPlanesOf(roof, deriveRoofGeometry(roof, floor))
+
+    expect(sortedByKey(planes)).toStrictEqual(expected)
+  })
+
+  it('reach the scene node of the roof with the same tiers and surfaces', () => {
+    expect(sortedByKey(roofSceneNode(roof, floor).planes)).toStrictEqual(expected)
+  })
+})
+
+describe('the planes of a gambrel', () => {
+  const roof = gambrelRoof()
+  const gableEdgeIds = roof.outline.filter(({ kind }) => kind === 'gable').map(({ id }) => id)
+  const eaveEdgeIds = roof.outline.filter(({ kind }) => kind !== 'gable').map(({ id }) => id)
+
+  it('are a lower and an upper plane for each eave side and none for a gable end', () => {
+    const geometry = deriveRoofGeometry(roof, floor)
+    const planes = roofPlanesOf(roof, geometry)
+    const faceCount = new Set(
+      geometry.faces.map((face) => `${face.edgeId}:${'tier' in face ? face.tier : 'none'}`),
+    ).size
+
+    expect(gableEdgeIds).toStrictEqual(['east', 'west'])
+    expect(planes).toHaveLength(faceCount)
+    expect(planes).toHaveLength(eaveEdgeIds.length * 2)
+    expect(sortedByKey(planes)).toStrictEqual(
+      sortedExpected([
+        ...eaveEdgeIds.map((edgeId) => expectedIdentity(roof, edgeId)),
+        ...eaveEdgeIds.map((edgeId) => expectedIdentity(roof, edgeId, UPPER_TIER)),
+      ]),
+    )
+  })
+})
+
 function planAreaOf(pieces: RoofPlaneNode['pieces']): number {
   return pieces.reduce((sum, piece) => {
     const doubled = piece.reduce((acc, point, index) => {
@@ -60,6 +152,23 @@ function planAreaOf(pieces: RoofPlaneNode['pieces']): number {
 describe('the plan area of the planes of a mansard', () => {
   const roof = mansardRoof()
   const planes = roofSceneNode(roof, floor).planes
+  const AREAS: Record<string, readonly [number, number]> = {
+    south: [SOUTH_NORTH_LOWER_MM2, SOUTH_NORTH_UPPER_MM2],
+    north: [SOUTH_NORTH_LOWER_MM2, SOUTH_NORTH_UPPER_MM2],
+    east: [EAST_WEST_LOWER_MM2, EAST_WEST_UPPER_MM2],
+    west: [EAST_WEST_LOWER_MM2, EAST_WEST_UPPER_MM2],
+  }
+
+  it.each(SIDES)('splits the area of the %s side between its lower and upper plane', (side) => {
+    const [lower, upper] = AREAS[side]!
+
+    expect(planAreaOf(planOf(planes, side).pieces)).toBeCloseTo(lower, AREA_TOLERANCE_DIGITS)
+    expect(planAreaOf(planOf(planes, side, UPPER_TIER).pieces)).toBeCloseTo(
+      upper,
+      AREA_TOLERANCE_DIGITS,
+    )
+  })
+
   it('covers the area inside the outline once, with no gap and no overlap', () => {
     const total = planes.reduce((sum, plane) => sum + planAreaOf(plane.pieces), 0)
 
