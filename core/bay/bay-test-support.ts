@@ -27,3 +27,23 @@ export function sampleBay(overrides: Partial<Bay> = {}): Bay {
     ...overrides,
   }
 }
+
+/** A box bay 1800 wide and 450 deep on the same wall, with no side angle and the same windows. */
+export function sampleBoxBay(overrides: Partial<Bay> = {}): Bay {
+  return {
+    id: 'bay-1',
+    type: 'box-bay',
+    hostWallId: 'south',
+    position: 4000,
+    side: 'positive',
+    width: 1800,
+    depth: 450,
+    glazing: { ...SAMPLE_GLAZING },
+    facets: [
+      { window: { ...SAMPLE_WINDOW } },
+      { window: { ...SAMPLE_WINDOW } },
+      { window: { ...SAMPLE_WINDOW } },
+    ],
+    ...overrides,
+  }
+}
