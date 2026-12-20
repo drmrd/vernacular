@@ -166,7 +166,7 @@ function pieceOf(sides: RectangleSides, runs: readonly EdgeRun[][]): RoofPieceSi
 /**
  * The rectangle divided until no side lies along an attached edge and an open edge. A piece with a
  * side along no outline edge is left out: the rectangle of the arm that opens there covers it. The
- * pieces are in clockwise order along the divided side.
+ * pieces are in order along the divided side.
  */
 function dividedAtWallEnds(
   sides: RectangleSides,
@@ -179,9 +179,9 @@ function dividedAtWallEnds(
     const piece = pieceOf(sides, runs)
     return piece === undefined ? [] : [piece]
   }
-  return piecesAlongSide(sides, divided, { runs: runs[mixed] ?? [], outline })
-    .reverse()
-    .flatMap((pieceSides) => dividedAtWallEnds(pieceSides, outline))
+  return piecesAlongSide(sides, divided, { runs: runs[mixed] ?? [], outline }).flatMap(
+    (pieceSides) => dividedAtWallEnds(pieceSides, outline),
+  )
 }
 
 /** The point with no negative zero, which turning the rectangles back into the plan can leave. */

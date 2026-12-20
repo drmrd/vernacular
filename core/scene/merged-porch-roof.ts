@@ -6,6 +6,7 @@ import type { Porch, PorchEdge } from '../model/porch'
 import { porchRoofEdge } from '../porch/porch-roof'
 import { sideSpan, spanOnSide, type Stretch } from '../porch/porch-roof-pieces'
 import type { RoofPoint } from '../roof/roof-body'
+import { joinedCollinearLines } from '../roof/roof-line-segments'
 import type { RoofLine } from '../roof/roof-lines'
 import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
@@ -91,9 +92,11 @@ export function mergedPorchRoof(
     soffits: nodes.flatMap((node) => node.soffits),
     fascias: nodes.flatMap((node) => node.fascias),
     eaveEnds: nodes.flatMap((node) => node.eaveEnds),
-    lines: nodes
-      .flatMap((node) => node.lines)
-      .flatMap((line) => (line.kind === 'abutment' ? partsAlongWalls(line, walls) : [line])),
+    lines: joinedCollinearLines(
+      nodes
+        .flatMap((node) => node.lines)
+        .flatMap((line) => (line.kind === 'abutment' ? partsAlongWalls(line, walls) : [line])),
+    ),
     footprint: nodes.flatMap((node) => node.footprint),
     edgesAboveAnotherRoof: [...new Set(nodes.flatMap((node) => node.edgesAboveAnotherRoof))],
     top: Math.max(...nodes.map((node) => node.top)),
