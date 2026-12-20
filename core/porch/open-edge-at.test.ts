@@ -3,6 +3,8 @@ import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { freeOpenEdgeSegments, openEdgeAt } from './open-edge-at'
 import {
+  BOTH_WINDINGS,
+  EVERY_STORED_FORM,
   SAMPLE_PORCH_LENGTH_MM,
   clockwiseForm,
   porchWithFlightOnEveryOpenSide,
@@ -26,29 +28,8 @@ const SOUTH_END: Point = { x: SAMPLE_PORCH_LENGTH_MM, y: 0 }
 const EAST_END: Point = { x: SAMPLE_PORCH_LENGTH_MM, y: PORCH_DEPTH_MM }
 const WEST_START: Point = { x: 0, y: PORCH_DEPTH_MM }
 
-const BOTH_WINDINGS: readonly [string, (porch: Porch) => Porch][] = [
-  ['counterclockwise', (porch) => porch],
-  ['clockwise', clockwiseForm],
-]
-
 const SHORT_EDGE_MM = 800
 const SIDE_FLIGHT_POSITION_MM = 600
-
-/** The same porch with its outline stored starting at the edge `shift` places later, same winding. */
-function storedFrom(porch: Porch, shift: number): Porch {
-  return {
-    ...porch,
-    outline: [...porch.outline.slice(shift), ...porch.outline.slice(0, shift)],
-  }
-}
-
-const EVERY_STORED_FORM: readonly [string, (porch: Porch) => Porch][] = BOTH_WINDINGS.flatMap(
-  ([winding, form]) =>
-    [0, 1, 2, 3].map((shift): [string, (porch: Porch) => Porch] => [
-      `${winding} from edge ${shift}`,
-      (porch) => storedFrom(form(porch), shift),
-    ]),
-)
 
 function turned(point: Point, degrees: number): Point {
   const radians = (degrees * Math.PI) / HALF_TURN_DEGREES

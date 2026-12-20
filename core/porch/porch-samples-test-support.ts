@@ -141,3 +141,30 @@ export function clockwiseForm(porch: Porch): Porch {
     .reverse()
   return { ...porch, outline }
 }
+
+/** The sample porch stored as it is, and stored clockwise, as the forms a loop can take. */
+export const BOTH_WINDINGS: readonly [string, (porch: Porch) => Porch][] = [
+  ['counterclockwise', (porch) => porch],
+  ['clockwise', clockwiseForm],
+]
+
+/** The same porch with its outline stored starting at the edge `shift` places later, same winding. */
+export function storedFrom(porch: Porch, shift: number): Porch {
+  return {
+    ...porch,
+    outline: [...porch.outline.slice(shift), ...porch.outline.slice(0, shift)],
+  }
+}
+
+const SAMPLE_EDGE_COUNT = 4
+
+/** Both windings, each stored from each of the four edges of a four-edge porch. */
+export const EVERY_STORED_FORM: readonly [string, (porch: Porch) => Porch][] =
+  BOTH_WINDINGS.flatMap(([winding, form]) =>
+    Array.from({ length: SAMPLE_EDGE_COUNT }, (_, shift) => shift).map(
+      (shift): [string, (porch: Porch) => Porch] => [
+        `${winding} from edge ${shift}`,
+        (porch) => storedFrom(form(porch), shift),
+      ],
+    ),
+  )
