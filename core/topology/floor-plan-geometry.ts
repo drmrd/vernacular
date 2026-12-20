@@ -142,6 +142,23 @@ export function deriveOpeningSpans(
   })
 }
 
+const spansByNetwork = new WeakMap<
+  WallNetwork,
+  WeakMap<readonly Opening[], readonly OpeningSpan[]>
+>()
+
+/**
+ * The spans of the openings on the network, kept for each network and openings list, so an edit
+ * that keeps both keeps the spans.
+ */
+export function keptOpeningSpans(
+  network: WallNetwork,
+  openings: readonly Opening[],
+): readonly OpeningSpan[] {
+  const spansByOpenings = getOrCreate(spansByNetwork, network, () => new WeakMap())
+  return getOrCreate(spansByOpenings, openings, () => deriveOpeningSpans(network, openings))
+}
+
 /**
  * The rooms with the id and the fields of the record bound to each. A room that no record matches
  * stays the same object.
@@ -269,20 +286,12 @@ function createRecordBinder(): (
  */
 export function createPlanGeometryDeriver(): PlanGeometryDeriver {
   const geometryByFloor = new WeakMap<Floor, GeometryOfFloor>()
-  const spansByNetwork = new WeakMap<
-    WallNetwork,
-    WeakMap<readonly Opening[], readonly OpeningSpan[]>
-  >()
-  const spansFor = (network: WallNetwork, openings: readonly Opening[]): readonly OpeningSpan[] => {
-    const spansByOpenings = getOrCreate(spansByNetwork, network, () => new WeakMap())
-    return getOrCreate(spansByOpenings, openings, () => deriveOpeningSpans(network, openings))
-  }
   const bindRecords = createRecordBinder()
   return (floor, records = NO_RECORDS) => {
     const kept = geometryByFloor.get(floor)
     if (kept?.records === records) return kept.geometry
     const network = floorNetworkFor(floor)
-    const plain = geometryOf(floor, network, spansFor(network, floor.openings))
+    const plain = geometryOf(floor, network, keptOpeningSpans(network, floor.openings))
     const geometry = withSetAsideBays(bindRecords(plain, records), floor)
     geometryByFloor.set(floor, { records, geometry })
     return geometry

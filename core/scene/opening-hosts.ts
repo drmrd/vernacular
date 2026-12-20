@@ -1,6 +1,6 @@
 import { expandBays, type FacetWall } from '../bay/bay-expansion'
 import type { Floor, Opening, Wall } from '../model/types'
-import { deriveOpeningSpans, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { keptOpeningSpans, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { effectiveWallThickness } from './construction-profile'
 
 export interface OpeningWithHost {
@@ -17,7 +17,7 @@ export function openingsWithHosts(floor: Floor, geometry: FloorPlanGeometry): Op
   const { walls: facets, windows } = expandBays(floor)
   const wallsById = new Map([...floor.walls, ...facets].map((wall) => [wall.id, wall]))
   const { network, openingSpans } = geometry
-  const spans = [...openingSpans, ...deriveOpeningSpans(network, windows)]
+  const spans = [...openingSpans, ...keptOpeningSpans(network, windows)]
   const thicknessByOpening = new Map(
     spans.map(({ openingId, edgeIndex }) => {
       const edge = network.edges[edgeIndex]!

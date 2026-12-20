@@ -23,7 +23,10 @@ export function inSelectedElement(
   return selectedNodeIds?.has(elementKey(node.element)) === true
 }
 
-/** The ends of the walls that are parts of selected elements: a node with the id of another node's element. */
+/**
+ * The ends of the walls that are parts of selected elements: a wall node that stands for a part of
+ * an element, so its id is not the id of that element.
+ */
 function endsOfSelectedParts(
   walls: readonly WallSceneNode[],
   selectedNodeIds: ReadonlySet<string>,
