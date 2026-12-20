@@ -4,7 +4,8 @@ import { dot } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofBodyPlanes, roofFootprint, type RoofPoint } from './roof-body'
-import { eaveHeightPlane, hiddenRegions, type HeightPlane } from './roof-hidden-regions'
+import { eaveHeightPlane, type HeightPlane } from './roof-hidden-regions'
+import { regionsHiddenFrom } from './shared-gable-line'
 
 /** One body's footprint and the world planes of its surface, derived once for sampling. */
 export interface BodySurfaces {
@@ -53,17 +54,18 @@ function holdsEdge(plane: HeightPlane, worldEdge: readonly [RoofPoint, RoofPoint
   )
 }
 
-/** Whether the point lies in no region where the surface is inside another body (section 6.2). */
-function visibleAt(
-  surface: SampledSurface,
+/** The surface of the body over the point, unless another body hides it there (section 6.2). */
+function visibleSurfaceAt(
+  body: BodySurfaces,
   bodies: readonly BodySurfaces[],
   point: Point,
-): boolean {
-  return bodies
-    .filter((body) => body.placed.order !== surface.order)
-    .every((body) =>
-      hiddenRegions(surface, body.placed).every((region) => !pointInPolygon(point, region)),
-    )
+): SampledSurface[] {
+  const others = bodies.filter((other) => other !== body)
+  return surfaceAt(body, point).filter(({ plane }) =>
+    others
+      .flatMap((other) => regionsHiddenFrom(body.placed, plane, other.placed))
+      .every((region) => !pointInPolygon(point, region)),
+  )
 }
 
 /**
@@ -76,8 +78,8 @@ export function visibleSurfaceHolding(
   point: Point,
 ): SampledSurface | undefined {
   const surfaces = bodies
-    .flatMap((body) => surfaceAt(body, point))
-    .filter((surface) => holdsEdge(surface.plane, worldEdge) && visibleAt(surface, bodies, point))
+    .flatMap((body) => visibleSurfaceAt(body, bodies, point))
+    .filter((surface) => holdsEdge(surface.plane, worldEdge))
   return surfaces.reduce<SampledSurface | undefined>(
     (highest, next) =>
       highest === undefined ||

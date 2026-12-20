@@ -18,7 +18,8 @@ import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import type { RoofPoint } from './roof-body'
 import { roofEaves, type RoofEaveEnd, type RoofEaves, type RoofFascia } from './roof-eaves'
-import { hiddenRegions, keepsShared } from './roof-hidden-regions'
+import { keepsShared } from './roof-hidden-regions'
+import { regionsHiddenFrom } from './shared-gable-line'
 
 /**
  * Another body, with the fascias it has on its own, derived on first use and then kept. Their
@@ -41,13 +42,10 @@ function hidingBodiesAtLevel(
   others: readonly OtherBody[],
   height: number,
 ): HidingBody[] {
-  const surface = {
-    plane: { base: placed.elevation + height, gradient: { x: 0, y: 0 } },
-    order: placed.order,
-  }
+  const plane = { base: placed.elevation + height, gradient: { x: 0, y: 0 } }
   return others.map((other) => ({
     order: other.order,
-    regions: hiddenRegions(surface, other),
+    regions: regionsHiddenFrom(placed, plane, other),
     fasciasInCutFrame: other.fasciasInCutFrame,
   }))
 }
