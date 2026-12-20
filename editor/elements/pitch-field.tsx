@@ -46,7 +46,7 @@ function usePitchEntry({ pitch, units, onCommitPitch, rules }: PitchEntryProps) 
   const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
   const [error, setError] = useErrorUntilFollow(followCount)
   const commit = () => {
-    if (!edited) return
+    if (!edited && error === null) return
     const parsed = rules.parse(text, units)
     if (parsed === null) {
       setError(rules.rangeMessage(units))
