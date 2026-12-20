@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import type { RoofStartingValues } from './cover-story'
-import { outlineRoof } from './outline-roof'
+import { outlineRoof, type OutlineRoofRefusal } from './outline-roof'
 import { expectSameCorners, signedArea } from './roof-corners-test-support'
+import { MAXIMUM_ROOF_OVERHANG_MM, MAXIMUM_ROOF_PITCH } from './roof-rules'
 import { SAMPLE_OVERHANG_MM, SAMPLE_PITCH } from './roof-samples-test-support'
 
 const VALUES: RoofStartingValues = { pitch: SAMPLE_PITCH, overhang: SAMPLE_OVERHANG_MM }
@@ -71,5 +73,66 @@ describe('a hip roof on convex outline corners', () => {
     )
 
     expectSameCorners(cornersOfRoofOn(corners), BAY_COUNTERCLOCKWISE)
+  })
+})
+
+function refusalOf(
+  corners: readonly Point[],
+  values: RoofStartingValues = VALUES,
+): OutlineRoofRefusal | undefined {
+  const result = outlineRoof(corners, values)
+  return 'refusal' in result ? result.refusal : undefined
+}
+
+const ORDINARY_RECTANGLE = [at(0, 0), at(6000, 0), at(6000, 4000), at(0, 4000)]
+const FAR_MM = 2 * SUPPORTED_EXTENT_MM
+// The trapezoid with a corner drawn past the front side and clicked back.
+const BAY_DOUBLED_BACK = [
+  at(1800, -100),
+  at(2400, -700),
+  at(3600, -700),
+  FRONT_SIDE_MIDDLE,
+  at(4200, -100),
+]
+
+describe('corners that are refused', () => {
+  it.each([
+    ['two corners', [at(0, 0), at(6000, 0)]],
+    ['three corners of which one repeats', [at(0, 0), at(6000, 0), at(6000, 0)]],
+    ['four in-line corners', [at(0, 0), at(2000, 0), at(4000, 0), at(6000, 0)]],
+    ['one point repeated', [at(500, 500), at(500, 500), at(500, 500), at(500, 500)]],
+  ])('gives too few corners for %s', (_label, corners) => {
+    expect(refusalOf(corners)).toBe('too-few-corners')
+  })
+
+  it.each([
+    [
+      'an L of six corners',
+      [at(0, 0), at(6000, 0), at(6000, 3000), at(3000, 3000), at(3000, 6000), at(0, 6000)],
+    ],
+    ['a bow tie of four corners', [at(0, 0), at(6000, 6000), at(6000, 0), at(0, 6000)]],
+    ['corners that double back past a side', BAY_DOUBLED_BACK],
+    [
+      'corners that run out along a line and back',
+      [at(0, 0), at(3000, 0), at(1000, 0), at(4000, 0)],
+    ],
+  ])('gives corners turning inward for %s', (_label, corners) => {
+    expect(refusalOf(corners)).toBe('turns-inward')
+  })
+
+  it.each([
+    ['a pitch above the maximum', { pitch: MAXIMUM_ROOF_PITCH + 1, overhang: SAMPLE_OVERHANG_MM }],
+    [
+      'an overhang above the maximum',
+      { pitch: SAMPLE_PITCH, overhang: MAXIMUM_ROOF_OVERHANG_MM + 1 },
+    ],
+  ])('gives a roof the rules refuse for %s', (_label, values) => {
+    expect(refusalOf(ORDINARY_RECTANGLE, values)).toBe('roof-rule')
+  })
+
+  it('gives a roof the rules refuse for a rectangle beyond the supported extent', () => {
+    const corners = [at(0, 0), at(FAR_MM, 0), at(FAR_MM, 6000), at(0, 6000)]
+
+    expect(refusalOf(corners)).toBe('roof-rule')
   })
 })
