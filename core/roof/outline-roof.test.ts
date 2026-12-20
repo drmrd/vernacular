@@ -136,3 +136,41 @@ describe('corners that are refused', () => {
     expect(refusalOf(corners)).toBe('roof-rule')
   })
 })
+
+describe('corners closer than the shortest roof edge', () => {
+  it('merges corners under a millimeter apart repeatedly instead of turning inward', () => {
+    // (1,0) is 0.71 mm from (0.5,0.5) and merges into it, which leaves (0,0) 0.71 mm from the
+    // survivor, so that pair merges too. The three corners that remain are far apart.
+    const corners = [at(0, 0), at(1, 0), at(0.5, 0.5), at(6000, 0), at(3000, 4000)]
+
+    const eaves = cornersOfRoofOn(corners)
+
+    expect(eaves).toHaveLength(TRIANGLE_SIDES)
+    expect(eaves).toContainEqual(at(6000, 0))
+    expect(eaves).toContainEqual(at(3000, 4000))
+  })
+
+  it('merges a repeat half a millimeter from its neighbor', () => {
+    const corners = [at(0, 0), at(6000, 0), at(6000.5, 0), at(3000, 4000)]
+
+    expect(cornersOfRoofOn(corners)).toHaveLength(TRIANGLE_SIDES)
+  })
+
+  it('keeps both ends of an edge of exactly one millimeter', () => {
+    const corners = [at(0, 0), at(6000, 0), at(6000, 1), at(3000, 4000)]
+
+    expectSameCorners(cornersOfRoofOn(corners), corners)
+  })
+})
+
+describe('corners with a coordinate that is not a finite number', () => {
+  it.each([
+    ['not a number in both coordinates', at(Number.NaN, Number.NaN)],
+    ['not a number in one coordinate', at(Number.NaN, 2000)],
+    ['infinite in one coordinate', at(Number.POSITIVE_INFINITY, 2000)],
+  ])('gives a roof the rules refuse for a corner %s', (_label, corner) => {
+    const corners = [at(0, 0), at(6000, 0), corner, at(6000, 4000), at(0, 4000)]
+
+    expect(refusalOf(corners)).toBe('roof-rule')
+  })
+})
