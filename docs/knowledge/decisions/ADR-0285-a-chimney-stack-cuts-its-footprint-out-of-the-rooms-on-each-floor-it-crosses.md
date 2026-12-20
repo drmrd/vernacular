@@ -134,7 +134,8 @@ topology by the faces that bound each room.
 - No schema change and no migration. A document saved before this record opens unchanged.
 - A room that no stack cuts derives as it always has, so its plan, export, and 3D output and their
   baselines stay as they are. The existing `chimney` harness scene has a stack in the middle of its
-  room, so its scene baselines may change.
+  room, so its scene baselines change by one line: the edge view draws the border of the ceiling
+  opening, where the ceiling meets the stack, as it draws the ceiling's border at the walls.
 - The room node cache depends on the floor's chimney footprints and tops as well as its walls. A
   roof, porch, or grade edit that moves the top of a stack derives the rooms on its floors again.
 - The area readout, the label, and the inspector all follow the cut through `area`.
