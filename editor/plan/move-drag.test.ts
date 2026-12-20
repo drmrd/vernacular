@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, expectTypeOf } from 'vitest'
 import { DEFAULT_METRIC_PREFERENCES, translateElements } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-import type { Point } from '../../core'
+import type { Point, ProjectCommand, TRANSLATE_ELEMENTS } from '../../core'
 import type { PreviewSegment } from './draw-plan'
 import { dragReadout } from './drag-readout'
 import {
@@ -11,6 +11,7 @@ import {
   moveDragGhost,
   moveDragReadout,
   moveDragReadoutPoint,
+  type MoveDragResult,
 } from './move-drag'
 
 const ORIGIN = { x: 100, y: 100 }
@@ -98,6 +99,12 @@ describe('moveDragReadout', () => {
 })
 
 describe('endMoveDrag', () => {
+  it('gives a command whose type and parameters belong together', () => {
+    expectTypeOf<NonNullable<MoveDragResult['command']>>().toEqualTypeOf<
+      ProjectCommand<typeof TRANSLATE_ELEMENTS>
+    >()
+  })
+
   it('returns to idle and emits a translate command for the pointer delta', () => {
     const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
 

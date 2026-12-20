@@ -1,10 +1,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import type { LegacyCoalescing } from './command'
 import * as furniture from './handlers/furniture-commands'
 import * as furnitureFit from './handlers/furniture-elevation-and-fit-commands'
 import * as stairs from './handlers/stair-commands'
 import * as chimneys from './handlers/chimney-commands'
 import * as underlays from './handlers/underlay-commands'
+import * as elements from './handlers/element-commands'
 import type { ProjectCommand, ProjectCommandType } from './project-command-map'
 import { typesRegisteredBy } from './testing/types-registered-by'
 
@@ -195,5 +197,35 @@ describe('the underlay commands', () => {
     const params = { floorId: FLOOR, underlayId: 'sketch', opacity: 'half' }
     // @ts-expect-error the opacity is a number
     accepted({ type: underlays.SET_UNDERLAY_OPACITY, params, description: 'Fade' })
+  })
+})
+
+describe('the element commands', () => {
+  it('register by the types of the project map', () => {
+    expect(
+      typesRegisteredBy((registrar) =>
+        elements.registerElementCommands(registrar, BUILTIN_ELEMENT_KINDS),
+      ),
+    ).toEqual([elements.REMOVE_ELEMENTS, elements.TRANSLATE_ELEMENTS].sort())
+  })
+
+  it('come from creators that return the command of their type', () => {
+    interface Returned {
+      [elements.REMOVE_ELEMENTS]: ReturnType<typeof elements.removeElements>
+      [elements.TRANSLATE_ELEMENTS]: ReturnType<typeof elements.translateElements>
+    }
+    expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    const params = { elements: [{ kind: 'wall', id: 'wall-main' }] }
+    // @ts-expect-error a move needs the distance
+    accepted({ type: elements.TRANSLATE_ELEMENTS, params, description: 'Move' })
+  })
+
+  it('do not compile with a wrong parameter', () => {
+    const params = { elements: ['wall-main'] }
+    // @ts-expect-error an element is named by its kind and its id
+    accepted({ type: elements.REMOVE_ELEMENTS, params, description: 'Remove' })
   })
 })
