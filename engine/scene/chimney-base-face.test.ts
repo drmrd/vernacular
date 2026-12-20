@@ -32,6 +32,8 @@ const STACK_WIDTH_MM = 610
 const STACK_DEPTH_MM = 400
 const FOOTPRINT_AREA_MM2 = STACK_WIDTH_MM * STACK_DEPTH_MM
 const TURN_RADIANS = Math.PI / 6
+// How far above its base a bottom face may lie and still count as the face of the base.
+const BASE_BAND_MM = 1
 // Within half a square millimeter: a mesh holds its corners as 32-bit numbers, which moves a turned corner.
 const AREA_PRECISION = 0
 const MASONRY_PLACEMENT: SurfaceImagePlacement = {
@@ -81,8 +83,10 @@ function baseFacesOf(node: ChimneySceneNode): DrawnVertex[][] {
     .flatMap(trianglesOf)
     .filter(
       (triangle) =>
-        triangle.every((vertex) => vertex.position[1] === node.bottom) &&
-        triangleNormal(triangle)[1] < 0,
+        triangle.every(
+          ({ position: [, height] }) =>
+            height >= node.bottom && height <= node.bottom + BASE_BAND_MM,
+        ) && triangleNormal(triangle)[1] < 0,
     )
 }
 
@@ -101,7 +105,7 @@ const planCornersOf = (triangles: DrawnVertex[][]): string[] =>
 const cornersOf = (node: ChimneySceneNode): string[] =>
   node.corners.map(({ x, y }) => `${Math.round(x)},${Math.round(y)}`).sort()
 
-describe('the bottom face of the lowest segment of a stack', () => {
+describe('the bottom face of every segment of a stack', () => {
   it('closes the base of a stack on one floor with a face of the footprint that faces down', () => {
     const [node, ...others] = segmentsOf(houseWith([GROUND], stack(GROUND)))
 
@@ -124,22 +128,26 @@ describe('the bottom face of the lowest segment of a stack', () => {
     expect(planCornersOf(faces)).toEqual(cornersOf(node!))
   })
 
-  it('closes the segment on the base floor and no segment above it when the stack rises through three floors', () => {
+  it('closes every segment when the stack rises through three floors', () => {
     const nodes = segmentsOf(houseWith([GROUND, UPPER, TOP], stack(GROUND)))
 
     expect(nodes.map((node) => node.floorId)).toEqual([GROUND, UPPER, TOP])
-    const [lowest, ...above] = nodes
-    expect(areaOf(baseFacesOf(lowest!))).toBeCloseTo(FOOTPRINT_AREA_MM2, AREA_PRECISION)
-    expect(above.length).toBeGreaterThan(0)
-    for (const node of above) expect(baseFacesOf(node)).toEqual([])
+    for (const node of nodes) {
+      const faces = baseFacesOf(node)
+      expect(areaOf(faces), node.floorId).toBeCloseTo(FOOTPRINT_AREA_MM2, AREA_PRECISION)
+      expect(planCornersOf(faces), node.floorId).toEqual(cornersOf(node))
+    }
   })
 
-  it('closes the segment on a base floor above the lowest floor and not the one above it', () => {
+  it('closes both segments of a stack based on the middle floor of three', () => {
     const nodes = segmentsOf(houseWith([GROUND, UPPER, TOP], stack(UPPER)))
 
     expect(nodes.map((node) => node.floorId)).toEqual([UPPER, TOP])
-    const [lowest, above] = nodes
-    expect(areaOf(baseFacesOf(lowest!))).toBeCloseTo(FOOTPRINT_AREA_MM2, AREA_PRECISION)
-    expect(baseFacesOf(above!)).toEqual([])
+    for (const node of nodes) {
+      expect(areaOf(baseFacesOf(node)), node.floorId).toBeCloseTo(
+        FOOTPRINT_AREA_MM2,
+        AREA_PRECISION,
+      )
+    }
   })
 })
