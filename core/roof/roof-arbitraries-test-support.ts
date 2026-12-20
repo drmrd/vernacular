@@ -83,26 +83,36 @@ export const roofArbitrary: fc.Arbitrary<Roof> = fc
   })
   .map((fields) => ({ id: 'roof-random', ...fields }))
 
+const breakAboveArbitrary = fc.record({
+  roof: roofArbitrary,
+  height: fc.integer({ min: MIN_BREAK_HEIGHT_MM, max: MAX_BREAK_HEIGHT_MM }),
+  upperPitchShare: fc.double({
+    min: MIN_UPPER_PITCH_SHARE,
+    max: MAX_UPPER_PITCH_SHARE,
+    noNaN: true,
+  }),
+})
+
 /**
  * Roofs like `roofArbitrary` with one break of a profile, at a height from 100 mm to 8 m, above a
  * pitch that is 5 to 95 percent of the roof pitch, so it is never a deck and never as steep as
  * the pitch below. Some breaks lie above the highest point of the roof, so no upper face appears.
  * Edges that are gables make gambrels, and edges that are eaves make mansards.
  */
-export const twoPlaneRoofArbitrary: fc.Arbitrary<Roof> = fc
-  .record({
-    roof: roofArbitrary,
-    height: fc.integer({ min: MIN_BREAK_HEIGHT_MM, max: MAX_BREAK_HEIGHT_MM }),
-    upperPitchShare: fc.double({
-      min: MIN_UPPER_PITCH_SHARE,
-      max: MAX_UPPER_PITCH_SHARE,
-      noNaN: true,
-    }),
-  })
+export const twoPlaneRoofArbitrary: fc.Arbitrary<Roof> = breakAboveArbitrary
   .map(({ roof, height, upperPitchShare }) => ({
     ...roof,
     profile: { breaks: [{ height, pitchAbove: roof.pitch * upperPitchShare }] },
   }))
+  .filter((roof) => acceptedRoof(roof) !== undefined)
+
+/**
+ * Roofs like `twoPlaneRoofArbitrary` whose break has a pitch above of 0, so a level deck lies over
+ * every part of the roof that rises above the break. Some breaks lie above the highest point of
+ * the roof, so no deck face appears.
+ */
+export const deckRoofArbitrary: fc.Arbitrary<Roof> = breakAboveArbitrary
+  .map(({ roof, height }) => ({ ...roof, profile: { breaks: [{ height, pitchAbove: 0 }] } }))
   .filter((roof) => acceptedRoof(roof) !== undefined)
 
 function isAccepted(roof: Roof): boolean {

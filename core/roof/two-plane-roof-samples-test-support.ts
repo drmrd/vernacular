@@ -67,6 +67,13 @@ export function gambrelDeckRoof({ overhang = 0 }: TwoPlaneRoofOptions = {}): Roo
   return withDeck(gambrelRoof({ overhang }), 'gambrel-deck')
 }
 
+/** The roof as it would be with no profile: the same outline, pitch, overhangs, and plate. */
+export function withoutProfile(roof: Roof): Roof {
+  const plain = { ...roof }
+  delete plain.profile
+  return plain
+}
+
 function withDeck(roof: Roof, id: string): Roof {
   return { ...roof, id, profile: { breaks: [{ height: MANSARD_BREAK_HEIGHT_MM, pitchAbove: 0 }] } }
 }

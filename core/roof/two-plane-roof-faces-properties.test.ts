@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Roof } from '../model/roof'
 import { roofFootprint } from './roof-body'
-import { twoPlaneRoofArbitrary } from './roof-arbitraries-test-support'
+import { deckRoofArbitrary, twoPlaneRoofArbitrary } from './roof-arbitraries-test-support'
 import { cornersMissingFromNeighbors, facesOf } from './roof-face-test-support'
 import { planArea } from './roof-samples-test-support'
 
@@ -27,6 +27,17 @@ describe('roofFaces over random two-plane roofs', () => {
   it('shares every corner with each neighbor face whose boundary it touches', () => {
     fc.assert(
       fc.property(twoPlaneRoofArbitrary, (roof) => {
+        expect(cornersMissingFromNeighbors(roof)).toEqual([])
+      }),
+      options,
+    )
+  })
+})
+
+describe('roofFaces over random roofs with a deck', () => {
+  it('shares every corner with each neighbor face whose boundary it touches', () => {
+    fc.assert(
+      fc.property(deckRoofArbitrary, (roof) => {
         expect(cornersMissingFromNeighbors(roof)).toEqual([])
       }),
       options,

@@ -95,6 +95,20 @@ export interface JoinScenario {
   expected: readonly ExpectedJoin[]
 }
 
+const CHAIN_BLOCK_WIDTH_MM = 6000
+const CHAIN_STEP_MM = 5000
+
+/**
+ * Three blocks in a row, each 6000 wide and 5000 east of the one before: roof-a on x from 0 to
+ * 6000, roof-b from 5000 to 11000, roof-c from 10000 to 16000. Each overlaps the next by 1000, and
+ * roof-c is 4000 east of the box of roof-a.
+ */
+export function chainProject(): Project {
+  const block = (id: string, index: number) =>
+    blockRoof({ id, x: index * CHAIN_STEP_MM, width: CHAIN_BLOCK_WIDTH_MM, overhang: 0 })
+  return projectOf(oneStory([block('roof-a', 0), block('roof-b', 1), block('roof-c', 2)]))
+}
+
 function farRoof(): Roof {
   return roofMoved(mainRoof(), 'roof-far', { x: FAR_MM, y: 0 })
 }
@@ -131,6 +145,15 @@ const BOTH_JOINED: readonly ExpectedJoin[] = [
 
 /** Projects with the bodies each of their roofs and porches must be joined with. */
 export const JOIN_SCENARIOS: readonly JoinScenario[] = [
+  {
+    name: 'a chain of roofs: each joins its neighbor, and the ends do not join each other',
+    project: chainProject(),
+    expected: [
+      { id: 'roof-a', joinedWith: ['roof-b'] },
+      { id: 'roof-b', joinedWith: ['roof-a', 'roof-c'] },
+      { id: 'roof-c', joinedWith: ['roof-b'] },
+    ],
+  },
   {
     name: 'two-plane roofs: only the cross wing that reaches the mansard joins it',
     project: projectOf(
