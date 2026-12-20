@@ -4,6 +4,7 @@ import { bayEdit, bayHost } from './bay-edit'
 import { bayLabel } from './bay-label'
 import { createBayNodeCache } from './bay-node-cache'
 import { BAY_KIND_ID } from './bay-node-id'
+import { bayPlanPrimitives } from './bay-plan-primitives'
 import type { BaySceneNode } from './bay-scene-node'
 
 export { BAY_KIND_ID }
@@ -15,7 +16,7 @@ export const bayKind: ElementKind<BaySceneNode> = {
   id: BAY_KIND_ID,
   store: { floorList: 'bays' },
   createNodeDeriver: createBayNodeCache,
-  planPrimitives: () => [],
+  planPrimitives: bayPlanPrimitives,
   hitPriority: BAY_HIT_PRIORITY,
   ...polygonHitFields((node) => node.outline),
   ...bayEdit,
