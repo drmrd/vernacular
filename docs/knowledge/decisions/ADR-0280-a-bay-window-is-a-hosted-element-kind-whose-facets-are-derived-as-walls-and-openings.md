@@ -39,8 +39,8 @@ updated: 2026-12-18
 
 Accepted on 18 December 2026 with the plan `docs/plans/2026-12-18-bay-and-bow-windows.md`, for
 issue #1542. The owner approved the design and ruled on its eight open choices, which section 16
-of `docs/specs/2026-12-18-bay-and-bow-windows.md` records. This record carries those rulings. No
-code has landed.
+of `docs/specs/2026-12-18-bay-and-bow-windows.md` records. This record carries those rulings. The
+code follows it, and the plan lists the cycles in which it was built.
 
 ## Context
 
@@ -95,7 +95,9 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 5. **Room derivation does not know what a bay is.** With the facets in the network and the host
    wall open, the room walk finds one room that includes the projection, and the thickness-aware
    area counts it. The binding of room records counts a facet as its host wall when it compares
-   exact wall sets, so a record from the version 19 migration keeps its room.
+   exact wall sets, so a record from the version 19 migration keeps its room. A record that a room
+   command writes for a room with a bay takes its anchor from the part of the room inside the
+   drawn walls, so the record still binds when the bay is deleted.
 
 6. **Every derived part carries the element reference of the bay.** A facet node sits in the wall
    list and a window node in the opening list, and both name `{ kind: 'bay', id }`. Selection, the

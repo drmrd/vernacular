@@ -360,7 +360,9 @@ and the cached room nodes of a floor are kept until its walls or its bays change
 ### 6.4 Room records
 
 A room record binds to its room by the wall faces that bound it and by an anchor point. A room
-that gains a bay still bears every face the record names, so the record stays bound.
+that gains a bay still bears every face the record names, so the record stays bound. The anchor
+that a room command writes for a room with a bay lies in the part of the room inside the drawn
+walls, so the record also stays bound when the bay is deleted.
 
 Records written by the version 19 migration bind by their exact set of wall ids. A bay adds facet
 ids to the room's set, which would unbind such a record. The binding therefore counts a facet as

@@ -8,10 +8,9 @@ export type FloorStoryCoverRefusal = StoryCoverRefusal | 'has-roofs'
 
 /**
  * The roof bodies that cover a floor of a project, with the pitch and overhang of its period, or the
- * reason it gets none. A floor that already has a roof gets none. The rooms are
- * the ones inside the drawn walls, because the roof over a bay is a roof that the user draws
- * (ADR-0280). A room whose purpose is open to the
- * sky, such as a Courtyard or Light Well, is left uncovered.
+ * reason it gets none. A floor that already has a roof gets none. The rooms are the ones inside the
+ * drawn walls, because the roof over a bay is a roof that the user draws (ADR-0280). A room whose
+ * purpose is open to the sky, such as a Courtyard or Light Well, is left uncovered.
  */
 export function floorStoryCover(
   project: Project,
