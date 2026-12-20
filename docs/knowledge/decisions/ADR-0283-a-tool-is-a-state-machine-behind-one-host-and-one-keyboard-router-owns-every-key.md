@@ -81,9 +81,9 @@ gesture primitive, and for one router.
    started with the pointer can be finished from the keyboard, and the reverse, and the tool
    writes no keyboard path of its own. The held modifiers ride on every input, so Alt, the snap
    bypass, reaches a machine from Enter as it does from the pointer.
-3. **A machine returns effects and never runs one.** The effects are `dispatch`, `begin`,
-   `commit`, `discard`, `revert-own-entry`, `select`, `announce`, `refuse`, `arm`, and
-   `hand-over`. A runner without React applies them to the session through one port.
+3. **A machine returns effects and never runs one.** The effects are `dispatch`, `transact`,
+   `begin`, `replace`, `commit`, `discard`, `revert-own-entry`, `select`, `announce`, `refuse`,
+   `arm`, and `hand-over`. A runner without React applies them to the session through one port.
 4. **A status tells the editor how to treat the tool.** `at-rest`, `in-progress`, or `holding`.
    The router reads it to place the tool's keys on the ladder and to decide what Escape does.
 5. **One host runs the active tool.** `ToolHost` is keyed by tool id, so the machine of an
@@ -91,9 +91,13 @@ gesture primitive, and for one router.
    left open.
 6. **A transaction lasts one held gesture or one compound action.** It does not stay open while
    a tool waits at rest, because autosave and export do not see an open transaction.
-7. **The contract assumes the transactions of ADR-0177 and names no session method.** The
-   command layer is specified in parallel. The port is the one file that changes when its names
-   settle.
+7. **The contract uses the transactions of the command layer, and a machine names no session
+   method.** ADR-0282 defines them, after ADR-0177. `begin` opens a transaction, and each
+   `replace` gives the whole change since the gesture began, which the session applies to the
+   committed document. A machine never sends the step since the last input. `transact` applies a
+   group of commands as one history entry or as none. The adapter behind the port is the one file
+   of the contract that calls the session's transaction methods. When another write ends a
+   machine's transaction, the runner cancels the machine with the cause `interrupted`.
 8. **Handle edits are small machines that the select tool hands over to.** Each element kind's
    editor entry carries the machines for its handles, so a new kind edits no shared tool.
 9. **A tool's own keys are named actions.** Each has a label, registers with the router while
@@ -181,6 +185,11 @@ full.
   tool.
 - A machine that calls the session. Tests would need a session, and the transaction
   interface would leak into every tool.
+- One step for each pointer move inside the transaction. The handlers would run through every
+  position on the way, and the history entry would hold a command for each move. A machine
+  never sees the outcome of an effect, so it could not tell that the session had refused a step.
+  A replacement with the whole change gives the document that one command on release gives
+  today.
 - One select machine with every handle as a state. It would name every element kind.
 - The router in `editor/`. The walk keys would stay outside it, or reach it through a port
   that exists only for them.
@@ -203,9 +212,11 @@ full.
   comparison against a tool id literal outside a tool entry.
 - The marquee starts after 4 pixels of movement at every zoom. Its feel changes when the plan
   is zoomed far in or far out.
-- The contract asks the command layer for one thing beyond ADR-0177: the identity of history
+- The contract asks the command layer for one thing beyond ADR-0282: the identity of history
   entries, so that Backspace in a wall run undoes only an entry the run made. It has a stand-in
   today.
+- A machine cannot assume that its transaction is still open. The runner checks before each
+  step, and a machine answers `cancel` with the cause `interrupted` by returning to rest.
 - A wall run keeps the history it has today: one undo entry for each wall, saved as it is drawn.
   A room of six walls takes six undo steps. Issue #1523 does not wait for the session's
   transactions (#1456) for the run.

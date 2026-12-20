@@ -117,7 +117,9 @@ commands.
 
 `EditorSession` (`session/editor-session/editor-session.ts`) offers `dispatch`, `undo`, `redo`,
 and the readers. It has no transaction. ADR-0177 decides that it will, and #1456 builds it. Until
-then a drag dispatches a coalescing command on each move.
+then a drag in the plan dispatches one command, with the whole change, when the pointer is
+released. While the press is held the plan draws a preview of its own, and no other view shows the
+drag.
 
 ## 3. Goals and limits
 
@@ -134,27 +136,43 @@ Goals:
 
 Limits:
 
-- This document does not fix the transaction interface. Section 4 lists what it assumes.
+- This document does not define the transaction interface. The command layer specification does,
+  in its section 9. Section 4 lists the parts of it that the contract uses.
 - It adds no typed length entry. That work has one home, #1121 (section 11).
 - It does not design the tool rack or the status rail (#500). It says what data they read.
 - It does not change direct manipulation in the 3D view.
 - It adds no setting for rebinding keys. It makes the bindings data, which rebinding needs.
 
-## 4. What this assumes about the command layer
+## 4. What this uses from the command layer
 
-The command layer is specified in parallel (#1450, ADR-0282, epic #686). The tool contract depends
-on these properties only, all of which ADR-0177 already states:
+The command layer has its own specification, `docs/specs/2026-12-18-command-layer.md` (#1450,
+ADR-0282, epic #686). Its section 9 defines the session's transactions, which ADR-0177 first
+decided. The tool contract uses these parts:
 
 1. The session can open a transaction with a label. One is open at a time.
-2. A command dispatched while a transaction is open applies to a working copy, and every reader
-   and subscriber sees the working copy.
+2. The content of an open transaction is replaced as a whole. Each replacement gives the commands
+   for the change so far, and the session applies them to the committed document. The working
+   copy is therefore always the committed document with those commands applied. Every reader and
+   subscriber sees the working copy.
 3. Committing records one history entry, or none when nothing changed. Discarding restores the
    state from before the transaction and records nothing.
-4. Autosave, the unsaved-changes state, and export read committed state only.
+4. A group of commands can be applied as one history entry. If the session rejects one of them,
+   none applies.
+5. Autosave, the unsaved-changes state, and export read committed state only.
+6. Another write to the session commits an open transaction first, and the session can say
+   whether a transaction is still open.
 
-The contract names none of the session's methods. The host reaches the session through one small
-port, `ToolSessionPort` (section 6.1), and the adapter behind it is the only file that changes
-when the command layer settles its names.
+A machine names none of the session's methods. It returns effects (section 5.3), and the host
+reaches the session through one small port, `ToolSessionPort` (section 6.1). The adapter behind
+the port is the only file of the tool contract that calls the session's transaction methods.
+
+The session can also add single steps to an open transaction. No tool effect does that. A drag
+that sent one step for each pointer move would run the handlers through every position on the
+way, and the history entry would hold a command for each move. A machine also never sees the
+outcome of an effect, so it could not tell that the session had refused a step, and the element
+would stay behind the pointer for the rest of the drag. A replacement with the whole change gives
+the document that one command on release gives today (section 2.4), and a refused replacement is
+put right by the next one.
 
 One request goes to the command layer, and it blocks no machine: a way to ask whether the newest
 history entry is one that a given caller recorded. The wall tool's Backspace needs it (ADR-0155).
@@ -225,7 +243,7 @@ export type ToolInput = InputBase &
     | { type: 'release'; at: Point; dragged: boolean }
     | { type: 'double-press'; at: Point }
     | { type: 'leave' }
-    | { type: 'cancel'; cause: 'escape' | 'pointer-cancel' | 'deactivate' }
+    | { type: 'cancel'; cause: 'escape' | 'pointer-cancel' | 'deactivate' | 'interrupted' }
     | { type: 'action'; name: string }
     | { type: 'modifiers' }
   )
@@ -239,7 +257,9 @@ export type ToolInput = InputBase &
   on press, as Roof and Chimney do, reads `press`.
 - `drag` arrives for each move after the threshold, with the point of the press in `from`.
 - `cancel` always ends what is in progress. The machine returns to `at-rest` and discards what
-  it had open. `cause` lets it word the announcement.
+  it had open. `cause` lets it word the announcement. The cause `interrupted` says that another
+  write ended the machine's transaction and the session kept the change as it stood
+  (section 6.1), so the machine has nothing left to discard.
 - `action` carries a name from the machine's own `actions`.
 - `modifiers` arrives when a modifier key goes down or up with no other event, so a tool that
   reads Alt (the snap override) redraws at once. It replaces `use-held-alt-key.ts`.
@@ -253,7 +273,9 @@ written before then needs to change, because a machine ignores an input type it 
 ```ts
 export type ToolEffect =
   | { type: 'dispatch'; command: Command }
+  | { type: 'transact'; label: string; commands: readonly Command[] }
   | { type: 'begin'; label: string }
+  | { type: 'replace'; commands: readonly Command[] }
   | { type: 'commit' }
   | { type: 'discard' }
   | { type: 'revert-own-entry' }
@@ -264,9 +286,17 @@ export type ToolEffect =
   | { type: 'hand-over'; to: ToolMachine<unknown>; first: ToolInput }
 ```
 
-- `dispatch` with no transaction open records one history entry. Inside a transaction it applies
-  to the working copy.
-- `begin`, `commit`, and `discard` map to the transaction of section 4.
+- `dispatch` applies one command and records one history entry. The wall tool and every placement
+  of one command use it.
+- `transact` applies a group of commands as one history entry. If the session rejects one of
+  them, none applies.
+- `begin` opens the transaction of section 4 under a label, and `commit` and `discard` end it.
+- `replace` makes its commands the whole content of the open transaction. Each time, the machine
+  gives the change since the gesture began, never the step since the last input.
+- A machine sends `dispatch` or `transact` only while it has no transaction open, because the
+  session would commit the open transaction first.
+- `Command` is the session's command type. It becomes `ProjectCommand` when the typed command map
+  of the command layer lands.
 - `revert-own-entry` undoes the newest history entry. The machine sends it only when
   `context.ownsNewestEntry` is true, which is the rule of ADR-0155 for Backspace in a wall run.
 - `select` sets the selection. `arm` arms another registered tool, for a tool that returns to
@@ -375,9 +405,19 @@ port, stores the next state, and notifies. It imports no React, so a test can se
 press, a keyboard nudge, and a keyboard release in three lines and read the session afterward.
 The tests for "started with the pointer, finished from the keyboard" are written at this level.
 
-`ToolSessionPort` is the runner's whole view of the editor: dispatch, the transaction calls, the
-undo of the run's own newest entry, the selection, the announcer, and arming. The production
-adapter wraps `EditorSession` and the bridge stores. Tests use a recording double.
+`ToolSessionPort` is the runner's whole view of the editor. It has one call for each of
+`dispatch`, `transact`, `begin`, `replace`, `commit`, and `discard`, and it can say whether the
+transaction the runner opened is still open. It also carries the undo of the run's own newest
+entry, the selection, the announcer, and arming. The production adapter wraps `EditorSession` and
+the bridge stores. Its `begin` calls `beginTransaction` and keeps the handle, and `replace`,
+`commit`, and `discard` go to that handle. Tests use a recording double.
+
+Another write can end a machine's transaction before the gesture does: an undo, or a command run
+from the palette. The session then commits the transaction as it stood (command layer
+specification, section 9.4). The runner asks the port before each step of a machine that has a
+transaction open. If the transaction is gone, the runner sends `cancel` with cause `interrupted`
+in place of the input, and the host ignores the rest of that pointer gesture. A machine therefore
+never replaces or commits a transaction that has ended, and one gesture never opens a second.
 
 The runner also keeps the record of which history entries the run made, and it answers
 `ownsNewestEntry` from that record.
@@ -456,18 +496,24 @@ The rule: a transaction lasts one held gesture or one compound action. It does n
 while the tool waits at rest for the user, because autosave and export do not see an open
 transaction.
 
-| Tool                                | Unit of work       | History                                                                                               |
-| ----------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
-| Opening, furniture, stair placement | one placement      | One `dispatch` on the click. Escape before the click records nothing.                                 |
-| Roof, Chimney, Porch                | one placed element | One `dispatch` on the last press. The first corner of a roof is machine state and records nothing.    |
-| Dimension, Calibrate, Measure       | two points         | One `dispatch` at the second point. Measure records nothing.                                          |
-| Select: click and marquee           | a selection        | `select` only.                                                                                        |
-| Select: move                        | one drag           | `begin` when the press becomes a drag, `dispatch` per move, `commit` on release, `discard` on cancel. |
-| Handle edits                        | one drag           | The same as a move.                                                                                   |
-| Wall                                | one wall           | One `dispatch` when the end corner of the wall is placed (ADR-0060). A run opens no transaction.      |
+| Tool                                | Unit of work       | History                                                                                                                       |
+| ----------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Opening, furniture, stair placement | one placement      | One `dispatch` on the click. Escape before the click records nothing.                                                         |
+| Roof, Chimney, Porch                | one placed element | One `dispatch` on the last press. The first corner of a roof is machine state and records nothing.                            |
+| Dimension, Calibrate, Measure       | two points         | One `dispatch` at the second point. Measure records nothing.                                                                  |
+| Select: click and marquee           | a selection        | `select` only.                                                                                                                |
+| Select: move                        | one drag           | `begin` when the press becomes a drag, `replace` with the whole move on each input, `commit` on release, `discard` on cancel. |
+| Handle edits                        | one drag           | The same as a move.                                                                                                           |
+| Wall                                | one wall           | One `dispatch` when the end corner of the wall is placed (ADR-0060). A run opens no transaction.                              |
 
-A placement that needs more than one command opens a transaction around them, so it is still one
+A placement that needs more than one command returns them in one `transact`, so it is still one
 entry.
+
+During a drag the machine gives the whole change each time. A pointer move and an arrow nudge
+both produce a `replace` with the total so far, which is why a move started with the pointer and
+nudged with the arrows is one undo step with one command in it. The working copy already shows
+the drag, so a machine keeps its starting values in its state: the point of the press, and where
+the elements were when the gesture began.
 
 A wall run is not a unit of work in the history (owner ruling 1, section 12). Each wall is
 committed as its own undo entry when its end corner is placed, as ADR-0060 decided. Autosave sees
@@ -878,15 +924,15 @@ rotate to other keys in the same change.
 
 ## 13. Tests
 
-| Level         | What it holds                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------ |
-| Machine       | Each transition, as a table of state, input, next state, and effects. No DOM and no session.                 |
-| Runner        | Effect order, the transaction calls, and mixed pointer and keyboard sequences, against a recording port.     |
-| Recognizer    | Thresholds by pointer type, the button guard, cancel, and the second pointer.                                |
-| Router (pure) | Rung order, blocking and pass-through layers, held keys, repeats, conflicts, the Tab refusal.                |
-| Attachment    | Target facts, composition keys, prevent-default at capture, and the run at bubble, with real DOM events.     |
-| Host          | A registered test tool gets pointer input, keys, palette actions, and options with no edit to a shared file. |
-| Journeys      | The present wall, placement, selection, and modal journeys pass unchanged, except for the marquee threshold. |
+| Level         | What it holds                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Machine       | Each transition, as a table of state, input, next state, and effects. No DOM and no session.                                                     |
+| Runner        | Effect order, the transaction calls, a transaction that another write ended, and mixed pointer and keyboard sequences, against a recording port. |
+| Recognizer    | Thresholds by pointer type, the button guard, cancel, and the second pointer.                                                                    |
+| Router (pure) | Rung order, blocking and pass-through layers, held keys, repeats, conflicts, the Tab refusal.                                                    |
+| Attachment    | Target facts, composition keys, prevent-default at capture, and the run at bubble, with real DOM events.                                         |
+| Host          | A registered test tool gets pointer input, keys, palette actions, and options with no edit to a shared file.                                     |
+| Journeys      | The present wall, placement, selection, and modal journeys pass unchanged, except for the marquee threshold.                                     |
 
 Before a listener or a hook moves, a characterization test pins what it does now. The plan puts
 that test in the same cycle as the move.
@@ -927,6 +973,7 @@ line of #1523 that reads "a wall run is one transaction" is replaced by the rule
 - `docs/specs/2026-06-01-vernacular-design.md`, sections 7.8 and 7.9.
 - `docs/specs/2026-12-07-element-descriptors-and-scene-view.md`, the `tool?` paragraph and
   decision 5.
+- `docs/specs/2026-12-18-command-layer.md`, sections 9 and 13.
 - `docs/plans/2026-12-17-tool-registry.md`.
 - ADR-0050, ADR-0055, ADR-0060, ADR-0106, ADR-0115, ADR-0155, ADR-0177, ADR-0243, ADR-0264,
   ADR-0272, ADR-0273, ADR-0282, ADR-0288.
