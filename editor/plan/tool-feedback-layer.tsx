@@ -13,8 +13,36 @@ function screenPoints(points: readonly Point[], viewport: Viewport): string {
     .join(' ')
 }
 
+function Marks({
+  marks,
+  viewport,
+}: {
+  readonly marks: readonly (readonly [Point, Point])[]
+  readonly viewport: Viewport
+}): ReactElement {
+  return (
+    <>
+      {marks.map(([start, end], index) => {
+        const from = worldToScreen(start, viewport)
+        const to = worldToScreen(end, viewport)
+        return (
+          <line
+            key={index}
+            className="plan-overlay__tool-mark"
+            data-testid="plan-tool-mark"
+            x1={from.x}
+            y1={from.y}
+            x2={to.x}
+            y2={to.y}
+          />
+        )
+      })}
+    </>
+  )
+}
+
 /**
- * The outline and the candidate point a registered tool shows over the plan. It is
+ * The outline, the marked segments, and the candidate point a registered tool shows over the plan. It is
  * visual only, so it is hidden from assistive technology (the tool's
  * announcement carries the meaning) and takes no pointer events. It renders nothing
  * when the tool shows neither.
@@ -24,8 +52,8 @@ export function ToolFeedbackLayer({
 }: {
   readonly viewport: Viewport
 }): ReactElement | null {
-  const { outline, candidate } = useToolFeedback().feedback
-  if (outline === undefined && candidate === undefined) {
+  const { outline, marks = [], candidate } = useToolFeedback().feedback
+  if (outline === undefined && marks.length === 0 && candidate === undefined) {
     return null
   }
   const candidateScreen = candidate && worldToScreen(candidate, viewport)
@@ -35,13 +63,16 @@ export function ToolFeedbackLayer({
       aria-hidden="true"
       style={{ pointerEvents: 'none' }}
     >
-      {outline ? (
+      {outline || marks.length > 0 ? (
         <svg className="plan-overlay__tool-feedback-canvas">
-          <polygon
-            className="plan-overlay__tool-outline"
-            data-testid="plan-tool-outline"
-            points={screenPoints(outline, viewport)}
-          />
+          {outline ? (
+            <polygon
+              className="plan-overlay__tool-outline"
+              data-testid="plan-tool-outline"
+              points={screenPoints(outline, viewport)}
+            />
+          ) : null}
+          <Marks marks={marks} viewport={viewport} />
         </svg>
       ) : null}
       {candidateScreen ? <CandidateDot screen={candidateScreen} /> : null}

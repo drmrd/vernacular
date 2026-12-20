@@ -4,6 +4,8 @@ import type { Point } from '../../core'
 export interface ToolFeedback {
   /** Closed outline of the shape in progress, in plan millimeters. */
   readonly outline?: readonly Point[]
+  /** Segments the tool marks on the plan, in plan millimeters. */
+  readonly marks?: readonly (readonly [Point, Point])[]
   /** Where the keyboard would set the next point. */
   readonly candidate?: Point
   /** A refusal shown over the plan and spoken in the live region. */

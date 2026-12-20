@@ -119,6 +119,12 @@
   stroke-dasharray: 6 4;
 }
 
+.plan-overlay__tool-mark {
+  stroke: var(--color-accent);
+  stroke-width: 4px;
+  stroke-linecap: round;
+}
+
 /* The live region is available to assistive technology but visually hidden. */
 .plan-overlay__live {
   position: absolute;

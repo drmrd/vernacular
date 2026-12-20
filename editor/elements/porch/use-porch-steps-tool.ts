@@ -1,6 +1,7 @@
 import { useEffect, type PointerEvent } from 'react'
 import {
   addPorchSteps,
+  freeOpenEdgeSegments,
   openEdgeAt,
   PORCH_KIND_ID,
   withNewPorchSteps,
@@ -72,9 +73,14 @@ export function usePorchStepsTool(): ToolPointerHandlers {
   const flightAtPress = useFlightAtPress()
   const porchIsSelected = selected !== undefined
 
+  const porch = selected?.porch
   useEffect(() => {
-    show({ announcement: PORCH_STEPS_ARMED_SENTENCE })
-  }, [show])
+    // The marks come from the porch as it is, so an undo that changes the porch marks it again.
+    show({
+      announcement: PORCH_STEPS_ARMED_SENTENCE,
+      ...(porch && { marks: freeOpenEdgeSegments(porch) }),
+    })
+  }, [show, porch])
 
   useEffect(() => {
     if (!porchIsSelected) setTool(DEFAULT_TOOL)
@@ -83,7 +89,12 @@ export function usePorchStepsTool(): ToolPointerHandlers {
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || selected === undefined) return
     const flight = flightAtPress(selected.porch, event)
-    if (flight === undefined) return show({ notice: PORCH_STEPS_REFUSED_SENTENCE })
+    if (flight === undefined) {
+      return show({
+        notice: PORCH_STEPS_REFUSED_SENTENCE,
+        marks: freeOpenEdgeSegments(selected.porch),
+      })
+    }
     session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
     finishPlacement()
   }
