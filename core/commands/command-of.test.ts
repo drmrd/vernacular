@@ -1,5 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import type * as core from '../index'
+import type * as commands from './command'
 import type { CommandOf } from './command'
+import type { ProjectCommand } from './project-command-map'
 
 const DIM_LAMP = 'lamp/dim'
 const RENAME_LAMP = 'lamp/rename'
@@ -59,5 +62,25 @@ describe('a command of a map', () => {
   it('does not compile with a type the map lacks', () => {
     // @ts-expect-error no lamp command has this type
     accepted({ type: 'lamp/break', params: { percent: 40 }, description: 'Break' })
+  })
+})
+
+describe('a command without a map', () => {
+  it('does not exist in the command layer', () => {
+    // @ts-expect-error every command belongs to a map
+    expectTypeOf<commands.Command>()
+  })
+
+  it('does not exist for the other layers', () => {
+    // @ts-expect-error every command belongs to a map
+    expectTypeOf<core.Command>()
+  })
+})
+
+describe('the merge of repeated edits', () => {
+  it('reads and gives a command of the project map', () => {
+    expectTypeOf<commands.LegacyCoalescing['coalesceWith']>().toEqualTypeOf<
+      ((previous: ProjectCommand) => ProjectCommand | null) | undefined
+    >()
   })
 })

@@ -1,7 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { CommandHandler } from './command'
 import { CommandRegistry, type CommandRegistrar } from './command-registry'
-import { Dispatcher } from './dispatcher'
 
 interface Box {
   value: number
@@ -49,14 +48,12 @@ describe('CommandRegistry', () => {
     expect(registry.types()).toEqual(['label', 'add', 'set'])
   })
 
-  it('still runs a handler that is registered without a type of the map', () => {
-    const box: Box = { value: 0 }
-    const registry = new CommandRegistry<Box, BoxCommands>().registerUntyped('legacy', setHandler)
+  it('has no way past the types of its map', () => {
+    const registry = new CommandRegistry<Box, BoxCommands>()
 
-    new Dispatcher(box, registry).dispatch({ type: 'legacy', params: 7, description: 'Set' })
-
-    expect(registry.types()).toEqual(['legacy'])
-    expect(box.value).toBe(7)
+    expect('registerUntyped' in registry).toBe(false)
+    expect('handlerForUntyped' in registry).toBe(false)
+    expectTypeOf<keyof typeof registry>().toEqualTypeOf<'register' | 'handlerFor' | 'types'>()
   })
 })
 

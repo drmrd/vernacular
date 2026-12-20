@@ -9,6 +9,7 @@ import {
   createEmptyProject,
   removeElements,
   resolveSurfacePaint,
+  RENAME_PROJECT,
   setSiteTimezone,
   solidTreatment,
   type EnvironmentScene,
@@ -174,5 +175,22 @@ describe('createEditorSession command wiring', () => {
 
     session.undo()
     expect(session.getProject().floors[0]!.walls.map((wall) => wall.id)).toEqual([wallId])
+  })
+})
+
+describe('the commands a session takes', () => {
+  it('do not compile with a wrong parameter', () => {
+    const session = createEditorSession(emptyProject())
+
+    // @ts-expect-error the name is a text
+    session.dispatch({ type: RENAME_PROJECT, params: { name: 7 }, description: 'Rename' })
+  })
+
+  it('do not compile when the type is any text', () => {
+    const session = createEditorSession(emptyProject())
+    const untyped = { type: 'project/missing', params: { name: 'House' }, description: 'Rename' }
+
+    // @ts-expect-error the type is not one of the project map
+    expect(() => session.dispatch(untyped)).toThrow('No handler')
   })
 })

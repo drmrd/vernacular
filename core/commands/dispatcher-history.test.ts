@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CommandHandler, CommandOf } from './command'
+import type { CommandHandler, CommandOf, LegacyCoalescing } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
 
@@ -12,12 +12,8 @@ interface CounterCommands {
   bump: { value: number }
 }
 
-type CounterCommand = CommandOf<CounterCommands>
-
 /** A command that can merge itself with the one before it. */
-type MergingCommand = CommandOf<CounterCommands, 'bump'> & {
-  coalesceWith(previous: CounterCommand): CounterCommand | null
-}
+type MergingCommand = CommandOf<CounterCommands, 'bump'> & LegacyCoalescing<CounterCommands>
 
 const setHandler: CommandHandler<Counter, { value: number }> = {
   apply(state, params) {

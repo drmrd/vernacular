@@ -103,3 +103,20 @@ describe('Dispatcher', () => {
     expect(() => dispatcher.dispatch(setValue(1))).toThrow('No handler')
   })
 })
+
+describe('the types of Dispatcher', () => {
+  it('does not dispatch a command with a wrong parameter', () => {
+    const dispatcher = new Dispatcher({ value: 0 }, counterRegistry())
+
+    // @ts-expect-error the value is a number
+    dispatcher.dispatch({ type: 'set', params: { value: '5' }, description: 'Set' })
+  })
+
+  it('does not dispatch a command whose type is any text', () => {
+    const dispatcher = new Dispatcher({ value: 0 }, counterRegistry())
+    const untyped = { type: 'missing', params: { value: 5 }, description: 'Set' }
+
+    // @ts-expect-error the type is not one of the map
+    expect(() => dispatcher.dispatch(untyped)).toThrow('No handler')
+  })
+})
