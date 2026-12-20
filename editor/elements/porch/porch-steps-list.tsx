@@ -85,6 +85,8 @@ function AddStepsButton({
         ref={buttonRef}
         aria-disabled={canAdd ? undefined : true}
         aria-describedby={canAdd ? undefined : unavailableReasonId}
+        // A held key repeats keydown; stopping the repeat keeps the click it makes from adding more.
+        onKeyDown={(event) => event.repeat && event.preventDefault()}
         onClick={(event) => {
           if (!canAdd) return
           if (event.detail === KEYBOARD_CLICK_COUNT || !onArmPlacement) onAdd()
