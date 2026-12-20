@@ -801,9 +801,10 @@ selected edge is open as #1592.
 - **Roof.** Three ways in: "Cover this story", drawing a rectangle by two corners, and drawing a
   convex outline corner by corner. The corners snap to the outer faces of walls, and the "Shape"
   option picks the rectangle or the corners (ADR-0286). A selected roof shows corner and edge
-  handles. The inspector has the form buttons (hip, gable, shed), "Turn ridge", the "Against a
-  wall" checkbox for each side, the kind of the selected edge, pitch, both overhangs, plate height,
-  and the refit notice.
+  handles. The inspector has the form buttons (hip, mansard, gable, gambrel, shed), "Turn ridge",
+  the "Against a wall" checkbox for each side, the kind of the selected edge, pitch, both overhangs,
+  plate height, and the refit notice. A mansard or a gambrel roof also shows its break height and
+  upper pitch (`docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`, section 6).
   The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
   eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way.
   The shed button puts the eave on the edge that faces away from the abutting edges, or on the

@@ -6,9 +6,9 @@
 > `refactor:` commit, empty when the review finds nothing. One branch. It can land as one pull
 > request, or as three (cycles 1 to 9, 10 to 13, 14 to 18).
 
-Branch `feat/draw-a-porch-with-the-porch-tool`, from `origin/main` at e98dea8ab. Spec: `docs/specs/2026-12-11-porch-views.md`, sections 3.3 (the Porch tool), 3.5 (moving and resizing), 8 (the editor entry, "Add steps"), 9 (the four core functions), 11.1 (L-shaped and wrap-around porches), and decisions 4, 5, and 6. Also `docs/specs/2026-12-04-roofs-and-porches.md`, sections 4.2 and 4.4 (the porch model and its rules), 12.1 (tools), and 13 (period presets). The porch-views plan `docs/plans/2026-12-11-porch-views.md`, pull request 5 (its cycles 22 to 27), sketched this work; this plan replaces that sketch. Prior rulings: ADR-0272 (the tool registry), ADR-0273 (a registered tool shows its feedback through one context and owns its keys), ADR-0274 (the Roof tool, two corners that snap to wall faces), ADR-0275 (the Chimney tool), ADR-0259 and ADR-0260 (the porch rules, and one outline command that carries the steps), ADR-0276 (the porch inspector adds and removes a flight with its own commands), ADR-0245 (convex bodies), ADR-0115 (keyboard authoring), ADR-0155 (the keyboard and command model), ADR-0264 (an element kind has an editor entry), ADR-0227 (a control gives its reason), ADR-0111 (story coverage), ADR-0225 (green proof). This lane's records: ADR-0287 (the Porch tool, the starting flight, and "Add steps") and ADR-0289 (handles that an element editor defines), both proposed, with the spec edits they explain. Related: #1569 and #1564 (L-shaped and wrap-around porches, designed in parallel), #1336, #1512 and #1528 (the tool contract, and handle edits that move into the select tool), #1552 (handles on a selected roof), #79.
+Branch `feat/draw-a-porch-with-the-porch-tool`, from `origin/main` at e98dea8ab. Spec: `docs/specs/2026-12-11-porch-views.md`, sections 3.3 (the Porch tool), 3.5 (moving and resizing), 8 (the editor entry, "Add steps"), 9 (the four core functions), 11.1 (L-shaped and wrap-around porches), and decisions 4, 5, and 6. Also `docs/specs/2026-12-04-roofs-and-porches.md`, sections 4.2 and 4.4 (the porch model and its rules), 12.1 (tools), and 13 (period presets). The porch-views plan `docs/plans/2026-12-11-porch-views.md`, pull request 5 (its cycles 22 to 27), sketched this work; this plan replaces that sketch. Prior rulings: ADR-0272 (the tool registry), ADR-0273 (a registered tool shows its feedback through one context and owns its keys), ADR-0274 (the Roof tool, two corners that snap to wall faces), ADR-0275 (the Chimney tool), ADR-0259 and ADR-0260 (the porch rules, and one outline command that carries the steps), ADR-0276 (the porch inspector adds and removes a flight with its own commands), ADR-0245 (convex bodies), ADR-0115 (keyboard authoring), ADR-0155 (the keyboard and command model), ADR-0264 (an element kind has an editor entry), ADR-0227 (a control gives its reason), ADR-0111 (story coverage), ADR-0225 (green proof). This plan's records: ADR-0287 (the Porch tool, the starting flight, and "Add steps") and ADR-0289 (handles that an element editor defines), with the spec edits they explain. Related: #1569 and #1564 (L-shaped and wrap-around porches, designed in parallel), #1336, #1512 and #1528 (the tool contract, and handle edits that move into the select tool), #1552 (handles on a selected roof), #79.
 
-The docs that the lane prompt named as `docs/specs/2026-12-07-porch-core.md`, `docs/specs/2026-12-17-porch-inspector.md`, and `docs/specs/2026-12-17-tool-registry.md` are plans, under `docs/plans/`. No spec has those names.
+The documents `2026-12-07-porch-core.md`, `2026-12-17-porch-inspector.md`, and `2026-12-17-tool-registry.md` are plans, under `docs/plans/`. No spec has those names.
 
 ## Goal
 
@@ -30,10 +30,10 @@ Each was read on this branch at e98dea8ab.
 - `floorStoryCover(project, floorId)` (`core/roof/floor-story-cover.ts`) reads the room outer polygons through `deriveFloorPlanGeometry`. `clipConvexPolygon` and `halfPlaneLeftOf` are in `core/geometry/convex-clip.ts`, and `polygonArea` in `core/geometry/polygon.ts`.
 - `porchEditor` (`editor/elements/porch/porch-editor.ts`) has an `Inspector` and no `tool`. `ElementEditor` (`editor/elements/element-editor.ts`) has `kind`, `Inspector`, `measure?`, `anchor?`, `moveGhost?`, and `tool?`, and no handles. `BUILTIN_TOOLS` (`editor/tools/builtin-tools.ts`) is `[selectTool, ...each editor's tool in editor order, calibrateTool]`. `porchEditor` is last in `BUILTIN_ELEMENT_EDITORS`, so a porch tool lands after `draw-roof`. `calibrateTool` has no `chip`, and the panel shows no chip for it.
 - The chips today: Draw is Wall (0), Opening (1), Roof (2). Period is Fireplace (0, placeholder), Chimney (1), Stairs (2). Annotate is Dimension (0), Label (1, placeholder). No Porch placeholder exists in `TOOL_PLACEHOLDERS` (`editor/tools/tool-sections.ts`).
-- The Roof tool's two-corner input is private to the roof folder and has roof names, though its logic names no roof:
-  - `editor/elements/roof/roof-corners.ts`: `RoofCorner { point, along? }`, `roofRectangle`, `RoofCorners` (`first`, `setFirst`, `candidate`, `setCandidate`, `show`, `drop`), `advanceCorners`, `outlineTo`.
-  - `editor/elements/roof/use-roof-tool.ts`: private `useOuterOutlines(floorId)`, `useCornerSnap(floorId)` (tolerance `preferences.pixelRadius / viewport.scale`, off when snapping is off), `useDropFirstCornerOnFeedbackShownElsewhere`, `useRoofCorners(floorId)` (candidate at the plan origin, dropped on a floor change), and `useShowRoofLinesOnArming`.
-  - `editor/elements/roof/use-roof-tool-keys.ts`: `RoofKeyActions { floorId, snap, place }`, Escape drops a first corner, Enter sets a corner, the arrows move the candidate.
+- The Roof tool's two-corner input started in the roof folder with roof names, though its logic names no roof. This plan moves it to `editor/plan/`, where the Porch tool and the Roof tool share it:
+  - `editor/plan/outline-corners.ts` (first `editor/elements/roof/roof-corners.ts`): `OutlineCorner { point, along? }`, `rectangleFromCorners`, and `OutlineCorners` (`first`, `candidate`, `setCandidate`, `show`, `drop`, and more).
+  - `editor/plan/use-outline-corners.ts` (first in `editor/elements/roof/use-roof-tool.ts`): `useOuterOutlines(floorId)`, `useCornerSnap(floorId)` (tolerance `preferences.pixelRadius / viewport.scale`, off when snapping is off), and `useOutlineCorners(floorId)` (candidate at the plan origin, dropped on a floor change and when feedback is shown from elsewhere). `useShowRoofLinesOnArming` stays in `editor/elements/roof/use-roof-tool.ts`.
+  - `editor/plan/use-corner-tool-keys.ts` (first `editor/elements/roof/use-roof-tool-keys.ts`): `CornerToolActions` and `useCornerToolKeys`. Escape drops the corners set, Enter sets a corner, the arrows move the candidate. `editor/plan/use-corner-tool-pointer.ts` does the same for the pointer, and `editor/plan/use-rectangle-tool.ts` (`useRectangleTool`) joins them into a tool that draws a rectangle by two corners.
   - `roofRectangleCorners(rectangle)` (`core/roof/rectangle-roof.ts`) turns two corners and an optional `along` direction into four corners, so a rectangle follows a canted wall face.
 - The shared parts of ADR-0273 stand as the chimney plan lists them: `useToolFeedback()` with `show`, `moveOutline`, `clear`, `transient`; `ToolFeedbackLayer` (`editor/plan/tool-feedback-layer.tsx`) draws one outline polygon (`plan-tool-outline`) and one candidate (`plan-authoring-candidate`), and has a story file; `useArmedToolKeydown`, `keyBelongsElsewhere`, `claimKeystroke` (`editor/plan/keyboard-guard.ts`); `nudgeCandidate`, `CANDIDATE_STEP_MM` 100, `candidateSentence` (`editor/plan/keyboard-candidate.ts`); `useEscapeToSelect` leaves any tool but Select on an unclaimed Escape; the registered tool runs last in the pointer chain.
 - The feedback has one outline and no way to mark separate segments, so marking the open edges of a porch needs a new field.
@@ -42,12 +42,12 @@ Each was read on this branch at e98dea8ab.
 - `coalesceMatchingParams` merges any two outline commands for the same porch, as `moveStair` does. A handle drag opens its own undo step (decision 9), so two drags in a row stay two steps.
 - "Add steps" (`editor/elements/porch/porch-steps-list.tsx`, `porch-steps-props.ts`) dispatches `addPorchSteps` at once for the pointer and the keyboard alike, and is unavailable with the reason "Every open side has steps" when no open edge is free.
 - Test support: `mountRoofTool` (`editor/elements/roof/roof-tool-test-support.tsx`) mounts the tool rail and the plan over an invented story 8000 by 6000 mm and returns the session, the selection, `dispatched()`, and the plan pointer (`moveTo`, `pressAt`, `tapAt`, `holdSpace`, `changeActiveFloor`, `outlineCorners`, `candidate`). `liveRegionText`, `pressEscape`, and `planNotice` are in the roof support too. `editor/elements/porch/porch-inspector-test-support.tsx` mounts the inspector. `e2e/tests/journeys/support.ts` has `gotoEditor`, `armTool`, `drawClosedRoom`, `CLOSED_ROOM`, and `selectors`.
-- The highest ADR on this branch is ADR-0279. No number is assigned to this lane.
+- The highest ADR on this branch is ADR-0279. This plan has no ADR number assigned to it.
 
 ## Global constraints
 
 - Red, green, blue in every cycle: one `test:` commit with the failing tests (stories land here too, they are test-side files for `rgb:audit`), one `feat:` or `fix:` commit that touches no test or story file, then one `refactor:` commit, or `git commit --allow-empty -m "refactor: mark the <name> cycle blue"` when the review finds nothing. `test(e2e):` and `docs:` commits stand outside the cycle.
-- Every GREEN brief ends with `pnpm vitest run editor app scripts tests/architecture`, and adds `core` in a cycle that touches `core/`. That run holds the repository guards: story coverage, the import-cycle test, and the tool-id reader test.
+- The instructions for every GREEN step end with `pnpm vitest run editor app scripts tests/architecture`, and add `core` in a cycle that touches `core/`. That run holds the repository guards: story coverage, the import-cycle test, and the tool-id reader test.
 - ESLint: functions at most 40 lines, files at most 300 lines, at most 3 parameters, no magic numbers except -1, 0, 1, 2, 100 (tests, stories, and registries are exempt).
 - `core/` imports no React and no Three.js. Every change to the project goes through `session.dispatch(command)`. Selection, the active tool, and tool feedback are session state, not commands.
 - No schema change and no migration. The document stores the preset's values and never a preset id.
@@ -76,7 +76,7 @@ Each was read on this branch at e98dea8ab.
 
 The owner ruled on 2026-12-18. ADR-0287 and ADR-0289 record the rulings, and the porch-views spec carries the edits.
 
-1. **Handles are built in this lane** as a hook any element kind can use (decisions 9 to 11, cycles 14 to 17). #1552 gives the roof the same handles by filling one field. This settles the condition of spec decision 5.
+1. **Handles are built in this plan** as a hook any element kind can use (decisions 9 to 11, cycles 14 to 17). #1552 gives the roof the same handles by filling one field. This settles the condition of spec decision 5.
 2. **The starting flight faces away from the house** (decision 5), as #1515 says, and not toward the spec's longest open edge. Spec decision 4 and section 9.2 now say so.
 3. **A rectangle that overlaps a room is refused** with "A porch cannot stand inside the house" when it overlaps a room's outer outline by more than a strip 1 mm deep (cycles 4 and 7).
 4. **The chip goes in the Draw section, after Roof** (cycle 5).
@@ -152,31 +152,26 @@ export function porchResized(
   point: Point,
 ): PorchEdge[] | undefined
 
-// editor/plan/rectangle-corners.ts (moved from editor/elements/roof/roof-corners.ts, renamed)
-export interface RectangleCorner {
+// editor/plan/outline-corners.ts (moved from editor/elements/roof/roof-corners.ts, renamed)
+export interface OutlineCorner {
   readonly point: Point
   readonly along?: Point
 }
-export function rectangleFromCorners(first: RectangleCorner, second: RectangleCorner): RoofRectangle
-export interface RectangleCorners {
-  /* first, setFirst, candidate, setCandidate, show, drop */
+export function rectangleFromCorners(first: OutlineCorner, second: OutlineCorner): RoofRectangle
+export interface OutlineCorners {
+  /* first, candidate, setCandidate, show, drop, and more */
 }
-export function advanceCorners(
-  corners: RectangleCorners,
-  corner: RectangleCorner,
-): RoofRectangle | undefined
-export function outlineTo(corners: RectangleCorners, corner: RectangleCorner): Point[] | undefined
 
-// editor/plan/use-rectangle-corners.ts (moved out of use-roof-tool.ts)
+// editor/plan/use-outline-corners.ts (moved out of use-roof-tool.ts)
 export function useOuterOutlines(floorId: string | null): readonly (readonly Point[])[]
-export function useCornerSnap(floorId: string | null): (raw: Point) => RectangleCorner
-export function useRectangleCorners(floorId: string | null): RectangleCorners
+export function useCornerSnap(floorId: string | null): (raw: Point) => OutlineCorner
+export function useOutlineCorners(floorId: string | null, shape?: string): OutlineCorners
 
-// editor/plan/use-rectangle-tool-keys.ts (moved from use-roof-tool-keys.ts, renamed)
-export interface RectangleKeyActions {
-  /* floorId, snap, place */
+// editor/plan/use-corner-tool-keys.ts (moved from use-roof-tool-keys.ts, renamed)
+export interface CornerToolActions {
+  /* armed, floorId, snap, setCorner, outlineTo, clearedSentence */
 }
-export function useRectangleToolKeys(corners: RectangleCorners, actions: RectangleKeyActions): void
+export function useCornerToolKeys(corners: OutlineCorners, actions: CornerToolActions): void
 
 // editor/tools/tool-feedback-context.ts (one new field)
 export interface ToolFeedback {
@@ -272,9 +267,9 @@ Text the tests pin:
 | 3   | A drawn outline becomes the starting porch of its period, with one flight facing away from the house   | `core/porch/starting-porch.test.ts` (new)                                                                                  | `core/porch/starting-porch.ts` (new), `core/index.ts`                                                                                                                                                                | core   | `startingPorch(options)`                                        |
 | 4   | Core places a porch on a floor from corners, or names why not                                          | `core/porch/porch-placement.test.ts` (new)                                                                                 | `core/porch/porch-placement.ts` (new), `core/index.ts`                                                                                                                                                               | core   | `porchPlacement(project, floorId, corners)`                     |
 | 5   | The Porch entry exists and its chip is available in the Draw section                                   | `editor/tools/porch-tool-chip.test.tsx` (new), retrofits                                                                   | `editor/elements/porch/porch-tool.ts` (new), `porch-editor.ts`                                                                                                                                                       | editor | `porchTool`, `PORCH_TOOL_ID`, `BUILTIN_TOOLS`                   |
-| 6   | Two presses draw a porch against a wall, selected, in one undo step                                    | `editor/elements/porch/porch-tool-pointer.test.tsx` (new)                                                                  | `editor/elements/porch/use-porch-tool.ts` (new), `porch-tool-messages.ts` (new), `porch-tool.ts`; the moved `editor/plan/rectangle-corners.ts`, `use-rectangle-corners.ts`; `editor/elements/roof/*` imports only    | editor | `usePorchTool()` through the mounted plan                       |
+| 6   | Two presses draw a porch against a wall, selected, in one undo step                                    | `editor/elements/porch/porch-tool-pointer.test.tsx` (new)                                                                  | `editor/elements/porch/use-porch-tool.ts` (new), `porch-tool-messages.ts` (new), `porch-tool.ts`; the moved `editor/plan/outline-corners.ts`, `use-outline-corners.ts`; `editor/elements/roof/*` imports only        | editor | `usePorchTool()` through the mounted plan                       |
 | 7   | A rectangle core refuses shows its reason, and nothing is added                                        | `editor/elements/porch/porch-tool-refusal.test.tsx` (new)                                                                  | `editor/elements/porch/use-porch-tool.ts`, `porch-tool-messages.ts`                                                                                                                                                  | editor | the mounted plan, `planNotice()`                                |
-| 8   | The same porch is drawn from the keyboard (keyboard accessibility)                                     | `editor/elements/porch/porch-tool-keyboard.test.tsx` (new)                                                                 | `editor/elements/porch/use-porch-tool.ts`; the moved `editor/plan/use-rectangle-tool-keys.ts`; `editor/elements/roof/*` imports only                                                                                 | editor | arrows, Enter, Escape on the mounted plan                       |
+| 8   | The same porch is drawn from the keyboard (keyboard accessibility)                                     | `editor/elements/porch/porch-tool-keyboard.test.tsx` (new)                                                                 | `editor/elements/porch/use-porch-tool.ts`; the moved `editor/plan/use-corner-tool-keys.ts`; `editor/elements/roof/*` imports only                                                                                    | editor | arrows, Enter, Escape on the mounted plan                       |
 | 9   | Corners and a placed porch are announced, and the porch has its proxy                                  | `editor/elements/porch/porch-tool-announce.test.tsx` (new)                                                                 | `editor/elements/porch/use-porch-tool.ts`, `porch-tool-messages.ts`                                                                                                                                                  | editor | `liveRegionText()`, the overlay listbox                         |
 | 10  | Core finds the open edge under a point and lists the free open edges                                   | `core/porch/open-edge-at.test.ts` (new)                                                                                    | `core/porch/open-edge-at.ts` (new), `core/index.ts`                                                                                                                                                                  | core   | `openEdgeAt(porch, point, toleranceMm)`, `freeOpenEdgeSegments` |
 | 11  | "Add steps" pressed with the pointer arms one placement; from the keyboard it still adds at once       | `editor/elements/porch/porch-steps-arming.test.tsx` (new), retrofits                                                       | `editor/elements/element-editor.ts`, `editor/tools/builtin-tools.ts`, `editor/elements/porch/porch-steps-tool.ts` (new), `porch-editor.ts`, `porch-steps-list.tsx`, `porch-steps-props.ts`, `porch-tool-messages.ts` | editor | `porchStepsTool`, `ElementEditor.secondaryTools`                |
@@ -325,7 +320,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 ### Cycle 6: two presses draw a porch against a wall
 
 - **Tests**, with `mountRoofTool` (or the moved support) and the Porch tool armed: a press near `(1000,-100)` and a press near `(7000,-2500)` dispatch one `floor/add-porch`; the porch's attached edge lies on the face; the selection is that porch; one undo removes it. Between the presses the outline follows the pointer and snaps to the face. A press with no active floor adds nothing. Changing the active floor drops a first corner. A pan (Space held) places nothing. The roof tests still pass unchanged.
-- **Implementer.** Move the two-corner state, `useOuterOutlines`, `useCornerSnap`, `useDropFirstCornerOnFeedbackShownElsewhere`, and the corner state hook to `editor/plan/rectangle-corners.ts` and `editor/plan/use-rectangle-corners.ts` under the names of the contract, and point the roof files at them. Then `usePorchTool` wires `porchPlacement`, `addPorch`, `selection.setSelection([{ kind: PORCH_KIND_ID, id }])`, and the feedback. No roof behavior changes.
+- **Implementer.** Move the two-corner state, `useOuterOutlines`, `useCornerSnap`, `useDropFirstCornerOnFeedbackShownElsewhere`, and the corner state hook to `editor/plan/outline-corners.ts` and `editor/plan/use-outline-corners.ts` under the names of the contract, and point the roof files at them. Then `usePorchTool` wires `porchPlacement`, `addPorch`, `selection.setSelection([{ kind: PORCH_KIND_ID, id }])`, and the feedback. No roof behavior changes.
 
 ### Cycle 7: a refused rectangle shows its reason
 
@@ -335,7 +330,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 ### Cycle 8: the same porch from the keyboard
 
 - **Tests.** With the tool armed and the plan focused: the arrows move the candidate 100 mm and say "Candidate at x, y"; Enter sets the first corner; arrows then Enter set the second and place the porch, one undo step, selected. Escape after a first corner drops it, says "Porch corner cleared", and the tool stays armed; Escape at rest returns to Select. An arrow or Enter in a text field does nothing to the tool. Enter on a focused button presses the button, and Enter on a proxy selects the entity; neither sets a corner. An arrow on a focused plain button moves the candidate, as under every other tool. An arrow on a proxy is left as it is (#910). Shift with an arrow moves the candidate as the roof's does.
-- **Implementer.** Move `useRoofToolKeys` to `editor/plan/use-rectangle-tool-keys.ts` as `useRectangleToolKeys` and point the roof at it, then use it in `usePorchTool`. No porch-specific key code.
+- **Implementer.** Move the roof's key hook to `editor/plan/use-corner-tool-keys.ts` as `useCornerToolKeys` and point the roof at it, then use it in `usePorchTool`. No porch-specific key code.
 
 ### Cycle 9: announcements and the proxy
 

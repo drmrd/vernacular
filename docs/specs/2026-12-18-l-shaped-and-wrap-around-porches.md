@@ -588,10 +588,10 @@ Each follow-up has its own issue.
 - **Baselines.** Every existing porch is convex and must draw exactly as before. The plan keeps
   the convex path through the same functions with one body and one deck part, and the existing
   scene baselines are the check.
-- **The parallel tool lane.** Sections 8 and 9 extend functions that #1515 is still building
+- **The functions of the Porch tool.** Sections 8 and 9 extend functions that #1515 adds
   (`porchPlacement`, `startingPorch`, `porchHandles`, `porchResized`, the secondary tool of
-  "Add steps"). If #1515 lands them under other names, the plan's later cycles follow the names
-  that landed.
+  "Add steps"). They have those names in `core/porch/` and `editor/elements/porch/`, and the
+  plan's later cycles extend them.
 - **Thin bodies.** A short jog in the outline gives maximal rectangles that overlap almost
   entirely. The pass handles overlap, but a stepped outline with many jogs places many bodies.
   The plan measures a ten-corner outline and keeps the node derivation memoized on the porch.

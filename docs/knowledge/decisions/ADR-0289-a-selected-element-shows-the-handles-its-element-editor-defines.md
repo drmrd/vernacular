@@ -157,6 +157,12 @@ Escape on a handle returns focus to the element's proxy, and the element stays s
 focus of the entity list follows any proxy that gets the focus, so Shift and Tab from the first
 handle goes back to the proxy that the user left.
 
+These buttons are the keyboard model of the porch for now. Decision 11 of
+[[ADR-0283-a-tool-is-a-state-machine-behind-one-host-and-one-keyboard-router-owns-every-key]]
+describes another one, which #1528 builds. The handles of an element are one tab stop, the arrows
+move the focus among them, Enter picks a handle up, the arrows move it, and Enter sets it down. The
+porch's buttons then become those proxies, and the one-press arrow move above goes.
+
 ### The porch's handles
 
 A rectangle porch has a handle at each corner and at the middle of each edge. A porch outline that

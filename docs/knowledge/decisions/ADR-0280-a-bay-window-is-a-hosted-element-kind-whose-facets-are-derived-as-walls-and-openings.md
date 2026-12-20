@@ -37,10 +37,10 @@ updated: 2026-12-18
 
 ## Status
 
-Current. The owner approved the design on 18 December 2026 and ruled on its eight open choices,
-which section 16 of `docs/specs/2026-12-18-bay-and-bow-windows.md` records. This record carries
-those rulings. It was written for issue #1542 with the plan
-`docs/plans/2026-12-18-bay-and-bow-windows.md`. No code has landed.
+Accepted on 18 December 2026 with the plan `docs/plans/2026-12-18-bay-and-bow-windows.md`, for
+issue #1542. The owner approved the design and ruled on its eight open choices, which section 16
+of `docs/specs/2026-12-18-bay-and-bow-windows.md` records. This record carries those rulings. No
+code has landed.
 
 ## Context
 

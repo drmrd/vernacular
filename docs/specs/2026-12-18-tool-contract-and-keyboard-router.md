@@ -47,8 +47,20 @@ Three kinds of tool live side by side:
 | Kind                      | Tools                                                                  | How it is wired                                                                                                                                       |
 | ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Chain-wired built-ins     | Select, Wall, Opening, Furniture, Stair, Dimension, Calibrate          | Fixed hooks in `composePointerHandlers` (`editor/plan/compose-pointer-handlers.ts`), each gated on the tool id. Keys come from separate window hooks. |
-| Hook-style registered     | Roof, Chimney (a Porch tool is being built the same way)               | `usePointerHandlers` on the entry, plus a key hook of the tool's own over `useArmedToolKeydown` (ADR-0273).                                           |
+| Hook-style registered     | Roof, Chimney, Porch, and the Porch's Add steps tool                   | `usePointerHandlers` on the entry, plus a key hook of the tool's own over `useArmedToolKeydown` (ADR-0273).                                           |
 | Handle edits under Select | Wall endpoint, wall drag, opening jamb, opening move, furniture, stair | Six hooks in the chain that claim a press before the tools do.                                                                                        |
+
+Roof and Porch draw by corners through shared files in `editor/plan/` (`outline-corners.ts`,
+`use-outline-corners.ts`, `use-corner-tool-keys.ts`, `use-corner-tool-pointer.ts`, and
+`use-rectangle-tool.ts`), and the Roof tool's Corners shape draws an outline by any number of
+corners (ADR-0286). A tool entry sets `keepsSelection` when it works on the selected element, and
+an element editor lists a tool in `secondaryTools` when a control other than a chip arms it. Add
+steps is the first such tool (ADR-0287).
+
+A selected porch also shows handles that its element editor defines (`ElementEditor.handles`,
+ADR-0289). One hook, `useElementHandles` in `editor/plan/use-element-handles.ts`, serves every
+kind that defines them, runs ahead of the other element drags, and sends one command for each
+pointer move. It is a seventh handle edit beside the six of the table.
 
 About forty comparisons against a tool id literal remain, in about two dozen production files.
 `use-plan-authoring.ts` and `use-plan-interaction.ts` hold the most. `plan-view.tsx` mounts every
@@ -536,6 +548,8 @@ ADR-0282 records the same rule for the command layer.
 ### 6.7 Handle edits
 
 The six handle edits of section 2.1 become small machines that the select tool hands over to.
+The handles that an element editor defines (`useElementHandles`, ADR-0289) move the same way, and
+the handle's `moveHandle` function gives way to its machine.
 Each element kind's editor entry (ADR-0264) carries the machines for its handles. The select
 machine hit tests a press, and when it lands on a handle it returns a `hand-over` effect with
 the handle's machine and the press. The runner runs that machine until it is back at rest, and
@@ -548,9 +562,14 @@ is added by registration.
 
 ### 6.8 Starting a handle edit from the keyboard
 
-No handle can be picked up from the keyboard today. #1528 requires it for a wall endpoint and an
-opening jamb, and every handle that has a machine gets it in the same way, through a focusable
-proxy (owner ruling 3, section 12).
+Today the only handles with keys are those of a selected porch (ADR-0289). Each is a button and a
+tab stop, and an arrow key moves it 100 mm at once. Each press is one undo step, and a key held
+down is one step. No handle is
+picked up and set down, and the handles of a wall endpoint and an opening jamb have no keys. This
+section describes the model that #1528 builds in its place. It requires the pick-up for a wall
+endpoint and an opening jamb, and every handle that has a machine gets it in the same way,
+through a focusable proxy (owner ruling 3, section 12). The porch's buttons then become these
+proxies, and the one-press arrow move goes.
 
 While the select tool is at rest with one element selected, each handle of that element has a
 proxy in the plan overlay. A handle proxy is built like an entity proxy

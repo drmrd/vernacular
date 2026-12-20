@@ -2,13 +2,13 @@
 
 > **Execution:** role-separated red, green, blue cycles, run from the orchestrating session with
 > `/test-first`, `/implement`, `/clean-code-review`, and `/refactor`. The test author never reads
-> implementation source and the implementer never reads test source. One pull request, or two if
-> the orchestrator splits it after cycle 3 (the #1658 cycles stand alone).
+> implementation source and the implementer never reads test source. One pull request, or two when
+> it is split after cycle 3 (the #1658 cycles stand alone).
 
 Branch `feat/roof-edge-courtyards-and-canted-bay-hips`, from `main` at e98dea8ab. Spec:
 `docs/specs/2026-12-18-edge-courtyards-and-canted-bay-hips.md`, which amends sections 7.1 and 12.1
 of `docs/specs/2026-12-04-roofs-and-porches.md`. Decision record: ADR-0286 (current; the owner
-ruled on 2026-12-18: automatic abutting in this lane, checkboxes, a roof tool provider). Prior rulings: ADR-0277 (open rooms and the sliver
+ruled on 2026-12-18: automatic abutting in this plan, checkboxes, a roof tool provider). Prior rulings: ADR-0277 (open rooms and the sliver
 refusal), ADR-0274 (the Roof tool), ADR-0273 (tool feedback and keys), ADR-0269 (compass names),
 ADR-0227 (an unavailable control gives its reason). Related: #1552 and #1592 (1.0, corner handles
 and the kind of a selected edge), #1279 (mansard and gambrel, the parallel lane in core roof code).
@@ -44,7 +44,7 @@ and the kind of a selected edge), #1279 (mansard and gambrel, the parallel lane 
    an eave and returns it wound counterclockwise, or undefined. It is not exported from
    `core/index.ts`. `checkedRoof` needs a strictly convex loop and at least one eave.
 6. The Roof tool (`editor/elements/roof/`): `use-roof-tool.ts` (186 lines) places a rectangle on
-   the second corner; `roof-corners.ts` holds the first corner; `use-roof-tool-keys.ts` handles
+   the second corner; `editor/plan/outline-corners.ts` holds the corners; `editor/plan/use-corner-tool-keys.ts` handles
    Escape, Enter, and arrows; `roof-tool-options.tsx` holds "Cover this story";
    `roof-tool-messages.ts` holds the sentences. `ToolEntry` has `Options` and `usePointerHandlers`
    but no provider; shared tool state lives in providers in `editor/shell/shell-providers.tsx`
@@ -314,7 +314,7 @@ a hip roof on the outline and selects it.
 **Test file.** New `editor/elements/roof/roof-tool-corners-pointer.test.tsx`.
 
 **Implementation files.** `editor/elements/roof/use-roof-tool.ts`,
-`editor/elements/roof/roof-corners.ts`, new `editor/elements/roof/roof-outline-corners.ts` (the
+`editor/plan/outline-corners.ts`, new `editor/elements/roof/roof-outline-corners.ts` (the
 corner list, close test, and preview outline), new `editor/elements/roof/use-roof-outline-tool.ts`
 if `use-roof-tool.ts` would pass 300 lines, `editor/elements/roof/roof-tool-messages.ts`.
 
@@ -339,7 +339,7 @@ last corner, and Escape clears them.
 
 **Test file.** New `editor/elements/roof/roof-tool-corners-keyboard.test.tsx`.
 
-**Implementation files.** `editor/elements/roof/use-roof-tool-keys.ts`,
+**Implementation files.** `editor/plan/use-corner-tool-keys.ts`,
 `editor/elements/roof/roof-outline-corners.ts`, `editor/elements/roof/use-roof-outline-tool.ts`
 (or `use-roof-tool.ts`), `editor/elements/roof/roof-tool-messages.ts`.
 

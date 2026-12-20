@@ -13,6 +13,7 @@ related:
     decisions/ADR-0050-command-registry-keybindings-and-palette,
     decisions/ADR-0106-modal-focus-trap-and-focus-restore,
     decisions/ADR-0060-immediate-commit-wall-drawing,
+    decisions/ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines,
   ]
 sourceFiles:
   [
@@ -52,8 +53,10 @@ channel. Both were built ahead of the tool contract, on purpose, so that Roof an
 ship in today's hook style. Each said that the contract would follow.
 
 The code still has three ways to wire a tool. Seven built-in tools are fixed hooks in the pointer
-chain, each gated on the tool id. Two registered tools bring a pointer hook and a key hook of
-their own. Six handle edits sit in the chain ahead of all of them. The plan view mounts all of
+chain, each gated on the tool id. Three registered tools, Roof, Chimney, and Porch, bring a pointer
+hook and a key hook of their own, and the Porch's second tool, Add steps, brings a pointer hook.
+Six handle edits sit in the chain ahead of all of them, and the handles that an element editor
+defines (ADR-0289) add a seventh. The plan view mounts all of
 these whichever tool is armed, and about forty comparisons against a tool id literal remain.
 
 Keys have the same shape. Eleven production files add a key listener to the window, the document,
@@ -110,6 +113,14 @@ gesture primitive, and for one router.
     selected element are focusable, like the plan's entity proxies. Enter picks a handle up, the
     arrows move it, Enter sets it down, and Escape puts it back. The grab runs on the host's
     keyboard rules, so a handle has no keyboard code of its own.
+
+Decision 11 is the model that #1528 builds, and the handles of a selected porch work differently
+until then ([[ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines]]). Each
+porch handle is a button and a tab stop. An arrow key moves it 100 mm at once, and each press is
+one undo step. Under decision 11, the handles of an element are one tab stop, the arrows move the
+focus among them, and a handle is picked up and set down with Enter. #1528 turns the porch's
+buttons into those proxies and removes the one-press move. The handles of a wall endpoint and an
+opening jamb have no keys before that.
 
 ### The gesture primitive
 

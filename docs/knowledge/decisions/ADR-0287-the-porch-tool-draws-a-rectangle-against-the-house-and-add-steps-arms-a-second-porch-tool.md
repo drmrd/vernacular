@@ -181,10 +181,12 @@ draws through (ADR-0273).
 1. The starting flight faces away from the house, as #1515 says, and not toward the longest open
    edge.
 2. A rectangle that overlaps a room is refused.
+   [[ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle]]
+   plans to replace this with a cut at the walls, which is not built yet.
 3. The chip goes in the Draw section, after Roof.
 4. "Add steps" arms a second porch tool with no chip, through `ElementEditor.secondaryTools`, and
    not a mode of the Porch tool.
-5. The handles of section 3.5 are built in this lane through a hook any element kind can use
+5. The handles of section 3.5 are built with this plan through a hook any element kind can use
    (ADR-0289).
 
 ## Consequences

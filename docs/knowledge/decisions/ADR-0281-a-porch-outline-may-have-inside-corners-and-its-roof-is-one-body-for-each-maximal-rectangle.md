@@ -12,6 +12,7 @@ related:
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
     decisions/ADR-0276-the-porch-inspector-adds-and-removes-a-flight-with-its-own-commands-and-a-move-never-fails,
     decisions/ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor,
+    decisions/ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool,
     decisions/ADR-0178-schema-version-and-revision,
   ]
 sourceFiles:
@@ -186,11 +187,13 @@ This record explains three edits.
 - The hip of #1567 and the valley of #1572 come from one mechanism, and neither waits for new
   roof geometry. #1572 keeps only its test scene and baselines, and no longer waits for #1034.
   Arms of different pitch leave #1572 and join the pitch for each edge follow-up.
-- The Porch tool of #1515 no longer refuses every rectangle that overlaps a room. Its
-  `porchPlacement` cuts the house out of the rectangle and refuses only when no single accepted
-  outline is left. This replaces part of the owner's ruling for #1515 of 18 December 2026, by
-  the later ruling of the same day that decision 9 quotes. The refusal "A porch cannot stand
-  inside the house" stays for a rectangle wholly inside the house.
+- The Porch tool of #1515 will stop refusing every rectangle that overlaps a room. This is not
+  built yet. Today `porchPlacement` refuses any overlap deeper than a strip, as
+  [[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]]
+  records in ruling 2. When it is built, `porchPlacement` cuts the house out of the rectangle and
+  refuses only when no single accepted outline is left. This replaces part of the owner's ruling
+  for #1515 of 18 December 2026, by the later ruling of the same day that decision 9 quotes. The
+  refusal "A porch cannot stand inside the house" stays for a rectangle wholly inside the house.
 - `core/` gains pure functions only: the right-angle loop rule, the body list, the outline
   union and cut, the carried edge ids, and the handles of a right-angle outline. `engine/`
   changes in one place, the fan of the deck and the ceiling.
