@@ -55,8 +55,8 @@ Each was read on this branch at e98dea8ab.
 4. **Near a corner** means within the snap radius of a point where two faces meet. The stack sits flush on the face nearer the pointer (decision 2 settles a tie) with its end at the corner. At a right-angled inside corner that puts two sides on the two faces; at an outside corner it puts the end in line with the other face. A corner wins over a side, as in the Roof tool.
 5. **Turn stops** are in [0, 2π), ascending, deduplicated within 1e-4 rad (the angle field commits two decimals of a degree, an error of up to 0.005 degrees or about 8.7e-5 rad, so two angles that close are the same stop). The room is the one whose center-line polygon holds the point and whose holes do not. With no room, the stops are the nearest face's direction and its quarter turns; with no walls, 0, π/2, π, 3π/2.
 6. **R is counterclockwise.** R goes to the smallest stop greater than the rotation, wrapping; Shift+R to the largest stop less than it, wrapping. A rotation within 1e-4 rad of a stop counts as on it, for the same reason.
-7. **The announcement** is `Angle <n> degrees`, `<n>` being the degrees rounded to two decimals with trailing zeros dropped ("Angle 90 degrees", "Angle 33.69 degrees").
-8. **The held rotation** lives in a `ChimneyToolProvider` mounted in `shell-providers.tsx` and returns to 0 when the tool is armed again. It is shared by the tool hook and the tool's options field.
+7. **The announcement** is `Angle <n> degrees`, `<n>` being the degrees rounded to two decimals with trailing zeros dropped ("Angle 90 degrees", "Angle 33.69 degrees"). While the ghost is snapped to a wall, R changes only the held rotation, so the sentence is `The wall sets the angle here. Held angle <n> degrees`.
+8. **The held rotation** lives in a `ChimneyToolProvider` mounted in `shell-providers.tsx` and returns to 0 when the tool is armed again. It stays after a placement, so the next stack starts at the same angle. It is shared by the tool hook and the tool's options field.
 9. **The options field** reads "Placement angle (deg)", so it is never confused with the inspector's "Angle (deg)" when a placed stack is selected while the tool stays armed. `AngleField` gains an optional `label` that defaults to "Angle (deg)".
 10. **A selected stack turns through the editor registry.** `ElementEditor` gains `turnCommand?(request)`; the Select keys call it only when exactly one element is selected and its editor has it. The selection keys stay free of kind ids.
 11. **The Finish section** has the label "Finish" and the color picker for `{ kind: 'chimney', chimneyId }`, with no "Applies to" choice, no pattern picker, and no clear button.
@@ -155,13 +155,14 @@ export function ChimneyFinishSection(props: ChimneyFinishSectionProps): ReactEle
 
 ## Text the tests pin
 
-| Where                              | Text                                      |
-| ---------------------------------- | ----------------------------------------- |
-| Live region after R or Shift+R     | `Angle 90 degrees` (format of decision 7) |
-| Tool options field label           | `Placement angle (deg)`                   |
-| Inspector section label            | `Finish`                                  |
-| Refusal (unchanged)                | `A chimney already stands there`          |
-| Placement announcement (unchanged) | `Chimney placed`                          |
+| Where                              | Text                                                  |
+| ---------------------------------- | ----------------------------------------------------- |
+| Live region after R or Shift+R     | `Angle 90 degrees` (format of decision 7)             |
+| The same, while the ghost snaps    | `The wall sets the angle here. Held angle 90 degrees` |
+| Tool options field label           | `Placement angle (deg)`                               |
+| Inspector section label            | `Finish`                                              |
+| Refusal (unchanged)                | `A chimney already stands there`                      |
+| Placement announcement (unchanged) | `Chimney placed`                                      |
 
 ## Cycles
 
@@ -290,7 +291,7 @@ Geometry of the test story, for every editor cycle: the south wall's inner face 
   - R four times returns to 0 and says "Angle 0 degrees". Shift+R from 0 gives 3π/2 and "Angle 270 degrees".
   - On `cantedBayWalls`, with the pointer inside the bay's room, R steps by π/4.
   - R with Meta, Control, or Alt held does nothing. R while focus is in a text field does nothing.
-  - With the pointer at (4000, 150), where the ghost snaps, R says "Angle 90 degrees" and the ghost keeps the wall's rotation 0; moving to (2000, 3000) shows the ghost at π/2.
+  - With the pointer at (4000, 150), where the ghost snaps, R says "The wall sets the angle here. Held angle 90 degrees" and the ghost keeps the wall's rotation 0; moving to (2000, 3000) shows the ghost at π/2.
   - Choosing Select and then the Chimney tool again resets the held rotation: a press adds a stack with rotation 0.
   - No new live region: the tool speaks through the feedback context.
 - **Implementer.** `ChimneyToolProvider` and `useChimneyToolRotation` in `chimney-tool-rotation.ts` (decision 8), mounted in `shell-providers.tsx` beside `OpeningToolProvider`. The pose function falls back to the held rotation. The R handler in `use-chimney-tool-keys.ts` matches `event.key.toLowerCase() === 'r'` with no Meta, Control, or Alt, reads the stops at the ghost's raw point through `chimneyTurnStops`, sets the next one, and shows the announcement (format in `chimney-tool-messages.ts`).
@@ -305,7 +306,7 @@ Geometry of the test story, for every editor cycle: the south wall's inner face 
   - Non-numeric input leaves the rotation as it was.
   - With a placed stack selected while the tool stays armed, the inspector's "Angle (deg)" and the tool's "Placement angle (deg)" are two fields, and typing in the tool's changes no stack.
   - Retrofit: `editor/plan/angle-field.test.tsx`, if it exists, gains a test that a `label` prop replaces the default label; any `builtin-tools.test.ts` assertion that the chimney entry has no `Options` changes.
-- **Implementer.** `ChimneyToolOptions` renders `AngleField` with `label="Placement angle (deg)"`, keyed by the rotation so R reseeds it. `chimneyTool` gets `Options: ChimneyToolOptions`. Add `chimney-tool-options.stories.tsx` with the provider.
+- **Implementer.** `ChimneyToolOptions` renders `AngleField` with `label="Placement angle (deg)"`, keyed so that R reseeds it and a typed angle keeps the focus in the field. `chimneyTool` gets `Options: ChimneyToolOptions`. Add `chimney-tool-options.stories.tsx` with the provider.
 - **Commits.** `test: pin a placement angle field for the chimney tool`, `feat: add a placement angle field to the chimney tool`, then `refactor:` or `refactor: mark the chimney placement angle cycle blue`.
 
 ### Cycle 11: R and Shift+R turn a selected stack under Select in one undo step

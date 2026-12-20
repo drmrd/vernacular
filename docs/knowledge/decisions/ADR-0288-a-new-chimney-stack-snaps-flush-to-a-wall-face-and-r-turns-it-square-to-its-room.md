@@ -31,7 +31,7 @@ sourceFiles:
     editor/paint/entity-surface.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # ADR-0288: A new chimney stack snaps flush to a wall face, and R turns it square to its room
@@ -104,7 +104,12 @@ With no room around the stack's center, the stops come from the nearest wall fac
 its quarter turns. With no wall on the floor, the stops are 0, 90, 180, and 270 degrees.
 
 While the ghost snaps, the wall's direction wins. R still changes the held rotation, which shows
-as soon as the ghost leaves the wall or Alt is held.
+as soon as the ghost leaves the wall or Alt is held. Because the ghost does not turn at that moment,
+the live region says so: "The wall sets the angle here. Held angle 90 degrees". Away from a wall it
+says "Angle 90 degrees".
+
+Placing a stack does not change the held rotation, so the next stack starts at the same angle. A
+user who sets several stacks in an angled room turns the ghost once.
 
 The same keys turn a selected stack under the Select tool. A new optional field on an element's
 editor entry returns the command for one turn, so the selection keys name no kind. A run of turns
@@ -139,7 +144,9 @@ undo already brings both back.
 
 - With no room around the stack, the stops follow the nearest wall face, and with no walls they
   are quarter turns from 0.
-- R while the ghost snaps changes the held rotation and the snap still wins.
+- R while the ghost snaps changes the held rotation and the snap still wins. The tool says that the
+  wall sets the angle there and names the held angle.
+- The held rotation stays after a placement, whether by a press or with Enter.
 - The held rotation goes back to 0 when the tool is armed again, as furniture rotation does.
 - A run of R presses on a selected stack is one undo step.
 
