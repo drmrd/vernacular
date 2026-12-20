@@ -113,8 +113,9 @@ function polygonOnSharedCorners(polygon: Point[], shared: Map<Point, Point>): Po
 }
 
 /**
- * One face for each surface plane: the lower face of each eave edge in outline order, then the
- * faces above each break in the same order. Corners run counterclockwise; an empty face is left out.
+ * One face for each surface plane of an eave edge: the lower face of each eave edge in outline
+ * order, then the faces above each break in the same order. Corners run counterclockwise; an empty
+ * face is left out, and so is the part of the roof under a deck plane.
  */
 export function roofFaces(body: RoofBody): RoofFace[] {
   const lines = regionLines(body.roof)
@@ -129,7 +130,7 @@ export function roofFaces(body: RoofBody): RoofFace[] {
   // crease, and every face that shares it must give it one height.
   return lines.planes.flatMap((plane, index) => {
     const region = polygonOnSharedCorners(regions[index] ?? [], shared)
-    if (region.length === 0) return []
+    if (plane.deck || region.length === 0) return []
     const corners = region.map((point) => ({
       ...point,
       height: lowestEavePlaneHeightAt(body, lines.planes, point),
