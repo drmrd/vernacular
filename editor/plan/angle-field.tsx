@@ -1,5 +1,6 @@
-import { useState, type KeyboardEvent, type ReactElement } from 'react'
+import type { KeyboardEvent, ReactElement } from 'react'
 import { Field, isComposingKey } from '../design-system'
+import { useErrorUntilFollow } from '../elements/use-error-until-follow'
 import { useFollowingText } from '../elements/use-following-text'
 import { DEG_TO_RAD, formatDegrees } from './angles'
 
@@ -37,18 +38,13 @@ function useAngleEntry({
 }: Pick<AngleFieldProps, 'rotation' | 'onCommit' | 'onTypedAngle'>) {
   const shown = formatDegrees(rotation)
   const { text, edited, followCount, typeText, settle, settleOn } = useFollowingText(shown)
-  const [refused, setRefused] = useState(false)
-  const [seenFollowCount, setSeenFollowCount] = useState(followCount)
-  if (seenFollowCount !== followCount) {
-    setSeenFollowCount(followCount)
-    setRefused(false)
-  }
+  const [error, setError] = useErrorUntilFollow(followCount)
 
   function typeEntry(typed: string): void {
     typeText(typed)
     const angle = angleOf(typed)
     if (angle === undefined) return
-    setRefused(false)
+    setError(null)
     onTypedAngle?.(angle)
   }
 
@@ -56,7 +52,7 @@ function useAngleEntry({
     if (!edited) return
     const angle = angleOf(text)
     if (angle === undefined) {
-      setRefused(true)
+      setError(REFUSED_ANGLE_HINT)
       return
     }
     const committedText = formatDegrees(angle)
@@ -69,7 +65,7 @@ function useAngleEntry({
     settle()
   }
 
-  return { text, refused, typeEntry, commit, blur }
+  return { text, error, typeEntry, commit, blur }
 }
 
 /**
@@ -94,12 +90,12 @@ export function AngleField(props: AngleFieldProps): ReactElement {
   }
 
   return (
-    <Field htmlFor={inputId} label={label} hint={entry.refused ? REFUSED_ANGLE_HINT : undefined}>
+    <Field htmlFor={inputId} label={label} hint={entry.error ?? undefined}>
       <input
         id={inputId}
         type="text"
         value={entry.text}
-        aria-invalid={entry.refused ? 'true' : undefined}
+        aria-invalid={entry.error === null ? undefined : 'true'}
         onChange={(event) => entry.typeEntry(event.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={entry.blur}
