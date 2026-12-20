@@ -1,4 +1,5 @@
 import {
+  BAY_KIND_ID,
   buildClipboardSnapshot,
   DIMENSION_KIND_ID,
   instantiateClipboard,
@@ -79,6 +80,7 @@ function elementRefsOf(entities: ClipboardSnapshot): ElementRef[] {
     ...entities.walls.map((wall) => ({ kind: WALL_KIND_ID, id: wall.id })),
     ...entities.openings.map((opening) => ({ kind: OPENING_KIND_ID, id: opening.id })),
     ...entities.dimensions.map((dimension) => ({ kind: DIMENSION_KIND_ID, id: dimension.id })),
+    ...(entities.bays ?? []).map((bay) => ({ kind: BAY_KIND_ID, id: bay.id })),
   ]
 }
 
