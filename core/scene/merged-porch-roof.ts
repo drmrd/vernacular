@@ -8,6 +8,7 @@ import { sideSpan, spanOnSide, type Stretch } from '../porch/porch-roof-pieces'
 import type { RoofPoint } from '../roof/roof-body'
 import { joinedCollinearLines } from '../roof/roof-line-segments'
 import type { RoofLine } from '../roof/roof-lines'
+import { porchFascias, porchSoffits } from './porch-eave-boards'
 import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
 /** The edge, run on over the eave at each end where the outline turns an outside corner. */
@@ -89,8 +90,8 @@ export function mergedPorchRoof(
     ...first,
     planes: planesMergedByEdge(nodes.flatMap((node) => node.planes)),
     gableWalls: nodes.flatMap((node) => node.gableWalls),
-    soffits: nodes.flatMap((node) => node.soffits),
-    fascias: nodes.flatMap((node) => node.fascias),
+    soffits: porchSoffits(nodes.flatMap((node) => node.soffits)),
+    fascias: porchFascias(nodes.flatMap((node) => node.fascias)),
     eaveEnds: nodes.flatMap((node) => node.eaveEnds),
     lines: joinedCollinearLines(
       nodes
