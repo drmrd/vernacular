@@ -433,12 +433,17 @@ into 10a (faces and lines) and 10b (gable-end walls) and tell the orchestrator.
 
 Behavior: `runOnDistance(body, edgeId, other)` for a porch-like shed body whose top edge sits
 above the break of a two-plane house roof reads the upper plane, so the distance matches the
-point where the shed meets the upper plane, not where it would meet an extended lower plane.
+point where the shed meets the upper plane, not where it would meet an extended lower plane. A
+shed that clears the break and is steeper than the upper plane never meets the house. Its
+distance is the far side of the house, and `runOnAbuttingEdge` then leaves the porch roof at its
+wall.
 
 Public surface: `runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number` from
 `core/roof/run-on-distance.ts` (the test author reads `abutting-edge-run-on.test.ts` and
 `joined-porch-run-on.test.ts` for the setup). GREEN: `planeSlope` and `planeConstant` use the
-plane's pitch and rise; `standingAbovePlane` and `runOnDistance` use `roofBodyPlanes`.
+plane's pitch and rise, and `runOnDistance` reads the `roofBodyPlanes` of the house roof.
+`standingAbovePlane` keeps the `eavePlanes` of the porch roof, because a porch roof has no profile
+and no document reaches any other case. The mansard on a porch (#1649) has to change that.
 
 ### Cycle 12: the neighbor memo sees a profile edit (core, scene)
 

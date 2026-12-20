@@ -9,6 +9,7 @@ related:
     decisions/ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body,
     decisions/ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof,
     decisions/ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes,
+    decisions/ADR-0284-a-roof-profile-gives-each-eave-a-lower-and-an-upper-plane,
   ]
 sourceFiles:
   [
@@ -19,7 +20,7 @@ sourceFiles:
     core/roof/placed-roof-bodies.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # ADR-0279: A porch roof above the eave runs on into the roof of its floor
@@ -63,12 +64,15 @@ change to the pass.
    or when `acceptedRoof` rejects the moved roof.
 2. **How far.** Take one abutting edge `e` of a body `B` and one roof `H` of the same floor. The
    band is the footprint of `B` with the limit of `e` left out, cut to the far side of the line of
-   `e`, and clipped to the footprint of `H`. For each eave plane `q` of `H`, the region `R_q` is the
-   band clipped by `p >= q` for every eave plane `p` of `B`. That is a half-plane, because `p - q`
-   is linear in plan. The surface of `H` is the lowest of its eave planes, so the union of the
-   `R_q` is exactly where `B` stands above `H`. Heights are relative to the floor, since both bodies
-   stand on it. For the sample, the region above the north plane begins 4500 mm from the line, so
-   the porch stands above the house for 1500 mm and the valleys meet at (5000, 1500, 3450).
+   `e`, and clipped to the footprint of `H`. For each plane `q` of `H`, the region `R_q` is the band
+   clipped by `p >= q` for every eave plane `p` of `B`. That is a half-plane, because `p - q` is
+   linear in plan. The planes of `H` are its eave planes and, when `H` has a profile (ADR-0284),
+   the planes above the break, each with its own pitch and rise. A porch roof has no profile, so
+   its eave planes are all of its planes. The surface of `H` is the lowest of its planes, so the
+   union of the `R_q` is exactly where `B` stands above `H`. Heights are relative to the floor,
+   since both bodies stand on it. For the sample, the region above the north plane begins 4500 mm
+   from the line, so the porch stands above the house for 1500 mm and the valleys meet at
+   (5000, 1500, 3450).
 3. **The run-on reach.** Each non-degenerate `R_q` gives a span, from its nearest corner to its
    farthest corner, measured from the line of `e`. Spans rooted at the edge, which are those that
    begin within `LENGTH_TOLERANCE_MM` of the line, start the reach at their farthest corner, or at
@@ -154,4 +158,5 @@ roofs of its floor.
 - [[ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body]]
 - [[ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof]]
 - [[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]]
+- [[ADR-0284-a-roof-profile-gives-each-eave-a-lower-and-an-upper-plane]]
 - Issue #1645, split from #1556.
