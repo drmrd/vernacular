@@ -8,7 +8,10 @@ import {
   MANSARD_BREAK_RUN_MM,
   MANSARD_LOWER_PITCH,
   MANSARD_PLATE_HEIGHT_MM,
+  MANSARD_UPPER_PITCH,
 } from '../roof/two-plane-roof-samples-test-support'
+import { deriveRoofGeometry } from '../roof/roof-geometry'
+import { roofPlanesOf } from './roof-planes'
 import { roofSceneNode, type RoofPlaneNode } from './roof-scene-node'
 import type { SurfaceFrame, SurfacePoint } from './surface-frame'
 
@@ -16,6 +19,7 @@ const FRAME_DIGITS = 6
 const UPPER_TIER = 1
 const OVERHANG_MM = 300
 const LOWER_SLOPE_LENGTH = Math.hypot(1, MANSARD_LOWER_PITCH)
+const UPPER_SLOPE_LENGTH = Math.hypot(1, MANSARD_UPPER_PITCH)
 /** The slope length of the lower plane from the plate line up to the break: 1000 * hypot(1, 2). */
 const BREAK_V_MM = MANSARD_BREAK_RUN_MM * LOWER_SLOPE_LENGTH
 const PLATE = MANSARD_PLATE_HEIGHT_MM
@@ -164,6 +168,14 @@ describe('the lower frame of a mansard plane', () => {
 })
 
 describe('the frames of the planes of two-plane roofs', () => {
+  it('refuse a face on a tier that the roof does not have', () => {
+    const roof = mansardRoof()
+    const geometry = deriveRoofGeometry(roof, floor)
+    const faces = geometry.faces.map((face) => ({ ...face, tier: UPPER_TIER + 1 }))
+
+    expect(() => roofPlanesOf(roof, { ...geometry, faces })).toThrow(/has no/)
+  })
+
   it.each(TWO_PLANE_ROOFS.flatMap(withTiers))(
     'have unit axes at right angles in $name, $tierName planes',
     ({ roof, tier }) => {
@@ -178,7 +190,7 @@ describe('the frames of the planes of two-plane roofs', () => {
     },
   )
 
-  it.each(TWO_PLANE_ROOFS.flatMap(withTiers).filter(({ tier }) => tier === undefined))(
+  it.each(TWO_PLANE_ROOFS.flatMap(withTiers))(
     'hold every corner of every piece on the plane of its own frame in $name, $tierName planes',
     ({ roof, tier }) => {
       const planes = roofSceneNode(roof, floor).planes.filter(
@@ -198,6 +210,28 @@ describe('the frames of the planes of two-plane roofs', () => {
 })
 
 describe('the upper frame of a mansard plane', () => {
+  it.each(SIDE_FRAMES)(
+    'shares the lower u axis on the $side edge and runs up the upper slope',
+    ({ side, inward }) => {
+      const lower = planeOf(mansardRoof(), side).frame
+      const upper = planeOf(mansardRoof(), side, UPPER_TIER).frame
+
+      expectPoint(upper.uAxis, lower.uAxis)
+      expectPoint(upper.vAxis, {
+        x: inward.x / UPPER_SLOPE_LENGTH,
+        y: inward.y / UPPER_SLOPE_LENGTH,
+        height: MANSARD_UPPER_PITCH / UPPER_SLOPE_LENGTH,
+      })
+    },
+  )
+
+  it.each(SIDE_FRAMES)(
+    'starts on the upper plane one lower slope length below the break line of the $side edge',
+    ({ side, upperOrigin }) => {
+      expectPoint(planeOf(mansardRoof(), side, UPPER_TIER).frame.origin, upperOrigin)
+    },
+  )
+
   it.each(SIDE_FRAMES)(
     'puts the break line of the $side edge at the same u and v as the lower frame does',
     ({ side, mansardBreak }) => {
@@ -222,4 +256,26 @@ describe('the upper frame of a mansard plane', () => {
       expectPoint(overhanging.vAxis, plain.vAxis)
     }
   })
+})
+
+describe('the frames of the planes of a gambrel', () => {
+  it.each(SIDE_FRAMES.filter(({ gambrelBreak }) => gambrelBreak !== undefined))(
+    'run on across the break of the $side edge as on the mansard',
+    ({ side, inward, upperOrigin, gambrelBreak }) => {
+      const lower = planeOf(gambrelRoof(), side).frame
+      const upper = planeOf(gambrelRoof(), side, UPPER_TIER).frame
+
+      expectPoint(upper.uAxis, lower.uAxis)
+      expectPoint(upper.origin, upperOrigin)
+      expectPoint(upper.vAxis, {
+        x: inward.x / UPPER_SLOPE_LENGTH,
+        y: inward.y / UPPER_SLOPE_LENGTH,
+        height: MANSARD_UPPER_PITCH / UPPER_SLOPE_LENGTH,
+      })
+      for (const point of gambrelBreak ?? []) {
+        expect(vOf(point, upper)).toBeCloseTo(vOf(point, lower), FRAME_DIGITS)
+        expect(uOf(point, upper)).toBeCloseTo(uOf(point, lower), FRAME_DIGITS)
+      }
+    },
+  )
 })
