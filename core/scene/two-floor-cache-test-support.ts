@@ -119,12 +119,12 @@ export function twoFurnishedFloors(): Project {
     ],
     chimneys: [
       createChimney({
-        id: 'chimney-ground',
+        id: 'ground-chimney',
         position: CHIMNEY_POSITION,
         baseFloorId: GROUND_FLOOR_ID,
       }),
       createChimney({
-        id: 'chimney-upper',
+        id: 'upper-chimney',
         position: CHIMNEY_POSITION,
         baseFloorId: UPPER_FLOOR_ID,
       }),
