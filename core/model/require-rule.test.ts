@@ -73,25 +73,36 @@ describe('the rejection that a rule error carries', () => {
       detail: null,
     })
   })
-
-  it('reports the rule that checkNumber was given by a caller that still names none as rule/unnamed', () => {
-    const error = ruleErrorThrownBy(() =>
-      checkNumber(-1, (value) => value > 0, 'Must be positive.'),
-    )
-
-    expect(error.rejection.rule).toBe('rule/unnamed')
-  })
 })
+
+const positive = (value: number): boolean => value > 0
+const GROUND_LEVEL = { rule: 'site/ground-level', message: 'Must be positive.' } as const
 
 describe('checkNumber', () => {
   it('throws a RuleError from checkNumber for a value that is not finite or not within the rule', () => {
-    const positive = (value: number): boolean => value > 0
-
     for (const value of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
-      expect(thrownBy(() => checkNumber(value, positive, 'Must be positive.'))).toBeInstanceOf(
-        RuleError,
-      )
+      expect(thrownBy(() => checkNumber(value, positive, GROUND_LEVEL))).toBeInstanceOf(RuleError)
     }
-    expect(() => checkNumber(1, positive, 'Must be positive.')).not.toThrow()
+    expect(() => checkNumber(1, positive, GROUND_LEVEL)).not.toThrow()
+  })
+
+  it('reports the rule name and the message that it was given, with no detail', () => {
+    const error = ruleErrorThrownBy(() => checkNumber(-1, positive, GROUND_LEVEL))
+
+    expect(error.rejection).toEqual({
+      rule: 'site/ground-level',
+      message: 'Must be positive.',
+      detail: null,
+    })
+  })
+
+  it('does not take a bare message as the third argument, because that would name no rule', () => {
+    // RED while the overload exists: the directive is then unused and the typecheck fails.
+    const unnamed = (): void => {
+      // @ts-expect-error the third argument is the rule name and the message
+      checkNumber(1, positive, 'Must be positive.')
+    }
+
+    expect(unnamed).toBeTypeOf('function')
   })
 })

@@ -4,6 +4,7 @@
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
 import { setChimney } from '../handlers/chimney-commands'
+import { setSiteGradeElevation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import { boxRoof } from './box-roof'
 import { FIXTURE_IDS } from './extensions-fixture'
@@ -11,6 +12,7 @@ import { entry } from './rule-breaking-entry'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 
 const ids = FIXTURE_IDS
+const BEYOND_A_HUNDRED_METERS_MM = 200_000
 const NO_SUCH_FLOOR = 'floor-nobody'
 
 export const OTHER_RULE_SAMPLES = [
@@ -25,4 +27,6 @@ export const OTHER_RULE_SAMPLES = [
   ),
   entry('floor/missing', () => addPorch(NO_SUCH_FLOOR, samplePorch({ id: 'porch-added' }))),
   entry('floor/missing', () => addRoofs(NO_SUCH_FLOOR, [boxRoof('roof-added')])),
+  entry('site/ground-level', () => setSiteGradeElevation(BEYOND_A_HUNDRED_METERS_MM)),
+  entry('site/ground-level', () => setSiteGradeElevation(Number.NaN)),
 ]
