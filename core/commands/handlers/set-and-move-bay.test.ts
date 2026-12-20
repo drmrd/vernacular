@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BAY_MESSAGES } from '../../bay/bay-messages'
-import { SAMPLE_GLAZING, sampleBay } from '../../bay/bay-test-support'
+import { SAMPLE_GLAZING, sampleBay, sampleBoxBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
 import { clampOpeningMove } from '../../model/opening-overlap'
 import type { Opening } from '../../model/types'
@@ -16,7 +16,7 @@ import {
   refusalOf,
 } from './bay-commands-test-support'
 
-const NEIGHBOR = sampleBay({ id: 'bay-neighbor', position: 1200, width: 1200 })
+const NEIGHBOR = sampleBoxBay({ id: 'bay-neighbor', position: 1200, width: 1200 })
 const INCH_MM = 25.4
 const WIDE_GLAZING = { ...SAMPLE_GLAZING, height: 1800, sillHeight: 400 }
 
@@ -155,7 +155,7 @@ const REFUSED_CHANGES: {
   {
     label: 'a width that reaches another bay',
     changes: { width: 4400 },
-    others: [sampleBay({ id: 'bay-far', position: 6500, width: 1000 })],
+    others: [sampleBoxBay({ id: 'bay-far', position: 6500, width: 1000 })],
     cause: BAY_MESSAGES.acrossAnotherBay,
   },
 ]
@@ -217,7 +217,7 @@ describe('moveBay', () => {
     { label: 'into another bay', position: 1500, cause: BAY_MESSAGES.acrossAnotherBay },
   ])('refuses a move $label and leaves the project as it was', ({ position, cause }) => {
     const project = projectWithBays({
-      ground: [sampleBay(), sampleBay({ id: 'bay-neighbor', position: 500, width: 1200 })],
+      ground: [sampleBay(), sampleBoxBay({ id: 'bay-neighbor', position: 500, width: 1200 })],
       openings: [doorOnHostWall(6000, 900)],
     })
     const before = structuredClone(project)
