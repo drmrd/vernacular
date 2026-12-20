@@ -38,6 +38,37 @@ function RoofOverhangFields({
   )
 }
 
+// The break height and the pitch above it, from the profile of the roof, not from a preset.
+function RoofProfileFields({
+  roof,
+  units,
+  onChange,
+}: Pick<RoofParameterFieldsProps, 'roof' | 'units' | 'onChange'>) {
+  const [firstBreak, ...otherBreaks] = roof.profile?.breaks ?? []
+  if (firstBreak === undefined) return null
+  const change = (changes: Partial<typeof firstBreak>) =>
+    onChange({ profile: { breaks: [{ ...firstBreak, ...changes }, ...otherBreaks] } })
+  return (
+    <>
+      <LengthField
+        inputId={`roof-break-height-${roof.id}`}
+        label="Break height"
+        valueMm={firstBreak.height}
+        preferences={preferencesForUnits(units)}
+        onCommitMm={(height) => change({ height })}
+      />
+      <PitchField
+        inputId={`roof-upper-pitch-${roof.id}`}
+        label="Upper pitch"
+        pitch={firstBreak.pitchAbove}
+        units={units}
+        acceptsLevel
+        onCommitPitch={(pitchAbove) => change({ pitchAbove })}
+      />
+    </>
+  )
+}
+
 export function RoofParameterFields({
   roof,
   units,
@@ -55,6 +86,7 @@ export function RoofParameterFields({
         units={units}
         onCommitPitch={(pitch) => onChange({ pitch })}
       />
+      <RoofProfileFields roof={roof} units={units} onChange={onChange} />
       <RoofOverhangFields roof={roof} units={units} onChange={onChange} />
       <RoofPlateHeight
         roof={roof}
