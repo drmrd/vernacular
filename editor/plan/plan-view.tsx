@@ -34,10 +34,11 @@ import type { DrawableDimension } from './draw-dimension'
 import type { DragReadout } from './drag-readout'
 import { toDrawableDimensions } from './drawable-dimensions'
 import { singleSelectedWall } from './selected-wall'
-import { composePointerHandlers, type ComposedPointerHandlers } from './compose-pointer-handlers'
+import { oneDragAtATime, type ComposedPointerHandlers } from './compose-pointer-handlers'
 import { useDimensionTool, type DimensionTool } from './use-dimension-tool'
 import { useElementHandles, type ElementHandleEditing } from './use-element-handles'
 import { useFurnitureLayer, type FurnitureLayer } from './use-furniture-layer'
+import type { CanvasPointerEvent } from './use-plan-gesture'
 import { useOpeningLayer, type OpeningLayer } from './use-opening-layer'
 import {
   usePlanInteraction,
@@ -491,7 +492,7 @@ function usePlanController(canvasRef: CanvasRef, handlersRef: ToolHandlersRef): 
   const readout = selectionMove.readout ?? wallEditing.readout ?? openingLayer.resizing.readout
   return {
     cursor: planCursor(toolRegistry.tool(layers.tool), controls.panning || planSelection.panning),
-    pointerHandlers: composePointerHandlers({
+    pointerHandlers: oneDragAtATime({
       controls,
       wallEditing,
       elementHandles: layers.elementHandles,
@@ -527,6 +528,27 @@ function ActiveToolPointerSlot({ handlersRef }: { readonly handlersRef: ToolHand
 }
 
 /**
+ * The canvas handlers, where a move and a leave also report the cursor's world point to the
+ * status-bar readout.
+ */
+function useReportedPointer(pointerHandlers: ComposedPointerHandlers, viewport: Viewport) {
+  const reportPointer = useReportPointer()
+  const { onPointerMove, onPointerLeave, onHeldPointerLeave, ...handlers } = pointerHandlers
+  return {
+    ...handlers,
+    onPointerMove: (event: CanvasPointerEvent) => {
+      reportPointer(eventToWorld(event, viewport))
+      onPointerMove(event)
+    },
+    onPointerLeave: (event: CanvasPointerEvent) => {
+      onHeldPointerLeave(event)
+      reportPointer(null)
+      onPointerLeave()
+    },
+  }
+}
+
+/**
  * The 2D plan editing surface: the Canvas-and-pointer glue binding the tested pure
  * pieces (viewport projection, pan/zoom, grid, rulers, wall tool, hit testing,
  * drawing) to React, the session, the selection store, and the active tool. The
@@ -539,13 +561,11 @@ export function PlanView() {
   usePlanStageSize(stageRef)
   const activeToolHandlersRef = useRef<ToolPointerHandlers>({})
   const { cursor, pointerHandlers, overlay } = usePlanController(canvasRef, activeToolHandlersRef)
-  const reportPointer = useReportPointer()
+  const canvasHandlers = useReportedPointer(pointerHandlers, overlay.viewport)
 
   // The stage fills the plan pane and is the element the size observer watches. The
   // Canvas sits absolutely at its top-left, so the Canvas size can never hold the stage
-  // open, and the overlay (inset: 0) registers over the stage. The pointer-move and
-  // -leave handlers also report the cursor's world point to the status-bar readout
-  // before delegating to the tool handlers, which are otherwise unchanged.
+  // open, and the overlay (inset: 0) registers over the stage.
   return (
     <div
       ref={stageRef}
@@ -559,18 +579,7 @@ export function PlanView() {
         aria-label="Floor plan"
         className="plan-view"
         style={{ touchAction: 'none', cursor }}
-        onPointerDown={pointerHandlers.onPointerDown}
-        onPointerMove={(event) => {
-          reportPointer(eventToWorld(event, overlay.viewport))
-          pointerHandlers.onPointerMove(event)
-        }}
-        onPointerUp={pointerHandlers.onPointerUp}
-        onPointerCancel={pointerHandlers.onPointerCancel}
-        onDoubleClick={pointerHandlers.onDoubleClick}
-        onPointerLeave={() => {
-          reportPointer(null)
-          pointerHandlers.onPointerLeave()
-        }}
+        {...canvasHandlers}
       />
       <PlanOverlay {...overlay} />
       <ActiveToolPointerSlot handlersRef={activeToolHandlersRef} />

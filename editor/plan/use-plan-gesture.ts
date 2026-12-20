@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react'
+import { useCallback, useRef, type PointerEvent } from 'react'
 import {
   IDLE_GESTURE,
   stepGesture,
@@ -26,6 +26,11 @@ export interface PlanGestureHandlers {
   onHeldPointerLeave: (event: CanvasPointerEvent) => void
 }
 
+export interface PlanGesture extends PlanGestureHandlers {
+  /** Forgets the press in progress, with no input. */
+  abandon: () => void
+}
+
 function pointerFacts(
   phase: PointerFacts['phase'],
   event: CanvasPointerEvent,
@@ -51,7 +56,7 @@ function followCapture(
 }
 
 /** Feeds the pointer events of the plan canvas to the gesture recognizer. */
-export function usePlanGesture({ viewport, onInput }: PlanGestureOptions): PlanGestureHandlers {
+export function usePlanGesture({ viewport, onInput }: PlanGestureOptions): PlanGesture {
   const stateRef = useRef<GestureState>(IDLE_GESTURE)
 
   function send(phase: PointerFacts['phase'], event: CanvasPointerEvent): void {
@@ -62,7 +67,12 @@ export function usePlanGesture({ viewport, onInput }: PlanGestureOptions): PlanG
     inputs.forEach((input) => onInput(input))
   }
 
+  const abandon = useCallback(() => {
+    stateRef.current = IDLE_GESTURE
+  }, [])
+
   return {
+    abandon,
     onPointerDown: (event) => send('down', event),
     onPointerMove: (event) => send('move', event),
     onPointerUp: (event) => send('up', event),

@@ -5,6 +5,7 @@ import type { ElementHandleEditing } from './use-element-handles'
 import type { OpeningEditing } from './use-opening-editing'
 import type { OpeningPlacement } from './use-opening-placement'
 import type { OpeningResizing } from './use-opening-resizing'
+import type { PlanDragHandlers } from './use-plan-drag'
 import type { PlanHover } from './use-plan-hover'
 import type { PlanInteraction } from './use-plan-interaction'
 import type { PlanSelection } from './use-plan-selection'
@@ -24,8 +25,11 @@ export interface ComposedPointerHandlers {
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => void
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
   onPointerCancel: (event: PointerEvent<HTMLCanvasElement>) => void
+  onLostPointerCapture: (event: PointerEvent<HTMLCanvasElement>) => void
   onDoubleClick: () => void
   onPointerLeave: () => void
+  // Keeps the pointer of a press that leaves the canvas, so its release still arrives.
+  onHeldPointerLeave: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
 export interface PointerSources {
@@ -57,6 +61,16 @@ export interface PointerSources {
   reportWallDraw?: (note: string | undefined) => void
   // The registered tool's handlers, read at event time; empty under a built-in tool.
   activeTool: () => ToolPointerHandlers
+}
+
+type HeldPointerHandlers = Pick<
+  PlanDragHandlers,
+  'isHeld' | 'onPointerCancel' | 'onLostPointerCapture' | 'onHeldPointerLeave'
+>
+
+// The drags that run on the plan gesture. At most one of them has a pointer at a time.
+function planDrags(sources: PointerSources): readonly HeldPointerHandlers[] {
+  return [sources.wallEditing, sources.interaction]
 }
 
 // The select-tool grabs, in priority order: a handle of the selected element comes
@@ -163,7 +177,7 @@ function composedPointerCancel(
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
   sources.elementHandles.onPointerCancel(event)
-  sources.interaction.onPointerCancel()
+  planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
   sources.underlayMove.onPointerCancel(event)
   sources.activeTool().onPointerCancel?.(event)
 }
@@ -202,6 +216,25 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
       sources.interaction.onDoubleClick()
       sources.activeTool().onDoubleClick?.()
     },
+    onLostPointerCapture: (event) =>
+      planDrags(sources).forEach((drag) => drag.onLostPointerCapture(event)),
     onPointerLeave: () => composedPointerLeave(sources),
+    onHeldPointerLeave: (event) =>
+      planDrags(sources).forEach((drag) => drag.onHeldPointerLeave(event)),
+  }
+}
+
+/**
+ * The composed handlers, refusing a press while a drag has a pointer. One drag at a time acts on
+ * the plan, so a second finger cannot start another one or use a tool.
+ */
+export function oneDragAtATime(sources: PointerSources): ComposedPointerHandlers {
+  const composed = composePointerHandlers(sources)
+  const isDragHeld = () => planDrags(sources).some((drag) => drag.isHeld())
+  return {
+    ...composed,
+    onPointerDown: (event) => {
+      if (!isDragHeld()) composed.onPointerDown(event)
+    },
   }
 }
