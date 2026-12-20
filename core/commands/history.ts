@@ -1,4 +1,5 @@
-import { NO_CHANGES } from './change-set'
+import { isEmptyChangeSet } from './change-set'
+import type { ChangeSet } from './change-set'
 import { asNewStep } from './command'
 import type { CommandOf, LegacyCoalescing } from './command'
 import { mergedPatch } from './document-patch'
@@ -10,7 +11,10 @@ export class History<Commands> {
   private readonly done: HistoryEntry<Commands>[] = []
   private readonly undone: HistoryEntry<Commands>[] = []
 
-  constructor(private readonly limit: number) {}
+  constructor(
+    private readonly limit: number,
+    private readonly readChanges: (patch: DocumentPatch) => ChangeSet,
+  ) {}
 
   /** The steps that can be undone, the oldest first. */
   entries(): readonly HistoryEntry<Commands>[] {
@@ -29,17 +33,17 @@ export class History<Commands> {
    * Adds the command that replaced the slices of the patch, as a step of its own or merged into the
    * newest one. Either way the steps that were undone can no longer be redone.
    */
-  record(command: CommandOf<Commands> & LegacyCoalescing<Commands>, patch: DocumentPatch): void {
+  record(
+    command: CommandOf<Commands> & LegacyCoalescing<Commands>,
+    patch: DocumentPatch,
+    changes: ChangeSet,
+  ): void {
     this.undone.length = 0
     const newest = this.done.at(-1)
     const newestCommand = newest?.commands.at(-1)
     const merged = newestCommand && command.coalesceWith?.(newestCommand)
-    if (newest && merged) {
-      this.done[this.done.length - 1] = entryOf(merged, mergedPatch(newest.patch, patch))
-      return
-    }
-    this.done.push(entryOf(command, patch))
-    if (this.done.length > this.limit) this.done.shift()
+    if (newest && merged) this.replaceNewest(merged, mergedPatch(newest.patch, patch))
+    else this.add(entryOf(command, patch, changes))
   }
 
   /** Moves the newest step to the undone ones and returns it. */
@@ -55,16 +59,29 @@ export class History<Commands> {
     if (entry !== undefined) this.done.push(entry)
     return entry
   }
+
+  private add(entry: HistoryEntry<Commands>): void {
+    this.done.push(entry)
+    if (this.done.length > this.limit) this.done.shift()
+  }
+
+  /** The newest step as one with the command merged in. A step that ends where it began goes away. */
+  private replaceNewest(command: CommandOf<Commands>, patch: DocumentPatch): void {
+    const changes = this.readChanges(patch)
+    this.done.pop()
+    if (!isEmptyChangeSet(changes)) this.done.push(entryOf(command, patch, changes))
+  }
 }
 
 function entryOf<Commands>(
   command: CommandOf<Commands>,
   patch: DocumentPatch,
+  changes: ChangeSet,
 ): HistoryEntry<Commands> {
   return {
     description: command.description,
     commands: [asNewStep<Commands>(command)],
     patch,
-    changes: NO_CHANGES,
+    changes,
   }
 }

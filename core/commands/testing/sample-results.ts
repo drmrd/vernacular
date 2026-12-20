@@ -3,6 +3,7 @@
 
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { Project } from '../../model/types'
+import { projectChangeReader } from '../changes-between'
 import type { CommandOf } from '../command'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
@@ -17,6 +18,16 @@ export function fullRegistry(): CommandRegistry<Project, ProjectCommandMap> {
     new CommandRegistry<Project, ProjectCommandMap>(),
     BUILTIN_ELEMENT_KINDS,
   )
+}
+
+/** A dispatcher over `project` that reports elements, floors, and parts, as the one of a session does. */
+export function projectDispatcher(
+  project: Project,
+  registry: CommandRegistry<Project, ProjectCommandMap> = fullRegistry(),
+): Dispatcher<Project, ProjectCommandMap> {
+  return new Dispatcher(project, registry, {
+    readChanges: projectChangeReader(BUILTIN_ELEMENT_KINDS),
+  })
 }
 
 /** The sample command of `type`, built from `project`. */

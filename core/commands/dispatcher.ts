@@ -1,13 +1,18 @@
+import type { ChangeSet } from './change-set'
 import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
+import type { DispatchOutcome } from './dispatch-outcome'
 import { restoreAfter, restoreBefore } from './document-patch'
 import type { DocumentPatch } from './document-patch'
 import { History } from './history'
 import type { HistoryEntry } from './history-entry'
 import { recordAssignments } from './inverse-capture'
+import { partChanges } from './part-changes'
 
 export interface DispatcherOptions {
   maxHistory?: number
+  /** What a patch changed. Without it, each changed top-level key is listed as a part. */
+  readChanges?: (patch: DocumentPatch) => ChangeSet
 }
 
 /** The most undo steps a document keeps; an older step is dropped. */
@@ -15,17 +20,22 @@ export const DEFAULT_MAX_HISTORY = 200
 
 export class Dispatcher<S extends object, Commands> {
   private readonly steps: History<Commands>
+  private readonly readChanges: (patch: DocumentPatch) => ChangeSet
 
   constructor(
     private readonly state: S,
     private readonly registry: CommandRegistry<S, Commands>,
     options: DispatcherOptions = {},
   ) {
-    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY)
+    this.readChanges = options.readChanges ?? partChanges
+    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY, this.readChanges)
   }
 
-  dispatch(command: CommandOf<Commands>): void {
-    this.steps.record(command, this.run(command))
+  dispatch(command: CommandOf<Commands>): DispatchOutcome {
+    const patch = this.run(command)
+    const changes = this.readChanges(patch)
+    this.steps.record(command, patch, changes)
+    return { status: 'applied', changes }
   }
 
   undo(): boolean {

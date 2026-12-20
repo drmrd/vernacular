@@ -3,7 +3,7 @@ import type { ElementRef } from '../elements/element-ref'
 import type { ElementStore } from '../elements/element-store'
 import type { Floor, Project } from '../model/types'
 import type { ChangeSet, IdChanges } from './change-set'
-import { patchBetween } from './document-patch'
+import { patchBetween, restoreAfter, restoreBefore } from './document-patch'
 import type { DocumentPatch } from './document-patch'
 import { floorChanges, floorPairs } from './floor-changes'
 import type { FloorPair } from './floor-changes'
@@ -46,6 +46,19 @@ export function changesBetween(
     removed: refs('removed'),
     floors: floorChanges(floors, floorListKeys(kinds)),
     parts: changedParts(partsPatch(before, after, kinds)),
+  }
+}
+
+/** A reader of what a change did to a project, for a dispatcher, which knows no kinds itself. */
+export function projectChangeReader(
+  kinds: ElementKindRegistry,
+): (patch: DocumentPatch) => ChangeSet {
+  return (patch) => {
+    const before: Partial<Project> = {}
+    const after: Partial<Project> = {}
+    restoreBefore(before, patch)
+    restoreAfter(after, patch)
+    return changesBetween(before, after, kinds)
   }
 }
 
