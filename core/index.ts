@@ -515,6 +515,7 @@ export type {
   UnderlaySceneNode,
   WallSceneNode,
 } from './scene/scene-graph'
+export type { RoomCut } from './scene/room-cut'
 export {
   DIMENSION_NODE_PREFIX,
   FLOOR_NODE_PREFIX,
@@ -560,6 +561,7 @@ export { roomSidesAt, wallStretches } from './scene/wall-room-sides'
 export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
 export { roomAfterChange } from './scene/room-after-change'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
+export { roomLabelAnchor } from './scene/room-label-anchor'
 export type { ScopedSceneGraph } from './scene/scene-scope'
 export { scopeSceneGraph } from './scene/scene-scope'
 export { sceneGraphHasGeometry } from './scene/scene-graph-empty'
@@ -1275,6 +1277,7 @@ export {
   roofFormsFor,
 } from './roof/roof-form'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
+export type { PlanRegion } from './geometry/region-difference'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
 export { placedRoofBodies, placedRoofBodyOf } from './roof/placed-roof-bodies'
 export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'
@@ -1289,6 +1292,13 @@ export { gableEdgesAboveAnotherRoof } from './roof/roof-notices'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
+export type { ChimneyPose } from './chimney/chimney-pose'
+export type { ChimneyWallSnapQuery } from './chimney/chimney-wall-snap'
+export type { WallFaceLine } from './chimney/wall-face-lines'
+export { wallFaceLines } from './chimney/wall-face-lines'
+export { chimneyPoseAgainstWall } from './chimney/chimney-wall-snap'
+export type { TurnDirection } from './chimney/chimney-turn'
+export { chimneyTurnStops, nextTurnStop } from './chimney/chimney-turn'
 export type { ChimneyPlacement, ChimneyPlacementRefusal } from './chimney/chimney-placement'
 export { chimneyPlacement, placedChimneyFootprint } from './chimney/chimney-placement'
 export type { ChimneyCap, ChimneySceneNode } from './scene/chimney-scene-node'
@@ -1309,6 +1319,7 @@ export type {
   ElementKind,
   ElementKindRegistry,
   NodeDeriver,
+  RoomCutShape,
 } from './elements/element-kind'
 export { createElementKindRegistry } from './elements/element-kind'
 export type { SceneGraphParts } from './scene/scene-graph-of'

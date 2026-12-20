@@ -37,6 +37,13 @@ interface DrawnImage {
   transform: AffineMatrix
 }
 
+/** The rings of the current path, as screen points, at the moment a fill or stroke painted them. */
+interface PaintedPath {
+  paint: 'fill' | 'stroke'
+  style: string
+  rings: [number, number][][]
+}
+
 interface RecorderState {
   segments: DrawnSegment[]
   arcs: DrawnArc[]
@@ -44,6 +51,9 @@ interface RecorderState {
   fillRects: { x: number; y: number; w: number; h: number; style: string }[]
   images: DrawnImage[]
   fills: string[]
+  paintedPaths: PaintedPath[]
+  /** The rings traced since the last `beginPath`, one per `moveTo`. */
+  path: [number, number][][]
   strokes: { style: string; width: number }[]
   /** The argument of every `setLineDash` call, in call order. */
   lineDashes: number[][]
@@ -67,6 +77,8 @@ function emptyState(): RecorderState {
     fillRects: [],
     images: [],
     fills: [],
+    paintedPaths: [],
+    path: [],
     strokes: [],
     lineDashes: [],
     strokeDashes: [],
@@ -77,6 +89,14 @@ function emptyState(): RecorderState {
     transform: { ...IDENTITY_MATRIX },
     transformStack: [],
   }
+}
+
+function paintedPath(
+  paint: PaintedPath['paint'],
+  style: string,
+  path: readonly (readonly [number, number][])[],
+): PaintedPath {
+  return { paint, style, rings: path.map((ring) => [...ring]) }
 }
 
 // eslint-disable-next-line max-lines-per-function -- one recorder method per PlanDrawingContext seam member; the list grows with the seam
@@ -94,13 +114,18 @@ function recordingCtx(state: RecorderState): PlanDrawingContext {
       state.ops.push('clearRect')
       state.clears += 1
     },
-    beginPath: () => state.ops.push('beginPath'),
+    beginPath: () => {
+      state.ops.push('beginPath')
+      state.path = []
+    },
     moveTo: (x, y) => {
       state.ops.push('moveTo')
       state.pen = [x, y]
+      state.path.push([[x, y]])
     },
     lineTo: (x, y) => {
       state.ops.push('lineTo')
+      state.path.at(-1)?.push([x, y])
       state.segments.push({ from: state.pen, to: [x, y], style: String(ctx.strokeStyle) })
     },
     closePath: () => state.ops.push('closePath'),
@@ -108,6 +133,7 @@ function recordingCtx(state: RecorderState): PlanDrawingContext {
       state.ops.push('stroke')
       state.strokes.push({ style: String(ctx.strokeStyle), width: ctx.lineWidth })
       state.strokeDashes.push([...state.dash])
+      state.paintedPaths.push(paintedPath('stroke', String(ctx.strokeStyle), state.path))
     },
     setLineDash: (segments) => {
       state.ops.push('setLineDash')
@@ -130,6 +156,7 @@ function recordingCtx(state: RecorderState): PlanDrawingContext {
     fill: () => {
       state.ops.push('fill')
       state.fills.push(String(ctx.fillStyle))
+      state.paintedPaths.push(paintedPath('fill', String(ctx.fillStyle), state.path))
     },
     fillText: (text, x, y) => {
       state.ops.push('fillText')
@@ -209,6 +236,8 @@ export function recordingContext() {
     fillRects: state.fillRects,
     images: state.images,
     fills: state.fills,
+    /** Every fill and stroke, with the screen-space rings of the path it painted. */
+    paintedPaths: state.paintedPaths,
     strokes: state.strokes,
     lineDashes: state.lineDashes,
     strokeDashes: state.strokeDashes,

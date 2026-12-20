@@ -124,6 +124,16 @@
       "id": "set-ground-level",
       "title": "sets the ground level of the site and reads it back after a reload",
       "status": "required"
+    },
+    {
+      "id": "turn-a-chimney-stack",
+      "title": "turns a new chimney stack with R, places it, and turns it back with Shift+R in one undo step",
+      "status": "required"
+    },
+    {
+      "id": "finish-a-chimney-stack",
+      "title": "chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack",
+      "status": "required"
     }
   ]
 }

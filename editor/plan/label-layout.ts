@@ -1,7 +1,7 @@
 import {
   dimensionGeometry,
   formatAdaptiveLength,
-  polygonCentroid,
+  roomLabelAnchor,
   type DimensionSceneNode,
   type PlanBounds,
   type Point,
@@ -99,7 +99,7 @@ function projectedLabelBox(lines: string[], anchor: Point): PlanBounds {
   const box = labelBox(widestLine(lines), anchor, { sizePx: LABEL_FONT_SIZE_PX })
   // A two-line block is taller than a single font line, so grow the box by one
   // line-height for the area line. The growth is symmetric about the anchor so
-  // the box stays centered on the projected centroid, matching how the draw path
+  // the box stays centered on the projected label anchor, matching how the draw path
   // anchors the block.
   if (lines.length > 1) {
     const halfGrowth = LABEL_LINE_HEIGHT_PX / 2
@@ -186,11 +186,11 @@ function deconflictBoxes<T extends { box: PlanBounds }>(
 
 /**
  * Lay out every room's label, de-conflicting overlapping visible boxes so no two
- * intersect. Each room is projected to its centroid and sized by its placement;
+ * intersect. Each room is projected to its label anchor and sized by its placement;
  * hidden rooms keep a degenerate box and take no part in de-confliction. Visible
  * boxes that collide are nudged symmetrically apart along the vector between their
  * centers (the NUDGE policy) so both stay visible; already-disjoint labels are
- * returned at their projected centroid, unchanged. The pass is a pure,
+ * returned at their projected label anchor, unchanged. The pass is a pure,
  * deterministic function of its inputs.
  */
 export function layoutRoomLabels(
@@ -201,7 +201,7 @@ export function layoutRoomLabels(
   const layout: RoomLabelLayout[] = rooms.map((room) => {
     const placement = roomLabelPlacement(room, viewport, options)
     const lines = visibleLines(room, placement, options)
-    const anchor = worldToScreen(polygonCentroid(room.polygon), viewport)
+    const anchor = worldToScreen(roomLabelAnchor(room), viewport)
     return {
       roomId: room.id,
       kind: placement.kind,

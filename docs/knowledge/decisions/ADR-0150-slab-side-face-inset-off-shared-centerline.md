@@ -11,7 +11,7 @@ related:
     decisions/ADR-0102-depth-bias-for-coincident-surfaces,
     decisions/ADR-0076-three-dimensional-floor-slab-under-walls,
   ]
-sourceFiles: [engine/scene/room-builder.ts]
+sourceFiles: [engine/scene/room-builder.ts, engine/scene/geometry-utils.ts]
 status: current
 updated: 2026-07-04
 ---
@@ -131,6 +131,8 @@ as ADR-0129 left them.
 - Each edge is offset along its own inward normal with no corner miter, so at a polygon
   corner the two side faces separate by a sub-millimeter sliver. At `0.1` millimeters it
   is invisible and sits under the wall.
+- The inset constant lives in `engine/scene/geometry-utils.ts`. The bottom face of a chimney
+  segment lies the same distance above its base, so a ceiling at the base height wins over it.
 - The depth-bias ladder and this geometric inset now split the coincident-surface work:
   the ladder orders same-normal surfaces stacked at a shared datum, and the inset handles
   adjacent rooms' back-to-back slab faces. That is the same line ADR-0129 drew between

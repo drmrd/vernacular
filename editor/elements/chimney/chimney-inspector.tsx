@@ -1,5 +1,6 @@
 import {
   preferencesForUnits,
+  resolveSurfacePaint,
   setChimney,
   type Chimney,
   type ChimneyChanges,
@@ -10,6 +11,7 @@ import { Field, Stack } from '../../design-system'
 import { AngleField } from '../../plan/angle-field'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
+import { ChimneyFinishSection } from './chimney-finish-section'
 
 interface ChimneyMeasureFieldsProps {
   chimney: Chimney
@@ -34,10 +36,7 @@ function ChimneyMeasureFields({ chimney, preferences, onChange }: ChimneyMeasure
         preferences={preferences}
         onCommitMm={(depth) => onChange({ depth })}
       />
-      {/* The key remounts the angle field when an undo restores a different rotation;
-          the field seeds at mount. */}
       <AngleField
-        key={`${chimney.id}:${chimney.rotation}`}
         inputId={`chimney-angle-${chimney.id}`}
         rotation={chimney.rotation}
         onCommit={(rotation) => onChange({ rotation })}
@@ -101,6 +100,11 @@ export function ChimneyInspector({ element, nodes, project, dispatch }: ElementI
         chimney={chimney}
         preferences={preferencesForUnits(project.meta.units)}
         onChange={change}
+      />
+      <ChimneyFinishSection
+        chimney={chimney}
+        treatment={resolveSurfacePaint(project, { kind: 'chimney', chimneyId: chimney.id })}
+        dispatch={dispatch}
       />
     </Stack>
   )

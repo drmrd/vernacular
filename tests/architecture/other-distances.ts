@@ -38,7 +38,7 @@ export const OTHER_DISTANCES: readonly OtherDistance[] = [
   },
   {
     name: 'SLAB_SIDE_FACE_INSET_MM',
-    file: 'engine/scene/room-builder.ts',
+    file: 'engine/scene/geometry-utils.ts',
     reason: 'Rendering offset of ADR-0150, 0.1 mm',
   },
   {

@@ -28,5 +28,10 @@ export function useFollowingText(shown: string) {
       setEdited(true)
     },
     settle: () => setEdited(false),
+    /** Shows a text and ends the edit, so the next shown value replaces it. */
+    settleOn: (settled: string) => {
+      setText(settled)
+      setEdited(false)
+    },
   }
 }

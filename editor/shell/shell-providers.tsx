@@ -24,6 +24,7 @@ import {
   useCommandPalette,
   useKeybindings,
 } from '../commands'
+import { ChimneyToolProvider } from '../elements/chimney/chimney-tool-rotation'
 import { useEntitySurfaceBridge } from '../paint/use-entity-surface-bridge'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
@@ -35,6 +36,7 @@ import {
 } from '../plan/snap-preferences-store'
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
+import { useEndOfToolSentence } from '../plan/use-end-of-tool-sentence'
 import { UnderlayProvider } from '../plan/use-underlay'
 import { useElementKinds } from '../plan/element-kinds-context'
 import { planFitBounds } from '../plan/fit'
@@ -79,10 +81,17 @@ function FloorSwitchSelectionClearer() {
   return null
 }
 
-// A render-nothing layer that defaults the active paint surface to a selected
-// wall's first face, so clicking a wall on the plan also chooses what to paint.
+// A render-nothing layer that sets the active paint surface from the selection, so clicking
+// a piece on the plan also chooses what to paint (see `paintTargetForSelection`).
 function EntitySurfaceBridge() {
   useEntitySurfaceBridge()
+  return null
+}
+
+// A render-nothing layer that ends a tool sentence under Select. It sits in the shell so that it also
+// runs while no plan is mounted.
+function ToolSentenceEnder() {
+  useEndOfToolSentence()
   return null
 }
 
@@ -125,6 +134,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
         <FloorSwitchSelectionClearer />
+        <ToolSentenceEnder />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
@@ -188,13 +198,15 @@ export function ShellProviders({ onSave, onOpenSettings, children }: ProviderLay
               <PointerReadoutProvider>
                 <UnderlayProvider>
                   <OpeningToolProvider>
-                    <ToolFeedbackProvider>
-                      <FurniturePlacementProvider>
-                        <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
-                          {children}
-                        </SessionStateProviders>
-                      </FurniturePlacementProvider>
-                    </ToolFeedbackProvider>
+                    <ChimneyToolProvider>
+                      <ToolFeedbackProvider>
+                        <FurniturePlacementProvider>
+                          <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
+                            {children}
+                          </SessionStateProviders>
+                        </FurniturePlacementProvider>
+                      </ToolFeedbackProvider>
+                    </ChimneyToolProvider>
                   </OpeningToolProvider>
                 </UnderlayProvider>
               </PointerReadoutProvider>

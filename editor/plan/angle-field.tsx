@@ -1,59 +1,104 @@
-import { useState, type KeyboardEvent, type ReactElement } from 'react'
+import type { KeyboardEvent, ReactElement } from 'react'
 import { Field, isComposingKey } from '../design-system'
-import { DEG_TO_RAD, RAD_TO_DEG } from './angles'
-
-const ANGLE_DECIMAL_PLACES = 2
-
-// Render degrees without trailing-zero cruft so a right angle shows "90".
-function formatDegrees(radians: number): string {
-  return String(Number((radians * RAD_TO_DEG).toFixed(ANGLE_DECIMAL_PLACES)))
-}
+import { useErrorUntilFollow } from '../elements/use-error-until-follow'
+import { useFollowingText } from '../elements/use-following-text'
+import { DEG_TO_RAD, formatDegrees } from './angles'
 
 export interface AngleFieldProps {
   inputId: string
+  /** Replaces the default visible label, for a field that sits beside another angle field. */
+  label?: string
   /** The current angle in radians; the field shows and reads it in degrees. */
   rotation: number
   /** Receives the committed angle in radians, on Enter or on blur. */
   onCommit: (rotation: number) => void
+  /**
+   * Receives the angle in radians at each edit that leaves a plain decimal in the text. For a caller
+   * that shows the angle while the user types it; the text stays as typed.
+   */
+  onTypedAngle?: (rotation: number) => void
+}
+
+const REFUSED_ANGLE_HINT = 'Enter an angle in degrees, such as 45'
+const SIGNED_PLAIN_DECIMAL = /^-?(\d+\.?\d*|\.\d+)$/
+
+/** The angle in radians for the typed degrees, or undefined when the text is no plain decimal. */
+function angleOf(text: string): number | undefined {
+  const trimmed = text.trim()
+  const angle = SIGNED_PLAIN_DECIMAL.test(trimmed) ? Number(trimmed) * DEG_TO_RAD : NaN
+  return Number.isFinite(angle) ? angle : undefined
+}
+
+// A refused entry is settled on blur, so the next outside change shows the stored angle; the hint
+// stays until then, or until the text reads as an angle.
+function useAngleEntry({
+  rotation,
+  onCommit,
+  onTypedAngle,
+}: Pick<AngleFieldProps, 'rotation' | 'onCommit' | 'onTypedAngle'>) {
+  const shown = formatDegrees(rotation)
+  const { text, edited, followCount, typeText, settle, settleOn } = useFollowingText(shown)
+  const [error, setError] = useErrorUntilFollow(followCount)
+
+  function typeEntry(typed: string): void {
+    typeText(typed)
+    const angle = angleOf(typed)
+    if (angle === undefined) return
+    setError(null)
+    onTypedAngle?.(angle)
+  }
+
+  function commit(): void {
+    if (!edited) return
+    const angle = angleOf(text)
+    if (angle === undefined) {
+      setError(REFUSED_ANGLE_HINT)
+      return
+    }
+    const committedText = formatDegrees(angle)
+    settleOn(committedText)
+    if (committedText !== shown) onCommit(angle)
+  }
+
+  function blur(): void {
+    commit()
+    settle()
+  }
+
+  return { text, error, typeEntry, commit, blur }
 }
 
 /**
  * The shared free-angle entry field for an inspector: it renders an angle in
  * degrees, since that is what people type, and commits it back in radians, the
- * unit the model and the rotation commands carry. An entry that does not parse
- * as a finite number commits nothing, leaving the last good angle standing.
- *
- * Seed-once contract, which both the stair and furniture inspectors depend on:
- * the text seeds from `rotation` at mount and never re-seeds, so a half-typed
- * entry survives an unrelated re-render. A caller that needs the field to pick
- * up a new angle (the selection changed, or an undo restored a different one)
- * must remount it with a React key over the selected entity and its rotation.
+ * unit the model and the rotation commands carry. An entry that is no plain
+ * decimal, an empty one included, commits nothing: the text stays, marked
+ * invalid with a hint, and the last good angle stands. An entry that reads as
+ * the angle shown commits nothing either: the text is rounded, so committing it
+ * would shift a finer angle (30.46 typed over a shown 30.46 leaves 30.456
+ * alone). The text follows a new `rotation` unless an edit is pending, so a
+ * half-typed entry survives an unrelated re-render.
  */
-export function AngleField({ inputId, rotation, onCommit }: AngleFieldProps): ReactElement {
-  const [text, setText] = useState(formatDegrees(rotation))
-
-  function commit(): void {
-    const parsed = Number.parseFloat(text)
-    if (Number.isFinite(parsed)) {
-      onCommit(parsed * DEG_TO_RAD)
-    }
-  }
+export function AngleField(props: AngleFieldProps): ReactElement {
+  const { inputId, label = 'Angle (deg)' } = props
+  const entry = useAngleEntry(props)
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key === 'Enter' && !isComposingKey(event)) {
-      commit()
+      entry.commit()
     }
   }
 
   return (
-    <Field htmlFor={inputId} label="Angle (deg)">
+    <Field htmlFor={inputId} label={label} hint={entry.error ?? undefined}>
       <input
         id={inputId}
         type="text"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
+        value={entry.text}
+        aria-invalid={entry.error === null ? undefined : 'true'}
+        onChange={(event) => entry.typeEntry(event.target.value)}
         onKeyDown={handleKeyDown}
-        onBlur={commit}
+        onBlur={entry.blur}
       />
     </Field>
   )

@@ -39,6 +39,8 @@ export type ChimneyChanges = Partial<
 export interface SetChimneyParams {
   chimneyId: string
   changes: ChimneyChanges
+  /** Names the user action behind the change. Only changes of one gesture merge into one undo step. */
+  gesture?: string
 }
 
 function sameKeySet(first: ChimneyChanges, second: ChimneyChanges): boolean {
@@ -49,22 +51,27 @@ function sameKeySet(first: ChimneyChanges, second: ChimneyChanges): boolean {
   )
 }
 
-export function setChimney(chimneyId: string, changes: ChimneyChanges): Command<SetChimneyParams> {
+export function setChimney(
+  chimneyId: string,
+  changes: ChimneyChanges,
+  gesture?: string,
+): Command<SetChimneyParams> {
   return {
     type: SET_CHIMNEY,
-    params: { chimneyId, changes },
+    params: { chimneyId, changes, ...(gesture !== undefined && { gesture }) },
     description: 'Change chimney',
     // A drag dispatches many changes of the same fields; merging only with an immediately
-    // preceding change of one stack and one field set makes the run a single undo step.
+    // preceding change of one stack, one field set, and one gesture makes the run a single undo step.
     coalesceWith(previous) {
       if (previous.type !== SET_CHIMNEY) {
         return null
       }
       const earlier = previous.params as SetChimneyParams
-      if (earlier.chimneyId !== chimneyId || !sameKeySet(earlier.changes, changes)) {
+      const sameRun = earlier.chimneyId === chimneyId && earlier.gesture === gesture
+      if (!sameRun || !sameKeySet(earlier.changes, changes)) {
         return null
       }
-      return setChimney(chimneyId, changes)
+      return setChimney(chimneyId, changes, gesture)
     },
   }
 }

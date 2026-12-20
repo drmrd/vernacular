@@ -1,6 +1,7 @@
 import type { HarnessScene } from '../bridge'
 import type { CameraPose, ObservationInstant, QualityLevel, Site } from '../core'
 import { openingInstant, referenceLightingInput } from '../core'
+import { chimneyBreastEnvironmentStates } from './harness-environment-chimney-breasts'
 
 /**
  * A named canonical environment for the scene harness: a fixed site, a fixed
@@ -341,6 +342,7 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       cameraPose: IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE,
     },
   ],
+  ...chimneyBreastEnvironmentStates(CANONICAL_SITE, EQUINOX_NOON_OBSERVATION),
 ])
 
 /** Resolves a named canonical environment state; unknown or absent names resolve to none. */
@@ -382,6 +384,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'joined-roofs',
   'canted-bay-roof',
   'every-roof-building',
+  'chimney-breasts',
 ]
 
 /**

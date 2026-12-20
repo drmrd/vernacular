@@ -1,7 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { vi } from 'vitest'
-import type { ActiveFloorStore } from '../../../bridge'
+import {
+  useSceneSessionStore,
+  type ActiveFloorStore,
+  type SceneSessionStore,
+} from '../../../bridge'
 import type { Point, Roof } from '../../../core'
 import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
 import { DEFAULT_SNAP_PREFERENCES } from '../../plan/snap-preferences'
@@ -9,15 +13,18 @@ import { useSnapPreferencesStore } from '../../plan/snap-preferences-context'
 import type { SnapPreferencesStore } from '../../plan/snap-preferences-store'
 import { screenToWorld, worldToScreen, type Viewport } from '../../plan/viewport'
 import { useViewport, type ViewportValue } from '../../plan/viewport-context'
+import { useViewMode, type ViewControls } from '../../viewport/view-mode'
 
 const PLAN_SCALE = 0.08
 const PLAN_OFFSET_PX = { x: 300, y: 400 }
 const PRIMARY_BUTTON = 0
 
-/** What the tests read from inside the shell: the live viewport and the snap preferences. */
+/** What the tests read from inside the shell: the viewport, the snap preferences, and the 3D session and view mode. */
 export interface Probed {
   viewport?: ViewportValue
   snap?: SnapPreferencesStore
+  scene?: SceneSessionStore
+  view?: ViewControls
 }
 
 /**
@@ -25,7 +32,12 @@ export interface Probed {
  * exports no component of the application. It reports the shell's viewport and snap preferences.
  */
 export function PlanProbe({ report }: { report: (probed: Probed) => void }): null {
-  report({ viewport: useViewport(), snap: useSnapPreferencesStore() })
+  report({
+    viewport: useViewport(),
+    snap: useSnapPreferencesStore(),
+    scene: useSceneSessionStore(),
+    view: useViewMode(),
+  })
   return null
 }
 
@@ -35,7 +47,8 @@ export function planProbeElement(probed: Probed) {
 
 const stubbedCanvases = new WeakSet<HTMLCanvasElement>()
 
-function canvasOfPlan(): HTMLCanvasElement {
+/** The plan canvas, set up to take pointer events at known plan points. */
+export function canvasOfPlan(): HTMLCanvasElement {
   const canvas = screen.getByLabelText('Floor plan') as HTMLCanvasElement
   if (!stubbedCanvases.has(canvas)) {
     stubbedCanvases.add(canvas)
@@ -69,6 +82,8 @@ export function axisRectangle(first: Point, second: Point): Point[] {
 export interface PressOptions {
   /** The button of the press; the primary button when absent. */
   readonly button?: number
+  /** Whether Alt (Option on a Mac) is held on the press; it is not when absent. */
+  readonly altKey?: boolean
 }
 
 /** Presses Escape on the window and waits until the keystroke is settled; says if a tool claimed it. */
@@ -84,10 +99,19 @@ export async function pressEscape(): Promise<{ readonly claimed: boolean }> {
 interface Held {
   readonly button: number
   readonly buttons: number
+  readonly altKey?: boolean
 }
 
 const MOVE: Held = { button: PRIMARY_BUTTON, buttons: 0 }
 const DOWN: Held = { button: PRIMARY_BUTTON, buttons: 1 }
+
+/** What is held at the pointer-down and the pointer-up of a press. */
+function heldDuring({ button = PRIMARY_BUTTON, altKey = false }: PressOptions): {
+  readonly down: Held
+  readonly up: Held
+} {
+  return { down: { button, buttons: 1, altKey }, up: { button, buttons: 0, altKey } }
+}
 
 /** The sentence in the plan's live region. */
 export function liveRegionText(): string {
@@ -119,6 +143,12 @@ function shownOutline(viewport: Viewport): Point[] | null {
   )
 }
 
+/** The client position that a pointer event needs to land on a plan point, under a viewport. */
+function clientPosition(point: Point, viewport: Viewport): { clientX: number; clientY: number } {
+  const at = worldToScreen(point, viewport)
+  return { clientX: at.x, clientY: at.y }
+}
+
 /**
  * Pointer input on the plan canvas, mapped through a fixed viewport so a pointer event lands on a
  * known plan point. jsdom has no layout, so the canvas gets a bounding box the size of its pixels.
@@ -135,16 +165,17 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     fireEvent(canvasOfPlan(), new MouseEvent(type, init))
   }
   const moveTo = (point: Point): void => send('pointermove', point, MOVE)
-  const tapAt = (point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void => {
-    send('pointerdown', point, { button, buttons: 1 })
-    send('pointerup', point, { button, buttons: 0 })
+  const tapAt = (point: Point, options: PressOptions = {}): void => {
+    const { down, up } = heldDuring(options)
+    send('pointerdown', point, down)
+    send('pointerup', point, up)
   }
   return {
     moveTo,
     /** A pointer move to `point`, then a press and release there. */
-    pressAt(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
+    pressAt(point: Point, options: PressOptions = {}): void {
       moveTo(point)
-      tapAt(point, { button })
+      tapAt(point, options)
     },
     /** A press and release at `point` with no pointer move before it, as a touch tap arrives. */
     tapAt,
@@ -155,6 +186,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
       send('pointermove', to, DOWN)
       send('pointerup', to, MOVE)
     },
+    clientOf: (point: Point) => clientPosition(point, viewport()),
     holdSpace: () => fireEvent.keyDown(window, { key: ' ', code: 'Space' }),
     releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),

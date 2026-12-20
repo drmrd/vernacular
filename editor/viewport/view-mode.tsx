@@ -21,9 +21,14 @@ export function ViewModeProvider({
   return <ViewModeContext.Provider value={value}>{children}</ViewModeContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider, as useViewMode does.
+export function useOptionalViewMode(): ViewControls | null {
+  return useContext(ViewModeContext)
+}
+
 // eslint-disable-next-line react-refresh/only-export-components -- the hook is the read half of this provider's public contract and ships beside it; this slice's test imports useViewMode from ./view-mode.
 export function useViewMode(): ViewControls {
-  const value = useContext(ViewModeContext)
+  const value = useOptionalViewMode()
   if (value === null) {
     throw new Error('useViewMode must be used within a ViewModeProvider')
   }

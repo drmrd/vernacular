@@ -19,7 +19,7 @@ import {
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSceneGraph, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
-import { useOptionalSnapPreferences } from '../../plan/snap-preferences-context'
+import { useSnapToleranceMm } from '../../plan/use-snap-tolerance'
 import { useViewport } from '../../plan/viewport-context'
 import { useViewOverlay } from '../../viewport/view-overlay-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
@@ -52,11 +52,10 @@ function useOuterOutlines(floorId: string | null): readonly (readonly Point[])[]
 /** The corner a point sets, snapped to a wall face within the snap radius when snapping is on. */
 function useCornerSnap(floorId: string | null): (raw: Point) => RoofCorner {
   const outlines = useOuterOutlines(floorId)
-  const { viewport } = useViewport()
-  const preferences = useOptionalSnapPreferences()
+  const toleranceMm = useSnapToleranceMm()
   return (raw) => {
-    if (!preferences.enabled) return { point: raw }
-    return snapToOutlines(raw, outlines, preferences.pixelRadius / viewport.scale) ?? { point: raw }
+    if (toleranceMm === undefined) return { point: raw }
+    return snapToOutlines(raw, outlines, toleranceMm) ?? { point: raw }
   }
 }
 

@@ -1,98 +1,84 @@
-import { useCallback, useEffect, useRef, type MutableRefObject, type PointerEvent } from 'react'
-import {
-  addChimney,
-  chimneyPlacement,
-  CHIMNEY_KIND_ID,
-  placedChimneyFootprint,
-  type Point,
-} from '../../../core'
+import { useRef, type PointerEvent } from 'react'
+import { addChimney, chimneyPlacement, CHIMNEY_KIND_ID, type Point } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
-import { candidateSentence } from '../../plan/keyboard-candidate'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
-import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
+import { snapBypassed } from './chimney-snap-bypass'
 import { CHIMNEY_PLACED_SENTENCE, OCCUPIED_SENTENCE } from './chimney-tool-messages'
+import { useChimneyGhost, type ChimneyGhost } from './use-chimney-ghost'
+import { useChimneyPose } from './use-chimney-pose'
 import { useChimneyToolKeys } from './use-chimney-tool-keys'
+import { useChimneyTurn } from './use-chimney-turn'
 
-const PLAN_ORIGIN: Point = { x: 0, y: 0 }
-
-interface CandidateGhost {
-  /** The point the arrow keys move and Enter places at. */
-  readonly candidateRef: MutableRefObject<Point>
-  readonly showGhostAt: (point: Point, rest?: ToolFeedback) => void
-  readonly moveCandidate: (point: Point) => void
+/** Whether the events come from a mouse, as one with no reported type is taken to. */
+function isMouse(pointerType: string | null): boolean {
+  return !pointerType || pointerType === 'mouse'
 }
 
-/** The candidate point and the ghost drawn for it, shown once on arming. */
-function useCandidateGhost(): CandidateGhost {
-  const { show } = useToolFeedback()
-  const candidateRef = useRef<Point>(PLAN_ORIGIN)
+/** A press places at the point, and the ghost follows the pointer. */
+function useChimneyPointer(
+  ghost: ChimneyGhost,
+  placeAt: (point: Point, bypassed: boolean) => void,
+): ToolPointerHandlers {
+  const { viewport } = useViewport()
+  const lastPointerType = useRef<string | null>(null)
 
-  const showGhostAt = useCallback(
-    (point: Point, rest: ToolFeedback = {}): void => {
-      show({ candidate: candidateRef.current, outline: placedChimneyFootprint(point), ...rest })
-    },
-    [show],
-  )
+  function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
+    lastPointerType.current = event.pointerType
+    if (event.button !== PRIMARY_BUTTON) return
+    ghost.followPointer(eventToWorld(event, viewport))
+    placeAt(ghost.followedPoint(), snapBypassed(event))
+  }
 
-  const moveCandidate = useCallback(
-    (point: Point): void => {
-      candidateRef.current = point
-      showGhostAt(point, { announcement: candidateSentence(point) })
-    },
-    [showGhostAt],
-  )
+  function onPointerMove(event: PointerEvent<HTMLCanvasElement>): void {
+    lastPointerType.current = event.pointerType
+    ghost.followPointer(eventToWorld(event, viewport))
+  }
 
-  useEffect(() => {
-    showGhostAt(candidateRef.current)
-  }, [showGhostAt])
+  // A lifted finger or pen leaves the plan too, but the user still looks at the place of the tap.
+  function onPointerLeave(): void {
+    if (isMouse(lastPointerType.current)) ghost.leavePlan()
+  }
 
-  return { candidateRef, showGhostAt, moveCandidate }
+  return { onPointerDown, onPointerMove, onPointerLeave }
 }
 
 /**
  * One primary press places a default stack at the pointer on the active floor and selects it. The
- * ghost, the outline of the stack a press would place, follows the pointer and returns to the
- * candidate when the pointer leaves the plan. The arrow keys move the candidate and Enter places at
- * it.
+ * arrow keys move the candidate, Enter places at it, and R turns the rotation the tool holds. The
+ * ghost follows whichever of the pointer and the candidate's keys acted last.
  */
 export function useChimneyTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const { feedback, moveOutline } = useToolFeedback()
-  const { viewport } = useViewport()
+  const poseAt = useChimneyPose()
+  const ghost = useChimneyGhost(poseAt)
 
-  const { candidateRef, showGhostAt, moveCandidate } = useCandidateGhost()
-
-  function placeAt(point: Point): void {
+  function placeAt(point: Point, bypassed: boolean): void {
     if (floorId === null) return
-    const placement = chimneyPlacement(session.getProject(), floorId, point)
+    const pose = poseAt(point, bypassed)
+    const placement = chimneyPlacement(session.getProject(), floorId, pose)
     if ('refusal' in placement) {
-      if (placement.refusal === 'occupied') showGhostAt(point, { notice: OCCUPIED_SENTENCE })
+      if (placement.refusal === 'occupied') ghost.showAt(pose, { notice: OCCUPIED_SENTENCE })
       return
     }
     session.dispatch(addChimney(placement.chimney))
     selection.setSelection([{ kind: CHIMNEY_KIND_ID, id: placement.chimney.id }])
-    showGhostAt(point, { announcement: CHIMNEY_PLACED_SENTENCE, transient: true })
+    ghost.showAt(pose, { announcement: CHIMNEY_PLACED_SENTENCE, transient: true })
   }
 
-  useChimneyToolKeys({ candidateRef, moveCandidate, placeAt, canPlace: floorId !== null })
+  useChimneyToolKeys({
+    candidateRef: ghost.candidateRef,
+    moveCandidate: ghost.moveCandidate,
+    placeAt: (point, bypassed) => {
+      ghost.forgetPointer()
+      placeAt(point, bypassed)
+    },
+    turn: useChimneyTurn(ghost),
+    canPlace: floorId !== null,
+  })
 
-  function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
-    if (event.button !== PRIMARY_BUTTON) return
-    placeAt(eventToWorld(event, viewport))
-  }
-
-  function onPointerMove(event: PointerEvent<HTMLCanvasElement>): void {
-    if (feedback.transient) showGhostAt(candidateRef.current)
-    moveOutline(placedChimneyFootprint(eventToWorld(event, viewport)))
-  }
-
-  function onPointerLeave(): void {
-    moveOutline(placedChimneyFootprint(candidateRef.current))
-  }
-
-  return { onPointerDown, onPointerMove, onPointerLeave }
+  return useChimneyPointer(ghost, placeAt)
 }

@@ -1,8 +1,9 @@
-import { useState, type KeyboardEvent, type ReactElement } from 'react'
+import type { KeyboardEvent, ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
 import { lengthRejectionMessage } from '../plan/length-rejection-message'
 import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
+import { useErrorUntilFollow } from './use-error-until-follow'
 import { useFollowingText } from './use-following-text'
 
 export interface PitchFieldProps {
@@ -24,12 +25,7 @@ function usePitchEntry({
 }: Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'>) {
   const shown = formatPitch(pitch, units)
   const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
-  const [error, setError] = useState<string | null>(null)
-  const [seenFollowCount, setSeenFollowCount] = useState(followCount)
-  if (seenFollowCount !== followCount) {
-    setSeenFollowCount(followCount)
-    setError(null)
-  }
+  const [error, setError] = useErrorUntilFollow(followCount)
   const commit = () => {
     if (!edited) return
     const parsed = parsePitch(text, units)

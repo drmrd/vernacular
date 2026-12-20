@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { WIDE_ROOM, stackAt } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildRoomShell } from '../scene/room-builder'
+import { roomWith } from '../scene/room-cut-test-support'
 import {
   floorContext,
   onlyObject,
@@ -48,6 +50,21 @@ describe('roomBuilder', () => {
     expect(structureOf(onlyObject(next))).toEqual(
       structureOf(buildRoomShell(squareRoomNode(WIDENED_ROOM_SPAN), materials)),
     )
+  })
+
+  it('rebuilds a room whose stack moved within it, so no hole stays where the stack was', () => {
+    const materials = new NeutralMaterialProvider()
+    const context = floorContext(materials)
+    const before = roomWith(WIDE_ROOM, [stackAt({ x: 2000, y: 2000 })])
+    const after = roomWith(WIDE_ROOM, [stackAt({ x: 4000, y: 2000 })])
+    const previous = roomBuilder.reconcile([before], context, undefined)
+
+    const next = roomBuilder.reconcile([after], context, previous)
+
+    expect(after.area).toBe(before.area)
+    expect(onlyObject(next)).not.toBe(onlyObject(previous))
+    expect(next.retired).toEqual([onlyObject(previous)])
+    expect(structureOf(onlyObject(next))).toEqual(structureOf(buildRoomShell(after, materials)))
   })
 
   it('has a top of 0', () => {

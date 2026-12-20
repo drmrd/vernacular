@@ -1,13 +1,15 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { CHIMNEY_KIND_ID, elementKey, type Chimney, type Point } from '../../../core'
+import type { Chimney, Point } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
-  armChimneyTool,
+  keyOf,
   liveRegionText,
-  mountChimneyTool,
+  mountArmed,
+  moveCandidateTo,
   planNotice,
+  press,
   pressEscape,
   stackAround,
 } from './chimney-tool-test-support'
@@ -19,20 +21,6 @@ const FIRST: Point = { x: 2000, y: 3000 }
 const SECOND: Point = { x: 4000, y: 3000 }
 const POINTER_SPOT: Point = { x: 6000, y: 2000 }
 
-async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
-  const mounted = mountChimneyTool(options)
-  await armChimneyTool()
-  return mounted
-}
-
-async function press(key: string, times = 1): Promise<void> {
-  for (let count = 0; count < times; count += 1) {
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    })
-  }
-}
-
 /** Dispatches a key press on the window and returns whether the tool claimed it. */
 async function pressClaimed(key: string): Promise<boolean> {
   let claimed = false
@@ -42,19 +30,6 @@ async function pressClaimed(key: string): Promise<boolean> {
     claimed = event.defaultPrevented
   })
   return claimed
-}
-
-/** Arrow keys from where the candidate shows to `point`, which is a whole number of steps away. */
-async function moveCandidateTo(candidate: () => Point | null, point: Point): Promise<void> {
-  const from = candidate() ?? ORIGIN
-  const across = (point.x - from.x) / CANDIDATE_STEP_MM
-  const up = (point.y - from.y) / CANDIDATE_STEP_MM
-  await press(across < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(across))
-  await press(up < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(up))
-}
-
-function keyOf(chimney: Chimney): string {
-  return elementKey({ kind: CHIMNEY_KIND_ID, id: chimney.id })
 }
 
 /** The stack without its id, at whole millimeters, so two placements compare by what they place. */
@@ -69,12 +44,12 @@ function toolIsChecked(name: 'Chimney' | 'Select'): boolean {
 
 describe('an arrow key with the Chimney tool', () => {
   it('moves the candidate by one step, puts the ghost on it, and says where it is', async () => {
-    const { candidate, ghostCorners } = await mountArmed()
+    const { candidate, ghostCorners, stackWhereItSnaps } = await mountArmed()
 
     await press('ArrowRight')
 
     expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: 0 })
-    expect(ghostCorners()).toEqual(stackAround({ x: CANDIDATE_STEP_MM, y: 0 }))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps({ x: CANDIDATE_STEP_MM, y: 0 }))
     expect(liveRegionText()).toBe('Candidate at 100, 0')
     await press('ArrowUp')
     expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: CANDIDATE_STEP_MM })
@@ -82,7 +57,7 @@ describe('an arrow key with the Chimney tool', () => {
   })
 
   it('after a pointer move puts the ghost back on the candidate that the pointer left where it was', async () => {
-    const { moveTo, candidate, ghostCorners } = await mountArmed()
+    const { moveTo, candidate, ghostCorners, stackWhereItSnaps } = await mountArmed()
     await press('ArrowRight')
 
     moveTo(POINTER_SPOT)
@@ -91,7 +66,7 @@ describe('an arrow key with the Chimney tool', () => {
     expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: 0 })
     await press('ArrowRight')
     expect(candidate()).toEqual({ x: 2 * CANDIDATE_STEP_MM, y: 0 })
-    expect(ghostCorners()).toEqual(stackAround({ x: 2 * CANDIDATE_STEP_MM, y: 0 }))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps({ x: 2 * CANDIDATE_STEP_MM, y: 0 }))
   })
 })
 
@@ -197,7 +172,7 @@ describe('Enter with the Chimney tool', () => {
 
 describe('keys that belong to something other than the plan', () => {
   it('typed in a text field move no candidate and place no stack', async () => {
-    const { candidate, ghostCorners, chimneys, dispatched } = await mountArmed()
+    const { candidate, ghostCorners, chimneys, dispatched, stackWhereItSnaps } = await mountArmed()
     render(<input aria-label="Scratch note" />)
     await userEvent.click(screen.getByRole('textbox', { name: 'Scratch note' }))
     const spoken = liveRegionText()
@@ -205,7 +180,7 @@ describe('keys that belong to something other than the plan', () => {
     await userEvent.keyboard('{ArrowRight}{ArrowUp}{Enter}{ArrowLeft}')
 
     expect(candidate()).toEqual(ORIGIN)
-    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
     expect(liveRegionText()).toBe(spoken)
     expect(chimneys()).toEqual([])
     expect(dispatched()).toEqual([])

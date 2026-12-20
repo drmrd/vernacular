@@ -34,6 +34,7 @@ import { openingCorners, openingJambs } from './opening-geometry'
 import { openingSpansAlong, type HostWallRun } from './opening-spans'
 import { visibleGridLines } from './grid'
 import { centerOf, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
+import { roomFillRings, roomHoverRings } from './room-fill-rings'
 import { roomLabelContent, type RoomLabelOptions } from './room-label'
 import { drawRulers } from './ruler'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
@@ -263,7 +264,7 @@ function drawHoverHighlight(ctx: PlanDrawingContext, options: DrawPlanOptions): 
   if (hoveredId === undefined) return
   const opening = options.openings?.find((candidate) => candidate.node.id === hoveredId)
   if (opening !== undefined) {
-    strokeHoverRing(ctx, openingCorners(opening.node), options)
+    strokeHoverRings(ctx, [openingCorners(opening.node)], options)
     return
   }
   const wall = options.walls.find((candidate) => candidate.id === hoveredId)
@@ -279,7 +280,7 @@ function drawHoverHighlight(ctx: PlanDrawingContext, options: DrawPlanOptions): 
   }
   const room = options.rooms?.find((candidate) => candidate.id === hoveredId)
   if (room !== undefined) {
-    strokeHoverRing(ctx, room.polygon, options)
+    strokeHoverRings(ctx, roomHoverRings(room), options)
   }
 }
 
@@ -300,13 +301,17 @@ function strokeHoverSegment(
   ctx.stroke()
 }
 
-/** Stroke a single hover-colored outline of a closed ring. */
-function strokeHoverRing(ctx: PlanDrawingContext, ring: Point[], options: DrawPlanOptions): void {
+/** Stroke a single hover-colored outline of closed rings. */
+function strokeHoverRings(
+  ctx: PlanDrawingContext,
+  rings: readonly (readonly Point[])[],
+  options: DrawPlanOptions,
+): void {
   ctx.strokeStyle = paletteOf(options).hover
   ctx.lineWidth = HOVER_HIGHLIGHT_LINE_WIDTH
   ctx.lineCap = LINE_CAP
   ctx.beginPath()
-  traceRingPath(ctx, ring, options.viewport)
+  for (const ring of rings) traceRingPath(ctx, ring, options.viewport)
   ctx.stroke()
 }
 
@@ -642,11 +647,7 @@ function drawRoom(ctx: PlanDrawingContext, room: RoomSceneNode, drawing: RoomDra
   if (firstPoint === undefined || remainingPoints.length < 2) return
   ctx.fillStyle = drawing.fillColor ?? (drawing.selected ? drawing.selectionFill : drawing.roomFill)
   ctx.beginPath()
-  traceRingPath(ctx, room.polygon, drawing.viewport)
-  // Holes wind opposite the outer ring so the nonzero rule leaves them unpainted.
-  for (const hole of room.holes ?? []) {
-    traceRingPath(ctx, [...hole].reverse(), drawing.viewport)
-  }
+  for (const ring of roomFillRings(room)) traceRingPath(ctx, ring, drawing.viewport)
   ctx.fill()
   if (drawing.selected) {
     ctx.strokeStyle = drawing.selection
@@ -730,7 +731,7 @@ function drawEndpointHandle(
   ctx.fill()
 }
 
-/** Paint a room's name and area at its centroid, or at a resolved screen anchor when given; the area drops below a present name. */
+/** Paint a room's name and area at its label anchor, or at a resolved screen anchor when given; the area drops below a present name. */
 export function drawRoomLabel(
   ctx: PlanDrawingContext,
   room: RoomSceneNode,
@@ -738,7 +739,7 @@ export function drawRoomLabel(
     viewport: Viewport
     preferences: UnitPreferences
     label: string
-    /** The de-conflicted screen anchor for the name line; defaults to the projected centroid. */
+    /** The de-conflicted screen anchor for the name line; defaults to the projected label anchor. */
     anchor?: Point
   },
 ): void {

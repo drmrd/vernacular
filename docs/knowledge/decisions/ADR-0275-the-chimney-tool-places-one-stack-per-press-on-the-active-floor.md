@@ -11,6 +11,7 @@ related:
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
     decisions/ADR-0115-keyboard-plan-authoring,
     decisions/ADR-0155-keyboard-and-command-model,
+    decisions/ADR-0288-a-new-chimney-stack-snaps-flush-to-a-wall-face-and-r-turns-it-square-to-its-room,
   ]
 sourceFiles:
   [
@@ -30,12 +31,18 @@ sourceFiles:
     e2e/tests/journeys/place-chimney-stack.spec.ts,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # ADR-0275: The Chimney tool places one stack for each press on the active floor
 
 ## Status
+
+> Amended by
+> [[ADR-0288-a-new-chimney-stack-snaps-flush-to-a-wall-face-and-r-turns-it-square-to-its-room]]
+> on 2026-12-18. Owner decisions 4 and 5 no longer hold: a new stack snaps flush to a wall face
+> and turns with it, Alt places it at the raw point, and R and Shift+R step its rotation. The
+> rest of this record stands.
 
 Current. Built for issue #1558, the Chimney tool of section 12.1 of the roofs and porches spec. It is
 one more registered tool, so it uses the registry of

@@ -10,22 +10,24 @@ test with the listed title. A `pending` capability is tracked but not yet
 enforced; the slice that builds it flips it to `required` in the same change that
 adds the journey test.
 
-| Capability          | Journey test title                                                                                    | Status   |
-| ------------------- | ----------------------------------------------------------------------------------------------------- | -------- |
-| draw-wall           | draws a wall and shows it on the plan                                                                 | required |
-| cancel-wall         | cancels a half-drawn wall with the cancel key                                                         | pending  |
-| undo-redo           | undoes and redoes a wall                                                                              | pending  |
-| delete-selection    | deletes the selected entities                                                                         | pending  |
-| switch-floor        | switches floors and the canvas changes                                                                | pending  |
-| edit-color          | edits a surface color and it applies                                                                  | pending  |
-| toggle-three-d      | toggles between the two- and three-dimensional views                                                  | pending  |
-| edit-endpoint       | re-edits a wall endpoint after placement                                                              | pending  |
-| snap-along-wall     | snaps a new wall onto an existing wall                                                                | pending  |
-| opening-host-guard  | a wall cannot host on an opening                                                                      | pending  |
-| donut-room          | derives a room with an interior void                                                                  | pending  |
-| recent-projects     | switches between two stored projects from the recent list                                             | required |
-| project-addresses   | reloads on a project address and follows Back and Forward across two projects and the Projects page   | required |
-| two-projects        | keeps two projects across a switch from the page, a reload, and the history                           | required |
-| failed-open-repair  | opens a repaired copy of a project that did not open and keeps the stored project unchanged           | required |
-| draw-a-roof         | covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard | required |
-| place-chimney-stack | places a chimney stack with a press in one undo step, then places one from the keyboard               | required |
+| Capability             | Journey test title                                                                                    | Status   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------- | -------- |
+| draw-wall              | draws a wall and shows it on the plan                                                                 | required |
+| cancel-wall            | cancels a half-drawn wall with the cancel key                                                         | pending  |
+| undo-redo              | undoes and redoes a wall                                                                              | pending  |
+| delete-selection       | deletes the selected entities                                                                         | pending  |
+| switch-floor           | switches floors and the canvas changes                                                                | pending  |
+| edit-color             | edits a surface color and it applies                                                                  | pending  |
+| toggle-three-d         | toggles between the two- and three-dimensional views                                                  | pending  |
+| edit-endpoint          | re-edits a wall endpoint after placement                                                              | pending  |
+| snap-along-wall        | snaps a new wall onto an existing wall                                                                | pending  |
+| opening-host-guard     | a wall cannot host on an opening                                                                      | pending  |
+| donut-room             | derives a room with an interior void                                                                  | pending  |
+| recent-projects        | switches between two stored projects from the recent list                                             | required |
+| project-addresses      | reloads on a project address and follows Back and Forward across two projects and the Projects page   | required |
+| two-projects           | keeps two projects across a switch from the page, a reload, and the history                           | required |
+| failed-open-repair     | opens a repaired copy of a project that did not open and keeps the stored project unchanged           | required |
+| draw-a-roof            | covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard | required |
+| place-chimney-stack    | places a chimney stack with a press in one undo step, then places one from the keyboard               | required |
+| turn-a-chimney-stack   | turns a new chimney stack with R, places it, and turns it back with Shift+R in one undo step          | required |
+| finish-a-chimney-stack | chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack       | required |

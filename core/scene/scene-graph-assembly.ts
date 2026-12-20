@@ -1,4 +1,9 @@
-import type { DerivationContext, ElementKindRegistry, NodeDeriver } from '../elements/element-kind'
+import type {
+  DerivationContext,
+  ElementKindRegistry,
+  NodeDeriver,
+  RoomCutShape,
+} from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project, Wall } from '../model/types'
@@ -24,7 +29,11 @@ export interface SceneNodeDerivations {
   readonly floorNode: (floor: Floor) => SceneNode
   readonly wallNode: (floor: Floor, wall: Wall) => WallSceneNode
   readonly planGeometry: (floor: Floor, records: Project['roomRecords']) => FloorPlanGeometry
-  readonly roomNodes: (floor: Floor, geometry: FloorPlanGeometry) => RoomSceneNode[]
+  readonly roomNodes: (
+    floor: Floor,
+    geometry: FloorPlanGeometry,
+    cutShapes: readonly RoomCutShape[],
+  ) => RoomSceneNode[]
   readonly underlayNodes: (floor: Floor) => UnderlaySceneNode[]
   readonly openingNodes: (
     floor: Floor,
@@ -36,15 +45,23 @@ export interface SceneNodeDerivations {
   readonly furnitureNode: (floor: Floor, item: FurnitureInstance) => FurnitureSceneNode
 }
 
-/** The node deriver of one registered element kind, made once and kept under the kind's id. */
+/**
+ * The node deriver of one registered element kind, made once and kept under the kind's id, with
+ * the cut each of its nodes makes in the rooms.
+ */
 export interface KindNodeDeriver {
   readonly id: string
   readonly derive: NodeDeriver<ElementSceneNode>
+  readonly roomCut: (node: ElementSceneNode) => RoomCutShape | undefined
 }
 
 /** Calls `createNodeDeriver` once for each kind, so a deriver that caches keeps its cache. */
 export function createKindNodeDerivers(kinds: ElementKindRegistry): readonly KindNodeDeriver[] {
-  return kinds.kinds.map((kind) => ({ id: kind.id, derive: kind.createNodeDeriver() }))
+  return kinds.kinds.map((kind) => ({
+    id: kind.id,
+    derive: kind.createNodeDeriver(),
+    roomCut: (node) => kind.roomCut?.(node),
+  }))
 }
 
 function deriveElementsOfKinds(
@@ -55,11 +72,25 @@ function deriveElementsOfKinds(
   return Object.fromEntries(kindDerivers.map(({ id, derive }) => [id, derive(project, context)]))
 }
 
+function roomCutsOf(
+  elements: Record<string, readonly ElementSceneNode[]>,
+  kindDerivers: readonly KindNodeDeriver[],
+): RoomCutShape[] {
+  return kindDerivers.flatMap(({ id, roomCut }) =>
+    (elements[id] ?? []).flatMap((node) => roomCut(node) ?? []),
+  )
+}
+
+function cutShapesOn(floor: Floor, shapes: readonly RoomCutShape[]): RoomCutShape[] {
+  return shapes.filter(({ floorId }) => floorId === floor.id)
+}
+
 /**
  * Assembles a scene graph from a project with the given derivations. This is the
  * one place that lists the fields of a `SceneGraph`; both the pure projection and
  * the memoized deriver call it. Each member is called through an arrow so the
- * array index of `map` never reaches a derivation as a second argument.
+ * array index of `map` never reaches a derivation as a second argument. The elements
+ * come before the rooms, because their footprints cut the rooms.
  */
 export function assembleSceneGraph(
   project: Project,
@@ -71,8 +102,10 @@ export function assembleSceneGraph(
     geometry: derive.planGeometry(floor, project.roomRecords),
   }))
   const planGeometry = floorsWithGeometry.map(({ geometry }) => geometry)
+  const elements = deriveElementsOfKinds(project, kindDerivers, { planGeometry })
+  const roomCuts = roomCutsOf(elements, kindDerivers)
   const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
-    derive.roomNodes(floor, geometry),
+    derive.roomNodes(floor, geometry, cutShapesOn(floor, roomCuts)),
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
@@ -91,6 +124,6 @@ export function assembleSceneGraph(
     ),
     gradeElevation: resolveGradeElevation(project.site),
     planGeometry,
-    elements: deriveElementsOfKinds(project, kindDerivers, { planGeometry }),
+    elements,
   })
 }

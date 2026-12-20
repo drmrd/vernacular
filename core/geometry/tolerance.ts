@@ -270,3 +270,11 @@ export const COINCIDENT_GRADIENT_TOLERANCE = ANGLE_TOLERANCE_RAD
  * 0.021) stays above it.
  */
 export const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
+
+/**
+ * Two chimney turn stops closer than this are the same stop, and a rotation this close to a stop
+ * counts as on it (core/chimney/chimney-turn.ts). The angle field commits two decimals of a
+ * degree, an error of up to 8.7e-5 rad, so a stop must absorb that or the next turn would return
+ * the stop it started on.
+ */
+export const TURN_STOP_TOLERANCE_RAD = 1e-4

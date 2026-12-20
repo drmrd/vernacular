@@ -9,6 +9,7 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { ColorPicker } from './color-picker'
+import { finishIdOf } from './finish-id'
 import { FinishPicker } from './finish-picker'
 import { InstalledTexturePicker } from './texture-picker'
 import { EmptyState, Stack } from '../design-system'
@@ -84,13 +85,9 @@ interface ActiveSurfaceEditorProps {
   dispatch: (command: Command) => void
 }
 
-// The finish handed to ColorPicker before the user has chosen one: a new
-// solid treatment starts matte until they pick a different finish.
-const DEFAULT_FINISH_ID = 'matte'
-
 function ActiveSurfaceEditor(props: ActiveSurfaceEditorProps): ReactElement {
   const treatment = props.treatmentFor(props.activeSurface)
-  const finishId = treatment?.kind === 'solid' ? treatment.finishId : DEFAULT_FINISH_ID
+  const finishId = finishIdOf(treatment)
   return (
     <Stack>
       <ColorPicker

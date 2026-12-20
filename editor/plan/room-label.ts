@@ -1,7 +1,7 @@
 import {
   formatArea,
   planBoundsOf,
-  polygonCentroid,
+  roomLabelAnchor,
   type PlanBounds,
   type Point,
   type RoomSceneNode,
@@ -25,7 +25,7 @@ export function roomLabelContent(room: RoomSceneNode, options: RoomLabelOptions)
   return {
     name: room.name,
     area: formatArea(room.area, options.preferences),
-    anchor: polygonCentroid(room.polygon),
+    anchor: roomLabelAnchor(room),
   }
 }
 

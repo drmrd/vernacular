@@ -1,7 +1,8 @@
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
-import type { ElementKindRegistry } from '../elements/element-kind'
+import type { ElementKindRegistry, RoomCutShape } from '../elements/element-kind'
 import { openingsWithHosts } from './opening-hosts'
 import { openingRoomSide } from './opening-room-side'
+import { cutRoomNode } from './room-cut'
 import {
   PURE_NODE_DERIVATIONS,
   deriveFloorNode,
@@ -27,7 +28,7 @@ import type {
 } from './scene-graph'
 
 /**
- * Cached room nodes plus the inputs they were built from. The room cache is
+ * Cached uncut room nodes plus the inputs they were built from. The room cache is
  * keyed on `floor.walls`, not the floor, so an edit that yields a new `Floor`
  * but keeps the same walls array (such as an opening edit) reuses the rooms.
  * Three inputs are not captured by the walls key and so are compared explicitly:
@@ -108,9 +109,9 @@ function openingNodesFor(
 }
 
 /**
- * Derives a floor's room nodes, reusing the cached nodes while the floor's walls
- * array, the plan geometry's `rooms` reference, `defaultCeilingHeight`, and the floor's id
- * are all unchanged. Keying on
+ * Derives a floor's room nodes before any element cuts them, reusing the cached
+ * nodes while the floor's walls array, the plan geometry's `rooms` reference,
+ * `defaultCeilingHeight`, and the floor's id are all unchanged. Keying on
  * `floor.walls` lets an edit that yields a new floor with the same walls (an
  * opening edit) reuse the rooms, while a record or ceiling height
  * edit still rebuilds them. A miss reads the rooms of the floor's plan
@@ -137,6 +138,31 @@ function roomNodesFor(
     defaultCeilingHeight: floor.defaultCeilingHeight,
     nodes,
   })
+  return nodes
+}
+
+/** The room nodes after the cut, plus the key of the shapes that cut them. */
+interface CachedCutRoomNodes {
+  cutShapesKey: string
+  nodes: RoomSceneNode[]
+}
+
+/**
+ * Cuts a floor's room nodes, reusing the cut nodes while the uncut nodes, every footprint
+ * corner, and every top are unchanged. The shapes come in new arrays on each derivation, so they are
+ * compared by value. The uncut nodes carry the ceiling heights that the tops are measured against.
+ * Module-scope so the deriver closure stays under its line cap, like `roomNodesFor`.
+ */
+function cutRoomNodesFor(
+  cutRoomCache: WeakMap<readonly RoomSceneNode[], CachedCutRoomNodes>,
+  uncutNodes: readonly RoomSceneNode[],
+  cutShapes: readonly RoomCutShape[],
+): RoomSceneNode[] {
+  const cutShapesKey = JSON.stringify(cutShapes)
+  const cached = cutRoomCache.get(uncutNodes)
+  if (cached?.cutShapesKey === cutShapesKey) return cached.nodes
+  const nodes = uncutNodes.map((room) => cutRoomNode(room, cutShapes))
+  cutRoomCache.set(uncutNodes, { cutShapesKey, nodes })
   return nodes
 }
 
@@ -219,7 +245,8 @@ function furnitureNodeFor(
  * floor or wall becomes a new object while untouched ones keep their reference.
  * The floor cache and the stair cache are keyed on the whole source (the `Floor`
  * object, the `project.stairs` array), so they store the node alone and compare
- * nothing. The other four entries each store every value that their node reads
+ * nothing. The cut room entry is keyed on the floor's uncut room nodes and compares the
+ * shapes that cut them. The other four entries each store every value that their node reads
  * and that their key does not capture, and compare it on a hit: the wall entry
  * compares the floor's id and `defaultCeilingHeight`; the room entry, the floor's
  * id, `defaultCeilingHeight`, and the plan geometry's rooms; the opening entry, the floor's id, the host wall reference, the
@@ -234,6 +261,7 @@ export function createSceneGraphDeriver(
   const floorCache = new WeakMap<Floor, SceneNode>()
   const wallCache = new WeakMap<Wall, CachedWallNode>()
   const roomCache = new WeakMap<readonly Wall[], CachedRoomNodes>()
+  const cutRoomCache = new WeakMap<readonly RoomSceneNode[], CachedCutRoomNodes>()
   const stairCache = new WeakMap<readonly Stair[], StairSceneNode[]>()
   const openingCache = new WeakMap<Opening, CachedOpeningNode>()
   const furnitureCache = new WeakMap<FurnitureInstance, CachedFurnitureNode>()
@@ -245,7 +273,8 @@ export function createSceneGraphDeriver(
     floorNode: (floor) => getOrCreate(floorCache, floor, () => deriveFloorNode(floor)),
     wallNode: (floor, wall) => wallNodeFor(wallCache, floor, wall),
     planGeometry: (floor, records) => planGeometryOfFloor(floor, records),
-    roomNodes: (floor, geometry) => roomNodesFor(roomCache, { floor, geometry }),
+    roomNodes: (floor, geometry, cutShapes) =>
+      cutRoomNodesFor(cutRoomCache, roomNodesFor(roomCache, { floor, geometry }), cutShapes),
     openingNodes: (floor, rooms, geometry) =>
       openingNodesFor(openingCache, { floor, geometry }, rooms),
     stairNodes: (project) =>

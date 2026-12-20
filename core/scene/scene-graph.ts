@@ -8,6 +8,7 @@ import { furnitureFootprintCorners } from '../model/furniture-footprint'
 import { effectiveWallThickness } from './construction-profile'
 import { openingsWithHosts, type OpeningWithHost } from './opening-hosts'
 import { withRoomSide } from './opening-room-side'
+import { cutRoomNode, type RoomCut } from './room-cut'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
 import type {
@@ -86,6 +87,8 @@ export interface RoomSceneNode extends ElementSceneNode {
   openToSky?: boolean
   /** Interior void rings in floor-plan space, mirroring the derived room's holes. */
   holes?: Point[][]
+  /** What element footprints leave of the room; absent when none overlaps it. */
+  readonly cut?: RoomCut
   /**
    * Ceiling height in floor-plan units. Nodes from `deriveRoomNodesForFloor`
    * always carry it, sourced from the host floor's `defaultCeilingHeight`. It is
@@ -328,6 +331,7 @@ export function deriveFurnitureNode(floor: Floor, item: FurnitureInstance): Furn
   }
 }
 
+/** The floor's room nodes before any element cuts them, so `area` is the uncut area. */
 export function deriveRoomNodesForFloor(
   floor: Floor,
   records?: Project['roomRecords'],
@@ -386,7 +390,8 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNode: deriveWallNode,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
-  roomNodes: roomNodesFromPlanGeometry,
+  roomNodes: (floor, geometry, cutShapes) =>
+    roomNodesFromPlanGeometry(floor, geometry).map((room) => cutRoomNode(room, cutShapes)),
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
   dimensionNodes: deriveDimensionNodesForFloor,

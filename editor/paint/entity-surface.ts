@@ -1,4 +1,5 @@
 import {
+  CHIMNEY_NODE_PREFIX,
   ROOF_NODE_PREFIX,
   ROOM_ID_PREFIX,
   WALL_NODE_PREFIX,
@@ -16,10 +17,10 @@ export type PaintTargetChange =
 /**
  * The paint target a selection implies. One selected wall targets a face of that wall,
  * one selected room targets its floor, one selected roof targets the whole roof unless a
- * plane of it is already the target, and any other single entity has no paintable
- * face, so the target is cleared. An empty or multiple selection, and a room that the
- * scene graph does not hold, leave the active surface as it is. A surface that already
- * belongs to the selected entity is kept.
+ * plane of it is already the target, one selected chimney stack targets its one surface,
+ * and any other single entity has no paintable face, so the target is cleared. An empty
+ * or multiple selection, and a room that the scene graph does not hold, leave the active
+ * surface as it is. A surface that already belongs to the selected entity is kept.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -40,13 +41,25 @@ export function paintTargetForSelection(
   if (entityId.startsWith(ROOF_NODE_PREFIX)) {
     return roofPaintTarget(entityId.slice(ROOF_NODE_PREFIX.length), active)
   }
+  if (entityId.startsWith(CHIMNEY_NODE_PREFIX)) {
+    return chimneyPaintTarget(entityId.slice(CHIMNEY_NODE_PREFIX.length), active)
+  }
   return { kind: 'clear' }
 }
 
+/** Keeps a target that is already a surface of the entity, or else selects the entity's default one. */
+function keepOwnOrSelect(activeIsOwn: boolean, surface: SurfaceRef): PaintTargetChange {
+  return activeIsOwn ? { kind: 'keep' } : { kind: 'select', surface }
+}
+
 function roofPaintTarget(roofId: string, active: SurfaceRef | null): PaintTargetChange {
-  return active?.kind === 'roof-plane' && active.roofId === roofId
-    ? { kind: 'keep' }
-    : { kind: 'select', surface: { kind: 'roof-plane', roofId } }
+  const activeIsOwn = active?.kind === 'roof-plane' && active.roofId === roofId
+  return keepOwnOrSelect(activeIsOwn, { kind: 'roof-plane', roofId })
+}
+
+function chimneyPaintTarget(chimneyId: string, active: SurfaceRef | null): PaintTargetChange {
+  const activeIsOwn = active?.kind === 'chimney' && active.chimneyId === chimneyId
+  return keepOwnOrSelect(activeIsOwn, { kind: 'chimney', chimneyId })
 }
 
 function wallPaintTarget(
@@ -54,9 +67,7 @@ function wallPaintTarget(
   wallEntityId: string,
   active: SurfaceRef | null,
 ): PaintTargetChange {
-  return active !== null && isSurfaceOfEntity(active, wallEntityId)
-    ? { kind: 'keep' }
-    : { kind: 'select', surface: wallFace }
+  return keepOwnOrSelect(active !== null && isSurfaceOfEntity(active, wallEntityId), wallFace)
 }
 
 function roomPaintTarget(
@@ -68,9 +79,8 @@ function roomPaintTarget(
   if (room === undefined) {
     return { kind: 'keep' }
   }
-  return active !== null && isSurfaceOfRoom(active, room)
-    ? { kind: 'keep' }
-    : { kind: 'select', surface: { kind: 'floor', floorId: room.floorId } }
+  const activeIsOwn = active !== null && isSurfaceOfRoom(active, room)
+  return keepOwnOrSelect(activeIsOwn, { kind: 'floor', floorId: room.floorId })
 }
 
 function isSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
