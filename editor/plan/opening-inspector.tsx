@@ -13,6 +13,7 @@ import {
   resizeOpening,
   roundToDecimalPlaces,
   setOpeningType,
+  type Bay,
   type ProjectCommand,
   type EntranceRole,
   type Opening,
@@ -122,6 +123,8 @@ export interface OpeningInspectorProps {
   units: UnitSystem
   /** Openings on the same floor; used to clamp a widened opening against same-wall neighbors. */
   siblingOpenings?: readonly Opening[]
+  /** Bays on the same floor; a widened opening is clamped against them too. */
+  siblingBays?: readonly Bay[]
   /** True when the opening's wall has a room along only one side, which sets a hung window's sashes. */
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
@@ -151,6 +154,11 @@ function openingDimensions(opening: Opening): OpeningDimensions {
   return { width: opening.width, height: opening.height, sillHeight: opening.sillHeight }
 }
 
+interface WallNeighbors {
+  openings: readonly Opening[]
+  bays: readonly Bay[]
+}
+
 /**
  * The explanation the width field carries when a same-wall neighbor is what keeps
  * the opening from growing, and nothing when the opening can still grow freely.
@@ -159,14 +167,24 @@ function openingDimensions(opening: Opening): OpeningDimensions {
  */
 function widthLimitNotice(
   opening: Opening,
-  siblingOpenings: readonly Opening[],
+  { openings, bays }: WallNeighbors,
   preferences: UnitPreferences,
 ): string | undefined {
-  const limitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, siblingOpenings)
+  const limitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, openings, bays)
   if (!Number.isFinite(limitMm) || opening.width < limitMm) {
     return undefined
   }
-  return `Limited to ${formatAdaptiveLength(limitMm, preferences)} by a neighboring opening on this wall.`
+  const openingLimitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, openings)
+  const neighbor = openingLimitMm === limitMm ? 'opening' : 'bay'
+  return `Limited to ${formatAdaptiveLength(limitMm, preferences)} by a neighboring ${neighbor} on this wall.`
+}
+
+function clampedToNeighbors(
+  opening: Opening,
+  dimensions: OpeningDimensions,
+  { openings, bays }: WallNeighbors,
+): OpeningDimensions {
+  return { ...dimensions, width: clampOpeningWidth(opening, dimensions.width, openings, bays) }
 }
 
 interface DimensionFieldsProps {
@@ -285,11 +303,13 @@ export function OpeningInspector({
   opening,
   units,
   siblingOpenings = [],
+  siblingBays = [],
   wallHasOneRoomSide = false,
   entranceRole = 'other',
   dispatch,
 }: OpeningInspectorProps): ReactElement {
   const preferences = PREFERENCES_BY_UNITS[units]
+  const neighbors = { openings: siblingOpenings, bays: siblingBays }
 
   return (
     <Stack gap="space-2">
@@ -301,13 +321,10 @@ export function OpeningInspector({
         opening={opening}
         preferences={preferences}
         units={units}
-        widthNotice={widthLimitNotice(opening, siblingOpenings, preferences)}
+        widthNotice={widthLimitNotice(opening, neighbors, preferences)}
         onResize={(dimensions) =>
           dispatch(
-            resizeOpening(floorId, opening.id, {
-              ...dimensions,
-              width: clampOpeningWidth(opening, dimensions.width, siblingOpenings),
-            }),
+            resizeOpening(floorId, opening.id, clampedToNeighbors(opening, dimensions, neighbors)),
           )
         }
       />

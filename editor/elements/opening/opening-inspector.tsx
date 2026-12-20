@@ -1,5 +1,6 @@
 import { OpeningInspector as OpeningFieldsInspector } from '../../plan/opening-inspector'
 import {
+  floorBays,
   floorOpenings,
   modelOpeningById,
   selectedOpeningContext,
@@ -29,6 +30,7 @@ export function OpeningInspector({
       {...selectedOpeningContext(selectedOpening, graph)}
       units={project.meta.units}
       siblingOpenings={floorOpenings(project, selectedOpening.floorId)}
+      siblingBays={floorBays(project, selectedOpening.floorId)}
       dispatch={dispatch}
     />
   )

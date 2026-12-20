@@ -2,6 +2,7 @@ import {
   clampOpeningMove,
   moveOpening,
   pointInPolygon,
+  type Bay,
   type Opening,
   type OpeningSceneNode,
   type Point,
@@ -24,12 +25,13 @@ interface OpeningEditingDeps {
 interface MoveTarget {
   opening: Opening
   hostWall: Wall
-  // The openings on the dragged opening's floor, used to clamp the move against
+  // The openings and the bays on the dragged opening's floor, used to clamp the move against
   // same-wall neighbors; `clampOpeningMove` filters by host wall and id.
   siblings: readonly Opening[]
+  bays: readonly Bay[]
 }
 
-// Resolve the dragged opening, its host wall, and its floor's openings from the
+// Resolve the dragged opening, its host wall, and its floor's openings and bays from the
 // project so the release can project the cursor onto the wall and clamp the move;
 // null when the floor, opening, or host wall is gone.
 function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): MoveTarget | null {
@@ -39,7 +41,7 @@ function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): 
   if (floor === undefined || opening === undefined || hostWall === undefined) {
     return null
   }
-  return { opening, hostWall, siblings: floor.openings }
+  return { opening, hostWall, siblings: floor.openings, bays: floor.bays ?? [] }
 }
 
 // Dispatch the undoable along-wall move for the dragged opening, clamped so it
@@ -54,6 +56,7 @@ function dispatchMove(session: EditorSession, node: OpeningSceneNode, world: Poi
     target.opening,
     openingDragPosition(target.hostWall, world),
     target.siblings,
+    target.bays,
   )
   session.dispatch(moveOpening(node.floorId, rawOpeningId(node), position))
 }

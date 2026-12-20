@@ -44,8 +44,8 @@ export function placeOpeningTarget(
 }
 
 /**
- * Whether placing `opening` on `floorId` would overlap an opening already in the
- * same wall. Every placement path asks this before it dispatches, because the
+ * Whether placing `opening` on `floorId` would overlap an opening or a bay already
+ * on the same wall. Every placement path asks this before it dispatches, because the
  * place-opening command does not check.
  */
 export function placementWouldOverlap(
@@ -53,6 +53,6 @@ export function placementWouldOverlap(
   floorId: string,
   opening: Opening,
 ): boolean {
-  const existing = project.floors.find((floor) => floor.id === floorId)?.openings ?? []
-  return openingWouldOverlap(opening, existing)
+  const floor = project.floors.find((candidate) => candidate.id === floorId)
+  return openingWouldOverlap(opening, floor?.openings ?? [], floor?.bays)
 }

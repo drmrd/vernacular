@@ -2,6 +2,7 @@ import {
   entranceOf,
   entranceRoleOf,
   OPENING_NODE_PREFIX,
+  type Bay,
   type EntranceRole,
   type Opening,
   type Project,
@@ -23,6 +24,11 @@ export function openingWallHasOneRoomSide(graph: SceneGraph, openingId: string):
 // the opening inspector so it can clamp a widened opening against same-wall neighbors.
 export function floorOpenings(project: Readonly<Project>, floorId: string): readonly Opening[] {
   return project.floors.find((floor) => floor.id === floorId)?.openings ?? []
+}
+
+/** The bays on the given floor, which a widened opening is clamped against too. */
+export function floorBays(project: Readonly<Project>, floorId: string): readonly Bay[] {
+  return project.floors.find((floor) => floor.id === floorId)?.bays ?? []
 }
 
 export interface SelectedOpening {
