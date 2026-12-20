@@ -29,7 +29,8 @@ export interface KeyedCut {
 
 /**
  * The lines a roof's regions are cut by, and each corner point solved so far, by its labels.
- * `keyedPoint` fills `pointByKey`.
+ * `keyedPoint` fills `pointByKey`. At most one of a roof's planes is level (`roofBodyPlanes`), so
+ * no corner is solved from the crease of two level planes, whose zero normal has no direction.
  */
 export interface RegionLines {
   footprintLines: readonly HalfPlane[]

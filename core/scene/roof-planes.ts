@@ -27,6 +27,20 @@ export function snappedRoofPoint(point: RoofPoint): RoofPoint {
   }
 }
 
+/** The surface plane of the face, and the outline edge it rises from with the edge after it. */
+function planeOnItsEdge(roof: Roof, planes: readonly EavePlane[], face: EdgeFace) {
+  const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === face.edgeId)
+  const edge = roof.outline[edgeIndex]
+  if (edge === undefined) throw new Error(`roof ${roof.id} has no edge ${face.edgeId}`)
+  const plane = planes.find(
+    (candidate) => candidate.edgeId === face.edgeId && candidate.tier === face.tier,
+  )
+  if (plane === undefined) {
+    throw new Error(`roof ${roof.id} has no plane of tier ${face.tier ?? 0} on edge ${face.edgeId}`)
+  }
+  return { plane, edge, next: nextEdge(roof, edgeIndex, edge) }
+}
+
 /**
  * `uAxis` runs along the edge of the wound roof and `vAxis` up the plane. The lower plane's origin
  * is the foot of the plan origin on the edge's plate line, at plate height. A plane above a break
@@ -35,15 +49,8 @@ export function snappedRoofPoint(point: RoofPoint): RoofPoint {
  */
 function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: EdgeFace): SurfaceFrame {
   const { roof, plateHeight } = body
-  const plane = planes.find(
-    (candidate) => candidate.edgeId === face.edgeId && candidate.tier === face.tier,
-  )
-  const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === face.edgeId)
-  const edge = roof.outline[edgeIndex]
-  if (plane === undefined || edge === undefined) {
-    throw new Error(`roof ${roof.id} has no edge ${face.edgeId}`)
-  }
-  const base = edgeLineFrameBase(edge.start, nextEdge(roof, edgeIndex, edge).start, plateHeight)
+  const { plane, edge, next } = planeOnItsEdge(roof, planes, face)
+  const base = edgeLineFrameBase(edge.start, next.start, plateHeight)
   const inward = leftPerp(base.uAxis)
   const slopeLength = Math.hypot(1, plane.pitch)
   const vAxis = {

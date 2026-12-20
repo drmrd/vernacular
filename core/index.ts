@@ -746,6 +746,7 @@ export {
 } from './geometry/plan-hit'
 export type { PlanBounds } from './geometry/plan-bounds'
 export {
+  expandBounds,
   planBoundsContain,
   planBoundsOf,
   requiredPlanBounds,

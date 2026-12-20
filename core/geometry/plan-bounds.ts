@@ -42,6 +42,14 @@ export function unionOfPlanBounds(all: readonly PlanBounds[]): PlanBounds | null
   return planBoundsOf(all.flatMap((bounds) => [bounds.min, bounds.max]))
 }
 
+/** Grows `bounds` outward by `margin` on every side. */
+export function expandBounds(bounds: PlanBounds, margin: number): PlanBounds {
+  return {
+    min: { x: bounds.min.x - margin, y: bounds.min.y - margin },
+    max: { x: bounds.max.x + margin, y: bounds.max.y + margin },
+  }
+}
+
 /** True when `inner` lies inside `outer`, edges included. */
 export function planBoundsContain(outer: PlanBounds, inner: PlanBounds): boolean {
   return (

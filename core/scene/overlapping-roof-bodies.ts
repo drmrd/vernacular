@@ -1,4 +1,9 @@
-import { planBoundsOf, planBoundsOverlap, type PlanBounds } from '../geometry/plan-bounds'
+import {
+  expandBounds,
+  planBoundsOf,
+  planBoundsOverlap,
+  type PlanBounds,
+} from '../geometry/plan-bounds'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { floorAboveOf } from '../model/floor-above'
 import type { Porch } from '../model/porch'
@@ -124,22 +129,17 @@ function bodiesNearBody(
 ): PlacedRoofBody[] {
   const ownBounds = footprintBounds.get(placed) ?? null
   if (ownBounds === null) return []
-  const reach: PlanBounds = {
-    min: { x: ownBounds.min.x - LENGTH_TOLERANCE_MM, y: ownBounds.min.y - LENGTH_TOLERANCE_MM },
-    max: { x: ownBounds.max.x + LENGTH_TOLERANCE_MM, y: ownBounds.max.y + LENGTH_TOLERANCE_MM },
-  }
+  const reach = expandBounds(ownBounds, LENGTH_TOLERANCE_MM)
   return bodies.filter((other) => {
     const otherBounds = footprintBounds.get(other) ?? null
     return other !== placed && otherBounds !== null && planBoundsOverlap(reach, otherBounds)
   })
 }
 
-export function overlappingBodiesOf(
-  joined: JoinedRoofBodies | undefined,
-  footprintBounds: FootprintBounds,
-): OverlappingBody[] {
+/** What the node reads from each body that its roof is joined with. */
+function overlappingBodiesOf(joined: JoinedRoofBodies | undefined): OverlappingBody[] {
   if (joined === undefined) return []
-  return bodiesNearBody(joined.placed, joined.others, footprintBounds).map((other) => ({
+  return joined.others.map((other) => ({
     roof: other.body.roof,
     precedes: other.order < joined.placed.order,
     elevation: other.elevation,
@@ -190,6 +190,6 @@ export function roofSurroundingsOf(
   return {
     floorAboveId: floorAboveOf(among.floors, floor),
     joined,
-    overlapping: overlappingBodiesOf(joined, among.footprintBounds),
+    overlapping: overlappingBodiesOf(joined),
   }
 }
