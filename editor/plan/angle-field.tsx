@@ -10,6 +10,43 @@ export interface AngleFieldProps {
   rotation: number
   /** Receives the committed angle in radians, on Enter or on blur. */
   onCommit: (rotation: number) => void
+  /**
+   * Receives the angle in radians at each edit that leaves a finite one in the text. For a caller
+   * that shows the angle while the user types it; the text stays as typed.
+   */
+  onTypedAngle?: (rotation: number) => void
+}
+
+function angleOf(text: string): number | undefined {
+  const angle = Number.parseFloat(text) * DEG_TO_RAD
+  return Number.isFinite(angle) ? angle : undefined
+}
+
+function useAngleEntry({
+  rotation,
+  onCommit,
+  onTypedAngle,
+}: Pick<AngleFieldProps, 'rotation' | 'onCommit' | 'onTypedAngle'>) {
+  const [text, setText] = useState(formatDegrees(rotation))
+  const [settledText, setSettledText] = useState(text)
+
+  function typeText(typed: string): void {
+    setText(typed)
+    const angle = angleOf(typed)
+    if (angle !== undefined) onTypedAngle?.(angle)
+  }
+
+  function commit(): void {
+    if (text === settledText) return
+    const committed = angleOf(text)
+    if (committed === undefined) return
+    const committedText = formatDegrees(committed)
+    setText(committedText)
+    setSettledText(committedText)
+    onCommit(committed)
+  }
+
+  return { text, typeText, commit }
 }
 
 /**
@@ -26,24 +63,9 @@ export interface AngleFieldProps {
  * up a new angle (the selection changed, or an undo restored a different one)
  * must remount it with a React key over the selected entity and its rotation.
  */
-export function AngleField({
-  inputId,
-  label = 'Angle (deg)',
-  rotation,
-  onCommit,
-}: AngleFieldProps): ReactElement {
-  const [text, setText] = useState(formatDegrees(rotation))
-  const [settledText, setSettledText] = useState(text)
-
-  function commit(): void {
-    if (text === settledText) return
-    const committed = Number.parseFloat(text) * DEG_TO_RAD
-    if (!Number.isFinite(committed)) return
-    const committedText = formatDegrees(committed)
-    setText(committedText)
-    setSettledText(committedText)
-    onCommit(committed)
-  }
+export function AngleField(props: AngleFieldProps): ReactElement {
+  const { inputId, label = 'Angle (deg)' } = props
+  const { text, typeText, commit } = useAngleEntry(props)
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key === 'Enter' && !isComposingKey(event)) {
@@ -57,7 +79,7 @@ export function AngleField({
         id={inputId}
         type="text"
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => typeText(event.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={commit}
       />

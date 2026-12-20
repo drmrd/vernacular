@@ -7,7 +7,7 @@ export function ChimneyToolOptions(): ReactElement {
   const [field, setField] = useState({ rotation, seeding: 0 })
   if (field.rotation !== rotation) setField({ rotation, seeding: field.seeding + 1 })
 
-  function commit(typed: number): void {
+  function hold(typed: number): void {
     setField({ ...field, rotation: typed })
     setRotation(typed)
   }
@@ -19,7 +19,8 @@ export function ChimneyToolOptions(): ReactElement {
       inputId={useId()}
       label="Placement angle (deg)"
       rotation={rotation}
-      onCommit={commit}
+      onCommit={hold}
+      onTypedAngle={hold}
     />
   )
 }
