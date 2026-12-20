@@ -30,11 +30,6 @@ interface Stretch {
   readonly to: number
 }
 
-/** The floors whose walls can rise above a roof: the roof's floor and every floor higher up. */
-function floorsFromHostUp(project: Project, host: Floor): Floor[] {
-  return project.floors.filter((floor) => floor.id === host.id || floor.elevation > host.elevation)
-}
-
 function plateLine(host: Floor, roof: Roof): number {
   return host.elevation + (roof.plateHeight ?? host.defaultCeilingHeight)
 }
@@ -43,6 +38,18 @@ function idsOfWallsAbove(floor: Floor, plateLineMm: number): Set<string> {
   const heightOf = (wall: Floor['walls'][number]): number =>
     floor.elevation + wallHeight(deriveWallNode(floor, wall))
   return new Set(floor.walls.filter((wall) => heightOf(wall) > plateLineMm).map((wall) => wall.id))
+}
+
+/**
+ * The floors whose walls can stand beside a roof: the roof's floor, and every floor at the lowest
+ * higher elevation with a wall above the plate line. A wall farther up does not reach down to the roof.
+ */
+function floorsBesideRoof(project: Project, host: Floor, plateLineMm: number): Floor[] {
+  const taller = project.floors.filter(
+    (floor) => floor.elevation > host.elevation && idsOfWallsAbove(floor, plateLineMm).size > 0,
+  )
+  const nearestElevation = Math.min(...taller.map((floor) => floor.elevation))
+  return [host, ...taller.filter((floor) => floor.elevation === nearestElevation)]
 }
 
 function facesOfTallWalls(floor: Floor, plateLineMm: number): WallFace[] {
@@ -109,7 +116,7 @@ export function sidesAgainstWalls(project: Project, floorId: string, roof: Roof)
   const host = project.floors.find((floor) => floor.id === floorId)
   if (host === undefined) return []
   const plateLineMm = plateLine(host, roof)
-  const faces = floorsFromHostUp(project, host).flatMap((floor) =>
+  const faces = floorsBesideRoof(project, host, plateLineMm).flatMap((floor) =>
     facesOfTallWalls(floor, plateLineMm),
   )
   const sides = sidesOf(roof.outline)
