@@ -25,11 +25,11 @@ export function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
       return
     }
     const { roof } = built
-    if (isRoofCoveredOnFloor(project, targetFloorId, roof)) {
+    const placed = roofsAgainstWalls(project, targetFloorId, [roof])
+    if (placed.roofs.some((set) => isRoofCoveredOnFloor(project, targetFloorId, set))) {
       showRefusal(corners, coveredNotice, outline)
       return
     }
-    const placed = roofsAgainstWalls(project, targetFloorId, [roof])
     session.dispatch(addRoofs(targetFloorId, placed.roofs))
     selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
     corners.drop({ announcement: roofPlacedSentence(placed.sideCount), transient: true })
