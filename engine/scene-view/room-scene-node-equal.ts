@@ -1,4 +1,4 @@
-import type { Point, RoomSceneNode } from '../../core'
+import type { PlanRegion, Point, RoomCut, RoomSceneNode } from '../../core'
 
 function pointsEqual(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
   if (a === b) return true
@@ -9,10 +9,38 @@ function pointsEqual(a: readonly Point[] | undefined, b: readonly Point[] | unde
   })
 }
 
-function ringsEqual(a: readonly Point[][] | undefined, b: readonly Point[][] | undefined): boolean {
+function ringsEqual(
+  a: readonly (readonly Point[])[] | undefined,
+  b: readonly (readonly Point[])[] | undefined,
+): boolean {
   if (a === b) return true
   if (a === undefined || b === undefined || a.length !== b.length) return false
   return a.every((ring, index) => pointsEqual(ring, b[index]))
+}
+
+function regionsEqual(a: readonly PlanRegion[], b: readonly PlanRegion[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((region, index) => {
+      const other = b[index]
+      return (
+        other !== undefined &&
+        pointsEqual(region.outline, other.outline) &&
+        ringsEqual(region.holes, other.holes)
+      )
+    })
+  )
+}
+
+function cutsEqual(a: RoomCut | undefined, b: RoomCut | undefined): boolean {
+  if (a === b) return true
+  if (a === undefined || b === undefined) return false
+  return (
+    regionsEqual(a.plan, b.plan) &&
+    regionsEqual(a.clear, b.clear) &&
+    regionsEqual(a.outer, b.outer) &&
+    regionsEqual(a.ceiling, b.ceiling)
+  )
 }
 
 export function roomSceneNodeEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
@@ -25,6 +53,7 @@ export function roomSceneNodeEqual(a: RoomSceneNode, b: RoomSceneNode): boolean 
     pointsEqual(a.polygon, b.polygon) &&
     pointsEqual(a.clearPolygon, b.clearPolygon) &&
     pointsEqual(a.outerPolygon, b.outerPolygon) &&
-    ringsEqual(a.holes, b.holes)
+    ringsEqual(a.holes, b.holes) &&
+    cutsEqual(a.cut, b.cut)
   )
 }
