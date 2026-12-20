@@ -19,6 +19,8 @@ export interface RectangleKeySentences {
 }
 
 export interface RectangleKeyActions {
+  /** What the tool says after the keys that change its corners. */
+  readonly sentences: RectangleKeySentences
   /** The active floor, or null with none: a drawn shape needs an active floor to stand on. */
   readonly floorId: string | null
   /** The corner a point sets, snapped as a press at that point would be. */
@@ -33,10 +35,10 @@ export interface RectangleKeyActions {
 function dropOnEscape(
   corners: RectangleCorners,
   event: KeyboardEvent,
-  sentences: RectangleKeySentences,
+  actions: RectangleKeyActions,
 ): void {
   if (corners.first() === undefined) return
-  corners.drop({ announcement: sentences.cleared })
+  corners.drop({ announcement: actions.sentences.cleared })
   claimKeystroke(event)
 }
 
@@ -44,9 +46,9 @@ function dropOnEscape(
 function setCorner(
   event: KeyboardEvent,
   corners: RectangleCorners,
-  actions: RectangleKeyActions & RectangleKeySentences,
+  actions: RectangleKeyActions,
 ): void {
-  const { floorId } = actions
+  const { floorId, sentences } = actions
   if (floorId === null) {
     if (!event.repeat) actions.noFloor?.()
     return
@@ -56,7 +58,7 @@ function setCorner(
   const corner = actions.snap(corners.candidate())
   const rectangle = advanceCorners(corners, corner)
   if (rectangle === undefined)
-    corners.show(actions.cornerSet ? { announcement: actions.cornerSet(corner) } : {})
+    corners.show(sentences.cornerSet ? { announcement: sentences.cornerSet(corner) } : {})
   else actions.place(rectangle, floorId)
 }
 
@@ -77,14 +79,12 @@ function moveCandidate(
 /** The arrow keys, Enter, and Escape of a two-corner rectangle tool, on the one key listener the tool owns. */
 export function useRectangleToolKeys(
   corners: RectangleCorners,
-  sentences: RectangleKeySentences,
   actions: RectangleKeyActions,
 ): void {
-  const keys = { ...sentences, ...actions }
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event)) return
-    if (event.key === ESCAPE_KEY) dropOnEscape(corners, event, keys)
-    else if (event.key === ENTER_KEY) setCorner(event, corners, keys)
-    else moveCandidate(event, corners, keys)
+    if (event.key === ESCAPE_KEY) dropOnEscape(corners, event, actions)
+    else if (event.key === ENTER_KEY) setCorner(event, corners, actions)
+    else moveCandidate(event, corners, actions)
   })
 }

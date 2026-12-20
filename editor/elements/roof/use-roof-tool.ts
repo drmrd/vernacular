@@ -27,7 +27,9 @@ import {
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
-const ROOF_KEYS = { cleared: CORNER_CLEARED_SENTENCE, cornerSet: cornerSetSentence }
+const ROOF_KEYS = {
+  sentences: { cleared: CORNER_CLEARED_SENTENCE, cornerSet: cornerSetSentence },
+}
 
 /**
  * Roof lines go on when the tool mounts, which is when it is chosen; a later toggle off is kept.
@@ -71,7 +73,7 @@ export function useRoofTool(): ToolPointerHandlers {
     corners.drop({ announcement: ROOF_PLACED_SENTENCE, transient: true })
   }
 
-  useRectangleToolKeys(corners, ROOF_KEYS, { floorId, snap: snapCorner, place: placeRoof })
+  useRectangleToolKeys(corners, { ...ROOF_KEYS, floorId, snap: snapCorner, place: placeRoof })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return

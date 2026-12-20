@@ -18,7 +18,7 @@ import { PORCH_CORNER_CLEARED_SENTENCE, porchRefusalSentence } from './porch-too
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
-const PORCH_KEYS = { cleared: PORCH_CORNER_CLEARED_SENTENCE }
+const PORCH_KEYS = { sentences: { cleared: PORCH_CORNER_CLEARED_SENTENCE } }
 
 /** The reason a porch cannot be drawn with no active floor, for a press and for Enter alike. */
 function showNoFloorNotice(corners: RectangleCorners): void {
@@ -48,7 +48,8 @@ export function usePorchTool(): ToolPointerHandlers {
     corners.drop()
   }
 
-  useRectangleToolKeys(corners, PORCH_KEYS, {
+  useRectangleToolKeys(corners, {
+    ...PORCH_KEYS,
     floorId,
     snap: snapCorner,
     place: placePorch,
