@@ -150,7 +150,8 @@ function ceilingCaps(node: RoomSceneNode): RoomCapGeometry[] {
 /**
  * The loops that get side faces: the outline of the room's own cap, which keeps an
  * uncut interior void without side faces, or the outline and holes of every piece
- * of a cut room.
+ * of a cut room. An uncut room must build exactly as it did before elements could cut it,
+ * which is why only a cut room's holes get side faces.
  */
 function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] {
   if (node.cut === undefined) return caps.map((cap) => cap.boundary)
