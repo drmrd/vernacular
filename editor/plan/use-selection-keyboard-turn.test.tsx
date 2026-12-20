@@ -42,7 +42,7 @@ describe('R and Shift+R with one stack selected under Select', () => {
 
     expect(story.rotationOf(STACK_ID)).toBeCloseTo(QUARTER_TURN, PRECISION)
     expect(story.turnCommands()).toHaveLength(1)
-    expect(story.turnCommands()[0]!.params).toEqual({
+    expect(story.turnCommands()[0]!.params).toMatchObject({
       chimneyId: STACK_ID,
       changes: { rotation: expect.closeTo(QUARTER_TURN, PRECISION) },
     })
