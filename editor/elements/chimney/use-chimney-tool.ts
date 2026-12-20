@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react'
+import { useRef, type PointerEvent } from 'react'
 import { addChimney, chimneyPlacement, CHIMNEY_KIND_ID, type Point } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
@@ -6,10 +6,38 @@ import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { snapBypassed } from './chimney-snap-bypass'
 import { CHIMNEY_PLACED_SENTENCE, OCCUPIED_SENTENCE } from './chimney-tool-messages'
-import { useChimneyGhost } from './use-chimney-ghost'
+import { useChimneyGhost, type ChimneyGhost } from './use-chimney-ghost'
 import { useChimneyPose } from './use-chimney-pose'
 import { useChimneyToolKeys } from './use-chimney-tool-keys'
 import { useChimneyTurn } from './use-chimney-turn'
+
+/** A press places at the point, and the ghost follows the pointer. */
+function useChimneyPointer(
+  ghost: ChimneyGhost,
+  placeAt: (point: Point, bypassed: boolean) => void,
+): ToolPointerHandlers {
+  const { viewport } = useViewport()
+  const lastPointerType = useRef<string | null>(null)
+
+  function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
+    lastPointerType.current = event.pointerType
+    if (event.button !== PRIMARY_BUTTON) return
+    ghost.followPointer(eventToWorld(event, viewport))
+    placeAt(ghost.followedPoint(), snapBypassed(event))
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLCanvasElement>): void {
+    lastPointerType.current = event.pointerType
+    ghost.followPointer(eventToWorld(event, viewport))
+  }
+
+  // A lifted finger leaves the plan too, but the user still looks at the place of the tap.
+  function onPointerLeave(): void {
+    if (lastPointerType.current !== 'touch') ghost.leavePlan()
+  }
+
+  return { onPointerDown, onPointerMove, onPointerLeave }
+}
 
 /**
  * One primary press places a default stack at the pointer on the active floor and selects it. The
@@ -20,7 +48,6 @@ export function useChimneyTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const { viewport } = useViewport()
   const poseAt = useChimneyPose()
   const ghost = useChimneyGhost(poseAt)
 
@@ -48,15 +75,5 @@ export function useChimneyTool(): ToolPointerHandlers {
     canPlace: floorId !== null,
   })
 
-  function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
-    if (event.button !== PRIMARY_BUTTON) return
-    ghost.followPointer(eventToWorld(event, viewport))
-    placeAt(ghost.followedPoint(), snapBypassed(event))
-  }
-
-  return {
-    onPointerDown,
-    onPointerMove: (event) => ghost.followPointer(eventToWorld(event, viewport)),
-    onPointerLeave: ghost.leavePlan,
-  }
+  return useChimneyPointer(ghost, placeAt)
 }
