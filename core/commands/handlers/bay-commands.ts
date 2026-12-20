@@ -1,3 +1,4 @@
+import type { FacetWindowChange } from '../../bay/bay-facet-windows'
 import type { Bay } from '../../model/bay'
 import type { CommandOf, LegacyCoalescing } from '../command'
 import { coalesceMatchingParams } from './coalesce-matching-params'
@@ -74,9 +75,30 @@ export function moveBay(
   }
 }
 
+export const SET_BAY_FACET_WINDOWS = 'floor/set-bay-facet-windows'
+
+export interface SetBayFacetWindowsParams {
+  floorId: string
+  bayId: string
+  facets: FacetWindowChange[]
+}
+
+export function setBayFacetWindows(
+  floorId: string,
+  bayId: string,
+  facets: FacetWindowChange[],
+): CommandOf<BayCommands, typeof SET_BAY_FACET_WINDOWS> {
+  return {
+    type: SET_BAY_FACET_WINDOWS,
+    params: { floorId, bayId, facets },
+    description: 'Change bay windows',
+  }
+}
+
 /** The bay commands of the project map. */
 export interface BayCommands {
   [ADD_BAY]: AddBayParams
   [SET_BAY]: SetBayParams
   [MOVE_BAY]: MoveBayParams
+  [SET_BAY_FACET_WINDOWS]: SetBayFacetWindowsParams
 }

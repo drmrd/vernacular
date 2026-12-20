@@ -1,3 +1,5 @@
+import { withFacetWindows, type FacetWindowChange } from '../../bay/bay-facet-windows'
+import { facetLengths } from '../../bay/bay-facets'
 import { checkBayPlace } from '../../bay/bay-rules'
 import { checkBayWindows } from '../../bay/bay-window-rules'
 import { bayRejection } from '../../bay/bay-rejection'
@@ -10,10 +12,12 @@ import {
   ADD_BAY,
   MOVE_BAY,
   SET_BAY,
+  SET_BAY_FACET_WINDOWS,
   type AddBayParams,
   type BayCommands,
   type BayChanges,
   type MoveBayParams,
+  type SetBayFacetWindowsParams,
   type SetBayParams,
 } from './bay-commands'
 import { mapTargetFloor } from './map-target-floor'
@@ -92,8 +96,42 @@ const moveBayHandler: CommandHandler<Project, MoveBayParams> = {
   },
 }
 
+function requireFacetsOnce(bay: Bay, changes: readonly FacetWindowChange[]): void {
+  const lengths = facetLengths(bay)
+  const named = new Set<number>()
+  for (const { facet } of changes) {
+    requireRule(
+      lengths[facet] !== undefined,
+      'bay/no-such-facet',
+      `Bay ${bay.id} has no facet ${facet}`,
+    )
+    requireRule(
+      !named.has(facet),
+      'bay/facet-named-once',
+      `The change names facet ${facet} more than once`,
+    )
+    named.add(facet)
+  }
+}
+
+// A window that the command does not name may no longer fit its facet, which refuses nothing here.
+function requireNewWindowsFit(bay: Bay, changes: readonly FacetWindowChange[]): void {
+  requireNoRefusal(checkBayWindows(withFacetWindows({ ...bay, facets: [] }, changes)))
+}
+
+const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParams> = {
+  apply(state, params) {
+    changeBay(state, params, (bay) => {
+      requireFacetsOnce(bay, params.facets)
+      requireNewWindowsFit(bay, params.facets)
+      return withFacetWindows(bay, params.facets)
+    })
+  },
+}
+
 export function registerBayCommands(registry: CommandRegistrar<Project, BayCommands>): void {
   registry.register(ADD_BAY, addBayHandler)
   registry.register(SET_BAY, setBayHandler)
   registry.register(MOVE_BAY, moveBayHandler)
+  registry.register(SET_BAY_FACET_WINDOWS, setBayFacetWindowsHandler)
 }

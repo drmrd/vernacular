@@ -356,15 +356,18 @@ export type {
   AddBayParams,
   BayChanges,
   MoveBayParams,
+  SetBayFacetWindowsParams,
   SetBayParams,
 } from './commands/handlers/bay-commands'
 export {
   ADD_BAY,
   MOVE_BAY,
   SET_BAY,
+  SET_BAY_FACET_WINDOWS,
   addBay,
   moveBay,
   setBay,
+  setBayFacetWindows,
 } from './commands/handlers/bay-commands'
 export { registerBayCommands } from './commands/handlers/bay-command-handlers'
 export type {
@@ -1291,6 +1294,8 @@ export type {
   PorchWallTie,
 } from './model/porch'
 export type { Bay, BayFacet, BayFacetWindow, BayGlazing } from './model/bay'
+export type { FacetWindowChange } from './bay/bay-facet-windows'
+export { withFacetWindows } from './bay/bay-facet-windows'
 export type { BayFacetLine } from './bay/bay-facets'
 export { bayFacets, facetLengths } from './bay/bay-facets'
 export { BAY_MESSAGES } from './bay/bay-messages'

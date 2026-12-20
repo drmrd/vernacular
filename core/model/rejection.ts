@@ -68,6 +68,8 @@ type PorchRuleName =
 export type BayRuleName =
   | 'bay/id-taken'
   | 'bay/not-on-floor'
+  | 'bay/no-such-facet'
+  | 'bay/facet-named-once'
   | 'bay/host-wall'
   | 'bay/on-the-wall'
   | 'bay/size'
