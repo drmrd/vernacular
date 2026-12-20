@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type RefObject } from 'react'
-import {
-  distance,
-  sameElement,
-  subtract,
-  translatePoint,
-  type ElementRef,
-  type Point,
-} from '../../core'
+import { distance, sameElement, subtract, translatePoint, type Point } from '../../core'
 import { useSceneGraph, useSelectedElements, type EditorSession } from '../../bridge'
-import type { ElementHandle, ElementHandles, HandleGesture } from '../elements/element-handles'
+import type { ElementHandle, HandleGesture } from '../elements/element-handles'
 import { useElementEditors } from '../elements/element-editors-context'
 import { DEFAULT_TOOL, type ToolId } from '../tools/active-tool-context'
-import { ownsNewestStep, sendMove, type HandleMove } from './handle-move'
+import {
+  ownsNewestStep,
+  sendMove,
+  startMove,
+  type HandleMove,
+  type HandleTarget,
+} from './handle-move'
 import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { useCornerSnap } from './use-rectangle-corners'
 import type { Viewport } from './viewport'
@@ -39,13 +38,6 @@ export interface ElementHandleEditing {
   readonly points: readonly Point[]
   /** The element whose handles they are. Absent when no handle is on the plan. */
   readonly target: HandleTarget | undefined
-}
-
-/** An element and its handles. */
-export interface HandleTarget {
-  readonly ref: ElementRef
-  readonly editing: ElementHandles
-  readonly handles: readonly ElementHandle[]
 }
 
 interface HandleDrag extends HandleMove {
@@ -87,14 +79,10 @@ function dragFrom(
   const pressed = eventToWorld(event, viewport)
   const handle = handleNear(target.handles, pressed, HANDLE_GRAB_PIXELS / viewport.scale)
   if (handle === undefined) return undefined
-  // The session's project is one live object, so the gesture keeps a copy.
-  const project = structuredClone(session.getProject())
   return {
+    ...startMove(session, target, handle),
     pointerId: event.pointerId,
     grabOffset: subtract(handle.point, pressed),
-    handlePoint: handle.point,
-    editing: target.editing,
-    gesture: { project, ref: target.ref, handleId: handle.id },
   }
 }
 

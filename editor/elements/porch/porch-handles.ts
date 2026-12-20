@@ -1,7 +1,7 @@
 import {
   acceptedPorch,
+  outlineCornerFacing,
   outlineEdgeFacing,
-  polygonArea,
   porchHandles,
   porchResized,
   setPorchOutlineAndSteps,
@@ -17,9 +17,8 @@ import {
   type Project,
 } from '../../../core'
 import type { ElementHandles } from '../element-handles'
+import { namedBySide } from './porch-flight-names'
 import { porchSizeSentence } from './porch-tool-messages'
-
-const EIGHTH_TURN = Math.PI / 2 / 2
 
 interface HostedPorch {
   readonly floor: Floor
@@ -44,12 +43,9 @@ function handleId({ kind, edgeId }: PorchHandle): string {
 
 /** "Northeast corner" or "South edge": the compass side of the porch that the handle is on. */
 function handleLabel(porch: Porch, handle: PorchHandle, northBearing = 0): string {
-  // A corner stands at the start of its edge, an eighth of a turn back along the outline from the
-  // side the edge faces, so north turned by as much gives the side the corner is on.
-  const windingSign = Math.sign(polygonArea(porch.outline.map((edge) => edge.start)))
-  const turn = handle.kind === 'corner' ? windingSign * EIGHTH_TURN : 0
-  const side = outlineEdgeFacing(porch.outline, handle.edgeId, northBearing + turn) ?? ''
-  return `${side.charAt(0).toUpperCase()}${side.slice(1)} ${handle.kind}`
+  const facing = handle.kind === 'corner' ? outlineCornerFacing : outlineEdgeFacing
+  const side = facing(porch.outline, handle.edgeId, northBearing)
+  return side === undefined ? '' : namedBySide(side, handle.kind)
 }
 
 /**

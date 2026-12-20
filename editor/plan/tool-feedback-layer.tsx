@@ -42,10 +42,10 @@ function Marks({
 }
 
 /**
- * The outline, the marked segments, and the candidate point a registered tool shows over the plan. It is
- * visual only, so it is hidden from assistive technology (the tool's
- * announcement carries the meaning) and takes no pointer events. It renders nothing
- * when the tool shows neither.
+ * The outline, the marked segments, and the candidate point that a registered tool shows over the
+ * plan. It is visual only, so it is hidden from assistive technology (the tool's announcement
+ * carries the meaning) and takes no pointer events. It renders nothing when the tool shows none of
+ * the three.
  */
 export function ToolFeedbackLayer({
   viewport,

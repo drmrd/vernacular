@@ -1,10 +1,15 @@
 import { useRef } from 'react'
 import { LENGTH_TOLERANCE_MM, translatePoint, type Command, type Point } from '../../core'
-import { useEditorSession, type EditorSession } from '../../bridge'
+import { useEditorSession } from '../../bridge'
 import type { ElementHandle } from '../elements/element-handles'
 import { useToolFeedback } from '../tools/tool-feedback-context'
-import { ownsNewestStep, sendMove, type HandleMove } from './handle-move'
-import type { HandleTarget } from './use-element-handles'
+import {
+  ownsNewestStep,
+  sendMove,
+  startMove,
+  type HandleMove,
+  type HandleTarget,
+} from './handle-move'
 
 /** The parameters of a command to the length tolerance, as text that can be compared. */
 function parametersOf(command: Command | undefined): string | undefined {
@@ -17,16 +22,6 @@ function parametersOf(command: Command | undefined): string | undefined {
 function changesElement({ editing, gesture }: HandleMove, from: Point, to: Point): boolean {
   const [before, after] = [from, to].map((point) => editing.moveHandle(gesture, point))
   return parametersOf(before) !== parametersOf(after)
-}
-
-function newRun(session: EditorSession, target: HandleTarget, handle: ElementHandle): HandleMove {
-  // A command replaces the slices it changes, so this copy keeps the project as it is now.
-  const project = { ...session.getProject() }
-  return {
-    editing: target.editing,
-    gesture: { project, ref: target.ref, handleId: handle.id },
-    handlePoint: handle.point,
-  }
 }
 
 /**
@@ -43,7 +38,7 @@ export function useHandleKeys(
   return (handle, step, held) => {
     const last = runRef.current
     const goesOn = held && last?.gesture.handleId === handle.id && ownsNewestStep(session, last)
-    const run = goesOn ? last : newRun(session, target, handle)
+    const run = goesOn ? last : startMove(session, target, handle)
     runRef.current = run
     const point = translatePoint(handle.point, step)
     if (changesElement(run, handle.point, point)) sendMove(session, run, point)

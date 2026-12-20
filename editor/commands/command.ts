@@ -9,7 +9,7 @@ export interface CommandContext {
   kinds: ElementKindRegistry
   activeFloorId: string | null
   /** True while the armed tool works on the selected element. */
-  armedToolKeepsSelection?: boolean
+  armedToolKeepsSelection: boolean
   openPalette: () => void
 }
 

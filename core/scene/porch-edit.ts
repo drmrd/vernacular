@@ -12,15 +12,27 @@ import { floorOutlineEdit } from './floor-outline-edit'
 
 const outlineEdit = floorOutlineEdit('porches', isPorchPaintKey)
 
+/** The edges marked from the walls, except that the named ones are open. */
+function markedExceptOpen(
+  edges: readonly PorchEdge[],
+  walls: Floor['walls'],
+  openIds: ReadonlySet<string>,
+): PorchEdge[] {
+  return withAttachedEdges(edges, walls).map((edge) =>
+    openIds.has(edge.id) ? { ...edge, kind: 'open' } : edge,
+  )
+}
+
+function flightEdgeIdsOf(porch: Porch): ReadonlySet<string> {
+  return new Set(porch.steps.map((flight) => flight.edgeId))
+}
+
 /**
  * The porch with each edge marked from the walls, except that an edge holding a flight stays open.
  * When the porch rules refuse the marked porch, it returns the moved porch with its old kinds.
  */
 function remarked(porch: Porch, walls: Floor['walls']): Porch {
-  const flightEdgeIds = new Set(porch.steps.map((flight) => flight.edgeId))
-  const outline = withAttachedEdges(porch.outline, walls).map((edge) =>
-    flightEdgeIds.has(edge.id) ? { ...edge, kind: 'open' as const } : edge,
-  )
+  const outline = markedExceptOpen(porch.outline, walls, flightEdgeIdsOf(porch))
   return acceptedPorch({ ...porch, outline }) ?? porch
 }
 
@@ -48,15 +60,13 @@ export function withResizedEdgesMarked(
   resized: readonly PorchEdge[],
   walls: Floor['walls'],
 ): PorchEdge[] {
-  const flightEdgeIds = new Set(porch.steps.map((flight) => flight.edgeId))
+  const flightEdgeIds = flightEdgeIdsOf(porch)
   const heldOpen = (edge: PorchEdge) =>
     edge.kind === 'open' &&
     flightEdgeIds.has(edge.id) &&
     staysOnItsLine(porch.outline, resized, edge)
   const openIds = new Set(resized.filter(heldOpen).map((edge) => edge.id))
-  return withAttachedEdges(resized, walls).map((edge) =>
-    openIds.has(edge.id) ? { ...edge, kind: 'open' as const } : edge,
-  )
+  return markedExceptOpen(resized, walls, openIds)
 }
 
 function withRemarkedPorches(floor: Floor, named: ReadonlySet<string>): Floor {

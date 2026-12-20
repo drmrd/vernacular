@@ -179,12 +179,13 @@ function composedPointerLeave(sources: PointerSources): void {
 }
 
 /**
- * A pan gesture takes top priority. Next, an endpoint-drag grab, an opening jamb
- * resize grab, an opening footprint grab, or a press on the already-selected
- * entities (all only possible under the select tool) consumes the pointer so it
- * does not also start a marquee or click selection; the resize grab sits above the
- * footprint grab so a press on a jamb handle resizes rather than moves, and the
- * selection move-drag sits beneath them and above the marquee. The calibration
+ * A pan gesture takes top priority. Next, an endpoint-drag grab, a grab of a handle
+ * of the selected element, an opening jamb resize grab, an opening footprint grab, a
+ * furniture grab, a stair grab, or a press on the already-selected entities (all only
+ * possible under the select tool) consumes the pointer so it does not also start a
+ * marquee or click selection; the resize grab sits above the footprint grab so a press
+ * on a jamb handle resizes rather than moves, and the selection move-drag sits beneath
+ * them and above the marquee. The calibration
  * interaction runs next but is inert unless the calibrate tool is active. Otherwise
  * the wall tool, the place-opening tool, the place-furniture tool, and the
  * select-tool selection all see the pointer, each inert under the others' tool. The
