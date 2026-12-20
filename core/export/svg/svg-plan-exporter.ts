@@ -3,10 +3,9 @@ import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
-import { dot, subtract } from '../../geometry/vector'
 import { wallFaceGeometry } from '../../geometry/wall-face'
-import type { WallFaceGap, WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
-import { pathEnd, pathStart, tangentAlong } from '../../geometry/wall-path'
+import type { WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
+import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { WallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
@@ -27,7 +26,6 @@ import {
   planPrimitivesWithoutLayer,
   planPrimitivesWithoutRoofLines,
 } from '../../elements/plan-primitive'
-import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgText } from './svg-document'
@@ -36,6 +34,8 @@ import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-pri
 import { svgRoomShape } from './svg-room-shape'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
+import { openingJambPoints, wallOpeningGaps } from './svg-wall-gaps'
+import type { PathedWall } from './svg-wall-gaps'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
@@ -140,12 +140,6 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
   })
 }
 
-/** A wall node together with the centerline path built from it. */
-interface PathedWall {
-  node: WallSceneNode
-  path: WallPath
-}
-
 /** Render every wall as one `<line>` per standing stretch, wrapped in a walls layer group. */
 function renderWalls(graph: SceneGraph, { view }: SvgPlanContext): string {
   const lines = graph.walls.flatMap((wall) => wallStrokeLines(wall, graph.openings, view))
@@ -188,29 +182,6 @@ function wallCenterlineRun(wall: PathedWall, openings: readonly OpeningSceneNode
       bMinus: end,
     },
     gaps: wallOpeningGaps(wall, openings),
-  }
-}
-
-/** The clear spans `wall`'s own openings and open stretches cut out of it, as distances from its start. */
-function wallOpeningGaps(
-  { node, path }: PathedWall,
-  openings: readonly OpeningSceneNode[],
-): WallFaceGap[] {
-  const hostId = rawWallId(node)
-  const start = pathStart(path)
-  const axis = tangentAlong(path, 0)
-  const openingGaps = openings
-    .filter((opening) => opening.hostWallId === hostId)
-    .map((opening) => wallOpeningGap(start, axis, opening))
-  return [...openingGaps, ...(node.openStretches ?? [])]
-}
-
-/** One opening's clear span on `wall`'s axis, from its near jamb to its far jamb. */
-function wallOpeningGap(start: Point, axis: Point, opening: OpeningSceneNode): WallFaceGap {
-  const [nearJamb, farJamb] = openingJambPoints(opening)
-  return {
-    from: dot(subtract(nearJamb, start), axis),
-    to: dot(subtract(farJamb, start), axis),
   }
 }
 
@@ -276,15 +247,6 @@ function renderOpening(opening: OpeningSceneNode, context: SvgPlanContext): stri
   // opening.id already carries the `opening:` scene-node prefix (see scene-graph).
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(openingJambs(opening, context), { 'data-node-id': opening.id })
-}
-
-/** The opening's two jamb points on the host wall centerline, near jamb first. */
-function openingJambPoints(opening: OpeningSceneNode): [Point, Point] {
-  const halfWidth = opening.width / 2
-  return [
-    translate(opening.center, opening.along, -halfWidth),
-    translate(opening.center, opening.along, halfWidth),
-  ]
 }
 
 /** Emit an across-wall `<line>` jamb cap at each of the opening's two jambs. */
