@@ -6,10 +6,13 @@ tags: [commands, undo, transactions, validation, session, architecture]
 related:
   [
     decisions/ADR-0005-command-pattern-framework-captured-inverse,
+    decisions/ADR-0060-immediate-commit-wall-drawing,
     decisions/ADR-0176-commands-as-data-and-session-undo-history,
     decisions/ADR-0177-open-transactions-for-changes-in-progress,
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0186-performance-gated-on-counts-and-reported-as-times,
+    decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
+    decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
   ]
 sourceFiles:
   [
@@ -29,10 +32,13 @@ updated: 2026-12-18
 
 ## Status
 
-Proposed on 18 December 2026 with the specification `docs/specs/2026-12-18-command-layer.md` and the
-plan `docs/plans/2026-12-18-command-layer.md`, for issue #1450. The owner has not yet ruled on the
-eight decisions in section 19 of the specification. This record states the recommended answer to
-each, and it is revised if a ruling differs.
+Accepted on 18 December 2026 with the specification `docs/specs/2026-12-18-command-layer.md` and the
+plan `docs/plans/2026-12-18-command-layer.md`, for issue #1450. The owner ruled on the eight
+decisions in section 19 of the specification the same day, and this record states each ruling.
+Seven rulings confirm what was proposed. The eighth does not: a wall run opens no transaction, and
+[[ADR-0060-immediate-commit-wall-drawing]] stands as it is. The owner also widened the fifth: the
+project enforces every refusal the editor makes, with one exception, and decision 10 gives the
+reason for it.
 
 It answers the questions that [[ADR-0176-commands-as-data-and-session-undo-history]],
 [[ADR-0177-open-transactions-for-changes-in-progress]], and
@@ -111,20 +117,37 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
    and discards on Escape. `Command` then holds no function.
 
 9. **A rejection names its rule.** It carries a rule name of the form `area/rule`, a message a
-   field can show as it is, and detail whose type follows from the rule name. Handlers keep breaking off by throwing a rule error,
-   and the dispatcher turns it into the outcome. A refusal that the document itself requires moves
-   into the handlers. A refusal that only keeps a tool from creating a state the document may
-   validly hold stays in the editor.
+   field can show as it is, and detail whose type follows from the rule name. Handlers keep
+   breaking off by throwing a rule error, and the dispatcher turns it into the outcome.
 
-10. **A stored document that breaks a rule is reported and not repaired.** Opening lists the breaks
+10. **The project enforces every refusal the editor makes, with one exception.** A refusal is a
+    project rule when the project would be wrong with it broken, however the state got there, and
+    the handlers enforce project rules. The twelve refusals in section 10.3 of the specification
+    move into the handlers. Four more that only a tool or a field makes today are settled this way:
+    - Two roofs on one floor do not have the same footprint (`roof/distinct-footprint`). A roof
+      under another roof stays valid, on its own floor or on another. The Roof tool and its cover
+      option refuse exactly what this rule refuses.
+    - No two chimney stacks have the same footprint (`chimney/distinct-footprint`).
+    - The pitch range is already enforced by the roof handlers. The pitch field stops keeping its
+      own copy of the comparison and asks the function in `core/` that the handlers use.
+    - A press whose point lies inside a standing chimney stack stays the one refusal that only a
+      tool makes. It reads an inexact pointer press, and a paste or an import has no press.
+
+11. **A stored document that breaks a rule is reported and not repaired.** Opening lists the breaks
     with their element references and raises one handle notice. Rules are checked only on the value
     a command proposes, so such a document stays editable, and an edit to an offending element must
-    leave that element valid.
+    leave that element valid. A feature that proposes fixes and asks the user which to apply is
+    later work with its own issue.
 
-11. **The scene graph deriver takes the change set.** The cache entries of a floor whose own
+12. **A wall run opens no transaction.** Each wall is committed as its own undo entry when it is
+    placed, as [[ADR-0060-immediate-commit-wall-drawing]] decided. Undo after a run removes one
+    wall at a time, and Backspace during a run stays the guarded undo it is today. Transactions
+    carry drags, live fields, and compound actions.
+
+13. **The scene graph deriver takes the change set.** The cache entries of a floor whose own
     fields changed stop being valid. The hand-written comparisons that fixed #676 for one input go.
 
-12. **Design specification section 7.1 is amended.** Its closing paragraph now names the command
+14. **Design specification section 7.1 is amended.** Its closing paragraph now names the command
     layer specification as the design and says which of its bullets that design replaces. The
     interfaces shown there stay as the record of the original design. The specification is the
     source for the new interfaces, so they are not copied into section 7.1 where they would drift.
@@ -160,8 +183,8 @@ For another write while a transaction is open:
 - **Refuse the other write.** It is the strictest reading of "one transaction at a time". A
   transaction whose owner failed to end it would then block every edit, undo, and save, with no way
   out for the user. Rejected.
-- **Discard the open transaction first.** A stray command would silently throw away a wall run in
-  progress. Rejected.
+- **Discard the open transaction first.** A stray command would silently throw away a drag or a
+  field edit in progress. Rejected.
 - **Let the other write join the transaction.** Escape would then discard an edit the user made
   elsewhere. Rejected.
 
@@ -171,6 +194,29 @@ For a rejected step:
   start. Rejected.
 - **Check rules only at commit.** The views would show states the document can never hold, and the
   release would then fail. Rejected.
+
+For the refusals the editor makes:
+
+- **Leave four of them to the tools**, as first proposed: the two roof refusals, the chimney
+  press, and the pitch range in the field. The owner ruled that the project must enforce each.
+  Rejected, except for the chimney press.
+- **Turn the roof refusals into rules as the tools apply them**, so that no roof may lie where
+  another roof covers it. A roof under another roof is a valid thing to build, and the test building
+  holds one. Rejected.
+- **A rule that the footprints of two chimney stacks do not overlap.** It would take in the press
+  refusal and leave no tool habit. It would also refuse a move or an inspector edit that makes two
+  stacks overlap, which [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]
+  allows on purpose. Not taken in this record. It is the rule to adopt if the owner rules against
+  the remaining habit.
+
+For a wall run:
+
+- **One transaction for the whole run**, which was first proposed and which #1523 assumed. One undo
+  would remove the run, and a run in progress would not be autosaved until it ended. The owner chose
+  one undo for each wall. Rejected.
+- **Commit each wall and join the run into one undo entry when it ends.** It keeps the autosave of
+  each wall and gives one undo for the run, at the price of a history operation that only the wall
+  tool uses. Rejected with the same ruling.
 
 For a stored document that breaks a rule:
 
@@ -189,8 +235,14 @@ For a stored document that breaks a rule:
   the change.
 - Readers of a session split into two groups, and a reader in the wrong group can write a
   half-finished drag to disk. An architecture test holds the split.
-- A finished wall run is one undo step, and a run in progress is not autosaved until it ends.
-  Closing the project commits it.
+- A wall run keeps the history it has today: one undo entry for each wall, saved as it is drawn.
+  The wall tool needs nothing from the transaction work.
+- The Roof tool refuses less than it did. A rectangle under a roof with a different footprint is
+  placed, and a story whose roofs have other footprints can be covered. Decisions 2 and 5 of
+  [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
+  are narrowed to the new rule, and that record gets a dated note when #1462 lands.
+- A stored plan with two roofs on one footprint, or two chimney stacks on one, is listed when it
+  opens.
 - A tool cannot assume that its transaction is still open. It checks, and a step sent to a
   transaction that has ended is rejected and changes nothing.
 - The editor keeps calling the rule functions to clamp and to explain. The handlers are what
@@ -206,6 +258,9 @@ For a stored document that breaks a rule:
   the 3D update belongs to the scene view work (#689).
 - How a rejection and the report on open are shown belongs to #692. Until then the existing inline
   messages and handle notices carry them.
+- The report on open lists the breaks and offers no fix. The owner wants a later feature that
+  proposes fixes for each break and asks the user which to apply, including for an overlap, where
+  no single fix is right. It is out of scope here; a follow-up issue is to be filed.
 - Removing a floor checks only for chimneys, and a paste does not check for id collisions. Neither
   is covered by a sub-issue of #686. Each needs an issue.
 - The slice patch holds whole slices by reference. A design that sends undo steps between windows
@@ -219,8 +274,11 @@ For a stored document that breaks a rule:
 - `docs/specs/2026-11-15-session-layer-and-document-identity.md`, section 5.12.
 - `docs/specs/2026-06-01-vernacular-design.md`, section 7.1.
 - [[ADR-0005-command-pattern-framework-captured-inverse]]
+- [[ADR-0060-immediate-commit-wall-drawing]]
 - [[ADR-0176-commands-as-data-and-session-undo-history]]
 - [[ADR-0177-open-transactions-for-changes-in-progress]]
 - [[ADR-0179-domain-rules-in-command-handlers]]
 - [[ADR-0186-performance-gated-on-counts-and-reported-as-times]]
+- [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
+- [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]
 - Issue #1450, tracked by #686.

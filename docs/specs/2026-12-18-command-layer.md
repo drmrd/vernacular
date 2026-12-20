@@ -1,7 +1,7 @@
 # The command layer
 
 Date: 2026-12-18
-Status: proposed; the owner has not yet ruled on the decisions in section 19
+Status: accepted; the owner ruled on the eight decisions of section 19 on 18 December 2026
 Issues: #1450 (this specification and its plan), tracked by #686. It sets the design for #1451 to #1462 and #1648, and it is what the tool work of #691 (#1523 to #1528) builds on.
 Decision record: ADR-0282 (undo steps as recorded replacements, change sets by comparison, and transactions in place of `coalesceWith`)
 
@@ -299,7 +299,7 @@ export interface SessionChange {
 
 One transaction can be open at a time (ADR-0177). The `description` becomes the description of the history entry.
 
-`dispatch` on the transaction adds a step, which suits a compound action and a wall run. `replace` restarts the transaction from the committed document and applies the given commands, with one notification. It suits a drag: on each pointer move the tool says what the whole drag amounts to so far, for example one `elements/translate` by the total distance, and it never has to work out the difference from the previous move. A step back in a wall run is a `replace` with one command fewer. ADR-0177 describes a drag that "dispatches as the pointer moves"; `replace` is that, stated from the start of the drag each time.
+`dispatch` on the transaction adds a step, which suits a compound action that is built up over several inputs. `replace` restarts the transaction from the committed document and applies the given commands, with one notification. It suits a drag: on each pointer move the tool says what the whole drag amounts to so far, for example one `elements/translate` by the total distance, and it never has to work out the difference from the previous move. ADR-0177 describes a drag that "dispatches as the pointer moves"; `replace` is that, stated from the start of the drag each time.
 
 `transact` is for a compound action with no change in progress to show, such as a paste or a placement. It tells subscribers once.
 
@@ -347,11 +347,11 @@ A test in `tests/architecture/` holds the split: in `session/` and `app/`, a fil
 - `session.dispatch`, `session.transact`, and `beginTransaction` commit the open transaction and then proceed. The earlier owner finds `isOpen()` false; a later `dispatch` or `replace` on its handle is rejected with the rule `session/transaction-ended`, `commit` reports `unchanged`, and `discard` does nothing.
 - `undo` commits the open transaction and then undoes it. The user sees the change in progress go away, as with Escape, and redo brings it back. `redo` with a transaction open commits it, which clears the redo stack as any new edit does, and reports `unchanged`.
 - `canUndo()` is true while a transaction is open.
-- Closing the handle commits an open transaction before its last write, so closing a project during a wall run keeps the walls drawn so far, as it does today. Autosave on its timer never ends a transaction and never writes one.
+- Closing the handle commits an open transaction before its last write, so a project closed in the middle of a drag keeps the element where the drag had put it, as one undo step. Autosave on its timer never ends a transaction and never writes one.
 
-The reason is that nothing can get stuck. A transaction whose owner forgot to end it would otherwise block every edit and every save. The cost is that a stray command can cut a drag short at its current position, in a valid state, as one undo step. The alternatives, refusing the other write or discarding the open transaction, are in section 19.
+The reason is that nothing can get stuck. A transaction whose owner forgot to end it would otherwise block every edit and every save. The cost is that a stray command can cut a drag short at its current position, in a valid state, as one undo step. Section 19 names the alternatives the owner did not take: refusing the other write, or discarding the open transaction.
 
-A tool that wants the undo key to mean something else while its transaction is open, such as one segment back in a wall run, handles the key itself in its key scope before the session sees it (section 13).
+A tool that wants the undo key to mean something else while its transaction is open handles the key itself in its key scope before the session sees it (section 13).
 
 ### 9.5 A rejected step
 
@@ -409,33 +409,41 @@ Each rule is one pure function in `core/` that takes the document and the propos
 
 ### 10.3 The inventory
 
-**Decision (owner item 5).** A refusal is a document rule when the document would be wrong with it broken, however the state got there. It is a tool habit when the document may validly hold the state and only the tool declines to create it. Document rules move into the handlers. Tool habits stay in the editor.
+**Decision (owner item 5).** A refusal is a project rule when the project would be wrong with it broken, however the state got there: through a tool, a paste, an import, or a script. The handlers enforce project rules, so no caller can skip one. The owner ruled that every refusal the editor makes today must hold at that level. A refusal stays the habit of one tool only when it is about the input and not about the project, and only with a strong reason.
 
 Rules that only the editor enforces today and that move into handlers:
 
-| Rule name                  | What it requires                                                       | Function in `core/`                                     | Handlers                                                                  | Sub-issue |
-| -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- | --------- |
-| `opening/no-overlap`       | Two openings on one wall do not share a stretch of it                  | `openingWouldOverlap` (`core/model/opening-overlap.ts`) | place, move, resize, resize edge, paste; a mirror command when one exists | #1461     |
-| `opening/within-wall`      | An opening's span lies within its host wall                            | `clampedOpeningPlacement` (`core/topology/openings.ts`) | place, move, resize, resize edge                                          | #1462     |
-| `opening/minimum-width`    | An opening is at least `MIN_OPENING_WIDTH_MM` wide                     | new, beside the constant in `core/topology/openings.ts` | place, resize, resize edge                                                | #1462     |
-| `opening/host-wall`        | The host wall of a new opening exists on its floor                     | new                                                     | place                                                                     | #1462     |
-| `wall/minimum-length`      | A wall is longer than the junction tolerance                           | new, on the tolerance of `core/geometry/tolerance.ts`   | add wall, move endpoint                                                   | #1462     |
-| `dimension/minimum-length` | A dimension joins two different points                                 | new, on the same tolerance                              | add dimension                                                             | #1462     |
-| `stair/floor-above`        | A stair starts on a floor that has a floor above it                    | `floorAboveOf` (`core/model/floor-above.ts`)            | add stair                                                                 | #1462     |
-| `name/not-empty`           | The name of a project, a floor, or an environment scene is not blank   | new                                                     | rename project, rename floor, add and rename environment scene            | #1462     |
-| `underlay/calibration`     | The scale of an underlay is positive and finite                        | `calibrationScale` (`core/geometry/calibration.ts`)     | calibrate underlay                                                        | #1462     |
-| `underlay/opacity`         | Opacity is between 0 and 1                                             | new                                                     | set underlay opacity                                                      | #1462     |
-| `site/location`            | Latitude, longitude, and north bearing are finite and in range         | new                                                     | set site location, set north bearing                                      | #1462     |
-| `floor/height`             | A floor's ceiling height is a positive length; its elevation is finite | `assertPositiveLength`, new for elevation               | set floor ceiling height, set floor elevation                             | #1462     |
+| Rule name                    | What it requires                                                              | Function in `core/`                                                         | Handlers                                                                  | Sub-issue |
+| ---------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------- |
+| `opening/no-overlap`         | Two openings on one wall do not share a stretch of it                         | `openingWouldOverlap` (`core/model/opening-overlap.ts`)                     | place, move, resize, resize edge, paste; a mirror command when one exists | #1461     |
+| `opening/within-wall`        | An opening's span lies within its host wall                                   | `clampedOpeningPlacement` (`core/topology/openings.ts`)                     | place, move, resize, resize edge                                          | #1462     |
+| `opening/minimum-width`      | An opening is at least `MIN_OPENING_WIDTH_MM` wide                            | new, beside the constant in `core/topology/openings.ts`                     | place, resize, resize edge                                                | #1462     |
+| `opening/host-wall`          | The host wall of a new opening exists on its floor                            | new                                                                         | place                                                                     | #1462     |
+| `wall/minimum-length`        | A wall is longer than the junction tolerance                                  | new, on the tolerance of `core/geometry/tolerance.ts`                       | add wall, move endpoint                                                   | #1462     |
+| `dimension/minimum-length`   | A dimension joins two different points                                        | new, on the same tolerance                                                  | add dimension                                                             | #1462     |
+| `stair/floor-above`          | A stair starts on a floor that has a floor above it                           | `floorAboveOf` (`core/model/floor-above.ts`)                                | add stair                                                                 | #1462     |
+| `name/not-empty`             | The name of a project, a floor, or an environment scene is not blank          | new                                                                         | rename project, rename floor, add and rename environment scene            | #1462     |
+| `underlay/calibration`       | The scale of an underlay is positive and finite                               | `calibrationScale` (`core/geometry/calibration.ts`)                         | calibrate underlay                                                        | #1462     |
+| `underlay/opacity`           | Opacity is between 0 and 1                                                    | new                                                                         | set underlay opacity                                                      | #1462     |
+| `site/location`              | Latitude, longitude, and north bearing are finite and in range                | new                                                                         | set site location, set north bearing                                      | #1462     |
+| `floor/height`               | A floor's ceiling height is a positive length; its elevation is finite        | `assertPositiveLength`, new for elevation                                   | set floor ceiling height, set floor elevation                             | #1462     |
+| `roof/distinct-footprint`    | Two roofs on one floor do not have the same footprint                         | new, in `core/roof/`                                                        | add roofs, set roof outline, translate                                    | #1462     |
+| `chimney/distinct-footprint` | Two chimney stacks do not have the same footprint, whatever their base floors | new, beside `chimneyFootprintCorners` (`core/chimney/chimney-footprint.ts`) | add chimney, set chimney, translate                                       | #1462     |
+
+The last two rows come from four refusals that only a tool or a field makes today. The owner ruled that the project must enforce each of them, and gave the test: a roof over another roof is fine, and a roof in the same place as another roof is not. This is what becomes of the four.
+
+- **A roof drawn where a roof already covers the rectangle.** A project may hold a roof under another roof, on its own floor or on another, and the test building has one on purpose. It may not hold two roofs in the same place. The rule is `roof/distinct-footprint`: two roofs on one floor do not have the same footprint. The footprint is the outline, and two outlines are the same when they have the same corners within the length tolerance of `core/geometry/tolerance.ts`, wherever each loop starts. Pitch, overhang, edge kinds, and plate height play no part. The Roof tool asks the rule function and refuses what the handler would refuse, so a rectangle that lies under a roof with a different footprint is placed. That narrows decision 5 of ADR-0274, which refused every rectangle that the existing roofs hide.
+- **"This story already has a roof" in the cover option.** The refusal guards against a second cover that stacks equal roofs, and `roof/distinct-footprint` forbids that by every path. `floor/add-roofs` is all or nothing, so a cover with a roof that repeats a footprint is rejected whole. The cover option asks the same function first and keeps its sentence. A story whose roofs all have other footprints, such as one with a roof drawn by hand over a bay, can be covered. That narrows decision 2 of ADR-0274, which refused a story with any roof.
+- **The pitch range checked as the user types.** The range has been a project rule all along. The roof handlers enforce it, and #1460 names it `roof/pitch-range`. The editor holds a second copy of the comparison. `core/roof/roof-rules.ts` gains one function that decides the range, and the handler rule and the pitch field both call it. The field keeps the two jobs of a field: it reads the text and converts the unit.
+- **A press inside a standing chimney stack.** ADR-0275 refuses the press because two presses would otherwise put one stack exactly on another. That state is wrong in any project, so it becomes `chimney/distinct-footprint`: no two stacks have the same footprint, whatever their base floors. Two footprints are the same when their corners, as `chimneyFootprintCorners` gives them, coincide within the length tolerance. The press test is wider than the rule, since it refuses any press whose point lies inside a stack. That wider part stays a tool habit.
 
 Tool habits that stay in the editor:
 
-| Refusal                                                | Why it is not a document rule                                                               |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| A roof drawn where a roof already covers the rectangle | A document may hold a roof under another roof. The test building has one on purpose.        |
-| "This story already has a roof" in the cover option    | It guards a one-step action, not a state. A story may hold several roofs.                   |
-| A press inside a standing chimney stack                | ADR-0275 refuses the press because it is more likely meant for the stack that stands there. |
-| The pitch range checked as the user types              | The handler already enforces the range; the editor check only saves a round trip.           |
+| Refusal                                                  | Why it is not a project rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A press whose point lies inside a standing chimney stack | A pointer press is not exact. A double press seldom gives the same footprint twice, so the project rule alone would let a second stack land a few millimeters from the first. The press test reads what the user meant, and a paste or an import has no press to read. As a project rule it would say that no stack's center lies inside another stack, and that would stop a stack from being widened at the point where it reaches its neighbor's center, a limit that means nothing in a building. |
+
+If the owner rules against this habit too, the rule that takes its place is that the footprints of two stacks do not overlap (section 19, item 5).
 
 Conditions that stay faults and keep throwing a plain error, because only a programming mistake can cause them: an element kind that is not registered, a duplicate id in a new element, a room record that does not exist, and a furniture fit that is not known.
 
@@ -443,11 +451,13 @@ Gaps found on the way that are not in this inventory, because nothing in the edi
 
 ### 10.4 A document that already breaks a rule
 
-**Decision (owner item 6).** Opening reports the breaks and changes nothing.
+**Decision (owner item 6).** Opening a plan that breaks a rule succeeds. It lists what breaks which rule and changes nothing.
 
-`ruleBreaksOf(project)` in `core/model/` runs the document-wide form of each rule and returns a list of `{ rule, message, elements }`, with element references. The open step of the handle calls it after the migrations, keeps the list on the handle, and raises one new handle notice, `breaks-rules`, through the notice path that exists. #692 later decides how the list is shown.
+`ruleBreaksOf(project)` in `core/model/` runs the project-wide form of each rule and returns a list of `{ rule, message, elements }`, with element references. The open step of the handle calls it after the migrations, keeps the list on the handle, and raises one new handle notice, `breaks-rules`, through the notice path that exists. #692 later decides how the list is shown.
 
 Nothing is repaired on open, and loading never refuses a document for a broken rule (ADR-0179). The rule functions run only on the value a command proposes, so a stored break does not block edits elsewhere. An edit to one of the offending elements must leave that element valid: two stored openings that overlap can each be moved clear, and a move that would still overlap is refused, as #1461 says.
+
+Out of scope for this work: the owner wants a later feature that proposes fixes for each break and asks the user which one to apply. It covers the breaks with no single right fix as well, such as two openings that overlap, where either one could move, narrow, or go. This design builds the report only. The list that `ruleBreaksOf` returns is where that feature starts, and a fix the user picks would be a group of commands applied with `session.transact`, so it is one undo step and passes the same rules as any edit. Follow-up issue to be filed.
 
 ## 11. Scene graph caches
 
@@ -503,12 +513,12 @@ What the host can rely on:
 
 1. Escape is `discard`. No history entry is left, and every view returns to the committed document in the same notification.
 2. A pointer move and an arrow-key nudge during one drag are both a `replace` with the total so far, so they are one undo step (#1527).
-3. A wall run is one transaction (#1523). Each corner calls `replace` with the run's commands so far, Backspace calls it with one fewer, and finishing commits. Undo after the run removes the whole run. During the run the wall tool handles the undo key itself and steps back; otherwise section 9.4 applies.
+3. A wall run opens no transaction (owner item 8). Each wall is committed as its own undo entry when its end corner is placed, as ADR-0060 decided, and the wall tool returns it as commands to apply as one step. The committed document holds the wall at once, so autosave sees it and a crash during a run loses no placed wall. After a run, each undo removes one wall, so a room of six walls takes six. Backspace during a run stays what it is today: an `undo()` that the run makes only while the newest history entry is still its own. Escape ends the run and keeps its walls.
 4. A placement is one `transact` (#1524).
 5. A transaction can be ended by another write (section 9.4). A tool checks `isOpen()` before it continues and returns to its idle state when the transaction is gone.
-6. The host ends its transaction when its tool is put away or the active floor changes: it commits a wall run and discards a drag whose pointer was canceled.
+6. The host ends its transaction when its tool is put away or the active floor changes. A drag that has not finished is discarded.
 
-One consequence for the owner (item 8): a run in progress is not autosaved until it ends, because autosave never writes an open transaction. Closing the project commits it (section 9.4). A crash during a run loses the run and nothing before it.
+No transaction in this design stays open for longer than one drag or one field edit, so a run of walls never holds autosave back.
 
 ## 14. Two windows and more than one person
 
@@ -564,13 +574,17 @@ Each line is a test or a lint rule, and each belongs to the sub-issue named.
 - A scrub of one field is one undo step, for each command that coalesces today, and `coalesceWith` appears nowhere in `core/commands/` (#1459).
 - For each existing rule, a dispatch that breaks it returns the rule's name; no editor file reads `err.cause` (#1460).
 - No path produces two overlapping openings on one wall: pointer placement, pointer move, pointer resize, keyboard move, paste, and a direct dispatch (#1461).
-- For each rule of section 10.3, a direct dispatch that breaks it is rejected with its name, and no rule there is enforced only in `editor/` (#1462).
+- For each rule of section 10.3, a direct dispatch that breaks it is rejected with its name, and no rule there is enforced only in `editor/`. The one tool habit is on the allow list of that test, with its reason (#1462).
+- The Roof tool places a rectangle under a roof with a different footprint, the cover option covers a story whose roofs have other footprints, and neither can put two roofs with one footprint on a floor (#1462).
 - A document that breaks a rule opens, and a test reads the report (#1648).
 
 ## 17. Changes to other documents
 
 - Design specification section 7.1: its last paragraph now points here, and says which of its bullets this design replaces and when. ADR-0282 explains the change. The interfaces shown there stay as the record of the original design.
 - ADR-0176, ADR-0177, and ADR-0179 are not changed. ADR-0282 answers the questions they left to this specification.
+- ADR-0060 is not changed. A wall still commits when it is placed, and a run opens no transaction.
+- ADR-0274 and ADR-0275 each get a dated note when #1462 lands. Decisions 2 and 5 of ADR-0274 are narrowed to `roof/distinct-footprint`, and the refusal of ADR-0275 gains `chimney/distinct-footprint` beneath it (section 10.3).
+- Design specification section 9.3 lists command coalescing among the property-based tests. #1459 rewords that phrase when it deletes `coalesceWith`.
 - `ARCHITECTURE.md` gets a line on transactions and the two documents of a session when #1456 lands, not before.
 
 ## 18. Risks
@@ -579,19 +593,20 @@ Each line is a test or a lint rule, and each belongs to the sub-issue named.
 - `undo()` and `redo()` change their return type, and a caller that still tests the old boolean would always see a truthy object. The plan names each caller, and #1454 moves them together.
 - A handler could mutate in place. The patch and the change set both rest on handlers replacing slices. This risk is not new (ADR-0005), and the test that runs every command through undo and redo catches a handler that breaks the convention for its sample.
 - An implicit commit can surprise a tool. A tool that does not check `isOpen()` would keep sending steps to a closed transaction. They are rejected and change nothing, so the failure is a drag that stops, and the document is not damaged.
-- A stored document may break a new rule. A plan with a 20 mm opening or an overlap stays as it is and is reported (section 10.4). The rule functions run only on proposed values, so such a plan stays editable.
+- A stored document may break a new rule. A plan with a 20 mm opening, an overlap, or two roofs on one footprint stays as it is and is reported (section 10.4). The rule functions run only on proposed values, so such a plan stays editable.
 - The 3D view cannot follow a drag at display rate on a large project. Section 12 states the figures. This design keeps the plan responsive and leaves the 3D cost to #689.
-- A long transaction delays autosave. Only a wall run stays open for long, and section 13 states what that costs.
+- An open transaction delays autosave. A wall run opens none (section 13), so the longest one is a field that the user leaves in the middle of an edit, and what a crash can lose there is that one edit.
+- A roof drawn under a roof with a different footprint is placed, which the Roof tool refuses today, and it may show no line of its own in the plan. The new roof is selected and announced, and one undo removes it.
 
-## 19. Decisions for the owner
+## 19. Owner rulings
 
-Each has a recommendation, and the specification above is written to it. A different ruling changes the section named.
+The owner ruled on all eight on 18 December 2026. Each item gives the ruling, the sections written to it, and what was not taken.
 
-1. How undo steps are stored and how changes are worked out (sections 6 and 7). Recommended: record the slices each command replaced, and work out the change set by comparing them. Alternatives: element-level patches as the stored form; each handler declares its own changes.
-2. Whether `coalesceWith` stays (section 9.6). Recommended: remove it; fields and drags open transactions. Alternatives: keep both; keep it for typed text only.
-3. Another write, undo, or a close while a change is in progress (section 9.4). Recommended: commit the change in progress first, then act. Alternatives: refuse the other write; discard the change in progress first.
-4. A step that breaks a rule during a drag (section 9.5). Recommended: refuse the step and keep the drag at its last valid state. Alternatives: cancel the whole drag; check rules only on release.
-5. Which editor refusals become document rules (section 10.3). Recommended: the twelve in the first table; the four tool habits stay in the editor. Alternatives: all sixteen become rules; only the overlap rule moves now.
-6. A stored plan that already breaks a rule (section 10.4). Recommended: report it and change nothing. Alternatives: report and offer a repair; repair on open.
-7. The 3D view during a drag on a large project (section 12). Recommended: follow as fast as it can, skipping steps. Alternatives: update when the pointer rests; hold the plan to the pace of the 3D view.
-8. A wall run as one undo step (section 13). #1523 already says so. Recommended: keep that, with the run committed when the project closes. Alternative: one undo step for each segment, as today, with each segment saved as it is drawn.
+1. How undo steps are stored and how changes are worked out (sections 6 and 7). Ruling: record the top-level parts that each command replaced, and work out the change set by comparing them. Not taken: element-level patches as the stored form; each handler declaring its own changes.
+2. Whether `coalesceWith` stays (section 9.6). Ruling: remove it. Fields and drags open transactions. Not taken: keep both; keep it for typed text only.
+3. Another write, an undo, or a close while a change is in progress (section 9.4). Ruling: finish the change in progress as its own undo step, then act. Not taken: refuse the other write; discard the change in progress first.
+4. A step that breaks a rule during a drag (section 9.5). Ruling: refuse the step and keep the drag at its last valid state. Not taken: cancel the whole drag; check rules only on release.
+5. Which editor refusals the project enforces (section 10.3). Ruling: the twelve become project rules, and four more that only a tool or a field makes today must hold in the project as well. Two of them become `roof/distinct-footprint`, one is the pitch range that the handlers already enforce, and the fourth becomes `chimney/distinct-footprint` with its wider press test kept as the one tool habit. Not taken: leaving the four to the tools; turning the roof refusals into rules as the tool applies them today, which would forbid a roof under another roof; moving only the overlap rule now. If the owner rules against the last habit, `chimney/no-overlap` takes its place: the footprints of two stacks may touch and may not overlap, enforced on add, set, and translate. The press refusal then follows from it, a move or an inspector edit that overlaps is refused, and a compound stack is built from stacks that touch.
+6. A stored plan that already breaks a rule (section 10.4). Ruling: open it, list what breaks which rule, and change nothing. Not taken: repair on open. A feature that proposes fixes and asks the user which to apply comes later and is out of scope here.
+7. The 3D view during a drag on a large project (section 12). Ruling: the plan never waits; the 3D view follows as fast as it can, skips steps, and ends on the final state. Not taken: update only when the pointer rests; hold the plan to the pace of the 3D view.
+8. A wall run in the undo history (section 13). Ruling: each wall alone. A wall is committed as its own undo entry when it is placed, as ADR-0060 decided, and a run opens no transaction. Not taken: one transaction for the whole run; committing each wall and joining the run into one undo entry when it ends.
