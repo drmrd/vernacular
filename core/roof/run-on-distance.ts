@@ -4,7 +4,6 @@ import { COINCIDENT_GRADIENT_TOLERANCE, LENGTH_TOLERANCE_MM } from '../geometry/
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import {
-  eavePlanes,
   nextEdge,
   outsetHalfPlane,
   roofBodyPlanes,
@@ -67,7 +66,7 @@ function whereAbove(region: Point[], above: BodyPlane, below: BodyPlane): Point[
 }
 
 function standingAbovePlane(band: Point[], body: RoofBody, otherPlane: BodyPlane): Point[] {
-  return eavePlanes(body.roof).reduce(
+  return roofBodyPlanes(body.roof).reduce(
     (region, plane) => whereAbove(region, { body, plane }, otherPlane),
     band,
   )
