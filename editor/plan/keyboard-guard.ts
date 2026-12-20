@@ -48,7 +48,7 @@ function isToggleInput(target: EventTarget | null): target is HTMLInputElement {
 }
 
 /** A field owns every key, except that a radio or checkbox has no use for Escape. */
-function fieldOwnsKey(target: EventTarget | null, key: string): boolean {
+export function fieldOwnsKey(target: EventTarget | null, key: string): boolean {
   return isTextEntry(target) && !(key === 'Escape' && isToggleInput(target))
 }
 
