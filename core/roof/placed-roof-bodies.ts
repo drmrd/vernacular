@@ -52,8 +52,7 @@ function acceptedCandidates(candidates: RoofCandidate[]): RoofCandidate[] {
 
 /**
  * One candidate for each roof body of an accepted porch. The roof of a porch with one body runs on
- * into the roofs of its floor; several bodies join each other, end at the wall line, and have their
- * run-ons in bodies of their own (ADR-0281).
+ * into the roofs of its floor where it can (ADR-0279); every other body ends at the wall line.
  */
 function porchCandidatesJoinedTo(
   porch: Porch,
@@ -72,6 +71,10 @@ function porchCandidatesJoinedTo(
   }))
 }
 
+/**
+ * The bodies of a porch and then their run-on bodies. A body that runs on itself no longer ends at
+ * the wall line, so it has no run-on body (ADR-0281).
+ */
 function placedPorchBodies(
   porch: Porch,
   floor: Floor,
@@ -83,8 +86,10 @@ function placedPorchBodies(
     floor,
     floorRoofs.map(({ body }) => body),
   ).map((candidate) => placedRoofBodyOf(candidate, floor, count))
-  const runOns = bodies.length > 1 ? porchRunOns(porch, bodies, floorRoofs) : []
-  return [...bodies, ...runOns].map((placed, index) => ({ ...placed, order: count + index }))
+  return [...bodies, ...porchRunOns(porch, bodies, floorRoofs)].map((placed, index) => ({
+    ...placed,
+    order: count + index,
+  }))
 }
 
 /**
