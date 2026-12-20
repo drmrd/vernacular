@@ -1,0 +1,219 @@
+---
+slug: decisions/ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle
+title: 'ADR-0281: A porch outline may have inside corners, and its roof is one body for each maximal rectangle'
+type: decision
+tags: [porches, roofs, document-model, derived-geometry, editor, public-beta]
+related:
+  [
+    decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
+    decisions/ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body,
+    decisions/ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof,
+    decisions/ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle,
+    decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
+    decisions/ADR-0276-the-porch-inspector-adds-and-removes-a-flight-with-its-own-commands-and-a-move-never-fails,
+    decisions/ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor,
+    decisions/ADR-0178-schema-version-and-revision,
+  ]
+sourceFiles:
+  [
+    docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md,
+    docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md,
+    docs/specs/2026-12-11-porch-views.md,
+    docs/specs/2026-12-04-roofs-and-porches.md,
+    core/model/porch.ts,
+    core/porch/porch-rules.ts,
+    core/porch/porch-roof.ts,
+    core/roof/placed-roof-bodies.ts,
+    core/geometry/maximal-rectangles.ts,
+  ]
+status: current
+updated: 2026-12-18
+---
+
+# ADR-0281: A porch outline may have inside corners, and its roof is one body for each maximal rectangle
+
+## Status
+
+Proposed on 18 December 2026 with the spec
+`docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md` and the plan
+`docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md`. It answers issue #1564. The owner
+decisions listed in section 13 of the spec are open, and this record states the recommended
+option for each. No code has landed.
+
+It amends
+[[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]] and
+[[ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body]], which both hold
+a porch outline to one strictly convex loop. It settles the point that
+[[ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof]] and section 11.1 of the
+porch views spec left open. It builds on
+[[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]]
+and changes none of its rulings.
+
+## Context
+
+A porch outline is one strictly convex loop. The porch rules refuse an L, and section 4.2 of the
+roofs and porches spec says "A porch that wraps a corner is two porches that touch". Two
+porches that touch do not read as one. Only a wall face attaches an edge, so the edge they share
+is open on both. Each porch puts columns, a beam, a railing, and an apron along it, and each
+keeps its own deck drop, supports, railing, pitch, and overhang.
+
+With the ruling on resizing the owner said: "Keep in mind for both the porch roof and porch
+itself that L-shaped and all manner of other wrap-around porches are common and need to be
+definable in the UI." Section 11.1 of the porch views spec recorded the gap, set six questions,
+and made a claim that no test had checked: two convex pieces with equal depth, pitch, overhang,
+and plate height, with the edge between them marked attached, should give one deck surface and
+one roof surface.
+
+The claim was checked at commit e98dea8ab with roof bodies on an invented building 10000 by
+6000 mm, through `placedRoofBodies` and `deriveJoinedRoofGeometry`:
+
+- Two touching pieces of equal depth give a continuous roof surface and the right hip. Both
+  pieces also list an abutment line along the seam, which the plan would draw.
+- With unequal depths the result depends on which piece owns the corner. When the shallower
+  piece owns it, the roof has a step at the seam.
+- Two overlapping maximal rectangles give one surface in both cases. For arms 2000 deep at pitch
+  0.25, overhang 300, and plate 2400, the hip runs from (-2300, -2300, 2325) to (0, 0, 2900).
+- Two overlapping rectangles at an inside corner between open edges give a valley, from
+  (2700, -2300, 2325) to (5000, 0, 2900) in the sample of the spec, with no change to the pass.
+
+The roof surface is therefore not what two porches lack. The joined roof pass of ADR-0267,
+which landed with #1554, already makes hips and valleys between bodies of any source. What a
+pair of porches cannot give is one deck, one set of fields, one selection, and a plan without a
+line on the seam.
+
+## Decision
+
+1. **One porch, one outline.** A wrap-around porch is one `Porch` whose `outline` may have
+   inside corners. `Porch` and `PorchEdge` get no new field. The document stores no arm and no
+   seam, so no edit has a seam mark to maintain.
+2. **The accepted outlines.** The porch rules accept a strictly convex loop at any angles, as
+   before, and a right-angled loop with one or more inside corners that does not cross or touch
+   itself. Both need at least three edges, no edge under 1 mm, and no straight corner. A
+   right-angled loop may be turned to any angle in the plan. The other porch rules carry over
+   unchanged, the column line rule included.
+3. **Schema.** The change adds no field and needs no migration. Only the description of
+   `Porch.outline` changes, so it lands as a new revision of schema version 19 under
+   [[ADR-0178-schema-version-and-revision]]. An older build opens a file with such a porch, keeps
+   it, and derives nothing from it, as it does for any porch that breaks a rule.
+4. **No new command.** The eight porch commands, the shared move, and the shared remove work on
+   the outline as a list of edges and accept the new outlines once the rules do.
+5. **One derivation.** The porch stays one node. The deck and the ceiling keep the outline and
+   also carry its convex parts, and the 3D builder draws one mesh from the parts. Stations,
+   beams, railing runs, and aprons stay per open edge. One column stands at an inside corner
+   between two open edges, where the two column lines cross. Nothing stands at an inside corner
+   between two attached edges.
+6. **The roof is one body for each maximal rectangle.** The roof of a convex porch is one roof
+   body, as before. The roof of a porch with inside corners is one body for each maximal
+   rectangle of the outline, from `maximalRectangles`, all with the porch's pitch, overhang,
+   and plate height. A side of a rectangle takes the id and the roof edge kind of the outline
+   edge it lies along, or of the one it shares the longest stretch with. Open edges that one
+   body side lies along must have the same roof edge kind. Each body must meet the roof rules.
+7. **The bodies join in the existing pass.** `placedRoofBodies` places every body of a porch
+   after the roofs of its floor, largest first. The pass is unchanged. The porch node merges
+   the planes that share an outline edge id into one surface, and keeps an abutment line only
+   where it lies along an outline edge whose roof edge kind is `abutting`. The bodies of a porch
+   with an inside corner do not take the run-on of
+   [[ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor]].
+8. **One pitch and one plate height for a porch.** Arms of different depth meet in a hip that
+   leaves the corner of the house, and the deeper arm meets its wall higher. Arms that differ in
+   pitch, plate height, or deck height are two porches that touch.
+9. **Drawing is rectangle by rectangle.** A rectangle drawn with the Porch tool across a corner
+   of the house places the part outside the house as one porch in one command. "Add arm" in
+   the porch inspector joins one more rectangle to the selected porch in one command. A
+   rectangle drawn with the Porch tool never joins a porch it touches.
+10. **Resizing.** A right-angle outline has one handle at each corner and each edge, inside
+    corners included. A drag keeps the corners square and stops at the last outline the rules
+    accept. Folding an arm flat removes it. A drag never adds a corner.
+11. **Inspector.** The roof group gains the form buttons of the roof inspector and a roof edge
+    kind for each roof side, stored in `PorchEdge.roofEdge`. On a convex porch a roof side is
+    one open edge. A porch with an inside corner offers "Hip" as its one named form.
+
+## Changes to existing specs
+
+This record explains three edits.
+
+- **`docs/specs/2026-12-04-roofs-and-porches.md`, section 4.2.** The sentence "A porch that
+  wraps a corner is two porches that touch" is replaced by a pointer to the new spec. It lands
+  with this record. Two porches that touch remain valid and remain the way to model arms that
+  differ in pitch or height.
+- **`docs/specs/2026-12-11-porch-views.md`, section 11.1.** The section listed the gap and six
+  open questions. It now states that the design exists, gives the result of the check it asked
+  for, and points to the new spec. It lands with this record.
+- **`docs/specs/2026-06-10-vernacular-floor-plan-format.md`, the porch entry.** It says the
+  outline follows the roof outline rules. Issue #1565 rewords it to the rule of decision 2 in
+  the same change that makes the rules accept such an outline, so the format text never
+  describes what the code refuses.
+
+## Alternatives considered
+
+- **A group of convex porches that the editor joins.** It keeps the convex rule. It needs a
+  group entity or a mark on each shared edge, fields kept equal across the members, and a rule
+  for every move, resize, and removal that could break the group. The roof check also showed a
+  line on every seam and a step when the wrong piece owns the corner, so this was rejected.
+- **One porch that stores a list of convex pieces.** This was rejected because the schema
+  change is larger, the file stores seams that no user drew, and two files can describe one
+  porch in different ways.
+- **Any simple polygon with inside corners.** Canted and rounded wrap-around corners are real.
+  A roof over a general polygon needs a new roof kernel, because `maximalRectangles` reads
+  right-angle outlines only and a roof body is convex. This is deferred. The stored shape
+  would not change, so a later record can widen the rule without a migration.
+- **Touching pieces for the roof, one per arm.** This was rejected because the corner has to
+  belong to one arm, and with unequal depths the wrong choice gives a step. Overlapping maximal
+  rectangles need no choice.
+- **A pitch for each arm.** With it, arms of different depth meet the wall at one height and the
+  hip lands on the corner of the house. It needs a pitch for each edge in the roof model and
+  its rules. It is additive, so it is deferred and not ruled out.
+- **Drawing corner by corner.** An L takes six presses and a U eight, each square to the last,
+  through a second input beside the rectangle of the Porch tool. The rectangle input covers the
+  same outlines in fewer presses, so this was rejected.
+- **Joining any rectangle that touches a porch.** This was rejected because it hides a rule in
+  the tool and makes two porches that touch impossible to draw.
+
+## Consequences
+
+- Every existing porch is convex and derives exactly as before: one roof body, one deck part,
+  the same stations. Existing baselines do not change.
+- One stored porch can place several roof bodies. Code that looks up the single body of a porch
+  (`placedRoofBodies`, the lookup of a source's joined body, the surroundings a porch node is
+  keyed on) has to handle a list.
+- The bodies of one porch share the porch id as their roof id, and two bodies can each have an
+  edge with the same id. Nothing in the pass keys on either, and the node merges by edge id on
+  purpose, so paint on one slope covers every plane of that slope.
+- The hip of #1567 and the valley of #1572 come from one mechanism, and neither waits for new
+  roof geometry.
+- The Porch tool of #1515 no longer refuses every rectangle that overlaps a room. Its
+  `porchPlacement` cuts the house out of the rectangle and refuses only when no single accepted
+  outline is left. The owner ruled on that refusal for #1515 on 18 December 2026, so this
+  change is one of the open owner decisions.
+- `core/` gains pure functions only: the right-angle loop rule, the body list, the outline
+  union and cut, the carried edge ids, and the handles of a right-angle outline. `engine/`
+  changes in one place, the fan of the deck and the ceiling.
+
+## Known limits and follow-ups
+
+Each of these needs an issue when the design is approved.
+
+- Canted or rounded corners on a porch with inside corners, and a porch that rings the whole
+  house.
+- A pitch for each open edge.
+- Arms of one porch with different plate heights or deck heights.
+- The run-on of ADR-0279 for a porch with an inside corner whose roof stands above a one-story
+  eave.
+- A check that a flight does not run into another arm or another flight at an inside corner.
+  The porch rules do not see the grade, which sets the length of a flight.
+- Edge kinds other than all eaves were not probed. The plan pins a shed arrangement and an
+  entry gable before the inspector offers them.
+
+## References
+
+- `docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md`: the design, with the table of
+  the check in section 7.
+- `docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md`: the cycles.
+- `docs/specs/2026-12-11-porch-views.md`, section 11.1: the questions this record answers.
+- [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]]
+- [[ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body]]
+- [[ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof]]
+- [[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]]
+- [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
+- [[ADR-0276-the-porch-inspector-adds-and-removes-a-flight-with-its-own-commands-and-a-move-never-fails]]
+- [[ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor]]

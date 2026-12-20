@@ -230,7 +230,10 @@ export interface Porch {
 
 A porch is one entity with parameters, as a stair is. The user does not place each column. The
 deck, the piers, the columns, the beam, the railing, the treads, the roof, and the ceiling are
-derived from these fields (section 8). A porch that wraps a corner is two porches that touch.
+derived from these fields (section 8). A porch that wraps a corner is one porch whose outline has
+inside corners, as `docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md` and ADR-0281 lay
+out. When this document was accepted it was two porches that touch, which stays valid and is
+still the way to model arms that differ in pitch or height.
 
 ADR-0259 moves `plateHeight` from `PorchRoof` to `Porch`, adds `wallTie`, and lets the supports
 stand with no roof, so a user can build the deck, then the columns and railing, and add the roof

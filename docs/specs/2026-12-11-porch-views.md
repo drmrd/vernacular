@@ -546,56 +546,41 @@ The acceptance lines of section 14.2 of the roofs and porches spec map to this w
 
 ### 11.1 L-shaped and wrap-around porches
 
-This is deferred to #1336, which the owner put in the public-beta milestone.
+This work does not build them. A user of this work can draw and resize one rectangle at a time.
+The design is in `docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md`, with ADR-0281,
+under issue #1564.
 
 With the ruling on decision 5 the owner said: "Keep in mind for both the porch roof and porch
 itself that L-shaped and all manner of other wrap-around porches are common and need to be
-definable in the UI." This work does not get there. A user can draw and resize one rectangle
-at a time.
+definable in the UI."
 
-- **The model.** A porch outline is one strictly convex loop (ADR-0245, ADR-0259), so the porch
-  rules refuse an L. The roofs and porches spec says "A porch that wraps a corner is two porches
-  that touch" (section 4.2). The roof of a porch is a roof body on the same outline, so it is
-  convex as well.
-- **Drawing.** The Porch tool draws one rectangle. A user makes an L or a wrap-around from two
-  or more rectangles that touch.
-- **Resizing.** The handles of 3.5 resize one rectangle. Nothing resizes a composed porch as a
-  whole, and nothing keeps its pieces together when one of them is moved or resized.
-- **The seam.** Only a wall face attaches an edge (9.1), so the edge where one piece meets the
-  next is open. Each piece puts columns, a beam, a railing, and an apron along that edge, and
-  its roof ends there in an eave or a gable of its own. The inspector has no control for the
-  kind of an edge, so the user cannot clear the seam. So two rectangles that touch read as two
-  porches side by side.
-- **The settings.** Each piece has its own deck drop, plate height, supports, railing, pitch,
-  and overhang. The user matches them by hand.
-- **The roof form.** The inspector edits the pitch and the overhang of the roof. It has no form
-  buttons and no control for the roof edge kind of one edge, so a porch keeps the roof form of
-  its preset. This holds for a plain rectangle too.
+An earlier text of this section listed what two rectangles that touch cannot do, and set six
+questions. It also made a claim that no test had checked: two pieces with the same depth, pitch,
+overhang, and plate height, with the edge between them marked attached, should meet in one deck
+surface and one roof surface. The claim was checked for #1564. It holds for the roof surface and
+fails for the roof lines, because each piece lists an abutment line along the seam. With arms of
+different depth it also depends on which piece owns the corner. Section 7 of the new spec has
+the cases and the numbers.
 
-The model already has most of what a joined pair needs. An edge marked `attached` has no
-column, beam, railing, or apron along it, and its roof edge abuts by default. The rules do not
-ask that an attached edge lie on a wall. Take two pieces with the same depth, pitch, overhang,
-and plate height, and mark the edge between them attached. By the roof rules their decks and
-their roof planes should then meet in one surface, with the hip of the corner piece running
-from the outer corner to the corner of the house. No test has checked this yet. If it holds,
-the gap is in the tool and the inspector first. It reaches the model only if a wrap-around has
-to be one porch with one selection and one set of fields.
+The six questions have these answers. The new spec gives the reasons and the options not taken
+in its section 12.
 
-The issue has to settle:
+1. A wrap-around is one porch with one outline that may have inside corners. It is not a group
+   of convex porches.
+2. No edge between two parts is stored or marked, so a move, a resize, and a removal have
+   nothing to maintain.
+3. The user draws rectangle by rectangle. One rectangle across a corner of the house places the
+   part outside the house, and "Add arm" in the inspector joins one more rectangle.
+4. A right-angle outline has a handle at each corner and each edge, inside corners included.
+   A drag keeps the corners square.
+5. A porch has one pitch and one plate height. Arms of different depth meet in a hip that
+   leaves the corner of the house, and arms that differ in pitch or height are two porches. No
+   column stands at a seam. One column stands at an inside corner between two open edges.
+6. The porch inspector gets the form buttons and a roof edge kind for each open edge, or for
+   each run of open edges under one slope.
 
-1. whether a wrap-around is one porch with an outline that is not convex, or a group of convex
-   porches that the editor joins;
-2. how an edge between two porches is marked, and what happens to it when either porch is
-   moved, resized, or removed;
-3. how the user draws the shape: corner by corner, or rectangle by rectangle with each seam
-   joined as it is drawn;
-4. how the user resizes it, and what the handles do at an inside corner;
-5. how the roofs of two pieces meet where their depths or pitches differ, and whether a column
-   stands on each side of a seam;
-6. which roof controls the porch inspector needs: the form, and the roof edge kind of an edge.
-
-This document leaves both answers to the first question open. The node carries the parts of one
-outline, and the builder and the plan symbol draw whatever the node carries.
+The node still carries the parts of one outline, and the builder and the plan symbol draw
+whatever the node carries. The new design keeps that.
 
 ## 12. Owner rulings
 
