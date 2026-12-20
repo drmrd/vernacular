@@ -88,16 +88,15 @@ export async function mountUnderlayPlan() {
   let view: ViewportValue | undefined
   let tools: ActiveToolValue | undefined
   render(
-    createElement(
-      AssetCacheProvider,
-      { assets: decodingAssets() },
-      createElement(PlanHarness, {
+    createElement(AssetCacheProvider, {
+      assets: decodingAssets(),
+      children: createElement(PlanHarness, {
         session,
         activeFloor: createActiveFloorStore(FLOOR),
         report: (value: ViewportValue) => (view = value),
         reportTool: (value: ActiveToolValue) => (tools = value),
       }),
-    ),
+    }),
   )
   act(() => view?.setViewport({ scale: 1, offset: { x: PLAN_OFFSET, y: PLAN_OFFSET } }))
   act(() => tools?.setTool('select'))
@@ -111,6 +110,9 @@ export async function mountUnderlayPlan() {
   dispatch.mockClear()
   return {
     fire,
+    /** The browser ends the press of a pointer (default: the mouse) with a cancel or a lost capture. */
+    interrupt: (type: 'pointercancel' | 'lostpointercapture', who: Who = MOUSE) =>
+      fire(type, ORIGIN, who),
     canvas,
     dispatchedTypes: () => dispatch.mock.calls.map(([command]) => command.type),
     offset: () => session.getProject().floors[0]?.underlays[0]?.placement.offset,

@@ -28,6 +28,7 @@ import { NotificationProvider } from '../design-system/notifications/use-notific
 import {
   canvasOfPlan,
   heldPointer,
+  type PressOptions,
   planPointer,
   planProbeElement,
   type Probed,
@@ -114,6 +115,24 @@ function pointerEventAt(
   return event
 }
 
+/** The pointer id of the mouse in these tests; a browser sends it on every pointer event. */
+export const MOUSE_POINTER_ID = 1
+
+/** The held pointer of the plan as a mouse, so that each of its events carries the pointer id. */
+function mouseHeldPointer(probed: Probed) {
+  const held = heldPointer(probed)
+  const asMouse = (options: PressOptions = {}): PressOptions => ({
+    pointerId: MOUSE_POINTER_ID,
+    ...options,
+  })
+  return {
+    pressDown: (point: Point, options?: PressOptions) => held.pressDown(point, asMouse(options)),
+    touchDown: (point: Point, options?: PressOptions) => held.touchDown(point, asMouse(options)),
+    dragTo: (point: Point, options?: PressOptions) => held.dragTo(point, asMouse(options)),
+    release: (point: Point, options?: PressOptions) => held.release(point, asMouse(options)),
+  }
+}
+
 export type DraggableKind = 'wall' | 'opening' | 'furniture' | 'stair'
 
 const SELECTED_ID: Record<DraggableKind, string> = {
@@ -184,7 +203,7 @@ export function mountDragPlan(kind: DraggableKind) {
     session,
     selection,
     ...pointer,
-    ...heldPointer(probed),
+    ...mouseHeldPointer(probed),
     /** One pointer event of a kind of pointer (touch, pen, mouse) and a pointer id, with its button held. */
     fire: (type: string, point: Point, who: Who) =>
       fireEvent(canvasOfPlan(), pointerEventAt(pointer.clientOf(point), type, who)),
@@ -202,7 +221,18 @@ export function readoutText(): string | null {
   return document.querySelector('.plan-overlay__readout')?.textContent ?? null
 }
 
+function interruptionOf(type: string, pointerId: number): MouseEvent {
+  const event = new MouseEvent(type, { bubbles: true })
+  Object.defineProperty(event, 'pointerId', { value: pointerId })
+  return event
+}
+
 /** The system takes the capture of the pointer away from the plan, as a browser does. */
-export function loseCapture(): void {
-  fireEvent(canvasOfPlan(), new MouseEvent('lostpointercapture', { bubbles: true }))
+export function loseCapture(pointerId = MOUSE_POINTER_ID): void {
+  fireEvent(canvasOfPlan(), interruptionOf('lostpointercapture', pointerId))
+}
+
+/** The browser cancels the pointer, as it does when a palm rests on a touch screen. */
+export function cancelPointer(pointerId = MOUSE_POINTER_ID): void {
+  fireEvent(canvasOfPlan(), interruptionOf('pointercancel', pointerId))
 }

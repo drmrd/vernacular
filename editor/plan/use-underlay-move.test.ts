@@ -74,6 +74,7 @@ function openSelectedUnderlay(tool: ToolId = 'select') {
   const canvas = buildCanvas()
   const setPointerCapture = vi.fn()
   canvas.setPointerCapture = setPointerCapture
+  canvas.releasePointerCapture = vi.fn()
   const hook = renderHook(() =>
     useUnderlayMove({
       session,
@@ -140,11 +141,13 @@ describe('useUnderlayMove live preview', () => {
     expect(drag.preview()).toBe(drawables)
   })
 
-  it('captures the pointer when a press grabs the selected underlay', () => {
+  it('captures the pointer once the press has travelled far enough to be a drag', () => {
     const drag = openSelectedUnderlay()
 
     drag.press(PRESS_ON_UNDERLAY)
+    expect(drag.setPointerCapture).not.toHaveBeenCalled()
 
+    drag.move(FIRST_MOVE)
     expect(drag.setPointerCapture).toHaveBeenCalledWith(POINTER_ID)
   })
 

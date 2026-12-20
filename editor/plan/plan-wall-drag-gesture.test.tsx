@@ -1,7 +1,12 @@
-import { cleanup, fireEvent } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canvasOfPlan } from '../elements/roof/roof-tool-plan-test-support'
-import { loseCapture, mountDragPlan, readoutText, WALL_END } from './plan-drag-test-support'
+import {
+  cancelPointer,
+  loseCapture,
+  mountDragPlan,
+  readoutText,
+  WALL_END,
+} from './plan-drag-test-support'
 
 afterEach(() => {
   cleanup()
@@ -21,10 +26,7 @@ function endAt(dy: number) {
 
 describe('a drag of a wall end under the Select tool that the browser interrupts', () => {
   it.each([
-    [
-      'a pointer cancel',
-      () => fireEvent(canvasOfPlan(), new MouseEvent('pointercancel', { bubbles: true })),
-    ],
+    ['a pointer cancel', cancelPointer],
     ['a lost pointer capture', loseCapture],
   ])('ends on %s with no command, no readout, and the wall unmoved', (_name, interrupt) => {
     const plan = mountDragPlan('wall')

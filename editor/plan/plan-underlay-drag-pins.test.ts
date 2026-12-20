@@ -1,4 +1,4 @@
-import { cleanup, fireEvent } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   MOUSE,
@@ -74,7 +74,7 @@ it('ends on a pointer cancel with no command and the underlay painted back in pl
   plan.fire('pointerdown', ORIGIN)
   plan.fire('pointermove', DRAG)
 
-  fireEvent(plan.canvas, new MouseEvent('pointercancel', { bubbles: true }))
+  plan.interrupt('pointercancel')
   plan.fire('pointermove', { x: DRAG.x + 10, y: DRAG.y })
   plan.fire('pointerup', DRAG, RELEASED)
 

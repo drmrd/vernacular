@@ -1,8 +1,8 @@
-import { cleanup, fireEvent } from '@testing-library/react'
+import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canvasOfPlan } from '../elements/roof/roof-tool-plan-test-support'
 import {
   CHAIR_CENTER,
+  cancelPointer,
   loseCapture,
   mountDragPlan,
   STAIR_CENTER,
@@ -21,10 +21,7 @@ const EIGHT_PX_MM = 100
 const FINGER = { pointerType: 'touch', pointerId: 1, held: true }
 const OTHER_FINGER = { pointerType: 'touch', pointerId: 2, held: true }
 const INTERRUPTIONS: ReadonlyArray<readonly [string, () => void]> = [
-  [
-    'a pointer cancel',
-    () => fireEvent(canvasOfPlan(), new MouseEvent('pointercancel', { bubbles: true })),
-  ],
+  ['a pointer cancel', cancelPointer],
   ['a lost pointer capture', loseCapture],
 ]
 
