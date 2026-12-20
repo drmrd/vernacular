@@ -4,14 +4,11 @@ import { useActiveSurface, useHighlightedSurface, useSurfaceSelection } from '..
 import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import { ColorPicker } from '../paint/color-picker'
+import { finishIdOf } from '../paint/finish-id'
 import { FinishPicker } from '../paint/finish-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import './finish-section.css'
-
-// The finish handed to ColorPicker before the user has chosen one, matching the
-// paint panel's default: a new solid treatment starts matte.
-const DEFAULT_FINISH_ID = 'matte'
 
 interface WallFinishSectionProps {
   wallId: string
@@ -113,7 +110,7 @@ export function WallFinishSection({
   const preview = previewedSide(highlighted, wallId, side)
   const ref: SurfaceRef = { kind: 'wall-face', wallId, side }
   const treatment = treatmentFor(ref)
-  const finishId = treatment?.kind === 'solid' ? treatment.finishId : DEFAULT_FINISH_ID
+  const finishId = finishIdOf(treatment)
   const reference = treatment?.kind === 'solid' ? treatment.color : undefined
   return (
     <section className="finish-section">

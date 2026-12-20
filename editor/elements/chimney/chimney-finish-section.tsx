@@ -2,9 +2,8 @@ import type { ReactElement } from 'react'
 import type { Chimney, Command, SurfaceTreatment } from '../../../core'
 import { SectionLabel } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
+import { finishIdOf } from '../../paint/finish-id'
 import '../../plan/finish-section.css'
-
-const DEFAULT_FINISH_ID = 'matte'
 
 export interface ChimneyFinishSectionProps {
   readonly chimney: Chimney
@@ -23,7 +22,7 @@ export function ChimneyFinishSection({
       <SectionLabel>Finish</SectionLabel>
       <ColorPicker
         surface={{ kind: 'chimney', chimneyId: chimney.id }}
-        finishId={treatment?.kind === 'solid' ? treatment.finishId : DEFAULT_FINISH_ID}
+        finishId={finishIdOf(treatment)}
         treatment={treatment}
         recent={[]}
         dispatch={dispatch}

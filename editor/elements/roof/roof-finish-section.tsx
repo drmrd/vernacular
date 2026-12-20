@@ -3,10 +3,10 @@ import { clearSurfacePaint, eavePlanes } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
+import { finishIdOf } from '../../paint/finish-id'
 import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
 
-const DEFAULT_FINISH_ID = 'matte'
 const WHOLE_ROOF_VALUE = 'whole-roof'
 
 interface RoofFinishSectionProps {
@@ -82,7 +82,7 @@ export function RoofFinishSection({
   const { value, surface } = selectedOption(options, roof, activeSurface)
   const hasOwnFinish = treatmentFor(surface) !== undefined
   const treatment = shownTreatment(roof, surface, treatmentFor)
-  const finishId = treatment?.kind === 'solid' ? treatment.finishId : DEFAULT_FINISH_ID
+  const finishId = finishIdOf(treatment)
   const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
   return (
     <section className="finish-section">

@@ -3,13 +3,12 @@ import type { Color, Command, SurfaceRef, SurfaceTreatment } from '../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { ColorPicker } from '../paint/color-picker'
+import { finishIdOf } from '../paint/finish-id'
 import { FinishPicker } from '../paint/finish-picker'
 import { PatternPicker } from '../paint/pattern-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import './finish-section.css'
-
-const DEFAULT_FINISH_ID = 'matte'
 
 interface RoomFinishSectionProps {
   floorId: string
@@ -137,7 +136,7 @@ function RoomFinishControls({
       <RoomSurfaceSwitch kind={kind} onSelect={onSelectKind} />
       <ColorPicker
         surface={surface}
-        finishId={solid?.finishId ?? DEFAULT_FINISH_ID}
+        finishId={finishIdOf(treatment)}
         treatment={treatment}
         recent={recent}
         dispatch={dispatch}
