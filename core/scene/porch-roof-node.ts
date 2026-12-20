@@ -6,7 +6,7 @@ import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { acceptedPorch } from '../porch/porch-rules'
 import { placedRoofBodyOf } from '../roof/placed-roof-bodies'
 import { mergedPorchRoof } from './merged-porch-roof'
-import { footprintBoundsByBody, joinedBodiesOfEach } from './overlapping-roof-bodies'
+import { joinedBodiesOfEach, placedBodiesOfPass } from './overlapping-roof-bodies'
 import { porchElementRef, porchNodeId, porchPartSurface } from './porch-node-id'
 import type { GableWallNode } from './roof-gable-walls'
 import {
@@ -34,7 +34,7 @@ function joinedAlone(porch: Porch, floor: Floor): JoinedRoofBodies[] {
   const placed = porchRoofBodies(porch).map((roof, order) =>
     placedRoofBodyOf({ source: porch, roof }, floor, order),
   )
-  return joinedBodiesOfEach(placed, porch, footprintBoundsByBody(placed))
+  return joinedBodiesOfEach(placedBodiesOfPass(placed), porch)
 }
 
 /**
