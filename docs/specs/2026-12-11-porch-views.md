@@ -155,7 +155,9 @@ defines the handles, and one plan hook that serves any element kind draws them a
 The handles work from the keyboard. While the porch is selected, the accessible overlay has a
 button for each handle, such as "Northeast corner of Porch 1". An arrow key moves a focused
 handle 100 mm, and Shift with an arrow moves it 1000 mm. Then the live region says the size of
-the porch, for example "Porch 6000 by 2500".
+the porch in the units of the project, for example "Porch 6.00 m by 2.50 m". The buttons stand in
+one application element, "Handles of Porch 1", so that a screen reader passes the arrow keys to
+them, and each says what the arrow keys do.
 
 The roof of a porch has no outline and no handles of its own. Its plate outline is the porch
 outline, so it is resized with the porch and reaches past it by the overhang.

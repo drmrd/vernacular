@@ -94,6 +94,14 @@ So a drag is one undo step, and two drags in a row are two. The kind's command m
 previous one for the same element, as the porch's `floor/set-porch-outline` does on the floor and
 porch ids. A press without a move sends nothing and makes no undo step.
 
+A move that changes nothing in the element sends nothing either. The drag of an edge handle along
+its own edge is one: the edge stays where it is. `sendMove` in `editor/plan/handle-move.ts` builds the
+command for the new point and compares its parameters, to the length tolerance, with those of the
+command that the element already answers to. It builds the command for the handle's first point once
+for each drag, so a move costs one `moveHandle` call. Once a drag has changed the element, each later
+move is sent, also one that returns to the press, so that the element follows the pointer and the
+drag stays one undo step. The keys use the same function.
+
 Escape during a drag, or a pointer cancel, undoes that step. The element is then as it was at the
 press, and later moves of the same press send nothing. This is why the step must belong to one drag:
 if it had merged with an earlier drag, the undo would take the earlier one back too. The hook stops
@@ -108,6 +116,12 @@ While one element with handles is selected, the accessible overlay has a button 
 named by the handle's label and the element's name, for example "Northeast corner of Porch 1". The
 buttons come after the list of plan entities in the tab order, and each is a tab stop. A button shows
 nothing but its focus ring, drawn around the handle.
+
+The buttons stand in one element with the role `application`, named "Handles of" and the element's
+name, for example "Handles of Porch 1". A screen reader that reads the page in browse mode passes the
+arrow keys to the page inside an application element, so they reach the handle. Each button is
+described, through `aria-describedby` to one hidden text, as "Arrow keys move it, with Shift by
+more". The element has no style, so it changes neither the tab order nor the place of the buttons.
 
 An arrow key on a focused handle moves it 100 mm, and Shift with an arrow moves it 1000 mm, the steps
 of the selection nudge. The handle moves by the step exactly and does not snap. The button claims the
@@ -140,9 +154,11 @@ The handles are those of the outline wound counterclockwise, as the command stor
 store a porch clockwise. Its handles have the same ids, in the same order, before and after its first
 resize, so a focused button stays on its corner.
 
-The size sentence is, for example, "Porch 6000 by 2500", in whole millimeters. The first number is the
-side that runs more across the plan, so the left and right arrow keys change the first number of a
-porch that stands square to the plan.
+The size sentence is, for example, "Porch 6.00 m by 2.50 m" in a metric project, and the same two
+lengths in feet and inches in an imperial one. It uses the units of the project and
+`formatAdaptiveLength`, which writes the lengths of the dimension readouts and the plan. The first
+length is the side that runs more across the plan, so the left and right arrow keys change the first
+length of a porch that stands square to the plan.
 
 ## Consequences
 
@@ -155,10 +171,9 @@ porch that stands square to the plan.
 ## Known limits and follow-ups
 
 - Handles show only with Select armed.
-- The size sentence is in millimeters in an imperial project too, as the sentence for the keyboard
-  candidate is.
-- The buttons are not in an application region, so a screen reader in browse mode can keep the arrow
-  keys until the user turns on its focus mode.
+- The sentence for the keyboard candidate, "Candidate at 100, 0", still gives millimeters in an
+  imperial project.
+- The application element is checked in markup and in a browser, not with a screen reader.
 - Escape uses the session's undo, so Redo after it brings the dragged shape back.
 - An L-shaped or wrap-around porch (#1569) has no handles until its own reshaping rule exists.
 
