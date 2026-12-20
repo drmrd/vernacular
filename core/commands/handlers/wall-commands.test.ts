@@ -137,10 +137,10 @@ describe('addWall with existing walls', () => {
       expect.soft(new Set(wallIds).size, label).toBe(wallIds.length)
 
       const after = structuredClone(project)
-      expect.soft(dispatcher.undo(), label).toBe(true)
+      expect.soft(dispatcher.undo().status, label).toBe('applied')
       expect.soft(project, label).toEqual(before)
       expect.soft(dispatcher.canUndo(), label).toBe(false)
-      expect.soft(dispatcher.redo(), label).toBe(true)
+      expect.soft(dispatcher.redo().status, label).toBe('applied')
       expect.soft(project, label).toEqual(after)
 
       const replay = structuredClone(before)
@@ -178,9 +178,9 @@ describe('addWall with existing walls', () => {
     expect(new Set(ids).size).toBe(ids.length)
 
     const after = structuredClone(project)
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(project).toEqual(before)
-    expect(dispatcher.redo()).toBe(true)
+    expect(dispatcher.redo().status).toBe('applied')
     expect(project).toEqual(after)
   })
 })

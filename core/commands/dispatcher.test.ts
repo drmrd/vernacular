@@ -40,17 +40,17 @@ describe('Dispatcher', () => {
     const dispatcher = new Dispatcher(state, counterRegistry())
 
     dispatcher.dispatch(setValue(5))
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(state.value).toBe(0)
-    expect(dispatcher.redo()).toBe(true)
+    expect(dispatcher.redo().status).toBe('applied')
     expect(state.value).toBe(5)
   })
 
   it('reports false when there is nothing to undo or redo', () => {
     const dispatcher = new Dispatcher({ value: 0 }, counterRegistry())
 
-    expect(dispatcher.undo()).toBe(false)
-    expect(dispatcher.redo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
+    expect(dispatcher.redo().status).toBe('unchanged')
   })
 
   it('canRedo reflects whether an undone command can be redone', () => {
@@ -76,7 +76,7 @@ describe('Dispatcher', () => {
     dispatcher.undo()
     dispatcher.dispatch(setValue(9))
 
-    expect(dispatcher.redo()).toBe(false)
+    expect(dispatcher.redo().status).toBe('unchanged')
     expect(state.value).toBe(9)
   })
 

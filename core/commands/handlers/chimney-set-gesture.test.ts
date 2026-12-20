@@ -41,7 +41,7 @@ describe('merging a run of changes to the angle of one chimney stack', () => {
     dispatcher.undo()
 
     expect(rotationOf(project)).toBe(0)
-    expect(dispatcher.undo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
   })
 })
 
@@ -73,6 +73,6 @@ describe('ending a run of turns at a change that is not a turn', () => {
     dispatcher.undo()
 
     expect(rotationOf(project)).toBe(0)
-    expect(dispatcher.undo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
   })
 })

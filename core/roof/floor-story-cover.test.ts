@@ -143,7 +143,7 @@ describe('covering a floor of a project', () => {
     dispatcher.dispatch(addRoofs(GROUND_FLOOR_ID, roofsOf(project)))
     expect(project.floors[0]?.roofs).toHaveLength(1)
 
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(project.floors[0]?.roofs ?? []).toEqual([])
     expect(dispatcher.canUndo()).toBe(false)
   })

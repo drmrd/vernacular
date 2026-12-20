@@ -171,7 +171,7 @@ describe('a roof from two opposite corners', () => {
     dispatcher.dispatch(addRoofs(GROUND_FLOOR_ID, roof ? [roof] : []))
     expect(project.floors[0]?.roofs).toHaveLength(1)
 
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(project.floors[0]?.roofs ?? []).toEqual([])
     expect(dispatcher.canUndo()).toBe(false)
   })

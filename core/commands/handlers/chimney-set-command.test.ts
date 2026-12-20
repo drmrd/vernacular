@@ -151,11 +151,11 @@ describe('dragging a chimney stack', () => {
     dispatcher.dispatch(setChimney('c1', { position: { x: 300, y: 300 } }))
     expect(findChimney(project, 'c1').position).toEqual({ x: 300, y: 300 })
 
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(findChimney(project, 'c1').position).toEqual({ x: 0, y: 0 })
-    expect(dispatcher.undo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
 
-    expect(dispatcher.redo()).toBe(true)
+    expect(dispatcher.redo().status).toBe('applied')
     expect(findChimney(project, 'c1').position).toEqual({ x: 300, y: 300 })
   })
 

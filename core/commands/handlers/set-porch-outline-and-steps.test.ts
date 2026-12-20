@@ -213,7 +213,8 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     const seen = structuredClone(porchOnGround(project))
 
     let undone = 0
-    while (!equalsPorch(porchOnGround(project), porch) && dispatcher.undo()) undone += 1
+    while (!equalsPorch(porchOnGround(project), porch) && dispatcher.undo().status === 'applied')
+      undone += 1
     for (let redone = 0; redone < undone; redone += 1) dispatcher.redo()
 
     expect(porchOnGround(project)).toEqual(seen)

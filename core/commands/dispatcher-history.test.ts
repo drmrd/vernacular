@@ -53,9 +53,9 @@ describe('Dispatcher coalescing', () => {
     dispatcher.dispatch(bump(3))
     expect(state.value).toBe(3)
 
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(state.value).toBe(0)
-    expect(dispatcher.undo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
   })
 
   it('redoes a coalesced gesture to its final value', () => {
@@ -64,11 +64,11 @@ describe('Dispatcher coalescing', () => {
 
     dispatcher.dispatch(bump(1))
     dispatcher.dispatch(bump(2))
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(state.value).toBe(0)
-    expect(dispatcher.undo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
 
-    expect(dispatcher.redo()).toBe(true)
+    expect(dispatcher.redo().status).toBe('applied')
     expect(state.value).toBe(2)
   })
 
@@ -79,9 +79,9 @@ describe('Dispatcher coalescing', () => {
     dispatcher.dispatch(setValue(1))
     dispatcher.dispatch(bump(2))
 
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(state.value).toBe(1)
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(state.value).toBe(0)
   })
 
@@ -93,11 +93,11 @@ describe('Dispatcher coalescing', () => {
     dispatcher.dispatch(setValue(2))
     dispatcher.dispatch(setValue(3))
 
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(state.value).toBe(2)
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(state.value).toBe(1)
-    expect(dispatcher.undo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
   })
 })
 
