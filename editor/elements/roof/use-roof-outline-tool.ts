@@ -4,12 +4,12 @@ import {
   cornerAtCandidate,
   sayWithOutline,
   showPlacement,
-  type RectangleCorner,
-  type RectangleCorners,
-} from '../../plan/rectangle-corners'
+  type OutlineCorner,
+  type OutlineCorners,
+} from '../../plan/outline-corners'
 import { useCornerToolKeys } from '../../plan/use-corner-tool-keys'
 import { useCornerToolPointer } from '../../plan/use-corner-tool-pointer'
-import { useCornerSnap } from '../../plan/use-rectangle-corners'
+import { useCornerSnap } from '../../plan/use-outline-corners'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { closingCorner, previewOutline } from './roof-outline-corners'
@@ -40,7 +40,7 @@ export interface RoofOutlineToolOptions {
 
 /** Backspace with corners set removes the last one, draws what is left, and claims the key. */
 function useRemoveLastCorner(
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   { armed, showCorners }: { armed: boolean; showCorners: (sentence: string) => void },
 ): void {
   useArmedToolKeydown(armed, (event) => {
@@ -59,17 +59,17 @@ function useRemoveLastCorner(
  * Backspace removes corners and never the roof the tool just placed and selected.
  */
 export function useRoofOutlineTool(
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   { armed, floorId, placeBuiltRoof }: RoofOutlineToolOptions,
 ): ToolPointerHandlers {
   const selection = useSelection()
   const snap = useCornerSnap(floorId)
   const snapRadiusMm = useSnapRadiusMm()
-  const outlineTo = (corner: RectangleCorner) => previewOutline(corners.all(), corner.point)
+  const outlineTo = (corner: OutlineCorner) => previewOutline(corners.all(), corner.point)
   const showCorners = (sentence: string) =>
     sayWithOutline(corners, sentence, outlineTo(cornerAtCandidate(corners, snap)))
 
-  function setCorner(corner: RectangleCorner): void {
+  function setCorner(corner: OutlineCorner): void {
     if (floorId === null) return corners.show({ notice: NO_FLOOR_SENTENCE })
     const reachMm = corners.candidateFollowsPointer() ? snapRadiusMm : KEYBOARD_CLOSE_DISTANCE_MM
     const closing = closingCorner(corners.all(), corner.point, reachMm)
@@ -80,7 +80,7 @@ export function useRoofOutlineTool(
     showCorners(cornerSetSentence(corner))
   }
 
-  function closeOutline(closing: RectangleCorner, targetFloorId: string): void {
+  function closeOutline(closing: OutlineCorner, targetFloorId: string): void {
     const request = outlineRoofRequest(corners.all().map(({ point }) => point))
     showPlacement(corners, placeBuiltRoof(request, targetFloorId), outlineTo(closing))
   }

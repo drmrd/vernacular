@@ -8,7 +8,7 @@ import {
   type PorchPlacementRefusal,
   type UnitSystem,
 } from '../../../core'
-import type { RectangleCorner } from '../../plan/rectangle-corners'
+import type { OutlineCorner } from '../../plan/outline-corners'
 
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are refusal reasons, which are data. */
 const REFUSAL_SENTENCES: Record<PorchPlacementRefusal, string> = {
@@ -33,7 +33,7 @@ export const PORCH_STEPS_REFUSED_SENTENCE = 'Steps go on an open side'
 export const PORCH_STEPS_ADDED_SENTENCE = 'Steps added'
 
 /** The sentence for a first corner, which says whether it snapped to a wall face. */
-export function porchCornerSetSentence(corner: RectangleCorner): string {
+export function porchCornerSetSentence(corner: OutlineCorner): string {
   return corner.along === undefined ? 'Porch corner set' : 'Porch corner set on a wall face'
 }
 

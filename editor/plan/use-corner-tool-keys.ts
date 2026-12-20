@@ -4,9 +4,9 @@ import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from './keyb
 import {
   cornerAtCandidate,
   sayWithOutline,
-  type RectangleCorner,
-  type RectangleCorners,
-} from './rectangle-corners'
+  type OutlineCorner,
+  type OutlineCorners,
+} from './outline-corners'
 
 const ENTER_KEY = 'Enter'
 const ESCAPE_KEY = 'Escape'
@@ -18,11 +18,11 @@ export interface CornerToolActions {
   /** The active floor, or null with none: a drawn shape needs an active floor to stand on. */
   readonly floorId: string | null
   /** The corner a point sets, snapped to the walls of the floor. */
-  readonly snap: (point: Point) => RectangleCorner
+  readonly snap: (point: Point) => OutlineCorner
   /** Sets a corner, the same for a primary press and for Enter. */
-  readonly setCorner: (corner: RectangleCorner) => void
+  readonly setCorner: (corner: OutlineCorner) => void
   /** The outline from the corners set to this one, or undefined before the first corner exists. */
-  readonly outlineTo: (corner: RectangleCorner) => readonly Point[] | undefined
+  readonly outlineTo: (corner: OutlineCorner) => readonly Point[] | undefined
   /** What Escape says after it drops the corners set. */
   readonly clearedSentence: string
 }
@@ -30,7 +30,7 @@ export interface CornerToolActions {
 /** Escape with a corner set drops every corner and claims the key, so the tool stays armed. */
 function dropOnEscape(
   event: KeyboardEvent,
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   { clearedSentence }: CornerToolActions,
 ): void {
   if (corners.first() === undefined) return
@@ -41,7 +41,7 @@ function dropOnEscape(
 /** Enter sets a corner at the candidate, once for as long as it is held. */
 function setCornerAtCandidate(
   event: KeyboardEvent,
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   { floorId, setCorner, snap }: CornerToolActions,
 ): void {
   if (floorId !== null) event.preventDefault()
@@ -51,7 +51,7 @@ function setCornerAtCandidate(
 /** An arrow key moves the candidate one step and the end of the outline with it. */
 function moveCandidate(
   event: KeyboardEvent,
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   { outlineTo, snap }: CornerToolActions,
 ): void {
   const next = nudgeCandidate(corners.candidate(), event.key, CANDIDATE_STEP_MM)
@@ -63,7 +63,7 @@ function moveCandidate(
 }
 
 /** The arrow keys, Enter, and Escape of a tool that draws by corners. */
-export function useCornerToolKeys(corners: RectangleCorners, actions: CornerToolActions): void {
+export function useCornerToolKeys(corners: OutlineCorners, actions: CornerToolActions): void {
   useArmedToolKeydown(actions.armed, (event) => {
     if (keyBelongsElsewhere(event)) return
     if (event.key === ESCAPE_KEY) dropOnEscape(event, corners, actions)

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObjec
 import { snapToOutlines, type Point } from '../../core'
 import { useSceneGraph } from '../../bridge'
 import { useToolFeedback, type ToolFeedback } from '../tools/tool-feedback-context'
-import type { RectangleCorner, RectangleCorners } from './rectangle-corners'
+import type { OutlineCorner, OutlineCorners } from './outline-corners'
 import { useSnapToleranceMm } from './use-snap-tolerance'
 import type { ScreenPoint } from './viewport'
 
@@ -21,7 +21,7 @@ export function useOuterOutlines(floorId: string | null): readonly (readonly Poi
 }
 
 /** The corner a point sets, snapped to a wall face within the snap radius when snapping is on. */
-export function useCornerSnap(floorId: string | null): (raw: Point) => RectangleCorner {
+export function useCornerSnap(floorId: string | null): (raw: Point) => OutlineCorner {
   const outlines = useOuterOutlines(floorId)
   const toleranceMm = useSnapToleranceMm()
   return (raw) => {
@@ -38,7 +38,7 @@ export function useCornerSnap(floorId: string | null): (raw: Point) => Rectangle
  * change what the hook last showed.
  */
 function useDropCornersOnFeedbackShownElsewhere(
-  cornersRef: RefObject<RectangleCorner[]>,
+  cornersRef: RefObject<OutlineCorner[]>,
 ): (feedback: ToolFeedback) => void {
   const { feedback, attempt, show } = useToolFeedback()
   const shownRef = useRef<ToolFeedback | undefined>(undefined)
@@ -64,12 +64,12 @@ function useDropCornersOnFeedbackShownElsewhere(
  */
 interface Candidate {
   readonly point: Point
-  readonly corner?: RectangleCorner
+  readonly corner?: OutlineCorner
   readonly followsPointer?: boolean
 }
 
 type CandidateAccess = Pick<
-  RectangleCorners,
+  OutlineCorners,
   | 'candidate'
   | 'setCandidate'
   | 'candidateCorner'
@@ -95,8 +95,11 @@ function candidateAccess(candidateRef: RefObject<Candidate>): CandidateAccess {
   }
 }
 
-/** Tells a move of the pointer from an event that the browser sends while the pointer rests. */
-function usePointerMovedTo(): RectangleCorners['pointerMovedTo'] {
+/**
+ * Keeps the last position of the pointer, to tell a move from an event that the browser sends while
+ * the pointer rests.
+ */
+function usePointerRecord(): OutlineCorners['recordPointerAt'] {
   const positionRef = useRef<ScreenPoint | undefined>(undefined)
   return (position) => {
     const last = positionRef.current
@@ -113,10 +116,11 @@ function usePointerMovedTo(): RectangleCorners['pointerMovedTo'] {
  * corners along with their outline and leaves the candidate at its point, to snap again. Feedback
  * shown from elsewhere drops the corners too.
  */
-export function useRectangleCorners(floorId: string | null, shape?: string): RectangleCorners {
-  const cornersRef = useRef<RectangleCorner[]>([])
+export function useOutlineCorners(floorId: string | null, shape?: string): OutlineCorners {
+  const cornersRef = useRef<OutlineCorner[]>([])
   const candidateRef = useRef<Candidate>({ point: PLAN_ORIGIN })
   const { moveOutline } = useToolFeedback()
+  const recordPointerAt = usePointerRecord()
   const showRecorded = useDropCornersOnFeedbackShownElsewhere(cornersRef)
   const showWithCandidate = useCallback(
     (feedback: ToolFeedback) =>
@@ -144,7 +148,7 @@ export function useRectangleCorners(floorId: string | null, shape?: string): Rec
       cornersRef.current = cornersRef.current.slice(0, -1)
     },
     ...candidateAccess(candidateRef),
-    pointerMovedTo: usePointerMovedTo(),
+    recordPointerAt,
     show: showWithCandidate,
     moveOutline: (outline) => moveOutline(outline, candidateRef.current.point),
     drop,

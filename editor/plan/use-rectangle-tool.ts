@@ -4,18 +4,18 @@ import {
   rectangleFromCorners,
   showPlacement,
   type PlacementResult,
-  type RectangleCorner,
-  type RectangleCorners,
-} from './rectangle-corners'
+  type OutlineCorner,
+  type OutlineCorners,
+} from './outline-corners'
 import { useCornerToolKeys } from './use-corner-tool-keys'
 import { useCornerToolPointer } from './use-corner-tool-pointer'
-import { useCornerSnap } from './use-rectangle-corners'
+import { useCornerSnap } from './use-outline-corners'
 
 export interface RectangleToolSentences {
   /** Asks for an active floor, for a press and for Enter without one. */
   readonly noFloor: string
   /** What a first corner says once it is set. */
-  readonly cornerSet: (corner: RectangleCorner) => string
+  readonly cornerSet: (corner: OutlineCorner) => string
   /** What Escape says after it drops a first corner. */
   readonly cleared: string
 }
@@ -36,12 +36,12 @@ export interface RectangleToolOptions {
  * corner starts a new rectangle.
  */
 export function useRectangleTool(
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   { armed, floorId, sentences, place }: RectangleToolOptions,
 ): ToolPointerHandlers {
   const snap = useCornerSnap(floorId)
 
-  function setCorner(corner: RectangleCorner): void {
+  function setCorner(corner: OutlineCorner): void {
     if (floorId === null) return corners.show({ notice: sentences.noFloor })
     const first = corners.first()
     if (first !== undefined && pointsCoincide(first.point, corner.point)) {
@@ -57,7 +57,7 @@ export function useRectangleTool(
     showPlacement(corners, place(rectangle, floorId), roofRectangleCorners(rectangle))
   }
 
-  function outlineTo(corner: RectangleCorner) {
+  function outlineTo(corner: OutlineCorner) {
     const first = corners.first()
     return first && roofRectangleCorners(rectangleFromCorners(first, corner))
   }

@@ -12,7 +12,7 @@ import {
   type HandleTarget,
 } from './handle-move'
 import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
-import { useCornerSnap } from './use-rectangle-corners'
+import { useCornerSnap } from './use-outline-corners'
 import type { Viewport } from './viewport'
 
 // Larger than the painted handle, as the grab radius of a wall endpoint is.

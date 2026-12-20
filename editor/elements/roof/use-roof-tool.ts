@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useActiveFloorId } from '../../../bridge'
-import { useRectangleCorners } from '../../plan/use-rectangle-corners'
+import { useOutlineCorners } from '../../plan/use-outline-corners'
 import { useRectangleTool } from '../../plan/use-rectangle-tool'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useViewOverlay } from '../../viewport/view-overlay-context'
@@ -37,7 +37,7 @@ function useShowRoofLinesOnArming(): void {
 export function useRoofTool(): ToolPointerHandlers {
   const floorId = useActiveFloorId()
   const { shape } = useRoofToolShape()
-  const corners = useRectangleCorners(floorId, shape)
+  const corners = useOutlineCorners(floorId, shape)
   const placeBuiltRoof = usePlaceBuiltRoof()
   useShowRoofLinesOnArming()
   const rectangleTool = useRectangleTool(corners, {

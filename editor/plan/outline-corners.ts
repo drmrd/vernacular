@@ -3,44 +3,41 @@ import type { ToolFeedback } from '../tools/tool-feedback-context'
 import type { ScreenPoint } from './viewport'
 
 /** A corner of the outline being drawn, with the direction of the wall face it snapped to, if any. */
-export interface RectangleCorner {
+export interface OutlineCorner {
   readonly point: Point
   readonly along?: Point
 }
 
 /** The rectangle follows the face the first corner snapped to, else the second's, else the axes. */
-export function rectangleFromCorners(
-  first: RectangleCorner,
-  second: RectangleCorner,
-): RoofRectangle {
+export function rectangleFromCorners(first: OutlineCorner, second: OutlineCorner): RoofRectangle {
   const along = first.along ?? second.along
   return { first: first.point, second: second.point, ...(along ? { along } : {}) }
 }
 
 /** The corners of the outline being drawn and the candidate that Enter sets the next one at. */
-export interface RectangleCorners {
-  first(): RectangleCorner | undefined
+export interface OutlineCorners {
+  first(): OutlineCorner | undefined
   candidate(): Point
   /** Moves the candidate to a point and keeps the corner that the point snapped to. */
-  setCandidate(point: Point, corner: RectangleCorner): void
+  setCandidate(point: Point, corner: OutlineCorner): void
   /** The corner the candidate keeps, or undefined while its point still has to snap. */
-  candidateCorner(): RectangleCorner | undefined
+  candidateCorner(): OutlineCorner | undefined
   /** Rests the candidate on a corner just set, which it keeps whole. */
-  setCandidateCorner(corner: RectangleCorner): void
+  setCandidateCorner(corner: OutlineCorner): void
   /** Rests the candidate on the corner under the pointer, which it keeps whole. */
-  followPointer(corner: RectangleCorner): void
+  followPointer(corner: OutlineCorner): void
   /** Whether the pointer, by a move or a press, put the candidate where it is. */
   candidateFollowsPointer(): boolean
-  /** Records where the pointer is, and says whether it moved any distance to get there. */
-  pointerMovedTo(position: ScreenPoint): boolean
+  /** Records where the pointer is, and returns whether it moved any distance to get there. */
+  recordPointerAt(position: ScreenPoint): boolean
   /** Replaces the feedback with this one and the candidate. */
   show(feedback: ToolFeedback): void
   /** Moves the outline and the candidate and keeps the sentence shown, without saying it again. */
   moveOutline(outline: readonly Point[] | undefined): void
   /** Every corner set so far, in the order set. */
-  all(): readonly RectangleCorner[]
+  all(): readonly OutlineCorner[]
   /** Appends a corner to the outline being drawn. */
-  add(corner: RectangleCorner): void
+  add(corner: OutlineCorner): void
   /** Takes the corner set last off the outline being drawn. */
   removeLast(): void
   /** Forgets every corner and the outline drawn from them, and shows this feedback instead. */
@@ -53,15 +50,15 @@ export interface RectangleCorners {
  * corner is kept: at first, and after a change of floor or shape.
  */
 export function cornerAtCandidate(
-  corners: RectangleCorners,
-  snap: (point: Point) => RectangleCorner,
-): RectangleCorner {
+  corners: OutlineCorners,
+  snap: (point: Point) => OutlineCorner,
+): OutlineCorner {
   return corners.candidateCorner() ?? snap(corners.candidate())
 }
 
 /** Says a sentence and draws the outline that goes with it, if there is one. */
 export function sayWithOutline(
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   announcement: string,
   outline: readonly Point[] | undefined,
 ): void {
@@ -76,7 +73,7 @@ export type PlacementResult = { readonly placed: string } | { readonly refusal: 
  * plan. A placement drops the corners, so the next one starts a new outline.
  */
 export function showPlacement(
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   result: PlacementResult,
   outline: readonly Point[] | undefined,
 ): void {

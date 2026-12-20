@@ -6,8 +6,8 @@ import {
   type RoofRectangle,
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
-import type { PlacementResult } from '../../plan/rectangle-corners'
-import { useRectangleCorners } from '../../plan/use-rectangle-corners'
+import type { PlacementResult } from '../../plan/outline-corners'
+import { useOutlineCorners } from '../../plan/use-outline-corners'
 import { useRectangleTool } from '../../plan/use-rectangle-tool'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import {
@@ -28,7 +28,7 @@ export function usePorchTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const corners = useRectangleCorners(floorId)
+  const corners = useOutlineCorners(floorId)
 
   function place(rectangle: RoofRectangle, targetFloorId: string): PlacementResult {
     const outline = roofRectangleCorners(rectangle)

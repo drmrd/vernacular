@@ -1,6 +1,6 @@
 import { addRoofs, resolvePeriod, roofPresetFor, ROOF_KIND_ID } from '../../../core'
 import { useEditorSession, useSelection } from '../../../bridge'
-import type { PlacementResult } from '../../plan/rectangle-corners'
+import type { PlacementResult } from '../../plan/outline-corners'
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
 import type { RoofRequest } from './roof-request'
 import { roofPlacedSentence } from './roof-tool-messages'

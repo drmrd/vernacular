@@ -1,5 +1,5 @@
 import type { FloorStoryCoverRefusal, OutlineRoofRefusal } from '../../../core'
-import type { RectangleCorner } from '../../plan/rectangle-corners'
+import type { OutlineCorner } from '../../plan/outline-corners'
 
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are refusal reasons, which are data. */
 const REFUSAL_SENTENCES: Record<FloorStoryCoverRefusal, string> = {
@@ -51,6 +51,6 @@ export const CORNER_CLEARED_SENTENCE = 'Roof corner cleared'
 export const CORNER_REMOVED_SENTENCE = 'Roof corner removed'
 
 /** The sentence for a corner set, which says whether it snapped to a wall face. */
-export function cornerSetSentence(corner: RectangleCorner): string {
+export function cornerSetSentence(corner: OutlineCorner): string {
   return corner.along === undefined ? 'Roof corner set' : 'Roof corner set on a wall face'
 }

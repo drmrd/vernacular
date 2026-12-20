@@ -2,7 +2,7 @@ import type { PointerEvent } from 'react'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
-import type { RectangleCorners } from './rectangle-corners'
+import type { OutlineCorners } from './outline-corners'
 import type { CornerToolActions } from './use-corner-tool-keys'
 import { useViewport } from './viewport-context'
 
@@ -14,25 +14,26 @@ type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
  * with the pointer where it was is no move, and the candidate stays where an arrow key took it.
  */
 export function useCornerToolPointer(
-  corners: RectangleCorners,
+  corners: OutlineCorners,
   { snap, setCorner, outlineTo }: Pick<CornerToolActions, 'snap' | 'setCorner' | 'outlineTo'>,
 ): ToolPointerHandlers {
   const { viewport } = useViewport()
   const { feedback } = useToolFeedback()
   const cornerAt = (event: PlanPointerEvent) => snap(eventToWorld(event, viewport))
-  const movedTo = (event: PlanPointerEvent) =>
-    corners.pointerMovedTo({ x: event.clientX, y: event.clientY })
+  const recordPointer = (event: PlanPointerEvent) =>
+    corners.recordPointerAt({ x: event.clientX, y: event.clientY })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON) return
-    movedTo(event)
+    recordPointer(event)
     const corner = cornerAt(event)
     corners.followPointer(corner)
     setCorner(corner)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
-    if (!movedTo(event)) return
+    const moved = recordPointer(event)
+    if (!moved) return
     const corner = cornerAt(event)
     corners.followPointer(corner)
     // Two pointer moves before a re-render can both clear; the second empty show speaks nothing.
