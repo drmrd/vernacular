@@ -95,9 +95,14 @@ export function assertValidChimney(chimney: Chimney, floors: readonly Floor[]): 
   }
   requireRule(
     chimney.width > 0 && chimney.depth > 0,
+    'chimney/footprint-measure',
     'Chimney width and depth must be greater than zero',
   )
-  requireRule(chimney.heightAboveRoof >= 0, 'Chimney height above the roof must not be negative')
+  requireRule(
+    chimney.heightAboveRoof >= 0,
+    'chimney/height-above-roof',
+    'Chimney height above the roof must not be negative',
+  )
 }
 
 // The inverse-capture proxy records only top-level `set` and `delete`, so both handlers

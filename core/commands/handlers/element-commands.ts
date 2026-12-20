@@ -119,6 +119,7 @@ function translateElementsHandler(
       const { delta } = params
       requireRule(
         Number.isFinite(delta.x) && Number.isFinite(delta.y),
+        'element/translation-finite',
         'Translation delta must be finite',
       )
       const walk = walkKinds(kinds, params.elements)

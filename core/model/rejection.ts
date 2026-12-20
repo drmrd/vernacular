@@ -1,5 +1,12 @@
 /** The names of the rules that add nothing to their message. */
-export type RuleNameWithoutDetail = RoofRuleName | LoopRuleName | PorchRuleName | 'rule/unnamed'
+export type RuleNameWithoutDetail =
+  | RoofRuleName
+  | LoopRuleName
+  | PorchRuleName
+  | ChimneyRuleName
+  | 'element/translation-finite'
+  | 'floor/missing'
+  | 'rule/unnamed'
 
 type RoofRuleName =
   | 'roof/id-separator'
@@ -54,6 +61,8 @@ type PorchRuleName =
   | 'porch/roof-side-kind'
   | 'porch/roof-cover'
   | 'porch/supported-extent'
+
+type ChimneyRuleName = 'chimney/footprint-measure' | 'chimney/height-above-roof'
 
 type LengthRuleName = 'length/positive' | 'length/non-negative'
 
