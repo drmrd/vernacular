@@ -110,7 +110,7 @@ function offsetBand(path: WallPath, reach: number): { from: Point; to: Point } {
 }
 
 /**
- * The stretches of `wall`'s two face bands that its openings leave standing.
+ * The stretches of `wall`'s two face bands that its openings and open stretches leave standing.
  *
  * A face band is a line parallel to the centerline at a half-thickness offset,
  * which is what `wallFaceGeometry` cuts, so the band composes that helper instead
@@ -140,7 +140,7 @@ function bandStretches(
     start,
     end,
     corners: { aPlus: left.from, bPlus: left.to, aMinus: right.from, bMinus: right.to },
-    gaps: openingSpansAlong(centerline, openings),
+    gaps: [...openingSpansAlong(centerline, openings), ...(wall.openStretches ?? [])],
   })
 }
 
