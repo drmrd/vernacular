@@ -1,7 +1,7 @@
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
 import { hitNearPolygon } from '../geometry/plan-hit'
 import { pointBetween } from '../geometry/point'
-import { LENGTH_TOLERANCE_MM, onOneLine } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { alongEdge, valueAt, type AlongEdge } from './along-edge'
@@ -9,6 +9,7 @@ import { gableEndWalls, type GableEndWall, type GableWallPiece } from './gable-e
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofBodyPlanes } from './roof-body'
 import { eaveHeightPlane } from './roof-hidden-regions'
+import { gableSides, shareLine } from './shared-gable-line'
 
 /** Another body seen along the wall: its plate outline, its roof planes, and its outline sides. */
 interface OtherAlongEdge {
@@ -170,18 +171,31 @@ function raisedPieces(bottoms: WallBottoms, piece: GableWallPiece): GableWallPie
   return merged.map(({ piece: raised }) => raised)
 }
 
+function belongsToPorch({ source }: PlacedRoofBody): boolean {
+  return 'deckDrop' in source
+}
+
 /**
- * Whether the other body leaves the wall to this one: a later body of the same porch with a gable
- * side on the line of the wall. The first of the two bodies draws the wall they share, and the later
- * one only what rises above it.
+ * Whether this body draws a wall that it shares with the other. Of two house roofs or two porch
+ * bodies the one with the lower plate does, so no part between the plates stays open. Beside a
+ * porch the house roof, which comes first, does, because the wall of the house reaches its plate.
+ */
+function drawsSharedWall(placed: PlacedRoofBody, other: PlacedRoofBody): boolean {
+  const plateDifference = other.body.plateHeight - placed.body.plateHeight
+  const goesByOrder = plateDifference === 0 || belongsToPorch(placed) !== belongsToPorch(other)
+  return goesByOrder ? placed.order < other.order : plateDifference > 0
+}
+
+/**
+ * Whether the other body leaves the wall to this one: both stand on one floor and have a gable side
+ * on the line of the wall, facing one way. The other body draws only what rises above it.
  */
 function leavesWallTo(placed: PlacedRoofBody, other: PlacedRoofBody, wall: GableEndWall): boolean {
-  if (other.source !== placed.source || other.order < placed.order) return false
-  const { outline } = other.body.roof
-  return outline.some(
-    (side, index) =>
-      side.kind === 'gable' &&
-      onOneLine(wall.from, wall.to, side.start, nextOf(outline, index, side).start),
+  const ownSide = { start: wall.from, end: wall.to }
+  return (
+    other.floorId === placed.floorId &&
+    drawsSharedWall(placed, other) &&
+    gableSides(other).some((side) => shareLine(ownSide, side))
   )
 }
 

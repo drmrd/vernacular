@@ -11,19 +11,19 @@ import {
   type OwnedSurface,
 } from './roof-hidden-regions'
 
-interface GableSide {
+export interface GableSide {
   start: Point
   end: Point
 }
 
-function gableSides({ body: { roof } }: PlacedRoofBody): GableSide[] {
+export function gableSides({ body: { roof } }: PlacedRoofBody): GableSide[] {
   return roof.outline.flatMap((edge, index) =>
     edge.kind === 'gable' ? [{ start: edge.start, end: nextEdge(roof, index, edge).start }] : [],
   )
 }
 
 /** Whether the two gable sides lie on one line with the roof on the same side of it. */
-function shareLine(first: GableSide, second: GableSide): boolean {
+export function shareLine(first: GableSide, second: GableSide): boolean {
   return (
     onOneLine(first.start, first.end, second.start, second.end) &&
     dot(subtract(first.end, first.start), subtract(second.end, second.start)) > 0
