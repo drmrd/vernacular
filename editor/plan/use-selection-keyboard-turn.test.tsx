@@ -261,3 +261,38 @@ describe('R with something else than one stack selected, or aimed elsewhere', ()
     expect(story.rotationOf(STACK_ID)).toBe(0)
   })
 })
+
+describe('R and the default action of the key', () => {
+  function keydownOnWindow(key: string, held: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...held })
+    act(() => {
+      window.dispatchEvent(event)
+    })
+    return event
+  }
+
+  it.each([
+    { when: 'one stack is selected', keys: ['chimney:c1'], held: {}, prevented: true },
+    { when: 'nothing is selected', keys: [], held: {}, prevented: false },
+    {
+      when: 'two stacks are selected',
+      keys: ['chimney:c1', 'chimney:c2'],
+      held: {},
+      prevented: false,
+    },
+    { when: 'a wall alone is selected', keys: ['wall:wall-0'], held: {}, prevented: false },
+    {
+      when: 'Control is held with one stack selected',
+      keys: ['chimney:c1'],
+      held: { ctrlKey: true },
+      prevented: false,
+    },
+  ])('is prevented only when it turns the stack: $when', ({ keys, held, prevented }) => {
+    const story = mountStory({
+      stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0), stackOf(OTHER_STACK_ID, { x: 5000, y: 3000 }, 0)],
+    })
+    act(() => story.selection.setSelection(keys.map(elementRefOf)))
+
+    expect(keydownOnWindow('r', held).defaultPrevented).toBe(prevented)
+  })
+})

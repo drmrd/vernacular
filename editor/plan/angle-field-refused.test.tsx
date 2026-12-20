@@ -31,6 +31,7 @@ const REFUSED_ENTRIES = [
   { what: 'an exponent', entry: '1e3' },
   { what: 'a number too large to hold', entry: '1e400' },
   { what: 'a lone minus sign', entry: '-' },
+  { what: 'a plus sign before the number', entry: '+30' },
   { what: 'nothing', entry: '' },
 ]
 
@@ -75,5 +76,43 @@ describe('the shared angle field for an entry it cannot read as an angle', () =>
     expect(field).toHaveValue('60')
     expect(screen.queryByText(HINT)).not.toBeInTheDocument()
     expect(field).not.toHaveAttribute('aria-invalid', 'true')
+  })
+})
+
+describe('the shared angle field entries around the hint', () => {
+  it('ties the hint to the field, so a screen reader announces it with the field', async () => {
+    const { field } = renderField()
+
+    await replaceText(field, 'abc')
+    await userEvent.keyboard('{Enter}')
+
+    expect(field).toHaveAccessibleDescription(HINT)
+  })
+
+  it('takes the angle of an entry padded with spaces, as the angle shown without them', async () => {
+    const { field, commit } = renderField()
+
+    await replaceText(field, '  45  ')
+    await userEvent.keyboard('{Enter}')
+
+    expect(commit).toHaveBeenCalledOnce()
+    expect(commit).toHaveBeenCalledWith(45 * DEG_TO_RAD)
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    expect(field).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('clears the hint and the invalid mark at the keystroke that makes the text an angle', async () => {
+    const { field, commit } = renderField()
+    await replaceText(field, 'abc')
+    await userEvent.keyboard('{Enter}')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+
+    await userEvent.clear(field)
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    await userEvent.type(field, '4')
+
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    expect(field).not.toHaveAttribute('aria-invalid', 'true')
+    expect(commit).not.toHaveBeenCalled()
   })
 })

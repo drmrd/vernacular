@@ -90,6 +90,19 @@ describe('Furniture editor inspector section', () => {
     expect(screen.getByLabelText('Name')).not.toBe(staleField)
   })
 
+  it('shows the angle that an undo of a turn of the piece restores', async () => {
+    const user = userEvent.setup()
+    const { session } = renderPieceOnGround()
+    const field = screen.getByLabelText('Angle (deg)')
+    await user.clear(field)
+    await user.type(field, `${QUARTER_TURN_DEGREES}{Enter}`)
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('90')
+
+    act(() => session.undo())
+
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('0')
+  })
+
   it('keeps the fields mounted when the footprint changes', () => {
     const { session } = renderPieceOnGround()
     const field = screen.getByLabelText('Name')
