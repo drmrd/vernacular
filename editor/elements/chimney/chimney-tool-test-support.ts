@@ -10,7 +10,7 @@ import {
   type Point,
 } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
-import { inMillimeters } from '../roof/roof-tool-plan-test-support'
+import { canvasOfPlan, inMillimeters } from '../roof/roof-tool-plan-test-support'
 import {
   GROUND_FLOOR_ID,
   mountRoofTool,
@@ -19,6 +19,37 @@ import {
 
 export { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support'
 export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
+
+export type TapPointerType = 'touch' | 'mouse'
+
+function pointerEvent(type: string, init: MouseEventInit, pointerType: TapPointerType): MouseEvent {
+  const event = new MouseEvent(type, init)
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  return event
+}
+
+/** The events of one tap, in the order a browser sends them; the pointer is not captured. */
+function sendTap(
+  canvas: HTMLElement,
+  at: { clientX: number; clientY: number },
+  pointerType: TapPointerType,
+): void {
+  const pointer = (type: string, init: MouseEventInit): void => {
+    fireEvent(canvas, pointerEvent(type, { ...at, relatedTarget: null, ...init }, pointerType))
+  }
+  const mouse = (type: string, buttons: number): void => {
+    fireEvent(canvas, new MouseEvent(type, { ...at, bubbles: true, button: 0, buttons }))
+  }
+  pointer('pointerover', { bubbles: true })
+  pointer('pointerenter', { bubbles: false })
+  pointer('pointerdown', { bubbles: true, button: 0, buttons: 1 })
+  pointer('pointerup', { bubbles: true, button: 0, buttons: 0 })
+  pointer('pointerout', { bubbles: true })
+  pointer('pointerleave', { bubbles: false })
+  mouse('mousedown', 1)
+  mouse('mouseup', 0)
+  mouse('click', 0)
+}
 
 /** The tool rail and the plan over the invented story, with the Chimney tool not yet armed. */
 function mountChimneyTool(options: MountRoofToolOptions = {}) {
@@ -48,6 +79,15 @@ function mountChimneyTool(options: MountRoofToolOptions = {}) {
         toleranceMm: mounted.snapRadiusMm(),
       })
       return inMillimeters(placedChimneyFootprint(snapped ?? { position: point, rotation: 0 }))
+    },
+    /**
+     * A tap at `point` with no pointer move before it. With a `pointerType`, the events arrive as
+     * a browser sends them for that pointer: it comes over the plan, presses, lifts, and goes out
+     * again, then the compatibility mouse events follow. Without one, only the press and lift.
+     */
+    tapAt: (point: Point, pointerType?: TapPointerType): void => {
+      if (pointerType === undefined) mounted.tapAt(point)
+      else sendTap(canvasOfPlan(), mounted.clientOf(point), pointerType)
     },
     /** The stacks of the project, in the order they were added. */
     chimneys: (): readonly Chimney[] => mounted.session.getProject().chimneys ?? [],

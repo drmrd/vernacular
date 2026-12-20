@@ -35,7 +35,8 @@ export function planProbeElement(probed: Probed) {
 
 const stubbedCanvases = new WeakSet<HTMLCanvasElement>()
 
-function canvasOfPlan(): HTMLCanvasElement {
+/** The plan canvas, set up to take pointer events at known plan points. */
+export function canvasOfPlan(): HTMLCanvasElement {
   const canvas = screen.getByLabelText('Floor plan') as HTMLCanvasElement
   if (!stubbedCanvases.has(canvas)) {
     stubbedCanvases.add(canvas)
@@ -130,6 +131,12 @@ function shownOutline(viewport: Viewport): Point[] | null {
   )
 }
 
+/** The client position that a pointer event needs to land on a plan point, under a viewport. */
+function clientPosition(point: Point, viewport: Viewport): { clientX: number; clientY: number } {
+  const at = worldToScreen(point, viewport)
+  return { clientX: at.x, clientY: at.y }
+}
+
 /**
  * Pointer input on the plan canvas, mapped through a fixed viewport so a pointer event lands on a
  * known plan point. jsdom has no layout, so the canvas gets a bounding box the size of its pixels.
@@ -167,6 +174,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
       send('pointermove', to, DOWN)
       send('pointerup', to, MOVE)
     },
+    clientOf: (point: Point) => clientPosition(point, viewport()),
     holdSpace: () => fireEvent.keyDown(window, { key: ' ', code: 'Space' }),
     releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
