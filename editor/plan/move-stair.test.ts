@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, expectTypeOf } from 'vitest'
 import {
   MOVE_STAIR,
   STAIR_NODE_PREFIX,
   type Command,
   type MoveStairParams,
+  type ProjectCommand,
   type StairSceneNode,
 } from '../../core'
 import { stairMoveCommand } from './move-stair'
@@ -37,6 +38,10 @@ function paramsOf(command: Command | null): MoveStairParams {
 }
 
 describe('stairMoveCommand', () => {
+  it('gives a command whose type and parameters belong together', () => {
+    expectTypeOf(stairMoveCommand).returns.toEqualTypeOf<ProjectCommand<typeof MOVE_STAIR> | null>()
+  })
+
   it('translates the stair by the displacement of the cursor from the grab point', () => {
     const command = stairMoveCommand(stairNode(), GRAB_POINT, DROP_POINT)
 

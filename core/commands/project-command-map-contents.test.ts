@@ -1,6 +1,9 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import type { LegacyCoalescing } from './command'
 import * as furniture from './handlers/furniture-commands'
 import * as furnitureFit from './handlers/furniture-elevation-and-fit-commands'
+import * as stairs from './handlers/stair-commands'
+import * as chimneys from './handlers/chimney-commands'
 import type { ProjectCommand, ProjectCommandType } from './project-command-map'
 import { typesRegisteredBy } from './testing/types-registered-by'
 
@@ -76,5 +79,81 @@ describe('the furniture elevation and fit commands', () => {
     const params = { floorId: FLOOR, furnitureId: 'settee', fit: 'crop' } as const
     // @ts-expect-error furniture does not fit its footprint in this way
     accepted({ type: furnitureFit.SET_FURNITURE_FIT, params, description: 'Fit' })
+  })
+})
+
+describe('the stair commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(stairs.registerStairCommands)).toEqual(
+      [
+        stairs.ADD_STAIR,
+        stairs.REMOVE_STAIR,
+        stairs.ROTATE_STAIR,
+        stairs.SET_STAIR_RUN_TYPE,
+        stairs.MOVE_STAIR,
+      ].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    interface Returned {
+      [stairs.ADD_STAIR]: ReturnType<typeof stairs.addStair>
+      [stairs.REMOVE_STAIR]: ReturnType<typeof stairs.removeStair>
+      [stairs.ROTATE_STAIR]: ReturnType<typeof stairs.rotateStair>
+      [stairs.SET_STAIR_RUN_TYPE]: ReturnType<typeof stairs.setStairRunType>
+    }
+    expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
+  })
+
+  it('keep the merge of repeated edits beside the command of their type', () => {
+    expectTypeOf(stairs.moveStair).returns.toEqualTypeOf<
+      ProjectCommand<typeof stairs.MOVE_STAIR> & LegacyCoalescing
+    >()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    const params = { stairId: 'stair-main' }
+    // @ts-expect-error a move needs the position
+    accepted({ type: stairs.MOVE_STAIR, params, description: 'Move' })
+  })
+
+  it('do not compile with a wrong parameter', () => {
+    const params = { stairId: 'stair-main', runType: 'zigzag' } as const
+    // @ts-expect-error no stair runs in a zigzag
+    accepted({ type: stairs.SET_STAIR_RUN_TYPE, params, description: 'Turn' })
+  })
+})
+
+describe('the chimney commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(chimneys.registerChimneyCommands)).toEqual(
+      [chimneys.ADD_CHIMNEY, chimneys.REMOVE_CHIMNEY, chimneys.SET_CHIMNEY].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    interface Returned {
+      [chimneys.ADD_CHIMNEY]: ReturnType<typeof chimneys.addChimney>
+      [chimneys.REMOVE_CHIMNEY]: ReturnType<typeof chimneys.removeChimney>
+    }
+    expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
+  })
+
+  it('keep the merge of repeated edits beside the command of their type', () => {
+    expectTypeOf(chimneys.setChimney).returns.toEqualTypeOf<
+      ProjectCommand<typeof chimneys.SET_CHIMNEY> & LegacyCoalescing
+    >()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    const params = { chimneyId: 'chimney-main' }
+    // @ts-expect-error a change of a stack names the changed values
+    accepted({ type: chimneys.SET_CHIMNEY, params, description: 'Change' })
+  })
+
+  it('do not compile with a wrong parameter', () => {
+    const params = { chimneyId: 'chimney-main', changes: { width: '600' } }
+    // @ts-expect-error the width is a number
+    accepted({ type: chimneys.SET_CHIMNEY, params, description: 'Change' })
   })
 })
