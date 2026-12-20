@@ -7,7 +7,7 @@ import type { Point } from '../model/types'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
 import { dot, leftPerp, subtract, unit } from './vector'
 
-interface Span {
+export interface Span {
   readonly from: number
   readonly to: number
 }
@@ -27,7 +27,7 @@ interface BoxSide {
   readonly span: Span
 }
 
-function spanOf(values: readonly number[]): Span {
+export function spanOf(values: readonly number[]): Span {
   return { from: Math.min(...values), to: Math.max(...values) }
 }
 
@@ -42,7 +42,7 @@ function frameBoxes(rectangles: readonly (readonly Point[])[]): FrameBox[] {
   }))
 }
 
-function overlapLength(a: Span, b: Span): number {
+export function overlapLength(a: Span, b: Span): number {
   return Math.min(a.to, b.to) - Math.max(a.from, b.from)
 }
 

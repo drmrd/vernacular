@@ -1,4 +1,5 @@
-import type { Porch, PorchEdge } from '../model/porch'
+import { isStrictlyConvex, woundByArea } from '../geometry/convex-loop-rules'
+import type { Porch, PorchEdge, PorchRoof } from '../model/porch'
 import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
 
 function defaultRoofEdgeKind(edge: PorchEdge): RoofEdgeKind {
@@ -10,16 +11,26 @@ export function porchRoofEdge(edge: PorchEdge): RoofEdge {
   return { id: edge.id, start: edge.start, kind: edge.roofEdge ?? defaultRoofEdgeKind(edge) }
 }
 
-/** The roof body of a porch, or undefined for a porch with no roof (ADR-0259). */
-export function porchRoof(porch: Porch): Roof | undefined {
-  if (porch.roof === undefined) return undefined
+/** A roof body with the values that every body of a porch shares, on the given outline. */
+export function porchRoofOn(porch: Porch, values: PorchRoof, outline: RoofEdge[]): Roof {
   const roof: Roof = {
     id: porch.id,
-    outline: porch.outline.map(porchRoofEdge),
-    pitch: porch.roof.pitch,
-    overhang: porch.roof.overhang,
-    rakeOverhang: porch.roof.overhang,
+    outline,
+    pitch: values.pitch,
+    overhang: values.overhang,
+    rakeOverhang: values.overhang,
   }
   if (porch.plateHeight !== undefined) roof.plateHeight = porch.plateHeight
   return roof
+}
+
+/**
+ * The one roof body of a porch, or undefined for a porch with no roof (ADR-0259) and for a porch
+ * whose outline is not convex, which `porchRoofBodies` roofs (ADR-0281).
+ */
+export function porchRoof(porch: Porch): Roof | undefined {
+  if (porch.roof === undefined || !isStrictlyConvex(woundByArea(porch.outline).edges)) {
+    return undefined
+  }
+  return porchRoofOn(porch, porch.roof, porch.outline.map(porchRoofEdge))
 }
