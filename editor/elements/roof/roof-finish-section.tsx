@@ -1,5 +1,5 @@
 import type { Color, Command, Roof, SurfaceRef, SurfaceTreatment } from '../../../core'
-import { clearSurfacePaint, eavePlanes } from '../../../core'
+import { clearSurfacePaint, eavePlanes, roofBodyPlanes, surfaceKey } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
@@ -24,13 +24,27 @@ interface ScopeOption {
   surface: SurfaceRef
 }
 
-// One option for the whole roof, then one per eave plane in outline order.
+// "Plane 2" on a plain roof; "Plane 2 (lower)" or "Plane 2 (upper)" on a roof with a profile.
+function planeLabel(roof: Roof, number: number, tier: number | undefined): string {
+  if (roof.profile === undefined) return `Plane ${number}`
+  return `Plane ${number} (${tier === undefined ? 'lower' : 'upper'})`
+}
+
+// One option for the whole roof, then the lower planes in outline order, then the planes above
+// each break.
 function scopeOptions(roof: Roof): ScopeOptions {
-  const planes = eavePlanes(roof).map(({ edgeId }, index) => ({
-    value: edgeId,
-    label: `Plane ${index + 1}`,
-    surface: { kind: 'roof-plane', roofId: roof.id, edgeId } satisfies SurfaceRef,
-  }))
+  const edgeIds = eavePlanes(roof).map(({ edgeId }) => edgeId)
+  const planes = roofBodyPlanes(roof).flatMap(({ edgeId, tier }) => {
+    if (edgeId === undefined) return []
+    const surface = {
+      kind: 'roof-plane',
+      roofId: roof.id,
+      edgeId,
+      ...(tier === undefined ? {} : { tier }),
+    } satisfies SurfaceRef
+    const label = planeLabel(roof, edgeIds.indexOf(edgeId) + 1, tier)
+    return [{ value: surfaceKey(surface), label, surface }]
+  })
   const whole = {
     value: WHOLE_ROOF_VALUE,
     label: 'Whole roof',
@@ -39,11 +53,13 @@ function scopeOptions(roof: Roof): ScopeOptions {
   return [whole, ...planes]
 }
 
-// The eave plane the active surface names on this roof; the whole roof for any other surface.
-function selectedOption(options: ScopeOptions, roof: Roof, active: SurfaceRef | null): ScopeOption {
+// The plane the active surface names on this roof, by edge and tier; the whole roof for any other
+// surface.
+function selectedOption(options: ScopeOptions, active: SurfaceRef | null): ScopeOption {
   const [whole] = options
-  if (active?.kind !== 'roof-plane' || active.roofId !== roof.id) return whole
-  return options.find((option) => option !== whole && option.value === active.edgeId) ?? whole
+  if (active === null) return whole
+  const key = surfaceKey(active)
+  return options.find((option) => option !== whole && surfaceKey(option.surface) === key) ?? whole
 }
 
 function isPlane(surface: SurfaceRef): boolean {
@@ -79,7 +95,7 @@ export function RoofFinishSection({
   const surfaceSelection = useSurfaceSelection()
   const options = scopeOptions(roof)
   const activeSurface = useActiveSurface()
-  const { value, surface } = selectedOption(options, roof, activeSurface)
+  const { value, surface } = selectedOption(options, activeSurface)
   const hasOwnFinish = treatmentFor(surface) !== undefined
   const treatment = shownTreatment(roof, surface, treatmentFor)
   const finishId = finishIdOf(treatment)
