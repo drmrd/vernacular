@@ -35,16 +35,19 @@ function named(project: Project) {
 }
 
 describe('naming a room that reaches into a bay', () => {
-  it('gives the room a record that names the faces of the bay too', () => {
+  it('gives the room a record that names its walls and leaves the faces of the bay out', () => {
     const project = houseWithBay()
 
     named(project)
 
     const record = onlyRecordOf(project)
     expect(record.name).toBe('Parlor')
-    expect(record.boundary.map(({ wallId }) => wallId).sort()).toEqual(
-      [...FACETS, 'east', 'north', 'south', 'west'].sort(),
-    )
+    expect(record.boundary.map(({ wallId }) => wallId).sort()).toEqual([
+      'east',
+      'north',
+      'south',
+      'west',
+    ])
     expect(roomsOf(project).map(({ recordId }) => recordId)).toEqual([record.id])
   })
 
@@ -56,14 +59,14 @@ describe('naming a room that reaches into a bay', () => {
     dispatcher.dispatch(removeElements([{ kind: 'bay', id: 'bay-1' }]))
 
     const [room] = roomsOf(project)
-    expect(inTheBay).toHaveLength(FACETS.length)
+    expect(inTheBay).toEqual([])
     expect(room?.polygon).toHaveLength(4)
     expect(room?.recordId).toBe(onlyRecordOf(project).id)
   })
 })
 
 describe('a wall edit on a floor with a bay', () => {
-  it('rewrites the record of the room with the faces that the room has, the facets among them', () => {
+  it('rewrites the record of the room with the faces that the room has, the facets left out', () => {
     const project = houseWithBay()
     const dispatcher = named(project)
 
@@ -72,7 +75,8 @@ describe('a wall edit on a floor with a bay', () => {
     const record = onlyRecordOf(project)
     const room = roomsOf(project).find(({ recordId }) => recordId === record.id)
     expect(roomsOf(project)).toHaveLength(2)
-    expect(record.boundary).toEqual(room?.faces)
-    expect(record.boundary.map(({ wallId }) => wallId)).toEqual(expect.arrayContaining(FACETS))
+    expect(room?.faces.map(({ wallId }) => wallId)).toEqual(expect.arrayContaining(FACETS))
+    expect(record.boundary).toEqual(room?.faces.filter(({ wallId }) => !FACETS.includes(wallId)))
+    expect(record.boundary.map(({ wallId }) => wallId)).toEqual(expect.arrayContaining(['south']))
   })
 })
