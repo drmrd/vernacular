@@ -14,6 +14,14 @@ export interface PlanRegion {
   readonly holes: readonly (readonly Point[])[]
 }
 
+/** Whether `point` is inside the region's outline and in none of its holes. */
+export function pointInRegion(point: Point, region: PlanRegion): boolean {
+  return (
+    pointInPolygon(point, region.outline) &&
+    !region.holes.some((hole) => pointInPolygon(point, hole))
+  )
+}
+
 interface Edge {
   readonly from: Point
   readonly to: Point
@@ -72,8 +80,7 @@ function sideAlong(edge: Edge, ring: readonly Point[]): Edge | undefined {
 function keepsFootprintEdge(edge: Edge, region: PlanRegion): boolean {
   const middle = midpoint(edge.from, edge.to)
   return (
-    pointInPolygon(middle, region.outline) &&
-    !region.holes.some((hole) => pointInPolygon(middle, hole)) &&
+    pointInRegion(middle, region) &&
     [region.outline, ...region.holes].every((ring) => sideAlong(edge, ring) === undefined)
   )
 }
