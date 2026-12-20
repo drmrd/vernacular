@@ -5,6 +5,7 @@ import { elementKey } from '../../elements/element-ref'
 import type { Project } from '../../model/types'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { FIXTURE_IDS } from '../testing/extensions-fixture'
 import { schemaFixture } from '../testing/schema-fixture'
 import { registerAllProjectCommands } from './register-all-project-commands'
@@ -23,8 +24,11 @@ export function elementDocument(): Project {
 export function elementDispatcher(
   project: Project,
   kinds: ElementKindRegistry = BUILTIN_ELEMENT_KINDS,
-): Dispatcher<Project> {
-  return new Dispatcher(project, registerAllProjectCommands(new CommandRegistry<Project>(), kinds))
+): Dispatcher<Project, ProjectCommandMap> {
+  return new Dispatcher(
+    project,
+    registerAllProjectCommands(new CommandRegistry<Project, ProjectCommandMap>(), kinds),
+  )
 }
 
 /** The key of every element of the built-in kinds that the project holds, in no set order. */

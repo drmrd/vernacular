@@ -19,7 +19,7 @@ import {
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { createEmptyProject, createFloor, createFurnitureInstance } from '../../model/factories'
-import { InvalidLengthError, MAX_LENGTH_MM } from '../../index'
+import { InvalidLengthError, MAX_LENGTH_MM, type ProjectCommandMap } from '../../index'
 import type { FurnitureInstance, FurnitureFootprint, Project } from '../../model/types'
 
 function furnitureFixture(id = 'fu-1'): FurnitureInstance {
@@ -42,10 +42,10 @@ function projectWithTwoFloors(): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerFurnitureCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 describe('placeFurniture', () => {

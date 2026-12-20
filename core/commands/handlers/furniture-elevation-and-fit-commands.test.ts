@@ -9,6 +9,7 @@ import {
 import { placeFurniture, registerFurnitureCommands } from './furniture-commands'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject, createFloor, createFurnitureInstance } from '../../model/factories'
 import { InvalidLengthError } from '../../index'
 import type { FurnitureInstance, Project } from '../../model/types'
@@ -35,11 +36,11 @@ function projectWithTwoFloors(): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerFurnitureCommands(registry)
   registerFurnitureElevationAndFitCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 describe('setFurnitureElevation', () => {

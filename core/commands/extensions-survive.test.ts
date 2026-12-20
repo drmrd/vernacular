@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { CommandRegistry } from './command-registry'
 import { COMMAND_SAMPLES } from './testing/command-samples'
 import { REMOVED_OBJECTS } from './testing/command-removals'
 import { UNKNOWN_PROBE_KEY, createExtensionsFixture } from './testing/extensions-fixture'
@@ -88,8 +87,8 @@ function typesMissingFrom(project: Project): string[] {
 }
 
 /** The registered command types that have no sample parameters. */
-function typesWithoutSamples(registry: CommandRegistry<Project>): string[] {
-  return registry.types().filter((type) => COMMAND_SAMPLES[type] === undefined)
+function typesWithoutSamples(types: readonly string[]): string[] {
+  return types.filter((type) => COMMAND_SAMPLES[type] === undefined)
 }
 
 /** The `extensions` value and the unknown probe key of each named object. */
@@ -113,13 +112,13 @@ function missingFrom(before: Map<string, Carrier>, after: Map<string, Carrier>):
 
 describe('the extensions fixture and the command samples', () => {
   it('give sample parameters to every registered command', () => {
-    expect(typesWithoutSamples(fullRegistry())).toEqual([])
+    expect(typesWithoutSamples(fullRegistry().types())).toEqual([])
   })
 
   it('name a registered command that has no sample parameters', () => {
-    const registry = fullRegistry().register('test.unsampled', { apply: () => undefined })
+    const types = [...fullRegistry().types(), 'test.unsampled']
 
-    expect(typesWithoutSamples(registry)).toEqual(['test.unsampled'])
+    expect(typesWithoutSamples(types)).toEqual(['test.unsampled'])
   })
 
   it('carry extensions and the unknown key on every type the schema gives extensions', () => {

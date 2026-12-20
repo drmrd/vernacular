@@ -7,14 +7,21 @@ interface Counter {
   value: number
 }
 
+interface CounterCommands {
+  set: { value: number }
+  bump: { value: number }
+}
+
 const setHandler: CommandHandler<Counter, { value: number }> = {
   apply(state, params) {
     state.value = params.value
   },
 }
 
-function counterRegistry(): CommandRegistry<Counter> {
-  return new CommandRegistry<Counter>().register('set', setHandler).register('bump', setHandler)
+function counterRegistry(): CommandRegistry<Counter, CounterCommands> {
+  return new CommandRegistry<Counter, CounterCommands>()
+    .register('set', setHandler)
+    .register('bump', setHandler)
 }
 
 function setValue(value: number): Command<{ value: number }> {

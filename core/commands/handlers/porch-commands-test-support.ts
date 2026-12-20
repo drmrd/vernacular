@@ -3,6 +3,7 @@ import type { Project } from '../../model/types'
 import type { Roof } from '../../model/roof'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { createPorch } from '../../porch/create-porch'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { projectWithRoofs } from './roof-commands-test-support'
@@ -38,8 +39,10 @@ export function projectWithPorches({
   return project
 }
 
-export function porchDispatcher(project: Project): Dispatcher<Project> {
-  return new Dispatcher(project, registerPorchCommands(new CommandRegistry<Project>()))
+export function porchDispatcher(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
+  registerPorchCommands(registry)
+  return new Dispatcher(project, registry)
 }
 
 export function groundPorches(project: Project): Porch[] | undefined {

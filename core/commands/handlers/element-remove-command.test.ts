@@ -4,6 +4,7 @@ import { testElementKind } from '../../elements/element-kind-test-support'
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import type { Project } from '../../model/types'
 import { registerElementCommands, removeElements } from './element-commands'
 import {
@@ -155,15 +156,11 @@ describe('the elements/remove command', () => {
     const remove = vi.fn((project: Project) => project)
     const kinds = createElementKindRegistry([testElementKind({ id: 'thing', remove })])
     const project = elementDocument()
-    const registry = registerElementCommands(new CommandRegistry<Project>(), kinds)
+    const registry = new CommandRegistry<Project, ProjectCommandMap>()
+    registerElementCommands(registry, kinds)
 
-    new Dispatcher(project, registry).dispatch(
-      removeElements([
-        { kind: 'thing', id: 'b' },
-        { kind: 'thing', id: 'a' },
-        { kind: 'thing', id: 'c' },
-      ]),
-    )
+    const things = ['b', 'a', 'c'].map((id) => ({ kind: 'thing', id }))
+    new Dispatcher(project, registry).dispatch(removeElements(things))
 
     expect(remove).toHaveBeenCalledTimes(1)
     expect(remove).toHaveBeenCalledWith(expect.objectContaining({ meta: project.meta }), [

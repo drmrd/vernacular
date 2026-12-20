@@ -7,6 +7,7 @@ import {
   type Floor,
   type Project,
   type SurfaceRef,
+  type ProjectCommandMap,
 } from '../../core'
 
 /** A fixed period palette, cycled through the painted surfaces in order. */
@@ -30,7 +31,9 @@ function paintedSurfaces(floor: Floor): SurfaceRef[] {
 
 /** Paints the reference surfaces through the real paint commands. */
 export function paintReferenceSurfaces(project: Project): void {
-  const dispatcher = new Dispatcher(project, registerPaintCommands(new CommandRegistry<Project>()))
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
+  registerPaintCommands(registry)
+  const dispatcher = new Dispatcher(project, registry)
   project.floors.flatMap(paintedSurfaces).forEach((surface, index) => {
     dispatcher.dispatch(assignSurfacePaint(surface, colorFromHex(paintHex(index))))
   })

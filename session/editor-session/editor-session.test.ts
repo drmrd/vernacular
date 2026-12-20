@@ -37,6 +37,16 @@ describe('createEditorSession', () => {
     expect(session.getProject().floors).toHaveLength(1)
   })
 
+  it('starts with nothing to undo or redo, also when the project has floors', () => {
+    const first = createEditorSession(emptyProject())
+    first.dispatch(addFloor('Ground'))
+
+    const session = createEditorSession(first.getProject())
+
+    expect(session.canUndo()).toBe(false)
+    expect(session.canRedo()).toBe(false)
+  })
+
   it('reports undo and redo availability across a dispatch and an undo', () => {
     const session = createEditorSession(emptyProject())
 

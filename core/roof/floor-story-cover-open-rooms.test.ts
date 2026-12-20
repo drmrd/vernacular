@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../commands/command-registry'
 import { Dispatcher } from '../commands/dispatcher'
+import type { ProjectCommandMap } from '../commands/project-command-map'
 import {
   registerRoomCommands,
   roomTarget,
@@ -139,11 +140,10 @@ describe('covering a story with a room that is open to the sky', () => {
     const court = deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms.find(
       (room) => room.faces.every((face) => face.wallId.startsWith('court-')),
     )!
-    const registry = registerRoomCommands(new CommandRegistry<Project>())
+    const registry = new CommandRegistry<Project, ProjectCommandMap>()
+    registerRoomCommands(registry)
 
-    new Dispatcher<Project>(project, registry).dispatch(
-      setRoomPurpose(roomTarget(court), 'courtyard'),
-    )
+    new Dispatcher(project, registry).dispatch(setRoomPurpose(roomTarget(court), 'courtyard'))
 
     const roofs = roofsOf(project)
     expect(roofs).toHaveLength(4)

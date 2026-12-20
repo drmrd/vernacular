@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../commands/command-registry'
 import { Dispatcher } from '../commands/dispatcher'
+import type { ProjectCommandMap } from '../commands/project-command-map'
 import {
   registerProjectCommands,
   setFloorCeilingHeight,
@@ -63,10 +64,9 @@ describe('a wall node from a warm createSceneGraphDeriver after the ceiling heig
 
   it('has the new ceiling height when the change goes through the set ceiling height command', () => {
     const project = projectWith(closedRoomFloor('a', OLD_CEILING_HEIGHT))
-    const dispatcher = new Dispatcher(
-      project,
-      registerProjectCommands(new CommandRegistry<Project>()),
-    )
+    const registry = new CommandRegistry<Project, ProjectCommandMap>()
+    registerProjectCommands(registry)
+    const dispatcher = new Dispatcher(project, registry)
     const derive = createSceneGraphDeriver()
     derive(project)
 

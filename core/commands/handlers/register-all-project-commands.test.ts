@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../command-registry'
+import type { ProjectCommandMap } from '../project-command-map'
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { Project } from '../../model/types'
 import { registerAllProjectCommands } from './register-all-project-commands'
@@ -53,7 +54,7 @@ const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
 describe('registerAllProjectCommands', () => {
   it('registers every project command, none twice', () => {
     const registry = registerAllProjectCommands(
-      new CommandRegistry<Project>(),
+      new CommandRegistry<Project, ProjectCommandMap>(),
       BUILTIN_ELEMENT_KINDS,
     )
 
@@ -63,10 +64,10 @@ describe('registerAllProjectCommands', () => {
 
   it.each(ONE_COMMAND_PER_HANDLER_FILE)('has a handler for a command from %s', (_file, type) => {
     const registry = registerAllProjectCommands(
-      new CommandRegistry<Project>(),
+      new CommandRegistry<Project, ProjectCommandMap>(),
       BUILTIN_ELEMENT_KINDS,
     )
 
-    expect(registry.handlerFor(type)).toBeDefined()
+    expect(registry.types()).toContain(type)
   })
 })

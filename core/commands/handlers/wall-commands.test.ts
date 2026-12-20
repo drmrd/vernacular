@@ -8,6 +8,7 @@ import {
 } from './wall-commands'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import {
   createEmptyProject,
   createFloor,
@@ -31,10 +32,10 @@ function projectWithFloor(): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerWallCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 function wallSegment(fromX: number, toX: number, y = 0) {

@@ -7,17 +7,22 @@ interface Counter {
   value: number
 }
 
+interface CounterCommands {
+  set: { value: number }
+  boom: undefined
+}
+
 function setValue(value: number): Command<{ value: number }> {
   return { type: 'set', params: { value }, description: `set ${value}` }
 }
 
-function counterRegistry(): CommandRegistry<Counter> {
+function counterRegistry(): CommandRegistry<Counter, CounterCommands> {
   const handler: CommandHandler<Counter, { value: number }> = {
     apply(state, params) {
       state.value = params.value
     },
   }
-  return new CommandRegistry<Counter>().register('set', handler)
+  return new CommandRegistry<Counter, CounterCommands>().register('set', handler)
 }
 
 describe('Dispatcher', () => {
@@ -42,7 +47,7 @@ describe('Dispatcher', () => {
   })
 
   it('reports false when there is nothing to undo or redo', () => {
-    const dispatcher = new Dispatcher<Counter>({ value: 0 }, counterRegistry())
+    const dispatcher = new Dispatcher({ value: 0 }, counterRegistry())
 
     expect(dispatcher.undo()).toBe(false)
     expect(dispatcher.redo()).toBe(false)
@@ -77,7 +82,7 @@ describe('Dispatcher', () => {
 
   it('rolls back and leaves history untouched when a handler throws', () => {
     const state: Counter = { value: 7 }
-    const registry = new CommandRegistry<Counter>().register('boom', {
+    const registry = new CommandRegistry<Counter, CounterCommands>().register('boom', {
       apply(current) {
         current.value = -1
         throw new Error('handler exploded')
@@ -93,7 +98,7 @@ describe('Dispatcher', () => {
   })
 
   it('throws when dispatching an unregistered command type', () => {
-    const dispatcher = new Dispatcher<Counter>({ value: 0 }, new CommandRegistry<Counter>())
+    const dispatcher = new Dispatcher({ value: 0 }, new CommandRegistry<Counter, CounterCommands>())
 
     expect(() => dispatcher.dispatch(setValue(1))).toThrow('No handler')
   })

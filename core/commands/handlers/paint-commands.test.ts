@@ -7,6 +7,7 @@ import {
 } from './paint-commands'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject } from '../../model/factories'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import { colorFromHex } from '../../color/color'
@@ -24,10 +25,10 @@ function newProject(): Project {
   })
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerPaintCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 describe('assignSurfacePaint', () => {

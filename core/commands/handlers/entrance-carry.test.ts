@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject, createFloor, createOpening, createWall } from '../../model/factories'
 import type { InstantiatedEntities } from '../../clipboard/clipboard'
 import type { Floor, Opening, Project } from '../../model/types'
@@ -56,10 +57,13 @@ function projectWithMarkedWindow(keepMarkedDoor: boolean): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
   return new Dispatcher(
     project,
-    registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+    registerAllProjectCommands(
+      new CommandRegistry<Project, ProjectCommandMap>(),
+      BUILTIN_ELEMENT_KINDS,
+    ),
   )
 }
 

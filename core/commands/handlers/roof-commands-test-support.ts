@@ -5,6 +5,7 @@ import type { Roof } from '../../model/roof'
 import type { Command } from '../command'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { boxRoof } from '../testing/box-roof'
 import { registerRoofCommands } from './roof-command-handlers'
 
@@ -35,12 +36,17 @@ export function projectWithRoofs(groundRoofs: Roof[] = []): Project {
   return project
 }
 
-export function roofDispatcher(project: Project): Dispatcher<Project> {
-  return new Dispatcher(project, registerRoofCommands(new CommandRegistry<Project>()))
+export function roofDispatcher(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
+  registerRoofCommands(registry)
+  return new Dispatcher(project, registry)
 }
 
 /** Dispatches a command that must be refused, checks that it was rolled back, and returns the rule's Error. */
-export function refusalCause(dispatcher: Dispatcher<Project>, command: Command): Error {
+export function refusalCause(
+  dispatcher: Dispatcher<Project, ProjectCommandMap>,
+  command: Command,
+): Error {
   let thrown: unknown
   try {
     dispatcher.dispatch(command)

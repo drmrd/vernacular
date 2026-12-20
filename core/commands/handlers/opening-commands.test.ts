@@ -20,7 +20,7 @@ import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { createEmptyProject, createFloor, createWall, createOpening } from '../../model/factories'
 import { InvalidLengthError, MAX_LENGTH_MM, builtinElementTypes, getEntry } from '../../index'
-import type { Opening, Project } from '../../model/types'
+import type { Opening, Project, ProjectCommandMap } from '../../index'
 
 const HOST_WALL_ID = 'wall-1'
 const NEW_POSITION = 1500
@@ -47,10 +47,10 @@ function projectWithTwoFloors(): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerOpeningCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 describe('placeOpening', () => {

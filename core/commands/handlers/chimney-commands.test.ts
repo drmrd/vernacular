@@ -9,6 +9,7 @@ import { RuleError } from '../../model/require-rule'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import type { Chimney, Project } from '../../model/types'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { ADD_CHIMNEY, REMOVE_CHIMNEY, addChimney, removeChimney } from './chimney-commands'
 import {
   captureFailure,
@@ -25,11 +26,11 @@ function chimneyRef(chimneyId: string): SurfaceRef {
   return { kind: 'chimney', chimneyId }
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
   return chimneyDispatcher(project, registerPaintCommands)
 }
 
-function paintStack(dispatcher: Dispatcher<Project>, chimneyId: string): void {
+function paintStack(dispatcher: Dispatcher<Project, ProjectCommandMap>, chimneyId: string): void {
   dispatcher.dispatch(assignSurfaceTreatment(chimneyRef(chimneyId), solidTreatment(SAGE, 'matte')))
 }
 

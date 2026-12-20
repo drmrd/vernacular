@@ -10,6 +10,7 @@ import {
   registerAllProjectCommands,
   uncoveredParts,
   type Project,
+  type ProjectCommandMap,
   type WallPart,
 } from '../index'
 import { registerWallStretches } from './register-wall-stretches'
@@ -24,7 +25,10 @@ function emptyFloor() {
     appVersion: '0.0.0',
   })
   project.floors = [createFloor('Ground', { id: 'ground' })]
-  const registry = registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
+  const registry = registerAllProjectCommands(
+    new CommandRegistry<Project, ProjectCommandMap>(),
+    BUILTIN_ELEMENT_KINDS,
+  )
   const dispatcher = new Dispatcher(project, registry)
   return {
     draw: ({ start, end }: WallPart) => dispatcher.dispatch(addWall('ground', start, end)),

@@ -6,6 +6,7 @@ import { encodeDocument } from '../../format/codec/encode-document'
 import { createFloor } from '../../model/factories'
 import type { Project } from '../../model/types'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { addChimney, removeChimney, setChimney } from './chimney-commands'
 import { registerProjectCommands, removeFloor } from './project-commands'
 import {
@@ -34,7 +35,7 @@ function threeFloorProject(): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
   return chimneyDispatcher(project, registerProjectCommands)
 }
 

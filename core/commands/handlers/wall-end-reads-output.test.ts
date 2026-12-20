@@ -8,6 +8,7 @@ import type { Floor, Point, Project, Wall } from '../../model/types'
 import type { Command } from '../command'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { translateElements } from './element-commands'
 import { registerAllProjectCommands } from './register-all-project-commands'
 import { rotateEntities, selectionCenter } from './transform-commands'
@@ -49,9 +50,9 @@ function wallsAfter(command: Command): Wall[] | undefined {
     appVersion: '0.0.0',
   })
   project.floors = [slopedFloor()]
-  const registry = new CommandRegistry<Project>()
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerAllProjectCommands(registry, BUILTIN_ELEMENT_KINDS)
-  new Dispatcher<Project>(project, registry).dispatch(command)
+  new Dispatcher(project, registry).dispatch(command)
   return project.floors[0]?.walls
 }
 

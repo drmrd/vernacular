@@ -4,6 +4,7 @@ import type { Project, RoomRecord } from '../../model/types'
 import type { Command } from '../command'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import {
   GROUND_FLOOR_ID,
   NEW_RECORD_ID,
@@ -25,10 +26,10 @@ import {
 
 const CEILING_HEIGHT_MM = 2700
 
-function roomCommandDispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function roomCommandDispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerRoomCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 function onlyRecord(project: Project): RoomRecord | undefined {
