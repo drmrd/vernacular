@@ -734,7 +734,10 @@ missing snapshot. The off-hours windowing comes before the first push.
 `e2e/tests/journeys/make-a-mansard-roof-in-the-inspector.spec.ts`: draw a rectangle roof (as
 `draw-a-roof.spec.ts` does), pick Mansard in the inspector, check Break height and Upper pitch
 appear with the preset values, change Break height, set Upper pitch to 0 and check that the finish
-"Applies to" list offers Deck, then undo three times and check the Form reads Hip again. Use the
+"Applies to" list offers Deck. Break height and then Upper pitch join into one undo step, so the
+journey makes two steps after the drawn roof: the form change and the two edits. Undo once and
+check the fields show the preset values again, then undo a second time and check the Form reads Hip
+again. A third undo would remove the drawn roof. Use the
 helpers of `edit-a-roof-and-a-chimney-in-the-inspector.spec.ts`. Run it locally from a fresh build
 on its own port. If the journey-coverage gate needs a registry entry, add it in the same commit.
 Commit: `test(e2e): make a mansard roof in the inspector and undo it`.

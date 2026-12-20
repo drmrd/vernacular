@@ -207,7 +207,10 @@ and metal or low-slope roofing on top, so the top should not copy the sides.
 
 The roof inspector's "Applies to" list names each plane, lower and upper, and the deck: "Plane 1
 (lower)", "Plane 1 (upper)", and so on, then "Deck". A roof without a profile keeps "Plane 1",
-"Plane 2". Removing a roof removes its upper plane keys and its deck key with the rest.
+"Plane 2". The list shows a plane above a break, and the deck, only when the roof by itself has a
+face for it. A break above the ridge, or slopes that meet below the break, leave out the planes
+above it, and another roof that covers a plane does not change the list. Removing a roof removes
+its upper plane keys and its deck key with the rest.
 
 ### 4.2 Texture frames
 
@@ -269,9 +272,10 @@ They are not claims about history.
 | Interwar                             | 2.5, 2100 mm, 0.33           | 2, 2400 mm, 0.5              |
 | Postwar, Contemporary, Unknown       | 2, 1800 mm, 0.25             | 1.5, 1800 mm, 0.5            |
 
-The overhang is the one from the roof preset of the period. The Victorian mansard starts with a
-flat deck, by the owner's ruling: its upper pitch is 0, so the upper planes become one level deck
-plane (section 3.2). No other preset starts with a deck.
+A new roof takes its overhang from the roof preset of the period. A change of form keeps the
+overhang the roof already has. The Victorian mansard starts with a flat deck, by the owner's
+ruling: its upper pitch is 0, so the upper planes become one level deck plane (section 3.2). No
+other preset starts with a deck.
 
 ## 8. A mansard porch roof
 
