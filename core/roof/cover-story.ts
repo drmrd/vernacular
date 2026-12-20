@@ -155,7 +155,7 @@ export function storyCover(
     ...coveredOuterPolygons,
     ...openRooms.filter((room) => !isRealFace(room.clearPolygon)).map((room) => room.outerPolygon),
   ]
-  if (outerPolygons.length === 0) return { refusal: 'no-rooms' }
+  if (!outerPolygons.some(isRealFace)) return { refusal: 'no-rooms' }
   if (roomsToLeaveOpen.length > 0) {
     return rightAngleCover(rectanglesOverCoveredRooms(outerPolygons, roomsToLeaveOpen), values)
   }
