@@ -57,11 +57,9 @@ function sidesTouch(side: Side, other: Side): boolean {
 function crossesItself(corners: readonly Point[]): boolean {
   const sides = sidesOf(corners)
   return sides.some((side, index) => {
-    const nextNeighbor = index + 2
-    const beforePreviousNeighbor = index === 0 ? sides.length - 1 : sides.length
-    return sides
-      .slice(nextNeighbor, beforePreviousNeighbor)
-      .some((other) => sidesTouch(side, other))
+    // The last side meets the first one at a corner, so only the first side leaves it out.
+    const laterSidesApart = sides.slice(index + 2, index === 0 ? -1 : undefined)
+    return laterSidesApart.some((other) => sidesTouch(side, other))
   })
 }
 

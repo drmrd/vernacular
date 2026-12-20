@@ -1,15 +1,11 @@
 import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
 import { maximalRectangles } from '../geometry/maximal-rectangles'
-import { overlapLength, spanOf, type Span } from '../geometry/rectangle-union'
+import { overlapLength, type Span } from '../geometry/rectangle-union'
+import { sideSpan, spanOnSide, type Stretch } from '../geometry/stretch'
 import { LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
-import { crossProduct, dot, shift, subtract, unit } from '../geometry/vector'
+import { shift, subtract, unit } from '../geometry/vector'
 import type { PorchEdge } from '../model/porch'
 import type { Point } from '../model/types'
-
-export interface Stretch {
-  start: Point
-  end: Point
-}
 
 /** An outline edge with the corner it ends at. */
 export interface OutlineEdge extends PorchEdge {
@@ -40,21 +36,6 @@ interface EdgeOnSide {
 
 /** The edges of one kind that follow each other along a side. */
 type EdgeRun = EdgeOnSide[]
-
-/** How far the edge reaches along the side, or undefined for an edge on another line. */
-export function spanOnSide(side: Stretch, edge: Stretch): Span | undefined {
-  const direction = unit(subtract(side.end, side.start))
-  const offsets = [edge.start, edge.end].map((point) => subtract(point, side.start))
-  const liesOnLine = offsets.every(
-    (offset) => Math.abs(crossProduct(direction, offset)) <= OUTLINE_TOLERANCE_MM,
-  )
-  return liesOnLine ? spanOf(offsets.map((offset) => dot(offset, direction))) : undefined
-}
-
-export function sideSpan(side: Stretch): Span {
-  const run = subtract(side.end, side.start)
-  return { from: 0, to: Math.hypot(run.x, run.y) }
-}
 
 function edgesOnSide(side: Stretch, outline: readonly OutlineEdge[]): EdgeOnSide[] {
   return outline

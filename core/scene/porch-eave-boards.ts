@@ -1,30 +1,8 @@
 import { convexHull } from '../geometry/convex-hull'
 import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
+import { joinedInPairs } from '../roof/joined-in-pairs'
 import type { RoofFascia, RoofSoffit } from '../roof/roof-eaves'
-
-/** The join of two boards, or undefined for two that do not make one board. */
-type Join<Board> = (first: Board, second: Board) => Board | undefined
-
-/** The boards with `board` added, joined with every one that it makes one board with. */
-function withBoardJoined<Board>(
-  boards: readonly Board[],
-  board: Board,
-  join: Join<Board>,
-): Board[] {
-  for (const existing of boards) {
-    const joined = join(existing, board)
-    if (joined !== undefined) {
-      const others = boards.filter((other) => other !== existing)
-      return withBoardJoined(others, joined, join)
-    }
-  }
-  return [...boards, board]
-}
-
-function joinedBoards<Board>(boards: readonly Board[], join: Join<Board>): Board[] {
-  return boards.reduce<Board[]>((joined, board) => withBoardJoined(joined, board, join), [])
-}
 
 /** One fascia for two along one eave that meet end to end. */
 function joinedFascia(first: RoofFascia, second: RoofFascia): RoofFascia | undefined {
@@ -48,10 +26,10 @@ function joinedSoffit(first: RoofSoffit, second: RoofSoffit): RoofSoffit | undef
 
 /** The fascias of the bodies of one porch, with one board along each straight eave. */
 export function porchFascias(fascias: readonly RoofFascia[]): RoofFascia[] {
-  return joinedBoards(fascias, joinedFascia)
+  return joinedInPairs(fascias, joinedFascia)
 }
 
 /** The soffits of the bodies of one porch, all at one height, with one board along each straight eave. */
 export function porchSoffits(soffits: readonly RoofSoffit[]): RoofSoffit[] {
-  return joinedBoards(soffits, joinedSoffit)
+  return joinedInPairs(soffits, joinedSoffit)
 }

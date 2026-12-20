@@ -47,8 +47,10 @@ export interface RoofSceneNode extends ElementSceneNode {
   trimSurface: SurfaceRef
   lines: readonly RoofLine[]
   /**
-   * The eave outline in plan millimeters: the stored outline moved out by each edge's overhang.
-   * A roof that other roofs cover has no lines but keeps it.
+   * The corners of the eave outline in plan millimeters: the stored outline moved out by each
+   * edge's overhang. A porch roof of several bodies lists the corners of all of them, so only the
+   * bounds of the corners mean the same for every roof. A roof that other roofs cover has no lines
+   * but keeps its footprint.
    */
   footprint: readonly Point[]
   /** The gable edges whose gable-end wall rises above another roof body (roofs spec section 12.4). */

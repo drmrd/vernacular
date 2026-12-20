@@ -1,10 +1,10 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { withoutSpan } from '../geometry/rectangle-union'
+import { sideSpan, spanOnSide, type Stretch } from '../geometry/stretch'
 import { OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
-import { sideSpan, spanOnSide, type Stretch } from './porch-roof-pieces'
 
 function stretchesOf(outline: readonly { start: Point }[]): Stretch[] {
   return outline.map((edge, index) => ({

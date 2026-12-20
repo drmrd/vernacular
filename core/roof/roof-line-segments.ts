@@ -2,6 +2,7 @@ import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
 import { distanceToSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
+import { joinedInPairs } from './joined-in-pairs'
 import type { RoofPoint } from './roof-body'
 import { hasEdge, onSamePlane, type RoofFace } from './roof-faces'
 import type { RoofLine } from './roof-lines'
@@ -104,21 +105,7 @@ function joinedLine(first: RoofLine, second: RoofLine): RoofLine | undefined {
   return undefined
 }
 
-/** The lines with `line` added, joined with every line it runs straight on from. */
-function withLineJoined(joined: readonly RoofLine[], line: RoofLine): RoofLine[] {
-  for (const [index, existing] of joined.entries()) {
-    const merged = joinedLine(existing, line)
-    if (merged !== undefined) {
-      return withLineJoined(
-        joined.filter((_, other) => other !== index),
-        merged,
-      )
-    }
-  }
-  return [...joined, line]
-}
-
 /** The lines with every pair of one kind that shares an end and runs straight on joined into one. */
 export function joinedCollinearLines(lines: readonly RoofLine[]): RoofLine[] {
-  return lines.reduce<RoofLine[]>(withLineJoined, [])
+  return joinedInPairs(lines, joinedLine)
 }
