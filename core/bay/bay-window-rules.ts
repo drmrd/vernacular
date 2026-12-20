@@ -15,7 +15,11 @@ export function windowWidthOnFacet(
   return window.width ?? facetLength - 2 * jamb
 }
 
-/** The message of the first rule that the window breaks on its facet, or undefined for none. */
+/**
+ * The message of the first rule that the window breaks on its facet, or undefined for none. A
+ * window with no width of its own keeps its setting on a facet too short for it, and derivation
+ * then draws no window there.
+ */
 export function checkFacetWindow(
   window: BayFacetWindow,
   facetLength: number,
@@ -24,7 +28,8 @@ export function checkFacetWindow(
   const refusal = checkWindowHeights(window)
   if (refusal !== undefined) return refusal
   const width = windowWidthOnFacet(window, facetLength, jamb)
-  if (!(width >= MIN_OPENING_WIDTH_MM)) return BAY_MESSAGES.windowTooNarrow
+  const isWideEnough = window.width === undefined || window.width >= MIN_OPENING_WIDTH_MM
+  if (!isWideEnough) return BAY_MESSAGES.windowTooNarrow
   const slack = (facetLength - width) / 2 - jamb + LENGTH_TOLERANCE_MM
   if (slack < 0) return BAY_MESSAGES.windowTooWideForTheFacet
   if (!(Math.abs(window.offset ?? 0) <= slack)) return BAY_MESSAGES.windowOffTheFacet
