@@ -77,3 +77,25 @@ describe('dragging a jamb of the selected door under the Select tool', () => {
     expect(readoutText()).toBeNull()
   })
 })
+
+describe('pressing where a jamb of a door is while the door is not the selected element', () => {
+  it('starts no jamb resize and leaves the door as it was, with no error from the press', () => {
+    const errors: ErrorEvent[] = []
+    const record = (event: ErrorEvent) => {
+      event.preventDefault()
+      errors.push(event)
+    }
+    window.addEventListener('error', record)
+    const plan = mountDragPlan('wall')
+
+    plan.pressDown(RIGHT_JAMB)
+    plan.dragTo(WIDER_BY_150)
+    expect(readoutText()).toBeNull()
+    plan.release(WIDER_BY_150)
+
+    expect(plan.dispatchedTypes()).not.toContain(RESIZE_COMMAND)
+    window.removeEventListener('error', record)
+    expect(errors.map((event) => event.message)).toEqual([])
+    expect(plan.door().width).toBe(DOOR_WIDTH_MM)
+  })
+})
