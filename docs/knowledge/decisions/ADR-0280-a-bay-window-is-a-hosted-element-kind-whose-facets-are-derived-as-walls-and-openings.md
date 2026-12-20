@@ -153,7 +153,7 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
     the inner face of the walls, where a tape measure reaches, and the user picks the face. Two
     pure functions in `core/bay/` convert between stored values and measures at a face. They use
     the mitered corners of the wall footprints, so a number in the inspector matches the drawn
-    wall. The choice of face is an editor setting that holds for the session and is not saved in
+    wall. The choice of face is an editor setting that holds for the session only, starts on the outer face, and is not saved in
     the plan file.
 
 ## Alternatives considered
@@ -216,7 +216,8 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
   lower ceiling in the bay are not built.
 - Windows placed on a facet with the Window tool, and so two windows in one facet, are a
   follow-up. The file format is ready for them.
-- A front facet that is not parallel to the host wall, bow facets of unequal length, bays at a
+- A front facet that is not parallel to the host wall (the owner ruled that the front stays
+  parallel in this release, and a follow-up issue covers a skewed front), bow facets of unequal length, bays at a
   corner, and turrets are out of scope.
 - No link ties the bays of a bay that runs through several stories. Each is edited on its floor.
 - A wall drawn later to meet the host wall inside a bay is not refused.

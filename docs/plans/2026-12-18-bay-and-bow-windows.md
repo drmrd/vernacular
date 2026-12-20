@@ -74,7 +74,7 @@ The owner ruled on the eight choices of spec section 16. What each means for thi
 7. The file stores centerlines. The inspector shows and accepts the facet lengths, the width, and the depth at the outer or the inner face, and the user picks the face (cycles 36 to 40).
 8. Bays drawn by hand stay as they are. A convert command is a follow-up issue, not a part of this plan.
 
-Limits the rulings leave: the front of a bay is parallel to its host wall, the facets of a bow are equal, and the "Measure at" choice holds for the session only. Raise each with the owner if a cycle shows it matters.
+Two later owner rulings: the front of a bay stays parallel to its host wall in this release (a skewed front is a follow-up issue), and the "Measure at" choice starts on the outer face and holds for the session only, with no stored setting. The facets of a bow are equal. Raise that limit with the owner if a cycle shows it matters.
 
 ## Part A: store a bay on its host wall (#1543)
 
@@ -174,7 +174,7 @@ Notes:
 - Drag and arrow-key moves use the shared selection move (`editor/plan/use-selection-move.ts`, `editor/plan/selection-key-actions.ts`). Add a test to cycle 38 for each. If either needs a change in shared code, that is its own cycle.
 - Cycles 36 and 37 are pure and are each other's inverse: a round trip through both returns the record. The face math, with `h` half the host thickness, `f` half the facet thickness, and `a` a side angle: the outer width is `w + h (tan(as/2) + tan(ae/2))` and the inner width is `w` less the same term when the thicknesses are equal; the front at the outer face is its centerline length plus that term and at the inner face less it; a side facet has the same length at both faces as at its centerline when the thicknesses are equal; the outer depth is `d + f - h` and the inner depth `d - f + h`. With unequal thicknesses, intersect the offset lines as the wall footprints do and assert against the footprint corners of the derived walls. Do not copy the miter code: call it or move it.
 - Cycle 39 pins the outer-face numbers of the sample (2462, 1262, 849, 600) and cycle 40 the inner-face numbers (2338, 1138, 849, 600).
-- Cycle 40: no editor setting store exists on `main` at e98dea8ab. Keep the choice in a small provider next to the inspector. Saving it between sessions is a follow-up, not part of this cycle.
+- Cycle 40: no editor setting store exists on `main` at e98dea8ab. Keep the choice in a small provider next to the inspector. The choice is not saved between sessions (owner ruling).
 - Cycles 41 and 42 dispatch `floor/set-bay-facet-windows` and `floor/set-bay`. The position field converts between the left end of the facet face and the stored `offset` through cycle 36.
 - Done when: the three "Done when" lines of #1546 hold.
 
@@ -272,7 +272,6 @@ Each needs an issue now that the design is approved, unless one exists.
 - Windows placed on a facet with the Window tool, and so paired windows in one facet. The file format is ready for them.
 - A front facet that is not parallel to the host wall, and bow facets of unequal length.
 - A link between the bays of a bay through several stories.
-- Saving the "Measure at" choice between sessions.
 - Width and depth handles on the plan.
 - A dashed outline of an oriel on the floor below.
 - A porch edge that attaches to a facet.

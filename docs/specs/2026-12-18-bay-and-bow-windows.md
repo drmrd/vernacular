@@ -612,9 +612,10 @@ the rulings.
 | 7   | Where width and depth are measured | What is stored and what is measured are two different things. The inspector shows and accepts the facet lengths, the width, and the depth at the outer or the inner face, and the user picks the face. The file stores centerlines (section 9.2).                              |
 | 8   | Bays drawn by hand                 | They stay as they are. A convert command is a follow-up issue.                                                                                                                                                                                                                 |
 
-Two limits remain after the rulings, and the owner has not ruled on either. The front of a bay
-is parallel to its host wall, so a bay whose front is skewed cannot be entered exactly. The
-"Measure at" choice holds for the session and starts on the outer face each time.
+Two further questions were closed by later owner rulings. The front facet of a bay stays parallel
+to its host wall in this release, so a skewed front cannot be entered exactly. A skewed front is
+later work, tracked in a follow-up issue. The "Measure at" choice starts on the outer face, holds
+for the session only, and has no stored setting.
 
 ## 17. Changes to the sub-issues
 
