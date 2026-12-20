@@ -1,25 +1,47 @@
 import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
+import { cornersOf } from '../geometry/convex-loop-rules'
 import { polygonArea } from '../geometry/polygon'
 import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
-import type { Project } from '../model/types'
+import type { Floor, Point, Project } from '../model/types'
 import { createPlanGeometryDeriver } from '../topology/floor-plan-geometry'
 import { edgeLength } from './porch-flight-span'
 
 // Keeps the rooms of a floor, because a drag of a porch handle asks for them on each pointer move.
 const planGeometryOf = createPlanGeometryDeriver()
 
+/** The outer outlines of the rooms of the floor, which together cover the house out to its outer faces. */
+export function houseOutlines(project: Project, floor: Floor): Point[][] {
+  return planGeometryOf(floor, project.roomRecords).rooms.map((room) => room.outerPolygon)
+}
+
+function trianglesFromFirstCorner([first, ...others]: readonly Point[]): Point[][] {
+  return others.slice(1).map((corner, index) => [first ?? corner, others[index] ?? corner, corner])
+}
+
+/**
+ * The area of the room inside the triangle, negative for a clockwise triangle. Around an inside
+ * corner some triangles of an outline run clockwise and take away what the others cover too much.
+ */
+function signedOverlap(room: readonly Point[], triangle: readonly Point[]): number {
+  const isClockwise = polygonArea(triangle) < 0
+  const halfPlanes = insideHalfPlanes(isClockwise ? [...triangle].reverse() : triangle)
+  const area = Math.abs(polygonArea(clipToHalfPlanes(room, halfPlanes)))
+  return isClockwise ? -area : area
+}
+
 /**
  * The area, in square millimeters, of the porch inside the outer outlines of the floor's rooms,
- * summed over the rooms. The outline of the porch must be wound counterclockwise.
+ * summed over the rooms.
  */
 export function porchAreaInsideTheHouse(project: Project, floorId: string, porch: Porch): number {
   const floor = project.floors.find((candidate) => candidate.id === floorId)
   if (floor === undefined) return 0
-  const halfPlanes = insideHalfPlanes(porch.outline.map((edge) => edge.start))
-  return planGeometryOf(floor, project.roomRecords)
-    .rooms.map((room) => Math.abs(polygonArea(clipToHalfPlanes(room.outerPolygon, halfPlanes))))
-    .reduce((sum, area) => sum + area, 0)
+  const house = houseOutlines(project, floor)
+  const triangles = trianglesFromFirstCorner(cornersOf(porch.outline))
+  const areaInTriangles = (room: readonly Point[]): number =>
+    triangles.reduce((sum, triangle) => sum + signedOverlap(room, triangle), 0)
+  return house.reduce((sum, room) => sum + Math.abs(areaInTriangles(room)), 0)
 }
 
 /** The area of a strip of the given depth along the longest side of the porch. */
