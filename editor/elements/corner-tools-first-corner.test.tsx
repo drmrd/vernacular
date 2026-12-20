@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../core'
+import { CORNER_TOOLS, RECTANGLE_TOOLS, setCorners, withInputs } from './corner-tools-test-support'
 import {
-  BY_ENTER,
-  PORCH,
-  ROOF_CORNERS,
-  ROOF_RECTANGLE,
-  setCorners,
-  withInputs,
-} from './corner-tools-test-support'
-import { axisRectangle, liveRegionText, press } from './roof/roof-tool-plan-test-support'
+  axisRectangle,
+  liveRegionText,
+  press,
+  pressEnterOnTheWallProxy,
+  WALL_SELECTED,
+} from './roof/roof-tool-plan-test-support'
 import { GROUND_FLOOR_ID, planNotice } from './roof/roof-tool-test-support'
 
 // South of the invented house, whose front face lies on y = -100: two points where nothing snaps,
@@ -17,10 +16,8 @@ const OPEN_GROUND: Point = { x: 2000, y: -4000 }
 const OPEN_OPPOSITE: Point = { x: 5000, y: -6000 }
 const ON_THE_FACE: Point = { x: 3000, y: -100 }
 
-const SAID = [...withInputs([PORCH]), ...withInputs([ROOF_RECTANGLE, ROOF_CORNERS], [BY_ENTER])]
-
 describe('a first corner', () => {
-  it.each(SAID)(
+  it.each(withInputs(CORNER_TOOLS))(
     'set by $inputLabel with $label is said',
     async ({ mount, cornerSet, ...input }) => {
       const mounted = await mount()
@@ -31,7 +28,7 @@ describe('a first corner', () => {
     },
   )
 
-  it.each(SAID)(
+  it.each(withInputs(CORNER_TOOLS))(
     'set by $inputLabel with $label on a wall face is said with the face',
     async ({ mount, cornerSetOnFace, ...input }) => {
       const mounted = await mount()
@@ -41,10 +38,23 @@ describe('a first corner', () => {
       expect(liveRegionText()).toBe(cornerSetOnFace)
     },
   )
+
+  it.each(withInputs(CORNER_TOOLS))(
+    'set by $inputLabel with $label while a wall is selected is said',
+    async ({ mount, cornerSet, ...input }) => {
+      const mounted = await mount()
+      await pressEnterOnTheWallProxy()
+      expect(liveRegionText()).toBe(WALL_SELECTED)
+
+      await setCorners(mounted, input, [OPEN_GROUND])
+
+      expect(liveRegionText()).toBe(cornerSet)
+    },
+  )
 })
 
 describe('a corner with no active floor', () => {
-  it.each(withInputs([PORCH]))(
+  it.each(withInputs(CORNER_TOOLS))(
     'set by $inputLabel with $label asks for a floor and sets nothing',
     async ({ mount, noFloor, ...input }) => {
       const mounted = await mount({ activeFloorId: null })
@@ -59,7 +69,7 @@ describe('a corner with no active floor', () => {
     },
   )
 
-  it.each(withInputs([PORCH]))(
+  it.each(withInputs(CORNER_TOOLS))(
     'asked for by $inputLabel with $label stops being asked for once a floor is chosen',
     async ({ mount, noFloor, ...input }) => {
       const mounted = await mount({ activeFloorId: null })
@@ -72,7 +82,7 @@ describe('a corner with no active floor', () => {
     },
   )
 
-  it.each(withInputs([PORCH]))(
+  it.each(withInputs(RECTANGLE_TOOLS))(
     'asked for by $inputLabel with $label leaves no corner behind for the next two presses',
     async ({ mount, noFloor, ...input }) => {
       const mounted = await mount({ activeFloorId: null })
