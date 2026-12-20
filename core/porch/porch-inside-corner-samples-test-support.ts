@@ -8,6 +8,7 @@ const PLATE_HEIGHT_MM = 2400
 const ROOF_PITCH = 0.25
 const ROOF_OVERHANG_MM = 300
 const WALL_THICKNESS_MM = 200
+const BAY_WIDTH_MM = 2000
 const HALF_TURN_DEGREES = 180
 
 /** The house of the samples: from the origin to (10000, 6000), outer wall faces on those lines. */
@@ -117,6 +118,54 @@ export function entryBayPorch(overrides: Partial<Porch> = {}): Porch {
       { id: 'east-end', x: 8000, y: -2000 },
       { id: 'wall', x: 8000, y: 0, attached: true },
       { id: 'west-end', x: 0, y: 0 },
+    ],
+    overrides,
+  )
+}
+
+/**
+ * A porch along the south face of a house that ends at x = 3000, with a side arm up the east face
+ * of the house: a T. The front arm, 2000 deep, runs on from the house corner to x = `eastEndX`,
+ * past the side arm, which is 2000 wide and 4000 deep north of the front arm. The side arm's north
+ * and south walls are the house walls. The front arm's back is attached from x = 0 to 3000 and
+ * open from x = 5000 to `eastEndX`.
+ */
+export function teePorch(eastEndX: number, overrides: Partial<Porch> = {}): Porch {
+  return sampleOf(
+    'porch-tee',
+    [
+      { id: 'front', x: 0, y: -2000 },
+      { id: 'east-end', x: eastEndX, y: -2000 },
+      { id: 'rear-open', x: eastEndX, y: 0 },
+      { id: 'side-open', x: 5000, y: 0 },
+      { id: 'side-end', x: 5000, y: 4000 },
+      { id: 'side-wall', x: 3000, y: 4000, attached: true },
+      { id: 'front-wall', x: 3000, y: 0, attached: true },
+      { id: 'west-end', x: 0, y: 0 },
+    ],
+    overrides,
+  )
+}
+
+/**
+ * A porch 2000 deep along a south-facing front, with an entry bay of 2000 by 1500 whose west side
+ * stands `bayStartX` from the west end, and a side arm 2000 wide and 6000 long at its east end. The
+ * front is two edges, `front-west` and `front-east`, either side of the bay.
+ */
+export function bayAndArmPorch(bayStartX: number, overrides: Partial<Porch> = {}): Porch {
+  return sampleOf(
+    'porch-bay-and-arm',
+    [
+      { id: 'front-west', x: 0, y: 0 },
+      { id: 'bay-west', x: bayStartX, y: 0 },
+      { id: 'bay-front', x: bayStartX, y: -1500 },
+      { id: 'bay-east', x: bayStartX + BAY_WIDTH_MM, y: -1500 },
+      { id: 'front-east', x: bayStartX + BAY_WIDTH_MM, y: 0 },
+      { id: 'east-end', x: 8000, y: 0 },
+      { id: 'arm-end', x: 8000, y: 6000 },
+      { id: 'arm-wall', x: 6000, y: 6000, attached: true },
+      { id: 'wall', x: 6000, y: 2000, attached: true },
+      { id: 'west-end', x: 0, y: 2000 },
     ],
     overrides,
   )
