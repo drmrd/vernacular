@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { armTool, boxOf, CLOSED_ROOM, drawClosedRoom, gotoEditor, selectors } from './support'
 
-// The owner draws a porch against the front wall of a drawn room with two presses, adds a second
+// A person draws a porch against the front wall of a drawn room with two presses, adds a second
 // flight of steps by clicking an open side, and reshapes the porch with a handle, each in one undo
 // step. Then a second porch comes from the keyboard, and the handles of the selected porch answer
 // the arrow keys with the new size.
