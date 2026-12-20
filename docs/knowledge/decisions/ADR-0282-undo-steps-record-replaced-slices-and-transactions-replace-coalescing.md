@@ -22,10 +22,13 @@ sourceFiles:
     core/commands/command.ts,
     core/commands/dispatcher.ts,
     core/commands/inverse-capture.ts,
+    core/commands/history.ts,
+    core/commands/change-set.ts,
+    core/commands/changes-between.ts,
     session/editor-session/editor-session.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # ADR-0282: Undo steps record replaced slices, and transactions replace coalescing
@@ -50,6 +53,13 @@ It answers the questions that [[ADR-0176-commands-as-data-and-session-undo-histo
 none of their rulings. It keeps the handler convention of
 [[ADR-0005-command-pattern-framework-captured-inverse]] and replaces that record's closure inverse
 and its `coalesceWith`.
+
+Amended on 20 December 2026, with the specification, where the first text left three things open.
+Decision 2 now says when a change set may be empty and what the comparison covers. Decision 3 now
+says how a command that writes an equal value is reported. The consequences now say what happens to
+a merged history entry that ends where it began, and why the parts of a change set are text. No
+ruling changes: an undo step is still the record of replaced slices, the change set is still worked
+out by comparison, and identity still decides for elements.
 
 ## Context
 
@@ -83,17 +93,24 @@ stack. Ten commands merge into the previous history entry through `coalesceWith`
    already gathers the values before; it now returns the record. No handler changes.
 
 2. **The change set is worked out by comparison.** One function in `core/` compares the replaced
-   slices, before against after, by element id and object identity, and lists the created, changed,
-   and removed elements as element references, the floors whose own fields changed, and the other
-   top-level parts whose content changed. Handlers declare nothing. Each element kind names the
-   list that stores its elements, so the comparison keeps no list of kinds. The change set names
-   stored things only: a room is derived and has no entry.
+   slices, before against after, and lists the created, changed, and removed elements as element
+   references, the floors that changed, and the other top-level parts whose content changed.
+   Elements are compared by id, object identity, and place: an element is unchanged only when it is
+   the same object, in the same list, at the same place among the elements that both documents hold.
+   A floor is changed when a field of its own differs or when its place among the floors differs.
+   Handlers declare nothing. Each element kind names the list that stores its elements, so the
+   comparison keeps no list of kinds, and whatever no kind names is compared as a field of its floor
+   or as a part of the project. The change set is therefore empty only when the two documents hold
+   the same content, and that is what allows the dispatcher to discard a command that reports
+   nothing. The change set names stored things only: a room is derived and has no entry.
 
-3. **`dispatch` returns an outcome with three cases.** `applied` carries the change set.
-   `unchanged` means the command was valid and had nothing to do: no history entry is added, the
-   redo stack is kept, and no subscriber is told. `rejected` carries the broken rule. `undo` and
-   `redo` return the same type. A program fault is not an outcome; it is reverted and thrown as
-   before.
+3. **`dispatch` returns an outcome with three cases.** `applied` carries the change set. `unchanged`
+   means the command was valid and its change set is empty: the slices it replaced are put back, no
+   history entry is added, the redo stack is kept, and no subscriber is told. Floor fields and parts
+   are compared by content, so a floor field set to the value it has is `unchanged`. A command that
+   writes an equal value into a new element object is `applied`, because identity decides for
+   elements. `rejected` carries the broken rule. `undo` and `redo` return the same type. A program
+   fault is not an outcome; it is reverted and thrown as before.
 
 4. **The command map is composed from the handler files.** Each handler file declares the part of
    the map it owns, one interface joins the parts, and a command is a union with one member for
@@ -238,6 +255,13 @@ For a stored document that breaks a rule:
 - No handler is rewritten for data inverses or change sets. The work is in the dispatcher, one
   comparison function, and one field on each kind descriptor.
 - A stale id no longer costs an undo step or clears the redo stack.
+- No history entry has an empty change set. Until `coalesceWith` is removed, a command that merges
+  into the previous entry is reported as `applied` with its own change set, the merged entry takes
+  the change set of the merged slices, and an entry whose change set is empty is removed. A
+  transaction follows the same rule when it commits.
+- The parts of a change set are top-level keys as text, so the dispatcher's own reader is correct
+  for any state and needs no type assertion. A reader of a project asks through `partChanged`, which
+  accepts only the names of `ProjectPart`.
 - A history entry can be inspected, copied, and logged, which the diagnostic export of design
   specification section 7.6 needs.
 - `undo()` and `redo()` return an outcome where they returned a boolean. Their callers move with

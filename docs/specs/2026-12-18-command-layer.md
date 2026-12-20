@@ -121,15 +121,23 @@ The registry takes its types from the map.
 
 ```ts
 // core/commands/command-registry.ts
+/** `apply` is a function property, so a handler that needs more parameters than its type carries does not compile. */
+export interface RegisteredHandler<S, P> {
+  readonly apply: (state: S, params: P) => void
+}
+
 export interface CommandRegistrar<S, Map> {
   register<Type extends keyof Map & string>(
     type: Type,
-    handler: CommandHandler<S, Map[Type]>,
+    handler: RegisteredHandler<S, Map[Type]>,
   ): unknown
 }
 
 export class CommandRegistry<S, Map> implements CommandRegistrar<S, Map> {
-  register<Type extends keyof Map & string>(type: Type, handler: CommandHandler<S, Map[Type]>): this
+  register<Type extends keyof Map & string>(
+    type: Type,
+    handler: RegisteredHandler<S, Map[Type]>,
+  ): this
   handlerFor<Type extends keyof Map & string>(type: Type): CommandHandler<S, Map[Type]> | undefined
   types(): (keyof Map & string)[]
 }
@@ -165,10 +173,10 @@ export type DocumentPatch = readonly SliceChange[]
 
 ```ts
 // core/commands/history-entry.ts
-export interface HistoryEntry {
+export interface HistoryEntry<Commands = ProjectCommandMap> {
   readonly description: string
   /** One command, or the commands of a committed transaction in order. */
-  readonly commands: readonly ProjectCommand[]
+  readonly commands: readonly CommandOf<Commands>[]
   readonly patch: DocumentPatch
   readonly changes: ChangeSet
 }
@@ -193,24 +201,33 @@ export interface ChangeSet {
   readonly created: readonly ElementRef[]
   readonly changed: readonly ElementRef[]
   readonly removed: readonly ElementRef[]
-  /** Floors, by id. A floor is `changed` when a field of its own changed: name, elevation, default ceiling height, period, or style. */
+  /** Floors, by id. A floor is `changed` when a field of its own or its place among the floors changed. */
   readonly floors: {
     readonly created: readonly string[]
     readonly changed: readonly string[]
     readonly removed: readonly string[]
   }
-  /** The other top-level parts whose content changed: 'meta', 'roomRecords', 'palettes', 'paint', 'site', 'environmentScenes', 'openingLight', 'extensions'. */
-  readonly parts: readonly ProjectPart[]
+  /** The other top-level keys whose content changed. For a project: 'meta', 'roomRecords', 'palettes', 'paint', 'site', 'environmentScenes', 'openingLight', 'extensions'. */
+  readonly parts: readonly string[]
 }
+/** The names of the parts of a project. */
+export type ProjectPart = Exclude<keyof Project, 'floors' | 'stairs' | 'chimneys'>
+/** Whether the change set lists the part. A reader of a project asks through this, so that the name is checked. */
+export function partChanged(changes: ChangeSet, part: ProjectPart): boolean
 ```
 
 The rules of the comparison:
 
-1. It names stored things. A room is derived from walls and room records and has no entry of its own; a reader that caches rooms knows that they depend on the walls of their floor and on `roomRecords`. The same holds for every derived value.
-2. An element that keeps its id is `changed`, also when it moved to another list. It is never reported as removed and created.
-3. A floor that is created or removed brings its elements with it: each is listed as created or removed.
-4. A part is listed only when its content differs: a list with the same items in the same order, or a record with the same keys and identical values, is not a change.
-5. Identity decides. An element is unchanged when it is the same object. This is the convention every handler already follows, and the comparison costs one identity check for each element of a replaced list.
+1. It names stored things. A room is derived from walls and room records and has no entry of its own; a reader that caches rooms knows that they depend on the walls of their floor and on `roomRecords`. The same holds for every derived value, also for one that is computed from another stored element: the stored element has the entry.
+2. An element that keeps its id is `changed`, also when it moved to another list. It is never reported as removed and created. A reference is listed once, in one of the three lists.
+3. A floor that is created or removed brings its elements with it: each is listed as created or removed, unless the other document holds its id on another floor, which makes it `changed`.
+4. Identity and place decide for elements. An element is unchanged when it is the same object, in the same list, at the same place among the elements of that list that both documents hold. Two elements that swap places are both `changed`, and an element is not `changed` because another one was added or removed before it. Identity is the convention every handler already follows, and the comparison costs one identity check for each element of a replaced list.
+5. A floor is `changed` when a field of its own differs, or when its place among the floors that both documents hold differs. Every key of a floor other than its id and the lists that the kinds name is a field: name, elevation, default ceiling height, period, style, extensions, and any key that is added later. A change inside a list that a kind names is reported for the elements and does not make the floor `changed`.
+6. Every top-level key other than `floors` and the lists that the kinds name is a part. A part is listed only when its content differs: a list with the same items in the same order, or a record with the same keys and identical values, is not a change. A part that only one of the two documents has is listed. The fields of a floor are compared the same way.
+7. An element list that is absent reads as an empty list.
+8. An id that occurs more than once, such as one element id on two floors of a loaded file, stands for all the objects under it. Its entry is unchanged only when the same objects are in the same lists in the same order.
+
+Rules 4 to 8 serve one requirement: the change set is empty only when the two documents hold the same content. The dispatcher discards a command whose change set is empty, so anything that a command can change and the comparison cannot name would be lost. A key that nothing names is therefore compared as a field or as a part and is never skipped. The order of the entries within a list of the change set carries no meaning.
 
 The comparison is one function, `changesBetween(before, after, kinds)` in `core/commands/changes-between.ts`. It must find the stored elements of each kind without a list of kinds of its own, so the kind descriptor gains one optional field:
 
@@ -224,11 +241,11 @@ export type ElementStore =
 
 A new kind names its list in its descriptor, and the change set covers it with no edit to shared code. `FloorListKey` moves out of `core/elements/project-slices.ts` to be exported.
 
-The dispatcher is generic over its state and knows no kinds, so whoever builds it hands it the reader: `projectChangeReader(kinds)` returns a function from a patch to a change set, and the session passes the one for the built-in kinds. `core/commands/` never imports the list of kinds.
+The dispatcher is generic over its state and knows no kinds, so whoever builds it hands it the reader: `projectChangeReader(kinds)` returns a function from a patch to a change set, and the session passes the one for the built-in kinds. A dispatcher that is given no reader uses `partChanges`, which lists each replaced key whose content differs as a part. That reader is correct for any state, which is why `parts` holds keys as text. On a project it reports a change inside `floors` only as the part `floors`. `core/commands/` never imports the list of kinds.
 
 `reverseChangeSet` swaps created and removed. Undo reports the reverse of the entry's change set, and redo reports the change set itself.
 
-A change set that lists nothing is empty. When a command's change set is empty, the dispatcher puts back any slice the handler replaced, so the document keeps its identity, and reports `unchanged`.
+A change set that lists nothing is empty, and a reader returns the empty change set for a patch with no slices. When a command's change set is empty, the dispatcher puts back any slice the handler replaced, so the document keeps its identity, and reports `unchanged`.
 
 The scene view may take a change set as a hint, and its result must not depend on it (descriptor specification, section 7.3). That rule stays.
 
@@ -242,8 +259,8 @@ export type DispatchOutcome =
   | { readonly status: 'rejected'; readonly rejection: Rejection }
 ```
 
-- `applied`: the document changed. One history entry was added, the redo stack was cleared, and subscribers were told.
-- `unchanged`: the command was valid and had nothing to do, for example a move by zero or a target that no longer exists. The dispatcher adds no history entry and keeps the redo stack, and the session tells no subscriber.
+- `applied`: the document changed. One history entry was added, or the command was merged into the previous one (section 9.6), the redo stack was cleared, and subscribers were told.
+- `unchanged`: the command was valid and its change set is empty, for example a translation by zero, a floor field set to the value it has, or a target that no longer exists. The dispatcher adds no history entry and keeps the redo stack, and the session tells no subscriber. Floor fields and parts are compared by content and elements by identity (section 7), so a command that writes an equal value into a new element object or a new room record is `applied`.
 - `rejected`: the command broke a rule (section 10). The document, the history, and the redo stack are as they were, and the session tells no subscriber.
 
 A fault is none of these. A handler that throws anything other than a rule error is reverted, and the dispatcher throws `Error('Command "<type>" failed and was rolled back', { cause })` as it does today.
@@ -310,7 +327,7 @@ The dispatcher keeps the mechanics, because it owns the history. The session own
 - Steps apply to the live project object, which stays the document that `getProject` returns. Views need no new way to read.
 - On open, the dispatcher takes a shallow copy of the project root. Slices are immutable, so the copy is the committed document for as long as the transaction is open, at the cost of copying about a dozen references. `getCommittedProject` returns the copy while a transaction is open and the live object otherwise.
 - Discard assigns every slice back from the copy.
-- Commit compares the copy with the live root key by key. The differences are the patch of the one history entry, and `changesBetween` over the same pair gives its change set. A transaction that ends where it began adds no entry.
+- Commit compares the copy with the live root key by key. The differences are the patch of the one history entry, and `changesBetween` over the same pair gives its change set. A transaction whose change set is empty ended where it began: commit assigns every slice back from the copy, adds no entry, and reports `unchanged`.
 - A step is recorded with its own patch only so that a failed or refused step can be reverted.
 
 What each event tells subscribers:
@@ -369,7 +386,7 @@ A drag therefore rests at its last valid position when a step is refused, even w
 
 A field that applies its value while the user scrubs or types opens a transaction on the first change, calls `replace` with the one command for the present value, commits on blur, Enter, or pointer release, and discards on Escape. A drag does the same from pointer down to release. The ten commands that coalesce today lose the member, `core/commands/handlers/coalesce-matching-params.ts` is deleted, and `Command` holds no function anywhere.
 
-This fixes the two faults of section 2.4: a scrub has an end, so two scrubs are two undo steps, and it can be canceled. Until #1459 lands the dispatcher keeps merging, and it merges patches where it merged closures: the merged entry takes each key's `before` from the older entry and its `after` from the newer. A coalescing command inside a transaction is not merged with anything; the transaction is already one entry.
+This fixes the two faults of section 2.4: a scrub has an end, so two scrubs are two undo steps, and it can be canceled. Until #1459 lands the dispatcher keeps merging, and it merges patches where it merged closures: the merged entry takes each key's `before` from the older entry and its `after` from the newer. The command that merges is reported as `applied` with its own change set, and subscribers are told. The merged entry takes the change set that the reader gives for the merged patch. When that change set is empty, the run ended where it began: the entry is removed from the history, no slice is put back, and the redo stack stays empty. A coalescing command inside a transaction is not merged with anything; the transaction is already one entry.
 
 ## 10. Rules and rejections
 
@@ -471,7 +488,7 @@ export interface SceneGraphDeriver {
 }
 ```
 
-The dependency rule is stated once: every node on a floor depends on that floor's own fields. When `changes.floors.changed` names a floor, the wall, opening, room, furniture, and kind entries of that floor are no longer valid. The caches are weak maps keyed by the source object and cannot be walked, so the deriver keeps a counter for each floor: `invalidate` raises it, each entry records the floor id and the counter it was derived under, and an entry is valid only while both still match. The hand-written comparisons of `defaultCeilingHeight` in the cache entries go, which is the local fix for #676 that this replaces. Comparisons that track a real input object, such as an opening's host wall, stay, since identity is the right test for them.
+The dependency rule is stated once: every node on a floor depends on that floor's own fields. When `changes.floors.changed` names a floor, the wall, opening, room, furniture, and kind entries of that floor are no longer valid. A floor is also named when only its place among the floors changed, or a field that no node reads. Its entries are then derived again, which is correct and costs one rebuild of that floor. A node that reads another floor, as a roof and a porch read the floor above, keeps comparing that input itself. The caches are weak maps keyed by the source object and cannot be walked, so the deriver keeps a counter for each floor: `invalidate` raises it, each entry records the floor id and the counter it was derived under, and an entry is valid only while both still match. The hand-written comparisons of `defaultCeilingHeight` in the cache entries go, which is the local fix for #676 that this replaces. Comparisons that track a real input object, such as an opening's host wall, stay, since identity is the right test for them.
 
 `createSceneGraphDeriver(kinds)` returns this object where it returned a function. Its callers in tests take `derive` from the result.
 
@@ -567,7 +584,7 @@ Each line is a test or a lint rule, and each belongs to the sub-issue named.
 - The keys of the command samples equal `registry.types()` (#1452).
 - For every registered command: its history entry survives a structured clone; undo then redo gives the same document; applied to two copies of one document it gives equal documents (#1453).
 - A handler that throws leaves the document, the history, and the redo stack as they were (#1453).
-- A command that changes nothing adds no history entry, keeps the redo stack, and tells no subscriber (#1454).
+- A command whose change set is empty adds no history entry, keeps the redo stack, and tells no subscriber. Every sample command is `applied` on its first dispatch, and none is reported as `unchanged` when its handler changed content (#1454).
 - For one command of each handler file, the change set lists the expected references, and undo reports its reverse (#1454).
 - A floor's ceiling height changes and the cached scene graph gives a fresh wall height; a change to one wall leaves an unrelated wall node identical by reference (#1455).
 - Three commands in a transaction are undone by one undo. A discarded transaction leaves the document, the history, and the unsaved-changes state as they were. Autosave fired during an open transaction stores none of its steps. These tests import no React (#1456).
