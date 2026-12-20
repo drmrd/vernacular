@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { isTextEntry, ownsKeystroke } from './keyboard-guard'
+import { isTextEntry, keyBelongsElsewhere, ownsKeystroke } from './keyboard-guard'
 
 const mounted: HTMLElement[] = []
 
@@ -26,6 +26,11 @@ describe('isTextEntry', () => {
     expect(isTextEntry(mount('<div contenteditable="true">note</div>'))).toBe(true)
   })
 
+  it('counts a radio and a checkbox as fields, so no editor shortcut runs from them', () => {
+    expect(isTextEntry(mount('<input type="radio" />'))).toBe(true)
+    expect(isTextEntry(mount('<input type="checkbox" />'))).toBe(true)
+  })
+
   it('leaves the drawing surface, buttons, and other elements to the tools', () => {
     expect(isTextEntry(mount('<canvas></canvas>'))).toBe(false)
     expect(isTextEntry(mount('<div>plain</div>'))).toBe(false)
@@ -43,6 +48,13 @@ describe('ownsKeystroke', () => {
     expect(ownsKeystroke(field, 'Delete')).toBe(true)
   })
 
+  it('gives a focused radio every key, so Backspace on it never deletes the selection', () => {
+    const radio = mount('<input type="radio" />')
+
+    expect(ownsKeystroke(radio, 'Backspace')).toBe(true)
+    expect(ownsKeystroke(radio, 'ArrowRight')).toBe(true)
+  })
+
   it('gives a focused button only the keys it navigates with', () => {
     const chip = mount('<button type="button" role="radio">Draw wall</button>')
 
@@ -57,5 +69,35 @@ describe('ownsKeystroke', () => {
     expect(ownsKeystroke(chip, 'Escape')).toBe(false)
     expect(ownsKeystroke(chip, 'Delete')).toBe(false)
     expect(ownsKeystroke(chip, 'Backspace')).toBe(false)
+  })
+})
+
+function belongsElsewhere(target: HTMLElement, key: string): boolean {
+  let answer = false
+  target.addEventListener('keydown', (event) => {
+    answer = keyBelongsElsewhere(event)
+  })
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+  return answer
+}
+
+describe('keyBelongsElsewhere', () => {
+  it.each(['radio', 'checkbox'])('leaves a focused %s only the keys it answers to', (type) => {
+    const control = mount(`<input type="${type}" />`)
+
+    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' ']) {
+      expect(belongsElsewhere(control, key)).toBe(true)
+    }
+    for (const key of ['Enter', 'Escape', 'Backspace']) {
+      expect(belongsElsewhere(control, key)).toBe(false)
+    }
+  })
+
+  it('leaves a text and a number field every key', () => {
+    for (const field of [mount('<input />'), mount('<input type="number" />')]) {
+      expect(belongsElsewhere(field, 'Enter')).toBe(true)
+      expect(belongsElsewhere(field, 'Escape')).toBe(true)
+      expect(belongsElsewhere(field, 'Backspace')).toBe(true)
+    }
   })
 })

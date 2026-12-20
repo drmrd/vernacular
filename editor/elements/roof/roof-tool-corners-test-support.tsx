@@ -54,6 +54,12 @@ export async function mountInCorners(options: MountRoofToolOptions = {}) {
   return mounted
 }
 
+/** Puts the keyboard focus on the Corners radio, where a click or the arrows of the Shape choice leave it. */
+export function focusCornersRadio(): void {
+  const group = screen.getByRole('radiogroup', { name: 'Shape' })
+  act(() => within(group).getByRole('radio', { name: 'Corners' }).focus())
+}
+
 export type Mounted = Awaited<ReturnType<typeof mountInCorners>>
 
 /** Presses a key on the window and waits until the keystroke is settled; says if a tool claimed it. */
