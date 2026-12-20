@@ -25,7 +25,7 @@ sourceFiles:
     editor/commands/use-keybindings.ts,
   ]
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # ADR-0283: A tool is a state machine behind one host, and one keyboard router owns every key
@@ -129,6 +129,8 @@ opening jamb have no keys before that.
     one capture rule, one cancel rule, and one drag threshold in canvas CSS pixels (4 for a
     mouse, 10 for touch and pen). The marquee's threshold of 50 plan millimeters is replaced by
     the pixel rule.
+    If a press leaves the canvas before it crosses the threshold, the canvas captures the pointer
+    at the leave, so the release still arrives when it ends outside the canvas.
 
 ### The keyboard router
 

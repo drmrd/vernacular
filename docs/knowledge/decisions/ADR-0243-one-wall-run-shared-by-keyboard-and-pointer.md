@@ -15,7 +15,7 @@ sourceFiles:
     docs/plans/2026-12-02-wall-tool-press-drag-release.md,
     editor/plan/use-wall-run.ts,
     editor/plan/use-wall-press-drag.ts,
-    editor/plan/wall-press-gesture.ts,
+    editor/plan/drag-threshold.ts,
     editor/plan/wall-key-handler.ts,
     editor/plan/wall-tool.ts,
     editor/plan/use-plan-authoring.ts,
@@ -25,7 +25,7 @@ sourceFiles:
     e2e/tests/wall-drawing.spec.ts,
   ]
 status: current
-updated: 2026-12-02
+updated: 2026-12-20
 ---
 
 # ADR-0243: One wall run is shared by the keyboard and the pointer, and a drag draws a segment
@@ -39,6 +39,12 @@ placed corner. Landed with the branch `feat/wall-tool-press-drag-release` (issue
 Design specification section 5.7 of `docs/specs/2026-11-14-architecture-refactor-round.md` asks
 for one machine per tool that takes both pointer and keyboard input; this record applies that to
 the wall tool.
+
+Updated on 20 December 2026. The gesture primitive of ADR-0283 now owns the drag threshold of every
+plan drag, in `editor/plan/drag-threshold.ts`. The marquee starts after 4 pixels of travel for a
+mouse and 10 for touch and pen, no longer after 50 millimeters, and every drag on the primitive
+ends on a `pointercancel`. Where the consequences below say otherwise, they describe the code
+before that change.
 
 ## Context
 
