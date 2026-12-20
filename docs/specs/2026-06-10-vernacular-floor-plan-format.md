@@ -125,7 +125,7 @@ surface of the format.
   written against).
 - **Floor**: `id`, `name`, `elevation`, `defaultCeilingHeight`, optional `periodOverride` and
   `styleOverride`, and the arrays `walls[]`, `openings[]`, `dimensions[]`, `underlays[]`, and
-  `furniture[]`, plus an optional `roofs[]` and an optional `porches[]`.
+  `furniture[]`, plus an optional `roofs[]`, an optional `porches[]`, and an optional `bays[]`.
 - **Roof**: `id`, an `outline`, `pitch`, `overhang`, and `rakeOverhang`, with an optional `name`,
   `plateHeight`, `profile`, and `extensions`. The `outline` is a convex loop of at least three
   edges on the plate line, stored counterclockwise. Each edge has an `id`, a `start` corner in plan
@@ -217,6 +217,35 @@ surface of the format.
   porch or a roof checks it. The application reads a clockwise outline as the same loop wound
   counterclockwise, each edge keeping its `id` and `kind` and each flight keeping its place in
   plan, and a command that changes the porch stores that counterclockwise form.
+- **Bay**: a bay window on one wall of its floor. It has `id`, `type` (a bay type registry id),
+  `hostWallId`, `position` (millimeters from the start of the host wall to the middle of the bay),
+  `side` (`positive` is the left of the wall from its start to its end), `width`, and `depth`.
+  `width` is the distance between the two points where the bay meets the centerline of the host
+  wall, and `depth` is the distance from that centerline to the centerline of the front. The
+  optional fields are `sideAngle`, `endSideAngle`, `segments`, `support`, `headHeight`,
+  `wallThickness`, `glazing`, `facets`, and `extensions`. `sideAngle` is the angle in degrees
+  between a side of a canted bay and the host wall, and `endSideAngle` replaces it for the side
+  nearer the end of the wall. `segments` is the facet count of a bow. `support` is `bracket` for an
+  oriel. A missing `headHeight` means that the bay is open to the ceiling, and a missing
+  `wallThickness` means the thickness of the host wall. `glazing` is the default window of the bay,
+  with a `type`, a `height`, a `sillHeight`, and a `jamb`, the least solid wall at each end of a
+  facet. `facets` has one entry for each facet, counted from the end nearer the start of the host
+  wall. An entry has an optional `window` and optional `extensions`, and an entry with no `window`
+  is a blank facet. A `window` has a `type` (a window of the `ElementTypeRegistry`), a `height`, and
+  a `sillHeight`, with an optional `width`, `offset`, and `extensions`. A window with no `width`
+  fills its facet less the jamb at each end. `offset` is the distance from the middle of the facet
+  to the middle of the window, positive toward the end of the host wall. A reader treats a missing
+  entry of `facets` as a blank facet, and keeps an entry beyond the facet count without using it.
+  A reader that does not know the `type` lays the bay out as a canted bay from its stored numbers.
+  The Document holds no facet walls and no window openings for a bay: a reader derives them. A
+  writer leaves `bays` out of a floor with no bay (schema version 19, revision 5; ADR-0280). The
+  schema checks the types and keys of a bay and no more. The commands hold these rules. A bay id is
+  unique among the bays of the Document. The bay is at least 600 mm wide and 150 mm deep, and both
+  its ends lie at least one wall thickness from the ends of the host wall. Each angle of a canted
+  bay is from 15 to 89 degrees, and its front is at least 300 mm long. On its wall, the bay
+  overlaps no opening and no other bay, and no other wall meets the host wall inside it. A facet
+  window that a command sets leaves the jamb free at both ends of its facet. A Document that breaks
+  one of these rules still opens and keeps the bay.
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in
   this version (section 6.1 reserves the path generalization).
 - **Opening**: `id`, `type` (an `ElementTypeRegistry` id), `hostWallId`, `position` along the
@@ -290,9 +319,11 @@ surface of the format.
 - **Openings are wall-hosted.** An opening's geometry derives from its host wall, its position
   along that wall, and its orientation. An opening MUST reference an existing wall id on the
   same floor.
+- **Bays are wall-hosted.** The `hostWallId` of a bay MUST reference an existing wall id on the
+  same floor, and `facets`, when present, has one entry for each facet of the bay.
 - **Identifiers are opaque within the Document.** `id` values are unique within their floor
-  (walls, openings, dimensions, underlays), a roof `id` is unique in the whole Document (section
-  4.1), and all are referenced by id (for example
+  (walls, openings, dimensions, underlays), a roof `id` and a bay `id` are unique in the whole Document
+  (section 4.1), and all are referenced by id (for example
   `Opening.hostWallId`). Registry ids (`period`, `style`, `type`, `purpose`) are validated as
   well-formed strings only; their meaning is resolved against registries (section 5).
 
