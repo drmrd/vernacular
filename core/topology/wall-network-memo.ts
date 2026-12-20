@@ -46,7 +46,11 @@ function networkWallsWithBays(walls: readonly Wall[], expansion: BayExpansion): 
     const networkWall = networkWallOf(wall)
     return openStretches === undefined ? networkWall : { ...networkWall, openStretches }
   })
-  return [...drawn, ...expansion.walls.map(networkWallOf)]
+  const facets = expansion.walls.map((facet) => ({
+    ...networkWallOf(facet),
+    hostWallId: facet.hostWallId,
+  }))
+  return [...drawn, ...facets]
 }
 
 /**

@@ -1,3 +1,4 @@
+import { expandBays } from '../bay/bay-expansion'
 import { pathLength, pointAlong } from '../geometry/wall-path'
 import type { Floor, Opening, RoomRecord, WallSide } from '../model/types'
 import { isOpenToSkyPurpose } from '../registries/room-purposes'
@@ -5,7 +6,7 @@ import { getOrCreate } from './get-or-create'
 import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
 import { roomIdFromRecord } from './room-ids'
-import { bindRoomRecords, type RoomBinding } from './room-records'
+import { bindRoomRecords, facetHostsOf, type RoomBinding } from './room-records'
 import { mergeOverride } from './rooms'
 import {
   isLoopEdge,
@@ -45,6 +46,8 @@ export interface SetAside {
   /** Walls whose stretches are all owned by earlier walls, in floor order. */
   readonly coveredWallIds: readonly string[]
   readonly unboundRecordIds: readonly string[]
+  /** Bays with no place on a wall of the floor, in floor order. Absent when every bay fits. */
+  readonly bayIds?: readonly string[]
 }
 
 /**
@@ -176,7 +179,7 @@ function withRecords(
   records: readonly RoomRecord[],
 ): FloorPlanGeometry {
   const ofFloor = records.filter((record) => record.floorId === geometry.floorId)
-  const binding = bindRoomRecords(geometry.rooms, ofFloor)
+  const binding = bindRoomRecords(geometry.rooms, ofFloor, facetHostsOf(geometry.network))
   const anyBound = binding.recordByRoom.size > 0
   if (!anyBound && binding.unbound.length === 0) return geometry
   return {
@@ -187,6 +190,17 @@ function withRecords(
         ? geometry.setAside
         : { ...geometry.setAside, unboundRecordIds: binding.unbound },
   }
+}
+
+/**
+ * The geometry with the bays of the floor that are set aside. They are added after the records are
+ * bound, because an opening can set a bay aside and leave the network and its rooms as they are.
+ */
+function withSetAsideBays(geometry: FloorPlanGeometry, floor: Floor): FloorPlanGeometry {
+  const bayIds = expandBays(floor).setAsideBayIds
+  return bayIds.length === 0
+    ? geometry
+    : { ...geometry, setAside: { ...geometry.setAside, bayIds } }
 }
 
 export interface FloorPlanGeometryInputs {
@@ -200,8 +214,9 @@ export function deriveFloorPlanGeometry(
   inputs: FloorPlanGeometryInputs = {},
 ): FloorPlanGeometry {
   const network = floorNetworkFor(floor, inputs.registries)
-  const geometry = geometryOf(floor, network, deriveOpeningSpans(network, floor.openings))
-  return inputs.records === undefined ? geometry : withRecords(geometry, inputs.records)
+  const plain = geometryOf(floor, network, deriveOpeningSpans(network, floor.openings))
+  const geometry = inputs.records === undefined ? plain : withRecords(plain, inputs.records)
+  return withSetAsideBays(geometry, floor)
 }
 
 /** A floor's plan geometry and the records list it was bound against. */
@@ -268,7 +283,7 @@ export function createPlanGeometryDeriver(): PlanGeometryDeriver {
     if (kept?.records === records) return kept.geometry
     const network = floorNetworkFor(floor)
     const plain = geometryOf(floor, network, spansFor(network, floor.openings))
-    const geometry = bindRecords(plain, records)
+    const geometry = withSetAsideBays(bindRecords(plain, records), floor)
     geometryByFloor.set(floor, { records, geometry })
     return geometry
   }

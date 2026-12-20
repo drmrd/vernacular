@@ -28,6 +28,8 @@ export interface NetworkWall {
   readonly constructionProfile?: string
   /** The stretches where a bay of the floor opens the wall. Absent on a wall with no bay. */
   readonly openStretches?: readonly OpenStretch[]
+  /** The drawn wall that a facet of a bay stands on. Absent on a drawn wall. */
+  readonly hostWallId?: string
 }
 
 /** One piece of a wall between two junctions of the wall graph. */
