@@ -138,8 +138,14 @@ function isInside(corner: MeasuredCorner): boolean {
   return corner.distance > 0
 }
 
+/**
+ * The distance of each corner to the line, negative outside. A zero normal, the half plane of two
+ * level planes, has no length to divide by; every corner then has the one distance of minus the
+ * offset, whose sign says whether the half plane holds all of the region or none of it.
+ */
 function measured(polygon: readonly KeyedCorner[], halfPlane: HalfPlane): MeasuredCorner[] {
-  const normalLength = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
+  const length = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
+  const normalLength = length === 0 ? 1 : length
   return polygon.map((corner) => ({
     corner,
     distance: (dot(corner.point, halfPlane.normal) - halfPlane.offset) / normalLength,
