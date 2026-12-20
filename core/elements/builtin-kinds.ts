@@ -1,3 +1,4 @@
+import { bayKind } from '../scene/bay-kind'
 import { chimneyKind } from '../scene/chimney-kind'
 import { dimensionKind } from '../scene/dimension-kind'
 import { furnitureKind } from '../scene/furniture-kind'
@@ -22,4 +23,5 @@ export const BUILTIN_ELEMENT_KINDS: ElementKindRegistry = createElementKindRegis
   chimneyKind,
   roofKind,
   porchKind,
+  bayKind,
 ])

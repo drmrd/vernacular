@@ -13,7 +13,7 @@ import type { ElementSceneNode } from './element-scene-node'
  * own `*-hit.ts` file.
  *
  * `hitPriority` scale, higher wins: things standing on the floor (1000), things set in or
- * through a wall (900, 800), walls (700), annotations (600), lines above the cut (500), built
+ * through a wall (900, 850, 800), walls (700), annotations (600), lines above the cut (500), built
  * areas (400, 300), rooms (200), the backdrop (100).
  */
 export interface ElementHitFields<Node extends ElementSceneNode = ElementSceneNode> {
