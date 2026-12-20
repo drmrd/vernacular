@@ -1,7 +1,8 @@
 import { pointOnSegment, segmentIntersection } from '../geometry/segment'
 import { DEFAULT_JUNCTION_TOLERANCE_MM, onOneLine } from '../geometry/tolerance'
+import { type GraphWall, standingPieces } from './open-stretches'
 import { registerWallStretches, type WallCoverage } from './register-wall-stretches'
-import type { Point, Wall } from '../model/types'
+import type { Point } from '../model/types'
 
 /** An edge connecting two vertices of the planar graph, carrying its source wall's id. */
 export interface GraphEdge {
@@ -25,10 +26,11 @@ export interface PlanarGraph {
  * Build a planar graph from a set of walls. Endpoints within tolerance of an
  * already-seen vertex are merged into a single junction; zero-length walls
  * (both endpoints within tolerance of each other) are skipped. Walls are split
- * at interior junctions, and the first wall owns each shared stretch.
+ * at interior junctions, and the first wall owns each shared stretch. A wall has
+ * no edge in its open stretches.
  */
 export function buildWallGraph(
-  walls: readonly Wall[],
+  walls: readonly GraphWall[],
   options?: { tolerance?: number },
 ): PlanarGraph {
   return buildWallGraphWithCoverage(walls, options).graph
@@ -36,11 +38,14 @@ export function buildWallGraph(
 
 /** Build the wall graph and retain the registered stretches for subsequent draw previews. */
 export function buildWallGraphWithCoverage(
-  walls: readonly Wall[],
+  walls: readonly GraphWall[],
   options?: { tolerance?: number },
 ): { graph: PlanarGraph; coverage: WallCoverage } {
   const tolerance = options?.tolerance ?? DEFAULT_JUNCTION_TOLERANCE_MM
-  const { vertices, edges, vertexIndexFor, coverage } = registerWallStretches(walls, tolerance)
+  const { vertices, edges, vertexIndexFor, coverage } = registerWallStretches(
+    walls.flatMap(standingPieces),
+    tolerance,
+  )
 
   // Crossing pass: register each interior X-crossing between a pair of edges as
   // a graph vertex. The splitting pass below then splits both crossing edges at

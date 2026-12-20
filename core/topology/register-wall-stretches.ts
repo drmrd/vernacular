@@ -1,7 +1,8 @@
 import { distance } from '../geometry/point'
 import { DEFAULT_JUNCTION_TOLERANCE_MM } from '../geometry/tolerance'
-import type { Point, Wall } from '../model/types'
+import type { Point } from '../model/types'
 import { nodeWallOverlaps } from './node-wall-overlaps'
+import type { GraphWall } from './open-stretches'
 import type { WallPart } from './uncovered-parts'
 import type { GraphEdge } from './wall-graph'
 
@@ -16,7 +17,7 @@ export interface WallCoverage {
 }
 
 export function registerWallStretches(
-  walls: readonly Wall[],
+  walls: readonly GraphWall[],
   tolerance = DEFAULT_JUNCTION_TOLERANCE_MM,
 ): {
   vertices: Point[]
