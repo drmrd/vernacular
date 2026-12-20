@@ -32,8 +32,10 @@ sourceFiles:
     editor/elements/porch/use-steps-placement.ts,
     editor/elements/roof/use-roof-tool.ts,
     editor/plan/rectangle-corners.ts,
+    editor/plan/use-corner-tool-keys.ts,
+    editor/plan/use-corner-tool-pointer.ts,
     editor/plan/use-rectangle-corners.ts,
-    editor/plan/use-rectangle-tool-keys.ts,
+    editor/plan/use-rectangle-tool.ts,
     editor/tools/builtin-tools.ts,
     editor/tools/tool-feedback-context.ts,
     editor/plan/tool-feedback-layer.tsx,
@@ -73,11 +75,14 @@ in tests.
 
 Two primary-button presses, or two activations of the keyboard candidate, draw a rectangle as the
 Roof tool's do. The corners snap to the outer faces of the walls of the active floor, and the
-rectangle runs square to the face the first corner snapped to. The roof's corner state, its snap,
-and its keys move to `editor/plan/` under neutral names (`rectangle-corners.ts`,
-`use-rectangle-corners.ts`, `use-rectangle-tool-keys.ts`), and both tools import them. The roof's
-behavior does not change. The Corners shape of the Roof tool (ADR-0286) keeps its list of corners in
-the same state and has its own keys. The Porch tool draws a rectangle only and passes no shape.
+rectangle runs square to the face the first corner snapped to. How the tool takes a corner from the
+pointer and from the keyboard, and what it does after a refusal, is the rule in
+[[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]],
+"How a tool that draws by corners takes a corner". The code of the two-corner input sits in
+`editor/plan/` under neutral names, and both tools import it. `useRectangleTool` holds the rule, and
+the porch gives it its sentences ("Porch corner set", "Porch corner set on a wall face", "Porch corner
+cleared") and the function that places a porch. The Porch tool draws a rectangle only, so it has no
+choice of shape.
 
 The tool hands the four corners to one core function, `porchPlacement(project, floorId, corners)`.
 It takes any list of corners, so the L-shaped and wrap-around input of #1569 can feed the same
@@ -90,8 +95,8 @@ function. It returns the porch, or one of three refusals:
 | `inside-the-house` | `A porch cannot stand inside the house` |
 
 `inside-the-house` holds when the rectangle overlaps the outer outline of a room by more than a
-strip 1 mm deep. A rectangle snapped against a wall face overlaps nothing. A refusal is a notice,
-nothing is added, and the first corner is dropped.
+strip 1 mm deep. A rectangle snapped against a wall face overlaps nothing. A refusal is a notice and
+nothing is added. The first corner and the refused outline stay, so the next corner tries again.
 
 A placed porch goes in one `floor/add-porch` command, so one undo step removes it. It is selected,
 the live region says "Porch placed", and the tool stays armed, as the Roof tool does. Arming the

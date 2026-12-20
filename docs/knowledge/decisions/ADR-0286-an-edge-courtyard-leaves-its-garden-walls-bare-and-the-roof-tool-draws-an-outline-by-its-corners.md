@@ -27,13 +27,13 @@ sourceFiles:
     editor/elements/roof/roof-request.ts,
     editor/elements/roof/roofs-against-walls.ts,
     editor/elements/roof/use-place-built-roof.ts,
-    editor/elements/roof/use-roof-outline-keys.ts,
+    editor/elements/roof/use-roof-outline-tool.ts,
     editor/elements/roof/use-roof-tool.ts,
     editor/elements/roof/roof-wall-sides.tsx,
     editor/elements/roof/roof-inspector.tsx,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # ADR-0286: An edge courtyard leaves its garden walls bare, and the Roof tool draws an outline by its corners
@@ -75,6 +75,7 @@ eaves on every edge, and no control makes an edge abutting.
    and furniture tools hold theirs.
 3. **Corners place a convex outline.** Each press or Enter sets a corner. A corner set on the first
    corner, or on the last corner again, closes the outline. Backspace removes the last corner.
+   ADR-0274 says how the tool takes a corner ("How a tool that draws by corners takes a corner").
    `outlineRoof(corners, values)` in core drops repeated and in-line corners and returns a hip roof
    with every edge an eave, or one of the refusals `too-few-corners`, `turns-inward`, and
    `roof-rule`. The editor checks whether other roofs hide the roof, as it does for a rectangle.

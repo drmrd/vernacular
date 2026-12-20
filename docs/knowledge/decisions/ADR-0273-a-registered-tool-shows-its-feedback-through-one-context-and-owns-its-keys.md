@@ -26,7 +26,7 @@ sourceFiles:
     editor/plan/use-escape-to-select.ts,
     editor/plan/keyboard-guard.ts,
     editor/elements/roof/use-roof-tool.ts,
-    editor/plan/use-rectangle-tool-keys.ts,
+    editor/plan/use-corner-tool-keys.ts,
     editor/tools/registered-tool-feedback.test.tsx,
     editor/tools/registered-tool-escape.test.tsx,
   ]
@@ -70,7 +70,8 @@ the plan view. A field on the hook result would reach only the first.
 tool shows on the plan:
 
 - `outline`: the closed outline of the shape in progress, in plan millimeters;
-- `candidate`: where the keyboard would set the next point;
+- `candidate`: where the keyboard would set the next point. In a tool that draws by corners the
+  pointer moves it too (ADR-0274, "How a tool that draws by corners takes a corner");
 - `notice`: a refusal, shown over the plan and spoken;
 - `announcement`: one sentence for the live region;
 - `transient`: marks an announcement that the next pointer move clears. A change of selection ends
@@ -85,8 +86,9 @@ The value has three functions:
 - `show(feedback)` replaces the feedback and raises `attempt`. The live region's carrier element is
   keyed by `attempt`, so every call speaks again, even with the same sentence. A tool calls `show()`
   only when it has a new sentence, never on each pointer move.
-- `moveOutline(outline)` updates only the outline. It keeps the notice and the announcement and does
-  not raise `attempt`, so the shape follows the pointer in silence and a refusal stays on screen.
+- `moveOutline(outline, candidate)` updates the outline and, when the tool gives one, the candidate.
+  It keeps the notice and the announcement and does not raise `attempt`, so the shape follows the
+  pointer in silence and a refusal stays on screen.
 - `clear()` empties everything, outline and candidate included.
 
 A tool that ends with a sentence, as the porch's steps tool does with "Steps added", calls

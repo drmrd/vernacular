@@ -101,17 +101,20 @@ tool stays armed for the next porch.
 The tool's chip sits in the Draw section, after Roof. The Roof tool and the Porch tool share one
 two-corner input (ADR-0287).
 
-The tool refuses a rectangle with no area, or one the porch rules refuse, with "No porch fits that
-rectangle". It refuses a rectangle that overlaps a room by more than a strip 1 mm deep with "A
-porch cannot stand inside the house". Nothing is added after a refusal.
+The tool refuses a rectangle with no width or no depth, or one the porch rules refuse, with "No porch
+fits that rectangle". It refuses a rectangle that overlaps a room by more than a strip 1 mm deep with
+"A porch cannot stand inside the house". After a refusal nothing is added, and the first corner and
+the refused outline stay. A second corner on the first one sets nothing and says nothing. Without an
+active floor the tool shows "Choose a floor to draw a porch".
 
 The tool draws only rectangles. Its corners go to one core function that takes any list of
 corners (section 9.2), so a later input can draw an L-shaped or wrap-around porch. Section 11.1
 says what that porch still needs.
 
 The tool works from the keyboard (ADR-0115): the arrow keys move the corner candidate, the
-activation key sets a corner, and the cancel key drops a half-drawn rectangle. The porch has a
-proxy in the accessible overlay, so it can be selected without a pointer.
+activation key sets a corner, and the cancel key drops a half-drawn rectangle. A pointer move and a
+press move the candidate too. ADR-0274 states the rule, which the Roof tool follows as well. The porch
+has a proxy in the accessible overlay, so it can be selected without a pointer.
 
 ### 3.4 The inspector
 

@@ -750,7 +750,8 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
 - **With the Roof tool active**, the lines are solid, each outline edge shows its kind, and the
   corners show handles. The first slice of the tool builds none of the three (ADR-0274): the
   handles are #1552, and the solid lines and edge kinds are #1633. It shows the
-  rectangle in progress as an outline in the DOM overlay and the keyboard candidate as a dot, and
+  rectangle in progress as an outline in the DOM overlay and the candidate, the point where Enter
+  sets the next corner, as a dot, and
   a refusal as a notice over the plan. Arming the tool turns "Roof lines" on, so a new roof is
   drawn and has a proxy. The lines turn on whenever the plan mounts with the tool armed, which
   includes coming back to the plan view from another view mode; a toggle off holds until then.
@@ -815,7 +816,8 @@ selected edge is open as #1592.
   to, else the side the second corner snapped to, else the plan axes. The first press sets a
   corner and the second places a hip roof with the period's pitch and overhang. The tool stays
   armed and the new roof is selected. A rectangle that gives no valid roof, or that existing roofs
-  would hide entirely, is refused, and the first corner stays (ADR-0274).
+  would hide entirely, is refused, and the first corner stays (ADR-0274). A second corner on the
+  first one sets nothing. Without an active floor the tool shows "Choose a floor to draw a roof".
   With the "Corners" shape each press sets a corner, and a corner set on the first corner or on
   the last corner again closes the outline and places a hip roof with every edge an eave. An
   outline with fewer than three corners, one that turns inward, one that existing roofs would hide,

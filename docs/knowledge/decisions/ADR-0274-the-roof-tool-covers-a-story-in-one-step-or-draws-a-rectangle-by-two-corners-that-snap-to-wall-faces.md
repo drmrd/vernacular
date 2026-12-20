@@ -28,9 +28,12 @@ sourceFiles:
     editor/elements/roof/roof-tool-messages.ts,
     editor/elements/roof/roof-covered-on-floor.ts,
     editor/elements/roof/use-roof-tool.ts,
+    editor/elements/roof/use-roof-outline-tool.ts,
     editor/plan/rectangle-corners.ts,
+    editor/plan/use-corner-tool-keys.ts,
+    editor/plan/use-corner-tool-pointer.ts,
     editor/plan/use-rectangle-corners.ts,
-    editor/plan/use-rectangle-tool-keys.ts,
+    editor/plan/use-rectangle-tool.ts,
     editor/viewport/view-overlay-context.ts,
     e2e/tests/journeys/draw-a-roof.spec.ts,
   ]
@@ -105,9 +108,9 @@ in `editor/plan/use-rectangle-corners.ts`). The first press that sets a corner c
 
 Two primary-button presses draw a roof. The first sets a corner and the second places a hip roof
 with every edge an eave on the rectangle the two corners span, with the period's pitch and
-overhang. The first press says nothing. The outline in progress appears on the next pointer move
-and follows the pointer. After a roof is placed the tool stays armed, as the Stairs tool does, the
-new roof is selected, and the live region says "Roof placed".
+overhang. Enter sets the corners too. The next section says how both inputs take a corner. After a
+roof is placed the tool stays armed, as the Stairs tool does, the new roof is selected, and the live
+region says "Roof placed".
 
 **Snap targets.** While snapping is on, a corner snaps to the corners and sides of the outer
 polygons of the active floor's rooms. A room with no outer polygon gives its own polygon. These
@@ -121,7 +124,7 @@ candidates the first in order wins. The Porch tool uses it too (ADR-0287).
 to, else the side the second corner snapped to, else the plan axes (`roofRectangleCorners` in
 `core/roof/rectangle-roof.ts`). A house drawn at an angle gets a roof at that angle.
 
-**Refusals.** Two refusals keep the first corner, so the next press tries again from it:
+**Refusals.** Two refusals keep the first corner:
 
 - `No roof fits that rectangle`, when the corners share a line along or across the direction or the
   roof rules refuse the body (`rectangleRoof` returns `undefined`);
@@ -130,28 +133,53 @@ to, else the side the second corner snapped to, else the plan axes (`roofRectang
   draws no line of its own (`isRoofCovered` in `core/roof/roof-covered.ts`). A porch roof or a roof
   on another floor counts.
 
-A notice stays while the pointer moves and the outline follows it.
+### How a tool that draws by corners takes a corner
 
-**Keyboard.** The tool owns its keys (ADR-0273). The candidate starts at the plan origin. An arrow
-key moves it by `CANDIDATE_STEP_MM` (100 mm) and says "Candidate at 100, 0". After the first corner
-the outline follows the candidate. Enter sets a corner at the candidate, snapped as a press there
-would be, and says "Roof corner set" or "Roof corner set on a wall face". The second Enter places
-the roof as the second press does. Without an active floor, Enter sets nothing. Escape with a first
-corner drops it, says "Roof corner cleared", and claims the key. Escape at rest returns to Select.
-A change of floor drops the first corner.
+This rule holds for both shapes of the Roof tool and for the Porch tool (ADR-0287). The other
+records point here. `useRectangleTool` in `editor/plan/` carries it for a rectangle, and each tool
+gives the hook its sentences and its place function. The Corners shape has a hook of its own in
+`editor/elements/roof/` with the same candidate, keys, and pointer. The Wall tool keeps the rule of
+ADR-0243.
 
-In Corners, a press and Enter move the candidate to the corner they set, as Enter does in ADR-0115.
-A press or Enter that closes the outline moves it to the first or last corner it closed on, also
-when the tool refuses the outline. A point within the snap radius of both corners closes on the
-nearer one. The next arrow key steps from that point.
+**The candidate.** The candidate is the point where Enter sets the next corner, and the plan draws it
+as a dot. Once a corner is set, the outline ends at the corner that Enter would set. The candidate
+starts at the plan origin, and the last input moves it:
 
-The candidate keeps the whole corner, with the direction of the wall face it snapped to, until an
-arrow key moves it. Enter uses the kept corner as it is. A corner wins over a side when a point
-snaps, so a second snap of a point on a side could pick a corner nearby, and Enter would then add a
-corner that nobody drew. Only a moved candidate snaps again (`cornerAtCandidate` in
-`editor/plan/rectangle-corners.ts`). A change of floor or shape drops the kept corner and leaves
-the candidate at its point, because the walls it snapped to may not be on the new floor. Turning
-snapping off keeps the corner.
+- A pointer move or a press rests it on the snapped corner under the pointer.
+- An arrow key moves it by `CANDIDATE_STEP_MM` (100 mm) from where it is, and the live region says
+  "Candidate at 100, 0". The outline follows it until the pointer moves again.
+- Enter rests it on the corner it sets.
+
+A browser can send a move event while the pointer rests. Such an event changes nothing. A pointer
+move says nothing. It leaves the sentence or notice on the plan as it is, except for "Roof placed"
+and the other passing sentences, which it clears.
+
+**A press and Enter do the same.** Each one sets a corner and says "Roof corner set" or "Roof corner
+set on a wall face". A held Enter sets one corner.
+
+- A second corner of a rectangle on the first one sets nothing and says nothing, and the first corner
+  stays. In Corners the same input tries to close the outline, and the tool refuses with "A roof needs
+  at least three corners".
+- A refused shape keeps the corners set. The plan shows the refused outline and the reason, and the
+  next press or Enter tries again.
+- After a placement the next corner starts a new outline. The tool stays armed.
+- Without an active floor nothing is set, and the plan shows "Choose a floor to draw a roof".
+
+Escape with a corner set drops every corner, says "Roof corner cleared", and claims the key. Escape
+at rest returns to Select. A change of floor drops the corners. The tool owns its keys (ADR-0273).
+
+**Closing an outline in Corners.** After a pointer move, Enter closes the outline where a press would:
+within the snap radius of the first or the last corner, on the nearer one. After an arrow key the
+distance is 75 mm at every zoom, so a step of 100 mm away from a corner adds a corner. Closing moves
+the candidate to the corner it closed on, also when the tool refuses the outline.
+
+**The kept corner.** A candidate that a press, a pointer move, or Enter put on a corner keeps the
+whole corner, with the direction of the wall face it snapped to. Enter uses the kept corner as it is.
+A corner wins over a side when a point snaps, so a second snap of a point on a side could pick a
+corner nearby, and Enter would then add a corner that nobody drew. Only a candidate that an arrow key
+moved snaps again (`cornerAtCandidate` in `editor/plan/rectangle-corners.ts`). A change of floor or
+shape drops the kept corner and leaves the candidate at its point, because the walls it snapped to
+may not be on the new floor. Turning snapping off keeps the corner.
 
 The candidate holds the exact point. Only the sentence rounds it, to whole millimeters, and it does
 so for every tool (`candidateSentence` in `editor/plan/keyboard-candidate.ts`). ADR-0155 says which

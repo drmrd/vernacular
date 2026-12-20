@@ -79,8 +79,9 @@ in progress.
 
 In Corners, every press sets one corner, and the corners snap as the rectangle's corners do: to
 the corners and sides of the outer polygons of the active floor's rooms while snapping is on. The
-plan shows the outline from the first corner through each corner to the pointer and back to the
-first corner.
+plan shows the outline from the first corner through each corner to the candidate and back to the
+first corner. The candidate is the point where Enter sets the next corner. ADR-0274 says what moves it
+and when it snaps, under "How a tool that draws by corners takes a corner".
 
 The user closes the outline in one of two ways: by setting a corner on the first corner, or by
 setting one on the last corner again. A press within the snap radius of the first corner counts as
@@ -90,18 +91,16 @@ the period's pitch and overhang and every edge an eave. Corners that repeat a co
 on the line between their neighbors, are dropped first. The new roof is selected, the plan says
 "Roof placed", and the tool stays armed with no corners.
 
-A press and Enter both move the keyboard candidate to the corner they set. When one of them closes
-the outline, the candidate moves to the first or last corner it closed on, whether the tool places
-the roof or refuses the outline. The candidate keeps that corner until an arrow key moves it.
-Enter then sets the same corner and does not snap again, because a second snap could pick another
-corner than the press did. A moved candidate snaps when Enter sets a corner. A change of floor or
-shape leaves the candidate at its point but drops the kept corner, so the next Enter snaps again.
-Turning snapping off does not drop it.
+A press and Enter both move the candidate to the corner they set and say so, such as "Roof corner set
+on a wall face". When one of them closes the outline, the candidate moves to the first or last corner
+it closed on, whether the tool places the roof or refuses the outline. A change of shape leaves the
+candidate at its point.
 
 From the keyboard, Enter sets a corner at the candidate, and Enter again without moving closes the
-outline. Backspace removes the last corner and says "Roof corner removed". Escape clears every
-corner and says "Roof corner cleared", as it does for the rectangle. The plan gives the place of
-the candidate in whole millimeters, such as "Candidate at 3059, -100".
+outline. After a pointer move Enter closes the outline where a press would, within the snap radius of
+the first or last corner. Backspace removes the last corner and says "Roof corner removed". Escape
+clears every corner and says "Roof corner cleared", as it does for the rectangle. The plan gives the
+place of the candidate in whole millimeters, such as "Candidate at 3059, -100".
 
 While a radio button of the "Shape" choice has the focus, Enter and Backspace still go to the tool.
 They do not reach it from a radio button or checkbox anywhere else on the page. Escape reaches it
