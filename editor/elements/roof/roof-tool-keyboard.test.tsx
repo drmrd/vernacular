@@ -7,6 +7,7 @@ import {
   axisRectangle,
   inMillimeters,
   liveRegionText,
+  nudgeCandidateBy,
   press,
   pressEscape,
   roofCorners,
@@ -130,7 +131,10 @@ describe('Enter with the Roof tool', () => {
     await press('ArrowRight', 2)
     await press('ArrowUp', 3)
     expect(inMillimeters(outlineCorners() ?? [])).toEqual(
-      axisRectangle(SOUTHWEST, { x: 2 * CANDIDATE_STEP_MM, y: 3 * CANDIDATE_STEP_MM }),
+      axisRectangle(SOUTHWEST, {
+        x: SOUTHWEST.x + 2 * CANDIDATE_STEP_MM,
+        y: SOUTHWEST.y + 3 * CANDIDATE_STEP_MM,
+      }),
     )
   })
 
@@ -153,7 +157,7 @@ describe('Enter with the Roof tool', () => {
   it('on a second press draws the roof that two presses at the same points draw', async () => {
     const { pressAt, roofs, dispatched, selection, session } = await mountArmed()
     await press('Enter')
-    await moveCandidateTo(OPEN_FIRST)
+    await nudgeCandidateBy(OPEN_FIRST.x - SOUTHWEST.x, OPEN_FIRST.y - SOUTHWEST.y)
 
     await press('Enter')
 
