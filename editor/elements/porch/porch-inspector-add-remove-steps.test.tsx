@@ -44,9 +44,11 @@ function removeButton(side: string) {
   return screen.getByRole('button', { name: `Remove ${side} steps` })
 }
 
+/** Presses "Add steps" with Enter: a pointer click arms the placement tool, and the keyboard adds at once. */
 async function pressAddSteps() {
   const user = userEvent.setup()
-  await user.click(addButton())
+  act(() => addButton().focus())
+  await user.keyboard('{Enter}')
 }
 
 async function pressRemove(side: string) {

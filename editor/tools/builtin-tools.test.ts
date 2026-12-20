@@ -25,6 +25,7 @@ describe('BUILTIN_TOOLS', () => {
       'place-chimney',
       'draw-roof',
       'draw-porch',
+      'place-porch-steps',
       'calibrate',
     ])
   })
@@ -63,6 +64,20 @@ describe('BUILTIN_TOOLS', () => {
 
     expect(tool).toBeDefined()
     expect(tool).toBe(BUILTIN_TOOLS.tool(toolId))
+  })
+
+  it('takes the placement tool of the porch editor from that editor, right after its tool', () => {
+    const [placement] = BUILTIN_ELEMENT_EDITORS.editor(PORCH_KIND_ID)?.secondaryTools ?? []
+
+    expect(placement).toBeDefined()
+    expect(placement).toBe(BUILTIN_TOOLS.tool('place-porch-steps'))
+  })
+
+  it('gives the placement tool a label and no chip, so the tools panel shows nothing for it', () => {
+    const tool = BUILTIN_TOOLS.tool('place-porch-steps')
+
+    expect(tool?.label).toBe('Add steps')
+    expect(tool?.chip).toBeUndefined()
   })
 
   it('gives the room editor no tool', () => {
