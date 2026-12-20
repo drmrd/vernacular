@@ -16,8 +16,10 @@ export interface PlanDragOptions<Held> {
   grab: (at: Point) => Held | null
   /** What is held once the pointer has dragged to this point, with its preview. */
   move?: (held: Held, at: Point) => Held
-  /** Commits the drag. A click and a cancel commit nothing. */
+  /** Commits the drag. A cancel commits nothing. */
   drop: (held: Held, at: Point) => void
+  /** Acts on a press that was released before it became a drag. */
+  click?: (held: Held, at: Point) => void
 }
 
 type ClaimPointer = (event: CanvasPointerEvent) => boolean
@@ -82,7 +84,7 @@ function claimingHandlers(gesture: PlanGestureHandlers, isHeld: () => boolean): 
 
 /** One drag on the plan. It says what a press takes, how a move previews, and what a release commits. */
 export function usePlanDrag<Held>(options: PlanDragOptions<Held>): PlanDrag<Held> {
-  const { viewport, grab, move, drop } = options
+  const { viewport, grab, move, drop, click } = options
   const { held, heldRef, hold } = useHeld<Held>()
   const gesture = usePlanGesture({ viewport, onInput })
   const { abandon } = gesture
@@ -93,7 +95,7 @@ export function usePlanDrag<Held>(options: PlanDragOptions<Held>): PlanDrag<Held
     if (input.type === 'press') return hold(current)
     if (input.type === 'drag') return hold(move ? move(current, input.at) : current)
     hold(null)
-    if (input.type === 'release' && input.dragged) drop(current, input.at)
+    if (input.type === 'release') (input.dragged ? drop : click)?.(current, input.at)
   }
 
   const letGo = useCallback(() => {

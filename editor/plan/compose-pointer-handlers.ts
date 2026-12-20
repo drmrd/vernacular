@@ -76,6 +76,7 @@ function planDrags(sources: PointerSources): readonly HeldPointerHandlers[] {
     sources.selectionMove,
     sources.underlayMove,
     sources.interaction,
+    sources.selection,
   ]
 }
 

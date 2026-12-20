@@ -1,4 +1,4 @@
-import { useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react'
+import { useRef, type Dispatch, type SetStateAction } from 'react'
 import { type ElementKindRegistry, type PlanBounds, type Point, type SceneGraph } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -12,10 +12,12 @@ import {
   beginSelectGesture,
   endSelectGesture,
   type SelectEndEffect,
-  type SelectGestureState,
+  type SelectMoveResult,
+  type SelectMoveSample,
 } from './select-gesture'
-import { eventToCanvas, eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
-import { panBy, screenToWorld, type Viewport } from './viewport'
+import { eventToCanvas } from './plan-pointer'
+import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import { panBy, type Viewport } from './viewport'
 
 interface PlanSelectionDeps {
   graph: SceneGraph
@@ -28,23 +30,11 @@ interface PlanSelectionDeps {
   hiddenNodeIds: ReadonlySet<string>
 }
 
-export interface PlanSelection {
+export interface PlanSelection extends PlanDragHandlers {
   marquee: PlanBounds | undefined
   // True while a primary-button drag is panning the view, so the cursor can show the
   // closed hand. Middle-mouse and spacebar pans are tracked separately in the controls.
   panning: boolean
-  onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => void
-  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => void
-  onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
-}
-
-// The element kind registry, the mutable gesture state, and the marquee/panning setters, bundled so the handlers
-// stay a single parameter object beside their deps (mirrors use-selection-move).
-interface GestureHandle {
-  kinds: ElementKindRegistry
-  stateRef: { current: SelectGestureState | null }
-  setMarquee: (marquee: PlanBounds | undefined) => void
-  setPanning: (panning: boolean) => void
 }
 
 function selectablesOver(
@@ -109,72 +99,26 @@ function applyEndEffect(
   }
 }
 
-function releaseCapture(event: PointerEvent<HTMLCanvasElement>): void {
-  if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-    event.currentTarget.releasePointerCapture(event.pointerId)
-  }
-}
+type EventSample = Omit<SelectMoveSample, 'world'>
 
-function pointerDown(
-  deps: PlanSelectionDeps,
-  handle: GestureHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): void {
-  if (deps.tool !== 'select' || event.button !== PRIMARY_BUTTON) {
-    return
+/** Runs the handlers of the drag, recording what the gesture machine reads from each event. */
+function sampledHandlers(
+  handlers: PlanDragHandlers,
+  record: (sample: EventSample) => void,
+): PlanDragHandlers {
+  const sampled =
+    (handle: PlanDragHandlers['onPointerMove']): PlanDragHandlers['onPointerMove'] =>
+    (event) => {
+      const canvas = eventToCanvas(event, event.currentTarget)
+      record({ canvas, shift: event.shiftKey, alt: event.altKey })
+      return handle(event)
+    }
+  return {
+    ...handlers,
+    onPointerDown: sampled(handlers.onPointerDown),
+    onPointerMove: sampled(handlers.onPointerMove),
+    onPointerUp: sampled(handlers.onPointerUp),
   }
-  const canvas = eventToCanvas(event, event.currentTarget)
-  handle.stateRef.current = beginSelectGesture(screenToWorld(canvas, deps.viewport), canvas)
-  event.currentTarget.setPointerCapture(event.pointerId)
-}
-
-function pointerMove(
-  deps: PlanSelectionDeps,
-  handle: GestureHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): void {
-  const gesture = handle.stateRef.current
-  if (gesture === null) {
-    return
-  }
-  const canvas = eventToCanvas(event, event.currentTarget)
-  const world = screenToWorld(canvas, deps.viewport)
-  const result = advanceSelectGesture(gesture, {
-    world,
-    canvas,
-    shift: event.shiftKey,
-    alt: event.altKey,
-  })
-  handle.stateRef.current = result.state
-  if (result.marquee) {
-    handle.setMarquee(result.marquee)
-  }
-  const delta = result.panDelta
-  if (delta) {
-    deps.setViewport((viewport) => panBy(viewport, delta))
-    handle.setPanning(true)
-  }
-}
-
-function pointerUp(
-  deps: PlanSelectionDeps,
-  handle: GestureHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): void {
-  const gesture = handle.stateRef.current
-  handle.stateRef.current = null
-  handle.setMarquee(undefined)
-  handle.setPanning(false)
-  releaseCapture(event)
-  if (gesture === null) {
-    return
-  }
-  const world = eventToWorld(event, deps.viewport)
-  applyEndEffect(
-    deps,
-    handle.kinds,
-    endSelectGesture(gesture, { world, shift: event.shiftKey, alt: event.altKey }),
-  )
 }
 
 /**
@@ -190,16 +134,32 @@ function pointerUp(
  * tool but `select`.
  */
 export function usePlanSelection(deps: PlanSelectionDeps): PlanSelection {
-  const stateRef = useRef<SelectGestureState | null>(null)
-  const [marquee, setMarquee] = useState<PlanBounds | undefined>(undefined)
-  const [panning, setPanning] = useState(false)
+  const { tool, viewport, setViewport } = deps
   const kinds = useElementKinds()
-  const handle: GestureHandle = { kinds, stateRef, setMarquee, setPanning }
+  const sampleRef = useRef<EventSample>({ canvas: { x: 0, y: 0 }, shift: false, alt: false })
+  const finish = ({ state }: SelectMoveResult, world: Point) =>
+    applyEndEffect(deps, kinds, endSelectGesture(state, { world, ...sampleRef.current }))
+  const { held, handlers } = usePlanDrag<SelectMoveResult>({
+    viewport,
+    grab: (press) =>
+      tool === 'select' ? { state: beginSelectGesture(press, sampleRef.current.canvas) } : null,
+    move: ({ state }, world) => {
+      const result = advanceSelectGesture(state, { world, ...sampleRef.current })
+      const { panDelta } = result
+      if (panDelta) {
+        setViewport((current) => panBy(current, panDelta))
+      }
+      return result
+    },
+    drop: finish,
+    click: finish,
+  })
+  const record = (sample: EventSample) => {
+    sampleRef.current = sample
+  }
   return {
-    marquee,
-    panning,
-    onPointerDown: (event) => pointerDown(deps, handle, event),
-    onPointerMove: (event) => pointerMove(deps, handle, event),
-    onPointerUp: (event) => pointerUp(deps, handle, event),
+    marquee: held?.marquee,
+    panning: held?.state.mode === 'panning',
+    ...sampledHandlers(handlers, record),
   }
 }

@@ -1,5 +1,6 @@
 import type { PlanBounds, Point } from '../../core'
 import type { ScreenPoint } from './viewport'
+import { pressBecameDrag } from './wall-press-gesture'
 
 /**
  * How the marquee result folds into the standing selection: `replace` swaps it
@@ -45,20 +46,11 @@ export type SelectEndEffect =
   | { kind: 'marquee'; rect: PlanBounds; mode: MarqueeMode; operation: SelectOperation }
   | { kind: 'none' }
 
-/** A drag must travel this far in world millimeters before it locks into pan or marquee. */
-const MARQUEE_DRAG_THRESHOLD_MM = 50
-
 function normalizedBounds(a: Point, b: Point): PlanBounds {
   return {
     min: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y) },
     max: { x: Math.max(a.x, b.x), y: Math.max(a.y, b.y) },
   }
-}
-
-function reachedDragThreshold(rect: PlanBounds): boolean {
-  const width = rect.max.x - rect.min.x
-  const height = rect.max.y - rect.min.y
-  return width >= MARQUEE_DRAG_THRESHOLD_MM || height >= MARQUEE_DRAG_THRESHOLD_MM
 }
 
 function screenDelta(from: ScreenPoint, to: ScreenPoint): ScreenPoint {
@@ -113,7 +105,7 @@ export function advanceSelectGesture(
 ): SelectMoveResult {
   let mode = state.mode
   if (mode === 'pending') {
-    if (!reachedDragThreshold(normalizedBounds(state.originWorld, sample.world))) {
+    if (!pressBecameDrag(state.lastCanvas, sample.canvas, 'mouse')) {
       return { state }
     }
     mode = sample.shift || sample.alt ? 'marquee' : 'panning'
