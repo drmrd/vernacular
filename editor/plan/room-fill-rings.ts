@@ -11,3 +11,11 @@ export function roomFillRings(room: RoomSceneNode): readonly (readonly Point[])[
   }
   return [room.polygon, ...(room.holes ?? []).map((hole) => [...hole].reverse())]
 }
+
+/**
+ * The closed rings a hovered room outlines. A cut room outlines the floor that is left; an
+ * uncut room outlines only its outer ring, since its voids were never outlined on hover.
+ */
+export function roomHoverRings(room: RoomSceneNode): readonly (readonly Point[])[] {
+  return room.cut === undefined ? [room.polygon] : roomFillRings(room)
+}

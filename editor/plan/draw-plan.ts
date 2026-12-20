@@ -34,7 +34,7 @@ import { openingCorners, openingJambs } from './opening-geometry'
 import { openingSpansAlong, type HostWallRun } from './opening-spans'
 import { visibleGridLines } from './grid'
 import { centerOf, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
-import { roomFillRings } from './room-fill-rings'
+import { roomFillRings, roomHoverRings } from './room-fill-rings'
 import { roomLabelContent, type RoomLabelOptions } from './room-label'
 import { drawRulers } from './ruler'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
@@ -280,7 +280,7 @@ function drawHoverHighlight(ctx: PlanDrawingContext, options: DrawPlanOptions): 
   }
   const room = options.rooms?.find((candidate) => candidate.id === hoveredId)
   if (room !== undefined) {
-    strokeHoverRings(ctx, room.cut === undefined ? [room.polygon] : roomFillRings(room), options)
+    strokeHoverRings(ctx, roomHoverRings(room), options)
   }
 }
 
@@ -731,7 +731,7 @@ function drawEndpointHandle(
   ctx.fill()
 }
 
-/** Paint a room's name and area at its centroid, or at a resolved screen anchor when given; the area drops below a present name. */
+/** Paint a room's name and area at its label anchor, or at a resolved screen anchor when given; the area drops below a present name. */
 export function drawRoomLabel(
   ctx: PlanDrawingContext,
   room: RoomSceneNode,
@@ -739,7 +739,7 @@ export function drawRoomLabel(
     viewport: Viewport
     preferences: UnitPreferences
     label: string
-    /** The de-conflicted screen anchor for the name line; defaults to the projected centroid. */
+    /** The de-conflicted screen anchor for the name line; defaults to the projected label anchor. */
     anchor?: Point
   },
 ): void {
