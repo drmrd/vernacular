@@ -107,6 +107,11 @@ export function keyOf(chimney: Chimney): string {
   return elementKey({ kind: CHIMNEY_KIND_ID, id: chimney.id })
 }
 
+/** The corners, as `ghostCorners` gives them, of the default stack at `center` turned to `rotation`. */
+export function stackTurnedAt(center: Point, rotation: number): Point[] {
+  return inMillimeters(placedChimneyFootprint({ position: center, rotation }))
+}
+
 /** The center of a stack in whole millimeters. */
 export function roundedPosition(chimney: { readonly position: Point }): Point {
   return { x: Math.round(chimney.position.x), y: Math.round(chimney.position.y) }
