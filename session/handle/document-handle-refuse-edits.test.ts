@@ -99,7 +99,7 @@ describe('an undo or redo sent to a document handle', () => {
     const original = handle.session.getProject().meta.name
     rename(handle, 'Renamed')
 
-    expect(handle.session.undo()).toBe(true)
+    expect(handle.session.undo().status).toBe('applied')
 
     expect(handle.session.getProject().meta.name).toBe(original)
     expect(notices).toEqual([])
@@ -108,9 +108,9 @@ describe('an undo or redo sent to a document handle', () => {
   it('before the close redoes an undone rename and raises no refusal notice', async () => {
     const { handle, notices } = await openStored()
     rename(handle, 'Renamed')
-    expect(handle.session.undo()).toBe(true)
+    expect(handle.session.undo().status).toBe('applied')
 
-    expect(handle.session.redo()).toBe(true)
+    expect(handle.session.redo().status).toBe('applied')
 
     expect(handle.session.getProject().meta.name).toBe('Renamed')
     expect(notices).toEqual([])
@@ -122,7 +122,7 @@ describe('an undo or redo sent to a document handle', () => {
     expect(await handle.close()).toEqual({ ok: true })
     const nameBefore = handle.session.getProject().meta.name
 
-    expect(handle.session.undo()).toBe(false)
+    expect(handle.session.undo().status).toBe('unchanged')
 
     expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])
@@ -131,12 +131,12 @@ describe('an undo or redo sent to a document handle', () => {
   it('after the close resolved refuses the redo and raises one refusal notice', async () => {
     const { handle, notices } = await openStored()
     rename(handle, 'Renamed')
-    expect(handle.session.undo()).toBe(true)
+    expect(handle.session.undo().status).toBe('applied')
     expect(await handle.close()).toEqual({ ok: true })
     const nameBefore = handle.session.getProject().meta.name
 
-    expect(handle.session.redo()).toBe(false)
-    expect(handle.session.undo()).toBe(false)
+    expect(handle.session.redo().status).toBe('unchanged')
+    expect(handle.session.undo().status).toBe('unchanged')
 
     expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])

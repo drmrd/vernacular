@@ -39,7 +39,7 @@ it('leaves the project and an available redo untouched when a retrace adds no wa
   expect.soft(session.getProject()).toEqual(before)
   expect.soft(listener).not.toHaveBeenCalled()
   expect.soft(session.canRedo()).toBe(true)
-  expect.soft(session.redo()).toBe(true)
+  expect.soft(session.redo().status).toBe('applied')
   expect(walls()).toHaveLength(2)
 })
 

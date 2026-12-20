@@ -71,12 +71,12 @@ describe('createEditorSession', () => {
     const session = createEditorSession(emptyProject())
     session.dispatch(addFloor('Ground'))
 
-    expect(session.undo()).toBe(true)
+    expect(session.undo().status).toBe('applied')
     expect(session.getSceneGraph().nodes).toHaveLength(0)
-    expect(session.redo()).toBe(true)
+    expect(session.redo().status).toBe('applied')
     expect(session.getSceneGraph().nodes).toHaveLength(1)
-    expect(session.undo()).toBe(true)
-    expect(session.undo()).toBe(false)
+    expect(session.undo().status).toBe('applied')
+    expect(session.undo().status).toBe('unchanged')
   })
 })
 
@@ -133,8 +133,8 @@ describe('createEditorSession subscription', () => {
       notifications += 1
     })
 
-    expect(session.undo()).toBe(false)
-    expect(session.redo()).toBe(false)
+    expect(session.undo().status).toBe('unchanged')
+    expect(session.redo().status).toBe('unchanged')
     expect(notifications).toBe(0)
   })
 
