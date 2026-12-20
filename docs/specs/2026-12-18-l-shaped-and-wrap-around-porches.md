@@ -242,8 +242,10 @@ bodies meet.
 
 The pass changes for gable sides on one line that face one way. Past that line the rakes of two
 bodies cover the same strip, and the higher roof draws it alone, so the side has one rake. This
-holds for two house roofs too. Of two bodies of one porch, the first also draws the wall below
-that they share. One stored porch can now place several bodies, though, so the code that looks up
+holds for two house roofs too. One of the two bodies also draws the wall below that they share, and
+the other draws only what rises above it. Where a slope of one body runs on in the same plane past a
+gable side of another, the body whose slope runs on draws it, and the rake begins where the two
+surfaces part. One stored porch can now place several bodies, though, so the code that looks up
 "the body of this porch" gets a list.
 
 Every body carries the porch id as its roof id, as the single body does today. The pass does not
@@ -251,11 +253,13 @@ key on roof ids, and no derived id is stored, used as a node id, or used in a pa
 
 A porch roof that stands above the eave of a one-story roof runs on into that roof when it is
 one body with one abutting edge (ADR-0279). The bodies of a porch with an inside corner are
-placed as they are, with no run-on. Most of them would fail the test of ADR-0279 anyway, because
-a body of a wrap-around reaches past the corner of the house. The few that would pass, such as
-the two bodies of a porch with an entry bay, could each run on by a different distance. So a
-wrap-around porch above the eave keeps the gap that ADR-0279 closed for a straight porch.
-Closing it is a follow-up (#1677).
+placed as they are, and each body that lies along a wall is followed by a run-on body: its own
+planes with no overhang, carried on over the house roof until they meet it. At a corner of the house
+the two run-ons carry the same hip plane, so the hip continues from the corner of the house up to
+the house roof. A run-on that would end in the air is left out. That happens where an arm has less
+wall than its depth plus two reaches, or has a gable at a free end that is closer to a hip corner of
+the house than the reach, and such a porch keeps the gap. A straight porch that ADR-0279
+refuses, such as one flush with the corner of a hip house, takes a run-on body in the same way.
 
 ### 6.4 One roof node, and no seam lines
 
@@ -274,6 +278,9 @@ another body of the porch carries the roof on from the other side of the line, a
 It keeps every other part of an abutment line. The line along a wall stays, and so do the lines
 where the porch roof ends against the house roof, for example under the overhang of a roof on the
 floor above.
+
+A run-on body adds planes, gable walls, hips, valleys, and ridges to the node, and nothing else. A
+body that runs on has no abutment line.
 
 ### 6.5 A hip at an outside corner of the house
 
@@ -593,15 +600,16 @@ this design had assumed.
 
 ## 15. Out of scope, and what follows
 
-Each follow-up has its own issue.
+Each follow-up has its own issue, except the two that say they have none yet.
 
 - A canted or rounded corner on a porch with inside corners, and a porch that rings the whole
   house (#1675). These need a roof over a general polygon, or a polygon with a hole.
 - A pitch for each open edge, so that arms of different depth meet the wall at one height (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
-- A wrap-around porch roof above a one-story eave running on into the house roof (#1677). ADR-0279
-  does this for a straight porch. It needs the test of ADR-0279 to read only the part of a body's
-  side that lies along the wall.
+- A wrap-around porch above a one-story eave whose arm has less wall than its depth plus two
+  reaches. It needs one roof over the corner in place of two bodies. It has no issue yet.
+- The same gap where an arm has a gable at a free end near a hip corner of the house. It has no
+  issue yet.
 - A check that a flight does not run into another arm or another flight at an inside corner
   (#1678).
 - Placing each column by hand (#1331) and deck and step materials (#1334), which were already
@@ -611,8 +619,9 @@ Each follow-up has its own issue.
 
 - **Edge kinds the bodies cannot take.** The probes of section 7 ran with every open edge an eave.
   Tests now pin the shed arrangement of section 8.4, the entry gable of section 6.6, and two gable
-  sides on one line. Where a gable side lies across a slope that runs on into another body, the
-  rake of one body still lies over the same plane of the other.
+  sides on one line. A gable side across a slope that runs on into another body draws that slope
+  once. Where two edges that meet at an inside corner are both gables, the square where their rake
+  overhangs cross is still drawn twice.
 - **Baselines.** Every existing porch is convex and must draw exactly as before. The plan keeps
   the convex path through the same functions with one body and one deck part, and the existing
   scene baselines are the check.

@@ -407,7 +407,8 @@ Each body is treated as a solid:
 - in the overhang band of each eave edge, the wedge between the level soffit and the roof
   surface;
 - nothing under a rake overhang, with one exception: where two bodies have gable sides on one line
-  that face one way, everything below the higher rake along that line (ADR-0281).
+  that face one way, everything below the higher rake along that line (ADR-0281). A rake and a slope
+  of another body in the same plane are one surface, and the slope keeps it.
 
 A point of one body's roof plane is hidden when it lies inside the solid of another body. The
 visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits
@@ -424,12 +425,15 @@ sets:
    below B's surface and at or above B's soffit;
 3. for each gable edge of B on one line with a gable edge of A that faces the same way, inside B's
    footprint and outside that line, between the plate lines of B's eaves, where `q` is below B's
-   surface.
+   surface;
+4. for each other gable edge of A, past its line and between the plate lines of A's eaves, where `q`
+   is at or below B's surface and sets 1 and 2 hold.
 
 "`q` is below B's surface" means `q` is below every eave plane of B, and each of those conditions
 is a half-plane. "`q` is at or above the soffit" is a half-plane too. A surface of A that is parallel to one of B's and within `LENGTH_TOLERANCE_MM`
 of it counts as below only when B comes first in the pass order, so two bodies never both keep a
-shared surface or both lose it. B's outline and footprint are convex. So each set is convex, and removing it from a convex piece leaves convex pieces. The
+shared surface or both lose it. When a slope of one body runs on in the same plane past a gable edge
+of the other, and not the other way around, that body counts as the first of the two (ADR-0281). B's outline and footprint are convex. So each set is convex, and removing it from a convex piece leaves convex pieces. The
 second primitive is "subtract a convex polygon from a convex polygon", which cuts along each edge
 of the subtracted polygon in turn.
 

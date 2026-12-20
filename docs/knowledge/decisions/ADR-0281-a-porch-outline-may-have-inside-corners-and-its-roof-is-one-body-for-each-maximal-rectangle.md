@@ -30,7 +30,10 @@ sourceFiles:
     core/porch/porch-roof-form.ts,
     core/geometry/right-angle-loop.ts,
     core/roof/joined-gable-end-walls.ts,
+    core/roof/porch-run-on-bodies.ts,
+    core/roof/run-on-distance.ts,
     core/roof/shared-gable-line.ts,
+    core/roof/side-in-the-air.ts,
     core/scene/merged-porch-roof.ts,
     core/scene/porch-eave-boards.ts,
     core/scene/porch-roof-node.ts,
@@ -60,7 +63,9 @@ the handles (Part 5) have not.
 On 20 December 2026 decision 6 was extended with the division of a rectangle where a wall ends, the
 slope id, and the rule for an edge with no roof, and decision 2 with the rule for a neck.
 Decision 7 was corrected on the same day: the rule for the abutment lines, one board and one line
-along each straight edge, and one rake along a gable line that two bodies share.
+along each straight edge, and one rake along a gable line that two bodies share. The same day
+added the run-on bodies, one end wall for any two roofs of a floor on one gable line, and the rule
+for a slope that runs on past a gable side.
 
 It amends
 [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]] and
@@ -155,9 +160,16 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    the roofs of its floor, the largest rectangle first. The pass changes for gable sides that lie
    on one line and face one way. Past such a line the two rakes cover the same strip, and the
    higher roof draws it alone, so the side has one rake and no small gable with its own eave box
-   below it. This holds for two house roofs too. The wall below is shared as well: of two bodies
-   of one porch, the first draws it, and the other draws only what rises above it. Before, each
-   hid the wall of the other. Two house roofs on one gable line still do.
+   below it. The wall below is shared as well, between any two bodies of one floor. One of them
+   draws it, and the other draws only what rises above it. Of two house roofs, or two bodies of
+   porches, the one with the lower plate draws it, and the first in the pass where the plates are
+   level. Of a house roof and a porch body the house roof draws it. Before, each hid the wall of the
+   other, and a triangle stayed open.
+
+   A gable side can also lie across a slope that another body carries on in the same plane. The body
+   whose slope runs on keeps that plane past the gable line, whichever of the two comes first in the
+   pass, so a porch and its mirror image get mirrored roofs. The rake begins where the two surfaces
+   part. From there it hangs over the slope below, as a rake overhang over any lower roof does.
 
    The porch node merges the planes that share an outline edge id into one surface. It joins the
    fascias, the soffits, and the roof lines that run straight on from one body to the next, so a
@@ -168,8 +180,17 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    edge whose roof edge kind is `abutting`, and that left two valleys with open ends under the
    overhang of a roof above.
 
-   The bodies of a porch with an inside corner do not take the run-on of
-   [[ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor]].
+   The bodies of a porch with an inside corner keep their abutting sides on the wall line. A body
+   whose one abutting side lies along a wall also places a run-on body after the bodies of its
+   porch: the same edges, pitch, and plate with no overhang, and the abutting side moved out until
+   the body meets the roof of its floor. The reach is the reach of
+   [[ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor]], read against the
+   slopes of that roof that rise away from the wall. A run-on whose far side would stand in the air
+   is left out, and the others are checked again without it. "In the air" means over no other body,
+   or more than 1 mm above the highest one. The check compares planes along the whole far side, so a
+   gap between two roofs counts however narrow it is. The node takes the planes, the gable walls,
+   and the hips, valleys, and ridges of a run-on, and no eave, soffit, fascia, or abutment line. A
+   body that runs on has no abutment line.
 
 8. **One pitch and one plate height for a porch.** Arms of different depth meet in a hip that
    leaves the corner of the house, and the deeper arm meets its wall higher. Arms that differ in
@@ -207,8 +228,8 @@ This record explains four edits.
   the same change that makes the rules accept such an outline, so the format text never
   describes what the code refuses.
 - **`docs/specs/2026-12-04-roofs-and-porches.md`, section 6.2.** It said that a body hides nothing
-  under a rake overhang. It gains the one exception of decision 7, a gable line that two bodies
-  share.
+  under a rake overhang. It gains the two exceptions of decision 7: a gable line that two bodies
+  share, and a slope that runs on past a gable line in the same plane.
 
 ## Alternatives considered
 
@@ -250,8 +271,14 @@ This record explains four edits.
 
 - Every existing porch is convex and derives exactly as before: one roof body, one deck part,
   the same stations. Existing baselines do not change.
-- Two house roofs with gable sides on one line change where one rake lay over or under the other.
-  Every other house roof derives as before. None of the scenes with a baseline has such a pair.
+- Two roofs of one floor, a porch roof included, change where they have gable sides on one line, or
+  where a slope of one runs on in the same plane past a gable side of the other. Every other house
+  roof derives as before. None of the scenes with a baseline has such a pair.
+- On a one-story house a porch can place up to twice as many bodies as it has rectangles.
+  `PlacedRoofBody.runOnOf` names the base roof of a run-on body.
+- Deriving a porch that runs on takes longer, because each body is joined with every body near it.
+  On one machine a hip house with a wrap-around porch went from about 18 ms to about 80 ms, and one
+  beside seven more roofs from about 155 ms to between 340 and 380 ms.
 - One stored porch can place several roof bodies. Code that looks up the single body of a porch
   (`placedRoofBodies`, the lookup of a source's joined body, the surroundings a porch node is
   keyed on) has to handle a list.
@@ -282,14 +309,25 @@ This record explains four edits.
 
 ## Known limits and follow-ups
 
-Every follow-up has an issue.
+Every follow-up has an issue, except the limits that say they have none.
 
 - Canted or rounded corners on a porch with inside corners, and a porch that rings the whole
   house (#1675).
 - A pitch for each open edge, so arms of different pitch or depth can meet at one height (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
-- The run-on of ADR-0279 for a porch with an inside corner whose roof stands above a one-story
-  eave (#1677).
+- An arm above a one-story eave whose stretch of wall is shorter than its depth plus two reaches
+  keeps the slot, on every arm that meets it at a corner of the house. With the plate at the wall
+  height, a porch pitch of 0.25, and a house pitch of 0.5, the reach equals the depth, so the slot
+  is up to 500 mm high for a porch 2000 mm deep and runs nearly the whole wall. Closing it needs one
+  roof over the corner in place of two bodies. It has no issue yet.
+- An arm with a gable at its free end keeps the slot when that end is closer to a hip corner of the
+  house than the reach, because the gabled end of the run-on would stand over the falling hip slope.
+  The arm that meets it at a corner of the house keeps the slot with it. An arm that ends flush with
+  the corner of a hip house is such a case. On a gable house it closes. It has no issue yet.
+- A porch roof that ends at the wall line past the corner of a house, above the eave of the house,
+  leaves the end of its overhang open. At the pitches above, the opening is up to 75 mm high and
+  300 mm wide. A gable at the free end of an arm that runs on leaves its rake overhang open there
+  too. It has no issue yet.
 - A check that a flight does not run into another arm or another flight at an inside corner
   (#1678). The porch rules do not see the grade, which sets the length of a flight.
 - The bare step at the end of an open piece beside a narrow arm, described under "Consequences"
@@ -298,6 +336,8 @@ Every follow-up has an issue.
 - A limit (#1705): where walls end at the same place on two opposite sides of one rectangle,
   two arm edges meet one cut, and only one of them can give it its kind. Which one it is can depend
   on the corner the outline is stored from.
+- Where two edges that meet at an inside corner are both gables, their two rake overhangs cross in
+  one plane, and the square where they cross is drawn twice. It has no issue yet.
 - A limit of the check, with no issue: section 7 of the spec probed all eaves only. Tests pin
   gables at the ends of the arms, the entry gable, the open back of a front that runs on, and two
   gable sides on one line.

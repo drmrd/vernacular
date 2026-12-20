@@ -252,6 +252,14 @@ Five cycles in `core/porch` and `core/roof` come before cycle 7. Each has its ow
 4. With a roof, every outline edge has a roof body along its whole length (`core/porch/porch-roof-cover.ts`, new). An L with an arm 1 mm wide is refused, and one with an arm 50 mm wide is accepted.
 5. Two gable sides of one porch on one line draw their end wall once (`core/roof/joined-gable-end-walls.ts`).
 
+Five cycles come after cycle 7. The first three close the gap above a one-story eave (#1677), and the other two correct roofs that meet at a gable side.
+
+1. Each body of a porch that lies along a wall places a run-on body, which ends where it meets the house roof. A run-on that would end in the air is left out (`core/roof/porch-run-on-bodies.ts` and `core/roof/side-in-the-air.ts`, both new, and `run-on-distance.ts`). With plate 2400 under the hip roof of `mainRoof`, the reach is 800, so an arm of 3600 runs on and an arm of 3500 does not.
+2. The roof node takes the planes, gable walls, hips, valleys, and ridges of a run-on, and a body that runs on has no abutment line (`core/scene/merged-porch-roof.ts`).
+3. A straight porch that ADR-0279 refuses takes a run-on body.
+4. Two house roofs with gable sides on one line draw their end wall once, and no triangle stays open (`core/roof/joined-gable-end-walls.ts`).
+5. A slope that runs on in the same plane past a gable side of another body is drawn once, and a porch and its mirror image get mirrored roofs (`core/roof/shared-gable-line.ts`).
+
 ### Cycle 7: A porch places every one of its roof bodies in the joined pass
 
 Layer: core. Serves #1567.
@@ -260,8 +268,8 @@ Layer: core. Serves #1567.
   - A floor with one roof and a roofed `wrapAroundPorch` places three bodies: the roof, then the porch's two in the order of `porchRoofBodies`. Both have the porch as `source`, the porch id as roof id, and consecutive `order` values.
   - `threeSidedPorch` and `teePorch` place three. A porch with no roof places none. A porch the rules refuse places none.
   - The rectangle sample places one body, equal to today's, run-on included: the `porch-roof-join` arrangement of `core/scene/porch-roof-joined.test.ts` still runs on by 1000.
-  - A roofed `entryBayPorch` above the eave of a one-story hip roof places its two bodies with their abutting sides on the wall line. Neither is run on.
-- **Implementer.** `core/roof/placed-roof-bodies.ts`. `porchCandidatesOf` yields one candidate for each body. `runOnAbuttingEdge` applies only when the porch has one body. Check the other readers of `placedRoofBodies` named in the plan `docs/plans/2026-12-17-join-a-porch-roof-to-a-one-story-roof.md` (`roofSurfaceHeightAt`, `editor/elements/roof/roof-covered-on-floor.ts`): each must work with several bodies per source.
+  - A roofed `entryBayPorch` above the eave of a one-story hip roof places its two bodies with their abutting sides on the wall line, then one run-on body for the front, 800 past the wall.
+- **Implementer.** `core/roof/placed-roof-bodies.ts`. `porchCandidatesOf` yields one candidate for each body. `runOnAbuttingEdge` applies only when the porch has one body. A body that lies along a wall also gives a run-on body (`core/roof/porch-run-on-bodies.ts`). Check the other readers of `placedRoofBodies` named in the plan `docs/plans/2026-12-17-join-a-porch-roof-to-a-one-story-roof.md` (`roofSurfaceHeightAt`, `editor/elements/roof/roof-covered-on-floor.ts`): each must work with several bodies per source.
 
 ### Cycle 8: The roof node of a porch with inside corners is its bodies joined into one roof
 
@@ -490,7 +498,7 @@ ADR-0281 covers this plan. The knowledge curation step brings it up to date when
 - A porch with a canted or rounded corner and inside corners, and a porch that rings the whole house (#1675).
 - A pitch for each open edge, so arms of different depth meet the wall at one height. A follow-up for a future milestone (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
-- The run-on of ADR-0279 for a porch with an inside corner above a one-story eave (#1677).
+- A wrap-around porch above a one-story eave whose arm has less wall than its depth plus two reaches keeps the gap. It needs an issue when #1677 closes.
 - A check that a flight does not run into another arm or another flight at an inside corner (#1678).
 - A faster search for the maximal rectangles of an outline with many corners (#1703).
 - The bare step where a divided rectangle ends beside an arm narrower than half its depth (#1704).
