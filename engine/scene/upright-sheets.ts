@@ -20,6 +20,11 @@ export function levelFan(outline: Point[], height: number): number[] {
   return fanPositions(outline.map((corner) => ({ ...corner, height })))
 }
 
+/** The positions of one flat fan over each of the convex `parts`, lifted to `height`. */
+export function levelFans(parts: Point[][], height: number): number[] {
+  return parts.flatMap((part) => levelFan(part, height))
+}
+
 /**
  * The sheet along `from` to `to`, facing the right of that direction. On a counterclockwise
  * outline that is outward.

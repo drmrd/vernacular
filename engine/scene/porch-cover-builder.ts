@@ -9,7 +9,7 @@ import { buildGableWalls } from './roof-gable-builder'
 import { buildRoofTrim } from './roof-trim-builder'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs } from './surface-uvs'
-import { levelFan } from './upright-sheets'
+import { levelFans } from './upright-sheets'
 
 const CEILING_ROLE: SurfaceRole = 'trim'
 
@@ -18,7 +18,7 @@ function ceilingMesh(
   ref: SurfaceRef,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const positions = reversedVertexOrder(levelFan(ceiling.outline, ceiling.height))
+  const positions = reversedVertexOrder(levelFans(ceiling.parts, ceiling.height))
   return singleSurfaceMesh(
     {
       role: CEILING_ROLE,
