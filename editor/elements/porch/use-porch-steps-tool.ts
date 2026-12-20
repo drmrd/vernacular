@@ -15,7 +15,7 @@ import {
   useSelectedElements,
 } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
-import { useOptionalSnapPreferences } from '../../plan/snap-preferences-context'
+import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
 import { DEFAULT_TOOL, useActiveTool } from '../../tools/active-tool-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
@@ -52,9 +52,9 @@ function useSelectedPorch(): PorchOnFloor | undefined {
  */
 function useFlightAtPress(): (porch: Porch, event: PlanPointerEvent) => PorchSteps | undefined {
   const { viewport } = useViewport()
-  const { pixelRadius } = useOptionalSnapPreferences()
+  const snapRadiusMm = useSnapRadiusMm()
   return (porch, event) => {
-    const place = openEdgeAt(porch, eventToWorld(event, viewport), pixelRadius / viewport.scale)
+    const place = openEdgeAt(porch, eventToWorld(event, viewport), snapRadiusMm)
     return place && withNewPorchSteps(porch, place)?.at(-1)
   }
 }
