@@ -15,6 +15,7 @@ export type SurfaceRef =
   | { kind: 'ceiling'; floorId: string }
   // `tier` names an upper plane above a break (1 is the first) and has meaning only with an `edgeId`.
   | { kind: 'roof-plane'; roofId: string; edgeId?: string; tier?: number }
+  | { kind: 'roof-deck'; roofId: string }
   | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
   | { kind: 'roof-trim'; roofId: string }
   | { kind: 'chimney'; chimneyId: string }
@@ -138,12 +139,29 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
   if (isPorchSurface(ref)) {
     return porchSurfaceKeyParts(ref)
   }
+  if (isRoofSurface(ref)) {
+    return roofSurfaceKeyParts(ref)
+  }
   switch (ref.kind) {
     case 'wall-face':
       return withOptionalPart([ref.kind, ref.wallId, ref.side], ref.region)
     case 'floor':
     case 'ceiling':
       return [ref.kind, ref.floorId]
+    case 'chimney':
+      return [ref.kind, ref.chimneyId]
+  }
+}
+
+type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>
+
+/** The roof family is every ref that carries a `roofId`, so a new roof kind needs no edit here. */
+function isRoofSurface(ref: SurfaceRef): ref is RoofSurfaceRef {
+  return 'roofId' in ref
+}
+
+function roofSurfaceKeyParts(ref: RoofSurfaceRef): string[] {
+  switch (ref.kind) {
     case 'roof-plane':
       return withOptionalPart(
         withOptionalPart([ref.kind, ref.roofId], ref.edgeId),
@@ -151,10 +169,9 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
       )
     case 'gable-wall':
       return [ref.kind, ref.roofId, ref.edgeId, ref.side]
+    case 'roof-deck':
     case 'roof-trim':
       return [ref.kind, ref.roofId]
-    case 'chimney':
-      return [ref.kind, ref.chimneyId]
   }
 }
 

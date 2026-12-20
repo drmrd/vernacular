@@ -16,6 +16,7 @@ export interface PatternPickerProps {
 const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['floor', 'Floor pattern'],
   ['roof-plane', 'Roofing'],
+  ['roof-deck', 'Roofing'],
 ])
 
 /** Pick a pattern from the family the selected surface kind offers (floor patterns, roofing). */

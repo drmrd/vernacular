@@ -6,6 +6,7 @@ type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>
 const ROOF_KEY_KINDS: ReadonlySet<string> = new Set(
   Object.keys({
     'roof-plane': true,
+    'roof-deck': true,
     'gable-wall': true,
     'roof-trim': true,
   } satisfies Record<RoofSurfaceRef['kind'], true>),

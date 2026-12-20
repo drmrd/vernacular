@@ -35,13 +35,13 @@ export const builtinSurfacePatterns: Registry<SurfacePattern> = mergeRegistries(
 
 /**
  * The pattern family a picker lists for a surface kind: floor patterns for `floor`,
- * roofing for `roof-plane`. Undefined means the surface kind offers no patterns.
+ * roofing for `roof-plane` and the `roof-deck`. Undefined means the surface kind offers no patterns.
  */
 export function patternFamilyFor(
   surfaceKind: SurfaceRef['kind'],
 ): Registry<SurfacePattern> | undefined {
   if (surfaceKind === 'floor') return builtinFloorPatterns
-  if (surfaceKind === 'roof-plane') return builtinRoofingPatterns
+  if (surfaceKind === 'roof-plane' || surfaceKind === 'roof-deck') return builtinRoofingPatterns
   return undefined
 }
 
