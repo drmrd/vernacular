@@ -4,6 +4,7 @@ import * as furniture from './handlers/furniture-commands'
 import * as furnitureFit from './handlers/furniture-elevation-and-fit-commands'
 import * as stairs from './handlers/stair-commands'
 import * as chimneys from './handlers/chimney-commands'
+import * as underlays from './handlers/underlay-commands'
 import type { ProjectCommand, ProjectCommandType } from './project-command-map'
 import { typesRegisteredBy } from './testing/types-registered-by'
 
@@ -155,5 +156,44 @@ describe('the chimney commands', () => {
     const params = { chimneyId: 'chimney-main', changes: { width: '600' } }
     // @ts-expect-error the width is a number
     accepted({ type: chimneys.SET_CHIMNEY, params, description: 'Change' })
+  })
+})
+
+describe('the underlay commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(underlays.registerUnderlayCommands)).toEqual(
+      [
+        underlays.PLACE_UNDERLAY,
+        underlays.CALIBRATE_UNDERLAY,
+        underlays.MOVE_UNDERLAY,
+        underlays.SET_UNDERLAY_OPACITY,
+        underlays.SET_UNDERLAY_VISIBILITY,
+        underlays.REMOVE_UNDERLAY,
+      ].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    interface Returned {
+      [underlays.PLACE_UNDERLAY]: ReturnType<typeof underlays.placeUnderlay>
+      [underlays.CALIBRATE_UNDERLAY]: ReturnType<typeof underlays.calibrateUnderlay>
+      [underlays.MOVE_UNDERLAY]: ReturnType<typeof underlays.moveUnderlay>
+      [underlays.SET_UNDERLAY_OPACITY]: ReturnType<typeof underlays.setUnderlayOpacity>
+      [underlays.SET_UNDERLAY_VISIBILITY]: ReturnType<typeof underlays.setUnderlayVisibility>
+      [underlays.REMOVE_UNDERLAY]: ReturnType<typeof underlays.removeUnderlay>
+    }
+    expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    const params = { floorId: FLOOR }
+    // @ts-expect-error a removal needs the underlay
+    accepted({ type: underlays.REMOVE_UNDERLAY, params, description: 'Remove' })
+  })
+
+  it('do not compile with a wrong parameter', () => {
+    const params = { floorId: FLOOR, underlayId: 'sketch', opacity: 'half' }
+    // @ts-expect-error the opacity is a number
+    accepted({ type: underlays.SET_UNDERLAY_OPACITY, params, description: 'Fade' })
   })
 })

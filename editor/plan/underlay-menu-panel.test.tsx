@@ -1,11 +1,12 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
+import { describe, it, expect, expectTypeOf, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ActiveFloorProvider, EditorSessionProvider, createActiveFloorStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor } from '../../core'
+import { createEmptyProject, createFloor, createUnderlay, type ProjectCommand } from '../../core'
 import type { UnderlayContextValue } from './use-underlay'
 import { UnderlayMenuPanel } from './underlay-menu-panel'
+import type { UnderlayPanelProps, UnderlayRowProps } from './underlay-panel'
 
 const loadImage = vi.fn()
 
@@ -30,7 +31,9 @@ function renderPanel() {
     period: 'modern',
     appVersion: '0.0.0',
   })
-  project.floors = [createFloor('G', { id: 'g' })]
+  const image = { scope: 'project', contentHash: 'sketch' } as const
+  const underlays = [createUnderlay({ image, width: 800, height: 600 })]
+  project.floors = [{ ...createFloor('G', { id: 'g' }), underlays }]
   const session = createEditorSession(project)
   const activeFloor = createActiveFloorStore('g')
   render(
@@ -40,6 +43,7 @@ function renderPanel() {
       </ActiveFloorProvider>
     </EditorSessionProvider>,
   )
+  return session
 }
 
 describe('UnderlayMenuPanel', () => {
@@ -52,5 +56,17 @@ describe('UnderlayMenuPanel', () => {
     await user.click(screen.getByRole('menuitem', { name: /load image/i }))
 
     expect(loadImage).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends the edits of the menu to the session as project commands', async () => {
+    const user = userEvent.setup()
+    const session = renderPanel()
+
+    await user.click(screen.getByRole('button', { name: /underlay/i }))
+    await user.click(screen.getByRole('checkbox', { name: 'Visible' }))
+
+    expect(session.getProject().floors[0]?.underlays[0]?.visible).toBe(false)
+    expectTypeOf<UnderlayPanelProps['dispatch']>().parameter(0).toEqualTypeOf<ProjectCommand>()
+    expectTypeOf<UnderlayRowProps['dispatch']>().parameter(0).toEqualTypeOf<ProjectCommand>()
   })
 })

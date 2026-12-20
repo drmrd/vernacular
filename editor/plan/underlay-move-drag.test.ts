@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'vitest'
-import { MOVE_UNDERLAY, UNDERLAY_NODE_PREFIX, type UnderlaySceneNode } from '../../core'
+import { describe, it, expect, expectTypeOf } from 'vitest'
+import {
+  MOVE_UNDERLAY,
+  UNDERLAY_NODE_PREFIX,
+  type ProjectCommand,
+  type UnderlaySceneNode,
+} from '../../core'
 import type { DrawableUnderlay } from './draw-underlay'
 import {
   beginUnderlayMoveDrag,
@@ -7,6 +12,7 @@ import {
   IDLE_UNDERLAY_MOVE_DRAG,
   previewUnderlayMoveDrag,
   updateUnderlayMoveDrag,
+  type UnderlayMoveDragResult,
 } from './underlay-move-drag'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -89,6 +95,12 @@ describe('previewUnderlayMoveDrag', () => {
 })
 
 describe('endUnderlayMoveDrag', () => {
+  it('gives a command whose type and parameters belong together', () => {
+    expectTypeOf<NonNullable<UnderlayMoveDragResult['command']>>().toEqualTypeOf<
+      ProjectCommand<typeof MOVE_UNDERLAY>
+    >()
+  })
+
   it('returns to idle and emits a move command for the pointer delta', () => {
     const dragging = beginUnderlayMoveDrag(ORIGIN, UNDERLAY_ID)
 
