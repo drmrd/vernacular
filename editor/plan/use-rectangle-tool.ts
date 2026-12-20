@@ -31,8 +31,9 @@ export interface RectangleToolOptions {
 
 /**
  * A tool that draws a rectangle by two corners, each set by a primary press or by Enter at the
- * candidate. A second corner on the first one sets nothing and says nothing. A refused second corner
- * shows why and keeps the first, and after a placement the next corner starts a new rectangle.
+ * candidate. A second corner on the first one sets nothing, says nothing, and leaves the candidate
+ * where it is. A refused second corner shows why and keeps the first, and after a placement the next
+ * corner starts a new rectangle.
  */
 export function useRectangleTool(
   corners: RectangleCorners,
@@ -42,14 +43,16 @@ export function useRectangleTool(
 
   function setCorner(corner: RectangleCorner): void {
     if (floorId === null) return corners.show({ notice: sentences.noFloor })
-    corners.setCandidateCorner(corner)
     const first = corners.first()
+    if (first !== undefined && pointsCoincide(first.point, corner.point)) {
+      return corners.moveOutline([])
+    }
+    corners.setCandidateCorner(corner)
     if (first === undefined) {
       corners.add(corner)
       corners.show({ announcement: sentences.cornerSet(corner) })
       return
     }
-    if (pointsCoincide(first.point, corner.point)) return corners.moveOutline([])
     const rectangle = rectangleFromCorners(first, corner)
     showPlacement(corners, place(rectangle, floorId), roofRectangleCorners(rectangle))
   }
