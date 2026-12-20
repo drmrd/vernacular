@@ -27,7 +27,7 @@ import {
 import { ChimneyToolProvider } from '../elements/chimney/chimney-tool-rotation'
 import { useEntitySurfaceBridge } from '../paint/use-entity-surface-bridge'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
-import { RoofToolShapeProvider } from '../elements/roof/roof-tool-shape'
+import { RoofToolShapeProvider } from '../elements/roof/roof-tool-shape-provider'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
 import { OpeningToolProvider } from '../plan/opening-tool-context'
 import { PLAN_HEIGHT, PLAN_WIDTH } from '../plan/plan-scene'

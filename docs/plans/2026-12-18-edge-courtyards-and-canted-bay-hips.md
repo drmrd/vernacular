@@ -283,7 +283,7 @@ lasts while the session does.
 **Test file.** `editor/elements/roof/roof-tool-options.test.tsx`.
 
 **Implementation files.** `editor/elements/roof/roof-tool-options.tsx`, new
-`editor/elements/roof/roof-tool-shape.tsx` (context and provider),
+`editor/elements/roof/roof-tool-shape-provider.tsx` (context and provider),
 `editor/shell/shell-providers.tsx` (one provider added). If the owner chooses a generic tool-settings store instead (ADR-0286, open
 question 3), stop and replan this cycle.
 

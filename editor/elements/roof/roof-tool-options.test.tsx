@@ -11,7 +11,7 @@ import {
 import { createEditorSession } from '../../../session/testing'
 import { createEmptyProject, elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
 import { RoofToolOptions } from './roof-tool-options'
-import { RoofToolShapeProvider } from './roof-tool-shape'
+import { RoofToolShapeProvider } from './roof-tool-shape-provider'
 import {
   armRoofTool,
   cantedBayWalls,

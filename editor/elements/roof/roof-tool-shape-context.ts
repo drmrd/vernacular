@@ -7,8 +7,10 @@ export interface RoofToolShapeValue {
   setShape(shape: RoofToolShape): void
 }
 
+export const DEFAULT_ROOF_TOOL_SHAPE: RoofToolShape = 'rectangle'
+
 // Outside a provider (a bare story mount) the shape stays Rectangle and choosing is a no-op.
-const FALLBACK_VALUE: RoofToolShapeValue = { shape: 'rectangle', setShape: () => {} }
+const FALLBACK_VALUE: RoofToolShapeValue = { shape: DEFAULT_ROOF_TOOL_SHAPE, setShape: () => {} }
 
 export const RoofToolShapeContext = createContext<RoofToolShapeValue | null>(null)
 
