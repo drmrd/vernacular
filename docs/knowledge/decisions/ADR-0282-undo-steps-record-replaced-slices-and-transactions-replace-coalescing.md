@@ -26,6 +26,7 @@ sourceFiles:
     core/commands/change-set.ts,
     core/commands/changes-between.ts,
     session/editor-session/editor-session.ts,
+    core/scene/floor-fields.ts,
   ]
 status: current
 updated: 2026-12-20
@@ -60,6 +61,12 @@ says how a command that writes an equal value is reported. The consequences now 
 a merged history entry that ends where it began, and why the parts of a change set are text. No
 ruling changes: an undo step is still the record of replaced slices, the change set is still worked
 out by comparison, and identity still decides for elements.
+
+Note of 20 December 2026: decision 13 is reversed. As first accepted, the deriver took each change
+set and derived again every node of a floor it named. That rebuilt unchanged nodes and depended on
+each caller passing a true change set. A node now depends on exactly the floor fields that its
+derivation reads, through `cachedByFloorFields` in `core/scene/floor-fields.ts`. The goal of #676
+stands: no node goes stale when a floor field changes.
 
 ## Context
 
@@ -169,9 +176,10 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
     wall at a time, and Backspace during a run stays the guarded undo it is today. Transactions
     carry drags, live fields, and compound actions.
 
-13. **The scene graph deriver takes the change set.** The cache entries of a floor whose own
-    fields changed stop being valid. The hand-written comparisons that fixed #676 for one input go
-    once every test that changes a ceiling height tells the deriver; until then they stay.
+13. **A cached scene node depends on the floor fields it reads.** Each node derivation names the
+    fields of its floor that it reads, and the cache compares those fields by value. The deriver
+    does not take the change set, and `createSceneGraphDeriver` still returns the derive function.
+    This reverses the first text of this decision; see the note of 20 December below.
 
 14. **Design specification section 7.1 is amended.** Its closing paragraph now names the command
     layer specification as the design and says which of its bullets that design replaces. The
@@ -244,6 +252,20 @@ For a wall run:
 - **Commit each wall and join the run into one undo entry when it ends.** It keeps the autosave of
   each wall and gives one undo for the run, at the price of a history operation that only the wall
   tool uses. Rejected with the same ruling.
+
+For the scene graph caches:
+
+- **A counter for each floor, raised by a change set.** The session would hand each change set to
+  the deriver, and every node on a floor named as changed would be derived again. It was built
+  first. Six of the eight node types read only the floor's id, so a rename or an elevation change
+  rebuilt a whole floor of nodes whose content had not changed, and the performance gate failed. A
+  node was only as fresh as the change set its caller passed. The comparison of the ceiling height
+  could not go, so the branch carried both mechanisms. Rejected.
+- **Refresh the performance baseline.** It records rebuilds that cannot have changed anything.
+  Rejected.
+- **Keep a cached node when the newly derived content is equal.** It meets the gate, but it derives
+  and compares every node of a changed floor, and it still needs the change set to know when to
+  look. Rejected.
 
 For a stored document that breaks a rule:
 

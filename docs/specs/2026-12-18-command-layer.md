@@ -477,22 +477,23 @@ Out of scope for this work: the owner wants a later feature that proposes fixes 
 
 ## 11. Scene graph caches
 
-The stateful deriver gains one method, and the session calls it with the `working` change set of every notification before the next derivation:
+A cached node depends on its element and on exactly the floor fields that its derivation takes as input. The cache compares those fields by value. `createSceneGraphDeriver(kinds)` returns the derive function, and the deriver takes no change set.
 
 ```ts
-// core/scene/scene-graph-deriver.ts
-export interface SceneGraphDeriver {
-  derive(project: Project): SceneGraph
-  /** Drops the cache entries that the change set names and the entries that depend on them. */
-  invalidate(changes: ChangeSet): void
-}
+// core/scene/floor-fields.ts
+export type FloorFields<Field extends keyof Floor> = Readonly<Pick<Floor, Field>>
+
+export function cachedByFloorFields<const Field extends keyof Floor, Source extends object, Node>(
+  fields: readonly Field[],
+  derive: (floor: FloorFields<NoInfer<Field>>, source: Source) => Node,
+): (floor: Floor, source: Source) => Node
 ```
 
-The dependency rule is stated once: every node on a floor depends on that floor's own fields. When `changes.floors.changed` names a floor, the wall, opening, room, furniture, underlay, dimension, stair, and kind entries of that floor are no longer valid. A floor is also named when only its place among the floors changed, or a field that no node reads. Its entries are then derived again, which is correct and costs one rebuild of that floor. A node that reads another floor, as a roof and a porch read the floor above, keeps comparing that input itself. The caches are weak maps keyed by the source object and cannot be walked, so the deriver keeps a counter for each floor: `invalidate` raises it, each entry records the floor id and the counter it was derived under, and an entry is valid only while both still match. A kind reads the counter through `DerivationContext.floorRevision`. A chimney stack spans floors, so it is derived again as a whole when any floor it stands on is named. The hand-written comparisons of `defaultCeilingHeight` in the cache entries, the local fix for #676, go once every test that changes a ceiling height calls `invalidate`. Until then each entry keeps the ceiling height in its record and compares it. Comparisons that track a real input object, such as an opening's host wall, stay, since identity is the right test for them.
+Each node derivation narrows its `floor` parameter to the fields it reads. A wall node and a room node read the floor's id and `defaultCeilingHeight`. An opening, furniture, underlay, or dimension node reads only the id, and a stair node reads no floor field. `cachedByFloorFields` keeps a copy of the listed fields with the node and derives the node from that copy. It reuses the node while the source is the same object and each copied field has the same value. `NoInfer` makes the list decide the fields, so a derivation that reads a field the list leaves out does not compile. Because the derivation sees only the copy, it cannot read such a field at run time either. The room and opening entries have more inputs, so they use the copy and compare pair from the same module beside their other comparisons: the plan geometry's rooms for the room entry, and for the opening entry its host wall, the owning wall's thickness, and the room side. The cut room entry compares each shape's footprint and, for each room, whether the shape rises through its ceiling. These are the only things the cut reads.
 
-`createSceneGraphDeriver(kinds)` returns this object where it returned a function. Its callers in tests take `derive` from the result.
+The rule a test can check: a node is never stale, so a warm derivation equals a cold one after any edit, with no notice from anyone. A node whose inputs did not change keeps its identity, so renaming a floor or changing its elevation keeps every wall, room, opening, furniture, underlay, and dimension node. Roofs, porches, and chimneys compare by value what they read from their floor and from the floor above, as they did before this work. A chimney stack whose nodes say the same keeps its node objects.
 
-Only the session builds a stateful deriver. Every other caller uses the one-shot `deriveSceneGraph`, which has no cache to go stale. A test in `tests/architecture/` holds that.
+The change set still reaches every subscriber, and the scene view may use it as a hint (section 7). The deriver does not need it, and a second stateful deriver cannot go stale.
 
 ## 12. What a drag may cost
 
@@ -562,7 +563,7 @@ Each sub-issue is one pull request, built as test-first steps. No step leaves `m
 | 2     | #1452     | The other thirteen files and the two generic commands; `registerUntyped` and the old `Command` go                     | Files move one at a time. The cast in `underlay-menu-panel.tsx` goes with the underlay file.                                            |
 | 3     | #1453     | `DocumentPatch`, `HistoryEntry`, undo and redo from data                                                              | `coalesceWith` keeps working by merging patches. No handler changes.                                                                    |
 | 4     | #1454     | `ElementStore` on the kinds, `changesBetween`, the `applied` and `unchanged` outcomes, `SessionChange`                | Listeners that take no argument keep working. The few callers that test the boolean of `undo` and `redo` move in the same pull request. |
-| 5a    | #1455     | `invalidate` on the deriver                                                                                           | The hand-written comparisons are removed only after the test for the general rule passes.                                               |
+| 5a    | #1455     | Cached nodes keyed on the floor fields they read (`cachedByFloorFields`)                                              | The deriver keeps its signature, so no caller changes.                                                                                  |
 | 5b    | #1460     | The `rejected` outcome, rule names, the editor reading outcomes                                                       | Messages are unchanged. `lengthRejectionMessage` is rewritten over the outcome and its three callers move with it.                      |
 | 5c    | #1456     | Transactions, `getCommittedProject`, the readers of section 9.3                                                       | No drag uses a transaction yet, so behavior is unchanged for the user.                                                                  |
 | 6     | #1457     | The selection move and the wall drags on transactions                                                                 | One drag at a time. A drag not yet moved keeps dispatching on release.                                                                  |
