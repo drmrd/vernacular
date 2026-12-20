@@ -5,6 +5,7 @@ import {
   withNewPorchSteps,
   type Point,
   type Porch,
+  type Project,
 } from '../../../core'
 import { GROUND_FLOOR_ID, lShapedWalls } from '../roof/roof-tool-test-support'
 import { porchCorners } from './porch-tool-test-support'
@@ -73,4 +74,41 @@ export function notchPorch(): Porch {
   })
   if (steps === undefined) throw new Error('The west side of the notch porch has no room')
   return { ...placement.porch, steps }
+}
+
+/** How far the porch of `notchPorchOnTheWingWall` stands west of `notchPorch`. */
+const WEST_SHIFT_MM = 500
+
+/** The middle of the far edge of the porch of `notchPorchOnTheWingWall`, which lies at y = 5000. */
+export const NOTCH_FAR_EDGE_HANDLE: Point = { x: 5300, y: 5000 }
+/** Where the start of the far edge of that porch lies, which the far edge has when it is at y = 5000. */
+export const NOTCH_FAR_EDGE_START: Point = { x: 6500, y: 5000 }
+
+/**
+ * The porch of `notchPorch` moved 500 mm west, so that its west side lies on the face of the wing
+ * wall. The west side stays open, as a move leaves an edge that holds a flight, and keeps its flight.
+ */
+export function notchPorchOnTheWingWall(): Porch {
+  const porch = notchPorch()
+  return {
+    ...porch,
+    outline: porch.outline.map((edge) => ({
+      ...edge,
+      start: { x: edge.start.x - WEST_SHIFT_MM, y: edge.start.y },
+    })),
+  }
+}
+
+/** An invented project whose ground floor has the walls of the L-shaped story and the porch given. */
+export function notchProjectWith(porch: Porch): Project {
+  const project = createEmptyProject({
+    name: 'House',
+    period: 'victorian',
+    units: 'metric',
+    appVersion: '0.0.0',
+  })
+  project.floors = [
+    { ...createFloor('Ground', { id: GROUND_FLOOR_ID, walls: lShapedWalls() }), porches: [porch] },
+  ]
+  return project
 }
