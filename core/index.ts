@@ -796,6 +796,7 @@ export {
   WALK_CONTACT_MM,
   WALL_BOUNDARY_MATCH_MM,
   WALL_FACE_DEGENERATE_LENGTH_MM,
+  pointsCoincide,
 } from './geometry/tolerance'
 export type { LinePath, WallPath } from './geometry/wall-path'
 export { linePath, pathEnd, pathStart, wallPath } from './geometry/wall-path'

@@ -1,6 +1,7 @@
 import {
   outlineRoof,
   rectangleRoof,
+  roofRectangleCorners,
   type Point,
   type Roof,
   type RoofRectangle,
@@ -32,6 +33,7 @@ export function rectangleRoofRequest(rectangle: RoofRectangle): RoofRequest {
       return roof === undefined ? { notice: RECTANGLE_REFUSAL_SENTENCE } : { roof }
     },
     coveredNotice: COVERED_RECTANGLE_SENTENCE,
+    outline: roofRectangleCorners(rectangle),
   }
 }
 

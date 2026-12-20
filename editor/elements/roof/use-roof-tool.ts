@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Point, RoofRectangle } from '../../../core'
+import { pointsCoincide, type Point, type RoofRectangle } from '../../../core'
 import { useActiveFloorId, useSelection } from '../../../bridge'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewOverlay } from '../../viewport/view-overlay-context'
@@ -47,6 +47,17 @@ function pointerOutline(
     : outlineTo(corners, corner)
 }
 
+/** Places a hip roof on the rectangle two corners span, when they span one. */
+function rectanglePlacer(
+  corners: RectangleCorners,
+  placeBuiltRoof: PlaceBuiltRoof,
+): (rectangle: RoofRectangle, floorId: string) => void {
+  return (rectangle, targetFloorId) => {
+    if (pointsCoincide(rectangle.first, rectangle.second)) return corners.moveOutline([])
+    placeBuiltRoof(rectangleRoofRequest(rectangle), targetFloorId)
+  }
+}
+
 /**
  * Sets a corner of the outline for the pointer and the keyboard alike: adds it and returns true, or
  * closes the outline and returns false when it lies within the caller's distance of the first or
@@ -84,13 +95,10 @@ export function useRoofTool(): ToolPointerHandlers {
   const { shape } = useRoofToolShape()
   const corners = useRectangleCorners(floorId, shape)
   const placeBuiltRoof = usePlaceBuiltRoof(corners)
+  const placeRoof = rectanglePlacer(corners, placeBuiltRoof)
   const setOutlineCorner = useSetOutlineCorner(corners, placeBuiltRoof)
   const snapRadiusMm = useSnapRadiusMm()
   useShowRoofLinesOnArming()
-
-  function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
-    placeBuiltRoof(rectangleRoofRequest(rectangle), targetFloorId)
-  }
 
   const keys = { ...ROOF_KEYS, floorId, snap: snapCorner }
   useRectangleToolKeys(corners, { ...keys, armed: shape === 'rectangle', place: placeRoof })

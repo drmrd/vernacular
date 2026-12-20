@@ -1,5 +1,6 @@
 import {
   addPorch,
+  pointsCoincide,
   porchPlacement,
   PORCH_KIND_ID,
   roofRectangleCorners,
@@ -42,10 +43,11 @@ export function usePorchTool(): ToolPointerHandlers {
   const corners = useRectangleCorners(floorId)
 
   function placePorch(rectangle: RoofRectangle, targetFloorId: string): void {
+    if (pointsCoincide(rectangle.first, rectangle.second)) return corners.moveOutline([])
     const outline = roofRectangleCorners(rectangle)
     const placement = porchPlacement(session.getProject(), targetFloorId, outline)
     if ('refusal' in placement) {
-      corners.drop({ notice: porchRefusalSentence(placement.refusal) })
+      corners.show({ notice: porchRefusalSentence(placement.refusal), outline })
       return
     }
     session.dispatch(addPorch(targetFloorId, placement.porch))
