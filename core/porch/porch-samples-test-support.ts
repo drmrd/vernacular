@@ -85,6 +85,7 @@ export function porchWithoutRoof(): Porch {
   return porch
 }
 
+const TWO = 2
 const SIDE_STEPS_POSITION_MM = 1200
 const NEAR_STEPS_POSITION_MM = 1500
 const FAR_STEPS_POSITION_MM = 4500
@@ -125,6 +126,25 @@ export function porchWithFlightOnEveryOpenSide(): Porch {
   return samplePorch({
     steps: [
       sampleFlight('front-steps', 'south', SAMPLE_STEPS_POSITION_MM),
+      sampleFlight('side-steps', 'east', SIDE_STEPS_POSITION_MM),
+      sampleFlight('back-steps', 'west', SIDE_STEPS_POSITION_MM),
+    ],
+  })
+}
+
+/** The sample porch with its whole south side taken by flights and no room left beside the others. */
+export function porchWithNoRoomForAFlight(): Porch {
+  const southSlots = SAMPLE_PORCH_LENGTH_MM / SAMPLE_STEPS_WIDTH_MM
+  const south = Array.from({ length: southSlots }, (_, slot) =>
+    sampleFlight(
+      `south-steps-${slot}`,
+      'south',
+      SAMPLE_STEPS_WIDTH_MM * slot + SAMPLE_STEPS_WIDTH_MM / TWO,
+    ),
+  )
+  return samplePorch({
+    steps: [
+      ...south,
       sampleFlight('side-steps', 'east', SIDE_STEPS_POSITION_MM),
       sampleFlight('back-steps', 'west', SIDE_STEPS_POSITION_MM),
     ],

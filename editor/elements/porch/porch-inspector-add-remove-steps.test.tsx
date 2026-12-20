@@ -3,7 +3,7 @@ import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { withNewPorchSteps, type Porch, type PorchSteps } from '../../../core'
 import {
-  porchWithFlightOnEveryOpenSide,
+  porchWithNoRoomForAFlight,
   porchWithFlightsOnTwoSides,
   samplePorch,
 } from '../../../core/porch/porch-samples-test-support'
@@ -11,7 +11,7 @@ import { enterLength, renderPorch, storedPorch } from './porch-inspector-test-su
 
 afterEach(cleanup)
 
-const EVERY_SIDE_TAKEN_REASON = 'Every open side has steps'
+const NO_ROOM_REASON = 'No open side has room for steps'
 const EDITED_POSITION_MM = 1000
 
 function flightsOf(porch: Porch | undefined): PorchSteps[] {
@@ -173,15 +173,15 @@ describe('Porch inspector "Add steps"', () => {
     expect(within(stepsGroup).getByRole('group', { name: 'East steps' })).toBeInTheDocument()
   })
 
-  it('marks "Add steps" unavailable and describes it with "Every open side has steps" when every open edge holds a flight', () => {
-    renderPorch(porchWithFlightOnEveryOpenSide())
+  it('marks "Add steps" unavailable and describes it with "No open side has room for steps" when no open edge has room for a flight', () => {
+    renderPorch(porchWithNoRoomForAFlight())
 
     expect(addButton()).toHaveAttribute('aria-disabled', 'true')
-    expect(addButton()).toHaveAccessibleDescription(EVERY_SIDE_TAKEN_REASON)
+    expect(addButton()).toHaveAccessibleDescription(NO_ROOM_REASON)
   })
 
   it('dispatches nothing when the unavailable "Add steps" is pressed', async () => {
-    const porch = porchWithFlightOnEveryOpenSide()
+    const porch = porchWithNoRoomForAFlight()
     const { session } = renderPorch(porch)
 
     await pressAddSteps()
@@ -191,12 +191,12 @@ describe('Porch inspector "Add steps"', () => {
   })
 
   it('makes "Add steps" available again after a flight is removed', async () => {
-    renderPorch(porchWithFlightOnEveryOpenSide())
+    renderPorch(porchWithNoRoomForAFlight())
     expect(addButton()).toHaveAttribute('aria-disabled', 'true')
 
     await pressRemove('west')
 
     expect(addButton()).not.toHaveAttribute('aria-disabled', 'true')
-    expect(addButton()).not.toHaveAccessibleDescription(EVERY_SIDE_TAKEN_REASON)
+    expect(addButton()).not.toHaveAccessibleDescription(NO_ROOM_REASON)
   })
 })

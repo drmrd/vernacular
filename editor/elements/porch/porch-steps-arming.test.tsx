@@ -8,9 +8,9 @@ import {
   addStepsButton,
   clickAddSteps,
   frontPorch,
-  frontPorchWithEveryOpenSideTaken,
   mountSelectedPorch,
 } from './porch-steps-test-support'
+import { frontPorchWithNoRoomForAFlight } from './porch-steps-room-test-support'
 
 const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
 
@@ -125,15 +125,15 @@ describe('"Add steps" from the keyboard', () => {
   })
 })
 
-describe('"Add steps" with every open side taken', () => {
+describe('"Add steps" with no open side that has room', () => {
   it('stays unavailable with its reason, and a pointer click arms nothing', async () => {
-    const { dispatched, storedPorch } = mountSelectedPorch(frontPorchWithEveryOpenSideTaken())
+    const { dispatched, storedPorch } = mountSelectedPorch(frontPorchWithNoRoomForAFlight())
     const stepsBefore = storedPorch()?.steps
 
     await userEvent.click(addStepsButton())
 
     expect(addStepsButton()).toHaveAttribute('aria-disabled', 'true')
-    expect(addStepsButton()).toHaveAccessibleDescription('Every open side has steps')
+    expect(addStepsButton()).toHaveAccessibleDescription('No open side has room for steps')
     expect(dispatched()).toEqual([])
     expect(storedPorch()?.steps).toStrictEqual(stepsBefore)
     expect(activeToolName()).toBe('Select')
