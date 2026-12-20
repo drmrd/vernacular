@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon, polygonCentroid } from '../geometry/polygon'
 import { regionsArea, type PlanRegion } from '../geometry/region-difference'
-import { createChimney } from '../model/factories'
+import { createChimney, createWall } from '../model/factories'
 import type { Chimney, Point } from '../model/types'
 import {
   floorWithWalls,
@@ -9,6 +9,7 @@ import {
   projectOf,
   rectangleWalls,
   roomAt,
+  WALL_THICKNESS_MM,
 } from './room-cut-test-support'
 import { roomLabelAnchor } from './room-label-anchor'
 
@@ -66,27 +67,47 @@ describe('the label anchor of a room cut by a stack away from its centroid', () 
 
 describe('the label anchor of a room whose stack covers its centroid', () => {
   it.each(bigRoomWith([stackOf(BIG_ROOM_CENTER)]))(
-    'moves off the stack into the remaining floor ($name)',
-    ({ room }) => {
-      const anchor = roomLabelAnchor(room)
-
-      expect(anchor).not.toEqual(BIG_ROOM_CENTER)
-      expect(insideAPiece(anchor, room.cut!.clear)).toBe(true)
-    },
-  )
-
-  it.each(bigRoomWith([stackOf(BIG_ROOM_CENTER)]))(
-    'lies inside the single clear piece and outside its hole ($name)',
+    'moves off the stack into the remaining floor, outside the hole ($name)',
     ({ room }) => {
       const [piece] = room.cut!.clear
       const anchor = roomLabelAnchor(room)
 
+      expect(anchor).not.toEqual(BIG_ROOM_CENTER)
       expect(room.cut!.clear).toHaveLength(1)
-      expect(pointInPolygon(anchor, piece!.outline)).toBe(true)
       expect(piece!.holes).toHaveLength(1)
+      expect(pointInPolygon(anchor, piece!.outline)).toBe(true)
       expect(pointInPolygon(anchor, piece!.holes[0]!)).toBe(false)
     },
   )
+})
+
+describe('the label anchor of an L-shaped room whose centroid lies outside its outline', () => {
+  const L_OUTLINE: Point[] = [
+    { x: 0, y: 0 },
+    { x: 6000, y: 0 },
+    { x: 6000, y: 1000 },
+    { x: 1000, y: 1000 },
+    { x: 1000, y: 6000 },
+    { x: 0, y: 6000 },
+  ]
+  const L_ARM_PROBE: Point = { x: 500, y: 500 }
+  const STACK_IN_THE_LONG_ARM: Point = { x: 5000, y: 500 }
+  const L_ANCHOR: Point = { x: 500, y: 3443 }
+  const walls = L_OUTLINE.map((corner, index) =>
+    createWall(corner, L_OUTLINE[(index + 1) % L_OUTLINE.length]!, {
+      id: `ell-${index}`,
+      thickness: WALL_THICKNESS_MM,
+    }),
+  )
+  const project = projectOf([floorWithWalls(GROUND, 0, walls)], [stackOf(STACK_IN_THE_LONG_ARM)])
+
+  it.each(graphsOf(project))('lies on the floor that is left ($name)', ({ graph }) => {
+    const room = roomAt(graph, GROUND, L_ARM_PROBE)
+
+    expect(pointInPolygon(polygonCentroid(room.polygon), room.polygon)).toBe(false)
+    expect(roomLabelAnchor(room)).toEqual(L_ANCHOR)
+    expect(insideAPiece(L_ANCHOR, room.cut!.clear)).toBe(true)
+  })
 })
 
 describe('the label anchor of a room with a void under its centroid and a stack elsewhere', () => {
