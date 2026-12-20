@@ -499,10 +499,13 @@ Behavior: for a level plane (`pitch: 0`, `rise: 2000`) and a sloped plane at pit
 with `inward` (0, 1) and rise 0, `eavePlaneHeightAt` of the level plane is plate + 2000 at every
 point; `halfPlaneBelow(level, sloped)` holds every point with y >= 1000 and none with y < 1000;
 `halfPlaneBelow(sloped, level)` holds y <= 1000; every number in both results is finite. For two
-level planes of equal rise, `halfPlaneBelow` holds every point (and none for a lower plane against
-a higher one). The cycle 3 bit-identity test still passes.
+level planes of equal rise, `halfPlaneBelow` holds every point. The lower of two level planes
+against the higher one holds every point, and the higher against the lower holds none. The cycle 3
+bit-identity test still passes.
 
-Public surface: as cycle 3. GREEN: the `plane.pitch === 0` branch of decision 5.
+Public surface: as cycle 3. The level against sloped cases already passed before this cycle, because
+the code divides by the larger pitch; GREEN is only the both-level branch of decision 5, a zero
+normal and the offset `plane.rise - other.rise`.
 
 ### Cycle 17: one deck plane above a break with pitch 0 (core)
 
