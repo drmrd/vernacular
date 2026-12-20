@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { polygonCentroid, roomLabelAnchor } from '../../../core'
-import {
-  centerStackRooms,
-  dividedRooms,
-  NARROW_ROOM_CENTER,
-  uncutRooms,
-  WIDE_ROOM_CENTER,
-} from '../../plan/room-label-cut-test-support'
+import { NARROW_ROOM_CENTER, WIDE_ROOM_CENTER } from '../../../core/scene/room-cut-test-support'
+import { centerStackRooms, dividedRooms, uncutRooms } from '../../plan/room-label-cut-test-support'
 import { roomEditor } from './room-editor'
 
 describe('roomEditor anchor for a room that a stack cuts', () => {

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_METRIC_PREFERENCES, deriveSceneGraph, formatArea, polygonCentroid } from '../../'
 import type { Point, Project } from '../../model/types'
 import { roomLabelAnchor } from '../../scene/room-label-anchor'
+import { WIDE_ROOM, WIDE_ROOM_CENTER } from '../../scene/room-cut-test-support'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import { createSingleRoomProject } from './svg-plan-exporter-test-fixtures'
 import {
-  BIG_ROOM_CENTER,
   MARGIN_MM,
   centerStackProject,
   coveredRoomProject,
@@ -15,7 +15,6 @@ import {
   ringsOfPathData,
   roomProjectWith,
   voidAndStackProject,
-  BIG_ROOM,
 } from './svg-room-cut-test-support'
 
 const PROBE: Point = { x: 500, y: 500 }
@@ -64,7 +63,7 @@ function labelsOf(svg: string): { text: string; position: Point }[] {
 
 describe('the SVG export of a room with a chimney stack in it', () => {
   const project = centerStackProject()
-  const room = groundRoomAt(project, BIG_ROOM_CENTER)
+  const room = groundRoomAt(project, WIDE_ROOM_CENTER)
   const svg = exported(project)
 
   it('writes the room as one even-odd path with a subpath for the room and one for the stack', () => {
@@ -77,7 +76,7 @@ describe('the SVG export of a room with a chimney stack in it', () => {
   })
 
   it('labels the room with the area that is left, at the label anchor', () => {
-    const uncutArea = deriveSceneGraph(roomProjectWith(BIG_ROOM, [])).rooms[0]!.area
+    const uncutArea = deriveSceneGraph(roomProjectWith(WIDE_ROOM, [])).rooms[0]!.area
     const anchor = roomLabelAnchor(room)
     const [label, ...others] = labelsOf(svg)
 
@@ -87,7 +86,7 @@ describe('the SVG export of a room with a chimney stack in it', () => {
     expect(anchor).not.toEqual(polygonCentroid(room.polygon))
     expect(label?.position).toEqual({
       x: anchor.x + MARGIN_MM,
-      y: BIG_ROOM.depth - anchor.y + MARGIN_MM,
+      y: WIDE_ROOM.depth - anchor.y + MARGIN_MM,
     })
   })
 })

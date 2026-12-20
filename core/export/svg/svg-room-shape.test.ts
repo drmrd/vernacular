@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { WIDE_ROOM_CENTER } from '../../scene/room-cut-test-support'
 import {
-  BIG_ROOM_CENTER,
   centerStackProject,
   coveredRoomProject,
   dividedRoomProject,
@@ -29,7 +29,7 @@ describe('svgRoomShape for a room that no stack cuts', () => {
 })
 
 describe('svgRoomShape for a room with a stack in it', () => {
-  const room = groundRoomAt(centerStackProject(), BIG_ROOM_CENTER)
+  const room = groundRoomAt(centerStackProject(), WIDE_ROOM_CENTER)
   const view = viewOf(room)
   const shape = svgRoomShape(room, view)
 

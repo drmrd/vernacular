@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { createChimney, deriveSceneGraph } from '../../core'
+import { deriveSceneGraph } from '../../core'
 import type { Chimney, Point, RoomSceneNode } from '../../core'
 import {
+  DIVIDER_CENTER,
+  DIVIDER_SIZE,
+  GROUND,
+  NARROW_ROOM,
+  WIDE_ROOM,
+  WIDE_ROOM_CENTER,
   floorWithWalls,
   projectOf,
   rectangleWalls,
   roomAt,
+  stackAt,
 } from '../../core/scene/room-cut-test-support'
 import { drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen } from './viewport'
 
-const GROUND = 'floor-ground'
-const STACK_SIZE_MM = 610
 const VIEWPORT = { scale: DEFAULT_PLAN_SCALE, offset: { x: 0, y: 0 } }
 const PALETTE = DEFAULT_PLAN_PALETTE
 
@@ -31,10 +36,6 @@ const PASSES: readonly PassPaint[] = [
   { pass: 'selection', label: 'selection stroke', paint: 'stroke', style: PALETTE.selection },
   { pass: 'hover', label: 'hover outline', paint: 'stroke', style: PALETTE.hover },
 ]
-
-function stackAt(position: Point, width = STACK_SIZE_MM, depth = STACK_SIZE_MM): Chimney {
-  return createChimney({ id: 'stack', position, width, depth, baseFloorId: GROUND })
-}
 
 function roomOf(
   walls: ReturnType<typeof rectangleWalls>,
@@ -81,8 +82,8 @@ function ringsOfCut(room: RoomSceneNode): [number, number][][] {
 
 describe('drawPlan of a room with a stack through its middle', () => {
   const room = roomOf(
-    rectangleWalls('outer', { x: 0, y: 0 }, { width: 6000, depth: 4000 }),
-    [stackAt({ x: 3000, y: 2000 })],
+    rectangleWalls('outer', { x: 0, y: 0 }, WIDE_ROOM),
+    [stackAt(WIDE_ROOM_CENTER)],
     { x: 500, y: 500 },
   )
 
@@ -96,12 +97,13 @@ describe('drawPlan of a room with a stack through its middle', () => {
   )
 })
 
+const WALLS_AROUND_COURT = [
+  ...rectangleWalls('outer', { x: 0, y: 0 }, WIDE_ROOM),
+  ...rectangleWalls('court', { x: 2000, y: 1000 }, { width: 2000, depth: 2000 }),
+]
+
 describe('drawPlan of a room with an interior void and a stack', () => {
-  const walls = [
-    ...rectangleWalls('outer', { x: 0, y: 0 }, { width: 6000, depth: 4000 }),
-    ...rectangleWalls('court', { x: 2000, y: 1000 }, { width: 2000, depth: 2000 }),
-  ]
-  const room = roomOf(walls, [stackAt({ x: 1000, y: 3000 })], { x: 500, y: 500 })
+  const room = roomOf(WALLS_AROUND_COURT, [stackAt({ x: 1000, y: 3000 })], { x: 500, y: 500 })
 
   it.each(PASSES)(
     'traces the void and the stack as holes of the floor that is left for the $label',
@@ -114,11 +116,21 @@ describe('drawPlan of a room with an interior void and a stack', () => {
   )
 })
 
+describe('drawPlan of a room with an interior void that no stack cuts', () => {
+  const room = roomOf(WALLS_AROUND_COURT, [], { x: 500, y: 500 })
+
+  it('outlines only the room polygon when hovered, leaving the void without an outline', () => {
+    const hover = PASSES.find(({ pass }) => pass === 'hover')!
+    expect(room.holes).toHaveLength(1)
+    expect(room.cut).toBeUndefined()
+    expect(ringsOfPass(room, hover)).toEqual(onScreen([room.polygon]))
+  })
+})
+
 describe('drawPlan of a room that a stack divides in two', () => {
-  const divider = stackAt({ x: 557, y: 1550 }, 1200, 1100)
   const room = roomOf(
-    rectangleWalls('outer', { x: 0, y: 0 }, { width: 1114, depth: 4000 }),
-    [divider],
+    rectangleWalls('outer', { x: 0, y: 0 }, NARROW_ROOM),
+    [stackAt(DIVIDER_CENTER, DIVIDER_SIZE)],
     { x: 500, y: 500 },
   )
 
@@ -131,7 +143,7 @@ describe('drawPlan of a room that a stack divides in two', () => {
 describe('drawPlan of a room that a stack covers whole', () => {
   const room = roomOf(
     rectangleWalls('outer', { x: 0, y: 0 }, { width: 4000, depth: 4000 }),
-    [stackAt({ x: 2000, y: 2000 }, 4400, 4400)],
+    [stackAt({ x: 2000, y: 2000 }, { width: 4400, depth: 4400 })],
     { x: 2000, y: 2000 },
   )
 

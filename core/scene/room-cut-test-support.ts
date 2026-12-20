@@ -1,15 +1,37 @@
 import { pointInPolygon } from '../geometry/polygon'
-import { createEmptyProject, createFloor, createWall } from '../model/factories'
+import { createChimney, createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Chimney, Floor, Point, Project, Wall } from '../model/types'
 import { deriveSceneGraph } from './scene-graph'
 import type { RoomSceneNode, SceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 
 export const WALL_THICKNESS_MM = 114
+export const GROUND = 'floor-ground'
 
 export interface Size {
   readonly width: number
   readonly depth: number
+}
+
+export const STACK_SIZE_MM = 610
+const STACK_FOOTPRINT: Size = { width: STACK_SIZE_MM, depth: STACK_SIZE_MM }
+export const WIDE_ROOM: Size = { width: 6000, depth: 4000 }
+export const WIDE_ROOM_CENTER: Point = { x: 3000, y: 2000 }
+export const NARROW_ROOM: Size = { width: 1114, depth: 4000 }
+export const NARROW_ROOM_CENTER: Point = { x: 557, y: 2000 }
+/** A stack wider than the narrow room's clear width, so it leaves one piece north and one south. */
+export const DIVIDER_CENTER: Point = { x: 557, y: 1550 }
+export const DIVIDER_SIZE: Size = { width: 1200, depth: 1100 }
+
+/** A chimney stack with id `stack` on the ground floor; 610 mm square unless `size` says otherwise. */
+export function stackAt(position: Point, size: Size = STACK_FOOTPRINT): Chimney {
+  return createChimney({
+    id: 'stack',
+    position,
+    width: size.width,
+    depth: size.depth,
+    baseFloorId: GROUND,
+  })
 }
 
 /** Four walls that close a rectangle with its minimum corner at `min`, with ids `<prefix>-0` to `<prefix>-3`. */

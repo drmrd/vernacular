@@ -1,39 +1,27 @@
 import { planBoundsOf } from '../../geometry/plan-bounds'
-import { createChimney } from '../../model/factories'
 import type { Chimney, Point, Project } from '../../model/types'
 import {
+  DIVIDER_CENTER,
+  DIVIDER_SIZE,
+  GROUND,
+  NARROW_ROOM,
+  WIDE_ROOM,
+  WIDE_ROOM_CENTER,
   floorWithWalls,
   projectOf,
   rectangleWalls,
   roomAt,
+  stackAt,
   type Size,
 } from '../../scene/room-cut-test-support'
 import { deriveSceneGraph, type RoomSceneNode } from '../../scene/scene-graph'
 import { createSvgView, type SvgView } from './svg-view'
 
-export const GROUND = 'floor-ground'
 export const MARGIN_MM = 100
-export const STACK_SIZE_MM = 610
 
-export const BIG_ROOM: Size = { width: 6000, depth: 4000 }
-export const BIG_ROOM_CENTER: Point = { x: 3000, y: 2000 }
-export const NARROW_ROOM: Size = { width: 1114, depth: 4000 }
 const COURT_MIN: Point = { x: 2000, y: 1000 }
 const COURT_SIZE: Size = { width: 2000, depth: 2000 }
 const COVERING_STACK: Size = { width: 3000, depth: 6000 }
-
-export function stackAt(
-  position: Point,
-  size: Size = { width: STACK_SIZE_MM, depth: STACK_SIZE_MM },
-): Chimney {
-  return createChimney({
-    id: 'stack',
-    position,
-    width: size.width,
-    depth: size.depth,
-    baseFloorId: GROUND,
-  })
-}
 
 /** One ground floor whose outer walls close a rectangle at the origin, with the given stacks. */
 export function roomProjectWith(size: Size, stacks: readonly Chimney[]): Project {
@@ -45,18 +33,18 @@ export function roomProjectWith(size: Size, stacks: readonly Chimney[]): Project
 
 /** The big room with a stack on its centroid. */
 export function centerStackProject(): Project {
-  return roomProjectWith(BIG_ROOM, [stackAt(BIG_ROOM_CENTER)])
+  return roomProjectWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)])
 }
 
 /** The narrow room with a stack across its width, which leaves one piece north and one south. */
 export function dividedRoomProject(): Project {
-  return roomProjectWith(NARROW_ROOM, [stackAt({ x: 557, y: 1550 }, { width: 1200, depth: 1100 })])
+  return roomProjectWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, DIVIDER_SIZE)])
 }
 
 /** The big room with a court-sized void in it and a stack in the floor around the void. */
 export function voidAndStackProject(): Project {
   const walls = [
-    ...rectangleWalls('outer', { x: 0, y: 0 }, BIG_ROOM),
+    ...rectangleWalls('outer', { x: 0, y: 0 }, WIDE_ROOM),
     ...rectangleWalls('court', COURT_MIN, COURT_SIZE),
   ]
   return projectOf([floorWithWalls(GROUND, 0, walls)], [stackAt({ x: 1000, y: 3000 })])

@@ -9,13 +9,8 @@ import {
 import { regionsArea } from '../../core/geometry/region-difference'
 import { centerOf, layoutRoomLabels } from './label-layout'
 import { roomLabelContent } from './room-label'
-import {
-  centerStackRooms,
-  dividedRooms,
-  NARROW_ROOM_CENTER,
-  uncutRooms,
-  WIDE_ROOM_CENTER,
-} from './room-label-cut-test-support'
+import { NARROW_ROOM_CENTER, WIDE_ROOM_CENTER } from '../../core/scene/room-cut-test-support'
+import { centerStackRooms, dividedRooms, uncutRooms } from './room-label-cut-test-support'
 import { worldToScreen, type Viewport } from './viewport'
 
 const OPTIONS = { preferences: DEFAULT_METRIC_PREFERENCES }
