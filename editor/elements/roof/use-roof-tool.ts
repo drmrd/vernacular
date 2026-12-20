@@ -15,14 +15,11 @@ import {
 } from '../../plan/rectangle-corners'
 import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
-import { closingCorner, previewOutline, roofOnOutline } from './roof-outline-corners'
-import {
-  CORNER_CLEARED_SENTENCE,
-  cornerSetSentence,
-  COVERED_OUTLINE_SENTENCE,
-} from './roof-tool-messages'
+import { closingCorner, previewOutline } from './roof-outline-corners'
+import { outlineRoofRequest, rectangleRoofRequest } from './roof-request'
+import { CORNER_CLEARED_SENTENCE, cornerSetSentence } from './roof-tool-messages'
 import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
-import { roofOnRectangle, usePlaceBuiltRoof, type PlaceBuiltRoof } from './use-place-built-roof'
+import { usePlaceBuiltRoof, type PlaceBuiltRoof } from './use-place-built-roof'
 import { useRoofOutlineKeys } from './use-roof-outline-keys'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
@@ -83,14 +80,7 @@ function useSetOutlineCorner(
       return true
     }
     const points = corners.all().map(({ point }) => point)
-    placeBuiltRoof(
-      {
-        build: (values) => roofOnOutline(points, values),
-        coveredNotice: COVERED_OUTLINE_SENTENCE,
-        outline: [...points, closing.point],
-      },
-      targetFloorId,
-    )
+    placeBuiltRoof(outlineRoofRequest(points, closing.point), targetFloorId)
     return false
   }
 }
@@ -113,7 +103,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const cornerAt = useCornerAtPointer(snapCorner)
 
   function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
-    placeBuiltRoof(roofOnRectangle(rectangle), targetFloorId)
+    placeBuiltRoof(rectangleRoofRequest(rectangle), targetFloorId)
   }
 
   const keys = { ...ROOF_KEYS, floorId, snap: snapCorner }
