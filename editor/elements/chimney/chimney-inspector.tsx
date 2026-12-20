@@ -1,5 +1,6 @@
 import {
   preferencesForUnits,
+  resolveSurfacePaint,
   setChimney,
   type Chimney,
   type ChimneyChanges,
@@ -10,6 +11,7 @@ import { Field, Stack } from '../../design-system'
 import { AngleField } from '../../plan/angle-field'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
+import { ChimneyFinishSection } from './chimney-finish-section'
 
 interface ChimneyMeasureFieldsProps {
   chimney: Chimney
@@ -98,6 +100,11 @@ export function ChimneyInspector({ element, nodes, project, dispatch }: ElementI
         chimney={chimney}
         preferences={preferencesForUnits(project.meta.units)}
         onChange={change}
+      />
+      <ChimneyFinishSection
+        chimney={chimney}
+        treatment={resolveSurfacePaint(project, { kind: 'chimney', chimneyId: chimney.id })}
+        dispatch={dispatch}
       />
     </Stack>
   )

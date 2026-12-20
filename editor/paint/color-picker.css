@@ -1,0 +1,7 @@
+/* The chosen color reads without its fill: an indicator ring, held off the chip by a gap of the
+   surface color so that it also shows around a chip close to the indicator color. */
+.color-chip[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-indicator);
+}
