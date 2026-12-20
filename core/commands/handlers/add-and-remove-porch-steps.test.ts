@@ -233,7 +233,7 @@ describe('the commands for one flight of porch steps', () => {
       porchId: 'porch-sample',
       stepsId: 'front-steps',
     })
-    expect(add.coalesceWith).toBeUndefined()
-    expect(remove.coalesceWith).toBeUndefined()
+    expect(add).not.toHaveProperty('coalesceWith')
+    expect(remove).not.toHaveProperty('coalesceWith')
   })
 })
