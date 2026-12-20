@@ -8,6 +8,7 @@ import {
   leftNormal,
   planToWorld,
   shift,
+  type PlanRegion,
   type Point,
   type RoomSceneNode,
   type SurfaceRef,
@@ -124,9 +125,12 @@ interface RoomCapGeometry {
   triangles: Triangle[]
 }
 
-function roomCapGeometry(boundary: Point[], holes?: Point[][]): RoomCapGeometry {
-  const canonicalBoundary = canonicalOuterLoop(boundary)
-  const holeLoops = (holes ?? []).map(canonicalHoleLoop)
+function roomCapGeometry(
+  boundary: readonly Point[],
+  holes?: readonly (readonly Point[])[],
+): RoomCapGeometry {
+  const canonicalBoundary = canonicalOuterLoop([...boundary])
+  const holeLoops = (holes ?? []).map((hole) => canonicalHoleLoop([...hole]))
   return {
     boundary: canonicalBoundary,
     holeLoops,
@@ -135,13 +139,8 @@ function roomCapGeometry(boundary: Point[], holes?: Point[][]): RoomCapGeometry 
   }
 }
 
-function regionCaps(regions: NonNullable<RoomSceneNode['cut']>['outer']): RoomCapGeometry[] {
-  return regions.map((region) =>
-    roomCapGeometry(
-      [...region.outline],
-      region.holes.map((hole) => [...hole]),
-    ),
-  )
+function regionCaps(regions: readonly PlanRegion[]): RoomCapGeometry[] {
+  return regions.map((region) => roomCapGeometry(region.outline, region.holes))
 }
 
 /**
@@ -201,7 +200,8 @@ function slabSections(
 
 /**
  * Builds the floor slab as a solid prism: a top cap at the floor datum (Y = 0),
- * a bottom cap at Y = -thickness, and vertical sides connecting them. Every
+ * a bottom cap at Y = -thickness, and vertical sides connecting them along the
+ * outline of every piece and, in a cut room, the holes of every piece. Every
  * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
  * Each section draws its own surface role through a per-section material group.
  * A room that a stack covers whole has no slab.
@@ -232,8 +232,8 @@ function buildSlabMesh(
 }
 
 /**
- * Builds the ceiling as a single downward-facing plane at the room's ceiling
- * height. The axis map is orientation-preserving, so the slab's cap triangulation
+ * Builds the ceiling as downward-facing caps at the room's ceiling height, one
+ * per clear piece of a cut room. The axis map is orientation-preserving, so the slab's cap triangulation
  * faces world `+Y` in its natural order; the ceiling reverses that winding to face
  * world `-Y` (down into the room) and draws the `base` role.
  */
@@ -242,7 +242,7 @@ function buildCeilingMesh(
   materials: MaterialProvider,
   floorId: string,
 ): THREE.Mesh | undefined {
-  // The ceiling bounds the clear interior, not the full slab footprint that now reaches the wall outer faces.
+  // The ceiling bounds the clear interior, not the full slab footprint that reaches the wall outer faces.
   const caps = ceilingCaps(node)
   if (caps.length === 0) return undefined
   const positions = caps.flatMap((cap) =>
@@ -261,7 +261,7 @@ function buildCeilingMesh(
 /**
  * Builds the shell for one derived room, returning a group named with the
  * room's id and carrying `userData.entityId`, so a raycaster walks up to the
- * room. The group holds the floor slab mesh and the ceiling plane above it.
+ * room. The group holds the floor slab mesh and the ceiling above it.
  */
 export function buildRoomShell(node: RoomSceneNode, materials: MaterialProvider): THREE.Group {
   const { floorId } = node
