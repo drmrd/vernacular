@@ -6,6 +6,7 @@ tags: [porches, roofs, editor, plan-view, handles, element-kinds, accessibility,
 related:
   [
     decisions/ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool,
+    decisions/ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys,
     decisions/ADR-0264-an-element-kind-has-an-editor-entry-and-the-inspector-looks-it-up,
     decisions/ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof,
     decisions/ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body,
@@ -29,6 +30,7 @@ sourceFiles:
     editor/plan/draw-plan.ts,
     editor/plan/selection-key-actions.ts,
     core/porch/porch-handles.ts,
+    core/porch/porch-house-overlap.ts,
     core/porch/porch-steps-fit.ts,
     core/porch/porch-attachment.ts,
     core/scene/porch-edit.ts,
@@ -71,6 +73,8 @@ roof would need a third copy.
 - `moveHandle(gesture, point)` gives the command that puts the handle at the point. The gesture
   holds the project as it stood when the drag began, the element reference, and the handle id. It
   may give nothing, and then nothing is sent.
+- `refusalSentence(gesture, point)`, which is optional, gives the reason when `moveHandle` gives
+  nothing and the user should hear why.
 - `sizeSentence(project, ref)`, which is optional, gives what the live region says after a key moved
   a handle.
 
@@ -116,6 +120,15 @@ undo takes the element back, so the next move sends its command even when that c
 last one sent, which puts the element under the pointer again. That command opens a new step, and an
 Escape before that move undoes nothing.
 
+### A refused move
+
+A move that the element's rules refuse sends nothing, so the element keeps the last shape that held.
+When the editor has a sentence for the refusal, the plan shows it as a notice in the tool feedback
+(ADR-0273), over the plan and in the live region. A drag shows a sentence once, not on each pointer
+move. The notice goes away at the next move of a drag that is allowed, and, as any notice under
+Select does, when the project or the selection changes or the plan is hidden. The release of the
+pointer leaves it, so the user can read why the handle stopped.
+
 ### Handles from the keyboard
 
 While one element with handles is selected, the accessible overlay has a button for each handle,
@@ -137,7 +150,8 @@ Command to the browser.
 A key held down is one undo step, and each new press is another, also right after a drag of the same
 handle. A step along an edge moves no edge, and the rules can refuse a step. Neither sends a command.
 After every press the live region says the editor's size sentence, so a press that changed nothing
-says the size that still holds.
+says the size that still holds. A press that is refused with a sentence says that sentence in place
+of the size.
 
 Escape on a handle returns focus to the element's proxy, and the element stays selected. The roving
 focus of the entity list follows any proxy that gets the focus, so Shift and Tab from the first
@@ -155,6 +169,16 @@ from the porch at the start of the drag (`stepsFittedTo`). A resize that lands a
 wall face attaches it and drops its flight. An open edge with a flight that the resize leaves on the
 line it had stays open with its flight, even where that line is a wall face: the user did not move
 that edge.
+
+A handle does not put the porch inside the house. The test is the one of the Porch tool (ADR-0287):
+the outline overlaps the outer outlines of the rooms by more than a strip 1 mm deep along its longest
+side. The overlap is the sum over the rooms of the floor. The move is refused with the tool's
+sentence, "A porch cannot stand inside the house". There is one exception. A porch can already stand
+inside the house, for example after a wall was moved or in a file. Such a porch may change as long as
+its overlap does not get larger than at the start of the drag or the key press, so the user can pull
+it out in steps or move a side that is clear of the house. `porchHandleChangeRefusal` in
+`core/porch/porch-house-overlap.ts` holds the rule. The rooms of a floor are kept between pointer
+moves, so a drag does not derive them again.
 
 The handles are those of the outline wound counterclockwise, as the command stores it. A file can
 store a porch clockwise. Its handles have the same ids, in the same order, before and after its first
@@ -180,6 +204,8 @@ length of a porch that stands square to the plan.
 - The sentence for the keyboard candidate, "Candidate at 100, 0", still gives millimeters in an
   imperial project.
 - The application element is checked in markup and in a browser, not with a screen reader.
+- Only the handles and the Porch tool refuse a porch inside the house. A porch that is moved as a
+  whole, or a wall that is moved, can still leave one there.
 - Escape uses the session's undo, so Redo after it brings the dragged shape back.
 - An L-shaped or wrap-around porch (#1569) has no handles until its own reshaping rule exists.
 

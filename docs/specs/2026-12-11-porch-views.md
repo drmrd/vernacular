@@ -155,6 +155,11 @@ a rectangle, and the handle snaps to wall faces as the tool's corners do. The po
 defines the handles, and one plan hook that serves any element kind draws them and runs the drag
 (ADR-0289). A selected roof gets its handles the same way (#1552).
 
+A handle does not put the porch inside the house. A drag or an arrow key whose result overlaps a room
+as 3.3 describes is refused with the same sentence, "A porch cannot stand inside the house", and the
+porch keeps the last outline that held. A porch that already stands inside the house may change as
+long as the overlap does not get larger (ADR-0289).
+
 The handles work from the keyboard. While the porch is selected, the accessible overlay has a
 button for each handle, such as "Northeast corner of Porch 1". An arrow key moves a focused
 handle 100 mm, and Shift with an arrow moves it 1000 mm. Then the live region says the size of

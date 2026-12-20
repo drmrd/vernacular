@@ -94,9 +94,10 @@ function. It returns the porch, or one of three refusals:
 | `no-porch-fits`    | `No porch fits that rectangle`          |
 | `inside-the-house` | `A porch cannot stand inside the house` |
 
-`inside-the-house` holds when the rectangle overlaps the outer outline of a room by more than a
-strip 1 mm deep. A rectangle snapped against a wall face overlaps nothing. A refusal is a notice and
-nothing is added. The first corner and the refused outline stay, so the next corner tries again.
+`inside-the-house` holds when the rectangle overlaps the outer outlines of the rooms, summed over the
+floor, by more than a strip 1 mm deep. A rectangle snapped against a wall face overlaps nothing. The
+handles of a porch use the same test (ADR-0289). A refusal is a notice and nothing is added. The
+first corner and the refused outline stay, so the next corner tries again.
 
 A placed porch goes in one `floor/add-porch` command, so one undo step removes it. It is selected,
 the live region says "Porch placed", and the tool stays armed, as the Roof tool does. Arming the
