@@ -78,7 +78,7 @@ function slabCapPositions(points: Point[], triangles: Triangle[], height: number
  * corner divergence at a sub-millimeter offset is invisible. The top and base
  * caps still reach the boundary, so the footprint is unchanged.
  */
-function slabSidePositions(boundary: Point[], thickness: number): number[] {
+function loopSidePositions(boundary: Point[], thickness: number): number[] {
   const positions: number[] = []
   const bottomY = FLOOR_DATUM_Y - thickness
   for (let i = 0; i < boundary.length; i += 1) {
@@ -97,6 +97,11 @@ function slabSidePositions(boundary: Point[], thickness: number): number[] {
   return positions
 }
 
+/** The vertical sides of every loop, outlines and the holes of a cut room alike. */
+function slabSidePositions(loops: Point[][], thickness: number): number[] {
+  return loops.flatMap((loop) => loopSidePositions(loop, thickness))
+}
+
 /**
  * Triangulates the slab cap, cutting `holeLoops` out of `boundary`. The index
  * triples reference the concatenated point array `[...boundary, ...holeLoops.flat()]`.
@@ -113,6 +118,8 @@ function slabCapTriangles(boundary: Point[], holeLoops: Point[][]): Triangle[] {
  * hole loop), so any interior void is already cut out.
  */
 interface RoomCapGeometry {
+  boundary: Point[]
+  holeLoops: Point[][]
   points: Point[]
   triangles: Triangle[]
 }
@@ -121,6 +128,8 @@ function roomCapGeometry(boundary: Point[], holes?: Point[][]): RoomCapGeometry 
   const canonicalBoundary = canonicalOuterLoop(boundary)
   const holeLoops = (holes ?? []).map(canonicalHoleLoop)
   return {
+    boundary: canonicalBoundary,
+    holeLoops,
     points: [...canonicalBoundary, ...holeLoops.flat()],
     triangles: slabCapTriangles(canonicalBoundary, holeLoops),
   }
@@ -152,10 +161,20 @@ function ceilingCaps(node: RoomSceneNode): RoomCapGeometry[] {
   return regionCaps(node.cut.clear)
 }
 
+/**
+ * The loops that get side faces: the outline of the room's own cap, which keeps an
+ * uncut interior void without side faces, or the outline and holes of every piece
+ * of a cut room.
+ */
+function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] {
+  if (node.cut === undefined) return caps.map((cap) => cap.boundary)
+  return caps.flatMap((cap) => [cap.boundary, ...cap.holeLoops])
+}
+
 /** The slab's three contiguous sections, in geometry order: top, base, sides. */
 function slabSections(
   caps: RoomCapGeometry[],
-  boundary: Point[],
+  sideLoops: Point[][],
   thickness: number,
 ): GeometrySection[] {
   // The axis map is orientation-preserving, so the natural triangulation already
@@ -176,7 +195,7 @@ function slabSections(
         ),
       ),
     },
-    { role: 'exteriorFace', positions: slabSidePositions(boundary, thickness) },
+    { role: 'exteriorFace', positions: slabSidePositions(sideLoops, thickness) },
   ]
 }
 
@@ -196,12 +215,9 @@ function buildSlabMesh(
   if (caps.length === 0) return undefined
   const surface: SurfaceRef = { kind: 'floor', floorId }
   const topPlacement = materials.placement?.(SLAB_IMAGED_ROLE, surface)
-  const sections = slabSections(
-    caps,
-    canonicalOuterLoop(node.outerPolygon ?? node.clearPolygon),
-    floorSlabThickness(),
-  ).map((section) =>
-    section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
+  const sections = slabSections(caps, slabSideLoops(node, caps), floorSlabThickness()).map(
+    (section) =>
+      section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
   )
   const geometry = geometryFromSections(sections)
   const slabMaterials = sections.map((section) =>
