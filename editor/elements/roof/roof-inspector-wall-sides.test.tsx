@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ROOF_KIND_ID } from '../../../core'
@@ -134,6 +134,12 @@ describe('the "Against a wall" box of the only eave left', () => {
     expect(storedKinds(session.getProject())).toEqual(shedKinds)
     expect(session.canUndo()).toBe(false)
     expect(sideCheckbox('South side')).not.toBeChecked()
+  })
+
+  it('gives its reason the hint look of the other notes of the inspector', () => {
+    renderWallSides(projectWithRoof(roofOfKinds(WING_CORNERS, shedKinds)))
+
+    expect(screen.getByText(LAST_EAVE_REASON)).toHaveClass('ds-field__hint')
   })
 
   it('sends no command when it is pressed', async () => {
