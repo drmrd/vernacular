@@ -219,6 +219,7 @@ export {
   defaultCategoryName,
 } from './registries/asset-categories'
 export type { Command, CommandHandler } from './commands/command'
+export { asNewUndoStep } from './commands/as-new-undo-step'
 export { CommandRegistry } from './commands/command-registry'
 export type { DispatcherOptions } from './commands/dispatcher'
 export { DEFAULT_MAX_HISTORY, Dispatcher } from './commands/dispatcher'

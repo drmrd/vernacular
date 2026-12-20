@@ -1,14 +1,17 @@
 import { useState, type ReactElement } from 'react'
 import {
+  asNewUndoStep,
   formatArea,
   porchArea,
   porchPlateHeight,
   type Command,
   type Floor,
   type Porch,
+  type PorchEdge,
   type PorchParameters,
   type Project,
   preferencesForUnits,
+  setPorchOutline,
   setPorchParameters,
   type UnitSystem,
 } from '../../../core'
@@ -82,12 +85,15 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
     onCommit: (parameters) => commit(parametersCommand(parameters)),
     onPress: (parameters) => press(parametersCommand(parameters)),
   }
+  // Outline commands merge in a drag, but every press of a button is an undo step of its own.
+  const pressOutline = (outline: PorchEdge[]) =>
+    press(asNewUndoStep(setPorchOutline(floor.id, porch.id, outline)))
   return (
     <Stack gap="space-2">
       <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
-      <PorchRoofGroup {...partProps} />
+      <PorchRoofGroup {...partProps} onPressOutline={pressOutline} />
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
       />
