@@ -32,6 +32,7 @@ export function RoofFormButtons<Shape extends RoofShapeChoice>({
         <span aria-hidden="true">{label}</span>
         <Segmented
           wrap
+          asGroup={false}
           options={shapes.map((shape) => ({ value: shape, label: SHAPE_LABELS[shape] }))}
           value={currentShape}
           onSelect={(value) => {
