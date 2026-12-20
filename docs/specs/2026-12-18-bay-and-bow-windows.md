@@ -218,7 +218,12 @@ The command handlers hold the rules (ADR-0179). Each refusal has its own message
 7. No other wall meets the host wall inside the span of the bay.
 8. An oriel is not on the lowest floor.
 9. A facet window that a command sets fits its facet: it is at least as wide as the smallest
-   opening, and it leaves the jamb at each end.
+   opening, and it leaves the jamb at each end. Only a window with its own `width` can be refused
+   for its width. A window with no `width` on a facet too short for the smallest opening is kept
+   in the record, and nothing is drawn for it (section 4.4).
+
+A change to a bay is refused only for a rule that the change breaks or breaks further. A bay that
+another edit left in a bad place can still be edited.
 
 The opening rules gain the mirror of rule 6: an opening cannot be placed, moved, or widened into
 the span of a bay. Opening edits clamp against bays as they clamp against neighboring openings
@@ -241,16 +246,16 @@ every handler does.
 
 ### 4.7 Schema and file format
 
-`Floor.bays` is a new optional field, so it is published as revision 2 of schema version 19
+`Floor.bays` is a new optional field, so it is published as revision 4 of schema version 19
 (ADR-0178). It needs no migration step, and a file saved before this change opens as before. The
 work on #1543 adds the bay, its facet entries, and its window settings to
 `core/model/known-keys.json`, publishes
-`schema/19/revision-2/vernacular.schema.json`, regenerates the validators, and adds the bay to
+`schema/19/revision-4/vernacular.schema.json`, regenerates the validators, and adds the bay to
 section 4.1 of the format specification with two invariants: `hostWallId` names a wall of the same
 floor, and `facets` has one entry for each facet. A reader treats a missing entry as a blank facet
 and keeps an entry beyond the facet count without using it.
 
-The garden window adds one more optional field, `projection` on an opening, as revision 3
+The garden window adds one more optional field, `projection` on an opening, as the next free revision
 (section 13).
 
 ## 5. The host relation
@@ -586,7 +591,7 @@ first type from the period of the project is a follow-up.
 | 5   | Do the room and the area grow?              | Yes. The facets are walls of the wall network, so the room walk and the thickness-aware area take them in unchanged.                                                                                     | A footprint polygon added to the room after derivation, which every reader of rooms would have to know about.                                                                                                   |
 | 6   | What does the plan show?                    | Facets as walls, a window symbol in each, the host wall open, and dashed head lines. Other floors show nothing.                                                                                          | One special bay symbol. A hidden-line outline on the floors above and below, which is a follow-up for the oriel.                                                                                                |
 | 7   | Are oriel and garden windows in?            | Yes, by the owner's decision. An oriel is a support setting of a bay. A garden window is a window type with a projection.                                                                                | Leaving both for 1.0.                                                                                                                                                                                           |
-| 8   | Schema and registry?                        | One optional field, `Floor.bays`, as revision 2 of version 19, with no migration. A new bay type registry. The garden window is an entry of the element type registry.                                   | A new schema version with a migration step. Bay types as a closed list in the schema.                                                                                                                           |
+| 8   | Schema and registry?                        | One optional field, `Floor.bays`, as revision 4 of version 19, with no migration. A new bay type registry. The garden window is an entry of the element type registry.                                   | A new schema version with a migration step. Bay types as a closed list in the schema.                                                                                                                           |
 | 9   | Floor slab, roof, and 3D wall?              | The slab and the ceiling follow the room. The walls are built by the wall builder from the facet nodes. The roof is a roof element that the user draws.                                                  | A bay builder in `engine/` that makes its own walls. A roof made by the bay.                                                                                                                                    |
 | 10  | Does it wait for #687 or #688?              | No. It uses the descriptors and registries that have landed, and it builds the host relation itself. It passes the open stretch through the three wall graph builders of today.                          | Waiting for the unified kernel.                                                                                                                                                                                 |
 

@@ -131,8 +131,9 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
     inside the span. Opening edits clamp against bays as they clamp against other openings
     (ADR-0122).
 
-13. **The schema change is a revision.** `Floor.bays` is published as revision 2 of schema
-    version 19 and `Opening.projection` as revision 3 (ADR-0178). Neither needs a migration step.
+13. **The schema change is a revision.** `Floor.bays` is published as revision 4 of schema
+    version 19 and `Opening.projection` as the next free revision (ADR-0178). Neither needs a
+    migration step.
 
 14. **A bay belongs to one floor.** A bay through two stories is one bay on each floor, with no
     link between them. Other floors draw nothing for a bay.
@@ -221,6 +222,10 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
   corner, and turrets are out of scope.
 - No link ties the bays of a bay that runs through several stories. Each is edited on its floor.
 - A wall drawn later to meet the host wall inside a bay is not refused.
+- A wall that runs along the host wall and covers the whole bay is not found by the rules, because
+  it ends outside the bay and never crosses the host wall.
+- No rule looks at the projection. A bay that crosses another wall, or the near wall at a sharp
+  corner, is accepted, and the room behind it can then be cut into slivers.
 - A bay drawn by hand as angled walls keeps working and is not converted. A convert command is a
   follow-up issue.
 
