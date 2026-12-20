@@ -24,6 +24,8 @@ export interface HandleMove {
   handlePoint: Point
   /** The scene graph as the move last left it. Absent until the move changes the project. */
   leftGraph?: SceneGraph
+  /** The parameters of the command that the element as it stands answers to. Absent until needed. */
+  shownParameters?: string | undefined
 }
 
 /** The start of a move of the handle, from the project as it is now. */
@@ -51,12 +53,26 @@ function asNewStep({ type, params, description }: Command): Command {
   return { type, params, description }
 }
 
-/** Sends the command that puts the handle at the point, if the point is new and the rules allow it. */
+/** The parameters of a command to the length tolerance, as text that can be compared. */
+function parametersOf(command: Command | undefined): string | undefined {
+  return JSON.stringify(command?.params, (_key, value: unknown) =>
+    typeof value === 'number' ? Math.round(value / LENGTH_TOLERANCE_MM) : value,
+  )
+}
+
+/**
+ * Sends the command that puts the handle at the point, if the point is new, the rules allow it, and
+ * it changes the element. A step along an edge does not move the handle of that edge.
+ */
 export function sendMove(session: EditorSession, move: HandleMove, point: Point): void {
   if (distance(point, move.handlePoint) <= LENGTH_TOLERANCE_MM) return
+  move.shownParameters ??= parametersOf(move.editing.moveHandle(move.gesture, move.handlePoint))
   move.handlePoint = point
   const command = move.editing.moveHandle(move.gesture, point)
   if (command === undefined) return
+  const parameters = parametersOf(command)
+  if (parameters === move.shownParameters) return
+  move.shownParameters = parameters
   session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
   move.leftGraph = session.getSceneGraph()
 }
