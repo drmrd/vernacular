@@ -24,16 +24,13 @@ function windowDepths(bays: readonly Bay[], extraWalls: readonly Wall[] = []) {
 }
 
 describe('the depth of a bay window in a side that a drawn wall runs along', () => {
-  it('is the thickness of that wall when it is thicker than the walls of the bay', () => {
-    const depths = windowDepths([BOX_BAY], [wingOfThickness(316)])
+  it.each([
+    { label: 'thicker than', thickness: 316 },
+    { label: 'as thick as', thickness: 150 },
+  ])('is the thickness of that wall when it is $label the walls of the bay', ({ thickness }) => {
+    const depths = windowDepths([BOX_BAY], [wingOfThickness(thickness)])
 
-    expect(depths.get('opening:bay:bay-1:window:0')).toBe(316)
-  })
-
-  it('stays the thickness of the walls of the bay when the drawn wall is thinner', () => {
-    const depths = windowDepths([BOX_BAY], [wingOfThickness(100)])
-
-    expect(depths.get('opening:bay:bay-1:window:0')).toBe(HOUSE_WALL_THICKNESS_MM)
+    expect(depths.get('opening:bay:bay-1:window:0')).toBe(thickness)
   })
 
   it('is the thickness of the walls of the bay on the side that no drawn wall runs along', () => {
