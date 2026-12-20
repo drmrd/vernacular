@@ -3,6 +3,7 @@ import type { OpenStretch } from '../topology/open-stretches'
 import { bayFacets } from './bay-facets'
 import { type BayFloor, placeBays, type PlacedBay } from './bay-placement'
 import { bayStretch } from './bay-span'
+import { bayWindows } from './bay-windows'
 
 /** A facet of a bay as a wall of its floor. */
 export interface FacetWall extends Wall {
@@ -64,7 +65,7 @@ export function expandBays(floor: BayFloor): BayExpansion {
   const { placed, setAsideBayIds } = placeBays(floor)
   return {
     walls: placed.flatMap(facetWalls),
-    windows: [],
+    windows: bayWindows(placed),
     openStretches: openStretchesByWall(placed),
     setAsideBayIds,
   }

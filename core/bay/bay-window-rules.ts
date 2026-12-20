@@ -1,5 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Bay, BayFacetWindow } from '../model/bay'
+import type { Opening } from '../model/types'
 import { DEFAULT_BAY_JAMB_MM } from '../registries/bay-types'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
 import { facetLengths } from './bay-facets'
@@ -36,9 +37,31 @@ export function checkFacetWindow(
   return undefined
 }
 
+/**
+ * The place and the width that a window takes on its facet: moved, and then narrowed, to keep the
+ * jamb at each end. Undefined when that leaves less than the smallest opening.
+ */
+export function fittedWindow(
+  window: Pick<BayFacetWindow, 'width' | 'offset'>,
+  facetLength: number,
+  jamb: number,
+): Pick<Opening, 'position' | 'width'> | undefined {
+  const widest = facetLength - 2 * jamb
+  const width = Math.min(window.width ?? widest, widest)
+  if (width < MIN_OPENING_WIDTH_MM - LENGTH_TOLERANCE_MM) return undefined
+  const slack = (widest - width) / 2
+  const offset = Math.max(-slack, Math.min(window.offset ?? 0, slack))
+  return { position: facetLength / 2 + offset, width }
+}
+
+/** The least solid wall that the bay keeps at each end of a facet. */
+export function jambOf(bay: Bay): number {
+  return bay.glazing?.jamb ?? DEFAULT_BAY_JAMB_MM
+}
+
 /** The message of the first window of the bay that does not fit its facet, or undefined for none. */
 export function checkBayWindows(bay: Bay): string | undefined {
-  const jamb = bay.glazing?.jamb ?? DEFAULT_BAY_JAMB_MM
+  const jamb = jambOf(bay)
   return facetLengths(bay)
     .map((length, index) => {
       const window = bay.facets?.[index]?.window
