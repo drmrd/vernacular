@@ -58,7 +58,7 @@ export function bindRoomRecordsInEveryHandler<Commands>(
 ): void {
   for (const type of registry.types()) {
     const handler = registry.handlerFor(type)
-    if (handler !== undefined) registry.registerUntyped(type, withRoomRecordBinding(handler))
+    if (handler !== undefined) registry.register(type, withRoomRecordBinding(handler))
   }
 }
 

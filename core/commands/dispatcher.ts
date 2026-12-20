@@ -1,7 +1,7 @@
 import { captureInverse } from './inverse-capture'
 import type { CapturedInverse } from './inverse-capture'
 import type { CommandRegistry } from './command-registry'
-import type { Command, CommandOf } from './command'
+import type { CommandOf, LegacyCoalescing } from './command'
 
 export interface DispatcherOptions {
   maxHistory?: number
@@ -11,15 +11,17 @@ export interface DispatcherOptions {
 // small; design spec 7.1 caps it at roughly the 200 most recent commands.
 export const DEFAULT_MAX_HISTORY = 200
 
-interface HistoryEntry {
-  command: Command
+type MergeableCommand<Commands> = CommandOf<Commands> & LegacyCoalescing<Commands>
+
+interface HistoryEntry<Commands> {
+  command: MergeableCommand<Commands>
   inverse: CapturedInverse
 }
 
 export class Dispatcher<S extends object, Commands> {
   private readonly maxHistory: number
-  private readonly undoStack: HistoryEntry[] = []
-  private readonly redoStack: Command[] = []
+  private readonly undoStack: HistoryEntry<Commands>[] = []
+  private readonly redoStack: MergeableCommand<Commands>[] = []
 
   constructor(
     private readonly state: S,
@@ -29,7 +31,7 @@ export class Dispatcher<S extends object, Commands> {
     this.maxHistory = options.maxHistory ?? DEFAULT_MAX_HISTORY
   }
 
-  dispatch(command: CommandOf<Commands> | Command): void {
+  dispatch(command: CommandOf<Commands>): void {
     const inverse = this.run(command)
     // Linear history: committing a new edit abandons any redo branch.
     this.redoStack.length = 0
@@ -65,7 +67,7 @@ export class Dispatcher<S extends object, Commands> {
     return this.redoStack.length > 0
   }
 
-  private record(entry: HistoryEntry): void {
+  private record(entry: HistoryEntry<Commands>): void {
     // A coalescing gesture replaces the top entry with the merged command and a
     // combined inverse that reverts the newer effect before the older one, so a
     // single undo unwinds the whole gesture.
@@ -84,8 +86,8 @@ export class Dispatcher<S extends object, Commands> {
     }
   }
 
-  private run(command: Command): CapturedInverse {
-    const handler = this.registry.handlerForUntyped(command.type)
+  private run(command: CommandOf<Commands>): CapturedInverse {
+    const handler = this.registry.handlerFor(command.type)
     if (handler === undefined) {
       throw new Error(`No handler registered for command "${command.type}"`)
     }

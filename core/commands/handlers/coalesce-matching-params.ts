@@ -1,4 +1,4 @@
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 
 /**
  * Merges a command with the immediately preceding one when both have the same type and the
@@ -7,8 +7,8 @@ import type { Command } from '../command'
  */
 export function coalesceMatchingParams(
   ids: Readonly<Record<string, string>>,
-  rebuild: () => Command,
-): (previous: Command) => Command | null {
+  rebuild: () => ProjectCommand,
+): (previous: ProjectCommand) => ProjectCommand | null {
   return (previous) => {
     const next = rebuild()
     if (previous.type !== next.type) return null

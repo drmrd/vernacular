@@ -4,7 +4,6 @@ import {
   Dispatcher,
   createSceneGraphDeriver,
   registerAllProjectCommands,
-  type Command,
   type ProjectCommand,
   type ProjectCommandMap,
   type Project,
@@ -17,7 +16,7 @@ import {
  * directly. Subscribers are notified after each state-changing operation.
  */
 export interface EditorSession {
-  dispatch(command: ProjectCommand | Command): void
+  dispatch(command: ProjectCommand): void
   undo(): boolean
   redo(): boolean
   /** Reports whether there is a dispatched command available to undo. */
