@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { InvalidLengthError } from '../../index'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import type { Project, RoomRecord } from '../../model/types'
 import type { ProjectCommand } from '../project-command-map'
 import { CommandRegistry } from '../command-registry'
@@ -99,18 +99,15 @@ describe('setRoomCeilingHeight', () => {
     for (const rejected of [0, -100]) {
       const project = twoLoopsWithRecordHolding({ ceilingHeight: CEILING_HEIGHT_MM })
       const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
-      let thrown: unknown
 
-      expect(() => {
-        try {
-          roomCommandDispatcherFor(project).dispatch(setRoomCeilingHeight(target, rejected))
-        } catch (error) {
-          thrown = error
-          throw error
-        }
-      }).toThrow(/rolled back/)
+      const outcome = roomCommandDispatcherFor(project).dispatch(
+        setRoomCeilingHeight(target, rejected),
+      )
 
-      expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+      expect(rejectionOfOutcome(outcome)).toMatchObject({
+        rule: 'length/positive',
+        detail: { valueMm: rejected },
+      })
       expect(onlyRecord(project)?.ceilingHeight).toBe(CEILING_HEIGHT_MM)
     }
   })

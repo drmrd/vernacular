@@ -19,7 +19,8 @@ import {
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { createEmptyProject, createFloor, createFurnitureInstance } from '../../model/factories'
-import { InvalidLengthError, MAX_LENGTH_MM, type ProjectCommandMap } from '../../index'
+import { MAX_LENGTH_MM, type ProjectCommandMap } from '../../index'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import type { FurnitureInstance, FurnitureFootprint, Project } from '../../model/types'
 
 function furnitureFixture(id = 'fu-1'): FurnitureInstance {
@@ -222,30 +223,30 @@ describe('resizeFurniture', () => {
   })
 
   it('rejects a non-positive or absurd footprint width or depth', () => {
-    const rejectedFootprints: FurnitureFootprint[] = [
-      { width: 0, depth: 600 },
-      { width: -5, depth: 600 },
-      { width: 600, depth: -10 },
-      { width: MAX_LENGTH_MM + 1, depth: 600 },
+    const rejectedFootprints: {
+      footprint: FurnitureFootprint
+      valueMm: number
+    }[] = [
+      { footprint: { width: 0, depth: 600 }, valueMm: 0 },
+      { footprint: { width: -5, depth: 600 }, valueMm: -5 },
+      { footprint: { width: 600, depth: -10 }, valueMm: -10 },
+      {
+        footprint: { width: MAX_LENGTH_MM + 1, depth: 600 },
+        valueMm: MAX_LENGTH_MM + 1,
+      },
     ]
 
-    for (const rejected of rejectedFootprints) {
+    for (const { footprint: rejected, valueMm } of rejectedFootprints) {
       const project = projectWithTwoFloors()
       const dispatcher = dispatcherFor(project)
       const instance = furnitureFixture()
       const originalFootprint = instance.footprint
       dispatcher.dispatch(placeFurniture('g', instance))
 
-      let thrown: unknown
-      expect(() => {
-        try {
-          dispatcher.dispatch(resizeFurniture('g', instance.id, rejected))
-        } catch (error) {
-          thrown = error
-          throw error
-        }
-      }).toThrow(/rolled back/)
-      expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+      const rejection = rejectionOfOutcome(
+        dispatcher.dispatch(resizeFurniture('g', instance.id, rejected)),
+      )
+      expect(rejection).toMatchObject({ rule: 'length/positive', detail: { valueMm } })
 
       expect(project.floors[0]?.furniture[0]?.footprint).toEqual(originalFootprint)
     }
@@ -316,16 +317,10 @@ describe('setFurnitureHeight', () => {
       const originalHeight = instance.height
       dispatcher.dispatch(placeFurniture('g', instance))
 
-      let thrown: unknown
-      expect(() => {
-        try {
-          dispatcher.dispatch(setFurnitureHeight('g', instance.id, rejected))
-        } catch (error) {
-          thrown = error
-          throw error
-        }
-      }).toThrow(/rolled back/)
-      expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+      const rejection = rejectionOfOutcome(
+        dispatcher.dispatch(setFurnitureHeight('g', instance.id, rejected)),
+      )
+      expect(rejection).toMatchObject({ rule: 'length/positive', detail: { valueMm: rejected } })
 
       expect(project.floors[0]?.furniture[0]?.height).toBe(originalHeight)
     }

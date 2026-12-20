@@ -11,7 +11,7 @@ import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject, createFloor, createFurnitureInstance } from '../../model/factories'
-import { InvalidLengthError } from '../../index'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import type { FurnitureInstance, Project } from '../../model/types'
 
 const RAISED_MM = 2700
@@ -109,17 +109,12 @@ describe('setFurnitureElevation', () => {
     const instance = furnitureFixture()
     dispatcher.dispatch(placeFurniture('g', instance))
 
-    let thrown: unknown
-    expect(() => {
-      try {
-        dispatcher.dispatch(setFurnitureElevation('g', instance.id, rejected))
-      } catch (error) {
-        thrown = error
-        throw error
-      }
-    }).toThrow(/rolled back/)
+    const outcome = dispatcher.dispatch(setFurnitureElevation('g', instance.id, rejected))
 
-    expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+    expect(rejectionOfOutcome(outcome)).toMatchObject({
+      rule: 'length/non-negative',
+      detail: { label: 'Elevation', valueMm: rejected },
+    })
     expect(project.floors[0]?.furniture[0]).toEqual(instance)
   })
 
@@ -140,16 +135,13 @@ describe('setFurnitureElevation', () => {
     const instance = furnitureFixture()
     dispatcher.dispatch(placeFurniture('g', instance))
 
-    let thrown: unknown
-    try {
-      dispatcher.dispatch(setFurnitureElevation('g', instance.id, -1))
-    } catch (error) {
-      thrown = error
-    }
+    const outcome = dispatcher.dispatch(setFurnitureElevation('g', instance.id, -1))
 
-    const cause = (thrown as Error).cause as InvalidLengthError
-    expect(cause.label).toBe('Elevation')
-    expect(cause.message).toBe('Elevation must be 0 or greater, up to 100 m')
+    expect(rejectionOfOutcome(outcome)).toEqual({
+      rule: 'length/non-negative',
+      message: 'Elevation must be 0 or greater, up to 100 m',
+      detail: { label: 'Elevation', valueMm: -1 },
+    })
   })
 })
 

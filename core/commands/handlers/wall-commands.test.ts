@@ -19,7 +19,8 @@ import {
 import { colorFromHex } from '../../color/color'
 import { solidTreatment, surfaceKey } from '../../model/paint'
 import type { Project } from '../../model/types'
-import { MAX_LENGTH_MM, InvalidLengthError } from '../../index'
+import { MAX_LENGTH_MM } from '../../index'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 
 function projectWithFloor(): Project {
   const project = createEmptyProject({
@@ -330,16 +331,11 @@ describe('setWallThickness', () => {
       const project = projectWithTwoWalls()
       const dispatcher = dispatcherFor(project)
 
-      let thrown: unknown
-      expect(() => {
-        try {
-          dispatcher.dispatch(setWallThickness('g', 'target', rejected))
-        } catch (error) {
-          thrown = error
-          throw error
-        }
-      }).toThrow(/rolled back/)
-      expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+      const outcome = dispatcher.dispatch(setWallThickness('g', 'target', rejected))
+      expect(rejectionOfOutcome(outcome)).toMatchObject({
+        rule: 'length/positive',
+        detail: { valueMm: rejected },
+      })
 
       expect(project.floors[0]!.walls[0]!.thickness).toBe(TARGET_THICKNESS)
     }
