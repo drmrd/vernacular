@@ -6,9 +6,10 @@ import {
   SAMPLE_PORCH_LENGTH_MM,
   clockwiseForm,
   porchWithFlightOnEveryOpenSide,
+  sampleFlight,
   samplePorch,
 } from './porch-samples-test-support'
-import { rotatedPorchWithFlightAt } from './porch-steps-test-support'
+import { outlineWithSouthLength, rotatedPorchWithFlightAt } from './porch-steps-test-support'
 
 const TOLERANCE_MM = 50
 const PORCH_DEPTH_MM = 2400
@@ -29,6 +30,26 @@ const BOTH_WINDINGS: readonly [string, (porch: Porch) => Porch][] = [
   ['counterclockwise', (porch) => porch],
   ['clockwise', clockwiseForm],
 ]
+
+const SHORT_EDGE_MM = 800
+const EDGE_SHORTER_THAN_A_FLIGHT_MM = 800
+const SIDE_FLIGHT_POSITION_MM = 600
+
+/** The same porch with its outline stored starting at the edge `shift` places later, same winding. */
+function storedFrom(porch: Porch, shift: number): Porch {
+  return {
+    ...porch,
+    outline: [...porch.outline.slice(shift), ...porch.outline.slice(0, shift)],
+  }
+}
+
+const EVERY_STORED_FORM: readonly [string, (porch: Porch) => Porch][] = BOTH_WINDINGS.flatMap(
+  ([winding, form]) =>
+    [0, 1, 2, 3].map((shift): [string, (porch: Porch) => Porch] => [
+      `${winding} from edge ${shift}`,
+      (porch) => storedFrom(form(porch), shift),
+    ]),
+)
 
 function turned(point: Point, degrees: number): Point {
   const radians = (degrees * Math.PI) / HALF_TURN_DEGREES
@@ -110,17 +131,20 @@ describe('openEdgeAt', () => {
     })
   })
 
-  it('gives one stable answer for a point exactly on a corner of two open edges', () => {
-    const answers = BOTH_WINDINGS.flatMap(([, form]) => [
-      openEdgeAt(form(samplePorch()), SOUTH_END, TOLERANCE_MM),
-      openEdgeAt(form(samplePorch()), SOUTH_END, TOLERANCE_MM),
-    ])
-    expect([
-      { edgeId: 'south', position: SAMPLE_PORCH_LENGTH_MM },
-      { edgeId: 'east', position: 0 },
-    ]).toContainEqual(answers[0])
-    for (const answer of answers) expect(answer).toEqual(answers[0])
-  })
+  it.each(EVERY_STORED_FORM)(
+    'gives the edge that ends at a corner two open edges share, stored %s',
+    (_form, form) => {
+      const porch = form(samplePorch({ steps: [] }))
+      expect(openEdgeAt(porch, SOUTH_END, TOLERANCE_MM)).toEqual({
+        edgeId: 'south',
+        position: SAMPLE_PORCH_LENGTH_MM,
+      })
+      expect(openEdgeAt(porch, SOUTH_START, TOLERANCE_MM)).toEqual({
+        edgeId: 'west',
+        position: PORCH_DEPTH_MM,
+      })
+    },
+  )
 
   it('gives the open edge for a point exactly on a corner it shares with the attached edge', () => {
     expect(openEdgeAt(samplePorch(), EAST_END, TOLERANCE_MM)).toEqual({
@@ -166,6 +190,22 @@ describe('freeOpenEdgeSegments', () => {
     const segments = freeOpenEdgeSegments(samplePorch({ steps: [] }))
     expect(segments).not.toContainEqual([EAST_END, WEST_START])
     expect(segments).toHaveLength(3)
+  })
+
+  it('lists a 2400 mm edge whose flight at 600 mm leaves just room for another', () => {
+    const porch = samplePorch({
+      steps: [sampleFlight('side-steps', 'east', SIDE_FLIGHT_POSITION_MM)],
+    })
+    expect(freeOpenEdgeSegments(porch)).toContainEqual([SOUTH_END, EAST_END])
+  })
+
+  it('lists an empty edge shorter than one flight is wide', () => {
+    const base = samplePorch({ steps: [] })
+    const porch = {
+      ...base,
+      outline: outlineWithSouthLength(base, EDGE_SHORTER_THAN_A_FLIGHT_MM),
+    }
+    expect(freeOpenEdgeSegments(porch)).toContainEqual([SOUTH_START, { x: SHORT_EDGE_MM, y: 0 }])
   })
 
   it('leaves out an edge whose flight fills it', () => {
