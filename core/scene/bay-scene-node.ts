@@ -3,9 +3,17 @@ import { expandBays } from '../bay/bay-expansion'
 import type { BayStretch } from '../bay/bay-span'
 import { bayStretch } from '../bay/bay-span'
 import type { ElementSceneNode } from '../elements/element-scene-node'
-import { pathEnd, pathStart, pointAlong, wallPath, type WallPath } from '../geometry/wall-path'
+import {
+  pathEnd,
+  pathLength,
+  pathStart,
+  pointAlong,
+  wallPath,
+  type WallPath,
+} from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Floor, Point, Wall } from '../model/types'
+import { clampedOpeningPlacement } from '../topology/openings'
 import { bayElementRef, bayNodeId, BAY_KIND_ID } from './bay-node-id'
 import { effectiveWallThickness } from './construction-profile'
 
@@ -16,10 +24,13 @@ export interface BaySceneNode extends ElementSceneNode {
   hostWallId: string
   /**
    * The corners of the projection at the centerlines, in facet order from the start of the host
-   * wall. A bay that is set aside has the two points of its span on the host wall.
+   * wall. A bay that is set aside has the two ends of its span on the host wall.
    */
   outline: readonly Point[]
-  /** The stretch of the host wall the bay takes, where it is drawn or, if set aside, where it is stored. */
+  /**
+   * The stretch of the host wall the bay takes where it is drawn. A bay that is set aside has the
+   * stretch nearest to its stored place that lies on the wall.
+   */
   span: BayStretch
   /** The bay as it is stored. */
   values: Bay
@@ -60,8 +71,8 @@ function cornersOf(facets: readonly FacetWall[]): Point[] {
 }
 
 function setAsideStanding(bay: Bay, hostWall: Wall): BayStanding {
-  const span = bayStretch(bay)
   const path = wallPath(hostWall)
+  const span = bayStretch(clampedOpeningPlacement(bay.position, bay.width, pathLength(path)))
   const outline = [pointAlong(path, span.from), pointAlong(path, span.to)]
   return { hostWall, outline, span, fits: false }
 }
