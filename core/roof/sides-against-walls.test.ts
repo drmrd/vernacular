@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { sidesAgainstWalls } from './sides-against-walls'
+import type { Roof } from '../model/roof'
+import { roofFormOf } from './roof-form'
+import { sidesAgainstWalls, withSidesAgainstWalls } from './sides-against-walls'
 import {
   CEILING_HEIGHT_MM,
   GROUND_FLOOR_ID,
@@ -28,6 +30,25 @@ const WING = [at(8000, 0), at(12000, 0), at(12000, 4000), at(8000, 4000)]
 const WING_WEST = 'edge-3'
 const WHOLE_BLOCK = [at(0, 0), at(8000, 0), at(8000, 6000), at(0, 6000)]
 const TURN_RADIANS = Math.PI / 6
+// A small roof in a court ringed by upper walls: every side runs along a taller wall.
+const COURT_SIDES = ['edge-0', 'edge-1', 'edge-2', 'edge-3']
+const courtRing = ringOfWalls('court', [
+  at(-100, -100),
+  at(4100, -100),
+  at(4100, 3100),
+  at(-100, 3100),
+])
+const courtProject = projectOf(groundFloor(), upperFloor(courtRing))
+const court = roofOver([at(0, 0), at(4000, 0), at(4000, 3000), at(0, 3000)])
+
+function withEdgeKinds(roof: Roof, abuttingIds: readonly string[]): Roof {
+  return {
+    ...roof,
+    outline: roof.outline.map((edge) =>
+      abuttingIds.includes(edge.id) ? { ...edge, kind: 'abutting' } : edge,
+    ),
+  }
+}
 
 describe('the sides of a roof that run along a wall rising above the roof', () => {
   it('finds only the back side of a bay roof against the upper story front wall', () => {
@@ -157,16 +178,6 @@ describe('how far a side may lie from the wall face', () => {
 })
 
 describe('the order and winding of the outline', () => {
-  const COURT_SIDES = ['edge-0', 'edge-1', 'edge-2', 'edge-3']
-  const courtRing = ringOfWalls('court', [
-    at(-100, -100),
-    at(4100, -100),
-    at(4100, 3100),
-    at(-100, 3100),
-  ])
-  const courtProject = projectOf(groundFloor(), upperFloor(courtRing))
-  const court = roofOver([at(0, 0), at(4000, 0), at(4000, 3000), at(0, 3000)])
-
   it('lists every side, in outline order, for a small roof in a court ringed by upper walls', () => {
     expect(sidesAgainstWalls(courtProject, GROUND_FLOOR_ID, court)).toEqual(COURT_SIDES)
   })
@@ -197,5 +208,46 @@ describe('a building turned 30 degrees', () => {
     const turned = turnedBy(twoStoryBlock(), roofOver(WING), TURN_RADIANS)
 
     expect(sidesAgainstWalls(turned.project, GROUND_FLOOR_ID, turned.roof)).toEqual([WING_WEST])
+  })
+})
+
+describe('setting the sides along a taller wall against it', () => {
+  it('sets the back side of a bay roof abutting, leaves its other sides eaves, and reads as a hip', () => {
+    const roof = roofOver(bayCorners())
+
+    const result = withSidesAgainstWalls(twoStoryBlock(), GROUND_FLOOR_ID, roof)
+
+    expect(result).toEqual(withEdgeKinds(roof, [BAY_BACK]))
+    expect(roofFormOf(result.outline)).toBe('hip')
+  })
+
+  it('sets the west side of a wing roof abutting and leaves the other three eaves', () => {
+    const roof = roofOver(WING)
+
+    const result = withSidesAgainstWalls(twoStoryBlock(), GROUND_FLOOR_ID, roof)
+
+    expect(result).toEqual(withEdgeKinds(roof, [WING_WEST]))
+  })
+
+  it('leaves the roof it was given unchanged', () => {
+    const roof = roofOver(bayCorners())
+
+    withSidesAgainstWalls(twoStoryBlock(), GROUND_FLOOR_ID, roof)
+
+    expect(roof).toEqual(roofOver(bayCorners()))
+  })
+
+  it('gives the roof back as it was when no side runs along a taller wall', () => {
+    const project = projectOf(groundFloor(blockWalls('ground')))
+    const roof = roofOver(bayCorners())
+
+    expect(withSidesAgainstWalls(project, GROUND_FLOOR_ID, roof)).toEqual(roof)
+  })
+
+  it('leaves every side an eave when every side runs along a taller wall, since a roof needs one eave', () => {
+    const result = withSidesAgainstWalls(courtProject, GROUND_FLOOR_ID, court)
+
+    expect(result).toEqual(court)
+    expect(result.outline.map((edge) => edge.kind)).toEqual(['eave', 'eave', 'eave', 'eave'])
   })
 })
