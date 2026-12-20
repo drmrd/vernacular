@@ -21,8 +21,10 @@ import type { SessionChange } from './session-change'
 export interface EditorSession {
   /** Runs the command and returns what it changed. A command that changes nothing is `unchanged`. */
   dispatch(command: ProjectCommand): DispatchOutcome
-  undo(): boolean
-  redo(): boolean
+  /** Takes back the newest step and returns what that changed, or `unchanged` with no step. */
+  undo(): DispatchOutcome
+  /** Puts back the step that was undone last and returns what that changed. */
+  redo(): DispatchOutcome
   /** Reports whether there is a dispatched command available to undo. */
   canUndo(): boolean
   /** Reports whether there is an undone command available to redo. */
@@ -60,8 +62,8 @@ export function createEditorSession(project: Project): EditorSession {
 
   return {
     dispatch: (command) => announced(dispatcher.dispatch(command)),
-    undo: () => announced(dispatcher.undo()).status === 'applied',
-    redo: () => announced(dispatcher.redo()).status === 'applied',
+    undo: () => announced(dispatcher.undo()),
+    redo: () => announced(dispatcher.redo()),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
     getProject: () => project,

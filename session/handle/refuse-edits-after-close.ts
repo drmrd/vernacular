@@ -1,3 +1,4 @@
+import type { DispatchOutcome } from '../../core'
 import type { EditorSession } from '../editor-session/editor-session'
 import type { HandleNotices } from './handle-notices'
 
@@ -10,17 +11,15 @@ export function refuseEditsAfterClose(
   isClosed: () => boolean,
   notices: Pick<HandleNotices, 'raise'>,
 ): void {
-  const refusesEdit = (): boolean => {
-    const closed = isClosed()
-    if (closed) {
-      notices.raise('edit-refused-after-close')
-    }
-    return closed
+  const unlessClosed = (edit: () => DispatchOutcome): DispatchOutcome => {
+    if (!isClosed()) return edit()
+    notices.raise('edit-refused-after-close')
+    return { status: 'unchanged' }
   }
   const dispatchEdit = session.dispatch.bind(session)
   const undoEdit = session.undo.bind(session)
   const redoEdit = session.redo.bind(session)
-  session.dispatch = (command) => (refusesEdit() ? { status: 'unchanged' } : dispatchEdit(command))
-  session.undo = () => !refusesEdit() && undoEdit()
-  session.redo = () => !refusesEdit() && redoEdit()
+  session.dispatch = (command) => unlessClosed(() => dispatchEdit(command))
+  session.undo = () => unlessClosed(undoEdit)
+  session.redo = () => unlessClosed(redoEdit)
 }
