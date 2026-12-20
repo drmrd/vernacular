@@ -3,15 +3,14 @@ import {
   createEmptyProject,
   createFloor,
   createRoof,
-  createWall,
   deriveSceneGraph,
   type Floor,
   type Point,
   type Project,
   type Roof,
   type RoofEdge,
-  type Wall,
 } from '../../core'
+import { closedWalls, wallRun } from './harness-wall-runs'
 import { roofedSouthWallPorch } from './porch-harness-fixtures'
 
 // The invented building of the `every-roof-building` scene: one Victorian house that holds every
@@ -101,19 +100,6 @@ const WING_BACK_RUN: readonly Point[] = [
   { x: WING_FAR_X, y: WING_DEPTH_MM },
   { x: MAIN_FAR_X, y: WING_DEPTH_MM },
 ]
-
-function wallRun(corners: readonly Point[], prefix: string): Wall[] {
-  return corners.slice(0, -1).map((start, index) =>
-    createWall(start, corners[index + 1] as Point, {
-      id: `${prefix}-${index}`,
-      thickness: WALL_THICKNESS_MM,
-    }),
-  )
-}
-
-function closedWalls(outline: readonly Point[], prefix: string): Wall[] {
-  return wallRun([...outline, outline[0] as Point], prefix)
-}
 
 interface RoofValues {
   readonly id: string

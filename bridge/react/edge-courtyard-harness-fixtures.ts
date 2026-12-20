@@ -2,14 +2,13 @@ import {
   BUILTIN_ELEMENT_KINDS,
   createEmptyProject,
   createFloor,
-  createWall,
   deriveSceneGraph,
   floorStoryCover,
   type Floor,
   type Point,
   type Project,
-  type Wall,
 } from '../../core'
+import { closedWalls, wallRun } from './harness-wall-runs'
 
 // The invented building of the `edge-courtyard-roof` scene: a one-story Victorian house, 8000 by
 // 6000 mm on its wall center lines, with a walled yard on its far side. The yard shares the back
@@ -17,7 +16,6 @@ import {
 // roof is the cover of the story over the house rooms alone, a hip with its eave one overhang past
 // the outer faces, so the yard and its garden walls stay bare. Walls are 200 mm thick.
 
-const WALL_THICKNESS_MM = 200
 const CEILING_HEIGHT_MM = 2700
 const GROUND_FLOOR_ID = 'ground'
 const HOUSE_WIDTH_MM = 8000
@@ -41,23 +39,13 @@ const YARD_RUN: readonly Point[] = [
   { x: HOUSE_WIDTH_MM, y: HOUSE_DEPTH_MM },
 ]
 
-function wallRun(corners: readonly Point[], prefix: string): Wall[] {
-  return corners.slice(0, -1).map((start, index) =>
-    createWall(start, corners[index + 1] as Point, {
-      id: `${prefix}-${index}`,
-      thickness: WALL_THICKNESS_MM,
-    }),
-  )
-}
+const YARD_WALL_NAMES = ['west', 'north', 'east']
 
 function groundFloor(): Floor {
   return createFloor('Ground', {
     id: GROUND_FLOOR_ID,
     defaultCeilingHeight: CEILING_HEIGHT_MM,
-    walls: [
-      ...wallRun([...HOUSE_OUTLINE, HOUSE_OUTLINE[0] as Point], 'house'),
-      ...wallRun(YARD_RUN, 'yard'),
-    ],
+    walls: [...closedWalls(HOUSE_OUTLINE, 'house'), ...wallRun(YARD_RUN, 'yard', YARD_WALL_NAMES)],
   })
 }
 

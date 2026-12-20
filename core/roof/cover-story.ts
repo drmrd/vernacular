@@ -143,7 +143,7 @@ function rightAngleCover(
  * such as one beyond the supported extent, gets no roof. An open room, a court open to the sky, is
  * never roofed: a story with one gets one roof for each rectangle around it that roofs a covered
  * room, so the garden walls of a court on the edge of the story stay bare. An open room whose clear
- * polygon has no area is covered.
+ * polygon has no area is covered. A story with no room of real area gets the `no-rooms` refusal.
  */
 export function storyCover(
   coveredOuterPolygons: readonly (readonly Point[])[],
@@ -159,9 +159,8 @@ export function storyCover(
   if (roomsToLeaveOpen.length > 0) {
     return rightAngleCover(rectanglesOverCoveredRooms(outerPolygons, roomsToLeaveOpen), values)
   }
+  // A real face among the outer polygons guarantees a hull to cover.
   const hull = convexHull(outerPolygons.flat())
-  // Rooms whose outer polygons are all degenerate have no hull to cover.
-  if (hull.length === 0) return { refusal: 'no-rooms' }
   const roomSides = outerPolygons.flatMap(sidesOf)
   const coversHull = sidesOf(hull).every((hullSide) => isCovered(hullSide, roomSides))
   if (!coversHull || !leavesNoCourtyard(hull, outerPolygons)) {
