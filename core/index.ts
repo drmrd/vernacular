@@ -1447,6 +1447,7 @@ export {
   PLAN_LAYERS,
   planPrimitivesInLayer,
   planPrimitivesWithoutLayer,
+  planPrimitivesWithoutRoofLines,
 } from './elements/plan-primitive'
 export {
   BALUSTER_WIDTH_MM,

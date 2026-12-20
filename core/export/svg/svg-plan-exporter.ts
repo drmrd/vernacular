@@ -23,7 +23,10 @@ import type {
   SceneGraph,
   WallSceneNode,
 } from '../../scene/scene-graph'
-import { planPrimitivesWithoutLayer } from '../../elements/plan-primitive'
+import {
+  planPrimitivesWithoutLayer,
+  planPrimitivesWithoutRoofLines,
+} from '../../elements/plan-primitive'
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
@@ -50,7 +53,7 @@ export interface SvgPlanExportOptions {
   floorIds?: readonly string[] | undefined
   /** False leaves out the room labels and the dimensions. Default true. */
   annotations?: boolean
-  /** False leaves out the layer above the walls. Default true. */
+  /** False leaves out the roof lines above the walls. Default true. */
   roofLines?: boolean
 }
 
@@ -105,16 +108,13 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
   }
 }
 
-/** The primitives left once each layer that `options` switches off is dropped whole. */
+/** The primitives left once the roof lines and the annotation that `options` switch off are dropped. */
 function withoutSwitchedOffLayers(
   placed: readonly PlacedPlanPrimitive[],
   options: SvgPlanExportOptions | undefined,
 ): readonly PlacedPlanPrimitive[] {
-  const withRoofLines =
-    options?.roofLines === false ? planPrimitivesWithoutLayer(placed, 'aboveWalls') : placed
-  return options?.annotations === false
-    ? planPrimitivesWithoutLayer(withRoofLines, 'annotation')
-    : withRoofLines
+  const shown = options?.roofLines === false ? planPrimitivesWithoutRoofLines(placed) : placed
+  return options?.annotations === false ? planPrimitivesWithoutLayer(shown, 'annotation') : shown
 }
 
 /** The ids of the floors the plan draws, in project order. */

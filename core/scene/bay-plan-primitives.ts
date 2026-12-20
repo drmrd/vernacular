@@ -6,7 +6,13 @@ import type { BaySceneNode } from './bay-scene-node'
 const HEAD_STYLE: Readonly<PlanStyle> = { stroke: 'hiddenLine', dash: 'hidden' }
 
 function headLine(from: Point, to: Point): PlanPrimitive {
-  return { shape: 'polyline', points: [from, to], layer: 'aboveWalls', style: HEAD_STYLE }
+  return {
+    shape: 'polyline',
+    points: [from, to],
+    layer: 'aboveWalls',
+    style: HEAD_STYLE,
+    staysWithoutRoofLines: true,
+  }
 }
 
 /** The line from `from` to `to` moved by `distance` along the left normal of that direction. */
