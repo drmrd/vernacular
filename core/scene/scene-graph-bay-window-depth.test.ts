@@ -27,6 +27,8 @@ describe('the depth of a bay window in a side that a drawn wall runs along', () 
   it.each([
     { label: 'thicker than', thickness: 316 },
     { label: 'as thick as', thickness: 150 },
+    { label: 'thinner than', thickness: 100 },
+    { label: 'much thinner than', thickness: 40 },
   ])('is the thickness of that wall when it is $label the walls of the bay', ({ thickness }) => {
     const depths = windowDepths([BOX_BAY], [wingOfThickness(thickness)])
 
