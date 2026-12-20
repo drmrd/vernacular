@@ -1,8 +1,7 @@
 import type { OpeningLight, ViewingConditions } from '../../model/environment-scene'
 import type { Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 export const SET_OPENING_LIGHT = 'opening-light/set'
 
@@ -10,7 +9,9 @@ export interface SetOpeningLightParams {
   readonly light: ViewingConditions
 }
 
-export function setOpeningLight(light: ViewingConditions): Command<SetOpeningLightParams> {
+export function setOpeningLight(
+  light: ViewingConditions,
+): CommandOf<OpeningLightCommands, typeof SET_OPENING_LIGHT> {
   return { type: SET_OPENING_LIGHT, params: { light }, description: 'Set opening light' }
 }
 
@@ -32,7 +33,7 @@ const setOpeningLightHandler: CommandHandler<Project, SetOpeningLightParams> = {
 
 export const CLEAR_OPENING_LIGHT = 'opening-light/clear'
 
-export function clearOpeningLight(): Command<Record<string, never>> {
+export function clearOpeningLight(): CommandOf<OpeningLightCommands, typeof CLEAR_OPENING_LIGHT> {
   return { type: CLEAR_OPENING_LIGHT, params: {}, description: 'Clear opening light' }
 }
 
@@ -42,10 +43,14 @@ const clearOpeningLightHandler: CommandHandler<Project, Record<string, never>> =
   },
 }
 
+export interface OpeningLightCommands {
+  [SET_OPENING_LIGHT]: SetOpeningLightParams
+  [CLEAR_OPENING_LIGHT]: Record<string, never>
+}
+
 export function registerOpeningLightCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(SET_OPENING_LIGHT, setOpeningLightHandler)
-    .registerUntyped(CLEAR_OPENING_LIGHT, clearOpeningLightHandler)
+  registry: CommandRegistrar<Project, OpeningLightCommands>,
+): void {
+  registry.register(SET_OPENING_LIGHT, setOpeningLightHandler)
+  registry.register(CLEAR_OPENING_LIGHT, clearOpeningLightHandler)
 }

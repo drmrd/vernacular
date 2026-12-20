@@ -1,9 +1,10 @@
 import type { CommandOf } from './command'
+import type { OpeningCommands } from './handlers/opening-commands'
+import type { OpeningLightCommands } from './handlers/opening-light-commands'
 import type { WallCommands } from './handlers/wall-commands'
 
 /** The parameters of every project command, by command type. */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- parts join the map one handler file at a time; with two parts this stops being empty and the directive goes
-export interface ProjectCommandMap extends WallCommands {}
+export interface ProjectCommandMap extends WallCommands, OpeningCommands, OpeningLightCommands {}
 
 export type ProjectCommandType = keyof ProjectCommandMap
 
