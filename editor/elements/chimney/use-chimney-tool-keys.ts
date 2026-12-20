@@ -2,10 +2,10 @@ import type { MutableRefObject } from 'react'
 import type { Point, TurnDirection } from '../../../core'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
+import { turnDirectionOf } from '../../plan/turn-key'
 import { snapBypassed } from './chimney-snap-bypass'
 
 const ENTER_KEY = 'Enter'
-const TURN_KEY = 'r'
 
 export interface ChimneyKeyActions {
   /** The point the arrow keys move and Enter places at. */
@@ -18,13 +18,6 @@ export interface ChimneyKeyActions {
   readonly turn: (direction: TurnDirection) => void
   /** Whether a stack can be placed at all, which takes an active floor. */
   readonly canPlace: boolean
-}
-
-/** The way R turns, clockwise with Shift, or `null` for any other key or R with a command modifier. */
-function turnDirectionOf(event: KeyboardEvent): TurnDirection | null {
-  if (event.metaKey || event.ctrlKey || event.altKey) return null
-  if (event.key.toLowerCase() !== TURN_KEY) return null
-  return event.shiftKey ? -1 : 1
 }
 
 /** The arrow keys, Enter, and R of the Chimney tool, on the one key listener the tool owns. */

@@ -7,6 +7,7 @@ import type {
   Point,
   Project,
   SceneGraph,
+  TurnDirection,
   UnitPreferences,
 } from '../../core'
 import type { PreviewSegment } from '../plan/draw-plan'
@@ -22,6 +23,19 @@ export interface ElementInspectorProps {
   readonly dispatch: (command: Command) => void
 }
 
+/** One press of R, or of Shift+R, on a selected element. */
+export interface ElementTurnRequest {
+  readonly element: ElementRef
+  readonly direction: TurnDirection
+  readonly project: Readonly<Project>
+}
+
+/** What a turn does to the project and the sentence the live region says for it. */
+export interface ElementTurn {
+  readonly command: Command
+  readonly announcement: string
+}
+
 export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode> {
   readonly kind: string
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
@@ -34,6 +48,8 @@ export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode>
   moveGhost?(node: Node): readonly PreviewSegment[]
   /** The tool that places or draws this kind. Absent when the kind has none. */
   readonly tool?: ToolEntry
+  /** Turns the element one stop, for R on it under Select. Absent when R does not turn the kind. */
+  turn?(request: ElementTurnRequest): ElementTurn | undefined
 }
 
 export interface ElementEditorRegistry {
