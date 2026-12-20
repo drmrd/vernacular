@@ -13,6 +13,9 @@ import { createSceneGraphDeriver } from './scene-graph-deriver'
 
 const registry = createElementKindRegistry([roofKind, porchKind])
 
+/** Joining each of 20 roofs with the other 19 takes seconds, and longer on a busy machine. */
+const EVERY_BODY_TIMEOUT_MS = 60_000
+
 const PROJECTS: readonly (readonly [string, Project])[] = [
   ...JOIN_SCENARIOS.map((scenario) => [scenario.name, scenario.project] as const),
   [
@@ -22,19 +25,23 @@ const PROJECTS: readonly (readonly [string, Project])[] = [
 ]
 
 describe('the nodes of roofs and porches joined with the bodies that overlap them', () => {
-  it.each(PROJECTS)('equal the nodes joined with every body: %s', (_name, project) => {
-    const graph = createSceneGraphDeriver(registry)(project)
-    const all = nodesAmongAllBodies(project)
-    const roofs = nodesOf(graph, roofKind)
-    const porches = nodesOf(graph, porchKind)
+  it.each(PROJECTS)(
+    'equal the nodes joined with every body: %s',
+    (_name, project) => {
+      const graph = createSceneGraphDeriver(registry)(project)
+      const all = nodesAmongAllBodies(project)
+      const roofs = nodesOf(graph, roofKind)
+      const porches = nodesOf(graph, porchKind)
 
-    expect(roofs.map((node) => node.roofId)).toStrictEqual([...all.roofs.keys()])
-    expect(porches.map((node) => node.id)).toStrictEqual(
-      [...all.porches.keys()].map((id) => `porch:${id}`),
-    )
-    for (const node of roofs) expect(node).toStrictEqual(all.roofs.get(node.roofId))
-    for (const node of porches) {
-      expect(node).toStrictEqual(all.porches.get(node.id.replace(/^porch:/, '')))
-    }
-  })
+      expect(roofs.map((node) => node.roofId)).toStrictEqual([...all.roofs.keys()])
+      expect(porches.map((node) => node.id)).toStrictEqual(
+        [...all.porches.keys()].map((id) => `porch:${id}`),
+      )
+      for (const node of roofs) expect(node).toStrictEqual(all.roofs.get(node.roofId))
+      for (const node of porches) {
+        expect(node).toStrictEqual(all.porches.get(node.id.replace(/^porch:/, '')))
+      }
+    },
+    EVERY_BODY_TIMEOUT_MS,
+  )
 })
