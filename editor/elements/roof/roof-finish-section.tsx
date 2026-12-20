@@ -108,6 +108,7 @@ export function RoofFinishSection({
       <SectionLabel>Finish</SectionLabel>
       <Segmented
         label="Applies to"
+        wrap
         options={options.map(({ value: optionValue, label }) => ({ value: optionValue, label }))}
         value={value}
         onSelect={(selected) => selectScope(options, selected, surfaceSelection)}

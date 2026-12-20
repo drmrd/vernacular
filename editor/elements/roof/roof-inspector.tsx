@@ -54,6 +54,7 @@ function RoofFormPicker({ roof, currentShape, onChoose }: RoofFormPickerProps) {
       <span aria-hidden="true">Form</span>
       <Segmented
         label="Form"
+        wrap
         options={shapes.map((shape) => ({ value: shape, label: SHAPE_LABELS[shape] }))}
         value={currentShape}
         onSelect={(value) => {

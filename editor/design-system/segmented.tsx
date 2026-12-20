@@ -36,6 +36,8 @@ export interface SegmentedProps {
   title?: string
   /** Fires with an option's `value` when the pointer enters it, and with null when the pointer leaves the group. */
   onHover?: (value: string | null) => void
+  /** Lets the options flow onto further lines when the group is wider than its container. */
+  wrap?: boolean
 }
 
 export function Segmented({
@@ -46,10 +48,11 @@ export function Segmented({
   label,
   title,
   onHover,
+  wrap,
 }: SegmentedProps) {
   return (
     <div
-      className="ds-segmented"
+      className={wrap ? 'ds-segmented ds-segmented--wrap' : 'ds-segmented'}
       role="group"
       aria-label={label}
       title={title}
