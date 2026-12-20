@@ -168,7 +168,7 @@ depend on body order for a cross gable, a short gable, an L-shaped story, and a 
 ### The roof scene node takes its placed body
 
 The signature is `roofSceneNode(roof, floor, joined?: { placed, others })`, where `placed` is the
-roof's own `PlacedRoofBody` and `others` are all the other bodies of the project. The plan gave it
+roof's own `PlacedRoofBody` and `others` are the other bodies that overlap it, as described below. The plan gave it
 an `others` list only. With that list alone, the node would have to build its own placed body again and
 guess its place in the pass from the gap in the orders of the others. The placed body from the one
 pass already carries the true order, the world elevation of the host floor, and the stored source
@@ -204,6 +204,11 @@ click or a crossing marquee still cannot pick it, because both test the lines.
 
 A body overlaps when the bounding box of its footprint overlaps the bounding box of this body's
 footprint. Boxes that only touch count as overlapping, and the body may be on any floor.
+
+The same test chooses the bodies a roof is joined with, so the join reads only the bodies that
+can touch it and the cost of deriving a roof does not grow with the number of far-off roofs. The
+test widens the box of the roof by `LENGTH_TOLERANCE_MM`, so a body that lies within the tolerance
+of it is joined too. Both uses go through one function in `core/scene/overlapping-roof-bodies.ts`.
 
 The key holds `precedes` and not the absolute order, so a body added or removed earlier in the pass
 does not rebuild every node after it. Only the relative order decides which body keeps a shared
