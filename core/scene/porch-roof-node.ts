@@ -50,7 +50,6 @@ export function acceptedPorchRoofNode(
   const bodies = porchRoofBodies(porch)
   const joinedBodies = joined ?? joinedAlone(porch, floor, bodies)
   const node = mergedPorchRoof(
-    porch,
     bodies.map((roof, index) => roofSceneNode(roof, { ...floor, walls: [] }, joinedBodies[index])),
   )
   if (node === undefined) return undefined
