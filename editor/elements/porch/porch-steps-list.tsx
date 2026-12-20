@@ -122,7 +122,7 @@ function AddStepsButton({
   return (
     <AddPorchPartButton
       label="Add steps"
-      unavailableReason={canAdd ? undefined : 'Every open side has steps'}
+      unavailableReason={canAdd ? undefined : 'No open side has room for steps'}
       onClick={onArmPlacement}
       onKeyPress={onAdd}
       buttonRef={buttonRef}

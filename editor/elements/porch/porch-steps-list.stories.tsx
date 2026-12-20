@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within, expect } from 'storybook/test'
 import {
-  porchWithFlightOnEveryOpenSide,
   porchWithFlightsOnTwoSides,
+  porchWithNoRoomForAFlight,
   samplePorch,
 } from '../../../core/porch/porch-samples-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
@@ -51,13 +51,13 @@ export const NoRisers: Story = {
 }
 
 export const EverySideTaken: Story = {
-  args: { porch: porchWithFlightOnEveryOpenSide(), canAdd: false },
+  args: { porch: porchWithNoRoomForAFlight(), canAdd: false },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     await expect(screen.getByRole('button', { name: 'Add steps' })).toHaveAttribute(
       'aria-disabled',
       'true',
     )
-    await expect(screen.getByText('Every open side has steps')).toBeInTheDocument()
+    await expect(screen.getByText('No open side has room for steps')).toBeInTheDocument()
   },
 }
