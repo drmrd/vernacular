@@ -1,3 +1,4 @@
+import { isEmptyChangeSet } from './change-set'
 import type { ChangeSet } from './change-set'
 import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
@@ -31,9 +32,14 @@ export class Dispatcher<S extends object, Commands> {
     this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY, this.readChanges)
   }
 
+  /** A command that leaves the content as it was is undone at once and leaves no step. */
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
     const patch = this.run(command)
     const changes = this.readChanges(patch)
+    if (isEmptyChangeSet(changes)) {
+      restoreBefore(this.state, patch)
+      return { status: 'unchanged' }
+    }
     this.steps.record(command, patch, changes)
     return { status: 'applied', changes }
   }
