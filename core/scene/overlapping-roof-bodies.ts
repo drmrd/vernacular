@@ -9,8 +9,6 @@ import type { JoinedRoofBodies } from './roof-scene-node'
 
 /** What a joined roof node reads from a body whose footprint box overlaps its own. */
 export interface OverlappingBody {
-  /** The stored roof or porch object. */
-  source: Roof | Porch
   /** The roof the body places, which the joined roof pass reads. */
   roof: Roof
   /** Whether the body comes before the roof in the pass, and so keeps a shared surface. */
@@ -25,64 +23,72 @@ export function footprintBoundsByBody(bodies: readonly PlacedRoofBody[]): Footpr
   return new Map(bodies.map((body) => [body, planBoundsOf(roofFootprint(body.body.roof))]))
 }
 
-/**
- * A compile error when a field of a roof type is neither compared below nor named as irrelevant to
- * the shape of the placed roof. The plate height reaches a body through `OverlappingBody`.
- */
-type FieldsLeftOut<Type, Accounted extends keyof Type> = Exclude<keyof Type, Accounted>
-type MustBeEmpty<Left extends never> = Left
-export type RoofShapeComparisonIsComplete = MustBeEmpty<
-  | FieldsLeftOut<
-      Roof,
-      | 'id'
-      | 'pitch'
-      | 'overhang'
-      | 'rakeOverhang'
-      | 'outline'
-      | 'profile'
-      | 'name'
-      | 'extensions'
-      | 'plateHeight'
-    >
-  | FieldsLeftOut<RoofEdge, 'id' | 'kind' | 'start'>
-  | FieldsLeftOut<RoofProfile, 'breaks'>
-  | FieldsLeftOut<RoofBreak, 'height' | 'pitchAbove'>
->
+const IRRELEVANT = 'irrelevant'
 
-function sameRoofEdge(first: RoofEdge, second: RoofEdge | undefined): boolean {
-  return (
-    second !== undefined &&
-    first.id === second.id &&
-    first.kind === second.kind &&
-    first.start.x === second.start.x &&
-    first.start.y === second.start.y
+type Comparison<Type> = ((first: Type, second: Type) => boolean) | typeof IRRELEVANT
+
+/**
+ * One comparison for each field of a type, or `IRRELEVANT` for a field that does not reach the
+ * shape of the placed roof. Each table is checked with `satisfies Record<keyof Type, ...>`, so a
+ * deleted comparison and a new field are both compile errors. The plate height reaches a body
+ * through `OverlappingBody`.
+ */
+function sameByTable<Type>(
+  table: Readonly<Record<keyof Type, Comparison<Type>>>,
+  first: Type,
+  second: Type,
+): boolean {
+  return (Object.values(table) as Comparison<Type>[]).every(
+    (comparison) => comparison === IRRELEVANT || comparison(first, second),
   )
 }
 
+const ROOF_EDGE_COMPARISONS = {
+  id: (first, second) => first.id === second.id,
+  kind: (first, second) => first.kind === second.kind,
+  start: (first, second) => first.start.x === second.start.x && first.start.y === second.start.y,
+} satisfies Record<keyof RoofEdge, Comparison<RoofEdge>>
+
+const ROOF_BREAK_COMPARISONS = {
+  height: (first, second) => first.height === second.height,
+  pitchAbove: (first, second) => first.pitchAbove === second.pitchAbove,
+} satisfies Record<keyof RoofBreak, Comparison<RoofBreak>>
+
+const ROOF_PROFILE_COMPARISONS = {
+  breaks: (first, second) =>
+    first.breaks.length === second.breaks.length &&
+    first.breaks.every((roofBreak, index) => sameRoofBreak(roofBreak, second.breaks[index])),
+} satisfies Record<keyof RoofProfile, Comparison<RoofProfile>>
+
+const ROOF_COMPARISONS = {
+  id: (first, second) => first.id === second.id,
+  pitch: (first, second) => first.pitch === second.pitch,
+  overhang: (first, second) => first.overhang === second.overhang,
+  rakeOverhang: (first, second) => first.rakeOverhang === second.rakeOverhang,
+  profile: (first, second) => sameRoofProfile(first.profile, second.profile),
+  outline: (first, second) =>
+    first.outline.length === second.outline.length &&
+    first.outline.every((edge, index) => sameRoofEdge(edge, second.outline[index])),
+  name: IRRELEVANT,
+  extensions: IRRELEVANT,
+  plateHeight: IRRELEVANT,
+} satisfies Record<keyof Roof, Comparison<Roof>>
+
+function sameRoofEdge(first: RoofEdge, second: RoofEdge | undefined): boolean {
+  return second !== undefined && sameByTable(ROOF_EDGE_COMPARISONS, first, second)
+}
+
 function sameRoofBreak(first: RoofBreak, second: RoofBreak | undefined): boolean {
-  return (
-    second !== undefined && first.height === second.height && first.pitchAbove === second.pitchAbove
-  )
+  return second !== undefined && sameByTable(ROOF_BREAK_COMPARISONS, first, second)
 }
 
 function sameRoofProfile(first: RoofProfile | undefined, second: RoofProfile | undefined): boolean {
   if (first === undefined || second === undefined) return first === second
-  return (
-    first.breaks.length === second.breaks.length &&
-    first.breaks.every((roofBreak, index) => sameRoofBreak(roofBreak, second.breaks[index]))
-  )
+  return sameByTable(ROOF_PROFILE_COMPARISONS, first, second)
 }
 
 function sameRoofShape(first: Roof, second: Roof): boolean {
-  return (
-    first.id === second.id &&
-    first.pitch === second.pitch &&
-    first.overhang === second.overhang &&
-    first.rakeOverhang === second.rakeOverhang &&
-    sameRoofProfile(first.profile, second.profile) &&
-    first.outline.length === second.outline.length &&
-    first.outline.every((edge, index) => sameRoofEdge(edge, second.outline[index]))
-  )
+  return sameByTable(ROOF_COMPARISONS, first, second)
 }
 
 function sameOverlappingBody(first: OverlappingBody, second: OverlappingBody | undefined): boolean {
@@ -118,7 +124,6 @@ export function overlappingBodiesOf(
       return otherBounds !== null && planBoundsOverlap(ownBounds, otherBounds)
     })
     .map((other) => ({
-      source: other.source,
       roof: other.body.roof,
       precedes: other.order < joined.placed.order,
       elevation: other.elevation,
