@@ -1,6 +1,7 @@
 import type { Project } from '../model/types'
+import { translatableElements } from './element-edit'
 import type { ElementKindRegistry } from './element-kind'
-import type { ElementRef } from './element-ref'
+import { elementKey, type ElementRef } from './element-ref'
 
 /** The fields of a kind whose elements stand on an element of another kind. */
 export interface ElementHostFields {
@@ -20,4 +21,20 @@ export function withoutHostedElements(
     (remaining, kind) => kind.withoutHosted?.(remaining, removed) ?? remaining,
     project,
   )
+}
+
+/**
+ * The elements without those that stand on another of them that can move. A hosted element follows
+ * its host, so a move of both moves it once.
+ */
+export function withoutElementsThatFollowTheirHost(
+  kinds: ElementKindRegistry,
+  project: Project,
+  elements: readonly ElementRef[],
+): ElementRef[] {
+  const moved = new Set(translatableElements(kinds, elements).map(elementKey))
+  return elements.filter(({ kind, id }) => {
+    const host = kinds.kind(kind)?.hostOf?.(project, id)
+    return host === undefined || !moved.has(elementKey(host))
+  })
 }
