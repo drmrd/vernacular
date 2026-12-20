@@ -13,8 +13,11 @@ import {
   type Size,
 } from '../../core/scene/room-cut-test-support'
 import {
+  ceilingTriangles,
   isCapped,
   roomWith,
+  slabBaseFacesDown,
+  slabBaseTriangles,
   slabTopTriangles,
   slabVertexCount,
   trianglesArea,
@@ -157,5 +160,69 @@ describe('buildRoomShell floor slab of a room that a stack covers whole', () => 
     expect(room.cut!.outer).toEqual([])
     expect(() => slabTopTriangles(room)).not.toThrow()
     expect(slabVertexCount(room)).toBe(0)
+  })
+})
+
+describe('buildRoomShell floor slab base cap of a cut room', () => {
+  const cutRooms: ReadonlyArray<readonly [string, RoomSceneNode, readonly Point[]]> = [
+    [
+      'a stack through the middle',
+      roomWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)]),
+      insideFootprint(WIDE_ROOM_CENTER, { width: 610, depth: 610 }),
+    ],
+    [
+      'a stack that divides it',
+      roomWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, DIVIDER_SIZE)]),
+      insideFootprint(DIVIDER_CENTER, DIVIDER_SIZE),
+    ],
+    [
+      'an interior void and a stack',
+      roomWith(
+        WIDE_ROOM,
+        [stackAt(STACK_AT_COURT_SIDE)],
+        rectangleWalls('court', COURT_MIN, COURT_SIZE),
+      ),
+      [WIDE_ROOM_CENTER, ...insideFootprint(STACK_AT_COURT_SIDE, { width: 610, depth: 610 })],
+    ],
+  ]
+
+  it.each(cutRooms)('has the opening of the top cap with %s', (_name, room, open) => {
+    const base = slabBaseTriangles(room)
+
+    for (const point of open) expect(isCapped(base, point), `${point.x}, ${point.y}`).toBe(false)
+    expect(Math.abs(trianglesArea(base) - regionsArea(room.cut!.outer))).toBeLessThan(
+      AREA_TOLERANCE_MM2,
+    )
+  })
+
+  it.each(cutRooms)('has base triangles that face down with %s', (_name, room) => {
+    expect(slabBaseTriangles(room).length).toBeGreaterThan(0)
+    expect(slabBaseFacesDown(room)).toBe(true)
+  })
+})
+
+describe('buildRoomShell ceiling of a room that no stack cuts', () => {
+  it('keeps the two triangles of the clear outline of a plain rectangle', () => {
+    const room = roomWith(WIDE_ROOM, [])
+
+    expect(room.cut).toBeUndefined()
+    expect(ceilingTriangles(room)).toEqual([
+      [
+        { x: 57, y: 57 },
+        { x: 57, y: 3943 },
+        { x: 5943, y: 3943 },
+      ],
+      [
+        { x: 5943, y: 3943 },
+        { x: 5943, y: 57 },
+        { x: 57, y: 57 },
+      ],
+    ])
+  })
+
+  it('has no ceiling when the cut room is open to the sky', () => {
+    const room = { ...roomWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)]), openToSky: true }
+
+    expect(ceilingTriangles(room)).toEqual([])
   })
 })

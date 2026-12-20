@@ -38,6 +38,11 @@ function meshesOf(group: THREE.Object3D): THREE.Mesh[] {
   return meshes
 }
 
+/** The meshes that carry the floor surface: the slab, and not the ceiling, whose material is `base` too. */
+function floorMeshesOf(group: THREE.Object3D): THREE.Mesh[] {
+  return meshesOf(group).filter((mesh) => mesh.userData.surface?.kind === 'floor')
+}
+
 function triangulate(points: readonly Point[]): PlanTriangle[] {
   return Array.from({ length: Math.floor(points.length / VERTICES_PER_TRIANGLE) }, (_, index) => {
     const base = index * VERTICES_PER_TRIANGLE
@@ -45,23 +50,62 @@ function triangulate(points: readonly Point[]): PlanTriangle[] {
   })
 }
 
-/** The slab's top cap, as plan triangles; empty when the room has no slab geometry. */
-export function slabTopTriangles(room: RoomSceneNode): PlanTriangle[] {
+function slabCapVertices(room: RoomSceneNode, role: string): THREE.Vector3[] {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
-  return meshesOf(group).flatMap((mesh) => {
+  return floorMeshesOf(group).flatMap((mesh) => {
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
     const geometry = mesh.geometry as THREE.BufferGeometry
     const positions = readPositions(geometry)
     return materialGroups(geometry)
-      .filter((section) => materials[section.materialIndex]?.name === 'top')
+      .filter((section) => materials[section.materialIndex]?.name === role)
       .flatMap((section) =>
-        triangulate(
-          positions
-            .slice(section.start, section.start + section.count)
-            .map((vertex) => ({ x: vertex.x, y: 0 - vertex.z })),
-        ),
+        positions
+          .slice(section.start, section.start + section.count)
+          .map((vertex) => new THREE.Vector3(vertex.x, vertex.y, vertex.z)),
       )
   })
+}
+
+function toPlan(vertices: readonly THREE.Vector3[]): Point[] {
+  return vertices.map((vertex) => ({ x: vertex.x, y: 0 - vertex.z }))
+}
+
+/** The slab's top cap, as plan triangles; empty when the room has no slab geometry. */
+export function slabTopTriangles(room: RoomSceneNode): PlanTriangle[] {
+  return triangulate(toPlan(slabCapVertices(room, 'top')))
+}
+
+/** The slab's base cap, as plan triangles; empty when the room has no slab geometry. */
+export function slabBaseTriangles(room: RoomSceneNode): PlanTriangle[] {
+  return triangulate(toPlan(slabCapVertices(room, 'base')))
+}
+
+/** Whether every triangle of the slab's base cap faces down (its normal has a negative y). */
+export function slabBaseFacesDown(room: RoomSceneNode): boolean {
+  const vertices = slabCapVertices(room, 'base')
+  return Array.from({ length: Math.floor(vertices.length / VERTICES_PER_TRIANGLE) }, (_, index) => {
+    const [a, b, c] = vertices.slice(index * VERTICES_PER_TRIANGLE)
+    return (
+      new THREE.Vector3().subVectors(b!, a!).cross(new THREE.Vector3().subVectors(c!, a!)).y < 0
+    )
+  }).every(Boolean)
+}
+
+/** The ceiling's triangles, as plan triangles; empty when the room has no ceiling geometry. */
+export function ceilingTriangles(room: RoomSceneNode): PlanTriangle[] {
+  const group = buildRoomShell(room, new NeutralMaterialProvider())
+  const height = room.ceilingHeight ?? 0
+  return meshesOf(group)
+    .filter((mesh) => Math.abs(new THREE.Box3().setFromObject(mesh).min.y - height) < 1)
+    .flatMap((mesh) =>
+      triangulate(
+        toPlan(
+          readPositions(mesh.geometry as THREE.BufferGeometry).map(
+            (v) => new THREE.Vector3(v.x, v.y, v.z),
+          ),
+        ),
+      ),
+    )
 }
 
 /** The number of vertices in every slab mesh of the room: zero when it has no slab geometry. */
