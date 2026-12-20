@@ -29,6 +29,11 @@ export type CommandOf<Map, Type extends keyof Map = keyof Map> = {
   }
 }[Type & string]
 
+/** A command that can merge itself with the one before it, until merging moves out of commands. */
+export interface LegacyCoalescing {
+  coalesceWith?(previous: Command): Command | null
+}
+
 export interface CommandHandler<S, P> {
   /** Mutates the working `state` according to `params`. */
   apply(state: S, params: P): void
