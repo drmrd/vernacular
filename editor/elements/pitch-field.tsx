@@ -29,8 +29,14 @@ interface PitchRules {
 }
 
 const POSITIVE_PITCH: PitchRules = { parse: parsePitch, rangeMessage: pitchRangeMessage }
+// A pitch that prints as 0 is level: the field would show 0 and could never be set to it again.
+function parseLevelWhenPrintedAsZero(text: string, units: UnitSystem): number | null {
+  const pitch = parsePitchOrLevel(text, units)
+  return pitch !== null && Number(formatPitch(pitch, units)) === 0 ? 0 : pitch
+}
+
 const POSITIVE_OR_LEVEL_PITCH: PitchRules = {
-  parse: parsePitchOrLevel,
+  parse: parseLevelWhenPrintedAsZero,
   rangeMessage: pitchOrLevelRangeMessage,
 }
 
