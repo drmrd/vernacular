@@ -82,3 +82,15 @@ export function placeBays(floor: BayFloor): BayPlacements {
 export function drawnBays(floor: BayFloor): Bay[] {
   return placeBays(floor).placed.map((placement) => placement.bay)
 }
+
+/**
+ * The floor with its openings and bays where derivation draws them, which is what a new or a moved
+ * bay has to keep clear of. A bay that is set aside is left out.
+ */
+export function floorAsDrawn(floor: Floor): Floor {
+  return {
+    ...floor,
+    openings: floor.walls.flatMap((wall) => drawnOpenings(wall, floor.openings)),
+    bays: drawnBays(floor),
+  }
+}

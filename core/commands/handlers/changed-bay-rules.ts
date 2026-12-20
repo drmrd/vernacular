@@ -1,5 +1,5 @@
 import { BAY_RULES, checkBayStretch } from '../../bay/bay-rules'
-import { drawnBays, slidOntoHostWall } from '../../bay/bay-placement'
+import { floorAsDrawn, slidOntoHostWall } from '../../bay/bay-placement'
 import { bayStretch } from '../../bay/bay-span'
 import type { Bay } from '../../model/bay'
 import type { Floor } from '../../model/types'
@@ -21,9 +21,9 @@ export function slidBackIfItTakesNewWall(before: Bay, after: Bay, floor: Floor):
 /**
  * The message of the first rule that a change to a bay breaks, or undefined for none. A rule that
  * the bay broke before does not count unless the change makes it worse, so a bay that another edit
- * left in a bad place can still be edited. The bay is compared with the other bays where they are
- * drawn, and a bay that is set aside blocks none. A change that leaves the stored place alone is
- * judged by the place where the bay is drawn, before and after.
+ * left in a bad place can still be edited. The bay is compared with the openings and the other bays
+ * where they are drawn, and a bay that is set aside blocks none. A change that leaves the stored
+ * place alone is judged by the place where the bay is drawn, before and after.
  */
 export function checkBayChange(before: Bay, after: Bay, floor: Floor): string | undefined {
   const broken = BAY_RULES.find(
@@ -32,6 +32,6 @@ export function checkBayChange(before: Bay, after: Bay, floor: Floor): string | 
   if (broken !== undefined) return broken.message
   const taken = after.position === before.position ? slidOntoHostWall(after, floor) : after
   return takesNewWall(slidOntoHostWall(before, floor), taken)
-    ? checkBayStretch(after, { ...floor, bays: drawnBays(floor) })
+    ? checkBayStretch(after, floorAsDrawn(floor))
     : undefined
 }
