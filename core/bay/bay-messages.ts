@@ -7,4 +7,7 @@ export const BAY_MESSAGES = {
   acrossAnOpening: 'The bay would cross a door or a window on its wall',
   acrossAnotherBay: 'The bay would cross another bay on its wall',
   acrossAJunction: 'Another wall meets the wall inside the bay',
+  windowTooNarrow: 'A window on a bay must be at least 50 mm wide',
+  windowTooWideForTheFacet: 'The window is too wide for its part of the bay',
+  windowOffTheFacet: 'The window must stay clear of both ends of its part of the bay',
 } as const

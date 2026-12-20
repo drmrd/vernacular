@@ -1,0 +1,27 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { BayFacetWindow } from '../model/bay'
+import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
+import { BAY_MESSAGES } from './bay-messages'
+
+/** The width of a window on its facet. One with no width of its own leaves a jamb at each end. */
+export function windowWidthOnFacet(
+  window: Pick<BayFacetWindow, 'width'>,
+  facetLength: number,
+  jamb: number,
+): number {
+  return window.width ?? facetLength - 2 * jamb
+}
+
+/** The message of the first rule that the window breaks on its facet, or undefined for none. */
+export function checkFacetWindow(
+  window: BayFacetWindow,
+  facetLength: number,
+  jamb: number,
+): string | undefined {
+  const width = windowWidthOnFacet(window, facetLength, jamb)
+  if (!(width >= MIN_OPENING_WIDTH_MM)) return BAY_MESSAGES.windowTooNarrow
+  const slack = (facetLength - width) / 2 - jamb + LENGTH_TOLERANCE_MM
+  if (slack < 0) return BAY_MESSAGES.windowTooWideForTheFacet
+  if (!(Math.abs(window.offset ?? 0) <= slack)) return BAY_MESSAGES.windowOffTheFacet
+  return undefined
+}
