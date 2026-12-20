@@ -76,6 +76,39 @@ describe('the proxies of the handles of the selected porch for a screen reader',
   })
 })
 
+function focusedElement(): string {
+  const focused = document.activeElement as HTMLElement
+  return [focused.tagName, focused.getAttribute('role'), focused.getAttribute('aria-label')].join(
+    ' ',
+  )
+}
+
+/** Where the focus is after the key removes the porch, with the focus first on what `focus` gives. */
+async function focusAfterRemoving(key: string, focus: () => void): Promise<string> {
+  const { storedPorch } = mountSelectedPorch()
+  act(focus)
+
+  await userEvent.keyboard(`{${key}}`)
+
+  expect(storedPorch()).toBeUndefined()
+  const focused = focusedElement()
+  cleanup()
+  return focused
+}
+
+describe('Delete and Backspace on the proxy of a handle', () => {
+  it.each(['Delete', 'Backspace'])(
+    'remove the porch and leave the focus where %s on the proxy of the porch leaves it',
+    async (key) => {
+      const onThePorch = await focusAfterRemoving(key, () => porchProxy().focus())
+
+      const onAHandle = await focusAfterRemoving(key, () => handleButton('North edge').focus())
+
+      expect(onAHandle).toBe(onThePorch)
+    },
+  )
+})
+
 describe('Escape on the proxy of a handle', () => {
   it('returns the focus to the proxy of the porch, which stays selected', async () => {
     const { selection, porch, dispatched } = mountSelectedPorch()
