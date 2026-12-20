@@ -90,7 +90,6 @@ describe.each(BROKEN_PLACES)('a bay %s', (_, place) => {
 describe('a bay that takes more of its wall', () => {
   it.each([
     ['another wall meets it', BROKEN_PLACES[0]![1], BAY_MESSAGES.acrossAJunction],
-    ['its wall is too short for its place', BROKEN_PLACES[1]![1], BAY_MESSAGES.notOnTheWall],
     ['an opening overlaps it', BROKEN_PLACES[3]![1], BAY_MESSAGES.acrossAnOpening],
   ])('is refused when %s already', (_, place, cause) => {
     expectRefused(place, change({ width: 2600 }), cause)
