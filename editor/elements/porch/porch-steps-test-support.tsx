@@ -15,6 +15,7 @@ import {
   type SelectionStore,
 } from '../../../bridge'
 import {
+  addPorch,
   createEmptyProject,
   createFloor,
   PORCH_KIND_ID,
@@ -35,7 +36,7 @@ import { ActiveToolProvider } from '../../tools/active-tool-provider'
 import { ActiveToolStatus } from '../../tools/active-tool-status-test-support'
 import { EditLayerProvider } from '../../tools/edit-layer-provider'
 import { planPointer, planProbeElement, type Probed } from '../roof/roof-tool-plan-test-support'
-import { GROUND_FLOOR_ID, rectangleWalls } from '../roof/roof-tool-test-support'
+import { GROUND_FLOOR_ID, rectangleWalls, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
 import { EAST_OUT, WEST_ON_FACE } from './porch-tool-test-support'
 
 /** The corners of the porch that stands against the front wall of the invented story. */
@@ -69,19 +70,42 @@ export function frontPorchWithEveryOpenSideTaken(): Porch {
   return porch
 }
 
-function projectHolding(porch: Porch): Project {
+/** The front porch with both flights that fill its west side, which runs 2400 mm along x = 1000. */
+export function frontPorchWithItsWestSideFull(): Porch {
+  const porch = frontPorch()
+  const west = porch.outline.findIndex((edge, index) => {
+    const end = porch.outline[(index + 1) % porch.outline.length]!.start
+    return Math.round(edge.start.x) === WEST_ON_FACE.x && Math.round(end.x) === WEST_ON_FACE.x
+  })
+  const edgeId = porch.outline[west]!.id
+  const firstFlightCenter = 600
+  const secondFlightCenter = 1800
+  const noRoomPosition = 1200
+  let filled = porch
+  for (const position of [firstFlightCenter, secondFlightCenter]) {
+    const steps = withNewPorchSteps(filled, { edgeId, position })
+    if (steps === undefined) throw new Error('The west side of the front porch has no room')
+    filled = { ...filled, steps }
+  }
+  if (withNewPorchSteps(filled, { edgeId, position: noRoomPosition }) !== undefined) {
+    throw new Error('The west side of the front porch still has room')
+  }
+  return filled
+}
+
+function projectHolding(porch: Porch | undefined, upperFloor: boolean): Project {
   const project = createEmptyProject({
     name: 'House',
     period: 'victorian',
     units: 'metric',
     appVersion: '0.0.0',
   })
-  project.floors = [
-    {
-      ...createFloor('Ground', { id: GROUND_FLOOR_ID, walls: rectangleWalls() }),
-      porches: [porch],
-    },
-  ]
+  const ground = createFloor('Ground', { id: GROUND_FLOOR_ID, walls: rectangleWalls() })
+  project.floors = [porch === undefined ? ground : { ...ground, porches: [porch] }]
+  if (upperFloor) {
+    const elevation = ground.defaultCeilingHeight
+    project.floors.push(createFloor('Upper', { id: UPPER_FLOOR_ID, elevation }))
+  }
   return project
 }
 
@@ -119,12 +143,25 @@ function shellOver({ session, selection, activeFloor }: Stores, probed: Probed):
   )
 }
 
+export interface MountSelectedPorchOptions {
+  /** Adds an empty floor above the ground floor, for a test that changes the active floor. */
+  readonly upperFloor?: boolean
+  /** The porch comes in by an `addPorch` command, so one undo takes it away again. */
+  readonly addedByCommand?: boolean
+}
+
 /**
  * The tool rail, the inspector, the plan, and the active tool's name over the invented story,
  * holding `porch` on the ground floor with that porch selected.
  */
-export function mountSelectedPorch(porch: Porch = frontPorch()) {
-  const session = createEditorSession(projectHolding(porch))
+export function mountSelectedPorch(
+  porch: Porch = frontPorch(),
+  { upperFloor = false, addedByCommand = false }: MountSelectedPorchOptions = {},
+) {
+  const session = createEditorSession(
+    projectHolding(addedByCommand ? undefined : porch, upperFloor),
+  )
+  if (addedByCommand) session.dispatch(addPorch(GROUND_FLOOR_ID, porch))
   const dispatch = vi.spyOn(session, 'dispatch')
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
