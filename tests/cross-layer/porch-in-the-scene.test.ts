@@ -125,7 +125,7 @@ describe('the scene scoped by floor', () => {
 
 describe('an edit of a house with two porches', () => {
   function shownBefore(project: Project) {
-    const { derive: deriveGraph } = createSceneGraphDeriver()
+    const deriveGraph = createSceneGraphDeriver()
     const view = newView()
     showOn(view, deriveGraph(project))
     return { view, deriveGraph }
@@ -219,7 +219,7 @@ describe('a scene with no porch', () => {
 
   it('frees the porch geometry on removal and returns to the first resource counts', () => {
     const bare = withoutPorch(houseWithPorch())
-    const { derive: deriveGraph } = createSceneGraphDeriver()
+    const deriveGraph = createSceneGraphDeriver()
     const view = newView()
     showOn(view, deriveGraph(bare))
     const first = view.resourceCounts()

@@ -39,7 +39,7 @@ describe('the nodes of roofs and porches joined with the bodies that overlap the
   it.each(PROJECTS)(
     'equal the nodes joined with every body: %s',
     (_name, project) => {
-      const graph = createSceneGraphDeriver(registry).derive(project)
+      const graph = createSceneGraphDeriver(registry)(project)
       const all = nodesAmongAllBodies(project)
       const roofs = nodesOf(graph, roofKind)
       const porches = nodesOf(graph, porchKind)

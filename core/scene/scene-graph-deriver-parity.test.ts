@@ -36,7 +36,7 @@ describe('the room side of the door on the wall of a closed room', () => {
   })
 
   it('is on the positive side in the cold deriver', () => {
-    const graph = createSceneGraphDeriver().derive(twoStoreyProject())
+    const graph = createSceneGraphDeriver()(twoStoreyProject())
 
     expect(graph.openings.map((opening) => opening.roomSide)).toEqual(['positive'])
   })
@@ -47,18 +47,18 @@ describe('createSceneGraphDeriver parity with deriveSceneGraph', () => {
   it('derives the same scene graph as the pure projection when a site grade is set', () => {
     const project = { ...twoStoreyProject(), site: { gradeElevation: RAISED_FOUNDATION_GRADE_MM } }
 
-    expect(createSceneGraphDeriver().derive(project)).toStrictEqual(deriveSceneGraph(project))
+    expect(createSceneGraphDeriver()(project)).toStrictEqual(deriveSceneGraph(project))
   })
 
   it('derives the same scene graph as the pure projection when no site grade is set', () => {
     const project = twoStoreyProject()
 
-    expect(createSceneGraphDeriver().derive(project)).toStrictEqual(deriveSceneGraph(project))
+    expect(createSceneGraphDeriver()(project)).toStrictEqual(deriveSceneGraph(project))
   })
 
   it('follows a site grade edit that keeps every floor reference', () => {
     const project = { ...twoStoreyProject(), site: { gradeElevation: RAISED_FOUNDATION_GRADE_MM } }
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(project)
 
     const regraded = { ...project, site: { gradeElevation: DAYLIGHT_BASEMENT_GRADE_MM } }
@@ -70,7 +70,7 @@ describe('createSceneGraphDeriver parity with deriveSceneGraph', () => {
 describe('a warm createSceneGraphDeriver after a change of the rooms', () => {
   it('derives the same scene graph as the pure projection when a wall of the room is removed', () => {
     const project = twoStoreyProject()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(project)
 
     const [ground, ...upperFloors] = project.floors
@@ -119,7 +119,7 @@ describe('the scene graph of a project that fills every field', () => {
   })
 
   it('returns the same fields as the pure projection on a cold and on a warm deriver', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const cold = Object.keys(derive(project)).sort()
     const warm = Object.keys(derive(project)).sort()
 
@@ -227,7 +227,7 @@ describe('a warm createSceneGraphDeriver after an edit of one kind', () => {
     'derives the same scene graph as the pure projection after %s',
     (_name, edit) => {
       const project = twoStoreyProject()
-      const { derive } = createSceneGraphDeriver()
+      const derive = createSceneGraphDeriver()
       derive(project)
       const edited = edit(project)
 
@@ -239,7 +239,7 @@ describe('a warm createSceneGraphDeriver after an edit of one kind', () => {
 describe('a warm createSceneGraphDeriver after the ground floor takes another id', () => {
   it('derives the same scene graph as the pure projection', () => {
     const project = twoStoreyProject()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(project)
 
     const renamed = withGround(project, (ground) => ({ ...ground, id: RENAMED_GROUND_ID }))

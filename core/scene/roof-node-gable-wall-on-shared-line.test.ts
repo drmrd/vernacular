@@ -44,7 +44,7 @@ function nodesOfHouseRoofs(roofs: Roof[]): readonly RoofSceneNode[] {
     appVersion: '0.1.0',
   })
   const project: Project = { ...empty, ...oneStory(roofs) }
-  return nodesOf(createSceneGraphDeriver(registry).derive(project), roofKind)
+  return nodesOf(createSceneGraphDeriver(registry)(project), roofKind)
 }
 
 /** A place on the wall: its plan position along the west side and its height above the floor. */

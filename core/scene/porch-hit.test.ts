@@ -123,9 +123,7 @@ describe('porchHit bounds of a porch whose roof another roof covers', () => {
       }),
       ...oneStory([coveringRoof], [joinedSamplePorch()]),
     }
-    const graph = createSceneGraphDeriver(createElementKindRegistry([roofKind, porchKind])).derive(
-      project,
-    )
+    const graph = createSceneGraphDeriver(createElementKindRegistry([roofKind, porchKind]))(project)
     const [covered] = nodesOf(graph, porchKind)
     if (covered === undefined) {
       throw new Error('no porch node')

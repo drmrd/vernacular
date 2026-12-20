@@ -234,7 +234,7 @@ function expectSameAsCold(derived: SceneGraph, project: Project): void {
 
 describe('one session scene graph deriver when an edit moves the top of a stack across the ceiling', () => {
   it('opens the ceiling after a roof edit that raises the stack, as a cold derivation does', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(roofedHouse(GENTLE_PITCH, ROOF_CEILING_MM))
     const steeper = roofedHouse(STEEP_PITCH, ROOF_CEILING_MM)
 
@@ -245,7 +245,7 @@ describe('one session scene graph deriver when an edit moves the top of a stack 
   })
 
   it('closes the ceiling after a roof edit that lowers the stack, as a cold derivation does', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(roofedHouse(STEEP_PITCH, ROOF_CEILING_MM))
     const gentler = roofedHouse(GENTLE_PITCH, ROOF_CEILING_MM)
 
@@ -256,7 +256,7 @@ describe('one session scene graph deriver when an edit moves the top of a stack 
   })
 
   it('opens the ceiling after the ceiling height of the room is lowered, as a cold derivation does', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(wideHouse([stackAt(ROOM_CENTER)], TALLER_CEILING_MM))
     const lowered = wideHouse([stackAt(ROOM_CENTER)], SHORTER_CEILING_MM)
 
@@ -267,7 +267,7 @@ describe('one session scene graph deriver when an edit moves the top of a stack 
   })
 
   it('closes the ceiling after the ceiling height of the room is raised, as a cold derivation does', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(wideHouse([stackAt(ROOM_CENTER)], SHORTER_CEILING_MM))
     const raised = wideHouse([stackAt(ROOM_CENTER)], TALLER_CEILING_MM)
 
@@ -278,7 +278,7 @@ describe('one session scene graph deriver when an edit moves the top of a stack 
   })
 
   it('closes the ceiling after the default ceiling height of the floor rises above the roofed stack', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const lowDefault = roofedHouse(GENTLE_PITCH)
     const highDefault = withDefaultCeiling(lowDefault, RAISED_DEFAULT_CEILING_MM)
     expect(onlyRegion(ceilingRegionsOf(roofRoom(derive(lowDefault)))).holes).toHaveLength(1)

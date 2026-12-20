@@ -36,7 +36,7 @@ describe('room record binding in the command layer', () => {
 
   it('builds one wall network for the changed floor across the command and the derivation', () => {
     const project = twoLoopsWithOneRecord()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(project)
     const buildsBefore = wallNetworkBuildCount()
     const partition = drawPartition()

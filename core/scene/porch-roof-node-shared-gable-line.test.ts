@@ -132,7 +132,7 @@ describe('two house roofs whose gable sides lie on one line', () => {
     appVersion: '0.1.0',
   })
   const project: Project = { ...empty, ...oneStory([south!, west!]) }
-  const nodes = nodesOf(createSceneGraphDeriver(registry).derive(project), roofKind)
+  const nodes = nodesOf(createSceneGraphDeriver(registry)(project), roofKind)
 
   it('list one rake along the side, not one for each roof', () => {
     expect(rakeOverlapMm(nodes)).toBeLessThan(OVERLAP_TOLERANCE_MM)

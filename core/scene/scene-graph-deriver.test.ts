@@ -59,7 +59,7 @@ describe('createSceneGraphDeriver', () => {
   it('reuses node references for unchanged floors', () => {
     const ground = createFloor('Ground', { id: 'g' })
     const upper = createFloor('Upper', { id: 'u' })
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([ground, upper]))
     const second = derive(projectWith([ground, upper]))
@@ -71,7 +71,7 @@ describe('createSceneGraphDeriver', () => {
   it('rebuilds only the node for a replaced floor', () => {
     const ground = createFloor('Ground', { id: 'g' })
     const upper = createFloor('Upper', { id: 'u' })
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([ground, upper]))
     const editedUpper = { ...upper, name: 'Attic' }
@@ -91,7 +91,7 @@ describe('createSceneGraphDeriver stairs', () => {
       createFloor('Upper', { id: 'f2' }),
     ])
     const withStairs = { ...project, stairs: [stair] }
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(withStairs)
     const second = derive(withStairs)
@@ -107,7 +107,7 @@ describe('createSceneGraphDeriver walls', () => {
   it('reuses wall node references for unchanged walls', () => {
     const wall = createWall({ x: 0, y: 0 }, { x: 1, y: 0 }, { id: 'w1' })
     const ground = createFloor('Ground', { id: 'g', walls: [wall] })
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([ground]))
     const second = derive(projectWith([ground]))
@@ -118,7 +118,7 @@ describe('createSceneGraphDeriver walls', () => {
   it('rebuilds the wall node when the wall is replaced', () => {
     const wall = createWall({ x: 0, y: 0 }, { x: 1, y: 0 }, { id: 'w1' })
     const ground = createFloor('Ground', { id: 'g', walls: [wall] })
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([ground]))
     const movedWall = { ...wall, end: { x: 2, y: 0 } }
@@ -133,7 +133,7 @@ describe('createSceneGraphDeriver walls', () => {
 describe('createSceneGraphDeriver rooms', () => {
   it('reuses room node references for an unchanged floor', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     const second = derive(projectWith([floor]))
@@ -148,7 +148,7 @@ describe('createSceneGraphDeriver rooms', () => {
 
   it('rebuilds room nodes when the floor object reference changes', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     const replaced = { ...floor, walls: [...floor.walls] }
@@ -165,7 +165,7 @@ describe('createSceneGraphDeriver rooms', () => {
 })
 
 describe('createSceneGraphDeriver rooms with room records', () => {
-  function onlyRoom(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>['derive']>) {
+  function onlyRoom(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>>) {
     const room = graph.rooms[0]
     if (room === undefined) throw new Error('expected a derived room')
     return room
@@ -174,7 +174,7 @@ describe('createSceneGraphDeriver rooms with room records', () => {
   it('reuses room nodes when the floor and undefined overrides are unchanged', () => {
     const floor = enclosedRoomFloor()
     const project = projectWith([floor])
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(project)
     const second = derive(project)
@@ -184,7 +184,7 @@ describe('createSceneGraphDeriver rooms with room records', () => {
 
   it('rebuilds room nodes carrying the new name when room records change', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     const named = projectWithRecords([floor], [parlorRecordOf(floor)])
@@ -196,7 +196,7 @@ describe('createSceneGraphDeriver rooms with room records', () => {
 
   it('rebuilds the room node open to the sky when a bound record changes only its purpose to courtyard', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const parlor = parlorRecordOf(floor)
 
     const first = derive(projectWithRecords([floor], [parlor]))
@@ -208,7 +208,7 @@ describe('createSceneGraphDeriver rooms with room records', () => {
 
   it('keeps wall node references when only room records change', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     const named = projectWithRecords([floor], [parlorRecordOf(floor)])
@@ -257,10 +257,7 @@ describe('createSceneGraphDeriver openings', () => {
     return { ...createFloor('Ground', { id: 'g', walls }), openings }
   }
 
-  function openingNode(
-    graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>['derive']>,
-    id: string,
-  ) {
+  function openingNode(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>>, id: string) {
     const node = graph.openings.find((candidate) => candidate.id === `${OPENING_NODE_PREFIX}${id}`)
     if (node === undefined) throw new Error(`expected an opening node for ${id}`)
     return node
@@ -269,7 +266,7 @@ describe('createSceneGraphDeriver openings', () => {
   it('reuses an opening node when the opening and its host wall are unchanged', () => {
     const wall = southWall()
     const opening = doorOn('w-south', FIRST_OPENING_POSITION, 'o1')
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floorWith([wall], [opening])]))
     // An unrelated edit: a brand-new floor object that keeps the same wall and
@@ -283,7 +280,7 @@ describe('createSceneGraphDeriver openings', () => {
   it('rebuilds an opening node when the opening object is replaced', () => {
     const wall = southWall()
     const opening = doorOn('w-south', FIRST_OPENING_POSITION, 'o1')
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floorWith([wall], [opening])]))
     const widened = { ...opening, width: WIDER_OPENING }
@@ -296,7 +293,7 @@ describe('createSceneGraphDeriver openings', () => {
   it('rebuilds an opening node when its host wall moves but the opening is unchanged', () => {
     const wall = southWall()
     const opening = doorOn('w-south', FIRST_OPENING_POSITION, 'o1')
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floorWith([wall], [opening])]))
     const thickerWall = { ...wall, thickness: THICKER_WALL }
@@ -311,7 +308,7 @@ describe('createSceneGraphDeriver openings', () => {
     const east = eastWall()
     const kept = doorOn('w-south', FIRST_OPENING_POSITION, 'o1')
     const edited = doorOn('w-east', SECOND_OPENING_POSITION, 'o2')
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floorWith([south, east], [kept, edited])]))
     const widenedSibling = { ...edited, width: WIDER_OPENING }
@@ -344,7 +341,7 @@ describe('createSceneGraphDeriver furniture', () => {
   it('reuses a furniture node while its source instance is unchanged', () => {
     const floor = floorWithFurniture(sofa())
     const project = projectWith([floor])
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(project)
     const second = derive(project)
@@ -353,7 +350,7 @@ describe('createSceneGraphDeriver furniture', () => {
   })
 
   it('rebuilds the furniture node when the instance is replaced', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floorWithFurniture(sofa())]))
     const second = derive(projectWith([floorWithFurniture(sofa())]))
@@ -362,7 +359,7 @@ describe('createSceneGraphDeriver furniture', () => {
   })
 
   it('carries the source instance assetRef onto the derived furniture node', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const derived = derive(projectWith([floorWithFurniture(sofa())]))
 
@@ -373,7 +370,7 @@ describe('createSceneGraphDeriver furniture', () => {
 describe('createSceneGraphDeriver room reuse keyed on the floor walls', () => {
   const TALLER_CEILING = 3200
 
-  function onlyRoom(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>['derive']>) {
+  function onlyRoom(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>>) {
     const room = graph.rooms[0]
     if (room === undefined) throw new Error('expected a derived room')
     return room
@@ -381,7 +378,7 @@ describe('createSceneGraphDeriver room reuse keyed on the floor walls', () => {
 
   it('reuses room nodes when an edit keeps the floor walls', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     // A new Floor object that keeps the same walls array, as an opening or rename
@@ -395,7 +392,7 @@ describe('createSceneGraphDeriver room reuse keyed on the floor walls', () => {
 
   it('rebuilds room nodes when a wall changes', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     const movedSouth = { ...floor.walls[0]!, end: { x: 5000, y: 0 } }
@@ -407,7 +404,7 @@ describe('createSceneGraphDeriver room reuse keyed on the floor walls', () => {
 
   it('rebuilds room nodes when the floor default ceiling height changes', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     // The ceiling-height command keeps the same walls array, so the rooms must
@@ -422,7 +419,7 @@ describe('createSceneGraphDeriver room reuse keyed on the floor walls', () => {
 
   it('rebuilds room nodes when room overrides change', () => {
     const floor = enclosedRoomFloor()
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
     const named = projectWithRecords([floor], [parlorRecordOf(floor)])
@@ -460,7 +457,7 @@ describe('createSceneGraphDeriver opening room side', () => {
     return { ...createFloor('Ground', { id: 'g', walls }), openings: [hungWindow] }
   }
 
-  function windowNode(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>['derive']>) {
+  function windowNode(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>>) {
     const node = graph.openings.find((candidate) => candidate.id === `${OPENING_NODE_PREFIX}o1`)
     if (node === undefined) throw new Error('expected an opening node for o1')
     return node
@@ -468,7 +465,7 @@ describe('createSceneGraphDeriver opening room side', () => {
 
   /** The first derive of the closed room: the window looks into it from the positive side. */
   function warmDeriver() {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const first = windowNode(derive(projectWith([floorWith([south, east, north, west])])))
     expect(first.roomSide).toBe('positive')
     return { derive, first }
@@ -498,7 +495,7 @@ describe('createSceneGraphDeriver opening room side', () => {
   })
 
   it('gives a room side to a node that had none when a wall closes a room beside it', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const open = windowNode(derive(projectWith([floorWith([south, east, west])])))
     expect('roomSide' in open).toBe(false)
 

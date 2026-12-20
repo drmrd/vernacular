@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { changesBetween } from '../commands/changes-between'
-import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import {
   createEmptyProject,
   createFloor,
@@ -75,22 +73,13 @@ function floorWithSofa(id: string): Floor {
   return { ...createFloor('Ground', { id }), furniture: [sofa] }
 }
 
-/** A warm deriver that has seen `floorA` and then is told of the move to `floorB`. */
-function derivedAfterMove(floorA: Floor, floorB: Floor) {
-  const before = projectWith(floorA)
-  const after = projectWith(floorB)
-  const deriver = createSceneGraphDeriver()
-  deriver.derive(before)
-  deriver.invalidate(changesBetween(before, after, BUILTIN_ELEMENT_KINDS))
-  return deriver
-}
-
 describe('room nodes from a warm createSceneGraphDeriver when their walls move under a floor with another id', () => {
   const floorA = floorWithClosedLoop(FLOOR_A_ID)
   const floorB: Floor = { ...floorA, id: FLOOR_B_ID }
 
   it('carry the id of the new floor', () => {
-    const { derive } = derivedAfterMove(floorA, floorB)
+    const derive = createSceneGraphDeriver()
+    derive(projectWith(floorA))
 
     const { rooms } = derive(projectWith(floorB))
 
@@ -99,7 +88,8 @@ describe('room nodes from a warm createSceneGraphDeriver when their walls move u
   })
 
   it('are the same objects again on the next derivation under the new floor', () => {
-    const { derive } = derivedAfterMove(floorA, floorB)
+    const derive = createSceneGraphDeriver()
+    derive(projectWith(floorA))
     const first = derive(projectWith(floorB)).rooms
 
     const second = derive(projectWith(floorB)).rooms
@@ -115,7 +105,8 @@ describe('an opening node from a warm createSceneGraphDeriver when the opening m
   const floorB: Floor = { ...floorA, id: FLOOR_B_ID }
 
   it('carries the id of the new floor', () => {
-    const { derive } = derivedAfterMove(floorA, floorB)
+    const derive = createSceneGraphDeriver()
+    derive(projectWith(floorA))
 
     const { openings } = derive(projectWith(floorB))
 
@@ -124,7 +115,8 @@ describe('an opening node from a warm createSceneGraphDeriver when the opening m
   })
 
   it('is the same object again on the next derivation under the new floor', () => {
-    const { derive } = derivedAfterMove(floorA, floorB)
+    const derive = createSceneGraphDeriver()
+    derive(projectWith(floorA))
     const first = derive(projectWith(floorB)).openings
 
     const second = derive(projectWith(floorB)).openings
@@ -140,7 +132,8 @@ describe('a furniture node from a warm createSceneGraphDeriver when the piece mo
   const floorB: Floor = { ...floorA, id: FLOOR_B_ID }
 
   it('carries the id of the new floor', () => {
-    const { derive } = derivedAfterMove(floorA, floorB)
+    const derive = createSceneGraphDeriver()
+    derive(projectWith(floorA))
 
     const { furniture } = derive(projectWith(floorB))
 
@@ -149,7 +142,8 @@ describe('a furniture node from a warm createSceneGraphDeriver when the piece mo
   })
 
   it('is the same object again on the next derivation under the new floor', () => {
-    const { derive } = derivedAfterMove(floorA, floorB)
+    const derive = createSceneGraphDeriver()
+    derive(projectWith(floorA))
     const first = derive(projectWith(floorB)).furniture
 
     const second = derive(projectWith(floorB)).furniture
@@ -160,7 +154,7 @@ describe('a furniture node from a warm createSceneGraphDeriver when the piece mo
   })
 
   it('is the same object when a new floor object keeps the id', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const first = derive(projectWith(floorA)).furniture
 
     const second = derive(projectWith({ ...floorA, name: 'Parlor floor' })).furniture

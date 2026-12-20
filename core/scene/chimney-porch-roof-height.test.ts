@@ -79,7 +79,7 @@ describe('one session scene graph deriver with a stack over a porch roof', () =>
     ['removes the porch', samplePorch(), undefined],
     ['moves the porch away from the stack', samplePorch(), movedAway(samplePorch())],
   ])('gives the stack the top of a fresh derivation after an edit that %s', (_name, from, to) => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const before = nodesOf(derive(houseWithPorch(from)), chimneyKind)
     const edited = houseWithPorch(to)
 
@@ -90,7 +90,7 @@ describe('one session scene graph deriver with a stack over a porch roof', () =>
   })
 
   it('gives the same chimney array after a wall edit', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const project = houseWithPorch(samplePorch())
     const before = nodesOf(derive(project), chimneyKind)
 
@@ -100,7 +100,7 @@ describe('one session scene graph deriver with a stack over a porch roof', () =>
   })
 
   it('gives the same chimney array after a railing edit, which leaves every roof alone', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const before = nodesOf(derive(houseWithPorch(samplePorch())), chimneyKind)
     const edited = houseWithPorch(samplePorch({ railing: { height: TALLER_RAILING_MM } }))
 
@@ -110,7 +110,7 @@ describe('one session scene graph deriver with a stack over a porch roof', () =>
   })
 
   it('gives the stack the top of a fresh derivation after a railing edit', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     derive(houseWithPorch(samplePorch()))
     const edited = houseWithPorch(samplePorch({ railing: { height: TALLER_RAILING_MM } }))
 

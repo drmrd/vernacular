@@ -30,7 +30,7 @@ interface Piece {
 
 /** Every roof the project draws: the roofs of the floor and the roofs of its porches. */
 export function roofsOf(project: Project): RoofSceneNode[] {
-  const graph = createSceneGraphDeriver(registry).derive(project)
+  const graph = createSceneGraphDeriver(registry)(project)
   const porchRoofs = nodesOf(graph, porchKind).flatMap(({ roof }) => (roof ? [roof] : []))
   return [...nodesOf(graph, roofKind), ...porchRoofs]
 }

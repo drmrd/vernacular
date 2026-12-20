@@ -94,7 +94,7 @@ export interface NamedGraph {
 export function graphsOf(project: Project): NamedGraph[] {
   return [
     { name: 'deriveSceneGraph', graph: deriveSceneGraph(project) },
-    { name: 'createSceneGraphDeriver', graph: createSceneGraphDeriver().derive(project) },
+    { name: 'createSceneGraphDeriver', graph: createSceneGraphDeriver()(project) },
   ]
 }
 

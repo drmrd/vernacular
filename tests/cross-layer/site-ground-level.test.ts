@@ -95,7 +95,7 @@ describe('the readers of the site ground level', () => {
         BUILTIN_ELEMENT_KINDS,
       ),
     )
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const view = shownView(derive(project))
     const firstGraph = derive(project)
 
@@ -134,7 +134,7 @@ describe('the readers of the site ground level', () => {
         BUILTIN_ELEMENT_KINDS,
       ),
     )
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const hiddenAtFloorZero = floorsInWholeBuildingView(derive(project))
 
     dispatcher.dispatch(setSiteGradeElevation(BELOW_FLOOR_ZERO_MM))
@@ -157,7 +157,7 @@ describe('the readers of the site ground level', () => {
         BUILTIN_ELEMENT_KINDS,
       ),
     )
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const firstGraph = derive(project)
 
     dispatcher.dispatch(setSiteGradeElevation(BELOW_FLOOR_ZERO_MM))

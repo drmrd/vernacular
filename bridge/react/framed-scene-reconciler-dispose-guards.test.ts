@@ -68,7 +68,7 @@ function activeFloorGraph(derive: (project: Project) => SceneGraph, floor: Floor
 
 describe('the scene view releases only what a scene change dropped', () => {
   it('frees only the old furniture box when a move leaves every wall and room unchanged', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const view = builtinView()
     const paint = emptyPaint()
     const walls = partitionedWalls(RIGHT_MM)
@@ -131,7 +131,7 @@ describe('the scene view frees a dropped scene ground plane and empty scene', ()
   })
 
   it('frees the first scene ground plane once when a room edit replaces it under the same key', () => {
-    const { derive } = createSceneGraphDeriver()
+    const derive = createSceneGraphDeriver()
     const view = builtinView()
     const paint = emptyPaint()
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM) })
