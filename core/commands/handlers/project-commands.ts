@@ -56,8 +56,8 @@ export function addFloor(
   name: string,
   options: NewFloorOptions = {},
 ): CommandOf<FloorAndProjectCommands, typeof ADD_FLOOR> {
-  // Build the floor eagerly at command-creation time so the floor's id is fixed
-  // once and redo reapplies the exact same floor rather than minting a new id.
+  // The floor is built here and not in the handler, so that the command gives the same document, ids
+  // included, on every copy of a document it is applied to.
   // Options seed placement such as a basement's negative elevation.
   return {
     type: ADD_FLOOR,

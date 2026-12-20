@@ -15,7 +15,7 @@ export function dispatchWallVertex(
     // The new wall would count as overlap if we read the floor after dispatch.
     const walls = floor?.walls ?? []
     note = drawnWallNote(walls, command.params.wall)
-    // A command that changes nothing would still record an undo step and discard redo.
+    // Backspace takes back a wall only for a corner that added one.
     if (uncoveredParts(walls, command.params.wall).length > 0) {
       session.dispatch(command)
       dispatched = true

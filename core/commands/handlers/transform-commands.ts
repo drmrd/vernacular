@@ -76,8 +76,8 @@ export function pasteEntities(
   floorId: string,
   entities: InstantiatedEntities,
 ): CommandOf<TransformCommands, typeof PASTE_ENTITIES> {
-  // Capture the already-instantiated entities in params so redo reuses the same ids
-  // rather than minting fresh ones, mirroring addWall.
+  // The parameters hold the entities with their new ids, so that the command gives the same document
+  // on every copy of a document it is applied to, as addWall does.
   return {
     type: PASTE_ENTITIES,
     params: {

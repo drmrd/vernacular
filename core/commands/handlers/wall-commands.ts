@@ -41,8 +41,8 @@ export function addWall(
   start: Point,
   end: Point,
 ): CommandOf<WallCommands, typeof ADD_WALL> {
-  // Build the wall eagerly at command-creation time so its id is fixed once and
-  // redo reapplies the same wall rather than minting a new id, mirroring addFloor.
+  // The wall is built here and not in the handler, so that the command gives the same document, ids
+  // included, on every copy of a document it is applied to, as addFloor does.
   return {
     type: ADD_WALL,
     params: { floorId, wall: createWall(start, end) },

@@ -22,7 +22,10 @@ export interface RoomTarget {
   readonly recordId: string
 }
 
-/** The target of a room; the new record id it may carry travels in the command, so redo reuses it. */
+/**
+ * The target of a room. The new record id it may carry travels in the command, so that the command
+ * gives the same document on every copy of a document it is applied to.
+ */
 export function roomTarget(room: { readonly id: string; readonly recordId?: string }): RoomTarget {
   return { roomId: room.id, recordId: room.recordId ?? newRoomRecordId() }
 }
