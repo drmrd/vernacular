@@ -58,9 +58,14 @@ sourceFiles:
     editor/plan/underlay-menu-composing.test.tsx,
     editor/plan/plan-overlay.tsx,
     editor/plan/compose-pointer-handlers.ts,
+    editor/plan/use-selection-keyboard.ts,
+    editor/plan/use-overlay-keyboard.ts,
+    editor/commands/editor-commands.ts,
+    editor/tools/tool-entry.ts,
+    editor/tools/use-armed-tool-keeps-selection.ts,
   ]
 status: current
-updated: 2026-12-11
+updated: 2026-12-19
 ---
 
 # ADR-0155: Adopt the keyboard and command model as a target
@@ -498,8 +503,17 @@ A tool of that kind says so with `keepsSelection: true` in its `ToolEntry`
 (`editor/tools/tool-entry.ts`). `useSelectionScopedToSelectTool` in
 `editor/plan/use-selection-keyboard.ts` reads the field through the tool registry and leaves the
 selection alone while that tool is armed. Every other tool clears the selection as before, and
-nothing in `editor/plan` branches on a tool id.
+nothing in `editor/plan` names the steps tool.
 
-With the selection kept, the editor-wide deselect and delete commands stay enabled while such a
-tool is armed, so one Escape can clear the selection and also return to Select, as it already does
-after a placement that selects what it placed.
+While such a tool is armed, one Escape returns to Select and the porch stays selected. Two
+handlers used to clear the selection on that press. The editor-wide deselect command is now
+disabled while the armed tool keeps the selection, which it reads from `armedToolKeepsSelection` in
+`CommandContext`. The plan's accessible options (`editor/plan/use-overlay-keyboard.ts`) skip the
+clear in the same case. Both get the answer from `useArmedToolKeepsSelection`. The steps tool does
+not claim Escape, so `useEscapeToSelect` ends it as it ends any tool at rest. A second Escape, now
+under Select, clears the selection.
+
+The delete command is disabled in the same case. With any other tool armed there is no selection, so
+Delete and Backspace remove nothing, and the steps tool keeps that behavior. The inspector's remove
+button still removes the porch, and the steps tool then returns to Select because it has nothing
+left to work on.

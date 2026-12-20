@@ -35,7 +35,7 @@ sourceFiles:
     editor/plan/tool-feedback-layer.tsx,
   ]
 status: proposed
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # ADR-0287: The Porch tool draws a rectangle against the house, and "Add steps" arms a second porch tool
@@ -118,10 +118,9 @@ chip, as Calibrate has none.
 A pointer click on "Add steps" in the inspector arms that tool, and the live region says "Click an
 open side of the porch to add steps". The button tells a pointer click from a keyboard activation by
 the click's `detail`. A keyboard activation adds the flight at once at the middle of the longest
-open edge with none, so that path needs no pointing. A screen reader's virtual click does the same
-only when the click carries no click count. Some readers send a click that counts as a pointer
-press, and then the button asks for a side of the porch instead; those readers have no way to add a
-flight at once from the button. No screen reader has been run against this yet.
+open edge with none, so that path needs no pointing. Enter or Space on the focused button is a
+keyboard activation with a screen reader running too. A screen reader's own activation command is
+different: some readers send a click that counts as a pointer press, and that click arms the tool.
 
 While the tool is armed, a click within the snap radius of a free open edge of the selected porch
 adds a flight centered on the click and moved to fit, in one `floor/add-porch-steps` command. The
@@ -161,6 +160,10 @@ draws through (ADR-0273).
 
 ## Known limits and follow-ups
 
+- A screen reader's own activation command may send a click with a click count. "Add steps" then
+  arms the tool and adds no flight, and the steps tool has no keyboard candidate to finish with.
+  Enter or Space on the focused button still adds the flight at once. No screen reader has been run
+  against this yet.
 - #1569 and #1564: L-shaped and wrap-around porches. Only the input and the handles assume a
   rectangle.
 - The preset values are first guesses (roofs and porches spec, question 11).

@@ -30,7 +30,7 @@ sourceFiles:
     tests/architecture/tool-readers-know-no-tool-id.test.ts,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 
 # ADR-0272: A tool is one entry in a tool registry, and its readers name no tool
@@ -83,6 +83,13 @@ Note, 2026-12-17: the preview landed as a React context, not as a field. A regis
 outline, candidate, notice, and announcement through `ToolFeedbackContext`, because the Roof tool
 speaks from its options in the tool rail as well as from its pointer hook
 ([[ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys]]).
+
+Note, 2026-12-19: two optional fields were added for the tool that places steps on a selected porch
+([[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]]).
+`ToolEntry.keepsSelection` marks a tool that works on the selected element, so arming it does not
+clear the selection and Escape does not either (see the 2026-12-19 update of
+[[ADR-0155-keyboard-and-command-model]]). `ElementEditor.secondaryTools` lists the tools of a kind
+that a control other than a chip arms. `BUILTIN_TOOLS` puts them right after the kind's own `tool`.
 
 ## References
 
