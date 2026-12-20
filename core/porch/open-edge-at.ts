@@ -1,6 +1,6 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
-import { nearestPointOnSegment } from '../geometry/segment'
+import { distanceToSegment, nearestPointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { PorchEdge, Porch } from '../model/porch'
 import type { Point } from '../model/types'
@@ -26,6 +26,16 @@ function edgeUnderPoint(wound: Porch, edge: PorchEdge, point: Point): EdgeUnderP
   }
 }
 
+function attachedEdgeIsStrictlyNearer(wound: Porch, point: Point, foundGap: number): boolean {
+  return wound.outline
+    .filter((edge) => edge.kind === 'attached')
+    .some(
+      (edge) =>
+        distanceToSegment(point, edge.start, edgeEnd(wound.outline, edge)) <
+        foundGap - LENGTH_TOLERANCE_MM,
+    )
+}
+
 /**
  * Whether `candidate` wins over `best`. The nearer edge wins. As near, the one with room for a
  * flight wins, and with room on both or neither, the one that ends at the shared corner. Edges
@@ -49,7 +59,8 @@ function winsOver(
  * edge's start along the outline wound counterclockwise, whichever way the outline is stored. An
  * attached edge is never found, and an open edge is not found when an attached edge is strictly
  * nearer the point. The nearest open edge wins; on a tie, as at a corner two open edges share,
- * the edge with room for one more flight wins, else the edge that ends at the shared corner.
+ * the edge with room for one more flight wins, else the edge that ends at the shared corner,
+ * else the edge whose id sorts first.
  */
 export function openEdgeAt(
   porch: Porch,
@@ -67,10 +78,9 @@ export function openEdgeAt(
       undefined,
     )
   if (found === undefined) return undefined
-  const attachedIsNearer = outline
-    .filter((edge) => edge.kind === 'attached')
-    .some((edge) => edgeUnderPoint(wound, edge, point).gap < found.gap - LENGTH_TOLERANCE_MM)
-  return attachedIsNearer ? undefined : { edgeId: found.edge.id, position: found.position }
+  return attachedEdgeIsStrictlyNearer(wound, point, found.gap)
+    ? undefined
+    : { edgeId: found.edge.id, position: found.position }
 }
 
 /**
