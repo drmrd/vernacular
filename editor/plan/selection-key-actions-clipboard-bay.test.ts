@@ -17,6 +17,21 @@ function storedBayIds(editor: Editor): string[] {
 }
 
 describe('pasting a wall that carries a bay', () => {
+  it('selects the pasted bay with the pasted wall', async () => {
+    const editor = editorWithSelectedSouthWall()
+    const { clipboard } = pressOn(editor, 'c')
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    pressOn(editor, 'v', { clipboard })
+
+    await vi.waitFor(() => expect(dispatch).toHaveBeenCalledTimes(1))
+    const [pastedBayId] = storedBayIds(editor).filter((id) => id !== 'bay-1')
+    const selected = editor.selection.getSelectedElements()
+    expect(storedBayIds(editor)).toHaveLength(2)
+    expect(selected.map(({ kind }) => kind).sort()).toEqual(['bay', 'wall'])
+    expect(selected).toContainEqual({ kind: 'bay', id: pastedBayId })
+  })
+
   it('leaves the bay that was copied out of the selection', async () => {
     const editor = editorWithSelectedSouthWall()
     const { clipboard } = pressOn(editor, 'c')
