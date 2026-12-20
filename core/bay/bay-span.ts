@@ -29,16 +29,25 @@ function meetingPoints(host: WallPath, other: WallPath): Point[] {
   ]
 }
 
-function crossesAJunction(bay: Bay, walls: Floor['walls']): boolean {
+/**
+ * Where the other walls meet the host wall of the bay, in millimeters from its start. None when
+ * the bay has no host wall.
+ */
+export function junctionsOnHostWall(bay: Bay, walls: Floor['walls']): number[] {
   const hostWall = walls.find((wall) => wall.id === bay.hostWallId)
-  if (hostWall === undefined) return false
+  if (hostWall === undefined) return []
   const host = wallPath(hostWall)
-  const { from, to } = bayStretch(bay)
   return walls
     .filter((wall) => wall !== hostWall)
     .flatMap((wall) => meetingPoints(host, wallPath(wall)))
     .map((point) => projectOntoPath(host, point).along)
-    .some((along) => along > from + LENGTH_TOLERANCE_MM && along < to - LENGTH_TOLERANCE_MM)
+}
+
+function crossesAJunction(bay: Bay, walls: Floor['walls']): boolean {
+  const { from, to } = bayStretch(bay)
+  return junctionsOnHostWall(bay, walls).some(
+    (along) => along > from + LENGTH_TOLERANCE_MM && along < to - LENGTH_TOLERANCE_MM,
+  )
 }
 
 /** The message of what the bay would stand across on its wall, or undefined for nothing. */
