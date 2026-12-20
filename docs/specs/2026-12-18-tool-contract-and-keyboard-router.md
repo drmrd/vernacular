@@ -1,0 +1,884 @@
+# The tool contract and the keyboard router
+
+Date: 2026-12-18
+Status: proposed; the owner rules on the four decisions of section 12
+Issues: #1512 (this specification), under the tool epic #691. It is written for the issues that
+build from it: the gesture primitive (#589), the keyboard router (#1520, #1521), the command
+registry (#1522), and the tool machines (#1523 to #1528). The measure tool (#430) is the proof at
+the end.
+Decision records: ADR-0283, written with this document. It builds on ADR-0050, ADR-0106, ADR-0155,
+ADR-0177, ADR-0243, ADR-0272, and ADR-0273.
+
+## 1. Purpose
+
+A tool in the plan editor is spread over several hooks today. One hook answers the pointer, a
+second answers the keys, and a third draws the preview. Each hook compares the active tool id to
+its own before it acts, and the plan view mounts all of them whichever tool is armed. Eleven
+files listen for keys on the window or the document, and each decides for itself whether a key is
+its own.
+
+This document sets two contracts that replace that arrangement.
+
+The first is the tool contract. A tool is a pure state machine: it takes input events and returns
+its next state, the commands to run, and a preview. One host runs the machine of the active tool.
+The pointer and the keyboard feed the same machine, so a tool that is started with one can be
+finished with the other.
+
+The second is the keyboard router. One listener receives every key. Bindings register in scopes
+that have a fixed order, and a modal surface blocks everything beneath it. Each key has one
+owner.
+
+The round specification (`docs/specs/2026-11-14-architecture-refactor-round.md`, section 5.7)
+asks for both and leaves their shape to this document. The implementation plan is
+`docs/plans/2026-12-18-tool-contract-and-keyboard-router.md`.
+
+## 2. Where the code stands today
+
+### 2.1 Tools
+
+The tool registry is in place (ADR-0272). A `ToolEntry` (`editor/tools/tool-entry.ts`) carries an
+id, a label, a cursor, an optional chip, an optional `Options` component, and an optional
+`usePointerHandlers` hook. The tools panel, the status-bar label, the plan cursor, and the tool
+rail read the registry. `ActiveToolPointerHost` (`editor/plan/active-tool-pointer-host.tsx`) is
+keyed by tool id and passes the hook result of the active entry to the pointer chain.
+
+Three kinds of tool live side by side:
+
+| Kind                      | Tools                                                                  | How it is wired                                                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chain-wired built-ins     | Select, Wall, Opening, Furniture, Stair, Dimension, Calibrate          | Fixed hooks in `composePointerHandlers` (`editor/plan/compose-pointer-handlers.ts`), each gated on the tool id. Keys come from separate window hooks. |
+| Hook-style registered     | Roof, Chimney (a Porch tool is being built the same way)               | `usePointerHandlers` on the entry, plus a key hook of the tool's own over `useArmedToolKeydown` (ADR-0273).                                           |
+| Handle edits under Select | Wall endpoint, wall drag, opening jamb, opening move, furniture, stair | Six hooks in the chain that claim a press before the tools do.                                                                                        |
+
+About forty comparisons against a tool id literal remain, in about two dozen production files.
+`use-plan-authoring.ts` and `use-plan-interaction.ts` hold the most. `plan-view.tsx` mounts every
+tool hook on every render.
+
+One tool already has the target shape. `editor/plan/wall-tool.ts` is a pure function from a state
+and a click to a next state and a list of commands, with a derived preview segment.
+`use-wall-run.ts` wraps it for both the pointer and the keys (ADR-0243). The contract below is
+that file's shape, extended to every tool.
+
+### 2.2 Pointer gestures
+
+The mapping from a pointer event to plan millimeters has one home, `editor/plan/plan-pointer.ts`
+(`eventToWorld`, `eventToCanvas`, `PRIMARY_BUTTON`). What each gesture hook still repeats is the
+rest of a gesture:
+
+- the press, move, and end sequence, with a ref for the press in flight;
+- pointer capture and release (nine files call `setPointerCapture`);
+- the primary-button guard;
+- the drag threshold. The wall press uses 4 CSS pixels for a mouse and 10 for touch and pen
+  (`wall-press-gesture.ts`, ADR-0243). The marquee uses 50 plan millimeters
+  (`select-gesture.ts`), so its feel changes with the zoom;
+- `pointercancel`. Only the underlay move, the wall interaction, and the tool entry slot handle
+  it. The other drags keep their state when the browser cancels a touch.
+
+### 2.3 Keys
+
+These production files add a `keydown` or `keyup` listener to the window, the document, or the
+body:
+
+| File                                     | Keys                                                        |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| `editor/commands/use-keybindings.ts`     | every chord of the command registry (capture and bubble)    |
+| `editor/plan/keyboard-guard.ts`          | `useArmedToolKeydown`, the listener of each registered tool |
+| `editor/plan/use-plan-authoring.ts`      | the keyboard twins of the placement tools and the wall run  |
+| `editor/plan/use-escape-to-select.ts`    | Escape back to Select                                       |
+| `editor/plan/use-selection-keyboard.ts`  | arrow nudge, copy, cut, paste                               |
+| `editor/plan/use-furniture-keyboard.ts`  | `r` to rotate                                               |
+| `editor/plan/use-held-alt-key.ts`        | Alt held (down and up)                                      |
+| `editor/plan/use-viewport-controls.ts`   | Space held to pan (down and up), `f` to fit                 |
+| `editor/plan/underlay-menu.tsx`          | Escape closes the menu                                      |
+| `bridge/react/walk-camera-controls.tsx`  | the walk keys (down, up, and window blur)                   |
+| `editor/design-system/use-focus-trap.ts` | Tab wrap, and holding keys back from the editor (ADR-0106)  |
+
+Three mechanisms keep these from answering the same key:
+
+1. The guards `ownsKeystroke`, `buttonOwnsEnter`, and `keyBelongsElsewhere` in
+   `keyboard-guard.ts` read the event target. A text field owns every key. A button owns the
+   arrows, Home, and End, and owns Enter unless it is the chip of the armed tool.
+2. A tool that answers Escape claims it: the tool calls `claimKeystroke`, and the later listeners
+   read `wasKeystrokeClaimed`. The return to Select runs in a `setTimeout(0)` task so that it reads
+   the claim after every listener has run (ADR-0155).
+3. While a modal surface is open, the focus trap stops a `keydown` at the body so
+   that the window listeners never see it, even when the surface unmounts during the event.
+
+ADR-0155 and `docs/specs/2026-07-06-keyboard-and-command-model.md` give the order that these
+mechanisms approximate: a ladder of eight scopes. No code holds the ladder. It lives in listener
+order, in the guards, and in the claims.
+
+### 2.4 Commands and transactions
+
+`EditorCommand` (`editor/commands/command.ts`) has an id, a label, key bindings, `isEnabled`, and
+`run`. The palette and the keys read one list (ADR-0050). The list does not cover the keys of
+section 2.3 outside `use-keybindings.ts`: tool keys, nudge, clipboard, fit, and rotate are not
+commands.
+
+`EditorSession` (`session/editor-session/editor-session.ts`) offers `dispatch`, `undo`, `redo`,
+and the readers. It has no transaction. ADR-0177 decides that it will, and #1456 builds it. Until
+then a drag dispatches a coalescing command on each move.
+
+## 3. Goals and limits
+
+Goals:
+
+1. One machine per tool, fed by the pointer and by the keys.
+2. One host that runs only the active tool. A pointer move runs no code of another tool.
+3. One gesture primitive with one threshold rule, one capture rule, and one cancel rule.
+4. One key listener, with ADR-0155's ladder as data.
+5. Every key the editor answers outside a text field is a labeled binding that a list can show.
+6. A new tool is one registry entry. The measure tool (#430) edits no shared file.
+7. Each step of the migration ships alone and changes no behavior, except where this document
+   names the change.
+
+Limits:
+
+- This document does not fix the transaction interface. Section 4 lists what it assumes.
+- It adds no typed length entry. That work has one home, #1121 (section 11).
+- It does not design the tool rack or the status rail (#500). It says what data they read.
+- It does not change direct manipulation in the 3D view.
+- It adds no setting for rebinding keys. It makes the bindings data, which rebinding needs.
+
+## 4. What this assumes about the command layer
+
+The command layer is specified in parallel (#1450, ADR-0282, epic #686), and that specification
+was not written when this one was. The tool contract depends on these properties only, all of
+which ADR-0177 already states:
+
+1. The session can open a transaction with a label. One is open at a time.
+2. A command dispatched while a transaction is open applies to a working copy, and every reader
+   and subscriber sees the working copy.
+3. Committing records one history entry, or none when nothing changed. Discarding restores the
+   state from before the transaction and records nothing.
+4. Autosave, the unsaved-changes state, and export read committed state only.
+
+The contract names none of the session's methods. The host reaches the session through one small
+port, `ToolSessionPort` (section 6.1), and the adapter behind it is the only file that changes
+when the command layer settles its names.
+
+Two requests go to the command layer. Neither blocks the first machines.
+
+- Entry identity: a way to ask whether the newest history entry is one that a given caller
+  recorded. The wall tool's Backspace needs it (ADR-0155). Today `useHistoryOwnership` infers it
+  from scene graph identity, and the runner can keep doing so until the session answers
+  directly.
+- A merge of adjacent entries: a way to turn the entries that one run recorded into one entry.
+  Only option D of decision 1 needs it.
+
+## 5. The tool contract
+
+### 5.1 The machine
+
+```ts
+// editor/tools/tool-machine.ts
+export interface ToolMachine<State, Options = undefined> {
+  /** The state of a tool that was just armed. */
+  initial(context: ToolContext<Options>): State
+  /** Pure. One input, one next state, and the effects to run in order. */
+  step(state: State, input: ToolInput, context: ToolContext<Options>): ToolStep<State>
+  /** Whether the tool is idle, has work in progress, or holds a press. */
+  status(state: State): ToolStatus
+  /** Pure. What to draw and say for this state. */
+  preview(state: State, context: ToolContext<Options>): ToolPreview
+  /** Whether the keys move a candidate point while the tool waits (section 6.5). */
+  candidate: boolean
+  /** Named actions that keys and buttons can send (section 5.6). */
+  actions?: readonly ToolAction[]
+  defaultOptions?: Options
+}
+
+export type ToolStatus = 'at-rest' | 'in-progress' | 'holding'
+
+export interface ToolStep<State> {
+  state: State
+  effects?: readonly ToolEffect[]
+}
+```
+
+A machine imports no React and reads no DOM. `step` and `preview` are pure, with one allowance:
+a command creator such as `addWall` builds its element, and so its id, when it is called. That
+is how `wall-tool.ts` works today.
+
+`status` tells the host and the router how to treat the tool:
+
+| Status        | Meaning                                                              | Escape                      |
+| ------------- | -------------------------------------------------------------------- | --------------------------- |
+| `at-rest`     | Nothing is in progress.                                              | Returns to Select.          |
+| `in-progress` | Work is in progress and nothing is held: a wall run between corners. | Sends `cancel` to the tool. |
+| `holding`     | A press is held: a drag in flight, or a keyboard grab.               | Sends `cancel` to the tool. |
+
+### 5.2 Inputs
+
+A machine has one input vocabulary. It follows the phases of a pointer, and the keyboard speaks
+the same words, so a machine has one set of transitions.
+
+```ts
+interface InputBase {
+  via: 'pointer' | 'keyboard'
+  modifiers: { shift: boolean; alt: boolean; mod: boolean }
+}
+
+export type ToolInput = InputBase &
+  (
+    | { type: 'move'; at: Point }
+    | { type: 'press'; at: Point }
+    | { type: 'drag'; from: Point; at: Point }
+    | { type: 'release'; at: Point; dragged: boolean }
+    | { type: 'double-press'; at: Point }
+    | { type: 'leave' }
+    | { type: 'cancel'; cause: 'escape' | 'pointer-cancel' | 'deactivate' }
+    | { type: 'action'; name: string }
+    | { type: 'modifiers' }
+  )
+```
+
+- Points are plan millimeters, y up, and unsnapped. The machine snaps (section 5.4), so a point
+  from the keys snaps the same way as a point from the pointer.
+- `move` is a pointer move with nothing held, or an arrow key that moved the candidate.
+- `press` and `release` bracket a press. `dragged` says whether the press passed the drag
+  threshold. A tool that acts on a click reads `release` with `dragged: false`. A tool that acts
+  on press, as Roof and Chimney do, reads `press`.
+- `drag` arrives for each move after the threshold, with the point of the press in `from`.
+- `cancel` always ends what is in progress. The machine returns to `at-rest` and discards what
+  it had open. `cause` lets it word the announcement.
+- `action` carries a name from the machine's own `actions`.
+- `modifiers` arrives when a modifier key goes down or up with no other event, so a tool that
+  reads Alt (the snap override) redraws at once. It replaces `use-held-alt-key.ts`.
+- `via` exists for announcements and for tests. A machine does not branch its geometry on it.
+
+Typed entry is reserved. When #1121 lands it adds one input type for a typed value. No machine
+written before then needs to change, because a machine ignores an input type it does not know.
+
+### 5.3 Effects
+
+```ts
+export type ToolEffect =
+  | { type: 'dispatch'; command: Command }
+  | { type: 'begin'; label: string }
+  | { type: 'commit' }
+  | { type: 'discard' }
+  | { type: 'revert-own-entry' }
+  | { type: 'merge-own-entries'; label: string }
+  | { type: 'select'; elements: readonly ElementRef[] }
+  | { type: 'announce'; sentence: string; transient?: boolean }
+  | { type: 'refuse'; sentence: string }
+  | { type: 'arm'; tool: string }
+  | { type: 'hand-over'; to: ToolMachine<unknown>; first: ToolInput }
+```
+
+- `dispatch` with no transaction open records one history entry. Inside a transaction it applies
+  to the working copy.
+- `begin`, `commit`, and `discard` map to the transaction of section 4.
+- `revert-own-entry` undoes the newest history entry. The machine sends it only when
+  `context.ownsNewestEntry` is true, which is the rule of ADR-0155 for Backspace in a wall run.
+- `merge-own-entries` asks the session to merge the entries of this run into one. It does nothing
+  where the session cannot merge.
+- `select` sets the selection. `arm` arms another registered tool, for a tool that returns to
+  Select when it finishes.
+- `hand-over` runs another machine inside this tool, starting with the input `first`. When that
+  machine is back at rest, the outer machine resumes. The select tool uses it for handle edits
+  (section 6.7).
+- `announce` speaks through the live region. `refuse` shows the notice of ADR-0273 and speaks it.
+
+A machine returns effects. It never runs one, so a test reads the effect list and needs no
+session.
+
+### 5.4 Context
+
+```ts
+export interface ToolContext<Options> {
+  document: Project // the working copy
+  sceneGraph: SceneGraph
+  floorId: string
+  kinds: ElementKindRegistry
+  editors: ElementEditorRegistry
+  selection: readonly ElementRef[]
+  options: Options
+  millimetersPerPixel: number
+  ownsNewestEntry: boolean
+}
+```
+
+The context is read-only, and it is the only way a machine sees the editor. Snapping and hit
+testing are pure functions over the scene graph, and the machine calls them with the context. A
+radius given in pixels, such as the snap radius, converts with `millimetersPerPixel`.
+
+### 5.5 Preview
+
+`preview` returns data that the plan overlay draws:
+
+```ts
+export interface ToolPreview {
+  shapes?: readonly PreviewShape[] // polylines and polygons, each normal or refused
+  candidate?: Point // the marker of the candidate point
+  snap?: SnapMark
+  readouts?: readonly PreviewReadout[] // a length or an angle, with its anchor
+  cursor?: ToolCursor // overrides the entry's cursor for this state
+}
+```
+
+Geometry that is placed shows through the working copy like any other element. Geometry that is
+not placed yet shows through the preview. A wall being aimed is a preview shape, and it becomes a
+wall when its command is dispatched.
+
+The readouts are the data that the live length and angle display (#502) reads. When the plan
+drawing model (#690) lands, `PreviewShape` becomes the core `PlanPrimitive`. The shapes here are
+a subset of it, so that change is a rename.
+
+### 5.6 Actions and options
+
+```ts
+export interface ToolAction {
+  name: string
+  label: string
+  keybindings: readonly string[]
+  when: 'always' | 'in-progress'
+}
+```
+
+An action is a named input with a label. The host registers each action's keys with the router
+while the tool is armed, and lists the action in the command palette for the same time. This
+keeps the rule of ADR-0050: a key runs nothing that the palette cannot run. Step back in a wall
+run (Backspace), rotate the piece in the furniture tool (`r`), and "Cover this story" in the
+roof tool are actions.
+
+The `Options` component of an entry receives `{ options, setOptions, send }`. `send(name)` sends
+an action, so a button in the options strip and a key reach the machine through the same input,
+and the options component no longer needs the feedback context to report a result. The
+host keeps each tool's options while the editor is open.
+
+### 5.7 The entry
+
+`ToolEntry` gains `machine?: ToolMachine`. An entry carries a machine or `usePointerHandlers`,
+never both, and a test of the built-in registry checks that. When the last hook-style tool has
+moved (#1525), `usePointerHandlers` is removed from the type.
+
+## 6. The runner and the host
+
+### 6.1 The runner
+
+```ts
+// editor/tools/tool-runner.ts
+export function createToolRunner<S, O>(
+  machine: ToolMachine<S, O>,
+  port: ToolSessionPort,
+  read: () => ToolContext<O>,
+): ToolRunner
+
+export interface ToolRunner {
+  send(input: ToolInput): void
+  status(): ToolStatus
+  preview(): ToolPreview
+  subscribe(listener: () => void): () => void
+  dispose(): void
+}
+```
+
+The runner holds the machine's state. `send` calls `step`, runs the effects in order through the
+port, stores the next state, and notifies. It imports no React, so a test can send a pointer
+press, a keyboard nudge, and a keyboard release in three lines and read the session afterward.
+The tests for "started with the pointer, finished from the keyboard" are written at this level.
+
+`ToolSessionPort` is the runner's whole view of the editor: dispatch, the transaction calls, the
+two history requests of section 4, the selection, the announcer, and arming. The production
+adapter wraps `EditorSession` and the bridge stores. Tests use a recording double.
+
+The runner also keeps the record of which history entries the run made, and it answers
+`ownsNewestEntry` from that record.
+
+### 6.2 The host
+
+`ToolHost` (`editor/tools/tool-host.tsx`) is the React component that replaces
+`ActiveToolPointerHost`. It is keyed by tool id, so only the machine of the active tool exists.
+It does four things:
+
+1. creates the runner for the active entry's machine;
+2. feeds it from the gesture primitive (section 7) and from the router (section 8);
+3. publishes the preview and the announcements through `ToolFeedbackContext`, which becomes the
+   host's output channel and stops being something a tool writes to;
+4. renders the entry's `Options` with `send`.
+
+### 6.3 Lifecycle
+
+1. The tool is armed. The host mounts, calls `initial`, and registers the tool's bindings with
+   the router.
+2. The tool runs. Inputs arrive and the status moves among the three values.
+3. The tool is disarmed: another tool is armed, the floor changes, or the plan unmounts. The host
+   sends
+   `cancel` with cause `deactivate`, then discards any transaction the machine left open, then
+   removes the bindings. A machine decides what `deactivate` keeps. The wall tool keeps its
+   placed walls, as it does today when the tool or the floor changes.
+
+A modal surface that opens while a press is held is a cancel as well. The router releases the
+held keys (section 8.7), and the host sends `cancel` with cause `pointer-cancel`.
+
+### 6.4 Pointer flow
+
+```
+pointer event on the plan
+  -> gesture primitive: button guard, threshold, capture, mapping to millimeters
+  -> ToolInput (move, press, drag, release, double-press, leave, cancel)
+  -> runner.send -> machine.step -> effects -> session port
+  -> preview -> plan overlay
+```
+
+Viewport controls stay ahead of the tool, as today. A pan in progress and a wheel zoom never
+reach the machine.
+
+### 6.5 Keyboard flow
+
+The host turns keys into the same inputs. A tool gets its keyboard path from these rules without
+writing one.
+
+- For a machine with `candidate: true` the host keeps a candidate point. A pointer move sets it. An
+  arrow key moves it one step (`CANDIDATE_STEP_MM`) and sends `move`.
+- Enter with nothing held sends `press` at the candidate. If the status is then `holding`,
+  the host stops there: the tool has been grabbed from the keyboard. Otherwise it sends
+  `release` with `dragged: false`. The two inputs together are a click.
+- While the status is `holding`, however the press began, an arrow key sends `drag` to the
+  moved point, Enter sends `release` with `dragged: true`, and Escape sends `cancel`.
+- A pointer drag can finish from the keys. An arrow key during a pointer drag adds an offset that
+  stays on every later pointer point until the gesture ends, so the next pointer move does not
+  undo the nudge. Enter during a pointer drag sends `release` at once, and the host ignores the
+  rest of that pointer gesture.
+- A keyboard grab can finish with the pointer. After the grab, a pointer move sends `drag`, and
+  a click sends `release` at the clicked point.
+- Escape while the status is `in-progress` or `holding` sends `cancel`. At rest the key is
+  not the tool's, and the router's ladder moves on (section 8.6).
+
+The arrow steps are today's: the candidate step, and the two steps of the selection nudge for a
+held move. The step back, the rotation, and any other key of a tool are actions (section 5.6).
+
+### 6.6 How a tool commits work
+
+The rule: a transaction lasts one held gesture or one compound action. It does not stay open
+while the tool waits at rest for the user, because autosave and export do not see an open
+transaction.
+
+| Tool                                | Unit of work       | History                                                                                               |
+| ----------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------- |
+| Opening, furniture, stair placement | one placement      | One `dispatch` on the click. Escape before the click records nothing.                                 |
+| Roof, Chimney, Porch                | one placed element | One `dispatch` on the last press. The first corner of a roof is machine state and records nothing.    |
+| Dimension, Calibrate, Measure       | two points         | One `dispatch` at the second point. Measure records nothing.                                          |
+| Select: click and marquee           | a selection        | `select` only.                                                                                        |
+| Select: move                        | one drag           | `begin` when the press becomes a drag, `dispatch` per move, `commit` on release, `discard` on cancel. |
+| Handle edits                        | one drag           | The same as a move.                                                                                   |
+| Wall                                | one run            | Decision 1 (section 12).                                                                              |
+
+A placement that needs more than one command opens a transaction around them, so it is still one
+entry.
+
+### 6.7 Handle edits
+
+The six handle edits of section 2.1 become small machines that the select tool hands over to.
+Each element kind's editor entry (ADR-0264) carries the machines for its handles. The select
+machine hit tests a press, and when it lands on a handle it returns a `hand-over` effect with
+the handle's machine and the press. The runner runs that machine until it is back at rest, and
+then the select machine resumes. Select stays the armed tool the whole time, so the label and
+the chip do not change during a handle edit.
+
+The alternative was to make every handle a state of one select machine. That machine would then
+name every kind, and a new kind would have to edit it. The hand-over keeps the rule that a kind
+is added by registration.
+
+Starting a handle edit from the keyboard is new behavior, and #1528 requires it for a wall
+endpoint and an opening jamb. Decision 3 picks how.
+
+## 7. The gesture primitive
+
+The primitive (#589) has two parts.
+
+- `editor/plan/plan-gesture.ts` is a pure recognizer. It takes pointer facts (phase, pointer id,
+  button, pointer type, canvas position, plan position) and returns the inputs of section 5.2.
+- `editor/plan/use-plan-gesture.ts` wires it to the DOM: it maps events through
+  `plan-pointer.ts`, and it captures and releases the pointer.
+
+Its rules:
+
+1. Only the primary button starts a press. A second pointer that goes down during a press is
+   ignored.
+2. A press becomes a drag when it has moved at least the threshold from where it went down,
+   measured in canvas CSS pixels: 4 for a mouse, 10 for touch and pen. Once a press is a drag it
+   stays one.
+3. The pointer is captured when the press becomes a drag, and released on release or cancel.
+4. `pointercancel` and a lost capture both become `cancel` with cause `pointer-cancel`.
+5. The browser's double-click event sends `double-press`.
+
+Rule 2 changes the marquee, which uses 50 plan millimeters today. A threshold in screen pixels
+is the usual practice, because the hand moves over the screen. The 50 millimeter figure equals
+half a pixel when the plan is zoomed far out and fifty pixels when it is zoomed far in. The plan
+gives this change its own cycle.
+
+The recognizer's output is the input vocabulary of the tool contract. A drag hook that moves
+onto the primitive already speaks to a future machine. For that reason the primitive comes first
+in the order of section 10.
+
+## 8. The keyboard router
+
+### 8.1 Where it lives
+
+The router has a pure part and an attachment.
+
+- `session/keyboard/` holds the pure part: the keystroke grammar (moved from
+  `editor/commands/keybinding.ts`, which re-exports it), the layer stack, the rungs, and
+  resolution. Its input is a plain record of a key event. It uses no DOM, and the session layer
+  already forbids one.
+- `bridge/react/` holds the attachment: the provider, the hooks that register bindings, the
+  code that reads the event target, and the only `keydown` and `keyup` listeners on the window.
+
+The split follows from the layers. The walk camera in `bridge/` has keys, and `bridge/` cannot
+import `editor/`, so the router cannot live in `editor/`. Decision 2 gives the other placements.
+
+### 8.2 Layers and rungs
+
+The router keeps a stack of layers. A layer is one surface that takes keys:
+
+- the base layer is the editor;
+- a menu or popover pushes a pass-through layer. Its bindings are asked first, and a key it
+  does not bind falls to the layer beneath;
+- a modal surface pushes a blocking layer. Nothing beneath it is asked.
+
+Inside a layer, bindings sit on rungs, and the rungs are the ladder of ADR-0155, from the
+top:
+
+| Rung | Name           | Who registers there                                                               |
+| ---- | -------------- | --------------------------------------------------------------------------------- |
+| 1    | `text-entry`   | A focused field. It owns its keys, and only what the field registers acts.        |
+| 2    | `entry-buffer` | Reserved for typed entry (#1121). Empty until then.                               |
+| 3    | `gesture`      | The host, while the tool's status is `in-progress` or `holding`.                  |
+| 4    | `panel`        | A focused panel's own keys.                                                       |
+| 5    | `selection`    | Nudge, clipboard, delete, and the verbs of the selection.                         |
+| 6    | `tool`         | The host, while the tool is at rest: the candidate keys and the `always` actions. |
+| 7    | `pane`         | Keys that depend on the focused pane: the walk keys of the 3D view.               |
+| 8    | `global`       | The chords of the command registry, and the frame.                                |
+
+ADR-0155 has the ladder and no layers. The layer stack is what this document adds to it. It
+states in one place what the focus trap and the menu listeners do separately today.
+
+### 8.3 Bindings
+
+```ts
+export interface KeyBinding {
+  id: string // stable: 'history.undo', 'tool.draw-wall.step-back'
+  label: string // for the palette, the cheat sheet, and conflict reports
+  keys: readonly string[] // the grammar of EditorCommand.keybindings
+  rung: KeyRung
+  when?: () => boolean
+  run(input: KeyInput): void
+  preventDefault?: boolean // default true
+  repeat?: boolean // default false: a held key runs once
+  held?: { release(): void } // section 8.7
+}
+```
+
+Every binding has an id and a label, whoever registers it: a command, a tool action, a host key
+such as "move the candidate left", or a held control such as "pan while Space is held". That
+makes goal 5 checkable. A test lists the router's bindings and compares them to the palette.
+
+### 8.4 Resolution
+
+For one `keydown`:
+
+1. Record. In the capture phase on the window, the attachment builds a `KeyInput`: the key,
+   the modifiers, whether it repeats, and the facts about the target (section 8.5). A key that
+   belongs to a text composition is never routed (ADR-0155, the input method update).
+2. Resolve. The router walks the layers from the top, and in each layer the rungs from the
+   top. The first binding whose keys match and whose `when` is true owns the key. A blocking
+   layer ends the walk.
+3. Prevent. If a binding owns the key and asks for it, the attachment prevents the default
+   now. A chord that a blocked layer binds also has its default prevented, and it does not run.
+   That is today's rule: a save chord pressed inside a dialog does not open the browser's save
+   box.
+4. Run. The owner runs when the event reaches the window in the bubble phase. If a handler
+   on the way stopped the event, or prevented the default of an Enter or Space press that the
+   router had not prevented itself, the owner does not run. That keeps the entity proxy rule: a
+   press that selects an entity does not also place a corner.
+
+The owner is chosen in step 2 against the stack as it was at that instant. A dialog that closes
+during the event cannot let its key through to the editor. The focus trap guards against that
+race with an in-flight record today, and it no longer needs to.
+
+One key has one owner. Nothing runs twice, and nothing falls through after a binding ran. The
+claim set and the `setTimeout(0)` of section 2.3 go away.
+
+### 8.5 Text fields and buttons
+
+The attachment computes the target facts with today's guards, moved from `keyboard-guard.ts`:
+
+- a text field, a select, or an editable region owns every key. Only bindings on the
+  `text-entry` rung are asked: what the field registers itself, such as Enter to commit;
+- a focused button owns the arrows, Home, and End;
+- a focused button owns Enter, unless it is the chip of the armed tool.
+
+A binding can later declare that it also runs in a text field. A save chord is the likely
+first case. This document does not change which keys do, and the first router step keeps today's
+reach for every key.
+
+### 8.6 Escape
+
+Escape resolves like any key. Its ladder is the order of the bindings that claim it:
+
+1. a modal surface closes;
+2. a text field reverts or blurs, by its own registration;
+3. an open menu closes;
+4. a non-empty entry buffer clears (#1121);
+5. a tool that is `holding` or `in-progress` receives `cancel` and stays armed;
+6. with the Select tool at rest and a selection, the selection clears;
+7. with any other tool at rest, Select is armed.
+
+This is the ladder ADR-0155 describes after its updates, and one press does one of these. The
+first Escape in a wall run cancels the run, and the second returns to Select.
+
+### 8.7 Modifiers and held keys
+
+- In a chord, `Mod` is Command on macOS and Control on other systems, as `eventToKeystroke` has
+  it now. The chord audit (#498) gives the chords that browsers reserve.
+- The attachment tracks Shift, Alt, and Mod and gives their state to the host, and the host sends
+  `modifiers` to the machine. A tool does not listen for a modifier itself.
+- Space to pan and the walk keys act while a key is down. Such a held binding gets `run` on the
+  way down and `release` on the way up. The router also releases every held binding when the
+  window loses focus and when a blocking layer opens, so a pan or a walk cannot stick.
+- A held key repeats only for a binding that asks for it. The arrows ask.
+
+### 8.8 Conflicts
+
+- Two bindings with the same keystroke on the same rung of the same layer, both able to be live
+  at once, are an error at registration. The registration throws, as the tool registry does for
+  a duplicate id.
+- A binding on a higher rung may shadow one beneath it. That is the purpose of the ladder. The
+  router can list every shadowed pair, and a test pins that list, so a new shadow is a reviewed
+  change instead of an accident.
+- The same list will serve the cheat sheet, and the conflict display that the design
+  specification promises for customized keys (section 7.8 there).
+
+### 8.9 Accessibility
+
+- Text entry comes first. A person typing in a field never triggers a tool.
+- A key that is one letter with no modifier is a known barrier for speech input (WCAG 2.1.4).
+  Each such key is now a binding with an id, and turning one off or remapping it needs exactly
+  that. The setting itself is later work.
+- No binding takes Tab or Shift+Tab until the question of mid-gesture Tab with a screen reader
+  (#497) is answered. Registration refuses it.
+- Every tool has a keyboard path, because the host supplies it (section 6.5), and the tool's
+  actions are in the palette.
+- A machine's `announce` and `refuse` effects go to the live region through the host. A tool
+  cannot forget to speak, and it cannot speak twice.
+- A modal surface owns the keyboard while it is open, as a screen reader user expects from a
+  dialog.
+
+## 9. Commands and key bindings
+
+The command registry stays the list behind the palette and the keys (ADR-0050). It grows until
+it covers every binding (#1522):
+
+| Group          | Entries                                                  | Source                                      |
+| -------------- | -------------------------------------------------------- | ------------------------------------------- |
+| Tool selection | one "select this tool" command per registered tool       | generated from the tool registry            |
+| Tool actions   | the actions of the armed tool                            | the machine's `actions`                     |
+| View           | fit to content                                           | moved from `use-viewport-controls.ts`       |
+| Selection      | nudge in four directions and two steps, copy, cut, paste | moved from `use-selection-keyboard.ts`      |
+| Piece          | rotate the armed or selected piece                       | moved from `use-furniture-keyboard.ts`      |
+| Floors         | add, remove, and switch                                  | new commands over the present floor actions |
+
+`EditorCommand` gains a `rung`, with `global` as the default. A command's bindings register with
+the router from the registry, so a key and a palette row cannot drift apart. The generated tool
+commands are why a tool registered in a test registry gets its command with no edit to a shared
+file.
+
+Whether the tool commands get letter keys now is decision 4.
+
+Host keys and held controls (the candidate arrows, Space to pan, the walk keys) are labeled
+bindings and are not palette commands, because running one from a list means nothing. The
+coverage test of #1522 accepts a binding that is either a command or a labeled host or held
+binding, and the plan proposes that wording for the issue.
+
+## 10. Migration
+
+### 10.1 Order
+
+Each step is one pull request unless noted, and each matches one open issue.
+
+| Step | Issue | What lands                                                                              | Needs         |
+| ---- | ----- | --------------------------------------------------------------------------------------- | ------------- |
+| 1    | #589  | The gesture primitive. The drag hooks and the marquee move onto it.                     | nothing       |
+| 2    | #1520 | The router, the modal layer, the text-entry rung. The command chords move onto it.      | nothing       |
+| 3    | #1521 | Every other window listener moves. Two pull requests: the plan, then viewport and walk. | step 2        |
+| 4    | #1522 | The command registry covers every binding.                                              | step 3        |
+| 5    | #1523 | The contract, the runner, the host. The wall tool is the first machine.                 | steps 1 and 3 |
+| 6    | #1524 | Opening, furniture, and stair placement machines.                                       | step 5        |
+| 7    | #1526 | Dimension and calibration machines. Can run beside step 6.                              | step 5        |
+| 8    | #1525 | Roof, Chimney, and Porch move from the hook slot. The slot is removed.                  | step 6        |
+| 9    | #1527 | The select machine: click, marquee, move.                                               | step 6, #1458 |
+| 10   | #1528 | Handle edits. The pointer chain shrinks to the host and the viewport.                   | steps 7 to 9  |
+| 11   | #430  | The measure tool, as one entry.                                                         | step 7        |
+
+Steps 1 and 2 do not depend on each other and can run in parallel. Step 1 also serves the live
+drags of the command layer (#1457, #1458), which need one cancel rule before a drag can discard.
+
+### 10.2 Living together
+
+During the migration three kinds of tool coexist: chain-wired built-ins, hook-style entries, and
+machine entries. The pointer chain keeps its present order, and the host takes the slot that
+`ActiveToolPointerHost` has now. A tool leaves the chain in the same pull request in which its
+machine arrives, so no tool is ever wired twice.
+
+The router coexists the same way. After step 2 the remaining window listeners still run, behind
+their present guards, and each one that moves in step 3 deletes its listener in the same commit
+series.
+
+### 10.3 What holds the result
+
+- From step 3, a lint rule forbids `addEventListener` for `keydown` or `keyup` on the window,
+  the document, or the body outside the router's attachment. The focus trap keeps its listener
+  on its own container for the Tab wrap.
+- From step 8, a registry test checks that every entry in the built-in registry has a machine.
+- From step 10, a lint rule forbids a comparison against a tool id literal outside a tool entry.
+- Also from step 10, a test counts the handlers: with Select active, the plan has one pointer
+  move handler for the tool and one for the viewport.
+
+### 10.4 What stays the same
+
+No key changes what it does in steps 2 to 4. The viewport and walk keys keep today's reach.
+Narrowing them to the focused pane, which rung 7 allows, is later work with its own issue. The
+pointer behavior of each tool is pinned by its present tests and journeys before its machine
+replaces its hooks. The two named changes are the marquee threshold (section 7) and whatever the
+owner rules for the wall run (decision 1).
+
+## 11. Boundaries
+
+- Typed length has its home in #1121, and this document opens no second one. It reserves rung 2
+  and one future input type, so that a typed value will reach the same machine as a click.
+- The tool rack and the status rail (#500) own the layout, the look, and the key hints. This
+  work gives them data: the tool registry, the status of the active tool, the readouts of the
+  preview, and the labeled binding list. The tools panel keeps its present look through every
+  step here.
+- The measure tool (#430) is not part of this work. It is the check that goal 6 holds.
+- Direct manipulation in the 3D view stays as it is. The view's keys move onto the router, and
+  nothing else in it changes.
+- Rebinding keys is later work over the binding list: the setting, its storage, and its
+  conflict display.
+
+## 12. Decisions for the owner
+
+Best practice settles most of this design, but not these four choices. The contract supports
+every option of each, so none of them delays step 1 or step 2.
+
+### Decision 1: what a wall run is in the history
+
+A run of six walls is drawn. What do Escape and undo do?
+
+- A. One transaction, and Escape discards the whole run. This is the wording of #1523. One undo
+  step per room. A slip on Escape deletes every wall of the run with no redo, and autosave does
+  not see the run until it ends.
+- B. One transaction, and Escape keeps the placed walls. One undo step per room and no loss on
+  Escape. Autosave and export still do not see the run until it ends, and a run can last
+  minutes.
+- C. Each wall commits when it is placed. This is today's behavior (ADR-0060). Autosave sees each
+  wall. Undo removes one wall per step, so a room takes six.
+- D. Each wall commits when it is placed, and the run merges into one undo step when it
+  ends. Autosave sees each wall, Backspace steps back during the run, and afterward one undo
+  removes the run. It needs the merge of section 4 from the command layer.
+
+Recommended: D, built as C first. The machine is the same for both, and the merge is one
+effect that does nothing until the session supports it, so there is no rework. A and B break the
+rule of section 6.6 that no transaction stays open while the tool waits. Under C or D, #1523 no
+longer depends on #1456.
+
+### Decision 2: which layer holds the router
+
+1. The pure part in `session/`, the attachment in `bridge/`. The session layer's lint rules keep
+   the pure part free of the DOM and React. The settings service, which will store rebound keys,
+   is in the same layer.
+2. All of it in `bridge/`. One folder. The selection and clipboard stores are there
+   already. Purity is then a convention.
+3. In `editor/`, with a port for the walk camera. This is closest to the commands. The walk camera
+   cannot import `editor/`, so its keys would arrive through an indirection that exists only for
+   it.
+
+Recommended: 1.
+
+### Decision 3: how a handle edit starts from the keyboard
+
+#1528 asks that a handle edit can be started from the keyboard. Nothing does that today.
+
+- a. Focusable handle proxies. The selected element's handles join the plan's entity proxies.
+  Enter picks a handle up, the arrows move it, Enter sets it down, and Escape puts it back.
+- b. A palette command ("Move the start of this wall") that grabs the handle.
+- c. No keyboard start. The inspector's fields stay the keyboard path, and the done condition
+  of #1528 changes.
+
+Recommended: a. It is the usual pattern for drag-and-drop from the keyboard, and it reuses the
+host's grab rules without a second mechanism.
+
+### Decision 4: when tools get letter keys
+
+ADR-0155 reserves a letter per tool. None is live. Two of them, `F` and `R`, are the keys that
+fit to content and rotate use today.
+
+- a. With the command registry (#1522). The tools get their letters now, and fit and rotate
+  move to other keys in the same change.
+- b. With the tool rack (#500). The tool commands exist now and are reachable from the
+  palette. The letters arrive with the rack, which shows them, and the two collisions are
+  settled there.
+
+Recommended: b. Step 4 then changes no key, and the letters arrive together with the surface
+that teaches them. It needs an issue for the letters, linked from #500.
+
+## 13. Tests
+
+| Level         | What it holds                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| Machine       | Each transition, as a table of state, input, next state, and effects. No DOM and no session.                 |
+| Runner        | Effect order, the transaction calls, and mixed pointer and keyboard sequences, against a recording port.     |
+| Recognizer    | Thresholds by pointer type, the button guard, cancel, and the second pointer.                                |
+| Router (pure) | Rung order, blocking and pass-through layers, held keys, repeats, conflicts, the Tab refusal.                |
+| Attachment    | Target facts, composition keys, prevent-default at capture, and the run at bubble, with real DOM events.     |
+| Host          | A registered test tool gets pointer input, keys, palette actions, and options with no edit to a shared file. |
+| Journeys      | The present wall, placement, selection, and modal journeys pass unchanged, except for the two named changes. |
+
+Before a listener or a hook moves, a characterization test pins what it does now. The plan puts
+that test in the same cycle as the move.
+
+## 14. What done means
+
+| Condition                                                                              | Where it is met      |
+| -------------------------------------------------------------------------------------- | -------------------- |
+| A tool started with the pointer can be finished from the keyboard, and the reverse     | sections 5.2 and 6.5 |
+| No `keydown` listener on the window outside the router                                 | section 10.3         |
+| A modal dialog blocks every global key binding                                         | sections 8.2 and 8.4 |
+| A bound letter typed in a text field does not run                                      | section 8.5          |
+| Every key the editor answers outside a text field has a registry entry                 | section 9            |
+| With another tool active, no wall tool code runs on a pointer move                     | section 6.2          |
+| A move started with the pointer and nudged with the arrows is one undo step            | sections 6.5 and 6.6 |
+| A handle edit can start with the pointer and finish from the keyboard, and the reverse | sections 6.7 and 12  |
+| Adding the measure tool edits no shared file                                           | sections 5.7 and 9   |
+
+## 15. Changes to earlier records
+
+This document edits no earlier specification. ADR-0283 records how it moves three earlier
+decisions:
+
+- ADR-0272: the entry gains a machine, and the `usePointerHandlers` slot retires when the
+  last hook-style tool has moved.
+- ADR-0273: the feedback context becomes the host's output. A tool no longer owns a key
+  listener, as that record said would happen when this router landed.
+- ADR-0155: the ladder is unchanged. The layer stack is added above it, and the claim set
+  and the deferred return to Select are replaced by single resolution.
+
+If the owner picks option C or D for decision 1, the wording of #1523 changes ("a wall run is
+one transaction") and ADR-0060 stands. If the owner picks A or B, ADR-0060 is superseded in
+part, and ADR-0283 is updated to say so before step 5 starts.
+
+## 16. References
+
+- `docs/specs/2026-11-14-architecture-refactor-round.md`, sections 5.3 and 5.7.
+- `docs/specs/2026-07-06-keyboard-and-command-model.md`, section 2.
+- `docs/specs/2026-06-01-vernacular-design.md`, sections 7.8 and 7.9.
+- `docs/specs/2026-12-07-element-descriptors-and-scene-view.md`, the `tool?` paragraph and
+  decision 5.
+- `docs/plans/2026-12-17-tool-registry.md`.
+- ADR-0050, ADR-0055, ADR-0060, ADR-0106, ADR-0115, ADR-0155, ADR-0177, ADR-0243, ADR-0264,
+  ADR-0272, ADR-0273.
+- Issues #430, #497, #498, #500, #502, #589, #690, #691, #1121, #1450, #1456 to #1458, #1512,
+  #1520 to #1528.
