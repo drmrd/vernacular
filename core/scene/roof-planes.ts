@@ -1,8 +1,14 @@
 import { isDegeneratePolygon } from '../geometry/polygon'
 import { snapToDerivedGrid } from '../geometry/tolerance'
-import { leftPerp } from '../geometry/vector'
+import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Roof } from '../model/roof'
-import { nextEdge, type RoofPoint } from '../roof/roof-body'
+import {
+  type EavePlane,
+  nextEdge,
+  type RoofBody,
+  roofBodyPlanes,
+  type RoofPoint,
+} from '../roof/roof-body'
 import type { RoofFace } from '../roof/roof-faces'
 import type { RoofGeometry } from '../roof/roof-geometry'
 import { acceptedRoof } from '../roof/roof-rules'
@@ -19,23 +25,39 @@ export function snappedRoofPoint(point: RoofPoint): RoofPoint {
 }
 
 /**
- * The origin is the foot of the plan origin on the edge's plate line, at plate height; `uAxis`
- * runs along the edge of the wound roof and `vAxis` up the slope.
+ * `uAxis` runs along the edge of the wound roof and `vAxis` up the plane. The lower plane's origin
+ * is the foot of the plan origin on the edge's plate line, at plate height. A plane above a break
+ * runs on from the frame below: its origin sits one lower slope length below the break line, down
+ * the plane, so a point on the break line has the same v in both frames.
  */
-function planeFrame(roof: Roof, edgeId: string, plateHeight: number): SurfaceFrame {
-  const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === edgeId)
+function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: RoofFace): SurfaceFrame {
+  const { roof, plateHeight } = body
+  const plane = planes.find(
+    (candidate) => candidate.edgeId === face.edgeId && candidate.tier === face.tier,
+  )
+  const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === face.edgeId)
   const edge = roof.outline[edgeIndex]
-  if (edge === undefined) throw new Error(`roof ${roof.id} has no edge ${edgeId}`)
+  if (plane === undefined || edge === undefined) {
+    throw new Error(`roof ${roof.id} has no edge ${face.edgeId}`)
+  }
   const base = edgeLineFrameBase(edge.start, nextEdge(roof, edgeIndex, edge).start, plateHeight)
   const inward = leftPerp(base.uAxis)
-  const slopeLength = Math.hypot(1, roof.pitch)
+  const slopeLength = Math.hypot(1, plane.pitch)
+  const vAxis = {
+    x: inward.x / slopeLength,
+    y: inward.y / slopeLength,
+    height: plane.pitch / slopeLength,
+  }
+  const run = dot(subtract(plane.origin, edge.start), inward)
+  const lowerSlopeLength = run * Math.hypot(1, roof.pitch)
   return {
     ...base,
-    vAxis: {
-      x: inward.x / slopeLength,
-      y: inward.y / slopeLength,
-      height: roof.pitch / slopeLength,
+    origin: {
+      x: base.origin.x + inward.x * run - vAxis.x * lowerSlopeLength,
+      y: base.origin.y + inward.y * run - vAxis.y * lowerSlopeLength,
+      height: base.origin.height + plane.rise - vAxis.height * lowerSlopeLength,
     },
+    vAxis,
   }
 }
 
@@ -58,6 +80,8 @@ export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[
   const woundRoof = acceptedRoof(roof)
   if (woundRoof === undefined) return []
   const solidFaces = geometry.faces.filter((face) => !isDegeneratePolygon(face.corners))
+  const body = { roof: woundRoof, plateHeight: geometry.plateHeight }
+  const bodyPlanes = roofBodyPlanes(woundRoof)
   return groupFacesByPlane(solidFaces).map((planeFaces) => {
     const { edgeId, tier } = planeFaces[0]
     const tierPart = tier === undefined ? {} : { tier }
@@ -66,7 +90,7 @@ export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[
       ...tierPart,
       surface: { kind: 'roof-plane', roofId: roof.id, edgeId, ...tierPart },
       fallbackSurface: { kind: 'roof-plane', roofId: roof.id },
-      frame: planeFrame(woundRoof, edgeId, geometry.plateHeight),
+      frame: planeFrame(body, bodyPlanes, planeFaces[0]),
       pieces: planeFaces.map((face) => face.corners.map(snappedRoofPoint)),
     }
   })
