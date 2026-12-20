@@ -31,6 +31,7 @@ describe('createEditorCommands', () => {
       graph: session.getSceneGraph(),
       kinds: BUILTIN_ELEMENT_KINDS,
       activeFloorId: null,
+      armedToolKeepsSelection: false,
       openPalette: vi.fn(),
     }
     expect(undo.isEnabled(freshContext)).toBe(false)
@@ -45,6 +46,7 @@ describe('createEditorCommands', () => {
       graph: session.getSceneGraph(),
       kinds: BUILTIN_ELEMENT_KINDS,
       activeFloorId: floorId,
+      armedToolKeepsSelection: false,
       openPalette: vi.fn(),
     }
     expect(undo.isEnabled(context)).toBe(true)

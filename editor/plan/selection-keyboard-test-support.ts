@@ -99,6 +99,7 @@ export function mountKeyboardOwners({ session, selection, floorId }: Editor): vo
     graph: session.getSceneGraph(),
     kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId: floorId,
+    armedToolKeepsSelection: false,
     openPalette: vi.fn(),
   }
   const commands = createEditorCommands()
