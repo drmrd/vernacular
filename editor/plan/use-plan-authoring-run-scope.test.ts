@@ -1,12 +1,25 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 import { ADD_DIMENSION, ADD_WALL } from '../../core'
+import type { DispatchOutcome } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 
 afterEach(cleanup)
+
+// The outcome of a dispatch that applied and changed something, as a fake session returns it.
+const APPLIED_OUTCOME: DispatchOutcome = {
+  status: 'applied',
+  changes: {
+    created: [],
+    changed: [],
+    removed: [],
+    floors: { created: [], changed: [], removed: [] },
+    parts: [],
+  },
+}
 
 const FLOOR_ID = 'g'
 const UPPER_FLOOR_ID = 'u'
@@ -66,7 +79,7 @@ function dispatchedTypes(dispatch: ReturnType<typeof vi.fn>): string[] {
 
 describe('usePlanAuthoring when the active tool changes', () => {
   it('leaves no keyboard wall run open after the tool changes and comes back', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { rerender } = renderAuthoring(dispatch, WALL_TOOL)
 
     // Anchor a run, nudge one grid step, and commit its first wall.
@@ -91,7 +104,7 @@ describe('usePlanAuthoring when the active tool changes', () => {
   })
 
   it('leaves no keyboard measurement open after the tool changes and comes back', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { result, rerender } = renderAuthoring(dispatch, DIMENSION_TOOL)
 
     // Drop the measurement start.
@@ -112,7 +125,7 @@ describe('usePlanAuthoring when the active tool changes', () => {
   })
 
   it('clears the keyboard authoring announcement when the tool changes', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { result, rerender } = renderAuthoring(dispatch, WALL_TOOL)
 
     // Anchor a run: the step is announced.
@@ -129,7 +142,7 @@ describe('usePlanAuthoring when the active tool changes', () => {
 
 describe('usePlanAuthoring when the active floor changes', () => {
   it('leaves no keyboard wall run open after the active floor changes', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     // Anchor a run, nudge one grid step, and commit its first wall.
@@ -153,7 +166,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('leaves no keyboard measurement open after the active floor changes', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { result, rerender } = renderAuthoringOnFloor(dispatch, DIMENSION_TOOL)
 
     // Drop the measurement start.
@@ -173,7 +186,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('clears the keyboard authoring announcement when the active floor changes', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { result, rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     pressKey('Enter')
@@ -187,7 +200,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('keeps a keyboard wall run open across a re-render with the same tool and floor', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     pressKey('Enter')
@@ -206,7 +219,7 @@ describe('usePlanAuthoring when the active floor changes', () => {
   })
 
   it('keeps the keyboard candidate where it was when the active floor changes', () => {
-    const dispatch = vi.fn()
+    const dispatch = vi.fn(() => APPLIED_OUTCOME)
     const { result, rerender } = renderAuthoringOnFloor(dispatch, WALL_TOOL)
 
     pressKey('ArrowRight')

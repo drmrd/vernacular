@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
-import { addWall, createEmptyProject, createFloor, type Point } from '../../core'
+import { addFloor, addWall, createEmptyProject, createFloor, type Point } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { useWallRun, type WallCornerOutcome, type WallRunDeps } from './use-wall-run'
 
@@ -115,6 +115,43 @@ describe('useWallRun', () => {
 
     expect(mounted.result.current.state.phase).toBe('idle')
     expect(wallsOn(GROUND)).toBe(1)
+  })
+})
+
+describe('useWallRun after the floor of the run was undone', () => {
+  function mountOnFloorThatGoes() {
+    const project = createEmptyProject({
+      name: 'Sample plan',
+      units: 'metric',
+      period: 'modern',
+      appVersion: '0.0.0',
+    })
+    project.floors = [createFloor('Ground', { id: GROUND, walls: [] })]
+    const session = createEditorSession(project)
+    session.dispatch(addWall(GROUND, ELSEWHERE_START, ELSEWHERE_END))
+    session.dispatch(addFloor('Upper', { id: UPPER }))
+    const mounted = renderHook(() =>
+      useWallRun({ session, tool: 'draw-wall', activeFloorId: UPPER }),
+    )
+    return { session, mounted }
+  }
+
+  it('keeps the wall of another floor on step back, because the second corner added no step', () => {
+    const { session, mounted } = mountOnFloorThatGoes()
+    act(() => {
+      mounted.result.current.placeCorner(FIRST)
+    })
+    act(() => {
+      session.undo()
+    })
+    act(() => {
+      mounted.result.current.placeCorner(SECOND)
+    })
+
+    act(() => mounted.result.current.stepBack())
+
+    expect(session.getProject().floors.find((floor) => floor.id === GROUND)?.walls).toHaveLength(1)
+    expect(mounted.result.current.state.phase).toBe('drawing')
   })
 })
 
