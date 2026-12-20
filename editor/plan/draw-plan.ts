@@ -31,6 +31,7 @@ import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-underlay'
 import { jambThicknessFor } from './opening-jamb-thickness'
 import { openingCorners, openingJambs } from './opening-geometry'
+import { inSelectedElement, selectedStretchFaces } from './selected-open-stretches'
 import { openingSpansAlong, type HostWallRun } from './opening-spans'
 import { visibleGridLines } from './grid'
 import { centerOf, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
@@ -232,6 +233,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   drawWallPoche(ctx, wallEdges, options)
   drawSurfacePaintLayer(ctx, wallEdges, options)
   drawWallFaces(ctx, wallEdges, options)
+  drawSelectedOpenStretches(ctx, options)
   // A chimney stack and its like draw with the walls, before the openings that break them.
   drawElementLayer(ctx, options, 'atWalls')
   // Openings break the wall stroke, so they paint after the walls.
@@ -366,7 +368,12 @@ function drawOpenings(
 ): void {
   const palette = paletteOf(options)
   for (const opening of options.openings ?? []) {
-    drawOpening(ctx, opening, { viewport: options.viewport, palette, jambThickness })
+    const selected = opening.selected || inSelectedElement(opening.node, options.selectedNodeIds)
+    drawOpening(
+      ctx,
+      { ...opening, selected },
+      { viewport: options.viewport, palette, jambThickness },
+    )
   }
 }
 
@@ -462,6 +469,17 @@ function drawWallFaces(
   }
 }
 
+/** Stroke the face lines across each open stretch that a selected element leaves in a wall. */
+function drawSelectedOpenStretches(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
+  const facePainter: FacePainter = {
+    viewport: options.viewport,
+    ink: paletteOf(options).selection,
+  }
+  for (const face of selectedStretchFaces(options.walls, options.selectedNodeIds)) {
+    strokeFaceLine(ctx, face, facePainter)
+  }
+}
+
 /** Stroke one face line as its own path, so the two faces never join at their ends. */
 function strokeFaceLine(
   ctx: PlanDrawingContext,
@@ -511,7 +529,9 @@ function drawableWallEdges(options: DrawPlanOptions) {
   const openings = openingNodesOf(options)
   const wallEdges: DrawableWallEdge[] = graph.edges.map((edge, index) => {
     const wall = wallByEdgeId.get(edge.wallId)
-    const selected = wall !== undefined && options.selectedIds.has(wall.id)
+    const selected =
+      wall !== undefined &&
+      (options.selectedIds.has(wall.id) || inSelectedElement(wall, options.selectedNodeIds))
     const corners = footprints[index]
     const start = graph.vertices[edge.a]
     const end = graph.vertices[edge.b]
