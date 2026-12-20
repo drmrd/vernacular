@@ -44,10 +44,10 @@ function RoofProfileFields({
   units,
   onChange,
 }: Pick<RoofParameterFieldsProps, 'roof' | 'units' | 'onChange'>) {
-  const [firstBreak, ...otherBreaks] = roof.profile?.breaks ?? []
+  const [firstBreak] = roof.profile?.breaks ?? []
   if (firstBreak === undefined) return null
   const change = (changes: Partial<typeof firstBreak>) =>
-    onChange({ profile: { breaks: [{ ...firstBreak, ...changes }, ...otherBreaks] } })
+    onChange({ profile: { breaks: [{ ...firstBreak, ...changes }] } })
   return (
     <>
       <LengthField

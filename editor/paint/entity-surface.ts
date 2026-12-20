@@ -17,10 +17,10 @@ export type PaintTargetChange =
 /**
  * The paint target a selection implies. One selected wall targets a face of that wall,
  * one selected room targets its floor, one selected roof targets the whole roof unless a
- * plane of it is already the target, one selected chimney stack targets its one surface,
- * and any other single entity has no paintable face, so the target is cleared. An empty
- * or multiple selection, and a room that the scene graph does not hold, leave the active
- * surface as it is. A surface that already belongs to the selected entity is kept.
+ * plane or the deck of it is already the target, one selected chimney stack targets its
+ * one surface, and any other single entity has no paintable face, so the target is cleared.
+ * An empty or multiple selection, and a room that the scene graph does not hold, leave the
+ * active surface as it is. A surface that already belongs to the selected entity is kept.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,

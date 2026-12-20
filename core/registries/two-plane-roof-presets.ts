@@ -27,7 +27,8 @@ const UNKNOWN_PERIOD_PRESETS: TwoPlaneRoofPresets = { id: 'unknown', ...LATE_PER
 
 /**
  * The starting pitch and profile of a mansard and of a gambrel for each period. The values are
- * first guesses (spec section 7), not claims about history. The Victorian mansard starts with a flat deck: its pitch above is 0.
+ * first guesses (spec section 7), not claims about history. The Victorian mansard starts with a
+ * flat deck: its pitch above is 0.
  * Like the roof presets, the registry is not in `registryVersions`.
  */
 export const builtinTwoPlaneRoofPresets: Registry<TwoPlaneRoofPresets> = createRegistry(

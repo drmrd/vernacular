@@ -23,7 +23,10 @@ export interface RoofPlaneNode {
   deck?: true
   /** The count of breaks below the plane; a lower plane leaves it out. */
   tier?: number
-  /** The `roof-plane` reference with the roof id, the edge id, and the tier of an upper plane; the `roof-deck` reference for the deck. */
+  /**
+   * The `roof-plane` reference with the roof id, the edge id, and the tier of an upper plane; the
+   * `roof-deck` reference for the deck.
+   */
   surface: SurfaceRef
   /** The `roof-plane` reference with the roof id only: the whole roof. */
   fallbackSurface: SurfaceRef

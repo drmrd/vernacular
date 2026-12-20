@@ -71,7 +71,8 @@ function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: EdgeFace
 
 /**
  * The frame of the deck, which is level: its origin is the plan origin at the height of the deck,
- * `uAxis` runs along the first eave edge in outline order of the wound roof, and `vAxis` is that edge's inward normal.
+ * `uAxis` runs along the first eave edge in outline order of the wound roof, and `vAxis` is that
+ * edge's inward normal.
  */
 function deckFrame(roof: Roof, height: number): SurfaceFrame {
   const index = roof.outline.findIndex((candidate) => candidate.kind === 'eave')
@@ -88,7 +89,10 @@ function deckFrame(roof: Roof, height: number): SurfaceFrame {
 
 type PlaneFaces = [EdgeFace, ...EdgeFace[]]
 
-/** The faces of each plane, one plane for each edge and tier, in the order each plane's first face appears. */
+/**
+ * The faces of each plane, one plane for each edge and tier, in the order each plane's first face
+ * appears.
+ */
 function groupFacesByPlane(faces: readonly EdgeFace[]): PlaneFaces[] {
   const planes = new Map<string, PlaneFaces>()
   for (const face of faces) {
@@ -100,16 +104,22 @@ function groupFacesByPlane(faces: readonly EdgeFace[]): PlaneFaces[] {
   return [...planes.values()]
 }
 
-/** The one node of the deck, whose pieces are all the faces of the deck, or none when it has no face. */
-function deckNodeOf(roof: Roof, deckFaces: readonly RoofFace[]): RoofPlaneNode[] {
-  const [first] = deckFaces
-  if (first === undefined) return []
+/**
+ * The one node of the deck, whose pieces are all the faces of the deck, or none when it has no
+ * face. The deck lies at the plate height plus the rise of its plane.
+ */
+function deckNodeOf(
+  roof: Roof,
+  deckFaces: readonly RoofFace[],
+  deckHeight: number | undefined,
+): RoofPlaneNode[] {
+  if (deckHeight === undefined || deckFaces.length === 0) return []
   return [
     {
       deck: true,
       surface: { kind: 'roof-deck', roofId: roof.id },
       fallbackSurface: { kind: 'roof-plane', roofId: roof.id },
-      frame: deckFrame(roof, first.corners[0]?.height ?? 0),
+      frame: deckFrame(roof, deckHeight),
       pieces: deckFaces.map((face) => face.corners.map(snappedRoofPoint)),
     },
   ]
@@ -139,5 +149,7 @@ export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[
       pieces: planeFaces.map((face) => face.corners.map(snappedRoofPoint)),
     }
   })
-  return [...edgePlanes, ...deckNodeOf(woundRoof, deckFaces)]
+  const deckPlane = bodyPlanes.find((plane) => plane.deck === true)
+  const deckHeight = deckPlane === undefined ? undefined : body.plateHeight + deckPlane.rise
+  return [...edgePlanes, ...deckNodeOf(woundRoof, deckFaces, deckHeight)]
 }
