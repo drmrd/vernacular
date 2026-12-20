@@ -1,5 +1,12 @@
 import type { Color, Command, EavePlane, Roof, SurfaceRef, SurfaceTreatment } from '../../../core'
-import { clearSurfacePaint, eavePlanes, roofBodyPlanes, surfaceKey } from '../../../core'
+import {
+  clearSurfacePaint,
+  eavePlanes,
+  onSamePlane,
+  roofBodyPlanes,
+  roofFaces,
+  surfaceKey,
+} from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
@@ -40,11 +47,21 @@ function planeOption(roof: Roof, edgeIds: readonly string[], plane: EavePlane): 
   return { value: surfaceKey(surface), label, surface }
 }
 
+// A plane above a break is on the roof only where the roof alone has a face for it: a break above
+// the ridge, or slopes that meet below it, leave a plane with no face. A plate height of 0 is
+// enough, since it moves every plane by the same amount and so changes no face.
+function planesOnRoof(roof: Roof): EavePlane[] {
+  const faces = roofFaces({ roof, plateHeight: 0 })
+  return roofBodyPlanes(roof).filter(
+    (plane) => plane.tier === undefined || faces.some((face) => onSamePlane(face, plane)),
+  )
+}
+
 // One option for the whole roof, then the lower planes in outline order, then the planes above
 // each break, which end in the deck when the roof has one.
 function scopeOptions(roof: Roof): ScopeOptions {
   const edgeIds = eavePlanes(roof).map(({ edgeId }) => edgeId)
-  const planes = roofBodyPlanes(roof).map((plane) => planeOption(roof, edgeIds, plane))
+  const planes = planesOnRoof(roof).map((plane) => planeOption(roof, edgeIds, plane))
   const whole = {
     value: WHOLE_ROOF_VALUE,
     label: 'Whole roof',
