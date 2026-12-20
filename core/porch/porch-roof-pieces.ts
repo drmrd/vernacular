@@ -6,7 +6,7 @@ import { crossProduct, dot, shift, subtract, unit } from '../geometry/vector'
 import type { PorchEdge } from '../model/porch'
 import type { Point } from '../model/types'
 
-interface Stretch {
+export interface Stretch {
   start: Point
   end: Point
 }
@@ -42,7 +42,7 @@ interface EdgeOnSide {
 type EdgeRun = EdgeOnSide[]
 
 /** How far the edge reaches along the side, or undefined for an edge on another line. */
-function spanOnSide(side: Stretch, edge: Stretch): Span | undefined {
+export function spanOnSide(side: Stretch, edge: Stretch): Span | undefined {
   const direction = unit(subtract(side.end, side.start))
   const offsets = [edge.start, edge.end].map((point) => subtract(point, side.start))
   const liesOnLine = offsets.every(
@@ -51,7 +51,7 @@ function spanOnSide(side: Stretch, edge: Stretch): Span | undefined {
   return liesOnLine ? spanOf(offsets.map((offset) => dot(offset, direction))) : undefined
 }
 
-function sideSpan(side: Stretch): Span {
+export function sideSpan(side: Stretch): Span {
   const run = subtract(side.end, side.start)
   return { from: 0, to: Math.hypot(run.x, run.y) }
 }

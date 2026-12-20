@@ -79,7 +79,8 @@ function boxSides(box: FrameBox): BoxSide[] {
   ])
 }
 
-function withoutSpan(piece: Span, cut: Span): Span[] {
+/** The parts of the piece that the cut leaves, none of them shorter than the length tolerance. */
+export function withoutSpan(piece: Span, cut: Span): Span[] {
   return [
     { from: piece.from, to: Math.min(piece.to, cut.from) },
     { from: Math.max(piece.from, cut.to), to: piece.to },

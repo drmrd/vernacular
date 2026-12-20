@@ -5,6 +5,7 @@ import { dot, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchParameters, PorchSteps, PorchSupports } from '../model/porch'
 import { checkNumber, requireRule } from '../model/require-rule'
+import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
@@ -12,6 +13,7 @@ import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-spa
 import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
 import { porchRoofEdge } from './porch-roof'
 import { porchRoofLayout, type PorchRoofSide } from './porch-roof-bodies'
+import { roofCoversEveryEdge } from './porch-roof-cover'
 import { porchOnWoundOutline, woundPorchOutline, woundStoredPorch } from './porch-winding'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
@@ -141,6 +143,13 @@ function checkRoofSides(porch: Porch, sides: readonly PorchRoofSide[]): void {
   )
 }
 
+function checkRoofCover(porch: Porch, bodies: readonly Roof[]): void {
+  requireRule(
+    porch.roof === undefined || roofCoversEveryEdge(porch, bodies),
+    `Porch ${porch.id} has an edge with no roof body: the outline is too thin there to give a roof`,
+  )
+}
+
 /** The porch wound counterclockwise, flights moved with it. Throws an Error naming the rule. */
 export function checkedPorch(porch: Porch): Porch {
   checkIdsHaveNoColon(porch)
@@ -157,6 +166,7 @@ export function checkedPorch(porch: Porch): Porch {
   const woundPorch = porchOnWoundOutline(porch, wound)
   const { bodies, sides } = porchRoofLayout(woundPorch)
   checkRoofSides(woundPorch, sides)
+  checkRoofCover(woundPorch, bodies)
   bodies.forEach(checkedRoof)
   return woundPorch
 }
