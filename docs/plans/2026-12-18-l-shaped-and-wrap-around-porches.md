@@ -456,14 +456,14 @@ Layer: editor. Serves #1569.
 
 ADR-0281 covers this plan. The knowledge curation step brings it up to date when each part lands: its status, the revision number that cycle 4 takes, and any name that changed. The format spec edit of cycle 4 is explained in ADR-0281 already. If a ruling changes, ADR-0281 is revised before the cycles that depend on it start. Part 5 changes a ruling recorded in ADR-0287 on the Porch tool branch (the refusal of a rectangle that overlaps a room); when Part 5 lands, ADR-0287 gets a note that points to ADR-0281.
 
-## Follow-ups to file
+## Follow-ups
 
-- A porch with a canted or rounded corner and inside corners, and a porch that rings the whole house.
+- A porch with a canted or rounded corner and inside corners, and a porch that rings the whole house (#1675).
 - A pitch for each open edge, so arms of different depth meet the wall at one height. A follow-up for a future milestone (follow-up issue to be filed).
-- Arms of one porch with different plate heights or deck heights.
-- The run-on of ADR-0279 for a porch with an inside corner above a one-story eave.
-- A check that a flight does not run into another arm or another flight at an inside corner.
-- Wording of the sub-issues to match the design: #1565 (no seam mark), #1569 (one undo step for each arm), #1572 (no wait for #1034; arms of different pitch are out).
+- Arms of one porch with different plate heights or deck heights (#1676).
+- The run-on of ADR-0279 for a porch with an inside corner above a one-story eave (#1677).
+- A check that a flight does not run into another arm or another flight at an inside corner (#1678).
+- Still to do: reword the sub-issues to match the design, which means #1565 (no seam mark), #1569 (one undo step for each arm), #1572 (no wait for #1034; arms of different pitch are out).
 
 ## Not in this plan
 

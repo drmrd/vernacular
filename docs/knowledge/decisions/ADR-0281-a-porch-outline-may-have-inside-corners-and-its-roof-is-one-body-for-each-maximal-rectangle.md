@@ -27,7 +27,7 @@ sourceFiles:
     core/geometry/maximal-rectangles.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # ADR-0281: A porch outline may have inside corners, and its roof is one body for each maximal rectangle
@@ -77,10 +77,9 @@ The claim was checked at commit e98dea8ab with roof bodies on an invented buildi
 - Two overlapping rectangles at an inside corner between open edges give a valley, from
   (2700, -2300, 2325) to (5000, 0, 2900) in the sample of the spec, with no change to the pass.
 
-The roof surface is therefore not what two porches lack. The joined roof pass of ADR-0267,
-which landed with #1554, already makes hips and valleys between bodies of any source. What a
-pair of porches cannot give is one deck, one set of fields, one selection, and a plan without a
-line on the seam.
+The roof surface is therefore not the problem: the joined roof pass of ADR-0267, which landed with
+#1554, already makes hips and valleys between bodies of any source. A pair of porches still cannot
+give one deck, one set of fields, one selection, or a plan without a line on the seam.
 
 ## Decision
 
@@ -151,29 +150,28 @@ This record explains three edits.
 
 ## Alternatives considered
 
-- **A group of convex porches that the editor joins.** It keeps the convex rule. It needs a
-  group entity or a mark on each shared edge, fields kept equal across the members, and a rule
-  for every move, resize, and removal that could break the group. The roof check also showed a
-  line on every seam and a step when the wrong piece owns the corner, so this was rejected.
-- **One porch that stores a list of convex pieces.** This was rejected because the schema
-  change is larger, the file stores seams that no user drew, and two files can describe one
-  porch in different ways.
-- **Any simple polygon with inside corners.** Canted and rounded wrap-around corners are real.
-  A roof over a general polygon needs a new roof kernel, because `maximalRectangles` reads
-  right-angle outlines only and a roof body is convex. This is deferred. The stored shape
-  would not change, so a later record can widen the rule without a migration.
-- **Touching pieces for the roof, one per arm.** This was rejected because the corner has to
-  belong to one arm, and with unequal depths the wrong choice gives a step. Overlapping maximal
-  rectangles need no choice.
+- **A group of convex porches that the editor joins.** It keeps the convex rule. It needs a group
+  entity or a mark on each shared edge, fields kept equal across the members, and a rule for every
+  move, resize, and removal that could break the group. The roof check also showed a line on every
+  seam, and a step when the wrong piece owns the corner. This was rejected for all of that.
+- **One porch that stores a list of convex pieces.** Rejected because the schema change is larger,
+  the file stores seams that no user drew, and two files can describe one porch in different ways.
+- **Any simple polygon with inside corners.** Canted and rounded wrap-around corners are real. A
+  roof over a general polygon needs a new roof kernel, because `maximalRectangles` reads
+  right-angle outlines only and a roof body is convex. Deferred to #1675. The stored shape would
+  not change, so a later record can widen the rule without a migration.
+- **Touching pieces for the roof, one per arm.** Rejected because the corner has to belong to one
+  arm, and with unequal depths the wrong choice gives a step. Overlapping maximal rectangles need
+  no choice.
 - **A pitch for each arm.** With it, arms of different depth meet the wall at one height and the
-  hip lands on the corner of the house. It needs a pitch for each edge in the roof model and
-  its rules. It is additive. The owner chose one pitch for now and a pitch for each edge as a follow-up for
-  a future milestone.
+  hip lands on the corner of the house. It needs a pitch for each edge in the roof model and its
+  rules, and it can be added without changing a stored porch. The owner chose one pitch for now
+  and a pitch for each edge as a follow-up for a future milestone.
 - **Drawing corner by corner.** An L takes six presses and a U eight, each square to the last,
   through a second input beside the rectangle of the Porch tool. The rectangle input covers the
-  same outlines in fewer presses, so this was rejected.
-- **Joining any rectangle that touches a porch.** This was rejected because it hides a rule in
-  the tool and makes two porches that touch impossible to draw.
+  same outlines in fewer presses, so this was rejected too.
+- **Joining any rectangle that touches a porch.** Rejected because it hides a rule in the tool and
+  makes two porches that touch impossible to draw.
 
 ## Consequences
 
@@ -199,18 +197,18 @@ This record explains three edits.
 
 ## Known limits and follow-ups
 
-Each of these needs an issue (follow-up issue to be filed for the pitch for each edge).
+Every follow-up has an issue except the pitch for each edge (follow-up issue to be filed).
 
 - Canted or rounded corners on a porch with inside corners, and a porch that rings the whole
-  house.
+  house (#1675).
 - A pitch for each open edge, so arms of different pitch or depth can meet at one height.
-- Arms of one porch with different plate heights or deck heights.
+- Arms of one porch with different plate heights or deck heights (#1676).
 - The run-on of ADR-0279 for a porch with an inside corner whose roof stands above a one-story
-  eave.
-- A check that a flight does not run into another arm or another flight at an inside corner.
-  The porch rules do not see the grade, which sets the length of a flight.
-- Edge kinds other than all eaves were not probed. The plan pins a shed arrangement and an
-  entry gable before the inspector offers them.
+  eave (#1677).
+- A check that a flight does not run into another arm or another flight at an inside corner
+  (#1678). The porch rules do not see the grade, which sets the length of a flight.
+- A limit of the check, with no issue: edge kinds other than all eaves were not probed. The plan
+  pins a shed arrangement and an entry gable before the inspector offers them.
 
 ## References
 

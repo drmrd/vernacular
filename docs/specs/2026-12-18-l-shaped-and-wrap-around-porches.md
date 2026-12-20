@@ -22,10 +22,10 @@ The owner asked for more with the ruling on resizing: "Keep in mind for both the
 porch itself that L-shaped and all manner of other wrap-around porches are common and need to be
 definable in the UI."
 
-This document says what a wrap-around porch is in the document, what core derives from it, how
-its roof turns a corner, and how a user draws, resizes, and roofs one. It answers the six
-questions of section 11.1 of the porch views spec (`docs/specs/2026-12-11-porch-views.md`), and
-it reports the check that section asked for. The implementation plan is
+This document says how a wrap-around porch is stored, what core derives from it, how its roof
+turns a corner, and how a user draws, resizes, and roofs one. It answers the six questions of
+section 11.1 of the porch views spec (`docs/specs/2026-12-11-porch-views.md`), and it reports the
+check that section asked for. The implementation plan is
 `docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md`.
 
 The examples use one invented building: a story 10000 by 6000 mm whose outer wall faces lie on
@@ -53,10 +53,9 @@ x = 0, y = 0, x = 10000, and y = 6000. South is toward negative y.
   turns left. Every corner of a rectangle is one.
 - An **inside corner** is a corner where it turns right. An L has one, and a porch around three
   sides of a house has two.
-- An **arm** is a stretch of porch along one wall, or a part that projects from the rest. Arms
-  are a way of speaking. The document stores no arm.
-- A **seam** is a line inside the porch where one arm meets the next. A seam is never stored and
-  never drawn.
+- An **arm** is a stretch of porch along one wall, or a part that projects from the rest. The word
+  is only for this text. The document stores no arm.
+- A **seam** is a line inside the porch where one arm meets the next. No seam is stored or drawn.
 
 An inside corner of the porch can sit at an outside corner of the house or away from the house,
 and the two cases roof differently. Where a porch wraps an outside corner of the house, both
@@ -101,7 +100,7 @@ second porch along the fourth is the way to model a ring for now.
 The restriction is on which outlines the rules accept. The stored shape is a list of corners
 either way, so a later design can admit more outlines without a change to any file.
 
-The rest of the rules carry over. The loop is wound counterclockwise, a clockwise loop is read
+The other rules carry over. The loop is wound counterclockwise, a clockwise loop is read
 as the same loop reversed, a porch needs at least one open edge, a flight stands on an open edge
 and lies within it, and the outline stays inside the supported extent. The column line rule is
 unchanged in its wording: the outline moved inward by half a pier width keeps every edge at
@@ -112,8 +111,8 @@ least one pier width long. On an L that rule also keeps an arm from being narrow
 Nothing in the document marks a seam. Section 11.1 of the porch views spec asked how an edge
 between two parts is marked and what a move, a resize, or a removal does to that mark. With one
 outline there is no such edge. A move shifts every corner and marks the wall edges again, as it
-does for a rectangle (ADR-0276). A removal removes one porch. Since no mark exists, none can be left
-pointing at an edge that is gone.
+does for a rectangle (ADR-0276). A removal removes one porch. With no mark in the document, none
+can point at an edge that is gone.
 
 ### 4.4 Schema effect
 
@@ -160,8 +159,8 @@ The porch stays one derivation: one set of levels, one node, one builder call.
 - **Steps.** A flight stands on any open edge, and the railing stops at each flight. The rules
   do not check a flight against another arm. A flight placed close to an inside corner can run
   into the flight on the next edge or, across a narrow notch, into the opposite arm. The user
-  moves it. Checking this needs the grade and the floor height, which the porch rules do not
-  see (section 15).
+  then has to move it. A check needs the grade and the floor height, which the porch rules do not
+  see, and it is a follow-up (#1678).
 - **The plan symbol and the hit test.** The symbol fills and strokes the outline as one polygon.
   A press in the notch of an L, outside the outline, does not hit the porch.
 
@@ -183,9 +182,9 @@ For a porch 2000 mm deep around the south-west corner of the example building, w
 - the south arm with the corner, from x = -2000 to 10000 and y = -2000 to 0;
 - the west arm with the corner, from x = -2000 to 0 and y = -2000 to 6000.
 
-The two bodies overlap in the corner square. That overlap is what makes the corner symmetric.
-Two pieces that only touch would have to give the corner to one arm, and that goes wrong when
-the arms differ in depth (section 7).
+The two bodies overlap in the corner square, so neither arm owns the corner. If the pieces only
+touched, one arm would have to take it, and that goes wrong when the arms differ in depth
+(section 7).
 
 Every body has the porch's pitch, overhang, and plate height.
 
@@ -224,8 +223,8 @@ its porches. A porch now contributes one placed body for each of its roof bodies
 hides what lies inside another body, and derives hips, valleys, and the ends of eaves where
 bodies meet.
 
-The pass itself does not change. What changes is that one stored porch can place several bodies,
-so the code that finds "the body of this porch" finds a list.
+The pass itself does not change. One stored porch can now place several bodies, though, so the
+code that looks up "the body of this porch" gets a list.
 
 Every body carries the porch id as its roof id, as the single body does today. The pass does not
 key on roof ids, and no derived id is stored, used as a node id, or used in a paint key.
@@ -236,7 +235,7 @@ placed as they are, with no run-on. Most of them would fail the test of ADR-0279
 a body of a wrap-around reaches past the corner of the house. The few that would pass, such as
 the two bodies of a porch with an entry bay, could each run on by a different distance. So a
 wrap-around porch above the eave keeps the gap that ADR-0279 closed for a straight porch.
-Section 15 lists this as a follow-up.
+Closing it is a follow-up (#1677).
 
 ### 6.4 One roof node, and no seam lines
 
@@ -245,11 +244,11 @@ together: planes merged by outline edge id, and the gable walls, soffits, fascia
 and roof lines of every body in one list each. "Show roof" hides it as a whole, with the
 ceiling, through the roof cover tag of ADR-0260.
 
-One kind of line is dropped when the node is put together. A body's abutting side can run past
-the end of the attached edge it lies along and on across the porch. The south arm's north side,
-for example, lies along the house from x = 0 to 10000 and along the seam from x = -2000 to 0.
-The pass reports an abutment line along the whole side. The node keeps an abutment line only
-where it lies along an outline edge whose roof edge kind is `abutting`.
+One kind of line is dropped when the node is put together. A body's abutting side can run past the
+end of the attached edge it lies along and on across the porch. The south arm's north side, for
+example, lies along the house from x = 0 to 10000 and along the seam from x = -2000 to 0. The pass
+reports an abutment line along the whole side. The node drops the part on the seam: it keeps an
+abutment line only where it lies along an outline edge whose roof edge kind is `abutting`.
 
 ### 6.5 A hip at an outside corner of the house
 
@@ -296,9 +295,10 @@ pitch for each edge as a follow-up (section 13).
 
 ### 6.8 Arms that differ in pitch, plate height, or deck height
 
-These are not one porch in this design. A porch has one of each. Two porches that touch remain
-the way to model them, and they still read as two porches at the shared edge. Section 15 lists
-the follow-up.
+A porch has one pitch, one plate height, and one deck height, so in this design such arms are not
+one porch. Two porches that touch remain the way to model them, and they still read as two
+porches at the shared edge. Arms with their own plate or deck height are a follow-up (#1676), and
+so is a pitch for each edge (section 15).
 
 ### 6.9 Which corners need the joined roof pass
 
@@ -310,7 +310,7 @@ Issue #1564 asked which roof corners need the pass that joins several roof bodie
   and for arms of different depth. The pass needs no change for any of them.
 
 So the hip of #1567 and the valley of #1572 come from the same mechanism, and #1572 no longer
-waits for anything. The pass is on `main`.
+waits for anything, because the pass is on `main`.
 
 ## 7. The check of section 11.1
 
@@ -351,10 +351,10 @@ the house. The rectangle is cut at the walls, and the porch is the part of it ou
 
 The owner ruled on this on 18 December 2026: "Cut at the walls is good UX for construction, but
 internally it shouldn't be stored as that rectangle. It should be converted to a wrap-around
-porch." So the rectangle is only the gesture. What the document stores is the porch outline with
-inside corners, the L or the wrap-around shape, with its wall edges marked attached. The drawn
-rectangle is never stored, in the porch or anywhere else, and nothing later reads it. A
-rectangle that lies wholly inside the house is still refused.
+porch." The rectangle is only the gesture. The document stores the porch outline with inside
+corners, the L or the wrap-around shape, with its wall edges marked attached. The drawn rectangle
+is never stored, in the porch or anywhere else, and nothing later reads it. A rectangle that lies
+wholly inside the house is still refused.
 
 On the example building, a rectangle from (10000, -2000) to (-2000, 4000) gives an L: a south
 arm 2000 deep along the whole south wall and a west arm 2000 deep that runs 4000 up the west
@@ -443,7 +443,7 @@ vanish, and the three edges in line become one edge that keeps the id of the lon
 handle drag is always computed from the porch as it stood when the drag began, dragging back out
 restores the arm before release.
 
-A drag never adds a corner. "Add arm" does that.
+A drag never adds a corner. To add one, the user has "Add arm".
 
 A convex outline that is not a rectangle has no handles, as in #1515.
 
@@ -493,8 +493,8 @@ a wrap-around, because the shape comes from what the user draws.
   gable over the entry. The user draws the L, adds the entry bay with "Add arm", and sets the
   bay's front edge to "Gable".
 
-The Antebellum, Contemporary, and Unknown rows apply the same way. A turret or a canted corner
-on a Queen Anne porch is outside this design (section 15).
+The Antebellum, Contemporary, and Unknown rows apply the same way. A turret on a Queen Anne porch
+is outside this design, and so is a canted corner (section 15, #1675).
 
 ## 12. The six questions
 
@@ -506,9 +506,9 @@ Each question of section 11.1 gets one answer here, with the options that were n
    that could break the group. Also not taken: one porch that stores a list of convex pieces. It
    stores seams that the user never asked for and lets two files describe the same porch
    differently.
-2. **How is an edge between two parts marked?** It is not. No seam is stored, so a move, a
-   resize, and a removal have nothing to maintain.
-   Not taken: a third edge kind for a seam, or `attached` on an edge that lies on no wall.
+2. **How is an edge between two parts marked?** It is not marked. The document stores no seam, so
+   a move, a resize, and a removal have nothing to maintain. Not taken: a third edge kind for a
+   seam, or `attached` on an edge that lies on no wall.
 3. **How does the user draw it?** Rectangle by rectangle. One rectangle across a corner of the
    house makes the usual wrap-around in two presses, and "Add arm" joins one more rectangle.
    Not taken: corner by corner. An L takes six presses and a U takes eight, each of which has to
@@ -534,8 +534,8 @@ The owner ruled on all six items on 18 December 2026. Each ruling took the first
 this design had assumed.
 
 1. **The model.** One porch with one outline that may have inside corners.
-2. **The first set of outlines.** Convex outlines, plus right-angled outlines with inside
-   corners, turned to any angle. Any simple polygon is deferred.
+2. **The first set of outlines.** Convex outlines, plus right-angled outlines with inside corners,
+   turned to any angle. Any simple polygon is deferred (#1675).
 3. **How the user draws.** A rectangle across a corner of the house is cut at the walls and
    stored as the outline, never as the rectangle (section 8.1). "Add arm" in the inspector is
    accepted with it.
@@ -565,17 +565,18 @@ this design had assumed.
 
 ## 15. Out of scope, and what follows
 
-Each item needs an issue. The pitch for each edge is a follow-up for a future milestone
-(follow-up issue to be filed).
+Each follow-up has its own issue, except the pitch for each edge. That one is for a future
+milestone (follow-up issue to be filed).
 
 - A canted or rounded corner on a porch with inside corners, and a porch that rings the whole
-  house. These need a roof over a general polygon, or a polygon with a hole.
+  house (#1675). These need a roof over a general polygon, or a polygon with a hole.
 - A pitch for each open edge, so that arms of different depth meet the wall at one height.
-- Arms of one porch with different plate heights or deck heights.
-- A wrap-around porch roof above a one-story eave running on into the house roof. ADR-0279 does
-  this for a straight porch. It needs the test of ADR-0279 to read only the part of a body's
+- Arms of one porch with different plate heights or deck heights (#1676).
+- A wrap-around porch roof above a one-story eave running on into the house roof (#1677). ADR-0279
+  does this for a straight porch. It needs the test of ADR-0279 to read only the part of a body's
   side that lies along the wall.
-- A check that a flight does not run into another arm or another flight at an inside corner.
+- A check that a flight does not run into another arm or another flight at an inside corner
+  (#1678).
 - Placing each column by hand (#1331) and deck and step materials (#1334), which were already
   outside #1564.
 
