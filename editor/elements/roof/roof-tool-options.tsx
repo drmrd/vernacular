@@ -2,6 +2,31 @@ import { addRoofs, floorStoryCover, ROOF_KIND_ID } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { coverRefusalSentence, storyCoveredSentence } from './roof-tool-messages'
+import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
+
+const SHAPES: readonly { id: RoofToolShape; label: string }[] = [
+  { id: 'rectangle', label: 'Rectangle' },
+  { id: 'corners', label: 'Corners' },
+]
+
+function ShapeChoice() {
+  const { shape, setShape } = useRoofToolShape()
+  return (
+    <div role="radiogroup" aria-label="Shape">
+      {SHAPES.map(({ id, label }) => (
+        <label key={id}>
+          <input
+            type="radio"
+            name="roof-tool-shape"
+            checked={shape === id}
+            onChange={() => setShape(id)}
+          />
+          {label}
+        </label>
+      ))}
+    </div>
+  )
+}
 
 export function RoofToolOptions() {
   const session = useEditorSession()
@@ -28,8 +53,11 @@ export function RoofToolOptions() {
   }
 
   return (
-    <button type="button" onClick={coverStory}>
-      Cover this story
-    </button>
+    <>
+      <ShapeChoice />
+      <button type="button" onClick={coverStory}>
+        Cover this story
+      </button>
+    </>
   )
 }
