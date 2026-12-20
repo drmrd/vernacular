@@ -98,11 +98,17 @@ the same wall faces. Room records bind to the uncut topology by the faces that b
    cut either way. The live view's room equality compares `cut`.
 9. **Walls are not cut.** The stack stands against a wall face. Masonry draws front faces only, so
    a stack face that lies on a wall face points away from it and they do not fight for depth.
-10. **The lowest segment of a stack is closed at its base.** It has a face at its bottom that looks
-    down and covers the footprint. The slab of the base floor is open under the stack, so on a floor
-    that overhangs the one below, a view from underneath would otherwise look through the slab into
-    the hollow stack. The segments above need no such face, because the segment below each of them
-    fills the hole. The chimney node says whether it is the lowest segment.
+10. **Every segment of a stack with height is closed at its base.** Each has a face at its bottom
+    that looks down and covers the footprint. The slab of the base floor is open under the stack, so
+    on a floor that overhangs the one below, a view from underneath would otherwise look through the
+    slab into the hollow stack. A segment above the base floor needs the face too, because the view
+    does not always draw the segment below it: a view of one floor alone and a building view with the
+    underground floors hidden both leave it out, and from under such a segment one would look up into
+    the shaft. Where both segments are drawn, the face lies inside the masonry and both of its
+    neighbors cull it. The face lies the ADR-0150 inset above the base of the segment, so that where
+    the ceiling of the room below lies in the same plane, as when a stack is based on a floor whose
+    elevation is that ceiling height, the ceiling wins and the two do not flicker. A segment with no
+    height has no face. The chimney node carries no flag for this.
 
 ## Alternatives considered
 
@@ -127,6 +133,10 @@ the same wall faces. Room records bind to the uncut topology by the faces that b
 - The room node cache now depends on the floor's chimney footprints and tops as well as its walls.
   A roof, porch, or grade edit that moves the top of a stack derives the rooms on its floors again.
 - The area readout, the label, and the inspector measure all follow the cut through `area`.
+- The inset of ADR-0150 now serves the bottom face of a chimney segment as well as the slab side
+  faces, so its constant lives in `engine/scene/geometry-utils.ts`, where both builders import it.
+- From below, a base floor that overhangs shows the stack's footprint as a shallow recess in the
+  soffit, with the face of the stack at its end.
 
 ## Known limits and follow-ups
 

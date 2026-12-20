@@ -149,10 +149,11 @@ has no segment either.
 - **Floor.** The slab builds one top cap, one base cap, and one set of side faces for each piece of
   `cut.outer`. The side faces keep the 0.1 mm inset of ADR-0150 on each piece's outline. Where the
   stack also stands on the floor below, that segment runs up to this floor's elevation and fills the
-  hole that the cut leaves in this floor's slab. On the stack's base floor no segment stands below,
-  so the lowest segment has a bottom face at its base that faces down and closes the stack. On the
-  lowest floor the stack starts at the floor or at grade, whichever is lower (section
-  8.2 of the roofs and porches spec).
+  hole that the cut leaves in this floor's slab. Every segment of a stack with height has a bottom
+  face that faces down and closes it, because a view of one floor alone or with the underground
+  floors hidden does not draw the segment below. The face lies the 0.1 mm inset above the segment's
+  base, so a ceiling at the same height wins. On the lowest floor the stack starts at the floor or
+  at grade, whichever is lower (section 8.2 of the roofs and porches spec).
 - **Ceiling.** The ceiling builds one cap for each piece of `cut.ceiling`. A stack opens the ceiling
   only when its top on that floor is above the room's own ceiling height. A stack that ends at the
   ceiling or below it leaves the ceiling whole, while the floor under it stays cut.
