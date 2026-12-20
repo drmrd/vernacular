@@ -91,11 +91,11 @@ function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
   const [found] = state.floors.flatMap((floor) =>
     derivePlanRooms(floorNetworkFor(floor))
       .filter((room) => room.id === target.roomId)
-      .map((room) => ({ floorId: floor.id, room })),
+      .map((room) => ({ floor, room })),
   )
   if (found === undefined) throw new Error(`No room has the id ${target.roomId}`)
-  const { floorId, room } = found
-  return { id: target.recordId, floorId, ...bindingOfRoom(room) }
+  const { floor, room } = found
+  return { id: target.recordId, floorId: floor.id, ...bindingOfRoom(room, floor) }
 }
 
 // Reassigns the whole roomRecords slice to a new list, merging the patch over the target's record

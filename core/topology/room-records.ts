@@ -69,10 +69,14 @@ function exactWallSetScore(room: PlanRoom, record: RoomRecord, facetHosts: Facet
   return sameWalls ? 1 : 0
 }
 
+/** Whether the point lies in the room's clear outline and in none of its holes. */
+export function holdsPoint(room: PlanRoom, point: Point): boolean {
+  if (!pointInPolygon(point, room.clearPolygon)) return false
+  return !(room.holes ?? []).some((hole) => pointInPolygon(point, hole))
+}
+
 export function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
-  const { anchor } = record
-  if (anchor === undefined || !pointInPolygon(anchor, room.clearPolygon)) return false
-  return !(room.holes ?? []).some((hole) => pointInPolygon(anchor, hole))
+  return record.anchor !== undefined && holdsPoint(room, record.anchor)
 }
 
 function admittedCandidates(

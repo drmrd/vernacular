@@ -5,7 +5,7 @@ import { facetHostsOf } from './room-records'
 import type { PlanRoom } from './wall-face-records'
 
 /** The drawn walls of a room, with each facet of a bay counted as the wall it stands on. */
-function drawnWallIdsOf(room: PlanRoom, facetHosts: ReadonlyMap<string, string>): string {
+export function drawnWallIdsOf(room: PlanRoom, facetHosts: ReadonlyMap<string, string>): string {
   return [...new Set(room.wallIds.map((id) => facetHosts.get(id) ?? id))].sort().join(',')
 }
 
