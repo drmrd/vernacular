@@ -18,7 +18,8 @@ const VICTORIAN_PITCH = 0.75
 const VICTORIAN_OVERHANG_MM = 400
 const YARD_CENTER: Point = { x: 4000, y: 8000 }
 const YARD_NORTH_WALL_CENTER: Point = { x: 4000, y: 10_000 }
-const HOUSE_FRONT_OUTER_FACE_MM = 6100
+const HOUSE_BACK_OUTER_FACE_MM = 6100
+const HOUSE_FRONT_WALL_OUTER_FACE_MM = -100
 const POSITION_TOLERANCE_MM = 1
 
 function cornerSet(points: readonly Point[]): Point[] {
@@ -65,11 +66,11 @@ describe('the edge courtyard house of the scene harness', () => {
     )
   })
 
-  it('draws one roof node whose eave stops one overhang past the front face of the house', () => {
+  it('draws one roof node whose eave stops one overhang past the back face of the house', () => {
     const footprint = onlyRoofNode().footprint
     const ys = footprint.map((point) => point.y)
-    expect(Math.max(...ys)).toBeCloseTo(HOUSE_FRONT_OUTER_FACE_MM + VICTORIAN_OVERHANG_MM, 0)
-    expect(Math.min(...ys)).toBeCloseTo(-100 - VICTORIAN_OVERHANG_MM, 0)
+    expect(Math.max(...ys)).toBeCloseTo(HOUSE_BACK_OUTER_FACE_MM + VICTORIAN_OVERHANG_MM, 0)
+    expect(Math.min(...ys)).toBeCloseTo(HOUSE_FRONT_WALL_OUTER_FACE_MM - VICTORIAN_OVERHANG_MM, 0)
   })
 
   it('leaves the yard and its north garden wall bare, with no roof plane past the overhang', () => {
@@ -78,7 +79,7 @@ describe('the edge courtyard house of the scene harness', () => {
     expect(pointInPolygon(YARD_NORTH_WALL_CENTER, node.footprint)).toBe(false)
     const planeYs = node.planes.flatMap((plane) => plane.pieces.flat().map((point) => point.y))
     expect(Math.max(...planeYs)).toBeLessThanOrEqual(
-      HOUSE_FRONT_OUTER_FACE_MM + VICTORIAN_OVERHANG_MM + POSITION_TOLERANCE_MM,
+      HOUSE_BACK_OUTER_FACE_MM + VICTORIAN_OVERHANG_MM + POSITION_TOLERANCE_MM,
     )
   })
 
