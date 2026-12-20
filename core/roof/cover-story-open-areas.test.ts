@@ -282,4 +282,14 @@ describe('storyCover with rooms that have no area', () => {
 
     expect(storyCover([line], VALUES)).toEqual({ refusal: 'no-rooms' })
   })
+
+  it('gives no rooms when the covered rooms all lie on one line beside a court that stays open', () => {
+    const line: Point[] = [
+      { x: 0, y: 0 },
+      { x: 5000, y: 0 },
+      { x: 10000, y: 0 },
+    ]
+
+    expect(storyCover([line], VALUES, [COURT])).toEqual({ refusal: 'no-rooms' })
+  })
 })
