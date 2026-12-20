@@ -125,17 +125,14 @@ describe('the roof node of a wing joined to a two-plane roof when the profile is
   })
 })
 
+function porchNodeOf(project: Project, derive = createSceneGraphDeriver(registry)): PorchSceneNode {
+  const [node] = nodesOf(derive(project), porchKind)
+  if (node === undefined) throw new Error('no porch node')
+  return node
+}
+
 describe('the porch node of a porch joined to a two-plane roof', () => {
   const withPorch = projectOf(oneStory([mansardRoof(), farRoof()], [joinedSamplePorch()]))
-
-  function porchNodeOf(
-    project: Project,
-    derive = createSceneGraphDeriver(registry),
-  ): PorchSceneNode {
-    const [node] = nodesOf(derive(project), porchKind)
-    if (node === undefined) throw new Error('no porch node')
-    return node
-  }
 
   it.each(profileEdits)(
     'gives the porch the node that a fresh derivation gives when %s',
@@ -146,6 +143,38 @@ describe('the porch node of a porch joined to a two-plane roof', () => {
       expect(porchNodeOf(edited, derive)).toEqual(porchNodeOf(edited))
     },
   )
+
+  it('keeps the porch node when the profile is replaced by an equal one', () => {
+    const derive = createSceneGraphDeriver(registry)
+    const before = porchNodeOf(withPorch, derive)
+    const equal = profileOf(MANSARD_BREAK_HEIGHT_MM, MANSARD_UPPER_PITCH)
+    expect(porchNodeOf(withMansardProfile(withPorch, equal), derive)).toBe(before)
+  })
+})
+
+describe('the porch node of a porch whose roof runs on into the upper plane of a two-plane roof', () => {
+  // At this plate height the porch roof meets the upper plane, 2000 in from the wall.
+  const RUN_ON_PLATE_HEIGHT_MM = 4750
+  const withPorch = projectOf(
+    oneStory([mansardRoof()], [joinedSamplePorch({ plateHeight: RUN_ON_PLATE_HEIGHT_MM })]),
+  )
+  const edits = profileEdits.filter(([, edit]) => edit !== undefined)
+
+  it.each(profileEdits)('gives the porch a new node when %s', (_, edit) => {
+    const derive = createSceneGraphDeriver(registry)
+    const before = porchNodeOf(withPorch, derive)
+    const edited = withMansardProfile(withPorch, edit)
+
+    const after = porchNodeOf(edited, derive)
+
+    expect(after).not.toBe(before)
+    expect(after).toEqual(porchNodeOf(edited))
+  })
+
+  it.each(edits)('draws a different porch roof when %s', (_, edit) => {
+    const before = porchNodeOf(withPorch)
+    expect(porchNodeOf(withMansardProfile(withPorch, edit)).roof).not.toEqual(before.roof)
+  })
 
   it('keeps the porch node when the profile is replaced by an equal one', () => {
     const derive = createSceneGraphDeriver(registry)
