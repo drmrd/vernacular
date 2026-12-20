@@ -170,7 +170,8 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
     carry drags, live fields, and compound actions.
 
 13. **The scene graph deriver takes the change set.** The cache entries of a floor whose own
-    fields changed stop being valid. The hand-written comparisons that fixed #676 for one input go.
+    fields changed stop being valid. The hand-written comparisons that fixed #676 for one input go
+    once every test that changes a ceiling height tells the deriver; until then they stay.
 
 14. **Design specification section 7.1 is amended.** Its closing paragraph now names the command
     layer specification as the design and says which of its bullets that design replaces. The
