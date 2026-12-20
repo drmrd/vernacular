@@ -188,3 +188,35 @@ describe('paintTargetForSelection with several entities selected, a stack among 
     expect(paintTargetForSelection(new Set(ids), activeFace, [])).toEqual({ kind: 'keep' })
   })
 })
+
+describe('paintTargetForSelection with a selected chimney stack', () => {
+  const selected = new Set([`${CHIMNEY_NODE_PREFIX}c1`])
+  const surfaceOfC1: SurfaceRef = { kind: 'chimney', chimneyId: 'c1' }
+  const surfaceOfC10: SurfaceRef = { kind: 'chimney', chimneyId: 'c10' }
+  const leftOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
+  const floorOfG: SurfaceRef = { kind: 'floor', floorId: 'g' }
+  const wholeRoof: SurfaceRef = { kind: 'roof-plane', roofId: 'c1' }
+
+  it('targets the surface of the stack when nothing is the target', () => {
+    expect(paintTargetForSelection(selected, null, [])).toEqual({
+      kind: 'select',
+      surface: surfaceOfC1,
+    })
+  })
+
+  it('keeps the target when the surface of the stack is already the target', () => {
+    expect(paintTargetForSelection(selected, surfaceOfC1, [])).toEqual({ kind: 'keep' })
+  })
+
+  it.each([
+    ['the surface of another stack', surfaceOfC10],
+    ['a wall face', leftOfW1],
+    ['the floor of a room', floorOfG],
+    ['a roof that shares the id', wholeRoof],
+  ])('targets the surface of the selected stack when the target is %s', (_what, active) => {
+    expect(paintTargetForSelection(selected, active, [])).toEqual({
+      kind: 'select',
+      surface: surfaceOfC1,
+    })
+  })
+})
