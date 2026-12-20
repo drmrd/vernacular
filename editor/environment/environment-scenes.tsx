@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
 } from 'react'
-import type { Command, EnvironmentScene, EnvironmentState } from '../../core'
+import type { ProjectCommand, EnvironmentScene, EnvironmentState } from '../../core'
 import {
   addEnvironmentScene,
   applyEnvironmentScene,
@@ -23,12 +23,12 @@ export interface EnvironmentScenesProps {
   scenes: EnvironmentScene[]
   environment: EnvironmentState
   onEnvironmentChange: (next: EnvironmentState) => void
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 interface SaveSceneFormProps {
   environment: EnvironmentState
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // The save form: a name for the current conditions, captured into a scene with a
@@ -140,7 +140,7 @@ interface SceneRowProps {
   scene: EnvironmentScene
   environment: EnvironmentState
   onEnvironmentChange: (next: EnvironmentState) => void
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // A saved scene: its name, the observation instant it captured, and the apply,

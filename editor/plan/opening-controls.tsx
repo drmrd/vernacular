@@ -6,7 +6,7 @@ import {
   getEntry,
   openingTypeHasHingeSide,
   removeOpening,
-  type Command,
+  type ProjectCommand,
   type Opening,
 } from '../../core'
 import { Button, Stack } from '../design-system'
@@ -82,7 +82,7 @@ interface OpeningControlsProps {
   opening: Opening
   floorId: string
   wallHasOneRoomSide: boolean
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 export function OpeningControls({

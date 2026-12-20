@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import {
   setRoomPurpose,
-  type Command,
+  type ProjectCommand,
   type RoomTarget,
-  type SetRoomPurposeParams,
+  type SET_ROOM_PURPOSE,
 } from '../../core'
 import { RoomPurposeEditor } from './room-purpose-editor'
 
@@ -34,8 +34,9 @@ export const Default: Story = {
 
     const expected = setRoomPurpose(TARGET, CHOSEN_PURPOSE)
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<SetRoomPurposeParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof SET_ROOM_PURPOSE
+    >
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

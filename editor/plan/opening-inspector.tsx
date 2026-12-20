@@ -13,7 +13,7 @@ import {
   resizeOpening,
   roundToDecimalPlaces,
   setOpeningType,
-  type Command,
+  type ProjectCommand,
   type EntranceRole,
   type Opening,
   type OpeningDimensions,
@@ -125,7 +125,7 @@ export interface OpeningInspectorProps {
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
   entranceRole?: EntranceRole | undefined
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // The three editable dimensions, each described by its visible label and the key
@@ -240,7 +240,7 @@ interface MainEntranceFieldProps {
   floorId: string
   opening: Opening
   entranceRole: EntranceRole
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 function MainEntranceField({

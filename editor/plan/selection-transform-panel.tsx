@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react'
-import { rotateEntities, type Command, type Point } from '../../core'
+import { rotateEntities, type ProjectCommand, type Point } from '../../core'
 import { Button } from '../design-system'
 import { DEG_TO_RAD } from './angles'
 import './selection-transform-panel.css'
@@ -10,7 +10,7 @@ export interface SelectionTransformPanelProps {
   floorId: string
   entityIds: readonly string[]
   center: Point
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // The free-angle entry. Parses its own degrees and rotates through the callback;

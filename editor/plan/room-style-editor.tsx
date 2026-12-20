@@ -1,7 +1,7 @@
 import {
   builtinStyles,
   setRoomStyle,
-  type Command,
+  type ProjectCommand,
   type RoomTarget,
   type StyleTag,
 } from '../../core'
@@ -10,7 +10,7 @@ import { Field } from '../design-system'
 export interface RoomStyleEditorProps {
   target: RoomTarget
   style: StyleTag | undefined
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 /**

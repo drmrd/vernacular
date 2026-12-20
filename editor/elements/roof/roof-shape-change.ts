@@ -5,7 +5,7 @@ import {
   setRoofEdgeKinds,
   setRoofForm,
   twoPlaneRoofPresetFor,
-  type Command,
+  type ProjectCommand,
   type PeriodId,
   type Roof,
   type RoofForm,
@@ -35,7 +35,7 @@ function formOf(shape: RoofShapeChoice): RoofForm {
 export function roofShapeChangeCommand(
   { floorId, roof, period }: RoofShapeHost,
   shape: RoofShapeChoice,
-): Command {
+): ProjectCommand {
   const kinds = edgeKindsForForm(roof.outline, formOf(shape))
   if (shape === 'mansard' || shape === 'gambrel') {
     const { pitch, profile } = twoPlaneRoofPresetFor(period, shape)

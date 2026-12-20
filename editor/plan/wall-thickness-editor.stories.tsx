@@ -1,11 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import {
-  DEFAULT_METRIC_PREFERENCES,
-  SET_WALL_THICKNESS,
-  type Command,
-  type SetWallThicknessParams,
-} from '../../core'
+import { DEFAULT_METRIC_PREFERENCES, SET_WALL_THICKNESS, type ProjectCommand } from '../../core'
 import { WallThicknessEditor } from './wall-thickness-editor'
 
 const meta: Meta<typeof WallThicknessEditor> = {
@@ -43,8 +38,9 @@ export const Default: Story = {
     await userEvent.type(input, `${METRE_ENTRY}{Enter}`)
 
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof SET_WALL_THICKNESS
+    >
     await expect(command.type).toBe(SET_WALL_THICKNESS)
     await expect(command.params).toEqual({
       floorId: FLOOR_ID,

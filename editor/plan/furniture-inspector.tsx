@@ -10,7 +10,7 @@ import {
   setFurnitureFit,
   setFurnitureHeight,
   setFurnitureName,
-  type Command,
+  type ProjectCommand,
   type FurnitureFit,
   type FurnitureFootprint,
   type FurnitureInstance,
@@ -59,7 +59,7 @@ export interface FurnitureInspectorProps {
   floorId: string
   furniture: FurnitureInstance
   units: UnitSystem
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 interface FootprintFieldsProps {

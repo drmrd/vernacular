@@ -7,7 +7,7 @@ import {
   stepsFittedTo,
   withResizedEdgesMarked,
   woundStoredPorch,
-  type Command,
+  type ProjectCommand,
   type ElementRef,
   type Floor,
   type Point,
@@ -60,7 +60,7 @@ function houseRefusal(project: Project, { floor, porch, resized }: HandleChange)
  * The command for a resized outline, its edges marked again and the steps fitted to it. A porch the
  * rules refuse gives none, so a drag stops at the last outline that held.
  */
-function resizeCommand({ floor, porch, resized }: HandleChange): Command | undefined {
+function resizeCommand({ floor, porch, resized }: HandleChange): ProjectCommand | undefined {
   const outline = withResizedEdgesMarked(porch, resized, floor.walls)
   const steps = stepsFittedTo(porch, outline)
   return (

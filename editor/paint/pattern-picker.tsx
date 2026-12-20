@@ -2,7 +2,7 @@ import {
   assignSurfaceTreatment,
   patternFamilyFor,
   treatmentForPattern,
-  type Command,
+  type ProjectCommand,
   type SurfaceRef,
 } from '../../core'
 
@@ -10,7 +10,7 @@ export interface PatternPickerProps {
   surface: SurfaceRef
   /** The currently assigned pattern id, or undefined when the surface carries no pattern. */
   patternId: string | undefined
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([

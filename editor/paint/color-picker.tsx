@@ -7,7 +7,7 @@ import {
   surfaceTintHex,
   tiledImageTreatment,
   type Color,
-  type Command,
+  type ProjectCommand,
   type NamedColor,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -22,7 +22,7 @@ export interface ColorPickerProps {
   /** The surface's current treatment; an image finish keeps its image and takes the color as its tint. */
   treatment: SurfaceTreatment | undefined
   recent: Color[]
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 type ColorChoiceTarget = Pick<ColorPickerProps, 'surface' | 'finishId' | 'treatment'>

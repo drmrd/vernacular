@@ -7,7 +7,7 @@ import {
   setSiteLocation,
   setSiteNorthBearing,
   setSiteTimezone,
-  type Command,
+  type ProjectCommand,
   type Site,
   type UnitSystem,
 } from '../../core'
@@ -21,7 +21,7 @@ const RADIANS_PER_DEGREE = Math.PI / DEGREES_PER_HALF_TURN
 export interface SiteEditorProps {
   site: Site
   units: UnitSystem
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 interface PendingEditCommitOptions {
@@ -140,7 +140,7 @@ interface LocationControls {
 interface GroundLevelFieldProps {
   site: Site
   units: UnitSystem
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 function GroundLevelField({ site, units, dispatch }: GroundLevelFieldProps) {

@@ -4,7 +4,7 @@ import {
   formatArea,
   porchArea,
   porchPlateHeight,
-  type Command,
+  type ProjectCommand,
   type Floor,
   type Porch,
   type PorchEdge,
@@ -47,8 +47,8 @@ const UNAPPLIED_PRESS_MESSAGE = 'That change could not be applied.'
 
 interface PressRefusal {
   refusal: string | null
-  commit: (command: Command) => void
-  press: (command: Command, onApplied?: () => void) => void
+  commit: (command: ProjectCommand) => void
+  press: (command: ProjectCommand, onApplied?: () => void) => void
 }
 
 interface RefusedPress {
@@ -62,18 +62,18 @@ interface RefusedPress {
  * floor and porch records it was refused on: any change of either, undo and redo included, ends it.
  */
 function usePressRefusal(
-  dispatch: (command: Command) => void,
+  dispatch: (command: ProjectCommand) => void,
   floor: Floor,
   porch: Porch,
 ): PressRefusal {
   const [refused, setRefused] = useState<RefusedPress | null>(null)
   const stands = refused !== null && refused.floor === floor && refused.porch === porch
   if (refused !== null && !stands) setRefused(null)
-  const commit = (command: Command) => {
+  const commit = (command: ProjectCommand) => {
     dispatch(command)
     setRefused(null)
   }
-  const press = (command: Command, onApplied?: () => void) => {
+  const press = (command: ProjectCommand, onApplied?: () => void) => {
     try {
       commit(command)
     } catch (error) {

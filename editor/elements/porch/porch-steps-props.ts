@@ -5,7 +5,7 @@ import {
   removePorchSteps,
   resolveGradeElevation,
   setPorchSteps,
-  type Command,
+  type ProjectCommand,
   type Floor,
   type Porch,
   type PorchSteps,
@@ -24,9 +24,9 @@ export interface PorchStepsWiring {
   units: UnitSystem
   site: Project['site']
   /** Dispatches, clears the refusal, and throws a refusal to the field. */
-  commit: (command: Command) => void
+  commit: (command: ProjectCommand) => void
   /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
-  press: (command: Command, onApplied?: () => void) => void
+  press: (command: ProjectCommand, onApplied?: () => void) => void
   /** Absent in a list on its own, with no plan to place steps on. */
   placement?: StepsPlacement
 }

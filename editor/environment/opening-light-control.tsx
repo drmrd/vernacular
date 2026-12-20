@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { Command, EnvironmentState, OpeningLight } from '../../core'
+import type { ProjectCommand, EnvironmentState, OpeningLight } from '../../core'
 import {
   clearOpeningLight,
   formatObservationTime,
@@ -12,7 +12,7 @@ import { Button, Stack } from '../design-system'
 export interface OpeningLightControlProps {
   environment: EnvironmentState
   openingLight: OpeningLight | undefined
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 const DEFAULT_LIGHT_STATUS = 'Opens in the default light.'

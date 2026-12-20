@@ -1,6 +1,6 @@
 import type {
   Color,
-  Command,
+  ProjectCommand,
   RoofBodyPlane,
   Roof,
   SurfaceRef,
@@ -27,7 +27,7 @@ interface RoofFinishSectionProps {
   roof: Roof
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 type ScopeOptions = [ScopeOption, ...ScopeOption[]]

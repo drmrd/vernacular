@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { setRoomName, type Command, type RoomTarget, type SetRoomNameParams } from '../../core'
+import { setRoomName, type ProjectCommand, type RoomTarget, type SET_ROOM_NAME } from '../../core'
 import { RoomNameEditor } from './room-name-editor'
 
 const meta: Meta<typeof RoomNameEditor> = {
@@ -29,8 +29,9 @@ export const Default: Story = {
 
     const expected = setRoomName(TARGET, ENTERED_NAME)
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<SetRoomNameParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof SET_ROOM_NAME
+    >
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

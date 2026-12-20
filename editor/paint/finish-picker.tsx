@@ -2,7 +2,7 @@ import {
   assignSurfacePaint,
   builtinFinishes,
   type Color,
-  type Command,
+  type ProjectCommand,
   type SurfaceRef,
 } from '../../core'
 
@@ -10,7 +10,7 @@ export interface FinishPickerProps {
   surface: SurfaceRef
   color: Color
   finishId: string
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 /** Render a hyphenated registry id as a human-readable Title-Case label. */

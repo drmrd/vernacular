@@ -4,7 +4,7 @@ import {
   surfaceTint,
   tiledImageTreatment,
   type AssetReference,
-  type Command,
+  type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
@@ -26,7 +26,7 @@ export function chooseTextureCommand(
   surface: SurfaceRef,
   current: SurfaceTreatment | undefined,
   texture: AssetReference,
-): Command | undefined {
+): ProjectCommand | undefined {
   const image = tiledTexture(current)
   if (
     image !== undefined &&

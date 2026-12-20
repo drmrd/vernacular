@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { assignSurfacePaint, colorFromHex, type Command, type SurfaceRef } from '../../core'
+import { assignSurfacePaint, colorFromHex, type ProjectCommand, type SurfaceRef } from '../../core'
 import { FinishPicker } from './finish-picker'
 
 const meta: Meta<typeof FinishPicker> = {
@@ -25,7 +25,7 @@ export const Default: Story = {
 
     const expected = assignSurfacePaint(SURFACE, COLOR, 'satin')
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as Command
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

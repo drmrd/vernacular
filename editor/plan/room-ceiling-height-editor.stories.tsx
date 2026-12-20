@@ -3,9 +3,9 @@ import { within, expect, userEvent, fn } from 'storybook/test'
 import {
   DEFAULT_METRIC_PREFERENCES,
   setRoomCeilingHeight,
-  type Command,
+  type ProjectCommand,
   type RoomTarget,
-  type SetRoomCeilingHeightParams,
+  type SET_ROOM_CEILING_HEIGHT,
 } from '../../core'
 import { RoomCeilingHeightEditor } from './room-ceiling-height-editor'
 
@@ -42,8 +42,9 @@ export const Default: Story = {
 
     const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof SET_ROOM_CEILING_HEIGHT
+    >
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

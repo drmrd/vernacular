@@ -3,7 +3,7 @@ import { within, expect, userEvent, fn } from 'storybook/test'
 import {
   SET_FURNITURE_NAME,
   createFurnitureInstance,
-  type Command,
+  type ProjectCommand,
   type FurnitureInstance,
   type NewFurnitureOptions,
 } from '../../core'
@@ -53,8 +53,8 @@ export const Default: Story = {
     await userEvent.type(nameInput, `${NEW_NAME}{Enter}`)
 
     const command = (args.dispatch as ReturnType<typeof fn>).mock.calls.find(
-      (call) => (call[0] as Command).type === SET_FURNITURE_NAME,
-    )?.[0] as Command<{ floorId: string; furnitureId: string; name: string }>
+      (call) => (call[0] as ProjectCommand).type === SET_FURNITURE_NAME,
+    )?.[0] as ProjectCommand<typeof SET_FURNITURE_NAME>
     await expect(command).toBeDefined()
     await expect(command.params).toEqual({
       floorId: FLOOR_ID,

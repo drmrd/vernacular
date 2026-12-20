@@ -4,8 +4,7 @@ import {
   REMOVE_UNDERLAY,
   createUnderlay,
   type AssetReference,
-  type Command,
-  type RemoveUnderlayParams,
+  type ProjectCommand,
   type Underlay,
 } from '../../core'
 import { UnderlayRow } from './underlay-panel'
@@ -55,8 +54,9 @@ export const Default: Story = {
     // Remove dispatches the remove-underlay command for this floor and underlay.
     await userEvent.click(screen.getByRole('button', { name: /remove/i }))
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<RemoveUnderlayParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof REMOVE_UNDERLAY
+    >
     await expect(command.type).toBe(REMOVE_UNDERLAY)
     await expect(command.params).toEqual({ floorId: FLOOR_ID, underlayId: UNDERLAY.id })
   },

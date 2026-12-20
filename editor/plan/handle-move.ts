@@ -2,9 +2,9 @@ import {
   asNewUndoStep,
   distance,
   LENGTH_TOLERANCE_MM,
-  type Command,
   type ElementRef,
   type Point,
+  type ProjectCommand,
   type SceneGraph,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
@@ -52,7 +52,7 @@ export function ownsNewestStep(session: EditorSession, move: HandleMove): boolea
 }
 
 /** The parameters of a command to the length tolerance, as text that can be compared. */
-function parametersOf(command: Command | undefined): string | undefined {
+function parametersOf(command: ProjectCommand | undefined): string | undefined {
   return JSON.stringify(command?.params, (_key, value: unknown) =>
     typeof value === 'number' ? Math.round(value / LENGTH_TOLERANCE_MM) : value,
   )

@@ -1,6 +1,9 @@
-import type { Command } from './command'
+import type { LegacyCoalescing } from './command'
+import type { ProjectCommand } from './project-command-map'
 
 /** The command as a new undo step, whatever came before it. */
-export function asNewUndoStep({ type, params, description }: Command): Command {
-  return { type, params, description }
+export function asNewUndoStep(command: ProjectCommand & LegacyCoalescing): ProjectCommand {
+  const step = { ...command }
+  delete step.coalesceWith
+  return step
 }

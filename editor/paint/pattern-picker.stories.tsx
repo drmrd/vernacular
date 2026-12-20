@@ -7,7 +7,7 @@ import {
   getEntry,
   motifUnitSize,
   patternTreatment,
-  type Command,
+  type ProjectCommand,
   type SurfaceRef,
 } from '../../core'
 import { PatternPicker } from './pattern-picker'
@@ -38,7 +38,7 @@ export const Floor: Story = {
       patternTreatment('parquet', motifUnitSize(parquet!.motif), parquet!.colors),
     )
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as Command
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },
@@ -57,7 +57,7 @@ export const RoofPlane: Story = {
       patternTreatment('slate', motifUnitSize(slate!.motif), slate!.colors),
     )
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as Command
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

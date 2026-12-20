@@ -6,7 +6,7 @@ import {
   surfaceTint,
   tiledImageTreatment,
   type AssetReference,
-  type Command,
+  type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
@@ -19,7 +19,7 @@ export interface TexturePickerProps {
   treatment: SurfaceTreatment | undefined
   /** `undefined` means the texture listing is still loading. */
   textures: TextureItem[] | undefined
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 const QUARTER_TURN_DEGREES = 90

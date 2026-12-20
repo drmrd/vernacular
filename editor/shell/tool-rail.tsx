@@ -11,7 +11,7 @@ import {
   formatAdaptiveLength,
   preferencesForUnits,
   sceneGraphForFloor,
-  type Command,
+  type ProjectCommand,
   type Project,
 } from '../../core'
 import { EnvironmentPanel } from '../environment/environment-panel'
@@ -69,7 +69,7 @@ function siteEditorKey(site: Project['site']): string {
 interface SiteRailSectionProps {
   site: Project['site']
   units: Project['meta']['units']
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // The rail's Site section: edits the project's site identity and dispatches the

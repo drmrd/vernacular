@@ -1,7 +1,7 @@
 // editor/elements/element-editor.ts
 import type { ComponentType } from 'react'
 import type {
-  Command,
+  ProjectCommand,
   ElementRef,
   ElementSceneNode,
   Point,
@@ -21,7 +21,7 @@ export interface ElementInspectorProps {
   readonly project: Readonly<Project>
   readonly graph: SceneGraph
   readonly activeFloorId: string | null
-  readonly dispatch: (command: Command) => void
+  readonly dispatch: (command: ProjectCommand) => void
 }
 
 /** One press of R, or of Shift+R, on a selected element. */
@@ -33,7 +33,7 @@ export interface ElementTurnRequest {
 
 /** What a turn does to the project and the sentence the live region says for it. */
 export interface ElementTurn {
-  readonly command: Command
+  readonly command: ProjectCommand
   readonly announcement: string
 }
 

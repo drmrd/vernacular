@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { ROTATE_ENTITIES, type Command, type Point, type RotateEntitiesParams } from '../../core'
+import { ROTATE_ENTITIES, type ProjectCommand, type Point } from '../../core'
 import { SelectionTransformPanel } from './selection-transform-panel'
 
 const meta: Meta<typeof SelectionTransformPanel> = {
@@ -32,8 +32,9 @@ export const Default: Story = {
     await userEvent.click(screen.getByRole('button', { name: /counter-?clockwise|rotate left/i }))
 
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<RotateEntitiesParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof ROTATE_ENTITIES
+    >
     await expect(command.type).toBe(ROTATE_ENTITIES)
     await expect(command.params).toEqual({
       floorId: FLOOR_ID,
