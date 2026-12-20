@@ -2,9 +2,8 @@ import type { ElementKind, ElementKindRegistry } from '../../elements/element-ki
 import type { ElementRef } from '../../elements/element-ref'
 import { requireRule } from '../../model/require-rule'
 import type { Point, Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 export const REMOVE_ELEMENTS = 'elements/remove'
 
@@ -13,7 +12,9 @@ export interface RemoveElementsParams {
 }
 
 /** One command that removes every named element. */
-export function removeElements(elements: readonly ElementRef[]): Command<RemoveElementsParams> {
+export function removeElements(
+  elements: readonly ElementRef[],
+): CommandOf<ElementCommands, typeof REMOVE_ELEMENTS> {
   return {
     type: REMOVE_ELEMENTS,
     params: { elements: [...elements] },
@@ -32,7 +33,7 @@ export interface TranslateElementsParams {
 export function translateElements(
   elements: readonly ElementRef[],
   delta: Point,
-): Command<TranslateElementsParams> {
+): CommandOf<ElementCommands, typeof TRANSLATE_ELEMENTS> {
   return {
     type: TRANSLATE_ELEMENTS,
     params: { elements: [...elements], delta },
@@ -131,11 +132,15 @@ function translateElementsHandler(
   }
 }
 
+export interface ElementCommands {
+  [REMOVE_ELEMENTS]: RemoveElementsParams
+  [TRANSLATE_ELEMENTS]: TranslateElementsParams
+}
+
 export function registerElementCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
+  registry: CommandRegistrar<Project, ElementCommands>,
   kinds: ElementKindRegistry,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(REMOVE_ELEMENTS, removeElementsHandler(kinds))
-    .registerUntyped(TRANSLATE_ELEMENTS, translateElementsHandler(kinds))
+): void {
+  registry.register(REMOVE_ELEMENTS, removeElementsHandler(kinds))
+  registry.register(TRANSLATE_ELEMENTS, translateElementsHandler(kinds))
 }

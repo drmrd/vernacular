@@ -1,6 +1,7 @@
 import type { CommandOf } from './command'
 import type { ChimneyCommands } from './handlers/chimney-commands'
 import type { DimensionCommands } from './handlers/dimension-commands'
+import type { ElementCommands } from './handlers/element-commands'
 import type { EntranceCommands } from './handlers/entrance-commands'
 import type { EnvironmentSceneCommands } from './handlers/environment-scene-commands'
 import type { PaintCommands } from './handlers/paint-commands'
@@ -40,7 +41,8 @@ export interface ProjectCommandMap
     PaletteCommands,
     SiteCommands,
     EnvironmentSceneCommands,
-    EntranceCommands {}
+    EntranceCommands,
+    ElementCommands {}
 
 export type ProjectCommandType = keyof ProjectCommandMap
 
