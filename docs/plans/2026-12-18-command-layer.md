@@ -36,14 +36,14 @@ A command with the wrong parameters does not compile. A history entry is plain d
 
 Checked at `e98dea8ab`.
 
-- `core/commands/handlers/` registers 92 commands in 20 files (89 when this plan was checked; `floor/set-roof-form`, `site/set-grade-elevation`, and `site/clear-grade-elevation` came later). `registerAllProjectCommands` calls each file's register function and then `bindRoomRecordsInEveryHandler`. The count is pinned in `core/commands/handlers/register-all-project-commands.test.ts`.
+- `core/commands/handlers/` registers 92 commands in 20 files (89 when this plan was checked; `floor/set-roof-form`, `site/set-grade-elevation`, and `site/clear-grade-elevation` came later). `registerAllProjectCommands` calls each file's register function and then `bindRoomRecordsInEveryHandler`. No test pins the count: `core/commands/testing/command-samples.test.ts` compares the registered types with the samples, and the map forces the samples to be complete.
 - `Command<P = unknown>` and `CommandHandler<S, P>` are in `core/commands/command.ts`. `CommandRegistry<S>.register<P>(type: string, handler)` checks nothing. `Dispatcher<S>` has the constructor `(root, registry, options?: { maxHistory? })`, and 50 call sites in 40 files build one, all but the session's in tests and test kits.
 - `captureInverse(root)` (`core/commands/inverse-capture.ts`) returns `{ state, inverse: { revert() } }` and keeps the first prior value of each top-level key in a closure.
-- Ten creators attach `coalesceWith`: `setChimney`, `moveStair`, `setRoofOutline`, `setRoofParameters`, `setPorchOutline`, `setPorchParameters`, `setPorchSteps`, `renameFloor`, `setFloorCeilingHeight`, and `setFloorElevation`. Callers in `editor/`: `chimney-inspector.tsx` (`setChimney`), `move-stair.ts` (`moveStair`), `roof-inspector.tsx` (`setRoofParameters`), `porch-inspector.tsx` (`setPorchParameters`), `porch-steps-props.ts` (`setPorchSteps`), `editor-shell.tsx` (`renameFloor`). The other four have no caller outside tests.
+- Eleven creators of ten command types attach `coalesceWith`: `setChimney`, `moveStair`, `setRoofOutline`, `setRoofParameters`, `setPorchOutline`, `setPorchOutlineAndSteps`, `setPorchParameters`, `setPorchSteps`, `renameFloor`, `setFloorCeilingHeight`, and `setFloorElevation`. Callers in `editor/`: `chimney-inspector.tsx` (`setChimney`), `move-stair.ts` (`moveStair`), `roof-inspector.tsx` (`setRoofParameters`), `porch-inspector.tsx` (`setPorchParameters`), `porch-steps-props.ts` (`setPorchSteps`), `editor/elements/porch/porch-handles.ts` (`setPorchOutlineAndSteps`), `editor-shell.tsx` (`renameFloor`). The other four have no caller outside tests.
 - `COMMAND_SAMPLES` (`core/commands/testing/command-samples.ts`) holds sample parameters for every registered type as `Record<string, (project) => unknown>`. Three sweeps read it: `commands-keep-schema.test.ts`, `extensions-survive.test.ts`, `entrance-every-command.test.ts`.
 - No handler makes an id. `newRoomRecordId` is called from `roomTarget`, which runs when a command is created.
 - Production `dispatch(` call lines: 7 in 4 files of `session/`, 89 in 54 files of `editor/`, none in production files of `bridge/` or `app/`. Outside `core/`, commands are built only through creators. One cast: `editor/plan/underlay-menu-panel.tsx:24`. Five files annotate `Command<XParams>`: `editor/plan/dimension-tool.ts`, `underlay-move-drag.ts`, `place-stair.ts`, `move-stair.ts`, `move-drag.ts`. One test fixture casts: `editor/plan/authoring-tool-handlers-test-fixtures.ts`.
-- `session.undo()` and `session.redo()` return a boolean. Callers: `editor/commands/editor-commands.ts:29,39`, `editor/plan/use-wall-run.ts:133`, and two buttons in `editor/shell/editor-shell.tsx` that ignore it.
+- `session.undo()` and `session.redo()` return a boolean. Callers: `editor/commands/editor-commands.ts:29,39`, `editor/plan/use-wall-run.ts:133`, `editor/plan/use-element-handles.ts:121`, and two buttons in `editor/shell/editor-shell.tsx`. None of them reads the result.
 - `requireRule` and `checkNumber` have about 50 call sites in 9 files: `core/roof/roof-rules.ts`, `core/porch/porch-rules.ts`, `core/geometry/convex-loop-rules.ts`, the roof, porch, chimney, and element handler files, and `require-floor.ts`. `InvalidLengthError` comes from `core/units/length-bounds.ts`, which the pack tool loads under plain node, so that file takes erasable syntax only and imports nothing new.
 - `editor/plan/length-rejection-message.ts` reads `err.cause`. Callers: `editor/plan/length-field.tsx`, `editor/elements/pitch-field.tsx`, `editor/elements/porch/porch-inspector.tsx`. `editor/plan/use-load-underlay-image.ts` catches around a dispatch.
 - `createSceneGraphDeriver(kinds)` returns a function. `session/editor-session/editor-session.ts` is its only production caller, and 27 test files call it. Its cache entries compare `floorId` and `defaultCeilingHeight` by hand.
@@ -57,7 +57,7 @@ Checked at `e98dea8ab`.
 - ESLint: functions at most 40 lines, files at most 300 lines, at most 3 parameters, no magic numbers. `core/commands/dispatcher.ts` is 113 lines now; history and the open transaction go into their own files before it grows past the limit.
 - Layers: `core/` imports no other layer. `session/` imports `core/` and `storage/`, and no React, Three.js, or DOM global. All mutations go through `dispatch`. No new dependency.
 - No value-import cycle: `tests/architecture/import-cycles.test.ts` passes after every cycle. Handler files import their own part of the command map and never `project-command-map.ts`.
-- No schema change, no migration, and no new registered command anywhere in this plan. If a cycle does add a command, its RED step also adds the sample to `core/commands/testing/project-command-samples.ts` and raises the count in `register-all-project-commands.test.ts`.
+- No schema change, no migration, and no new registered command anywhere in this plan. If a cycle does add a command, its RED step also adds the sample in `core/commands/testing/` and the type to the list of its part in a `project-command-map-*.test.ts` file. The comment on `ProjectCommandMap` lists the steps.
 - A type-level cycle is RED when `pnpm typecheck` fails on an unused `@ts-expect-error`. The test commit says so in its body. Each such test file also holds one run-time `it`.
 - A test that is expected to pass when it is written (it pins a behavior the cycle before it produced) goes into the RED commit of the cycle named for it, as a second test file. No `test:` commit stands alone.
 - `refactor:` commits never edit test bodies. A fixture retrofit that a changed signature forces lands in the RED commit.
@@ -109,15 +109,25 @@ export interface CommandHandler<S, P> {
   coalesceWith?(previous: CommandOf<Commands>): CommandOf<Commands> | null
 }
 
+/** A copy of the command with no `coalesceWith`. */
+export function asNewStep<Map>(command: CommandOf<Map> & LegacyCoalescing<Map>): CommandOf<Map>
+
 // core/commands/command-registry.ts
+/** `apply` is a function property, so a handler that needs more parameters than its type carries does not compile. */
+export interface RegisteredHandler<S, P> {
+  readonly apply: (state: S, params: P) => void
+}
 export interface CommandRegistrar<S, Map> {
   register<Type extends keyof Map & string>(
     type: Type,
-    handler: CommandHandler<S, Map[Type]>,
+    handler: RegisteredHandler<S, Map[Type]>,
   ): unknown
 }
 export class CommandRegistry<S, Map> implements CommandRegistrar<S, Map> {
-  register<Type extends keyof Map & string>(type: Type, handler: CommandHandler<S, Map[Type]>): this
+  register<Type extends keyof Map & string>(
+    type: Type,
+    handler: RegisteredHandler<S, Map[Type]>,
+  ): this
   handlerFor<Type extends keyof Map & string>(type: Type): CommandHandler<S, Map[Type]> | undefined
   types(): (keyof Map & string)[]
 }
@@ -150,9 +160,9 @@ export function mergedPatch(older: DocumentPatch, newer: DocumentPatch): Documen
 export function recordAssignments<S extends object>(root: S): { state: S; patch(): DocumentPatch }
 
 // core/commands/history-entry.ts
-export interface HistoryEntry {
+export interface HistoryEntry<Commands = ProjectCommandMap> {
   readonly description: string
-  readonly commands: readonly ProjectCommand[]
+  readonly commands: readonly CommandOf<Commands>[]
   readonly patch: DocumentPatch
   readonly changes: ChangeSet
 }
@@ -165,7 +175,7 @@ export type FloorListKey =
   | 'dimensions'
   | 'furniture'
   | 'roofs'
-  | 'porches'
+  | 'porches' // `roofs` and `porches` can be absent; `mapFloorLists` takes only the keys that are always there
 export type ElementStore =
   | { readonly floorList: FloorListKey }
   | { readonly projectList: 'stairs' | 'chimneys' }
@@ -239,7 +249,7 @@ export class Dispatcher<S extends object, Map> {
   redo(): DispatchOutcome
   canUndo(): boolean
   canRedo(): boolean
-  history(): readonly HistoryEntry[]
+  history(): readonly HistoryEntry<Map>[]
   committed(): Readonly<S> // a shallow copy taken at `begin` while a transaction is open, else the root
 }
 // core/commands/open-transaction.ts
@@ -347,7 +357,7 @@ Before cycle 17, after cycle 16, two commits change the name of the command in e
 
 - One `refactor:` commit changes every production and story file in `editor/`, `app/`, and `bridge/` that names `Command` to `ProjectCommand`, or to `ProjectCommand<Type>` where the type is one literal. About 40 production files in `editor/` name `Command`, and 30 of them have a `command: Command` prop or callback.
 - One `test:` commit does the same in the test, story, and support files, about 70 of them.
-- `asNewStep` in `editor/plan/handle-move.ts` removes `coalesceWith` from a copy (`const step = { ...command }; delete step.coalesceWith`), which keeps each member of the union whole and needs no cast. A rest copy would leave `coalesceWith` as an unused name.
+- `asNewStep` in `core/commands/command.ts`, which the history and `editor/plan/handle-move.ts` share, removes `coalesceWith` from a copy (`const step = { ...command }; delete step.coalesceWith`), which keeps each member of the union whole and needs no cast. A rest copy would leave `coalesceWith` as an unused name.
 
 Cycle 17 keeps `LegacyCoalescing`, which takes the map as a type parameter and defaults it to the project map, so its `previous` is a `ProjectCommand`. Toy-state dispatcher tests declare a small map of their own in the RED commit.
 
@@ -361,7 +371,9 @@ Cycle 17 keeps `LegacyCoalescing`, which takes the map as a type parameter and d
 | 21  | For every command sample, undo then redo gives a document whose every top-level slice is the same object as after the first dispatch; the handler runs once                                               | `core/commands/redo-restores-the-same-document.test.ts`, `core/commands/commands-are-repeatable.test.ts` (pins: a command applied to two copies of one document gives equal documents) | `core/commands/dispatcher.ts`, `core/commands/history.ts`                                   | core  |
 | 22  | Two coalescing commands in a row are one entry whose undo restores the state before the first and whose redo restores the state after the second                                                          | `core/commands/dispatcher-history.test.ts`, `core/commands/dispatcher.test.ts` (pins: a handler that throws leaves the document, the history, and the redo stack as they were)         | `core/commands/dispatcher.ts`, `core/commands/history.ts`                                   | core  |
 
-`HistoryEntry.changes` is `NO_CHANGES` until cycle 27 fills it; cycle 20 creates `core/commands/change-set.ts` with the type and that constant only. The blue step of cycle 22 removes the stale comment about persisted history and the `CapturedInverse` closure type.
+`HistoryEntry.changes` is `NO_CHANGES` until cycle 27 fills it; cycle 20 creates `core/commands/change-set.ts` with the type and that constant only. Cycle 20 also removes `captureInverse`, the `CapturedInverse` closure type, and the stale comment about persisted history, and moves `asNewStep` to `core/commands/command.ts`.
+
+Cycle 22 needs no commit of its own. A merged entry is data only when its patches are merged, so cycle 20 does that, and cycle 21 restores the merged patch on redo. `dispatcher-history.test.ts` covers a merged step in both, and `failed-command-changes-nothing.test.ts` pins the handler that throws.
 
 ### #1454 Report a change set with every history step
 
@@ -377,6 +389,8 @@ Cycle 17 keeps `LegacyCoalescing`, which takes the map as a type parameter and d
 | 30  | The session's `dispatch` returns the outcome, a subscriber receives `{ working, committed }` with the command's change set in both, and an `unchanged` command tells no subscriber                                                     | `session/editor-session/editor-session-changes.test.ts`                                                                                | `session/editor-session/editor-session.ts`, `session/editor-session/session-change.ts`, `session/handle/refuse-edits-after-close.ts`, `session/index.ts`                                             | session         |
 | 31  | The session's `undo` and `redo` return outcomes; the undo and redo commands of the editor and the wall run's step back read `status`                                                                                                   | `session/editor-session/editor-session-changes.test.ts`, `editor/commands/editor-commands.test.ts`, `editor/plan/use-wall-run.test.ts` | `session/editor-session/editor-session.ts`, `session/handle/refuse-edits-after-close.ts`; `editor/commands/editor-commands.ts`, `editor/plan/use-wall-run.ts`, `editor/plan/dispatch-wall-vertex.ts` | session, editor |
 | 32  | Bridge hooks keep working with a listener that receives an argument, and the selection follower ignores a change that names no room input                                                                                              | `bridge/selection/room-selection-follower.test.ts`                                                                                     | `bridge/selection/room-selection-follower.ts`                                                                                                                                                        | bridge          |
+
+A loaded file can hold one id on two floors. Cycle 24 compares every element of an id, so that id is `changed` when either object is another one or when only one of the floors loses it.
 
 After close, the refused edit returns `unchanged` in this pull request; cycle 45 turns it into a rejection. Cycle 31 deletes the work-around in `dispatch-wall-vertex.ts` only if its test still passes without it.
 
