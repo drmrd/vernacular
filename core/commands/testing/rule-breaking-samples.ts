@@ -1,17 +1,15 @@
 // One command for each rule name that breaks that rule on the schema fixture, and one for each
 // place a handler checks a length. The sweep in rule-breaking-samples.test.ts dispatches each of
-// them and expects the rejection of the rule. A rule that a cycle names is added to the table in
-// the same step that names it, so a name that RuleName does not list yet does not compile.
+// them and expects the rejection of the rule. A name that RuleName does not list does not compile.
 
-import type { RuleName } from '../../model/rejection'
-import type { Project } from '../../model/types'
 import { setWallThickness } from '../handlers/wall-commands'
 import { resizeFurniture, setFurnitureHeight } from '../handlers/furniture-commands'
 import { setFurnitureElevation } from '../handlers/furniture-elevation-and-fit-commands'
 import { resizeOpening, resizeOpeningEdge } from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
-import type { ProjectCommand } from '../project-command-map'
 import { FIXTURE_IDS } from './extensions-fixture'
+import { entry, type RuleBreakingSample } from './rule-breaking-entry'
+import { ROOF_RULE_SAMPLES } from './roof-rule-samples'
 
 const ids = FIXTURE_IDS
 const FLOOR = ids.groundFloor
@@ -19,21 +17,11 @@ const VALID_WIDTH_MM = 900
 const VALID_HEIGHT_MM = 2000
 const NEGATIVE_MM = -1
 
-/** A command that breaks one rule, built from the document it is dispatched to. */
-export type RuleBreakingSample = (project: Project) => ProjectCommand
-
-/** A command that breaks the rule `rule`. Fails to compile for a name that RuleName lacks. */
-function entry<Name extends RuleName>(
-  rule: Name,
-  command: RuleBreakingSample,
-): { readonly rule: Name; readonly command: RuleBreakingSample } {
-  return { rule, command }
-}
-
-/** The command that breaks each rule that has a sample, one entry for each rule name. */
+/** The command that breaks each rule that has a sample; a rule may have several. */
 export const RULE_BREAKING_SAMPLES = [
   entry('length/positive', () => setWallThickness(FLOOR, ids.mainWall, 0)),
   entry('length/non-negative', () => setFurnitureElevation(FLOOR, ids.furniture, NEGATIVE_MM)),
+  ...ROOF_RULE_SAMPLES,
 ]
 
 /** One place where a handler checks a length: the rule it names, the label, and the bad value. */
