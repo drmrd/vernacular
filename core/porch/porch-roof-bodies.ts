@@ -3,6 +3,7 @@ import type { Porch } from '../model/porch'
 import type { Roof, RoofEdgeKind } from '../model/roof'
 import { porchRoof, porchRoofEdge, porchRoofOn } from './porch-roof'
 import { porchRoofPieces, type OutlineEdge, type RoofPieceSide } from './porch-roof-pieces'
+import { woundStoredPorch } from './porch-winding'
 
 export interface PorchRoofSide {
   /**
@@ -80,7 +81,9 @@ function roofSidesInOutlineOrder(
     })
 }
 
-export function porchRoofLayout(porch: Porch): PorchRoofLayout {
+/** The layout of the porch as stored, the same for both windings of its outline. */
+export function porchRoofLayout(stored: Porch): PorchRoofLayout {
+  const porch = woundStoredPorch(stored)
   const single = porchRoof(porch)
   const { bodies, roofSides } =
     single === undefined ? dividedRoof(porch) : { bodies: [single], roofSides: [] }
