@@ -1,12 +1,14 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import * as lights from './handlers/opening-light-commands'
 import * as openings from './handlers/opening-commands'
+import * as rooms from './handlers/room-commands'
 import * as walls from './handlers/wall-commands'
 import type { ProjectCommand } from './project-command-map'
 import { typesRegisteredBy } from './testing/types-registered-by'
 
 const FLOOR = 'floor-ground'
 const OPENING = 'opening-main'
+const ROOM = { roomId: 'room-key', recordId: 'room-record-main' }
 
 /** Gives the command back. A command the project map does not allow fails to compile at the call. */
 function accepted(command: ProjectCommand): ProjectCommand {
@@ -119,5 +121,56 @@ describe('the opening light commands', () => {
     const params = { light: 'noon' }
     // @ts-expect-error clearing the light takes no parameter
     accepted({ type: lights.CLEAR_OPENING_LIGHT, params, description: 'Clear the light' })
+  })
+})
+
+describe('the room commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(rooms.registerRoomCommands)).toEqual(
+      [
+        rooms.SET_ROOM_NAME,
+        rooms.SET_ROOM_CUSTOM_POLYGON,
+        rooms.SET_ROOM_PURPOSE,
+        rooms.SET_ROOM_SUB_PURPOSE,
+        rooms.SET_ROOM_PERIOD,
+        rooms.SET_ROOM_STYLE,
+        rooms.SET_ROOM_CEILING_HEIGHT,
+      ].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    expectTypeOf(rooms.setRoomName).returns.toEqualTypeOf<
+      ProjectCommand<typeof rooms.SET_ROOM_NAME>
+    >()
+    expectTypeOf(rooms.setRoomCustomPolygon).returns.toEqualTypeOf<
+      ProjectCommand<typeof rooms.SET_ROOM_CUSTOM_POLYGON>
+    >()
+    expectTypeOf(rooms.setRoomPurpose).returns.toEqualTypeOf<
+      ProjectCommand<typeof rooms.SET_ROOM_PURPOSE>
+    >()
+    expectTypeOf(rooms.setRoomSubPurpose).returns.toEqualTypeOf<
+      ProjectCommand<typeof rooms.SET_ROOM_SUB_PURPOSE>
+    >()
+    expectTypeOf(rooms.setRoomPeriod).returns.toEqualTypeOf<
+      ProjectCommand<typeof rooms.SET_ROOM_PERIOD>
+    >()
+    expectTypeOf(rooms.setRoomStyle).returns.toEqualTypeOf<
+      ProjectCommand<typeof rooms.SET_ROOM_STYLE>
+    >()
+    expectTypeOf(rooms.setRoomCeilingHeight).returns.toEqualTypeOf<
+      ProjectCommand<typeof rooms.SET_ROOM_CEILING_HEIGHT>
+    >()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    // @ts-expect-error a command that clears the purpose still names the purpose
+    accepted({ type: rooms.SET_ROOM_PURPOSE, params: { target: ROOM }, description: 'Clear' })
+  })
+
+  it('do not compile with a wrong parameter', () => {
+    const params = { target: ROOM.roomId, name: 'Parlor' }
+    // @ts-expect-error the target is the room and its record, not the id of the room
+    accepted({ type: rooms.SET_ROOM_NAME, params, description: 'Name the room' })
   })
 })
