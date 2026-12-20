@@ -122,6 +122,30 @@ describe('an outline the Roof tool in Corners refuses', () => {
     },
   )
 
+  it.each(EVERY_REFUSAL_BY_EVERY_INPUT)(
+    'for $label shows the outline of its corners together with the notice, closed by $inputLabel',
+    async (refusal) => {
+      const { mounted } = await refuseWith(refusal, refusal.input)
+
+      const { corners, sentence } = refusal
+      expect(planNotice()).toBe(sentence)
+      const outline = rounded(mounted.outlineCorners() ?? [])
+      expect(outline.slice(0, corners.length)).toEqual(rounded(corners))
+    },
+  )
+
+  it.each(EVERY_REFUSAL_BY_EVERY_INPUT)(
+    'for $label still shows the outline of its corners after the next pointer move, closed by $inputLabel',
+    async (refusal) => {
+      const { mounted } = await refuseWith(refusal, refusal.input)
+      const next = nextToCorner(refusal.corners[0]!)
+
+      mounted.moveTo(next)
+
+      expect(rounded(mounted.outlineCorners() ?? [])).toEqual(rounded([...refusal.corners, next]))
+    },
+  )
+
   it.each(REFUSALS)('for $label keeps its notice while the pointer moves', async (refusal) => {
     const { mounted } = await refuseWith(refusal, INPUTS[0])
 
