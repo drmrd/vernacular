@@ -191,7 +191,7 @@ function wallCenterlineRun(wall: PathedWall, openings: readonly OpeningSceneNode
   }
 }
 
-/** The clear spans `wall`'s own openings cut out of it, as distances from its start. */
+/** The clear spans `wall`'s own openings and open stretches cut out of it, as distances from its start. */
 function wallOpeningGaps(
   { node, path }: PathedWall,
   openings: readonly OpeningSceneNode[],
@@ -199,9 +199,10 @@ function wallOpeningGaps(
   const hostId = rawWallId(node)
   const start = pathStart(path)
   const axis = tangentAlong(path, 0)
-  return openings
+  const openingGaps = openings
     .filter((opening) => opening.hostWallId === hostId)
     .map((opening) => wallOpeningGap(start, axis, opening))
+  return [...openingGaps, ...(node.openStretches ?? [])]
 }
 
 /** One opening's clear span on `wall`'s axis, from its near jamb to its far jamb. */
