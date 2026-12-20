@@ -55,14 +55,14 @@ export function createEditorSession(project: Project): EditorSession {
       onChange()
     },
     undo() {
-      const changed = dispatcher.undo()
+      const changed = dispatcher.undo().status === 'applied'
       if (changed) {
         onChange()
       }
       return changed
     },
     redo() {
-      const changed = dispatcher.redo()
+      const changed = dispatcher.redo().status === 'applied'
       if (changed) {
         onChange()
       }

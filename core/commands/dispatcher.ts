@@ -1,4 +1,4 @@
-import { isEmptyChangeSet } from './change-set'
+import { isEmptyChangeSet, reverseChangeSet } from './change-set'
 import type { ChangeSet } from './change-set'
 import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
@@ -44,23 +44,19 @@ export class Dispatcher<S extends object, Commands> {
     return { status: 'applied', changes }
   }
 
-  undo(): boolean {
+  undo(): DispatchOutcome {
     const entry = this.steps.stepBack()
-    if (entry === undefined) {
-      return false
-    }
+    if (entry === undefined) return { status: 'unchanged' }
     restoreBefore(this.state, entry.patch)
-    return true
+    return { status: 'applied', changes: reverseChangeSet(entry.changes) }
   }
 
   /** Puts back the slices as the step left them. No handler runs again. */
-  redo(): boolean {
+  redo(): DispatchOutcome {
     const entry = this.steps.stepForward()
-    if (entry === undefined) {
-      return false
-    }
+    if (entry === undefined) return { status: 'unchanged' }
     restoreAfter(this.state, entry.patch)
-    return true
+    return { status: 'applied', changes: entry.changes }
   }
 
   canUndo(): boolean {
