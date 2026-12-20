@@ -130,6 +130,20 @@ describe('corners that are refused', () => {
     expect(refusalOf(ORDINARY_RECTANGLE, values)).toBe('roof-rule')
   })
 
+  it('gives corners turning inward before a roof the rules refuse', () => {
+    const corners = [
+      at(0, 0),
+      at(6000, 0),
+      at(6000, 3000),
+      at(3000, 3000),
+      at(3000, 6000),
+      at(0, 6000),
+    ]
+    const values = { pitch: MAXIMUM_ROOF_PITCH + 1, overhang: SAMPLE_OVERHANG_MM }
+
+    expect(refusalOf(corners, values)).toBe('turns-inward')
+  })
+
   it('gives a roof the rules refuse for a rectangle beyond the supported extent', () => {
     const corners = [at(0, 0), at(FAR_MM, 0), at(FAR_MM, 6000), at(0, 6000)]
 
@@ -138,9 +152,9 @@ describe('corners that are refused', () => {
 })
 
 describe('corners closer than the shortest roof edge', () => {
-  it('merges corners under a millimeter apart repeatedly instead of turning inward', () => {
-    // (1,0) is 0.71 mm from (0.5,0.5) and merges into it, which leaves (0,0) 0.71 mm from the
-    // survivor, so that pair merges too. The three corners that remain are far apart.
+  it('drops an in-line corner left between two corners after a close one is merged away', () => {
+    // (1,0) is exactly 1 mm from (0,0) and stays. (0.5,0.5) is 0.71 mm from (1,0) and goes. Then
+    // (1,0) lies on the line between (0,0) and (6000,0) and goes as an in-line corner.
     const corners = [at(0, 0), at(1, 0), at(0.5, 0.5), at(6000, 0), at(3000, 4000)]
 
     const eaves = cornersOfRoofOn(corners)
@@ -148,6 +162,21 @@ describe('corners closer than the shortest roof edge', () => {
     expect(eaves).toHaveLength(TRIANGLE_SIDES)
     expect(eaves).toContainEqual(at(6000, 0))
     expect(eaves).toContainEqual(at(3000, 4000))
+  })
+
+  it('compares each corner with the last corner kept and not with the one drawn before it', () => {
+    // (0.9,0) merges into (0,0). (-0.5,0) is 1.4 mm from (0.9,0) but 0.5 mm from (0,0), so it
+    // merges too. Compared with the corner drawn before it, it would stay and turn inward.
+    const corners = [at(0, 0), at(0.9, 0), at(-0.5, 0), at(6000, 0), at(3000, 4000)]
+
+    expectSameCorners(cornersOfRoofOn(corners), TRIANGLE)
+  })
+
+  it('merges every trailing corner that closes onto the first, not only the last', () => {
+    // Both trailing corners are within 1 mm of the first but 1.2 mm from each other.
+    const corners = [at(0, 0), at(6000, 0), at(3000, 4000), at(0.6, 0), at(-0.6, 0)]
+
+    expectSameCorners(cornersOfRoofOn(corners), TRIANGLE)
   })
 
   it('merges a repeat half a millimeter from its neighbor', () => {
@@ -172,5 +201,9 @@ describe('corners with a coordinate that is not a finite number', () => {
     const corners = [at(0, 0), at(6000, 0), corner, at(6000, 4000), at(0, 4000)]
 
     expect(refusalOf(corners)).toBe('roof-rule')
+  })
+
+  it('refuses before counting the corners', () => {
+    expect(refusalOf([at(0, 0), at(Number.NaN, 0)])).toBe('roof-rule')
   })
 })
