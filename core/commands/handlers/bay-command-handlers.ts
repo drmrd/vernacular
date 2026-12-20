@@ -24,7 +24,7 @@ import {
   type SetBayParams,
   type SetBayTypeParams,
 } from './bay-commands'
-import { checkBayChange } from './changed-bay-rules'
+import { checkBayChange, slidBackIfItTakesNewWall } from './changed-bay-rules'
 import { mapTargetFloor } from './map-target-floor'
 import { requireFloor } from './require-floor'
 
@@ -78,14 +78,17 @@ function changeBay(
   }))
 }
 
-/** Changes the sizes, the place, or the type of a bay. */
+/**
+ * Changes the sizes, the place, or the type of a bay. A change that takes new wall is stored at the
+ * place where the bay is drawn.
+ */
 function reshapeBay(
   state: Project,
   ids: { floorId: string; bayId: string },
-  reshape: (bay: Bay) => Bay,
+  reshape: (bay: Bay, floor: Floor) => Bay,
 ): void {
   changeBay(state, ids, (bay, floor) => {
-    const reshaped = reshape(bay)
+    const reshaped = reshape(bay, floor)
     requireNoRefusal(checkBayChange(bay, reshaped, floor))
     return reshaped
   })
@@ -99,7 +102,9 @@ function withChanges(bay: Bay, changes: BayChanges): Bay {
 // A facet window may stop fitting here: derivation then moves or narrows it (ADR-0280).
 const setBayHandler: CommandHandler<Project, SetBayParams> = {
   apply(state, params) {
-    reshapeBay(state, params, (bay) => withChanges(bay, params.changes))
+    reshapeBay(state, params, (bay, floor) =>
+      slidBackIfItTakesNewWall(bay, withChanges(bay, params.changes), floor),
+    )
   },
 }
 
@@ -144,7 +149,9 @@ const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParam
 
 const setBayTypeHandler: CommandHandler<Project, SetBayTypeParams> = {
   apply(state, params) {
-    reshapeBay(state, params, (bay) => convertedToBayType(bay, params.type))
+    reshapeBay(state, params, (bay, floor) =>
+      slidBackIfItTakesNewWall(bay, convertedToBayType(bay, params.type), floor),
+    )
   },
 }
 

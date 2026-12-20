@@ -31,6 +31,14 @@ function drawnOpening(opening: Opening, wallLength: number): Opening {
   return { ...opening, ...clampedOpeningPlacement(opening.position, opening.width, wallLength) }
 }
 
+/** The bay moved along its host wall as far as keeps it clear of both ends; as it is with no wall. */
+export function slidOntoHostWall(bay: Bay, floor: Pick<Floor, 'walls'>): Bay {
+  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
+  return hostWall === undefined
+    ? bay
+    : slidOntoWall(bay, pathLength(wallPath(hostWall)), hostWall.thickness)
+}
+
 function placeOnWall(
   bay: Bay,
   floor: BayFloor,
