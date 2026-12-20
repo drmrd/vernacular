@@ -7,7 +7,7 @@ export const WALL_INK = '#222222'
 const COORDINATE_PRECISION = 3
 
 /** Round a coordinate to a fixed precision, stripping trailing zeros. */
-function roundCoordinate(value: number): number {
+export function roundCoordinate(value: number): number {
   return Number(value.toFixed(COORDINATE_PRECISION))
 }
 

@@ -1,20 +1,13 @@
 import type { Point } from '../../model/types'
 import type { RoomSceneNode } from '../../scene/scene-graph'
-import { svgElement, svgPolygon } from './svg-document'
+import { roundCoordinate, svgElement, svgPolygon } from './svg-document'
 import { SVG_PLAN_PALETTE } from './svg-plan-palette'
 import type { SvgView } from './svg-view'
-
-/** Decimal places the path numbers are rounded to, as for the other exported coordinates. */
-const COORDINATE_PRECISION = 3
-
-function roundedCoordinate(value: number): number {
-  return Number(value.toFixed(COORDINATE_PRECISION))
-}
 
 /** One closed subpath: a move to the first point, a line to each other point, then close. */
 function closedSubpath(ring: readonly Point[]): string {
   const [first, ...rest] = ring.map(
-    (point) => `${roundedCoordinate(point.x)} ${roundedCoordinate(point.y)}`,
+    (point) => `${roundCoordinate(point.x)} ${roundCoordinate(point.y)}`,
   )
   return `M${first}${rest.map((point) => ` L${point}`).join('')} Z`
 }
