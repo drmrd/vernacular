@@ -150,3 +150,47 @@ describe('Dispatcher.history', () => {
     expectTypeOf(dispatcher.history()).toEqualTypeOf<readonly HistoryEntry<CounterCommands>[]>()
   })
 })
+
+interface Tally {
+  total: number
+  label?: string
+}
+
+interface TallyCommands {
+  add: { amount: number; label?: string }
+}
+
+/** Adds to the total, so that two commands in a row are not the same as the last one alone. */
+const addHandler: CommandHandler<Tally, TallyCommands['add']> = {
+  apply(state, { amount, label }) {
+    state.total += amount
+    if (label !== undefined) state.label = label
+  },
+}
+
+function add(
+  params: TallyCommands['add'],
+): CommandOf<TallyCommands> & LegacyCoalescing<TallyCommands> {
+  return {
+    type: 'add',
+    params,
+    description: `add ${params.amount}`,
+    coalesceWith: () => add(params),
+  }
+}
+
+describe('a merged step whose commands build on each other', () => {
+  it('is redone to the state after its last command, with each value that any of them set', () => {
+    const state: Tally = { total: 0 }
+    const registry = new CommandRegistry<Tally, TallyCommands>().register('add', addHandler)
+    const dispatcher = new Dispatcher(state, registry)
+    dispatcher.dispatch(add({ amount: 1, label: 'boards' }))
+    dispatcher.dispatch(add({ amount: 2 }))
+
+    dispatcher.undo()
+    expect(state).toEqual({ total: 0 })
+    dispatcher.redo()
+
+    expect(state).toEqual({ total: 3, label: 'boards' })
+  })
+})
