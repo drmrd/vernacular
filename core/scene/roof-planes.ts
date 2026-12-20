@@ -15,6 +15,9 @@ import { acceptedRoof } from '../roof/roof-rules'
 import type { RoofPlaneNode } from './roof-scene-node'
 import { edgeLineFrameBase, type SurfaceFrame } from './surface-frame'
 
+/** A roof face on a plane that rises from an eave edge. */
+type EdgeFace = RoofFace & { edgeId: string }
+
 /** A roof point with its plan position and height snapped to the derived grid. */
 export function snappedRoofPoint(point: RoofPoint): RoofPoint {
   return {
@@ -30,7 +33,7 @@ export function snappedRoofPoint(point: RoofPoint): RoofPoint {
  * runs on from the frame below: its origin sits one lower slope length below the break line, down
  * the plane, so a point on the break line has the same v in both frames.
  */
-function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: RoofFace): SurfaceFrame {
+function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: EdgeFace): SurfaceFrame {
   const { roof, plateHeight } = body
   const plane = planes.find(
     (candidate) => candidate.edgeId === face.edgeId && candidate.tier === face.tier,
@@ -61,10 +64,10 @@ function planeFrame(body: RoofBody, planes: readonly EavePlane[], face: RoofFace
   }
 }
 
-type PlaneFaces = [RoofFace, ...RoofFace[]]
+type PlaneFaces = [EdgeFace, ...EdgeFace[]]
 
 /** The faces of each plane, one plane for each edge and tier, in the order each plane's first face appears. */
-function groupFacesByPlane(faces: readonly RoofFace[]): PlaneFaces[] {
+function groupFacesByPlane(faces: readonly EdgeFace[]): PlaneFaces[] {
   const planes = new Map<string, PlaneFaces>()
   for (const face of faces) {
     const key = `${face.edgeId}:${face.tier ?? 0}`
@@ -75,11 +78,16 @@ function groupFacesByPlane(faces: readonly RoofFace[]): PlaneFaces[] {
   return [...planes.values()]
 }
 
-/** One plane for each edge and tier that keeps a face, in the order of the faces; sliver faces are dropped. */
+/**
+ * One plane for each edge and tier that keeps a face, in the order of the faces; sliver faces and
+ * the face of a deck, which has no edge, are dropped.
+ */
 export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[] {
   const woundRoof = acceptedRoof(roof)
   if (woundRoof === undefined) return []
-  const solidFaces = geometry.faces.filter((face) => !isDegeneratePolygon(face.corners))
+  const solidFaces = geometry.faces.filter(
+    (face): face is EdgeFace => face.edgeId !== undefined && !isDegeneratePolygon(face.corners),
+  )
   const body = { roof: woundRoof, plateHeight: geometry.plateHeight }
   const bodyPlanes = roofBodyPlanes(woundRoof)
   return groupFacesByPlane(solidFaces).map((planeFaces) => {

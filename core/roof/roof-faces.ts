@@ -12,6 +12,7 @@ import {
   type RegionLines,
 } from './keyed-region-clip'
 import {
+  type EavePlane,
   lowestEavePlaneHeightAt,
   outsetHalfPlane,
   roofBodyPlanes,
@@ -24,7 +25,10 @@ import { conformedRegions } from './roof-face-conformance'
 
 export interface RoofFace {
   roofId: string
-  edgeId: string
+  /** The eave edge of the face's plane; a deck belongs to no edge and leaves it out. */
+  edgeId?: string
+  /** Set on the level face above a break with no pitch. */
+  deck?: true
   /** The count of breaks below the face; a lower face leaves it out. */
   tier?: number
   corners: RoofPoint[]
@@ -112,10 +116,17 @@ function polygonOnSharedCorners(polygon: Point[], shared: Map<Point, Point>): Po
   return distinct.length < MINIMUM_CORNERS ? [] : distinct
 }
 
+/** What names the plane of a face: the eave edge and the tier above a break, or the deck. */
+function planeNameOf(plane: EavePlane): Pick<RoofFace, 'edgeId' | 'deck' | 'tier'> {
+  if (plane.deck) return { deck: true, tier: plane.tier }
+  const tier = plane.tier === undefined ? {} : { tier: plane.tier }
+  return { edgeId: plane.edgeId, ...tier }
+}
+
 /**
- * One face for each surface plane of an eave edge: the lower face of each eave edge in outline
- * order, then the faces above each break in the same order. Corners run counterclockwise; an empty
- * face is left out, and so is the part of the roof under a deck plane.
+ * One face for each surface plane: the lower face of each eave edge in outline order, then the
+ * faces above each break in the same order, or the one face of its deck. Corners run
+ * counterclockwise; an empty face is left out, such as a deck above the point where the slopes meet.
  */
 export function roofFaces(body: RoofBody): RoofFace[] {
   const lines = regionLines(body.roof)
@@ -130,12 +141,11 @@ export function roofFaces(body: RoofBody): RoofFace[] {
   // crease, and every face that shares it must give it one height.
   return lines.planes.flatMap((plane, index) => {
     const region = polygonOnSharedCorners(regions[index] ?? [], shared)
-    if (plane.deck || region.length === 0) return []
+    if (region.length === 0) return []
     const corners = region.map((point) => ({
       ...point,
       height: lowestEavePlaneHeightAt(body, lines.planes, point),
     }))
-    const tier = plane.tier === undefined ? {} : { tier: plane.tier }
-    return [{ roofId: body.roof.id, edgeId: plane.edgeId, ...tier, corners }]
+    return [{ roofId: body.roof.id, ...planeNameOf(plane), corners }]
   })
 }
