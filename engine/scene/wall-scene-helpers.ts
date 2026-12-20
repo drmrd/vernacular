@@ -18,6 +18,7 @@ export function buildFloorWallGraph(floorWalls: WallSceneNode[]): PlanarGraph {
         start: pathStart(path),
         end: pathEnd(path),
         thickness: wall.thickness,
+        openStretches: wall.openStretches,
       }
     }),
   )
