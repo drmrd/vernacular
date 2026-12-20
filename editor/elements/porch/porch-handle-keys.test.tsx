@@ -9,6 +9,7 @@ import {
   frontPorchCorners,
   handleButton,
   holdOnHandle,
+  narrowFrontPorch,
   pressOnHandle,
   releaseOnHandle,
   sizeSentence,
@@ -87,6 +88,17 @@ describe('the size that an arrow key on a handle names in an imperial project', 
     expect(liveRegionText()).toBe(sizeSentence({ farEdge: -2500 - STEP_MM, units: 'imperial' }))
     expect(liveRegionText()).toMatch(/^Porch \d+'.* by \d+'/)
     expect(liveRegionText()).not.toContain('mm')
+  })
+})
+
+describe('the size that an arrow key on a handle names for a porch that is deeper than it is wide', () => {
+  it('puts the side across the plan first, though it is the shorter one', async () => {
+    mountSelectedPorch(narrowFrontPorch())
+
+    await pressOnHandle(SOUTH_EDGE, 'ArrowDown')
+
+    expect(liveRegionText()).toBe(sizeSentenceOf(2400, 6100))
+    expect(liveRegionText()).toBe('Porch 2.40 m by 6.10 m')
   })
 })
 

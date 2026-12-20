@@ -60,8 +60,8 @@ const FRONT_PORCH_CORNERS: readonly Point[] = [
   { x: WEST_ON_FACE.x, y: EAST_OUT.y },
 ]
 
-/** The porch the Porch tool places against the front wall: one flight, three open sides. */
-export function frontPorch(): Porch {
+/** The porch the Porch tool places for the corners, against the front wall of the invented story. */
+export function porchAgainstTheFrontWall(corners: readonly Point[]): Porch {
   const project = createEmptyProject({
     name: 'House',
     period: 'victorian',
@@ -69,9 +69,14 @@ export function frontPorch(): Porch {
     appVersion: '0.0.0',
   })
   project.floors = [createFloor('Ground', { id: GROUND_FLOOR_ID, walls: rectangleWalls() })]
-  const placement = porchPlacement(project, GROUND_FLOOR_ID, FRONT_PORCH_CORNERS)
-  if (!('porch' in placement)) throw new Error(`The front porch was refused: ${placement.refusal}`)
+  const placement = porchPlacement(project, GROUND_FLOOR_ID, corners)
+  if (!('porch' in placement)) throw new Error(`The porch was refused: ${placement.refusal}`)
   return placement.porch
+}
+
+/** The porch the Porch tool places against the front wall: one flight, three open sides. */
+export function frontPorch(): Porch {
+  return porchAgainstTheFrontWall(FRONT_PORCH_CORNERS)
 }
 
 /** The front porch with a flight on every open side, so it has no room for one more. */

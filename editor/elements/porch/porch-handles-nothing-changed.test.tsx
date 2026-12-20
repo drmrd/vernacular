@@ -32,7 +32,7 @@ describe('a drag of an edge handle that changes nothing in the porch', () => {
     expect(mounted.session.canUndo()).toBe(false)
   })
 
-  it('leaves the porch as it was, and one undo at most, when the pointer returns to the press', () => {
+  it('makes one undo step that changes nothing when the pointer returns to the press', () => {
     const mounted = mountSelectedPorch()
     const before = structuredClone(mounted.storedPorch()!)
     mounted.turnSnappingOff()
@@ -42,7 +42,8 @@ describe('a drag of an edge handle that changes nothing in the porch', () => {
     mounted.dragTo(FAR_EDGE_HANDLE)
     mounted.release(FAR_EDGE_HANDLE)
     expect(mounted.storedPorch()).toEqual(before)
-    if (mounted.session.canUndo()) act(() => void mounted.session.undo())
+    expect(mounted.session.canUndo()).toBe(true)
+    act(() => void mounted.session.undo())
 
     expect(mounted.storedPorch()).toEqual(before)
     expect(mounted.session.canUndo()).toBe(false)

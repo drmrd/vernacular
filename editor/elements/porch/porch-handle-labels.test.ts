@@ -33,7 +33,7 @@ function leaning(amount: number, positive: string, negative: string): string {
   return amount > 0 ? positive : negative
 }
 
-/** "Northeast corner" or "South edge", worked out from where the point lies, hyphens left out. */
+/** "Northeast corner" or "South edge", worked out from where the point lies. */
 function expectedName(point: Point, center: Point, northBearing: number): string {
   const offset = { x: point.x - center.x, y: point.y - center.y }
   const north = offset.x * -Math.sin(northBearing) + offset.y * Math.cos(northBearing)
@@ -56,9 +56,7 @@ describe('the handle labels of a selected porch', () => {
 
         expect(handles).toHaveLength(8)
         for (const handle of handles) {
-          expect(handle.label.replace('-', '')).toBe(
-            expectedName(handle.point, centerOf(porch), northBearing),
-          )
+          expect(handle.label).toBe(expectedName(handle.point, centerOf(porch), northBearing))
         }
         expect(new Set(handles.map((handle) => handle.label)).size).toBe(8)
       })
