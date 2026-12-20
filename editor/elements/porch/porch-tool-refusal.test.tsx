@@ -15,6 +15,8 @@ const NO_FLOOR = 'Choose a floor to draw a porch'
 
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
 const OPEN_SECOND: Point = { x: 5000, y: -6000 }
+// Level with the first corner, so the rectangle has no depth.
+const OPEN_LEVEL_WITH_FIRST: Point = { x: 5000, y: -4000 }
 const OPEN_NEAR_FIRST: Point = { x: 2100, y: -4100 }
 const WEST_ON_FACE: Point = { x: 1000, y: FRONT_FACE_MM }
 // Two meters into the story from the front wall, so the rectangle covers part of the room.
@@ -40,40 +42,44 @@ function expectNextTwoPressesToDrawThePorch({ pressAt, porches }: Pressable): vo
 }
 
 describe('two presses with the Porch tool that leave no rectangle to build on', () => {
-  it('at one point add nothing and say no porch fits that rectangle', async () => {
+  it('with no depth between them add nothing and say no porch fits that rectangle', async () => {
     const { pressAt, porches, dispatched } = await mountArmed()
 
     pressAt(OPEN_FIRST)
-    pressAt(OPEN_FIRST)
+    pressAt(OPEN_LEVEL_WITH_FIRST)
 
     expect(planNotice()).toBe(NO_FIT)
     expect(porches()).toEqual([])
     expect(dispatched()).toEqual([])
   })
 
-  it('drop the first corner, so the next two presses draw a porch', async () => {
-    const mounted = await mountArmed()
-    mounted.pressAt(OPEN_FIRST)
-    mounted.pressAt(OPEN_FIRST)
-
+  it('keep the first corner, so the next press draws a porch from it', async () => {
+    const { pressAt, porches } = await mountArmed()
+    pressAt(OPEN_FIRST)
+    pressAt(OPEN_LEVEL_WITH_FIRST)
     expect(planNotice()).toBe(NO_FIT)
-    expectNextTwoPressesToDrawThePorch(mounted)
+
+    pressAt(OPEN_SECOND)
+
+    expect(porches().map(porchCorners)).toEqual([axisRectangle(OPEN_FIRST, OPEN_SECOND)])
+    expect(planNotice()).toBeNull()
   })
 
   it('keep the notice through pointer moves while the outline follows, until the next press', async () => {
     const { pressAt, moveTo, porches, outlineCorners } = await mountArmed()
     pressAt(OPEN_FIRST)
-    pressAt(OPEN_FIRST)
+    pressAt(OPEN_LEVEL_WITH_FIRST)
     expect(planNotice()).toBe(NO_FIT)
 
     moveTo(OPEN_NEAR_FIRST)
 
     expect(planNotice()).toBe(NO_FIT)
-    pressAt(OPEN_FIRST)
+    expect(inMillimeters(outlineCorners() ?? [])).toEqual(
+      axisRectangle(OPEN_FIRST, OPEN_NEAR_FIRST),
+    )
+    pressAt(OPEN_SECOND)
+    expect(porches().map(porchCorners)).toEqual([axisRectangle(OPEN_FIRST, OPEN_SECOND)])
     expect(planNotice()).toBeNull()
-    moveTo(OPEN_SECOND)
-    expect(inMillimeters(outlineCorners() ?? [])).toEqual(axisRectangle(OPEN_FIRST, OPEN_SECOND))
-    expect(porches()).toEqual([])
   })
 })
 

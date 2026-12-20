@@ -20,7 +20,6 @@ const SIDE_ANGLE_DEGREES = 30
 const NEAR_MM = 50
 const ROUNDING_MM = 1
 const SOUTH_FACE_MM = -HALF_WALL_MM
-const NO_FIT = 'No roof fits that rectangle'
 
 const SOUTHWEST: Point = { x: -HALF_WALL_MM, y: -HALF_WALL_MM }
 const NORTHEAST: Point = { x: EAST_MM + HALF_WALL_MM, y: NORTH_MM + HALF_WALL_MM }
@@ -181,13 +180,13 @@ describe('a roof placed by two presses', () => {
 })
 
 describe('a second press on the first corner', () => {
-  it('adds nothing, says no roof fits, and keeps the first corner', async () => {
+  it('adds nothing, shows no notice, and keeps the first corner', async () => {
     const { pressAt, moveTo, roofs, session, outlineCorners } = await mountArmed()
     pressAt(OPEN_FIRST)
 
     pressAt(OPEN_FIRST)
 
-    expect(planNotice()).toBe(NO_FIT)
+    expect(planNotice()).toBeNull()
     expect(roofs()).toEqual([])
     expect(session.canUndo()).toBe(false)
     moveTo(OPEN_SECOND)

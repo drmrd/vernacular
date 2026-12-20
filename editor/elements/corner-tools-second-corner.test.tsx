@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../core'
 import {
+  liveRegionCarrier,
   RECTANGLE_TOOLS,
-  ROOF_RECTANGLE,
   setCorners,
   withInputs,
 } from './corner-tools-test-support'
-import { axisRectangle, liveRegionText } from './roof/roof-tool-plan-test-support'
+import {
+  axisRectangle,
+  inMillimeters,
+  liveRegionText,
+  press,
+} from './roof/roof-tool-plan-test-support'
 import { planNotice } from './roof/roof-tool-test-support'
 
 // Open ground south of the invented house, where nothing snaps.
@@ -14,7 +19,24 @@ const FIRST: Point = { x: 2000, y: -4000 }
 const OPPOSITE: Point = { x: 5000, y: -6000 }
 
 describe('a second corner on the first one, which spans nothing', () => {
-  it.each(withInputs([ROOF_RECTANGLE]))(
+  it.each(withInputs(RECTANGLE_TOOLS))(
+    'set by $inputLabel with $label sets nothing and says nothing new',
+    async ({ mount, ...input }) => {
+      const mounted = await mount()
+      await setCorners(mounted, input, [FIRST])
+      const said = { text: liveRegionText(), carrier: liveRegionCarrier() }
+
+      await setCorners(mounted, input, [FIRST])
+
+      expect(planNotice()).toBeNull()
+      expect(liveRegionText()).toBe(said.text)
+      expect(liveRegionCarrier()).toBe(said.carrier)
+      expect(mounted.drawn()).toEqual([])
+      expect(mounted.dispatched()).toEqual([])
+    },
+  )
+
+  it.each(withInputs(RECTANGLE_TOOLS))(
     'set by $inputLabel with $label keeps the first corner, so the next one draws from it',
     async ({ mount, ...input }) => {
       const mounted = await mount()
@@ -42,7 +64,7 @@ describe('a second corner that is refused', () => {
     },
   )
 
-  it.each(withInputs([ROOF_RECTANGLE]))(
+  it.each(withInputs(RECTANGLE_TOOLS))(
     'when set by $inputLabel with $label keeps the first corner, so the next one draws from it',
     async ({ mount, refusal, ...input }) => {
       const { drawnFirst = [], first, refused, accepted, sentence } = refusal
@@ -54,6 +76,23 @@ describe('a second corner that is refused', () => {
 
       expect(mounted.drawn().at(-1)).toEqual(axisRectangle(first, accepted))
       expect(planNotice()).toBeNull()
+    },
+  )
+
+  it.each(withInputs(RECTANGLE_TOOLS))(
+    'when set by $inputLabel with $label leaves its outline on the plan, and the arrow keys step from it',
+    async ({ mount, refusal, ...input }) => {
+      const { drawnFirst = [], first, refused, sentence } = refusal
+      const mounted = await mount()
+
+      await setCorners(mounted, input, [...drawnFirst, first, refused])
+
+      expect(planNotice()).toBe(sentence)
+      expect(inMillimeters(mounted.outlineCorners() ?? [])).toEqual(axisRectangle(first, refused))
+      await press('ArrowDown')
+      expect(inMillimeters(mounted.outlineCorners() ?? [])).toEqual(
+        axisRectangle(first, { x: refused.x, y: refused.y - 100 }),
+      )
     },
   )
 })

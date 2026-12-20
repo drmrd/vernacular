@@ -20,6 +20,8 @@ const NO_FIT = 'No porch fits that rectangle'
 
 // Far from every wall face, so a corner pressed here stays where it is pressed.
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
+// Level with the first corner, so a rectangle between the two has no depth.
+const OPEN_LEVEL_WITH_FIRST: Point = { x: 5000, y: -4000 }
 const OPEN_NEAR_FIRST: Point = { x: 2500, y: -4500 }
 
 async function mountArmed() {
@@ -32,7 +34,7 @@ describe('a refusal notice of the Porch tool', () => {
   it('stays when Enter on a wall changes the selection', async () => {
     const { pressAt } = await mountArmed()
     pressAt(OPEN_FIRST)
-    pressAt(OPEN_FIRST)
+    pressAt(OPEN_LEVEL_WITH_FIRST)
     expect(liveRegionText()).toBe(NO_FIT)
 
     await pressEnterOnTheWallProxy()

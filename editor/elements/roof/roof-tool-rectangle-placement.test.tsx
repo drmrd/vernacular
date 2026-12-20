@@ -11,6 +11,8 @@ import { armRoofTool, cantedBayWalls, mountRoofTool, planNotice } from './roof-t
 
 // Open ground east of the invented house, where nothing snaps.
 const FIRST: Point = { x: 10000, y: 1000 }
+// Level with the first corner, so a rectangle between the two has no depth.
+const LEVEL_WITH_FIRST: Point = { x: 14000, y: 1000 }
 const OPPOSITE: Point = { x: 14000, y: 4000 }
 const INSIDE_FIRST: Point = { x: 11000, y: 2000 }
 const INSIDE_OPPOSITE: Point = { x: 13000, y: 3000 }
@@ -33,9 +35,9 @@ describe('the Roof tool in Rectangle, beside its Corners shape', () => {
     expect(liveRegionText()).toBe(ROOF_PLACED)
   })
 
-  it('says that no roof fits a rectangle with no size, and places nothing', async () => {
+  it('says that no roof fits a rectangle with no depth, and places nothing', async () => {
     const mounted = await mountInRectangle()
-    pressAll(mounted, [FIRST, FIRST])
+    pressAll(mounted, [FIRST, LEVEL_WITH_FIRST])
 
     expect(mounted.roofs()).toEqual([])
     expect(planNotice()).toBe('No roof fits that rectangle')

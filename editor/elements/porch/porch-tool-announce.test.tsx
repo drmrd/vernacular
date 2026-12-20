@@ -26,6 +26,8 @@ function carrier(): Element | null {
 
 // Far from every wall face, so a corner set here stays where it is set.
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
+// Level with the first corner, so a rectangle between the two has no depth.
+const OPEN_LEVEL_WITH_FIRST: Point = { x: 5000, y: -4000 }
 
 async function mountArmed() {
   const mounted = mountPorchTool()
@@ -126,16 +128,17 @@ describe('a rectangle the Porch tool refuses', () => {
     const { pressAt } = await mountArmed()
 
     pressAt(OPEN_FIRST)
-    pressAt(OPEN_FIRST)
+    pressAt(OPEN_LEVEL_WITH_FIRST)
 
     expect(liveRegionText()).toBe(NO_FIT)
   })
 
-  it('is not announced as a placed porch, by two Enters at one point', async () => {
+  it('is not announced as a placed porch, by two Enters on one level', async () => {
     const { porches } = await mountArmed()
     await nudgeCandidateBy(OPEN_FIRST.x, OPEN_FIRST.y)
 
     await press('Enter')
+    await nudgeCandidateBy(OPEN_LEVEL_WITH_FIRST.x - OPEN_FIRST.x, 0)
     await press('Enter')
 
     expect(porches()).toEqual([])
@@ -149,7 +152,7 @@ describe('a rectangle the Porch tool refuses', () => {
     expect(liveRegionText()).toBe(PORCH_PLACED)
 
     pressAt(OPEN_FIRST)
-    pressAt(OPEN_FIRST)
+    pressAt(OPEN_LEVEL_WITH_FIRST)
 
     expect(porches()).toHaveLength(1)
     expect(liveRegionText()).toBe(NO_FIT)

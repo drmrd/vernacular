@@ -15,6 +15,8 @@ const FIRST: Point = { x: 2000, y: 1500 }
 const SECOND: Point = { x: 5000, y: 4000 }
 // East of the eave of a roof drawn between FIRST and SECOND, so the next roof is not covered.
 const THIRD: Point = { x: 10_000, y: 1000 }
+// Level with THIRD, so a rectangle between the two has no depth.
+const LEVEL_WITH_THIRD: Point = { x: 12_000, y: 1000 }
 const FOURTH: Point = { x: 12_000, y: 2500 }
 const ORIGIN: Point = { x: 0, y: 0 }
 
@@ -116,7 +118,7 @@ describe('a standing "Roof placed" with the Roof tool', () => {
     expect(liveRegionText()).toBe(ROOF_PLACED)
 
     tapAt(THIRD)
-    tapAt(THIRD)
+    tapAt(LEVEL_WITH_THIRD)
 
     expect(roofs()).toHaveLength(1)
     expect(planNotice()).toBe('No roof fits that rectangle')

@@ -176,13 +176,14 @@ describe('Enter with the Roof tool', () => {
     expect(withoutIds(roofs()[0]!)).toEqual(withoutIds(keyboardRoof))
   })
 
-  it('on a second press at the same candidate adds no roof, says none fits, and keeps the first corner', async () => {
+  it('on a second press at the same candidate adds no roof, says nothing new, and keeps the first corner', async () => {
     const { roofs, dispatched } = await mountArmed()
     await setCornerAt(OPEN_FIRST)
 
     await press('Enter')
 
-    expect(planNotice()).toBe('No roof fits that rectangle')
+    expect(planNotice()).toBeNull()
+    expect(liveRegionText()).toBe(CORNER_SET)
     expect(roofs()).toEqual([])
     expect(dispatched()).toEqual([])
     await press('ArrowRight', 5)
