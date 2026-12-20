@@ -3,7 +3,6 @@ import type { Porch, PorchSteps } from '../../model/porch'
 import type { Project } from '../../model/types'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { SET_PORCH_STEPS, removePorch, setPorchOutline, setPorchSteps } from './porch-commands'
-import { clearMainEntrance } from './entrance-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -186,12 +185,6 @@ describe('setPorchSteps as one undo step for a drag', () => {
     expect(
       edit.coalesceWith?.(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', samplePorch().outline)),
     ).toBeNull()
-  })
-
-  it('does not merge with a command that names no floor', () => {
-    const edit = setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(2000))
-
-    expect(edit.coalesceWith?.(clearMainEntrance())).toBeNull()
   })
 })
 

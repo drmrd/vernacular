@@ -1,6 +1,7 @@
 // Sample parameters for every registered command type, built against the ids
-// of the extensions fixture. The test that every command keeps `extensions`
-// fails for a registered type that has no entry here.
+// of the extensions fixture. A type of the project map that has no entry here
+// does not compile, and command-samples.test.ts fails for a type of the map
+// that has an entry and no handler.
 
 import type { ProjectCommandMap } from '../project-command-map'
 import { FLOOR_COMMAND_SAMPLES } from './floor-command-samples'

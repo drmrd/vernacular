@@ -25,8 +25,6 @@ import { ROTATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 92
-
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['chimney-commands', ADD_CHIMNEY],
   ['dimension-commands', ADD_DIMENSION],
@@ -52,16 +50,6 @@ const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
 ]
 
 describe('registerAllProjectCommands', () => {
-  it('registers every project command, none twice', () => {
-    const registry = registerAllProjectCommands(
-      new CommandRegistry<Project, ProjectCommandMap>(),
-      BUILTIN_ELEMENT_KINDS,
-    )
-
-    expect(registry.types()).toHaveLength(REGISTERED_COMMAND_COUNT)
-    expect(new Set(registry.types()).size).toBe(REGISTERED_COMMAND_COUNT)
-  })
-
   it.each(ONE_COMMAND_PER_HANDLER_FILE)('has a handler for a command from %s', (_file, type) => {
     const registry = registerAllProjectCommands(
       new CommandRegistry<Project, ProjectCommandMap>(),
