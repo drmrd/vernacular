@@ -54,6 +54,9 @@ function stepHeld(press: HeldPress, facts: PointerFacts): GestureStep {
   if (pointerId !== press.pointerId) {
     return { state: press, inputs: [] }
   }
+  if (phase === 'cancel' || phase === 'lost-capture') {
+    return { state: IDLE_GESTURE, inputs: [{ type: 'cancel', cause: 'pointer-cancel' }] }
+  }
   const dragging = press.dragging || pressBecameDrag(press.canvas, canvas, press.pointerType)
   if (phase === 'up') {
     return { state: IDLE_GESTURE, inputs: [{ type: 'release', at, dragged: dragging }] }
