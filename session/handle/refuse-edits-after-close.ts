@@ -2,6 +2,15 @@ import type { DispatchOutcome } from '../../core'
 import type { EditorSession } from '../editor-session/editor-session'
 import type { HandleNotices } from './handle-notices'
 
+const CLOSED_REFUSAL: DispatchOutcome = {
+  status: 'rejected',
+  rejection: {
+    rule: 'session/closed',
+    message: 'This project is closed, so the edit was not applied.',
+    detail: null,
+  },
+}
+
 /**
  * Once the handle is closed, dispatch, undo, and redo are refused and a notice is raised.
  * The methods are replaced on the session instance, so every holder of the session is covered.
@@ -14,7 +23,7 @@ export function refuseEditsAfterClose(
   const unlessClosed = (edit: () => DispatchOutcome): DispatchOutcome => {
     if (!isClosed()) return edit()
     notices.raise('edit-refused-after-close')
-    return { status: 'unchanged' }
+    return CLOSED_REFUSAL
   }
   const dispatchEdit = session.dispatch.bind(session)
   const undoEdit = session.undo.bind(session)

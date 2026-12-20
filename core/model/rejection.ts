@@ -7,6 +7,7 @@ export type RuleNameWithoutDetail =
   | 'element/translation-finite'
   | 'floor/missing'
   | 'site/ground-level'
+  | 'session/closed'
   | 'rule/unnamed'
 
 type RoofRuleName =
