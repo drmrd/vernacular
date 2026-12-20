@@ -80,6 +80,24 @@ describe('createEditorSession', () => {
   })
 })
 
+describe('the history of a session on a loaded project', () => {
+  it('goes back to the loaded project after one edit and no further', () => {
+    const first = createEditorSession(emptyProject())
+    first.dispatch(addFloor('Ground'))
+    const loaded = structuredClone(first.getProject()) as Project
+    const slices = { ...loaded }
+    const session = createEditorSession(loaded)
+    session.dispatch(addFloor('Upper'))
+
+    session.undo()
+    session.undo()
+
+    expect(session.canUndo()).toBe(false)
+    expect(session.getProject().floors).toBe(slices.floors)
+    expect(session.getProject()).toEqual(slices)
+  })
+})
+
 describe('createEditorSession subscription', () => {
   it('returns a stable scene graph reference until the next mutation', () => {
     const session = createEditorSession(emptyProject())
