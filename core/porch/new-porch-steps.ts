@@ -1,6 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
-import { edgeLength, endOf, flightFittedTo, longestEdge, startOf } from './porch-flight-span'
+import { edgeLength, endOf, longestEdge, startOf } from './porch-flight-span'
 import { woundStoredPorch } from './porch-winding'
 
 export interface NewFlightPlace {
@@ -64,17 +64,17 @@ function placementWithinGap(placement: Placement, gap: Gap): Placement[] {
   return [{ width: placement.width, position }]
 }
 
+/** The default width, or the whole length of an edge that is shorter. */
+function newFlightWidth(length: number): number {
+  return Math.min(NEW_PORCH_STEPS_WIDTH_MM, length)
+}
+
 /** Where a new flight fits on the open edge, one placement per gap that holds it. */
 function placementsOn(wound: Porch, edge: PorchEdge, position: number): Placement[] {
   const length = edgeLength(wound.outline, edge)
-  const width = Math.min(NEW_PORCH_STEPS_WIDTH_MM, length)
+  const width = newFlightWidth(length)
   const onEdge = wound.steps.filter((flight) => flight.edgeId === edge.id)
-  return gapsAround(onEdge, length).flatMap((gap) =>
-    placementWithinGap(
-      { width, position: Math.min(Math.max(position, width / 2), length - width / 2) },
-      gap,
-    ),
-  )
+  return gapsAround(onEdge, length).flatMap((gap) => placementWithinGap({ width, position }, gap))
 }
 
 /** Whether a gap on the open edge of the wound porch holds one more flight. */
@@ -121,13 +121,6 @@ export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps
   const edge = longestFreeOpenEdge(wound)
   if (edge === undefined) return undefined
   const length = edgeLength(wound.outline, edge)
-  const flight = flightFittedTo(
-    newFlightOn(
-      edge,
-      { width: NEW_PORCH_STEPS_WIDTH_MM, position: length / 2 },
-      globalThis.crypto.randomUUID(),
-    ),
-    length,
-  )
-  return [...wound.steps, flight]
+  const placement = { width: newFlightWidth(length), position: length / 2 }
+  return [...wound.steps, newFlightOn(edge, placement, globalThis.crypto.randomUUID())]
 }
