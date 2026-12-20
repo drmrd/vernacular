@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { createFloor } from '../model/factories'
 import type { Roof } from '../model/roof'
-import type { Point } from '../model/types'
 import { createRoof } from '../roof/create-roof'
 import {
   gambrelDeckRoof,
@@ -12,9 +11,11 @@ import {
   mansardDeckRoof,
   mansardRoof,
   SIDES,
+  TURNED_CORNERS,
 } from '../roof/two-plane-roof-samples-test-support'
 import { roofSceneNode, type RoofPlaneNode } from './roof-scene-node'
 import type { SurfaceFrame, SurfacePoint } from './surface-frame'
+import { numbersIn } from '../roof/numbers-in-test-support'
 
 const FRAME_DIGITS = 6
 const CORNER_TOLERANCE_MM = 0.1
@@ -23,17 +24,6 @@ const DECK_HEIGHT_MM = MANSARD_PLATE_HEIGHT_MM + MANSARD_BREAK_HEIGHT_MM
 
 const floor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2438 })
 
-/**
- * The 10 m by 8 m sample rectangle turned so that its long side runs along (4, 3): the corner (x, y)
- * of the sample is x * (0.8, 0.6) + y * (-0.6, 0.8). Its first edge, from (0, 0) to (8000, 6000),
- * runs along (0.8, 0.6), and the inward normal of that edge is (-0.6, 0.8).
- */
-const TURNED_CORNERS: Point[] = [
-  { x: 0, y: 0 },
-  { x: 8000, y: 6000 },
-  { x: 3200, y: 12400 },
-  { x: -4800, y: 6400 },
-]
 const ALONG = 0.8
 const ACROSS = 0.6
 /** The deck of the turned sample, by the (u, v) of its corners: the corners of the unturned deck. */
@@ -66,7 +56,7 @@ function gambrelDeckStartedAtAGable(): Roof {
 }
 
 function isDeck(plane: RoofPlaneNode): boolean {
-  return 'deck' in plane && plane.deck === true
+  return plane.deck === true
 }
 
 function deckOf(roof: Roof): RoofPlaneNode {
@@ -95,12 +85,6 @@ function uOf(point: SurfacePoint, frame: SurfaceFrame): number {
 
 function vOf(point: SurfacePoint, frame: SurfaceFrame): number {
   return dotOf(minus(point, frame.origin), frame.vAxis)
-}
-
-function numbersIn(value: unknown): number[] {
-  if (typeof value === 'number') return [value]
-  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(numbersIn)
-  return []
 }
 
 describe('the frame of the deck of a mansard', () => {

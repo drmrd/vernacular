@@ -8,6 +8,7 @@ import {
   mansardDeckRoof,
   withoutProfile,
 } from './two-plane-roof-samples-test-support'
+import { numbersIn } from './numbers-in-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
 const EAVE_OVERHANG_MM = 300
@@ -15,19 +16,13 @@ const GAMBREL_EAVE_END_COUNT = 4
 /** 3000 plate + 8000 run at pitch 2 gives 11000 at the ridge; a break at 3000 + 9000 = 12000 lies above it. */
 const BREAK_ABOVE_THE_RIDGE_MM = 9000
 
-function isDeck(face: object): boolean {
-  return (face as { deck?: unknown }).deck === true
+function isDeck({ deck }: { deck?: true }): boolean {
+  return deck === true
 }
 
 /** The faces as sets of corners, so that the order of faces and of corners does not matter. */
 function shapesOf(faces: readonly { corners: readonly Corner[] }[]): string[] {
   return faces.map(({ corners }) => JSON.stringify(sortedCorners(corners))).sort()
-}
-
-function numbersIn(value: unknown): number[] {
-  if (typeof value === 'number') return [value]
-  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(numbersIn)
-  return []
 }
 
 describe('the lower faces of a roof with a deck', () => {

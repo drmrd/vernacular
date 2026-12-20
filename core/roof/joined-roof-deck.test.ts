@@ -26,6 +26,7 @@ import {
   piecesOn,
   wholeFacesOf,
 } from './visible-roof-faces-test-support'
+import { numbersIn } from './numbers-in-test-support'
 
 const DECK_HEIGHT_MM = 5000
 const WING_ENDING_ON_THE_DECK_MM = 3500
@@ -72,12 +73,6 @@ function projectWith(northY: number): Plan {
 function joinedGeometryOf(project: Plan, roofId: string): RoofGeometry {
   const placed = placedOf(project, roofId)
   return deriveJoinedRoofGeometry(placed, othersOf(placedRoofBodies(project), placed))
-}
-
-function numbersIn(value: unknown): number[] {
-  if (typeof value === 'number') return [value]
-  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(numbersIn)
-  return []
 }
 
 function deckPiecesOf({ faces }: RoofGeometry): RoofFace[] {

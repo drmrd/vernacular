@@ -38,7 +38,7 @@ const WING_THROUGH_THE_DECK_MM = 9000
 const floor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2438 })
 
 function isDeck(plane: RoofPlaneNode): boolean {
-  return 'deck' in plane && plane.deck === true
+  return plane.deck === true
 }
 
 function deckOf(planes: readonly RoofPlaneNode[]): RoofPlaneNode {

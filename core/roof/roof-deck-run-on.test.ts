@@ -86,13 +86,10 @@ describe.each([
     expect(distance).toBeCloseTo(BREAK_DISTANCE_MM, TOLERANCE_DIGITS)
   })
 
-  it('gives a finite distance for a hipped porch roof whose level ridge lies on the deck', () => {
+  it('ends at the break for a hipped porch roof whose level ridge lies on the deck', () => {
     // The porch is 6 m wide, so its ridge runs level at 4250 + 3000 / 4 = 5000 from y = 1000 on.
     const porch = bodyOf(porchRoof(joinedSamplePorch({ plateHeight: 4250 })))
-    const distance = runOnDistance(porch, 'north', house)
 
-    expect(Number.isFinite(distance)).toBe(true)
-    expect(distance).toBeGreaterThanOrEqual(0)
-    expect(distance).toBeLessThanOrEqual(FAR_SIDE_MM)
+    expect(runOnDistance(porch, 'north', house)).toBeCloseTo(BREAK_DISTANCE_MM, TOLERANCE_DIGITS)
   })
 })

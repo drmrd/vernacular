@@ -6,39 +6,20 @@ import { checkedRoof, eavePlanes, roofBody, roofBodyPlanes } from '../index'
 import { eavePlaneHeightAt } from './roof-body'
 import { createRoof } from './create-roof'
 import {
+  CLOCKWISE_CORNERS,
   gambrelDeckRoof,
   gambrelRoof,
   MANSARD_BREAK_HEIGHT_MM,
   MANSARD_LOWER_PITCH,
   mansardDeckRoof,
   mansardRoof,
+  TURNED_CORNERS,
 } from './two-plane-roof-samples-test-support'
+import { numbersIn } from './numbers-in-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
 const PLATE_HEIGHT_MM = 3000
 const FAR_MM = 1000000
-const OUTLINE_WIDTH_MM = 10000
-const OUTLINE_DEPTH_MM = 8000
-
-/**
- * The 10 m by 8 m rectangle turned so that its long side runs along (4, 3): every corner is the
- * sample corner x * (0.8, 0.6) + y * (-0.6, 0.8), so (10000, 0) is (8000, 6000), (10000, 8000) is
- * (3200, 12400), and (0, 8000) is (-4800, 6400).
- */
-const TURNED_CORNERS: Point[] = [
-  { x: 0, y: 0 },
-  { x: 8000, y: 6000 },
-  { x: 3200, y: 12400 },
-  { x: -4800, y: 6400 },
-]
-
-/** The sample rectangle stored clockwise, so every edge is walked the other way around. The model keeps outlines counterclockwise, so these reach the geometry through `checkedRoof`. */
-const CLOCKWISE_CORNERS: Point[] = [
-  { x: 0, y: 0 },
-  { x: 0, y: OUTLINE_DEPTH_MM },
-  { x: OUTLINE_WIDTH_MM, y: OUTLINE_DEPTH_MM },
-  { x: OUTLINE_WIDTH_MM, y: 0 },
-]
 
 function roofOn(corners: Point[], breaks: { height: number; pitchAbove: number }[]): Roof {
   return createRoof({
@@ -123,19 +104,8 @@ describe('the lower planes of roofBodyPlanes for a roof with a deck', () => {
   })
 })
 
-/** The fields of a plane, whichever way the plane type models a deck. */
-function fieldsOf(plane: object): Record<string, unknown> {
-  return { ...plane }
-}
-
 function deckPlanesOf(roof: Roof) {
-  return roofBodyPlanes(roof).filter((plane) => fieldsOf(plane).deck === true)
-}
-
-function numbersIn(value: unknown): number[] {
-  if (typeof value === 'number') return [value]
-  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(numbersIn)
-  return []
+  return roofBodyPlanes(roof).filter((plane) => plane.deck === true)
 }
 
 // The deck sits at the plate height plus the break height: 3000 + 2000 = 5000.
@@ -165,13 +135,13 @@ describe('roofBodyPlanes for a roof with a deck', () => {
     (_name, roof) => {
       const [deck] = deckPlanesOf(roof)
 
-      expect(fieldsOf(deck!)).toMatchObject({
+      expect(deck).toMatchObject({
         deck: true,
         pitch: 0,
         rise: MANSARD_BREAK_HEIGHT_MM,
         tier: 1,
       })
-      expect(fieldsOf(deck!).edgeId).toBeUndefined()
+      expect(deck).not.toHaveProperty('edgeId')
     },
   )
 
@@ -209,7 +179,7 @@ describe('roofBodyPlanes for a roof with a break above its deck', () => {
   it('keeps the deck at the first break height and tier 1', () => {
     const [deck] = deckPlanesOf(roof)
 
-    expect(fieldsOf(deck!)).toMatchObject({ pitch: 0, rise: MANSARD_BREAK_HEIGHT_MM, tier: 1 })
+    expect(deck).toMatchObject({ pitch: 0, rise: MANSARD_BREAK_HEIGHT_MM, tier: 1 })
   })
 
   it('has only finite numbers in every plane', () => {

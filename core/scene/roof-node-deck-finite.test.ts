@@ -4,6 +4,7 @@ import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import { createRoof } from '../roof/create-roof'
 import { roofSceneNode } from './roof-scene-node'
+import { numbersIn } from '../roof/numbers-in-test-support'
 
 const floor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2438 })
 
@@ -37,12 +38,6 @@ function deckRoofOn(corners: Point[]): Roof {
     plateHeight: PLATE_HEIGHT_MM,
     profile: { breaks: [{ height: BREAK_HEIGHT_MM, pitchAbove: 0 }] },
   })
-}
-
-function numbersIn(value: unknown): number[] {
-  if (typeof value === 'number') return [value]
-  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(numbersIn)
-  return []
 }
 
 describe('the roof scene node of a roof with a deck over a triangle or a trapezoid', () => {

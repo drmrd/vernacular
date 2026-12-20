@@ -4,10 +4,12 @@ import type { Point } from '../model/types'
 import { createRoof } from './create-roof'
 import { LOWER_CORNERS, type Corner } from './two-plane-roof-corners-test-support'
 import {
+  CLOCKWISE_CORNERS,
   gambrelDeckRoof,
   MANSARD_BREAK_HEIGHT_MM,
   mansardDeckRoof,
   SIDES,
+  TURNED_CORNERS,
 } from './two-plane-roof-samples-test-support'
 
 /** A roof with a deck and the faces it has: the lower faces, and the one deck face. */
@@ -30,18 +32,6 @@ const DEPTH_MM = 8000
 /** The lower faces of the 10 m by 8 m sample, in outline order. */
 const SAMPLE_LOWER: Corner[][] = SIDES.map((side) => LOWER_CORNERS[side] ?? [])
 
-/**
- * The sample rectangle turned so that its long side runs along (4, 3): the corner (x, y) of the
- * sample is x * (0.8, 0.6) + y * (-0.6, 0.8), so (10000, 0) is (8000, 6000), (10000, 8000) is
- * (3200, 12400), and (0, 8000) is (-4800, 6400). Heights do not change.
- */
-const TURNED_CORNERS: Point[] = [
-  { x: 0, y: 0 },
-  { x: 8000, y: 6000 },
-  { x: 3200, y: 12400 },
-  { x: -4800, y: 6400 },
-]
-
 function turned({ x, y, height }: Corner): Corner {
   return { x: ALONG * x - ACROSS * y, y: ACROSS * x + ALONG * y, height }
 }
@@ -56,14 +46,6 @@ const TURNED_DECK: Corner[] = [
   { x: 6600, y: 6200, height: DECK_HEIGHT_MM },
   { x: 3000, y: 11000, height: DECK_HEIGHT_MM },
   { x: -3400, y: 6200, height: DECK_HEIGHT_MM },
-]
-
-/** The sample rectangle walked clockwise; the model keeps outlines counterclockwise. */
-const CLOCKWISE_CORNERS: Point[] = [
-  { x: 0, y: 0 },
-  { x: 0, y: DEPTH_MM },
-  { x: WIDTH_MM, y: DEPTH_MM },
-  { x: WIDTH_MM, y: 0 },
 ]
 
 function deckRoofOn(id: string, corners: Point[], kinds: RoofEdgeKind[] = []): Roof {

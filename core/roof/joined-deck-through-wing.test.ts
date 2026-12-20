@@ -6,6 +6,7 @@ import { placedRoofBodies } from './placed-roof-bodies'
 import type { RoofGeometry } from './roof-geometry'
 import { crossWingRoof, mansardDeckRoof } from './two-plane-roof-samples-test-support'
 import { liesStrictlyInside, othersOf } from './visible-roof-faces-test-support'
+import { numbersIn } from './numbers-in-test-support'
 
 const GRID_STEP_MM = 250
 const GRID_WEST_MM = -125
@@ -24,12 +25,6 @@ const project = oneStory([mansardDeckRoof(), crossWingRoof()])
 function joinedGeometryOf(roofId: string): RoofGeometry {
   const placed = placedOf(project, roofId)
   return deriveJoinedRoofGeometry(placed, othersOf(placedRoofBodies(project), placed))
-}
-
-function numbersIn(value: unknown): number[] {
-  if (typeof value === 'number') return [value]
-  if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(numbersIn)
-  return []
 }
 
 function gridPoints(): Point[] {

@@ -5,7 +5,11 @@ import type { Roof } from '../model/roof'
 import type { Point, Project } from '../model/types'
 import { sampleFloor, UPPER_FLOOR_ELEVATION_MM } from './joined-roof-samples-test-support'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { roofArbitrary, twoPlaneRoofArbitrary } from './roof-arbitraries-test-support'
+import {
+  deckRoofArbitrary,
+  roofArbitrary,
+  twoPlaneRoofArbitrary,
+} from './roof-arbitraries-test-support'
 import {
   type EavePlane,
   eavePlanes,
@@ -142,11 +146,12 @@ function bodiesNearOneAnother(roofs: fc.Arbitrary<Roof>): fc.Arbitrary<Pick<Proj
  */
 export const joinedBodiesArbitrary = bodiesNearOneAnother(acceptedRoofArbitrary)
 
-/** Bodies like `joinedBodiesArbitrary`, where about two of three roofs have a break. */
+/** Bodies like `joinedBodiesArbitrary`, where about three of four roofs have a break or a deck. */
 export const joinedTwoPlaneBodiesArbitrary = bodiesNearOneAnother(
   fc.oneof(
     { weight: 1, arbitrary: acceptedRoofArbitrary },
     { weight: 2, arbitrary: twoPlaneRoofArbitrary },
+    { weight: 1, arbitrary: deckRoofArbitrary },
   ),
 )
 

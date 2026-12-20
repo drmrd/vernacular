@@ -1,4 +1,5 @@
 import type { Roof } from '../model/roof'
+import type { Point } from '../model/types'
 import { createRoof } from './create-roof'
 
 export const MANSARD_PLATE_HEIGHT_MM = 3000
@@ -10,6 +11,26 @@ export const MANSARD_BREAK_RUN_MM = MANSARD_BREAK_HEIGHT_MM / MANSARD_LOWER_PITC
 
 /** The four sides of the two-plane samples, in outline order. */
 export const SIDES = ['south', 'east', 'north', 'west']
+
+/**
+ * The 10 m by 8 m sample rectangle turned so that its long side runs along (4, 3): every corner is
+ * the sample corner x * (0.8, 0.6) + y * (-0.6, 0.8), so (10000, 0) is (8000, 6000), (10000, 8000)
+ * is (3200, 12400), and (0, 8000) is (-4800, 6400).
+ */
+export const TURNED_CORNERS: Point[] = [
+  { x: 0, y: 0 },
+  { x: 8000, y: 6000 },
+  { x: 3200, y: 12400 },
+  { x: -4800, y: 6400 },
+]
+
+/** The sample rectangle walked clockwise; the model keeps outlines counterclockwise. */
+export const CLOCKWISE_CORNERS: Point[] = [
+  { x: 0, y: 0 },
+  { x: 0, y: 8000 },
+  { x: 10000, y: 8000 },
+  { x: 10000, y: 0 },
+]
 
 export interface TwoPlaneRoofOptions {
   overhang?: number

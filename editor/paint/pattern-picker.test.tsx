@@ -15,6 +15,7 @@ import { PatternPicker } from './pattern-picker'
 
 const FLOOR_REF: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
 const ROOF_REF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
+const DECK_REF: SurfaceRef = { kind: 'roof-deck', roofId: 'roof-1' }
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
 
 afterEach(cleanup)
@@ -43,6 +44,17 @@ describe('PatternPicker', () => {
     expect(within(group).getByRole('radio', { name: 'Wood shingles' })).toBeInTheDocument()
     expect(within(group).getByRole('radio', { name: 'Slate' })).toBeInTheDocument()
     expect(within(group).getByRole('radio', { name: 'Standing-seam metal' })).toBeInTheDocument()
+  })
+
+  it('lists the roofing patterns for the deck of a roof under the Roofing legend', () => {
+    render(<PatternPicker surface={DECK_REF} patternId={undefined} dispatch={vi.fn()} />)
+
+    const group = screen.getByRole('group', { name: 'Roofing' })
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('value')),
+    ).toEqual(['wood-shingles', 'slate', 'standing-seam-metal'])
   })
 
   it('marks the active pattern as selected', () => {
