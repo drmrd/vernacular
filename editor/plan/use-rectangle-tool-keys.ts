@@ -1,11 +1,6 @@
 import type { Point, RoofRectangle } from '../../core'
 import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
-import {
-  claimKeystroke,
-  keyBelongsElsewhere,
-  ownsKeystroke,
-  useArmedToolKeydown,
-} from './keyboard-guard'
+import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from './keyboard-guard'
 import {
   advanceCorners,
   outlineTo,
@@ -30,6 +25,8 @@ export interface RectangleKeyActions {
   readonly snap: (point: Point) => RectangleCorner
   /** Places the shape on the rectangle the two corners span, on the floor. */
   readonly place: (rectangle: RoofRectangle, floorId: string) => void
+  /** What Enter does with no active floor, when the tool has something to say there. */
+  readonly noFloor?: () => void
 }
 
 /** Escape with a first corner drops it and claims the key, so the tool stays armed. */
@@ -43,15 +40,19 @@ function dropOnEscape(
   claimKeystroke(event)
 }
 
-/** Enter sets the first corner at the candidate, or places the shape on the second. */
+/** Enter sets the first corner at the candidate, or places the shape on the second; a held Enter does it once. */
 function setCorner(
   event: KeyboardEvent,
   corners: RectangleCorners,
   actions: RectangleKeyActions & RectangleKeySentences,
 ): void {
   const { floorId } = actions
-  if (floorId === null) return
+  if (floorId === null) {
+    if (!event.repeat) actions.noFloor?.()
+    return
+  }
   event.preventDefault()
+  if (event.repeat) return
   const corner = actions.snap(corners.candidate())
   const rectangle = advanceCorners(corners, corner)
   if (rectangle === undefined)
@@ -81,7 +82,7 @@ export function useRectangleToolKeys(
 ): void {
   const keys = { ...sentences, ...actions }
   useArmedToolKeydown(true, (event) => {
-    if (keyBelongsElsewhere(event) || ownsKeystroke(event.target, event.key)) return
+    if (keyBelongsElsewhere(event)) return
     if (event.key === ESCAPE_KEY) dropOnEscape(corners, event, keys)
     else if (event.key === ENTER_KEY) setCorner(event, corners, keys)
     else moveCandidate(event, corners, keys)

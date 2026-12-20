@@ -8,7 +8,7 @@ import {
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
-import { advanceCorners, outlineTo } from '../../plan/rectangle-corners'
+import { advanceCorners, outlineTo, type RectangleCorners } from '../../plan/rectangle-corners'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
 import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useViewport } from '../../plan/viewport-context'
@@ -19,6 +19,11 @@ import { PORCH_CORNER_CLEARED_SENTENCE, porchRefusalSentence } from './porch-too
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
 const PORCH_KEYS = { cleared: PORCH_CORNER_CLEARED_SENTENCE }
+
+/** The reason a porch cannot be drawn with no active floor, for a press and for Enter alike. */
+function showNoFloorNotice(corners: RectangleCorners): void {
+  corners.show({ notice: porchRefusalSentence('no-floor') })
+}
 
 /** Two primary presses, or two Enters at the keyboard candidate, draw a porch on their rectangle, with corners that snap to wall faces. */
 export function usePorchTool(): ToolPointerHandlers {
@@ -43,14 +48,16 @@ export function usePorchTool(): ToolPointerHandlers {
     corners.drop()
   }
 
-  useRectangleToolKeys(corners, PORCH_KEYS, { floorId, snap: snapCorner, place: placePorch })
+  useRectangleToolKeys(corners, PORCH_KEYS, {
+    floorId,
+    snap: snapCorner,
+    place: placePorch,
+    noFloor: () => showNoFloorNotice(corners),
+  })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON) return
-    if (floorId === null) {
-      corners.show({ notice: porchRefusalSentence('no-floor') })
-      return
-    }
+    if (floorId === null) return showNoFloorNotice(corners)
     const rectangle = advanceCorners(corners, cornerAt(event))
     if (rectangle === undefined) corners.show({})
     else placePorch(rectangle, floorId)
