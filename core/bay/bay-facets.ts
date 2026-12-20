@@ -49,6 +49,15 @@ function bayCorners(bay: Bay): BayCorner[] {
   ]
 }
 
+/** The length of each facet, from the one nearest the start of the host wall. */
+export function facetLengths(bay: Bay): number[] {
+  const corners = bayCorners(bay)
+  return corners.slice(1).map((corner, index) => {
+    const before = corners[index] as BayCorner
+    return Math.hypot(corner.along - before.along, corner.out - before.out)
+  })
+}
+
 /** What the sides leave of the width for the front. Below 0 when the sides cross. */
 export function frontLength(bay: Bay): number {
   const angles = sideAngles(bay)

@@ -139,7 +139,11 @@ export {
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
 export type { BayDefaults, BayForm, BayPreset, BayType } from './registries/bay-types'
-export { BAY_TYPE_REGISTRY_VERSION, builtinBayTypes } from './registries/bay-types'
+export {
+  BAY_TYPE_REGISTRY_VERSION,
+  DEFAULT_BAY_JAMB_MM,
+  builtinBayTypes,
+} from './registries/bay-types'
 export type { PorchPreset } from './registries/porch-presets'
 export {
   PORCH_PRESET_REGISTRY_VERSION,
@@ -348,6 +352,9 @@ export {
   setPorchSteps,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
+export type { AddBayParams } from './commands/handlers/bay-commands'
+export { ADD_BAY, addBay } from './commands/handlers/bay-commands'
+export { registerBayCommands } from './commands/handlers/bay-command-handlers'
 export type {
   RemoveElementsParams,
   TranslateElementsParams,
@@ -1273,12 +1280,12 @@ export type {
 } from './model/porch'
 export type { Bay, BayFacet, BayFacetWindow, BayGlazing } from './model/bay'
 export type { BayFacetLine } from './bay/bay-facets'
-export { bayFacets } from './bay/bay-facets'
+export { bayFacets, facetLengths } from './bay/bay-facets'
 export { BAY_MESSAGES } from './bay/bay-messages'
-export { checkBaySize } from './bay/bay-rules'
+export { checkBayPlace, checkBaySize } from './bay/bay-rules'
 export type { BayStretch } from './bay/bay-span'
 export { bayStretch, checkBaySpan } from './bay/bay-span'
-export { checkFacetWindow, windowWidthOnFacet } from './bay/bay-window-rules'
+export { checkBayWindows, checkFacetWindow, windowWidthOnFacet } from './bay/bay-window-rules'
 export type { NewBayOptions } from './bay/create-bay'
 export { createBay } from './bay/create-bay'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'

@@ -30,11 +30,14 @@ export interface BayType extends RegistryEntry {
 
 export const BAY_TYPE_REGISTRY_VERSION = 1
 
+/** The jamb of a bay that stores no default window. */
+export const DEFAULT_BAY_JAMB_MM = 150
+
 const DEFAULT_GLAZING: BayGlazing = {
   type: 'double-hung-window',
   height: 1500,
   sillHeight: 600,
-  jamb: 150,
+  jamb: DEFAULT_BAY_JAMB_MM,
 }
 
 // First guesses from section 14 of the bay window spec for the owner to check against period sources.

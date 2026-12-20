@@ -1,4 +1,5 @@
 export const BAY_MESSAGES = {
+  hostWallMissing: 'The wall of the bay is not on this floor',
   notOnTheWall: 'The bay must lie on its wall, at least one wall thickness from each end',
   widthTooSmall: 'A bay must be at least 600 mm wide',
   depthTooSmall: 'A bay must be at least 150 mm deep',

@@ -1,9 +1,10 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
-import type { Wall } from '../model/types'
+import type { Floor, Wall } from '../model/types'
 import { frontLength, sideAngles } from './bay-facets'
 import { BAY_MESSAGES } from './bay-messages'
+import { checkBaySpan } from './bay-span'
 
 const MIN_WIDTH_MM = 600
 const MIN_DEPTH_MM = 150
@@ -38,4 +39,11 @@ export function checkBaySize(bay: Bay, hostWall: HostWall): string | undefined {
   if (!(frontLength(bay) >= MIN_FRONT_MM - LENGTH_TOLERANCE_MM)) return BAY_MESSAGES.frontTooShort
   if (!liesOnWall(bay, hostWall)) return BAY_MESSAGES.notOnTheWall
   return undefined
+}
+
+/** The message of the first rule that the bay breaks on its floor, its windows aside. */
+export function checkBayPlace(bay: Bay, floor: Floor): string | undefined {
+  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
+  if (hostWall === undefined) return BAY_MESSAGES.hostWallMissing
+  return checkBaySize(bay, hostWall) ?? checkBaySpan(bay, floor)
 }

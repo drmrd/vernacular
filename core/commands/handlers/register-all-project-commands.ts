@@ -3,6 +3,7 @@ import type { Project } from '../../model/types'
 import type { CommandRegistry } from '../command-registry'
 import type { ProjectCommandMap } from '../project-command-map'
 import { bindRoomRecordsInEveryHandler } from '../room-record-binding'
+import { registerBayCommands } from './bay-command-handlers'
 import { registerChimneyCommands } from './chimney-commands'
 import { registerDimensionCommands } from './dimension-commands'
 import { registerElementCommands } from './element-commands'
@@ -40,6 +41,7 @@ export function registerAllProjectCommands(
   registerStairCommands(registry)
   registerRoofCommands(registry)
   registerPorchCommands(registry)
+  registerBayCommands(registry)
   registerChimneyCommands(registry)
   registerTransformCommands(registry)
   registerPaintCommands(registry)

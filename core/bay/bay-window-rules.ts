@@ -1,6 +1,8 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import type { BayFacetWindow } from '../model/bay'
+import type { Bay, BayFacetWindow } from '../model/bay'
+import { DEFAULT_BAY_JAMB_MM } from '../registries/bay-types'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
+import { facetLengths } from './bay-facets'
 import { BAY_MESSAGES } from './bay-messages'
 
 /** The width of a window on its facet. One with no width of its own leaves a jamb at each end. */
@@ -24,4 +26,15 @@ export function checkFacetWindow(
   if (slack < 0) return BAY_MESSAGES.windowTooWideForTheFacet
   if (!(Math.abs(window.offset ?? 0) <= slack)) return BAY_MESSAGES.windowOffTheFacet
   return undefined
+}
+
+/** The message of the first window of the bay that does not fit its facet, or undefined for none. */
+export function checkBayWindows(bay: Bay): string | undefined {
+  const jamb = bay.glazing?.jamb ?? DEFAULT_BAY_JAMB_MM
+  return facetLengths(bay)
+    .map((length, index) => {
+      const window = bay.facets?.[index]?.window
+      return window && checkFacetWindow(window, length, jamb)
+    })
+    .find((refusal) => refusal !== undefined)
 }
