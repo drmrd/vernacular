@@ -5,3 +5,18 @@
     0 0 0 2px var(--color-surface),
     0 0 0 4px var(--color-indicator);
 }
+
+/* A browser drops a box-shadow in forced-colors mode, and the fill is replaced there too, so the
+   chosen chip takes an outline, which stays. A focused chosen chip shows the outline as a double
+   line, so that the focus and the choice both read. */
+@media (forced-colors: active) {
+  .color-chip[aria-pressed='true'] {
+    outline: 2px solid var(--color-indicator);
+    outline-offset: 2px;
+  }
+
+  .color-chip[aria-pressed='true']:focus-visible {
+    outline-style: double;
+    outline-width: 6px;
+  }
+}

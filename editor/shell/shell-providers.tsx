@@ -81,8 +81,8 @@ function FloorSwitchSelectionClearer() {
   return null
 }
 
-// A render-nothing layer that defaults the active paint surface to a selected
-// wall's first face, so clicking a wall on the plan also chooses what to paint.
+// A render-nothing layer that sets the active paint surface from the selection, so clicking
+// a piece on the plan also chooses what to paint (see `paintTargetForSelection`).
 function EntitySurfaceBridge() {
   useEntitySurfaceBridge()
   return null
