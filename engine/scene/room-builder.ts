@@ -126,6 +126,15 @@ function roomCapGeometry(boundary: Point[], holes?: Point[][]): RoomCapGeometry 
   }
 }
 
+function regionCaps(regions: NonNullable<RoomSceneNode['cut']>['outer']): RoomCapGeometry[] {
+  return regions.map((region) =>
+    roomCapGeometry(
+      [...region.outline],
+      region.holes.map((hole) => [...hole]),
+    ),
+  )
+}
+
 /**
  * The caps of the floor slab: one per piece of the cut room's outer footprint, so no cap
  * lies under a stack, or the room's own cap when no element cuts it.
@@ -134,12 +143,13 @@ function slabCaps(node: RoomSceneNode): RoomCapGeometry[] {
   if (node.cut === undefined) {
     return [roomCapGeometry(node.outerPolygon ?? node.clearPolygon, node.holes)]
   }
-  return node.cut.outer.map((region) =>
-    roomCapGeometry(
-      [...region.outline],
-      region.holes.map((hole) => [...hole]),
-    ),
-  )
+  return regionCaps(node.cut.outer)
+}
+
+/** The caps of the ceiling: one per clear piece of a cut room, or the room's own clear cap. */
+function ceilingCaps(node: RoomSceneNode): RoomCapGeometry[] {
+  if (node.cut === undefined) return [roomCapGeometry(node.clearPolygon, node.holes)]
+  return regionCaps(node.cut.clear)
 }
 
 /** The slab's three contiguous sections, in geometry order: top, base, sides. */
@@ -215,13 +225,12 @@ function buildCeilingMesh(
   node: RoomSceneNode,
   materials: MaterialProvider,
   floorId: string,
-): THREE.Mesh {
+): THREE.Mesh | undefined {
   // The ceiling bounds the clear interior, not the full slab footprint that now reaches the wall outer faces.
-  const cap = roomCapGeometry(node.clearPolygon, node.holes)
-  const positions = slabCapPositions(
-    cap.points,
-    reverseTriangleWinding(cap.triangles),
-    ceilingHeight(node),
+  const caps = ceilingCaps(node)
+  if (caps.length === 0) return undefined
+  const positions = caps.flatMap((cap) =>
+    slabCapPositions(cap.points, reverseTriangleWinding(cap.triangles), ceilingHeight(node)),
   )
   const surface: SurfaceRef = { kind: 'ceiling', floorId }
   const placement = materials.placement?.('base', surface)
@@ -245,6 +254,7 @@ export function buildRoomShell(node: RoomSceneNode, materials: MaterialProvider)
   group.userData.entityId = node.id
   const slab = buildSlabMesh(node, materials, floorId)
   if (slab !== undefined) group.add(slab)
-  if (node.openToSky !== true) group.add(buildCeilingMesh(node, materials, floorId))
+  const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials, floorId)
+  if (ceiling !== undefined) group.add(ceiling)
   return group
 }
