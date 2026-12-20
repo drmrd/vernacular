@@ -21,9 +21,9 @@ export function rectangleFromCorners(
 export interface RectangleCorners {
   first(): RectangleCorner | undefined
   candidate(): Point
-  /** Moves the candidate to a point that still has to snap. */
-  setCandidate(point: Point): void
-  /** The corner the candidate rests on, or undefined once an arrow key has moved it. */
+  /** Moves the candidate to a point and keeps the corner that the point snapped to. */
+  setCandidate(point: Point, corner: RectangleCorner): void
+  /** The corner the candidate keeps, or undefined while its point still has to snap. */
   candidateCorner(): RectangleCorner | undefined
   /** Rests the candidate on a corner just set, which it keeps whole. */
   setCandidateCorner(corner: RectangleCorner): void
@@ -48,8 +48,9 @@ export interface RectangleCorners {
 }
 
 /**
- * The corner Enter sets. The corner the candidate rests on has snapped already, and a second snap
- * could move it to another one, so only a candidate that an arrow key moved snaps.
+ * The corner Enter sets, which is where the outline ends. The corner the candidate keeps has snapped
+ * already, and a second snap could give another one after a zoom, so the point snaps only when no
+ * corner is kept: at first, and after a change of floor or shape.
  */
 export function cornerAtCandidate(
   corners: RectangleCorners,

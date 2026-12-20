@@ -57,8 +57,9 @@ function moveCandidate(
   const next = nudgeCandidate(corners.candidate(), event.key, CANDIDATE_STEP_MM)
   if (next === null) return
   event.preventDefault()
-  corners.setCandidate(next)
-  sayWithOutline(corners, candidateSentence(next), outlineTo(snap(next)))
+  const corner = snap(next)
+  corners.setCandidate(next, corner)
+  sayWithOutline(corners, candidateSentence(next), outlineTo(corner))
 }
 
 /** The arrow keys, Enter, and Escape of a tool that draws by corners. */

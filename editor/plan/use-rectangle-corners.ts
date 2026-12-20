@@ -58,7 +58,10 @@ function useDropCornersOnFeedbackShownElsewhere(
   )
 }
 
-/** The candidate, where Enter sets a corner, with the corner it rests on until an arrow key moves it. */
+/**
+ * The candidate, where Enter sets a corner. The arrow keys step from its point, and Enter sets the
+ * corner that the point snapped to.
+ */
 interface Candidate {
   readonly point: Point
   readonly corner?: RectangleCorner
@@ -78,8 +81,8 @@ type CandidateAccess = Pick<
 function candidateAccess(candidateRef: RefObject<Candidate>): CandidateAccess {
   return {
     candidate: () => candidateRef.current.point,
-    setCandidate: (point) => {
-      candidateRef.current = { point }
+    setCandidate: (point, corner) => {
+      candidateRef.current = { point, corner }
     },
     candidateCorner: () => candidateRef.current.corner,
     setCandidateCorner: (corner) => {
