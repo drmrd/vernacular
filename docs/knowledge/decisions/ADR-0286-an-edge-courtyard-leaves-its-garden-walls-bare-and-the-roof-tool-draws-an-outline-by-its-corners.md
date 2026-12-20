@@ -22,8 +22,9 @@ sourceFiles:
     editor/elements/roof/roof-tool-options.tsx,
     editor/elements/roof/use-roof-tool.ts,
     editor/elements/roof/roof-inspector.tsx,
+    core/roof/sides-against-walls.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-18
 ---
 
@@ -31,12 +32,13 @@ updated: 2026-12-18
 
 ## Status
 
-Proposed on 2026-12-18 for issues #1658 and #1659, part of #1034. Decision 1 amends decision 8 of
+Accepted on 2026-12-18 for issues #1658 and #1659, part of #1034. Decision 1 amends decision 8 of
 [[ADR-0277-a-room-purpose-can-mark-a-room-open-to-the-sky-and-cover-this-story-leaves-it-open]].
 Decisions 2 to 4 extend
 [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]].
-Both carry a dated note that points here. The three questions under "Open questions" go to the
-owner before the code lands, and this record becomes current once they are answered.
+Both carry a dated note that points here. The owner answered the three questions of the first
+draft on the same day. The answers are under "The owner's rulings", and decision 5 comes from the
+first of them.
 
 ## Context
 
@@ -71,7 +73,13 @@ eaves on every edge, and no control makes an edge abutting.
 4. **The inspector sets a side against a wall.** "Against a wall" lists one checkbox for each side,
    named for the compass point it faces (ADR-0269). Checking a side dispatches
    `floor/set-roof-edge-kind` with `abutting`, and unchecking it sets `eave`. The only eave left
-   cannot be checked and says why (ADR-0227).
+   cannot be checked and says why (ADR-0227). The checkboxes override decision 5.
+5. **A side along a taller wall becomes abutting by itself.** When the Roof tool places a roof, by
+   either shape or by "Cover this story", `withSidesAgainstWalls` sets to `abutting` each side
+   that runs, from corner to corner and within 1 mm, along the face of a wall standing outside the
+   outline. The wall must be on the roof's floor or a floor above, with its top above the roof's
+   plate line. A roof keeps every side an eave when every side passes or when the roof rules
+   refuse the result. The rule runs at placement only, and later wall edits leave the roof alone.
 
 ## Alternatives considered
 
@@ -82,6 +90,12 @@ eaves on every edge, and no control makes an edge abutting.
 - **A lower size limit.** Dropping the 300 mm sliver limit for open rooms would roof the garden
   walls with thin bodies. A roof along the top of a garden wall is the wrong roof that ADR-0277
   set out to avoid.
+- **A rule that keeps running.** The kinds could follow the walls whenever a wall changes. That
+  needs a stored flag for each side that the user set by hand, so a schema change, and a wall edit
+  would then change a roof the user did not touch. Placement is the moment the user expects the
+  tool to read the walls.
+- **The checkboxes alone.** The first draft left every side to the user. The owner ruled that a
+  side along a taller wall can never be an eave, so the tool should set it.
 - **A bay detector.** A press on a canted bay could find the bay and roof it. Bays come in too many
   plans for one detector, while corners cover a bay, a bow, and any other convex roof.
 
@@ -95,17 +109,18 @@ eaves on every edge, and no control makes an edge abutting.
   `OpenRoomArea` values. Only `floorStoryCover` and the tests call them with one.
 - The refusal "This story has a slanted side. Draw its roof by corners" now names a tool that
   exists.
-- A canted bay roof is drawn with four corners and one checkbox, and the test that builds the house
-  with every roof shape draws it with the tools.
+- A canted bay roof is drawn with four corners and needs no checkbox. The test that builds the
+  house with every roof shape draws the bay and the wing with the tools and sets no side by hand.
+- A ground-floor roof drawn against the wall of an upper story now gets that side abutting. Tool
+  tests that expected eaves there change with the rule.
 
-## Open questions
+## The owner's rulings
 
-1. Should a side drawn along the face of a wall that rises above the roof become abutting by
-   itself? The proposal is no for now, with a follow-up issue.
-2. Should the inspector offer a kind for each side instead of the "Against a wall" checkboxes? The
-   proposal is the checkboxes.
-3. Should tool settings move to one generic store instead of a provider for each tool? The proposal
-   is a roof tool provider now.
+1. A side drawn along the face of a wall that rises above the roof becomes abutting by itself, in
+   this change (decision 5). The checkboxes are the manual override.
+2. The inspector offers the "Against a wall" checkboxes, not a kind for each side.
+3. A roof tool provider holds the shape choice. A generic store for tool settings is not part of
+   this change.
 
 ## References
 

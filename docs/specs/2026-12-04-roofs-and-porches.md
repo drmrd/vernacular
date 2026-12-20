@@ -817,8 +817,10 @@ selected edge is open as #1592.
   the last corner again closes the outline and places a hip roof with every edge an eave. An
   outline with fewer than three corners, one that turns inward, one that existing roofs would hide,
   and one the roof rules refuse are each refused with their own notice, and the corners stay.
-  Checking a side under "Against a wall" makes it abutting in one undo step, and the only eave left
-  cannot be checked. A canted bay roof is four corners and its back side checked
+  When the tool places a roof, each side that runs along a wall rising above the roof becomes
+  abutting by itself, as long as one eave is left. Checking or unchecking a side under "Against a
+  wall" overrides that in one undo step, and the only eave left cannot be checked. A canted bay
+  roof is four corners, and its back side goes against the wall by itself
   (`docs/specs/2026-12-18-edge-courtyards-and-canted-bay-hips.md`).
 - **Porch.** Draw a rectangle against the house. Edges that lie on a wall face become
   `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.

@@ -1,7 +1,7 @@
 # Edge courtyards and canted bay hips
 
 Date: 2026-12-18
-Status: proposed on 2026-12-18; three questions for the owner are in section 5
+Status: accepted on 2026-12-18; the owner's rulings are in section 5
 Issues: #1658 (an edge courtyard), #1659 (a hip roof over a canted bay), both part of #1034
 Decision record: ADR-0286
 Changes: `docs/specs/2026-12-04-roofs-and-porches.md`, section 7.1 (the "Cover this story"
@@ -17,7 +17,7 @@ Two gaps are left after the roof tool (#1551), open courtyards (#1602), and the 
   wall, and a roof one wall thick would have to run along it. When the garden walls are 300 mm
   thick or more, the cover gives those thin bodies instead of refusing.
 - The model can hold the three-facet hip roof of a canted bay (three eaves and one abutting edge),
-  but the tools cannot make it. The Roof tool draws rectangles only, and no control sets an edge
+  but the tools cannot make it. The Roof tool draws rectangles only, and nothing sets an edge
   against a wall.
 
 This spec covers both. It adds no schema change and no new command.
@@ -111,52 +111,92 @@ The refusal "This story has a slanted side. Draw its roof by corners" now names 
 accepts either winding. The editor keeps the check for a roof that other roofs hide, as it does for
 the rectangle.
 
-## 4. Setting a side against a wall
+## 4. Sides against a wall
 
-### 4.1 The control
+### 4.1 The automatic rule
+
+A side of a new roof goes against a wall by itself when a wall rises above the roof along the
+whole side. That is the case when all four of these hold:
+
+- The wall stands on the roof's floor or on a floor above it, and its top is higher than the
+  roof's plate line. The top of a wall is its floor's elevation plus the wall's height
+  (`wallHeight`). The plate line is the host floor's elevation plus the roof's plate height.
+- One face of the wall is parallel to the side and lies within 1 mm of it (`OUTLINE_TOLERANCE_MM`).
+- The wall stands outside the outline, beyond the side. A wall over the outline is under the roof,
+  not beside it.
+- The faces of such walls, end to end, run the side from one corner to the other, within the same
+  1 mm.
+
+The Roof tool applies the rule whenever it places a roof: by Rectangle, by Corners, and by "Cover
+this story". The sides that pass become `abutting` before the roof is added, so a placement is
+still one command and one undo step. If every side passes, none changes, because a roof needs at
+least one eave. If the roof rules refuse the roof once those sides are set, the roof is placed with
+every side an eave. After a Rectangle or Corners placement the plan says "Roof placed with 1 side
+against a wall", or "with 2 sides", and so on. A roof with no such side still says "Roof placed".
+"Cover this story" keeps its own sentence.
+
+The rule runs at placement only. Drawing, moving, or deleting a wall later leaves the kinds of an
+existing roof alone. The checkboxes in 4.2 change them.
+
+In the house with every roof shape, the back side of the bay roof lies along the outer face of the
+upper story's front wall, and the west side of the wing roof lies along the upper story's east
+wall. Both go against the wall by themselves, with no checkbox.
+
+### 4.2 The control
 
 The inspector of a selected roof gains a group named "Against a wall" with one checkbox for each
 side of the outline, in outline order. Each checkbox is named for the compass point the side faces
 (`roofEdgeFacing`, with the site's north bearing), such as "North side". When two sides face the
 same point, each name gets its place in the outline order: "North side 1" and "North side 2".
 
-Checking a side sets it to `abutting`. Unchecking it sets it to `eave`. Each change is one
-`floor/set-roof-edge-kind` command and one undo step. The checkbox of the only eave left stays
-focusable but is unavailable, and it gives the reason "A roof needs at least one eave" (ADR-0227).
+The checkboxes show what the rule set, and they override it. Checking a side sets it to
+`abutting`. Unchecking it sets it to `eave`. Each change is one `floor/set-roof-edge-kind` command
+and one undo step. The checkbox of the only eave left stays focusable but is unavailable, and it
+gives the reason "A roof needs at least one eave" (ADR-0227).
 
 The form buttons and "Turn ridge" already leave abutting edges as they are, and three eaves with
-one abutting edge read as a hip. A canted bay roof is therefore drawn by its four corners in
-Corners, and its back side is then checked against the wall.
+one abutting edge read as a hip. A canted bay roof is therefore four corners in Corners. Its back
+side goes against the wall by the rule in 4.1, and its checkbox turns it back into an eave if the
+user wants one there.
 
-### 4.2 What it does not do
+### 4.3 What it does not do
 
 Setting a side as a gable stays with the form buttons. Showing the kind of an edge selected on the
-plan is #1592, and corner and edge handles are #1552.
+plan is #1592, and corner and edge handles are #1552. A wall edited after a roof is placed does
+not change the roof.
 
-## 5. Questions for the owner
+### 4.4 Core
 
-1. **Does a drawn side become abutting by itself?** A side drawn along the outer face of a wall
-   that rises above the roof can never be an eave, so the tool could set it against the wall. This
-   spec has the user check it in the inspector. Recommendation: the explicit control only in this
-   change, and a follow-up issue for the automatic rule, because it needs the walls of the story
-   above and the rule would apply to rectangles too.
-2. **Checkboxes or a kind for each side?** The control could be a choice of Eave, Gable, or Against
-   a wall for each side instead of one checkbox. Recommendation: the checkboxes, which match the
-   issue, and leave gables to the form buttons.
-3. **Where the shape choice lives.** The options and the pointer handlers of a tool render in
-   different places, so the choice needs shared state. Recommendation: a roof tool provider in
-   `editor/shell/shell-providers.tsx`, as the opening and furniture tools have. A generic store for
-   tool settings would serve all three, but it is a change of its own.
+`sidesAgainstWalls(project, floorId, roof)` in `core/roof/sides-against-walls.ts` returns the ids
+of the edges that pass the rule in 4.1. `withSidesAgainstWalls(project, floorId, roof)` returns the
+roof with those edges set to `abutting`. It returns the roof unchanged when every side passes or
+when the roof rules refuse the result. The editor calls it before each `addRoofs`.
+
+## 5. The owner's rulings
+
+The owner answered the three questions of the first draft on 2026-12-18.
+
+1. **A drawn side becomes abutting by itself.** The rule in 4.1 lands in this change, and the
+   checkboxes in 4.2 are the manual override.
+2. **Checkboxes, not a kind for each side.** Gables stay with the form buttons.
+3. **The shape choice lives in a roof tool provider** in `editor/shell/shell-providers.tsx`, as
+   the opening and furniture tools keep theirs. A generic store for tool settings is not part of
+   this change.
 
 ## 6. Evidence
 
 - Node tests in `core/roof/` for the edge yard (garden walls of 200, 300, and 600 mm, and a yard
   held on three sides by wings of the house), for a story of open rooms only, and for
   `outlineRoof`.
-- Editor tests for the shape choice, the Corners pointer and keyboard flows, the four refusals, and
-  the "Against a wall" control. The test that builds the house with every roof shape draws its bay
-  roof with the tools.
+- Node tests for the rule in 4.1: a wall of the floor above along a side, a wall of the same floor
+  that stands above a lowered plate, a wall over the outline, a wall along part of a side, two
+  walls end to end along one side, a side 1 mm and 2 mm off a face, and a roof whose every side
+  passes.
+- Editor tests for the shape choice, the Corners pointer and keyboard flows, the four refusals, the
+  rule on each way of placing a roof, and the "Against a wall" control. The test that builds the
+  house with every roof shape draws its bay roof and its wing roof with the tools and sets no side
+  by hand.
 - A scene harness view `edge-courtyard-roof` of a small invented house with a walled yard, with
   baselines for darwin and Linux.
-- An end-to-end journey that draws a canted bay roof by its corners and sets its back side against
-  the wall.
+- An end-to-end journey that draws a canted bay roof by its corners, sees its back side go against
+  the wall by itself, and turns it back into an eave with the checkbox.
