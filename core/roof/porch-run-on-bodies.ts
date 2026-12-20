@@ -1,10 +1,13 @@
-import { nextOf } from '../geometry/convex-loop-rules'
+import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
+import { subtractConvexPolygons } from '../geometry/convex-subtract'
+import { isDegeneratePolygon } from '../geometry/polygon'
 import { overlapLength } from '../geometry/rectangle-union'
 import { sideSpan, spanOnSide, type Stretch } from '../geometry/stretch'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { PlacedRoofBody } from './placed-roof-bodies'
+import { roofFootprint } from './roof-body'
 import { roofWithEdgeMovedOut } from './roof-edge-moved-out'
 import { runOnDistanceUpFacingSlopes } from './run-on-distance'
 import { isSideInTheAir } from './side-in-the-air'
@@ -51,6 +54,14 @@ function runOnsOf(
   return roof === undefined ? [] : [{ ...base, body: { ...bare, roof }, runOnOf: base.body.roof }]
 }
 
+/** Whether other roofs lie under the whole run-on, so that it covers no court open to the sky. */
+function liesOverRoofs(runOn: PlacedRoofBody, others: readonly PlacedRoofBody[]): boolean {
+  const footprints = others.map(({ body }) => roofFootprint(body.roof))
+  return subtractConvexPolygons(cornersOf(runOn.body.roof.outline), footprints).every(
+    isDegeneratePolygon,
+  )
+}
+
 function endsInTheAir(runOn: PlacedRoofBody, others: readonly PlacedRoofBody[]): boolean {
   return abuttingSides(runOn.body.roof).some((farSide) => isSideInTheAir(runOn, farSide, others))
 }
@@ -69,13 +80,17 @@ function runOnsThatMeetRoofs(
 
 /**
  * The run-on bodies of a porch, which carry the planes of its bodies on over the roofs of its floor
- * until they meet them. A run-on that would end in the air is left out (ADR-0281).
+ * until they meet them. A run-on that would end in the air, or that would lie over a place with no
+ * roof under it, is left out (ADR-0281).
  */
 export function porchRunOns(
   porch: Porch,
   bases: readonly PlacedRoofBody[],
   floorRoofs: readonly PlacedRoofBody[],
 ): readonly PlacedRoofBody[] {
-  const runOns = bases.flatMap((base) => runOnsOf(base, porch, floorRoofs))
-  return runOnsThatMeetRoofs(runOns, [...floorRoofs, ...bases])
+  const otherBodies = [...floorRoofs, ...bases]
+  const runOns = bases
+    .flatMap((base) => runOnsOf(base, porch, floorRoofs))
+    .filter((runOn) => liesOverRoofs(runOn, otherBodies))
+  return runOnsThatMeetRoofs(runOns, otherBodies)
 }
