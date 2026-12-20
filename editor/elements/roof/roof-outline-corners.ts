@@ -1,15 +1,16 @@
 import { distance, type Point } from '../../../core'
 import type { RectangleCorner } from '../../plan/rectangle-corners'
 
-/** The first or the last corner when it lies within the radius of the point, which closes the outline. */
+/** The nearer of the first and the last corner within the radius of the point, which closes the outline. */
 export function closingCorner(
   corners: readonly RectangleCorner[],
   point: Point,
   radius: number,
 ): RectangleCorner | undefined {
-  return [corners[0], corners.at(-1)].find(
-    (corner) => corner !== undefined && distance(corner.point, point) <= radius,
-  )
+  return [corners[0], corners.at(-1)]
+    .filter((corner) => corner !== undefined)
+    .filter((corner) => distance(corner.point, point) <= radius)
+    .sort((a, b) => distance(a.point, point) - distance(b.point, point))[0]
 }
 
 /** The outline through the corners to the pointer, or undefined before the first corner exists. */
