@@ -164,6 +164,24 @@ describe('halfPlaneBelow for an upper pitch far below the lower pitch', () => {
   })
 })
 
+describe('halfPlaneBelow for two sloped planes of different pitch', () => {
+  it('gives the crease with the lower pitch scaled against the larger pitch, lower plane first', () => {
+    // scale 2: ratios 1 and 0.25; offset 0.25 * 1000 - 0 - 2000 / 2 = -750
+    expect(halfPlaneBelow(lowerPlane, upperPlane(UPPER_PITCH))).toStrictEqual({
+      normal: { x: 0, y: -0.75 },
+      offset: -750,
+    })
+  })
+
+  it('gives the crease with the lower pitch scaled against the larger pitch, upper plane first', () => {
+    // scale 2: ratios 0.25 and 1; offset 0 - 0.25 * 1000 - (0 - 2000) / 2 = 750
+    expect(halfPlaneBelow(upperPlane(UPPER_PITCH), lowerPlane)).toStrictEqual({
+      normal: { x: 0, y: 0.75 },
+      offset: 750,
+    })
+  })
+})
+
 describe('eavePlanes', () => {
   it("gives every plane the roof's pitch and a rise of 0", () => {
     const planes = eavePlanes(sampleRoof({}, { pitch: LOWER_PITCH }))
