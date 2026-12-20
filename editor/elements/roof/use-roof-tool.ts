@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from 'react'
-import type { Point, RoofRectangle } from '../../../core'
+import { roundToDecimalPlaces, type Point, type RoofRectangle } from '../../../core'
 import { useActiveFloorId, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
@@ -24,6 +24,17 @@ import {
 import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
 import { roofOnRectangle, usePlaceBuiltRoof, type PlaceBuiltRoof } from './use-place-built-roof'
 import { useRoofOutlineKeys } from './use-roof-outline-keys'
+
+/** A micrometer: finer than any drawn length, coarse enough to clear the noise of a snap's projection. */
+const CANDIDATE_DECIMAL_PLACES = 3
+
+/** The point with the floating-point noise of a projection onto a wall face rounded away. */
+function withoutProjectionNoise(point: Point): Point {
+  return {
+    x: roundToDecimalPlaces(point.x, CANDIDATE_DECIMAL_PLACES),
+    y: roundToDecimalPlaces(point.y, CANDIDATE_DECIMAL_PLACES),
+  }
+}
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
@@ -113,19 +124,19 @@ export function useRoofTool(): ToolPointerHandlers {
     placeBuiltRoof(roofOnRectangle(rectangle), targetFloorId)
   }
 
-  const keys = { floorId, snap: snapCorner }
-  useRectangleToolKeys(corners, {
-    ...ROOF_KEYS,
-    ...keys,
-    armed: shape === 'rectangle',
-    place: placeRoof,
-  })
+  const keys = { ...ROOF_KEYS, floorId, snap: snapCorner }
+  useRectangleToolKeys(corners, { ...keys, armed: shape === 'rectangle', place: placeRoof })
   useRoofOutlineKeys(corners, { ...keys, armed: shape === 'corners', setCorner: setOutlineCorner })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
     if (shape !== 'corners') pressRectangleCorner(cornerAt(event), floorId)
-    else if (setOutlineCorner(cornerAt(event), floorId, snapRadiusMm)) corners.show({})
+    else pressOutlineCorner(cornerAt(event), floorId)
+  }
+
+  function pressOutlineCorner(corner: RectangleCorner, targetFloorId: string): void {
+    corners.setCandidate(withoutProjectionNoise(corner.point))
+    if (setOutlineCorner(corner, targetFloorId, snapRadiusMm)) corners.show({})
   }
 
   function pressRectangleCorner(corner: RectangleCorner, targetFloorId: string): void {
