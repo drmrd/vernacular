@@ -1,14 +1,14 @@
-import { slidAlongHostWall } from '../bay/slide-bay'
+import { baysSlidAlongHostWalls } from '../bay/slide-bay'
 import type { ElementEditFields } from '../elements/element-edit'
 import type { ElementHostFields } from '../elements/element-host'
 import type { ElementRef } from '../elements/element-ref'
-import { mapFloors, mapIds, mapOptionalFloorLists, withoutIds } from '../elements/project-slices'
+import { mapFloors, mapOptionalFloorLists, withoutIds } from '../elements/project-slices'
 import type { Floor, Point, Project } from '../model/types'
 import { hostWallOf, withoutItemsOnWalls } from './hosted-on-wall'
 
 function withBaysSlid(floor: Floor, named: ReadonlySet<string>, delta: Point): Floor {
   if (floor.bays === undefined) return floor
-  const bays = mapIds(floor.bays, named, (bay) => slidAlongHostWall(bay, floor, delta))
+  const bays = baysSlidAlongHostWalls({ ...floor, bays: floor.bays }, named, delta)
   return bays === floor.bays ? floor : { ...floor, bays }
 }
 
