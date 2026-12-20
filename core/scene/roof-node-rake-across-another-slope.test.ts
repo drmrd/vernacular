@@ -60,7 +60,7 @@ function nodesOfHouseRoofs(porch: Porch): readonly RoofSceneNode[] {
     appVersion: '0.1.0',
   })
   const project: Project = { ...empty, ...oneStory(roofs) }
-  return nodesOf(createSceneGraphDeriver(registry)(project), roofKind)
+  return nodesOf(createSceneGraphDeriver(registry).derive(project), roofKind)
 }
 
 function planesOf(nodes: readonly RoofSceneNode[]): number {

@@ -64,7 +64,7 @@ function twoFloorProjectWithFurniture(): Project {
 
 describe('sceneGraphForFloor', () => {
   it('keeps only floor A entities when narrowing to floor A', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProject())
+    const graph = createSceneGraphDeriver().derive(twoFloorProject())
 
     const narrowed = sceneGraphForFloor(graph, 'a')
 
@@ -78,7 +78,7 @@ describe('sceneGraphForFloor', () => {
   })
 
   it('reports empty entity collections for the floors with no such entities', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProject())
+    const graph = createSceneGraphDeriver().derive(twoFloorProject())
 
     const narrowed = sceneGraphForFloor(graph, 'a')
 
@@ -90,7 +90,7 @@ describe('sceneGraphForFloor', () => {
   })
 
   it('keeps only floor B entities when narrowing to floor B', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProject())
+    const graph = createSceneGraphDeriver().derive(twoFloorProject())
 
     const narrowed = sceneGraphForFloor(graph, 'b')
 
@@ -99,7 +99,7 @@ describe('sceneGraphForFloor', () => {
   })
 
   it('keeps only the active floor furniture when narrowing', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProjectWithFurniture())
+    const graph = createSceneGraphDeriver().derive(twoFloorProjectWithFurniture())
 
     const narrowed = sceneGraphForFloor(graph, 'a')
 
@@ -108,7 +108,7 @@ describe('sceneGraphForFloor', () => {
   })
 
   it('seeds an empty furniture array when no floor is active', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProjectWithFurniture())
+    const graph = createSceneGraphDeriver().derive(twoFloorProjectWithFurniture())
 
     const narrowed = sceneGraphForFloor(graph, null)
 
@@ -116,7 +116,7 @@ describe('sceneGraphForFloor', () => {
   })
 
   it('includes the active floor node and excludes other floor nodes', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProject())
+    const graph = createSceneGraphDeriver().derive(twoFloorProject())
 
     const narrowed = sceneGraphForFloor(graph, 'a')
 
@@ -136,7 +136,7 @@ describe('sceneGraphForFloor', () => {
   })
 
   it('returns an empty graph when no floor is active', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProject())
+    const graph = createSceneGraphDeriver().derive(twoFloorProject())
 
     const narrowed = sceneGraphForFloor(graph, null)
 
@@ -164,13 +164,13 @@ describe('sceneGraphForFloor', () => {
   })
 
   it('is the scene graph scoped to the floors that have the active id', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProjectWithFurniture())
+    const graph = createSceneGraphDeriver().derive(twoFloorProjectWithFurniture())
 
     expect(sceneGraphForFloor(graph, 'a')).toEqual(scopeSceneGraph(graph, (id) => id === 'a'))
   })
 
   it('is the scene graph scoped to no floor when no floor is active', () => {
-    const graph = createSceneGraphDeriver()(twoFloorProjectWithFurniture())
+    const graph = createSceneGraphDeriver().derive(twoFloorProjectWithFurniture())
 
     expect(sceneGraphForFloor(graph, null)).toEqual(scopeSceneGraph(graph, () => false))
   })

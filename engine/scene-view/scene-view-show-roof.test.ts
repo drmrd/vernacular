@@ -241,7 +241,7 @@ describe('a roof hidden across scope changes and edits', () => {
   /** Shows the house, hides the roof, edits the house while it is hidden, then shows the roof. */
   function editWhileHidden(edit: (house: Project) => Project) {
     const { view, build } = countingRoofView()
-    const deriveGraph = createSceneGraphDeriver()
+    const { derive: deriveGraph } = createSceneGraphDeriver()
     const house = roofedHouse()
     const update = (project: Project, showRoof: boolean) => {
       view.update({ graph: deriveGraph(project), edgeOverlay: false, showRoof })

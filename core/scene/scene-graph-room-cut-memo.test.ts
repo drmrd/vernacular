@@ -80,7 +80,7 @@ function expectSameObjects(
 }
 
 function warmDeriver(project: Project) {
-  const derive = createSceneGraphDeriver()
+  const { derive } = createSceneGraphDeriver()
   return { derive, before: derive(project) }
 }
 

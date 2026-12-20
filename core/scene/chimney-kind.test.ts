@@ -148,7 +148,7 @@ describe('createSceneGraphDeriver with a registry of element kinds', () => {
     })
     const createChimneyDeriver = vi.fn(() => chimneyKind.createNodeDeriver())
     const chimney: ElementKind = { ...chimneyKind, createNodeDeriver: createChimneyDeriver }
-    const derive = createSceneGraphDeriver(createElementKindRegistry([chimney, marker]))
+    const { derive } = createSceneGraphDeriver(createElementKindRegistry([chimney, marker]))
     const project = stackAcrossTwoFloors()
 
     derive(project)
@@ -160,7 +160,7 @@ describe('createSceneGraphDeriver with a registry of element kinds', () => {
   })
 
   it('keeps the chimney array after an edit that touches no stack', () => {
-    const derive = createSceneGraphDeriver(BUILTIN_ELEMENT_KINDS)
+    const { derive } = createSceneGraphDeriver(BUILTIN_ELEMENT_KINDS)
     const project = stackAcrossTwoFloors()
     const first = derive(project)
 

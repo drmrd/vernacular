@@ -190,7 +190,7 @@ it('reuses a saved door projection on an overlapping wall after an unrelated edi
   const [floor] = project.floors
   if (floor === undefined) throw new Error('Expected the saved ground floor')
 
-  const derive = createSceneGraphDeriver()
+  const { derive } = createSceneGraphDeriver()
   const first = derive(project)
   expectDoorProjection(first, OWNER_THICKNESS, 'saved door on the thinner owner')
 
@@ -213,7 +213,7 @@ it('cuts a saved door into the wall that owns the overlap and preserves the auth
     .toEqual([{ openingId: DOOR, wallId: OWNER, fromMm: 2700, toMm: 3300 }])
 
   const graph = deriveSceneGraph(project)
-  const derive = createSceneGraphDeriver()
+  const { derive } = createSceneGraphDeriver()
   expectDoorProjection(graph, OWNER_THICKNESS, 'pure projection')
   expectDoorProjection(derive(project), OWNER_THICKNESS, 'cold memoized projection')
   const thickerOwner = 160

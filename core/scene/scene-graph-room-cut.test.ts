@@ -53,7 +53,7 @@ function roomProject(withStack: boolean): Project {
 function derivations(project: Project): { name: string; rooms: RoomSceneNode[] }[] {
   return [
     { name: 'deriveSceneGraph', rooms: deriveSceneGraph(project).rooms },
-    { name: 'createSceneGraphDeriver', rooms: createSceneGraphDeriver()(project).rooms },
+    { name: 'createSceneGraphDeriver', rooms: createSceneGraphDeriver().derive(project).rooms },
   ]
 }
 

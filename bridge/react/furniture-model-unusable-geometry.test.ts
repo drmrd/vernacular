@@ -84,7 +84,7 @@ function chairGraph(): SceneGraph {
     appVersion: '0',
   })
   const project: Project = { ...base, floors: [floor] }
-  return sceneGraphForFloor(createSceneGraphDeriver()(project), FLOOR_ID)
+  return sceneGraphForFloor(createSceneGraphDeriver().derive(project), FLOOR_ID)
 }
 
 function firstMeshMaterialName(group: Object3D): string {

@@ -228,7 +228,7 @@ describe('createSceneGraphDeriver with roofs', () => {
   const base = projectOf([floorOf(FIRST, [gableRoof], { walls: [eastWall(THIN_MM)] })])
 
   it('keeps the roof array and its node after a furniture edit', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = derive(base)
 
     const second = derive(withFloor(base, FIRST, { furniture: [sofa()] }))
@@ -239,7 +239,7 @@ describe('createSceneGraphDeriver with roofs', () => {
   })
 
   it('keeps the roof array and its node after a wall edit away from any gable edge', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = derive(base)
     const walls = [eastWall(THIN_MM), interiorWall()]
 
@@ -252,7 +252,7 @@ describe('createSceneGraphDeriver with roofs', () => {
   })
 
   it('gives a new node with a new top after the pitch of the roof changes', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = derive(base)
     const steeper = { ...gableRoof, pitch: STEEPER_PITCH }
 
@@ -263,7 +263,7 @@ describe('createSceneGraphDeriver with roofs', () => {
   })
 
   it('gives a new node after the elevation of the host floor changes', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = derive(base)
 
     const second = derive(withFloor(base, FIRST, { elevation: RAISED_ELEVATION_MM }))
@@ -272,7 +272,7 @@ describe('createSceneGraphDeriver with roofs', () => {
   })
 
   it('gives a new node with the new thickness after the wall under a gable edge thickens', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = derive(base)
 
     const second = derive(withFloor(base, FIRST, { walls: [eastWall(THICK_MM)] }))
@@ -289,7 +289,7 @@ describe('roof node reuse by the roof deriver', () => {
   ])
 
   it('keeps the node after the wall under an eaves edge changes', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = derive(eaveWalled)
 
     const second = derive(
@@ -313,7 +313,7 @@ describe('roof node reuse by the roof deriver', () => {
       },
     ]
     const project = projectOf([floorOf(FIRST, roofs)])
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = nodesOf(derive(project), roofKind)
     const steeper = { ...roofs[1], pitch: STEEPER_PITCH } as Roof
 
@@ -329,7 +329,7 @@ describe('roof node reuse by the roof deriver', () => {
   })
 
   it('gives a new node after the default ceiling height of the host floor changes', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const first = derive(eaveWalled)
     const ceiling = (eaveWalled.floors[0]?.defaultCeilingHeight ?? 0) + TALLER_CEILING_STEP_MM
 

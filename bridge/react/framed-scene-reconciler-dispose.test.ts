@@ -43,7 +43,7 @@ interface RoomEdit {
 // Builds a two-room floor, then widens the right room so the left room's group is reused,
 // tracking the old right room, the reused left room, and everything the new floor draws.
 function editOneRoom(): RoomEdit {
-  const derive = createSceneGraphDeriver()
+  const { derive } = createSceneGraphDeriver()
   const view = builtinView()
   const paint = emptyPaint()
   const walls = partitionedWalls(RIGHT_MM)
@@ -100,7 +100,7 @@ describe('the scene view retirement of replaced builds', () => {
   })
 
   it('retires the whole prior build and its provider when a paint edit rebuilds the floor', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const view = builtinView()
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM) })
     const graph = sceneGraphForFloor(derive(projectWith(floor)), FLOOR_ID)

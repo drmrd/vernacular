@@ -18,7 +18,7 @@ const NEAR_MM = 1
 
 /** The roof node of a porch on a floor with the given roofs, as the scene graph derives it. */
 export function roofOfPorchBeside(roofs: Roof[], porch: Porch): RoofSceneNode {
-  const graph = createSceneGraphDeriver(registry)(projectOf(roofs, [porch]))
+  const graph = createSceneGraphDeriver(registry).derive(projectOf(roofs, [porch]))
   const node = nodesOf(graph, porchKind).find((candidate) => candidate.id === `porch:${porch.id}`)
   expect(node?.roof, `the roof node of ${porch.id}`).toBeDefined()
   return node!.roof!

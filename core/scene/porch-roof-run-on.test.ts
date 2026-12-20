@@ -25,7 +25,10 @@ function projectOf(building: Pick<Project, 'floors'>): Project {
   return { ...empty, ...building }
 }
 
-function porchNodeIn(project: Project, derive = createSceneGraphDeriver(registry)): PorchSceneNode {
+function porchNodeIn(
+  project: Project,
+  derive = createSceneGraphDeriver(registry).derive,
+): PorchSceneNode {
   const [node] = nodesOf(derive(project), porchKind)
   if (node === undefined) throw new Error('no porch node')
   return node
@@ -49,7 +52,7 @@ describe('the porch roof of a porch that stands above the main eave', () => {
   }
 
   it('draws the porch roof planes out to the valleys and rebuilds them when the main pitch changes', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const before = porchNodeIn(project, derive)
 
     const after = porchNodeIn(withMainPitch(STEEPER_PITCH), derive)

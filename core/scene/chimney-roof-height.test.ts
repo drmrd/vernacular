@@ -96,7 +96,7 @@ describe('the chimney nodes of a scene graph with a roof', () => {
 
 describe('one session scene graph deriver with a roof', () => {
   it('gives a new chimney array after a roof edit', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const project = houseWithStackAt(RIDGE_CENTER)
     const before = nodesOf(derive(project), chimneyKind)
 
@@ -109,7 +109,7 @@ describe('one session scene graph deriver with a roof', () => {
   })
 
   it('gives a new chimney array after a roof edit on one floor of a project with two floors', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const project = houseWithStackAt(RIDGE_CENTER)
     const upper = createFloor('Upper', { id: 'floor-upper', elevation: 3000 })
     const before = nodesOf(derive({ ...project, floors: [...project.floors, upper] }), chimneyKind)
@@ -123,7 +123,7 @@ describe('one session scene graph deriver with a roof', () => {
   })
 
   it('gives the same chimney array after a wall edit', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const project = houseWithStackAt(RIDGE_CENTER)
     const before = nodesOf(derive(project), chimneyKind)
 

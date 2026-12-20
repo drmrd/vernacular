@@ -136,7 +136,7 @@ describe('the scene scoped or hidden by floor', () => {
 })
 
 describe('an edit of a house with a roof and a stack', () => {
-  const derive = () => createSceneGraphDeriver()
+  const derive = () => createSceneGraphDeriver().derive
 
   function shownBefore(project: Project) {
     const deriveGraph = derive()
@@ -196,7 +196,7 @@ describe('a scene with no roof and no stack', () => {
 
   it('frees the roof geometry on removal and keeps the floor materials bounded', () => {
     const bare = houseProject({ roof: false, stack: false })
-    const deriveGraph = createSceneGraphDeriver()
+    const { derive: deriveGraph } = createSceneGraphDeriver()
     const view = newView()
     showOn(view, deriveGraph(bare))
     const first = view.resourceCounts()

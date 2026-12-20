@@ -61,7 +61,7 @@ function underUpperRoof(porchId: string, porch: Porch) {
     sampleFloor('upper', UPPER_FLOOR_ELEVATION_MM, { roofs: [upperRoof()] }),
   ]
   const project: Project = { ...empty, floors }
-  const node = nodesOf(createSceneGraphDeriver(registry)(project), porchKind).find(
+  const node = nodesOf(createSceneGraphDeriver(registry).derive(project), porchKind).find(
     (candidate) => candidate.porchId === porchId,
   )
   if (node?.roof === undefined) throw new Error(`no roof node for ${porchId}`)

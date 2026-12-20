@@ -107,14 +107,14 @@ describe('the plan geometry of the memoized scene graph deriver', () => {
   it('carries the same plan geometry from the memoized deriver', () => {
     const project = twoStoreyProject()
 
-    expect(planGeometryOf(createSceneGraphDeriver()(project))).toStrictEqual(
+    expect(planGeometryOf(createSceneGraphDeriver().derive(project))).toStrictEqual(
       planGeometryOf(deriveSceneGraph(project)),
     )
   })
 
   it('keeps the plan geometry of a floor that an edit did not touch', () => {
     const project = twoStoreyProject()
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const before = planGeometryOf(derive(project))
 
     const after = planGeometryOf(derive(withSouthWallThicker(project)))
@@ -125,7 +125,7 @@ describe('the plan geometry of the memoized scene graph deriver', () => {
 
   it('builds one wall network through the scene graph deriver when one wall changes', () => {
     const project = twoStoreyProject()
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     derive(project)
     const edited = withSouthWallThicker(project)
     const buildsBeforeDeriver = wallNetworkBuildCount()

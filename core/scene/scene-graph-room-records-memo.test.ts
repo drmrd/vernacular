@@ -59,7 +59,7 @@ describe('a record of the floor that binds no room in the memoized scene graph d
   it('lists the record as unbound on the first and the repeated derivation, as the pure path does', () => {
     const base = twoStoreyProject()
     const project: Project = { ...base, roomRecords: [strayRecordOfGround()] }
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
 
     const pure = groundGeometry(deriveSceneGraph(project))
     const first = groundGeometry(derive(project))
@@ -80,7 +80,7 @@ describe('removing the record in the memoized scene graph deriver', () => {
     const base = twoStoreyProject()
     const bound: Project = { ...base, roomRecords: [recordOfGroundRoom(base, 'r1')] }
     const removed: Project = keepEmptyList ? { ...base, roomRecords: [] } : base
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     expect(derive(bound).rooms.map((room) => room.id)).toContain('room:record:r1')
 
     const graph = derive(removed)

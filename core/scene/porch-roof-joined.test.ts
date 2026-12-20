@@ -59,13 +59,13 @@ function farRoof(): Roof {
 }
 
 function porchNodeOf(project: Project): PorchSceneNode {
-  const [node] = nodesOf(createSceneGraphDeriver(registry)(project), porchKind)
+  const [node] = nodesOf(createSceneGraphDeriver(registry).derive(project), porchKind)
   if (node === undefined) throw new Error('no porch node')
   return node
 }
 
 function mainNodeOf(project: Project): RoofSceneNode {
-  const graph = createSceneGraphDeriver(registry)(project)
+  const graph = createSceneGraphDeriver(registry).derive(project)
   const node = nodesOf(graph, roofKind).find((n) => n.roofId === 'roof-sample')
   if (node === undefined) throw new Error('no main roof node')
   return node
@@ -130,14 +130,14 @@ describe('reusing the porch node of a joined porch roof', () => {
   }
 
   it('keeps the porch node when a far roof changes', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const before = nodesOf(derive(withFar), porchKind)
     const after = nodesOf(derive(steeperRoof(withFar, 'roof-far')), porchKind)
     expect(after[0]).toBe(before[0])
   })
 
   it('rebuilds the porch node when main changes', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const before = nodesOf(derive(withFar), porchKind)
     const after = nodesOf(derive(steeperRoof(withFar, 'roof-sample')), porchKind)
     expect(after[0]).not.toBe(before[0])
@@ -159,12 +159,14 @@ describe('reusing the porch node when its surroundings change', () => {
   }
 
   function derivedTwice(first: Floor[], second: Floor[]) {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const porchOf = (floors: Floor[]) => porchNodeInGraph(derive(projectOf({ floors })))
     return { before: porchOf(first), after: porchOf(second) }
   }
 
-  function porchNodeInGraph(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>>) {
+  function porchNodeInGraph(
+    graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>['derive']>,
+  ) {
     const [node] = nodesOf(graph, porchKind)
     if (node === undefined) throw new Error('no porch node')
     return node

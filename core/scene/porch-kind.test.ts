@@ -117,7 +117,7 @@ describe('the porch element kind', () => {
     const kept = samplePorch({ id: 'porch-a' })
     const project = projectOf([floorOf(FIRST, [kept, rejected])])
     const before = projectOf([floorOf(FIRST, [kept])])
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const first = nodesOf(derive(before), porchKind)
 
     const nodes = nodesOf(derive(project), porchKind)
@@ -139,7 +139,7 @@ describe('the porch element kind', () => {
 
 describe('porch node reuse', () => {
   it('keeps the array and every node after a wall, an opening, and a paint edit', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const project = twoFloors()
     const first = nodesOf(derive(project), porchKind)
     const wall = createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'wall-1' })
@@ -169,7 +169,7 @@ describe('porch node reuse', () => {
   })
 
   it('keeps the node of the other porch and gives a new array after one porch of a floor changes', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const untouched = spacedPorch('porch-b')
     const project = projectOf([
       floorOf(FIRST, [spacedPorch('porch-a'), untouched]),
@@ -189,7 +189,7 @@ describe('porch node reuse', () => {
   })
 
   it('keeps the node of a porch on the floor above when the porch below it changes only its deck drop', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const [lower, upper] = [samplePorch({ id: 'porch-a' }), samplePorch({ id: 'porch-c' })]
     const floors = (below: Porch) => [
       floorOf(FIRST, [below]),
@@ -204,7 +204,7 @@ describe('porch node reuse', () => {
   })
 
   it('gives a new node after the elevation of the floor changes', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const project = twoFloors()
     const first = nodesOf(derive(project), porchKind)
 
@@ -218,7 +218,7 @@ describe('porch node reuse', () => {
   })
 
   it('gives a new node after the default ceiling height of the floor changes', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const project = twoFloors()
     const first = nodesOf(derive(project), porchKind)
 
@@ -232,7 +232,7 @@ describe('porch node reuse', () => {
   })
 
   it('gives a new node after the grade of the site changes', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const project = twoFloors()
     const first = nodesOf(derive(project), porchKind)
 
@@ -246,7 +246,7 @@ describe('porch node reuse', () => {
   })
 
   it('gives a node with the new floor id when an unchanged porch moves to a floor with the same elevation and ceiling', () => {
-    const derive = createSceneGraphDeriver(registry)
+    const { derive } = createSceneGraphDeriver(registry)
     const porch = samplePorch({ id: 'porch-a' })
     const before = projectOf([floorOf(FIRST, [porch]), floorOf(SECOND, [])])
     const after = projectOf([floorOf(FIRST, []), floorOf(SECOND, [porch])])

@@ -213,7 +213,7 @@ function maxPolygonX(room: RoomSceneNode): number {
  */
 describe('createFramedSceneReconciler within-floor reuse', () => {
   it('reuses an unchanged room group when a wall edit reshapes only another room', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
@@ -255,7 +255,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
   })
 
   it('reuses every room group when an opening edit keeps the walls', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
@@ -290,7 +290,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
   })
 
   it('reuses an unchanged opening group when another opening is edited', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
@@ -333,7 +333,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
   })
 
   it('reuses an unchanged furniture box group when another furniture piece is edited', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
@@ -374,7 +374,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
   })
 
   it('reuses the wall group and near-wall targets when an edit touches no wall or opening', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
@@ -416,7 +416,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
  */
 describe('createFramedSceneReconciler furniture model', () => {
   it('builds a mesh sub-group for a ready model and a box otherwise', async () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const chair = chairAt(0, 'chair-1')
     const floor: Floor = {
       ...createFloor('Ground', { id: REUSE_FLOOR_ID, walls: singleRoomWalls() }),
@@ -456,7 +456,7 @@ describe('createFramedSceneReconciler furniture model', () => {
   })
 
   it('builds the furnitureFailed box for a failed model entry and the plain box otherwise', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const chair = chairAt(0, 'chair-failed')
     const floor: Floor = {
       ...createFloor('Ground', { id: REUSE_FLOOR_ID, walls: singleRoomWalls() }),
@@ -494,7 +494,7 @@ describe('createFramedSceneReconciler furniture model', () => {
   })
 
   it('builds the furnitureLoading box for a loading model entry and the plain box otherwise', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const chair = chairAt(0, 'chair-loading')
     const floor: Floor = {
       ...createFloor('Ground', { id: REUSE_FLOOR_ID, walls: singleRoomWalls() }),
@@ -532,7 +532,7 @@ describe('createFramedSceneReconciler furniture model', () => {
   })
 
   it('rebuilds only the piece whose model became ready', async () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const chairA = chairAt(EDITED_CHAIR_X_MM, 'chair-a', 'hash-a')
@@ -565,7 +565,7 @@ describe('createFramedSceneReconciler furniture model', () => {
   })
 
   it('rebuilds only the piece whose model transitioned loading to failed', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const chairA = chairAt(EDITED_CHAIR_X_MM, 'chair-a', 'hash-a')

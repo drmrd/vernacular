@@ -81,7 +81,7 @@ describe('the scene view dispose', () => {
       get: (hash) => (hash === CHAIR_HASH ? { status: 'ready', template } : undefined),
     }
     const heldTemplate = trackResources(template)
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const view = builtinView()
     const paint = emptyPaint()
     const trackers: ResourceTracker[] = []

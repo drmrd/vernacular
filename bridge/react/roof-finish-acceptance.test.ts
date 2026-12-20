@@ -58,7 +58,7 @@ function patternOf(id: string): SurfaceTreatment {
 
 /** Clicks the south slope as the 3D view does, looking straight down at it. */
 function clickSouthSlope(project: Project, selection: ReturnType<typeof createSelectionStore>) {
-  const graph = createSceneGraphDeriver()(project)
+  const graph = createSceneGraphDeriver().derive(project)
   const root = sceneOnce(graph).root
   root.updateMatrixWorld(true)
   const surfaceSelection = createSurfaceSelectionStore()
@@ -92,7 +92,7 @@ function savedAndLoaded(project: Project): Project {
 }
 
 function planePatterns(project: Project): Map<string, unknown> {
-  const root = sceneOnce(createSceneGraphDeriver()(project), { paint: project.paint }).root
+  const root = sceneOnce(createSceneGraphDeriver().derive(project), { paint: project.paint }).root
   const patterns = new Map<string, unknown>()
   root.traverse((object: Object3D) => {
     const surface = object.userData.surface as SurfaceRef | undefined

@@ -143,7 +143,7 @@ function stubJunctionGraph(): SceneGraph {
     period: 'period',
     appVersion: '0',
   })
-  const derive = createSceneGraphDeriver()
+  const { derive } = createSceneGraphDeriver()
   return sceneGraphForFloor(derive({ ...base, floors: [floor] }), STUB_FLOOR_ID)
 }
 

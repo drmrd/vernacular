@@ -255,8 +255,7 @@ describe('deriveChimneyNodes over unusual floor lists', () => {
   })
 
   it('skips a stack whose base floor does not exist and still derives the others', () => {
-    const lost = stackOn('floor-missing', { id: 'lost' })
-    const project = threeFloorProject([lost, stackOn(FIRST)])
+    const project = threeFloorProject([stackOn('floor-missing', { id: 'lost' }), stackOn(FIRST)])
 
     const chimneyIds = (nodes: readonly ChimneySceneNode[] | undefined) => [
       ...new Set(nodes?.map((node) => node.chimneyId)),
@@ -264,7 +263,8 @@ describe('deriveChimneyNodes over unusual floor lists', () => {
 
     expect(chimneyIds(deriveChimneyNodes(project, NO_ROOF))).toEqual(['stack'])
     expect(chimneyIds(nodesOf(deriveSceneGraph(project), chimneyKind))).toEqual(['stack'])
-    expect(chimneyIds(nodesOf(createSceneGraphDeriver()(project), chimneyKind))).toEqual(['stack'])
+    const { derive } = createSceneGraphDeriver()
+    expect(chimneyIds(nodesOf(derive(project), chimneyKind))).toEqual(['stack'])
   })
 })
 
@@ -288,7 +288,7 @@ describe('the chimneys of a scene graph', () => {
     delete project.chimneys
 
     expect('chimney' in deriveSceneGraph(project).elements).toBe(false)
-    expect('chimney' in createSceneGraphDeriver()(project).elements).toBe(false)
+    expect('chimney' in createSceneGraphDeriver().derive(project).elements).toBe(false)
   })
 
   it('has no chimney kind for an empty stack list', () => {
@@ -309,13 +309,13 @@ describe('createSceneGraphDeriver chimneys', () => {
   it('derives the same nodes as the pure projection', () => {
     const project = threeFloorProject()
 
-    expect(nodesOf(createSceneGraphDeriver()(project), chimneyKind)).toEqual(
+    expect(nodesOf(createSceneGraphDeriver().derive(project), chimneyKind)).toEqual(
       nodesOf(deriveSceneGraph(project), chimneyKind),
     )
   })
 
   it('returns the same array after an unrelated wall is added', () => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const project = threeFloorProject()
     const first = derive(project)
 
@@ -340,7 +340,7 @@ describe('createSceneGraphDeriver chimneys', () => {
     ['the grade', (project: Project) => ({ ...project, site: { gradeElevation: -500 } })],
     ['a stack', (project: Project) => ({ ...project, chimneys: [stackOn(FIRST, { width: 700 })] })],
   ])('returns a new array after %s changes', (_change, edit) => {
-    const derive = createSceneGraphDeriver()
+    const { derive } = createSceneGraphDeriver()
     const project = threeFloorProject()
     const first = derive(project)
 
