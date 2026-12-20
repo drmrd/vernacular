@@ -16,15 +16,6 @@ const ROOM_CENTER: Point = { x: ROOM_WIDTH_MM / 2, y: ROOM_DEPTH_MM / 2 }
 const CLEAR_AREA_MM2 = (ROOM_WIDTH_MM - WALL_THICKNESS_MM) * (ROOM_DEPTH_MM - WALL_THICKNESS_MM)
 const AREA_WITH_CENTER_STACK_MM2 = 22_500_896
 
-/** What a room node carries once a stack cuts it: the regions left over, per boundary. */
-type CutRoomNode = RoomSceneNode & {
-  cut?: {
-    plan: readonly PlanRegion[]
-    clear: readonly PlanRegion[]
-    outer: readonly PlanRegion[]
-  }
-}
-
 function roomProject(withStack: boolean): Project {
   const corners: Point[] = [
     { x: 0, y: 0 },
@@ -59,14 +50,14 @@ function roomProject(withStack: boolean): Project {
   return project
 }
 
-function derivations(project: Project): { name: string; rooms: CutRoomNode[] }[] {
+function derivations(project: Project): { name: string; rooms: RoomSceneNode[] }[] {
   return [
     { name: 'deriveSceneGraph', rooms: deriveSceneGraph(project).rooms },
     { name: 'createSceneGraphDeriver', rooms: createSceneGraphDeriver()(project).rooms },
   ]
 }
 
-function onlyRoom(rooms: readonly CutRoomNode[]): CutRoomNode {
+function onlyRoom(rooms: readonly RoomSceneNode[]): RoomSceneNode {
   const [room] = rooms
   if (rooms.length !== 1 || room === undefined) {
     throw new Error(`expected exactly one room, got ${rooms.length}`)
