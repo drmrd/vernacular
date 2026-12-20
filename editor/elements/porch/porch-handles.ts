@@ -85,6 +85,6 @@ export const porchHandleEditing: ElementHandles = {
   },
   sizeSentence: (project, ref) => {
     const porch = hostedPorch(project, ref)?.porch
-    return porch && porchSizeSentence(porch)
+    return porch && porchSizeSentence(porch, project.meta.units)
   },
 }
