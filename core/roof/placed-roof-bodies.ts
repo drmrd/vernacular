@@ -14,7 +14,7 @@ export interface PlacedRoofBody {
   /** World height of the host floor's finished floor, in millimeters. */
   elevation: number
   floorId: string
-  /** The body's place in the pass. Where two bodies share a surface, the lower order keeps it. */
+  /** The body's place in the pass. It helps to decide which body keeps a shared surface (ADR-0281). */
   order: number
   /** The roof or porch stored in the project that the body comes from. */
   source: Roof | Porch

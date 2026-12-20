@@ -18,7 +18,7 @@ import type { JoinedRoofBodies } from './roof-scene-node'
 export interface OverlappingBody {
   /** The roof the body places, which the joined roof pass reads. */
   roof: Roof
-  /** Whether the body comes before the roof in the pass, and so keeps a shared surface. */
+  /** Whether the body comes before the roof in the pass, which helps to decide who keeps a shared surface. */
   precedes: boolean
   elevation: number
   plateHeight: number

@@ -135,8 +135,9 @@ roofs of its floor.
 - Only the placed body changes. A porch roof under the eave is unchanged, and so are the existing
   porch scene baselines, which have no house roof.
 - A porch with two abutting edges and a porch whose ridge stands above the house ridge keep the slot.
-  So does a porch past the corner of the house when no run-on body of ADR-0281 can die into the roof. The last would run through the roof to the far eave
-  and show an open end. A porch whose ridge only meets the house ridge does run on, to that ridge.
+  The last would run through the roof to the far eave and show an open end. A porch whose ridge only
+  meets the house ridge does run on, to that ridge. A porch past the corner of the house keeps the
+  slot too when no run-on body of ADR-0281 can die into the roof.
 - A porch whose roof clears the break of a two-plane house roof and is at least as steep as the
   upper plane never meets the house, so it keeps the slot too. Take a break 1000 mm in from the
   wall at 5000 mm, and a porch roof at pitch 1. At 4000 mm high at the wall the porch roof ends at

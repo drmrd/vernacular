@@ -166,10 +166,15 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    level. Of a house roof and a porch body the house roof draws it. Before, each hid the wall of the
    other, and a triangle stayed open.
 
-   A gable side can also lie across a slope that another body carries on in the same plane. The body
-   whose slope runs on keeps that plane past the gable line, whichever of the two comes first in the
-   pass, so a porch and its mirror image get mirrored roofs. The rake begins where the two surfaces
-   part. From there it hangs over the slope below, as a rake overhang over any lower roof does.
+   A gable side can also lie across a slope that another body carries on in the same plane. Which
+   body keeps a shared plane is decided at each point. A body past one of its own gable lines has
+   only a rake there, so it gives way to a body that is not past one of its own. Between two bodies
+   that are equal in this, the first in the pass keeps the plane. A porch and its mirror image
+   therefore get mirrored surfaces, and of three or more bodies on one plane there is always one that
+   draws it. An earlier version chose one body of each pair for the whole plane. With three bodies
+   each could then give way to another, and that left a hole in the roof. The rake begins where the
+   two surfaces part. From there it hangs over the slope below, as a rake overhang over any lower
+   roof does.
 
    The porch node merges the planes that share an outline edge id into one surface. It joins the
    fascias, the soffits, and the roof lines that run straight on from one body to the next, so a
@@ -188,7 +193,9 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    slopes of that roof that rise away from the wall. A run-on whose far side would stand in the air
    is left out, and the others are checked again without it. "In the air" means over no other body,
    or more than 1 mm above the highest one. The check compares planes along the whole far side, so a
-   gap between two roofs counts however narrow it is. The node takes the planes, the gable walls,
+   gap between two roofs counts however narrow it is. A run-on is also left out when a part of it
+   lies outside the footprints of the roofs of its floor and of the bodies of the porch, so a court
+   between two wings stays open to the sky. The node takes the planes, the gable walls,
    and the hips, valleys, and ridges of a run-on, and no eave, soffit, fascia, or abutment line. A
    body that runs on has no abutment line.
 
@@ -276,9 +283,12 @@ This record explains four edits.
   roof derives as before. None of the scenes with a baseline has such a pair.
 - On a one-story house a porch can place up to twice as many bodies as it has rectangles.
   `PlacedRoofBody.runOnOf` names the base roof of a run-on body.
-- Deriving a porch that runs on takes longer, because each body is joined with every body near it.
-  On one machine a hip house with a wrap-around porch went from about 18 ms to about 80 ms, and one
-  beside seven more roofs from about 155 ms to between 340 and 380 ms.
+- A porch that runs on adds bodies to the pass, and each body is joined with every body near it. The
+  bodies that are joined with the same ones share one set of visible faces and named edges, which
+  `placedBodiesOfProject` holds while the nodes of one element kind are derived. An edit of only the
+  porch takes about as long as it did before the run-on bodies: on one machine about 30 ms of
+  processor time for a hip house with a wrap-around porch. With seven more roofs close to it, it
+  takes about 105 ms.
 - One stored porch can place several roof bodies. Code that looks up the single body of a porch
   (`placedRoofBodies`, the lookup of a source's joined body, the surroundings a porch node is
   keyed on) has to handle a list.
@@ -328,6 +338,16 @@ Every follow-up has an issue, except the limits that say they have none.
   leaves the end of its overhang open. At the pitches above, the opening is up to 75 mm high and
   300 mm wide. A gable at the free end of an arm that runs on leaves its rake overhang open there
   too. It has no issue yet.
+- A run-on body has no wall under its sides. Where the plate of the porch stands above the plate of a
+  gable house, the side of the run-on over the gable side of the house stays open. For a straight
+  porch flush with both corners, with the porch plate at 3000, the house plate at 2700, a porch pitch
+  of 0.25, and a house pitch of 0.5, the opening is a triangle about 300 mm high and 600 mm long at
+  each corner. On a hip house such a porch has no run-on. It has no issue yet.
+- With no overhang, a T with a gable on the open side of its stem has the same surfaces as its mirror
+  image but not the same rake. On one of the two the rake line also crosses the front slope. It has
+  no issue yet.
+- Where two roofs share a plane and the first has the shorter overhang, it draws its eave line across
+  the slope that the other roof carries on. It has no issue yet.
 - A check that a flight does not run into another arm or another flight at an inside corner
   (#1678). The porch rules do not see the grade, which sets the length of a flight.
 - The bare step at the end of an open piece beside a narrow arm, described under "Consequences"
@@ -337,7 +357,9 @@ Every follow-up has an issue, except the limits that say they have none.
   two arm edges meet one cut, and only one of them can give it its kind. Which one it is can depend
   on the corner the outline is stored from.
 - Where two edges that meet at an inside corner are both gables, their two rake overhangs cross in
-  one plane, and the square where they cross is drawn twice. It has no issue yet.
+  one plane, and the square where they cross is drawn twice. The same happens to two roofs on one
+  plane whose gable lines are parallel and closer together than their rake overhangs reach. It has no
+  issue yet.
 - A limit of the check, with no issue: section 7 of the spec probed all eaves only. Tests pin
   gables at the ends of the arms, the entry gable, the open back of a front that runs on, and two
   gable sides on one line.

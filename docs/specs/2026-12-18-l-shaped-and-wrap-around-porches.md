@@ -244,9 +244,9 @@ The pass changes for gable sides on one line that face one way. Past that line t
 bodies cover the same strip, and the higher roof draws it alone, so the side has one rake. This
 holds for two house roofs too. One of the two bodies also draws the wall below that they share, and
 the other draws only what rises above it. Where a slope of one body runs on in the same plane past a
-gable side of another, the body whose slope runs on draws it, and the rake begins where the two
-surfaces part. One stored porch can now place several bodies, though, so the code that looks up
-"the body of this porch" gets a list.
+gable side of another, the body whose slope runs on draws it past that side, and the rake begins
+where the two surfaces part. One stored porch can now place several bodies, though, so the code that
+looks up "the body of this porch" gets a list.
 
 Every body carries the porch id as its roof id, as the single body does today. The pass does not
 key on roof ids, and no derived id is stored, used as a node id, or used in a paint key.
@@ -258,8 +258,9 @@ planes with no overhang, carried on over the house roof until they meet it. At a
 the two run-ons carry the same hip plane, so the hip continues from the corner of the house up to
 the house roof. A run-on that would end in the air is left out. That happens where an arm has less
 wall than its depth plus two reaches, or has a gable at a free end that is closer to a hip corner of
-the house than the reach, and such a porch keeps the gap. A straight porch that ADR-0279
-refuses, such as one flush with the corner of a hip house, takes a run-on body in the same way.
+the house than the reach, and such a porch keeps the gap. A run-on that would cover a court with no
+roof over it is left out as well. A straight porch that ADR-0279 refuses, such as one flush with the
+corner of a hip house, takes a run-on body in the same way.
 
 ### 6.4 One roof node, and no seam lines
 

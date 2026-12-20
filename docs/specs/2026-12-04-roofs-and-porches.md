@@ -425,17 +425,20 @@ sets:
    below B's surface and at or above B's soffit;
 3. for each gable edge of B on one line with a gable edge of A that faces the same way, inside B's
    footprint and outside that line, between the plate lines of B's eaves, where `q` is below B's
-   surface;
-4. for each other gable edge of A, past its line and between the plate lines of A's eaves, where `q`
-   is at or below B's surface and sets 1 and 2 hold.
+   surface.
 
 "`q` is below B's surface" means `q` is below every eave plane of B, and each of those conditions
-is a half-plane. "`q` is at or above the soffit" is a half-plane too. A surface of A that is parallel to one of B's and within `LENGTH_TOLERANCE_MM`
-of it counts as below only when B comes first in the pass order, so two bodies never both keep a
-shared surface or both lose it. When a slope of one body runs on in the same plane past a gable edge
-of the other, and not the other way around, that body counts as the first of the two (ADR-0281). B's outline and footprint are convex. So each set is convex, and removing it from a convex piece leaves convex pieces. The
-second primitive is "subtract a convex polygon from a convex polygon", which cuts along each edge
-of the subtracted polygon in turn.
+is a half-plane. "`q` is at or above the soffit" is a half-plane too. A surface of A that is parallel
+to one of B's and within `LENGTH_TOLERANCE_MM` of it is one surface with it, and at each point one of
+the two bodies keeps it (ADR-0281). Where one body is past one of its own gable lines and the other
+is not, the other keeps it. Where both are or neither is, the body that comes first in the pass order
+keeps it. The surface of A counts as below B's only where B keeps it. This puts all bodies at a point
+in one order, so however many share a surface, they never all lose it.
+
+B's outline and footprint are convex, and the gable lines cut the shared part of a set into convex
+parts. So each set is a union of convex parts, and removing them from a convex piece leaves convex
+pieces. The second primitive is "subtract a convex polygon from a convex polygon", which cuts along
+each edge of the subtracted polygon in turn.
 
 What this rule gives on the cases of section 1.1:
 

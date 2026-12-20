@@ -88,7 +88,8 @@ story" for outlines with right-angle corners.
 1. **A body is hidden by every body it is joined with, one pair at a time.** No global arrangement
    is built. The scene joins a roof only with the bodies whose footprint boxes can touch its own
    (see "The cache key of a roof node and a porch node"), so `n` bodies make at most `n * (n - 1)`
-   pair tests. Inside the pass there is no further bounding-box skip. `visibleRoofFaces` subtracts
+   pair tests. Inside the pass only the naming of the lines skips by box: it asks a body about a
+   point only inside the box of its footprint. `visibleRoofFaces` subtracts
    the hidden regions of every body it is given: a hidden region is computed over the whole plane,
    and each caller cuts it to its own face, soffit, or line, so a region outside the face removes
    nothing. The one new primitive is "subtract a convex polygon from a convex polygon"
@@ -126,7 +127,10 @@ The owner accepted each ruling as the plan recommended it.
    the body with the lower order keeps the board only where the other body's own fascia overlaps
    the span in plan and in height. Height ranges that only touch do not overlap.
 2. **A surface that two bodies share.** The body that comes first in the pass order keeps it, and
-   the later body loses it. Two planes, or a plane and a soffit, count as shared when they are
+   the later body loses it.
+   [[ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle]]
+   puts one rule before this order: a body past one of its own gable lines gives way to a body that
+   is not. Two planes, or a plane and a soffit, count as shared when they are
    parallel and within `LENGTH_TOLERANCE_MM` of each other. Without the rule both bodies would keep
    the shared part and their meshes would fight, or both would lose it and leave a hole.
 3. **Line kinds the spec does not name.** A crease is named by its shape: `valley` when it is
