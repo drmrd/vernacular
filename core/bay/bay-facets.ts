@@ -1,0 +1,59 @@
+import { toRadians } from '../environment/angle-units'
+import { shift } from '../geometry/vector'
+import { normalAlong, pointAlong, wallPath } from '../geometry/wall-path'
+import type { Bay } from '../model/bay'
+import type { Point, Wall } from '../model/types'
+import { builtinBayTypes } from '../registries/bay-types'
+import { getEntry } from '../registries/registry'
+
+/** One facet of a bay as a stretch of wall centerline. */
+export interface BayFacetLine {
+  /** 0 is the facet nearest the start of the host wall. */
+  readonly index: number
+  /** Usable wherever a wall id is used. */
+  readonly id: string
+  readonly start: Point
+  readonly end: Point
+}
+
+/** A corner of a bay: `along` from the middle of the bay toward the wall end, `out` from the wall. */
+interface BayCorner {
+  readonly along: number
+  readonly out: number
+}
+
+/** How much of the width a side facet takes. A side with no angle stands square to the wall. */
+function sideReach(depth: number, angle: number | undefined): number {
+  return angle === undefined ? 0 : depth / Math.tan(toRadians(angle))
+}
+
+function sideAngles(bay: Bay): { start?: number | undefined; end?: number | undefined } {
+  const isBox = getEntry(builtinBayTypes, bay.type)?.form === 'box'
+  return isBox ? {} : { start: bay.sideAngle, end: bay.endSideAngle ?? bay.sideAngle }
+}
+
+function bayCorners(bay: Bay): BayCorner[] {
+  const { start, end } = sideAngles(bay)
+  const half = bay.width / 2
+  return [
+    { along: -half, out: 0 },
+    { along: -half + sideReach(bay.depth, start), out: bay.depth },
+    { along: half - sideReach(bay.depth, end), out: bay.depth },
+    { along: half, out: 0 },
+  ]
+}
+
+/** The facets of a bay in plan, from the one nearest the start of the host wall. */
+export function bayFacets(bay: Bay, hostWall: Pick<Wall, 'start' | 'end'>): BayFacetLine[] {
+  const path = wallPath(hostWall)
+  const outward = bay.side === 'positive' ? 1 : -1
+  const corners = bayCorners(bay).map(({ along, out }) =>
+    shift(pointAlong(path, bay.position + along), normalAlong(path, bay.position), out * outward),
+  )
+  return corners.slice(1).map((end, index) => ({
+    index,
+    id: `bay:${bay.id}:facet:${index}`,
+    start: corners[index] as Point,
+    end,
+  }))
+}
