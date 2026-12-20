@@ -23,7 +23,7 @@ const EDIT_FUNCTIONS_BY_KIND: ReadonlyArray<readonly [string, boolean, boolean]>
   ['chimney', true, true],
   ['roof', true, true],
   ['porch', true, true],
-  ['bay', true, false],
+  ['bay', true, true],
   ['opening', true, false],
   ['room', false, false],
 ]

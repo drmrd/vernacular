@@ -71,8 +71,4 @@ describe('removing a bay as an element', () => {
 
     expect(project).toEqual(before)
   })
-
-  it('offers no translate yet, because a bay slides along its wall and not across the plan', () => {
-    expect(bayEdit.translate).toBeUndefined()
-  })
 })
