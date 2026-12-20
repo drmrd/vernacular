@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react'
-import { createOpening, type Opening } from '../../core'
+import { createOpening, type Bay, type Opening } from '../../core'
 import { OpeningInspector } from './opening-inspector'
 
 // A single selected opening, fixed so the formatted values and the dispatched
@@ -53,17 +53,24 @@ export function renderInspector(
   units: 'metric' | 'imperial' = UNITS,
   overrides: {
     siblingOpenings?: readonly Opening[]
+    siblingBays?: readonly Bay[]
     opening?: Opening
     wallHasOneRoomSide?: boolean
   } = {},
 ) {
-  const { siblingOpenings = [], opening = buildOpening(), wallHasOneRoomSide } = overrides
+  const {
+    siblingOpenings = [],
+    siblingBays = [],
+    opening = buildOpening(),
+    wallHasOneRoomSide,
+  } = overrides
   render(
     <OpeningInspector
       floorId={FLOOR_ID}
       opening={opening}
       units={units}
       siblingOpenings={siblingOpenings}
+      siblingBays={siblingBays}
       dispatch={dispatch as never}
       wallHasOneRoomSide={wallHasOneRoomSide}
     />,
