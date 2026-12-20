@@ -8,7 +8,6 @@ export type RuleNameWithoutDetail =
   | 'floor/missing'
   | 'site/ground-level'
   | 'session/closed'
-  | 'rule/unnamed'
 
 type RoofRuleName =
   | 'roof/id-separator'

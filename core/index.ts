@@ -72,7 +72,6 @@ export {
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
-export { RuleError } from './model/require-rule'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
   DEFAULT_FLOOR_TO_FLOOR_MM,
@@ -221,7 +220,7 @@ export {
 } from './registries/asset-categories'
 export type { CommandHandler, CommandOf, LegacyCoalescing } from './commands/command'
 export { asNewStep } from './commands/command'
-export type { ChangeSet, ProjectPart } from './commands/change-set'
+export type { ChangeSet } from './commands/change-set'
 export { isEmptyChangeSet, partChanged } from './commands/change-set'
 export { projectChangeReader } from './commands/changes-between'
 export type { DispatchOutcome } from './commands/dispatch-outcome'
@@ -726,13 +725,7 @@ export {
   roundToDecimalPlaces,
   roundToNearestFraction,
 } from './units'
-export {
-  MAX_LENGTH_MM,
-  MIN_POSITIVE_LENGTH_MM,
-  InvalidLengthError,
-  assertNonNegativeLength,
-  assertPositiveLength,
-} from './units/length-bounds'
+export { MAX_LENGTH_MM, MIN_POSITIVE_LENGTH_MM, InvalidLengthError } from './units/length-bounds'
 export type { MigrateOptions, ProjectShape, RegistryMigration, SchemaMigration } from './migrations'
 export {
   MalformedProjectError,
