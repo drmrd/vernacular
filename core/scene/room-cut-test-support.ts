@@ -1,9 +1,12 @@
 import { pointInPolygon } from '../geometry/polygon'
+import type { PlanRegion } from '../geometry/region-difference'
 import { createChimney, createEmptyProject, createFloor, createWall } from '../model/factories'
-import type { Chimney, Floor, Point, Project, Wall } from '../model/types'
+import type { Chimney, Floor, Point, Project, RoomRecord, Wall } from '../model/types'
+import { deriveRooms } from '../topology/rooms'
 import { deriveSceneGraph } from './scene-graph'
 import type { RoomSceneNode, SceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
+import type { RoomCut } from './room-cut'
 
 export const WALL_THICKNESS_MM = 114
 export const GROUND = 'floor-ground'
@@ -32,6 +35,11 @@ export function stackAt(position: Point, size: Size = STACK_FOOTPRINT): Chimney 
     depth: size.depth,
     baseFloorId: GROUND,
   })
+}
+
+/** A stack on the ground floor that ends `heightAboveRoof` above the highest ceiling when no roof covers it. */
+export function stackEndingAt(id: string, position: Point, heightAboveRoof: number): Chimney {
+  return { ...stackAt(position), id, heightAboveRoof }
 }
 
 /** Four walls that close a rectangle with its minimum corner at `min`, with ids `<prefix>-0` to `<prefix>-3`. */
@@ -89,4 +97,30 @@ export function graphsOf(project: Project): NamedGraph[] {
     { name: 'deriveSceneGraph', graph: deriveSceneGraph(project) },
     { name: 'createSceneGraphDeriver', graph: createSceneGraphDeriver()(project) },
   ]
+}
+
+/** The project with a record that sets the ceiling height of the one room that the walls of the floor close. */
+export function withRoomCeiling(project: Project, floorId: string, height: number): Project {
+  const floor = project.floors.find((candidate) => candidate.id === floorId)
+  const [room] = deriveRooms(floor?.walls ?? [])
+  if (room === undefined) throw new Error(`the walls of ${floorId} close no room`)
+  const record: RoomRecord = {
+    id: `record-${floorId}`,
+    floorId,
+    boundary: room.wallIds.map((wallId) => ({ wallId })),
+    ceilingHeight: height,
+  }
+  return { ...project, roomRecords: [record] }
+}
+
+/**
+ * The regions of the room's ceiling that its cut leaves. The field is read through a view that
+ * names it, so that a cut without it fails here with a message and not with a missing property.
+ */
+export function ceilingRegionsOf(room: RoomSceneNode): readonly PlanRegion[] {
+  const cut = room.cut as (RoomCut & { readonly ceiling?: readonly PlanRegion[] }) | undefined
+  if (cut === undefined) throw new Error(`room ${room.id} has no cut`)
+  if (cut.ceiling === undefined)
+    throw new Error(`the cut of room ${room.id} has no ceiling regions`)
+  return cut.ceiling
 }

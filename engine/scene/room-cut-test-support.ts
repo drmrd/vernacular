@@ -7,6 +7,7 @@ import {
   projectOf,
   rectangleWalls,
   roomAt,
+  withRoomCeiling,
   type Size,
 } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
@@ -28,6 +29,17 @@ export function roomWith(
   const walls = [...rectangleWalls(GROUND, { x: 0, y: 0 }, size), ...extraWalls]
   const project = projectOf([floorWithWalls(GROUND, 0, walls)], stacks)
   return roomAt(deriveSceneGraph(project), GROUND, PROBE)
+}
+
+/** Like `roomWith`, with the ceiling of the room set to `ceilingHeight` by a room record. */
+export function roomWithCeiling(
+  size: Size,
+  stacks: readonly Chimney[],
+  ceilingHeight: number,
+): RoomSceneNode {
+  const walls = rectangleWalls(GROUND, { x: 0, y: 0 }, size)
+  const bare = projectOf([floorWithWalls(GROUND, 0, walls)], stacks)
+  return roomAt(deriveSceneGraph(withRoomCeiling(bare, GROUND, ceilingHeight)), GROUND, PROBE)
 }
 
 function meshesOf(group: THREE.Object3D): THREE.Mesh[] {
@@ -94,9 +106,8 @@ export function slabBaseFacesDown(room: RoomSceneNode): boolean {
 /** The ceiling's triangles, as plan triangles; empty when the room has no ceiling geometry. */
 export function ceilingTriangles(room: RoomSceneNode): PlanTriangle[] {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
-  const height = room.ceilingHeight ?? 0
   return meshesOf(group)
-    .filter((mesh) => Math.abs(new THREE.Box3().setFromObject(mesh).min.y - height) < 1)
+    .filter((mesh) => mesh.userData.surface?.kind === 'ceiling')
     .flatMap((mesh) =>
       triangulate(
         toPlan(

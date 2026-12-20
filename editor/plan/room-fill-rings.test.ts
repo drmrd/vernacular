@@ -22,7 +22,7 @@ const FIRST_PIECE: PlanRegion = {
 const SECOND_PIECE: PlanRegion = { outline: square({ x: 2500, y: 0 }, 1500), holes: [] }
 
 function cutOf(plan: readonly PlanRegion[]): RoomCut {
-  return { plan, clear: [], outer: [] }
+  return { plan, clear: [], outer: [], ceiling: [] }
 }
 
 function roomCutInto(plan: readonly PlanRegion[], holes?: Point[][]): RoomSceneNode {
