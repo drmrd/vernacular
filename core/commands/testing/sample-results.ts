@@ -3,9 +3,10 @@
 
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { Project } from '../../model/types'
+import type { CommandOf } from '../command'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { ProjectCommandMap, ProjectCommandType } from '../project-command-map'
 import { registerAllProjectCommands } from '../handlers/register-all-project-commands'
 import { COMMAND_SAMPLES } from './command-samples'
 import { schemaFixture } from './schema-fixture'
@@ -18,27 +19,27 @@ export function fullRegistry(): CommandRegistry<Project, ProjectCommandMap> {
   )
 }
 
+/** The sample command of `type`, built from `project`. */
+export function sampleOf<Type extends ProjectCommandType>(
+  type: Type,
+  project: Project,
+): CommandOf<ProjectCommandMap, Type> {
+  return { type, params: COMMAND_SAMPLES[type](project), description: type }
+}
+
 /** Dispatches the sample command of `type` to `project`, built from `project`, in place. */
 export function dispatchSample(
   project: Project,
-  type: string,
+  type: ProjectCommandType,
   registry: CommandRegistry<Project, ProjectCommandMap> = fullRegistry(),
 ): void {
-  const sample = COMMAND_SAMPLES[type]
-  if (sample === undefined) {
-    throw new Error(`no sample parameters for the registered command ${type}`)
-  }
-  new Dispatcher(project, registry).dispatch({
-    type,
-    params: sample(project),
-    description: type,
-  })
+  new Dispatcher(project, registry).dispatch(sampleOf(type, project))
 }
 
 /** Applies the sample command of `type` to a fresh copy of the schema fixture and returns the result. */
 export function resultOfSample(
   registry: CommandRegistry<Project, ProjectCommandMap>,
-  type: string,
+  type: ProjectCommandType,
 ): Project {
   const project = structuredClone(schemaFixture())
   dispatchSample(project, type, registry)

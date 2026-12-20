@@ -27,11 +27,10 @@ import {
   UPPER_FLOOR_ELEVATION_MM,
 } from './extensions-fixture'
 
-/** Builds the parameters of one command type against a fixture document. */
-export type CommandSample = (project: Project) => unknown
-
-/** Sample parameters keyed by command type. */
-export type CommandSamples = Readonly<Record<string, CommandSample>>
+/** Builds the parameters of each command type of a part of the project map from a fixture document. */
+export type CommandSamples<Part> = {
+  readonly [Type in keyof Part]: (project: Project) => Part[Type]
+}
 
 const ids = FIXTURE_IDS
 const NEW_CEILING_HEIGHT_MM = 2700
@@ -48,7 +47,7 @@ const OBSTRUCTION_EDGE_MM = 3000
 const OBSTRUCTION_HEIGHT_MM = 6000
 const ROOM_POLYGON_EDGE_MM = 2500
 
-const PROJECT_SAMPLES: CommandSamples = {
+const PROJECT_SAMPLES: CommandSamples<projects.ProjectCommands> = {
   [projects.RENAME_PROJECT]: () => projects.renameProject('Renamed house').params,
   [projects.SET_UNITS]: () => projects.setUnits('imperial').params,
   [projects.ADD_FLOOR]: () => projects.addFloor('Attic').params,
@@ -65,13 +64,13 @@ const PROJECT_SAMPLES: CommandSamples = {
   [projects.SET_PROJECT_STYLE]: () => projects.setProjectStyle(undefined).params,
 }
 
-const ENTRANCE_SAMPLES: CommandSamples = {
+const ENTRANCE_SAMPLES: CommandSamples<entrance.EntranceCommands> = {
   [entrance.MARK_MAIN_ENTRANCE]: () =>
     entrance.markMainEntrance(ids.groundFloor, ids.sideOpening).params,
   [entrance.CLEAR_MAIN_ENTRANCE]: () => entrance.clearMainEntrance().params,
 }
 
-const PALETTE_SAMPLES: CommandSamples = {
+const PALETTE_SAMPLES: CommandSamples<palettes.PaletteCommands> = {
   [palettes.CREATE_PROJECT_PALETTE]: () =>
     palettes.createProjectPalette({ id: 'palette-added', name: 'Added palette' }).params,
   [palettes.REMOVE_PROJECT_PALETTE]: () => palettes.removeProjectPalette(ids.sparePalette).params,
@@ -96,7 +95,7 @@ const MAIN_ROOM_TARGET = rooms.roomTarget({
 })
 
 // The samples for the optional room tags clear the tag, the path that removes a key.
-const ROOM_SAMPLES: CommandSamples = {
+const ROOM_SAMPLES: CommandSamples<rooms.RoomCommands> = {
   [rooms.SET_ROOM_NAME]: () => rooms.setRoomName(MAIN_ROOM_TARGET, 'Sitting room').params,
   [rooms.SET_ROOM_CUSTOM_POLYGON]: () =>
     rooms.setRoomCustomPolygon(MAIN_ROOM_TARGET, ROOM_POLYGON).params,
@@ -113,7 +112,7 @@ const ADDED_STAIR = createStair({
   id: 'stair-added',
 })
 
-const STAIR_SAMPLES: CommandSamples = {
+const STAIR_SAMPLES: CommandSamples<stairs.StairCommands> = {
   [stairs.ADD_STAIR]: () => stairs.addStair(structuredClone(ADDED_STAIR)).params,
   [stairs.REMOVE_STAIR]: () => stairs.removeStair(ids.spareStair).params,
   [stairs.MOVE_STAIR]: () =>
@@ -128,7 +127,7 @@ const ADDED_CHIMNEY = createChimney({
   baseFloorId: ids.groundFloor,
 })
 
-const CHIMNEY_SAMPLES: CommandSamples = {
+const CHIMNEY_SAMPLES: CommandSamples<chimneys.ChimneyCommands> = {
   [chimneys.ADD_CHIMNEY]: () => chimneys.addChimney(structuredClone(ADDED_CHIMNEY)).params,
   [chimneys.REMOVE_CHIMNEY]: () => chimneys.removeChimney(ids.spareChimney).params,
   [chimneys.SET_CHIMNEY]: () =>
@@ -145,7 +144,7 @@ const ADDED_OBSTRUCTION = {
   height: OBSTRUCTION_HEIGHT_MM,
 }
 
-const PAINT_AND_SITE_SAMPLES: CommandSamples = {
+const PAINT_AND_SITE_SAMPLES: CommandSamples<paint.PaintCommands & sites.SiteCommands> = {
   [paint.ASSIGN_SURFACE_TREATMENT]: () =>
     paint.assignSurfaceTreatment(
       { kind: 'floor', floorId: ids.groundFloor },
@@ -165,7 +164,7 @@ const PAINT_AND_SITE_SAMPLES: CommandSamples = {
 
 const ADDED_SCENE = { id: 'scene-added', name: 'Dusk', observedAt: '2026-12-21T16:30' }
 
-const ENVIRONMENT_SCENE_SAMPLES: CommandSamples = {
+const ENVIRONMENT_SCENE_SAMPLES: CommandSamples<scenes.EnvironmentSceneCommands> = {
   [scenes.ADD_ENVIRONMENT_SCENE]: () => scenes.addEnvironmentScene({ ...ADDED_SCENE }).params,
   [scenes.REMOVE_ENVIRONMENT_SCENE]: () => scenes.removeEnvironmentScene(ids.spareScene).params,
   [scenes.RENAME_ENVIRONMENT_SCENE]: () =>
@@ -174,7 +173,7 @@ const ENVIRONMENT_SCENE_SAMPLES: CommandSamples = {
 
 const OPENING_LIGHT_CLOUD_COVER = 0.4
 
-const OPENING_LIGHT_SAMPLES: CommandSamples = {
+const OPENING_LIGHT_SAMPLES: CommandSamples<lights.OpeningLightCommands> = {
   [lights.SET_OPENING_LIGHT]: () =>
     lights.setOpeningLight({
       observedAt: '2026-06-21T08:00',
@@ -185,7 +184,7 @@ const OPENING_LIGHT_SAMPLES: CommandSamples = {
 
 const MOVED_BY = { x: 250, y: -125 }
 
-const ELEMENT_SAMPLES: CommandSamples = {
+const ELEMENT_SAMPLES: CommandSamples<elements.ElementCommands> = {
   [elements.REMOVE_ELEMENTS]: () =>
     elements.removeElements([
       { kind: 'wall', id: ids.sideWall },
@@ -207,7 +206,7 @@ const ELEMENT_SAMPLES: CommandSamples = {
 }
 
 /** Sample parameters for every project-wide command type, keyed by command type. */
-export const PROJECT_COMMAND_SAMPLES: CommandSamples = {
+export const PROJECT_COMMAND_SAMPLES = {
   ...PROJECT_SAMPLES,
   ...ENTRANCE_SAMPLES,
   ...ELEMENT_SAMPLES,

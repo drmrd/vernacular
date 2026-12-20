@@ -68,7 +68,7 @@ function step(): Point {
   return { x: STEP_MM, y: STEP_MM }
 }
 
-const WALL_SAMPLES: CommandSamples = {
+const WALL_SAMPLES: CommandSamples<walls.WallCommands> = {
   [walls.ADD_WALL]: () =>
     walls.addWall(floor, { x: MAIN_WALL_LENGTH_MM, y: 0 }, { x: MAIN_WALL_LENGTH_MM, y: STEP_MM })
       .params,
@@ -81,7 +81,7 @@ const WALL_SAMPLES: CommandSamples = {
     walls.setWallThickness(floor, ids.mainWall, NEW_WALL_THICKNESS_MM).params,
 }
 
-const UNDERLAY_SAMPLES: CommandSamples = {
+const UNDERLAY_SAMPLES: CommandSamples<underlays.UnderlayCommands> = {
   [underlays.PLACE_UNDERLAY]: () => {
     const image = { scope: 'project', contentHash: 'hash-underlay-added' } as const
     const size = { width: UNDERLAY_SIDE_PX, height: UNDERLAY_SIDE_PX }
@@ -107,7 +107,7 @@ const RESIZED_OPENING = {
   sillHeight: 0,
 }
 
-const OPENING_SAMPLES: CommandSamples = {
+const OPENING_SAMPLES: CommandSamples<openings.OpeningCommands> = {
   [openings.PLACE_OPENING]: () =>
     openings.placeOpening(
       floor,
@@ -139,7 +139,9 @@ function squareFootprint(): FurnitureFootprint {
   return { width: FURNITURE_SIDE_MM, depth: FURNITURE_SIDE_MM }
 }
 
-const FURNITURE_SAMPLES: CommandSamples = {
+const FURNITURE_SAMPLES: CommandSamples<
+  furniture.FurnitureCommands & furnitureElevationAndFit.FurnitureElevationAndFitCommands
+> = {
   [furniture.PLACE_FURNITURE]: () =>
     furniture.placeFurniture(
       floor,
@@ -167,7 +169,7 @@ const FURNITURE_SAMPLES: CommandSamples = {
   [furniture.REMOVE_FURNITURE]: () => furniture.removeFurniture(floor, ids.furniture).params,
 }
 
-const DIMENSION_SAMPLES: CommandSamples = {
+const DIMENSION_SAMPLES: CommandSamples<dimensions.DimensionCommands> = {
   [dimensions.ADD_DIMENSION]: () =>
     dimensions.addDimension(
       floor,
@@ -195,7 +197,7 @@ function shiftedMainRoofOutline() {
   }).outline
 }
 
-const ROOF_SAMPLES: CommandSamples = {
+const ROOF_SAMPLES: CommandSamples<roofs.RoofCommands> = {
   [roofs.ADD_ROOFS]: () => roofs.addRoofs(floor, [addedRoof()]).params,
   [roofs.REMOVE_ROOF]: () => roofs.removeRoof(floor, ids.spareRoof).params,
   [roofs.SET_ROOF_OUTLINE]: () =>
@@ -256,7 +258,7 @@ function flightOnMainPorch(project: Project): PorchSteps {
   }
 }
 
-const PORCH_SAMPLES: CommandSamples = {
+const PORCH_SAMPLES: CommandSamples<porches.PorchCommands> = {
   [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
   [porches.REMOVE_PORCH]: () => porches.removePorch(floor, ids.sparePorch).params,
   [porches.SET_PORCH_OUTLINE]: () =>
@@ -273,7 +275,7 @@ const PORCH_SAMPLES: CommandSamples = {
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
 
-const TRANSFORM_SAMPLES: CommandSamples = {
+const TRANSFORM_SAMPLES: CommandSamples<transforms.TransformCommands> = {
   [transforms.ROTATE_ENTITIES]: () =>
     transforms.rotateEntities(floor, [...SELECTION], { x: 0, y: 0 }, QUARTER_TURN_RADIANS).params,
   [transforms.PASTE_ENTITIES]: () => {
@@ -284,7 +286,7 @@ const TRANSFORM_SAMPLES: CommandSamples = {
 }
 
 /** Sample parameters for every command type that acts on one floor, keyed by command type. */
-export const FLOOR_COMMAND_SAMPLES: CommandSamples = {
+export const FLOOR_COMMAND_SAMPLES = {
   ...WALL_SAMPLES,
   ...UNDERLAY_SAMPLES,
   ...OPENING_SAMPLES,
