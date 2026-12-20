@@ -21,6 +21,7 @@ import { LibraryLauncherPanel } from '../library/library-launcher-panel'
 import { SiteEditor } from '../metadata/site-editor'
 import { UnderlayMenuPanel } from '../plan/underlay-menu-panel'
 import { planExtent } from '../plan/fit'
+import { ARMED_TOOL_OPTIONS_ATTRIBUTE } from '../plan/keyboard-guard'
 import { useActiveTool } from '../tools/active-tool-context'
 import { useToolRegistry } from '../tools/tool-registry-context'
 import { ToolsPanel } from '../tools/tools-panel'
@@ -37,7 +38,11 @@ function ToolsNav() {
   return (
     <nav className="editor-shell__tools" aria-label="Tools">
       <ToolsPanel />
-      {Options === undefined ? null : <Options />}
+      {Options === undefined ? null : (
+        <div {...{ [ARMED_TOOL_OPTIONS_ATTRIBUTE]: '' }}>
+          <Options />
+        </div>
+      )}
     </nav>
   )
 }

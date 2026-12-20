@@ -41,15 +41,26 @@ export function isTextEntry(target: EventTarget | null): boolean {
   return TEXT_ENTRY_TAGS.has(target.tagName) || isEditableRegion(target)
 }
 
+const TOGGLE_INPUT_TYPES: ReadonlySet<string> = new Set(['radio', 'checkbox'])
+
+function isToggleInput(target: EventTarget | null): target is HTMLInputElement {
+  return target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)
+}
+
+/** A field owns every key, except that a radio or checkbox has no use for Escape. */
+function fieldOwnsKey(target: EventTarget | null, key: string): boolean {
+  return isTextEntry(target) && !(key === 'Escape' && isToggleInput(target))
+}
+
 /**
  * The editor's keyboard guard: true when the focused control owns this particular
  * keystroke, so every window-level shortcut can leave it alone. A field owns every
- * key; a button owns only the arrows and Home/End it roves with, which keeps
- * Escape, Delete, and the rest alive while a tool chip still holds focus after a
- * click.
+ * key, though a radio or checkbox leaves Escape. A button owns only the arrows and
+ * Home/End it roves with, which keeps Escape, Delete, and the rest alive while a tool
+ * chip still holds focus after a click.
  */
 export function ownsKeystroke(target: EventTarget | null, key: string): boolean {
-  if (isTextEntry(target)) {
+  if (fieldOwnsKey(target, key)) {
     return true
   }
   return (
@@ -123,35 +134,27 @@ export function useArmedToolKeydown(
   }, [armed])
 }
 
-const TOGGLE_INPUT_TYPES: ReadonlySet<string> = new Set(['radio', 'checkbox'])
+/** Marks the element that holds the armed tool's options, and nothing else. */
+export const ARMED_TOOL_OPTIONS_ATTRIBUTE = 'data-armed-tool-options'
 
-function isToggleInput(target: EventTarget | null): boolean {
-  return target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)
+// The keys an armed tool keeps while a toggle of its own options holds focus.
+const TOOL_KEYS_ON_OWN_TOGGLES: ReadonlySet<string> = new Set(['Enter', 'Backspace'])
+
+function isArmedToolToggle(target: EventTarget | null): boolean {
+  return isToggleInput(target) && target.closest(`[${ARMED_TOOL_OPTIONS_ATTRIBUTE}]`) !== null
 }
 
 /**
- * A radio or checkbox answers only to the arrows, Home, End and Space; Enter, Escape and
- * Backspace pass through, so the armed tool keeps them while such a control holds focus.
- */
-function fieldOwnsKey(target: EventTarget | null, key: string): boolean {
-  if (!isTextEntry(target)) {
-    return false
-  }
-  if (isToggleInput(target)) {
-    return CONTROL_NAVIGATION_KEYS.has(key) || key === ' '
-  }
-  return true
-}
-
-/**
- * Whether a key is not the armed tool's: a field that answers to it (a radio or
- * checkbox answers only to its navigation keys and Space, every other field to every
- * key), a button's own Enter, or a press an entity proxy already handled.
+ * Whether a key is not the armed tool's: a key the focused field owns, except Enter and
+ * Backspace on a toggle of the tool's own options, a button's own Enter, or a press an entity
+ * proxy already handled.
  */
 export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
+  const { target, key } = event
+  const toolKeepsKey = TOOL_KEYS_ON_OWN_TOGGLES.has(key) && isArmedToolToggle(target)
   return (
-    fieldOwnsKey(event.target, event.key) ||
-    buttonOwnsEnter(event.target, event.key) ||
+    (fieldOwnsKey(target, key) && !toolKeepsKey) ||
+    buttonOwnsEnter(target, key) ||
     isActivationPressAlreadyHandled(event)
   )
 }
