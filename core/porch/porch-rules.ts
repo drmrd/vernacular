@@ -1,4 +1,5 @@
 import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
+import { hasInsideCorner, rightAngleLoopFault } from '../geometry/right-angle-loop'
 import { SUPPORTED_EXTENT_MM, withinSupportedExtent } from '../geometry/tolerance'
 import { dot, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
@@ -103,7 +104,10 @@ function columnLineCorners(corners: readonly Point[], inset: number): (Point | n
   return lines.map((line, index) => lineCrossing(previousOf(lines, index, line), line))
 }
 
-/** Each column line edge must run the way its outline edge runs, for at least one pier width. */
+/**
+ * Each column line edge must run the way its outline edge runs, for at least one pier width, and
+ * the line must keep the piers on the two sides of a neck apart.
+ */
 function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports): void {
   const corners = cornersOf(outline)
   const columnCorners = columnLineCorners(corners, supports.pierWidth / 2)
@@ -115,6 +119,11 @@ function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports)
     return dot(subtract(end, start), direction) >= supports.pierWidth
   })
   requireRule(holds, 'The column line must keep every porch edge at least one pier width long')
+  requireRule(
+    !hasInsideCorner(corners) ||
+      rightAngleLoopFault(columnCorners.filter((corner) => corner !== null)) !== 'crosses-itself',
+    'The column line of a porch must not cross or touch itself',
+  )
 }
 
 function checkSupportedExtent(porch: Porch): void {
