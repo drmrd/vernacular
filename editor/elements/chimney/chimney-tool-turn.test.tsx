@@ -2,10 +2,12 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Point } from '../../../core'
-import { cantedBayWalls } from '../roof/roof-tool-test-support'
+import { cantedBayWalls, turned, turnedRectangleWalls } from '../roof/roof-tool-test-support'
 import {
   liveRegionText,
   mountArmed,
+  moveCandidateTo,
+  planNotice,
   press,
   stackAround,
   stackTurnedAt,
@@ -17,6 +19,10 @@ const QUARTER_TURN = Math.PI / 2
 const EIGHTH_TURN = Math.PI / 4
 const NEAR_SOUTH_WALL: Point = { x: 4000, y: 150 }
 const INSIDE_BAY_ROOM: Point = { x: 4000, y: 3000 }
+const ANOTHER_OPEN_SPOT: Point = { x: 5000, y: 3000 }
+const OCCUPIED = 'A chimney already stands there'
+const SKEW_DEGREES = 33.69
+const SKEW_RADIANS = (SKEW_DEGREES * Math.PI) / 180
 
 const HELD_KEYS: ReadonlyArray<readonly [string, KeyboardEventInit]> = [
   ['Meta', { metaKey: true }],
@@ -162,5 +168,80 @@ describe('the rotation that the Chimney tool holds', () => {
     await press('r')
 
     expect(document.querySelectorAll('[aria-live], [role="status"]')).toHaveLength(regionsBefore)
+  })
+})
+
+describe('R with the Chimney tool in the cases of a held key, a placement, a candidate, and a refusal', () => {
+  it('turns one stop on each repeat of a held R', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await press('r')
+    await press('r', 2, { repeat: true })
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, 3 * QUARTER_TURN))
+    expect(liveRegionText()).toBe('Angle 270 degrees')
+  })
+
+  it('keeps the turn after a placement, so the next stack has the same angle', async () => {
+    const { pressAt, moveTo, ghostCorners, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await press('r')
+    pressAt(OPEN_FLOOR)
+
+    moveTo(ANOTHER_OPEN_SPOT)
+    expect(ghostCorners()).toEqual(stackTurnedAt(ANOTHER_OPEN_SPOT, QUARTER_TURN))
+    pressAt(ANOTHER_OPEN_SPOT)
+
+    expect(chimneys()).toHaveLength(2)
+    expect(chimneys()[1]!.rotation).toBeCloseTo(QUARTER_TURN, 9)
+  })
+
+  it('turns the candidate that the arrow keys move, and Enter places it turned', async () => {
+    const { candidate, ghostCorners, chimneys } = await mountArmed()
+    await moveCandidateTo(candidate, OPEN_FLOOR)
+
+    await press('r')
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, QUARTER_TURN))
+    expect(liveRegionText()).toBe('Angle 90 degrees')
+    await press('Enter')
+    expect(chimneys()).toHaveLength(1)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(QUARTER_TURN, 9)
+  })
+
+  it('replaces the notice of a refused press with the angle', async () => {
+    const { pressAt, chimneys } = await mountArmed()
+    pressAt(OPEN_FLOOR)
+    pressAt(OPEN_FLOOR)
+    expect(planNotice()).toBe(OCCUPIED)
+
+    await press('r')
+
+    expect(chimneys()).toHaveLength(1)
+    expect(liveRegionText()).toBe('Angle 90 degrees')
+    expect(planNotice()).toBeNull()
+  })
+
+  it('says a fractional angle with two decimals in a room that is not square to the axes', async () => {
+    const { moveTo, ghostCorners } = await mountArmed({ walls: turnedRectangleWalls(SKEW_DEGREES) })
+    const inRoom = turned({ x: 4000, y: 3000 }, SKEW_DEGREES)
+    const roomCenter = { x: Math.round(inRoom.x), y: Math.round(inRoom.y) }
+    moveTo(roomCenter)
+
+    await press('r')
+
+    expect(liveRegionText()).toBe('Angle 33.69 degrees')
+    expect(ghostCorners()).toEqual(stackTurnedAt(roomCenter, SKEW_RADIANS))
+  })
+
+  it('turns forward, not back, when the key arrives as a capital R without Shift', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await press('R')
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, QUARTER_TURN))
+    expect(liveRegionText()).toBe('Angle 90 degrees')
   })
 })
