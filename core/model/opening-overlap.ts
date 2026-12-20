@@ -1,3 +1,4 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Bay } from './bay'
 import type { Opening } from './types'
 
@@ -8,13 +9,17 @@ const HALF = 2
 /** What an element that stands on a wall takes of it: `width` millimeters around `position`. */
 export type HostedSpan = Pick<Opening, 'id' | 'hostWallId' | 'position' | 'width'>
 
-/** Whether the candidate strictly overlaps another of the spans on its host wall. */
+/**
+ * Whether the candidate overlaps another of the spans on its host wall by more than the length
+ * tolerance. Inch sizes leave a rounding error between two spans that stand flush.
+ */
 export function overlapsAnySpan(candidate: HostedSpan, spans: readonly HostedSpan[]): boolean {
   return spans.some(
     (other) =>
       other.id !== candidate.id &&
       other.hostWallId === candidate.hostWallId &&
-      Math.abs(other.position - candidate.position) < (other.width + candidate.width) / HALF,
+      Math.abs(other.position - candidate.position) <
+        (other.width + candidate.width) / HALF - LENGTH_TOLERANCE_MM,
   )
 }
 
@@ -61,8 +66,11 @@ function neighborEdgeLimits(
     const neighborHalf = other.width / HALF
     const neighborStart = other.position - neighborHalf
     const neighborEnd = other.position + neighborHalf
-    if (neighborEnd <= candidateStart) leftLimit = Math.max(leftLimit, neighborEnd)
-    else if (neighborStart >= candidateEnd) rightLimit = Math.min(rightLimit, neighborStart)
+    if (neighborEnd <= candidateStart + LENGTH_TOLERANCE_MM) {
+      leftLimit = Math.max(leftLimit, neighborEnd)
+    } else if (neighborStart >= candidateEnd - LENGTH_TOLERANCE_MM) {
+      rightLimit = Math.min(rightLimit, neighborStart)
+    }
   }
 
   return { leftLimit, rightLimit }
