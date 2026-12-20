@@ -1,6 +1,7 @@
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { Point, Project } from '../model/types'
+import { joinedSamplePorch } from './joined-roof-samples-test-support'
 import { placedRoofBodies, type PlacedRoofBody } from './placed-roof-bodies'
 
 /** A project with floors, as the placement of roof bodies reads it. */
@@ -64,4 +65,30 @@ export function withoutPlateHeight(porch: Porch): Porch {
   const wallHeight = { ...porch }
   delete wallHeight.plateHeight
   return wallHeight
+}
+
+const STRAIGHT_PORCH_DEPTH_MM = 2000
+/** The plate height of the straight porches of the samples, as the wrap-around porch has it. */
+const STRAIGHT_PORCH_PLATE_MM = 2400
+
+/**
+ * A straight porch 2000 deep along the south wall of the sample house, from `west` to `east` in x,
+ * with the plate at 2400. It is flush with the house corner at x = 0 when `west` is 0 and with the
+ * one at x = 10000 when `east` is 10000.
+ */
+export function straightPorch(west: number, east: number): Porch {
+  const sample = joinedSamplePorch({ plateHeight: STRAIGHT_PORCH_PLATE_MM })
+  const corners = [
+    { x: west, y: -STRAIGHT_PORCH_DEPTH_MM },
+    { x: east, y: -STRAIGHT_PORCH_DEPTH_MM },
+    { x: east, y: 0 },
+    { x: west, y: 0 },
+  ]
+  return {
+    ...sample,
+    outline: sample.outline.map((edge, index) => ({
+      ...edge,
+      start: corners[index] ?? edge.start,
+    })),
+  }
 }
