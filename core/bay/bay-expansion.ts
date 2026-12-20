@@ -20,6 +20,8 @@ export interface BayExpansion {
   /** By the id of the host wall. */
   readonly openStretches: ReadonlyMap<string, readonly OpenStretch[]>
   readonly setAsideBayIds: readonly string[]
+  /** The bays that are drawn, each at its drawn place, with its host wall. */
+  readonly placed: readonly PlacedBay[]
 }
 
 const NO_BAYS: BayExpansion = {
@@ -27,6 +29,7 @@ const NO_BAYS: BayExpansion = {
   windows: [],
   openStretches: new Map(),
   setAsideBayIds: [],
+  placed: [],
 }
 
 /** The thickness of the facets. A thickness of the bay itself replaces the profile of the host. */
@@ -85,6 +88,7 @@ export function expandBays(floor: BayFloor): BayExpansion {
     windows: bayWindows(placed),
     openStretches: openStretchesByWall(placed),
     setAsideBayIds,
+    placed,
   }
   expansionsByWalls.set(floor.walls, { placesKey, expansion })
   return expansion
