@@ -127,3 +127,26 @@ export function setRoofParameters(
     ),
   }
 }
+
+export const SET_ROOF_FORM = 'floor/set-roof-form'
+
+export interface SetRoofFormParams {
+  floorId: string
+  roofId: string
+  /** The new kind of each named edge, by edge id. */
+  kinds: Record<string, RoofEdgeKind>
+  parameters: RoofParameters
+}
+
+/** Sets the edge kinds and the parameters in one undo step, as a change of form needs both. */
+export function setRoofForm(
+  floorId: string,
+  roofId: string,
+  { kinds, parameters }: Pick<SetRoofFormParams, 'kinds' | 'parameters'>,
+): Command<SetRoofFormParams> {
+  return {
+    type: SET_ROOF_FORM,
+    params: { floorId, roofId, kinds, parameters },
+    description: 'Set roof form',
+  }
+}
