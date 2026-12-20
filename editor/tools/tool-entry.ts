@@ -42,6 +42,8 @@ export interface ToolEntry {
   readonly cursor: ToolCursor
   /** Absent: the tool has no chip in the tools panel. */
   readonly chip?: ToolChipPlacement
+  /** Set by a tool that works on the selected element. Absent: arming the tool clears the selection. */
+  readonly keepsSelection?: true
   /** Absent: the tool rail shows no options while the tool is active. */
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
   readonly Options?: ComponentType

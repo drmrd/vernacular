@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import { useContext, useState, type ReactElement } from 'react'
 import {
   formatArea,
   porchArea,
@@ -14,6 +14,7 @@ import {
 } from '../../../core'
 import { Stack } from '../../design-system'
 import { lengthRejectionMessage } from '../../plan/length-rejection-message'
+import { ActiveToolContext } from '../../tools/active-tool-context'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { PorchDeckFields } from './porch-deck-fields'
@@ -70,6 +71,7 @@ interface PorchInspectorBodyProps {
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
   const { refusal, commit, press } = usePressRefusal(dispatch)
+  const setTool = useContext(ActiveToolContext)?.setTool
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
@@ -84,7 +86,9 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
       <PorchRoofGroup {...partProps} />
-      <PorchStepsList {...porchStepsListProps({ floor, porch, units, site, commit, press })} />
+      <PorchStepsList
+        {...porchStepsListProps({ floor, porch, units, site, commit, press, setTool })}
+      />
       {refusal === null ? null : <p role="alert">{refusal}</p>}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>

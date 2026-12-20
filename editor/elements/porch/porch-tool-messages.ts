@@ -17,6 +17,8 @@ export const PORCH_CORNER_CLEARED_SENTENCE = 'Porch corner cleared'
 
 export const PORCH_PLACED_SENTENCE = 'Porch placed'
 
+export const PORCH_STEPS_ARMED_SENTENCE = 'Click an open side of the porch to add steps'
+
 /** The sentence for a first corner, which says whether it snapped to a wall face. */
 export function porchCornerSetSentence(corner: RectangleCorner): string {
   return corner.along === undefined ? 'Porch corner set' : 'Porch corner set on a wall face'
