@@ -137,7 +137,10 @@ export function useElementHandles(deps: ElementHandleDeps): ElementHandleEditing
   const { dragRef, cancel } = useDragInProgress(session)
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): boolean {
-    if (dragRef.current !== null && dragRef.current.pointerId !== event.pointerId) return true
+    const held = dragRef.current
+    if (held !== null && held.pointerId !== event.pointerId && !event.isPrimary) return true
+    // A primary press means that the pointer of the drag is gone and its release never arrived.
+    dragRef.current = null
     if (target === undefined || event.button !== PRIMARY_BUTTON) return false
     const drag = dragFrom(event, deps, target)
     if (drag === undefined) return false
