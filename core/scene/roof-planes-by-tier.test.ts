@@ -53,7 +53,7 @@ describe('the paint keys of the planes of one roof', () => {
 })
 
 interface PlaneIdentity {
-  edgeId: string
+  edgeId: string | undefined
   tier: number | 'none'
   surface: RoofPlaneNode['surface']
   fallbackSurface: RoofPlaneNode['fallbackSurface']

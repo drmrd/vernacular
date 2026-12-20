@@ -79,7 +79,7 @@ describe('the canted bay house of the scene harness', () => {
     for (const plane of planes) {
       expect(plane.pieces, plane.edgeId).toHaveLength(1)
       expect(
-        isCornerSet(plane.pieces[0] ?? [], expected.get(plane.edgeId) ?? []),
+        isCornerSet(plane.pieces[0] ?? [], expected.get(plane.edgeId ?? 'no edge') ?? []),
         plane.edgeId,
       ).toBe(true)
     }
