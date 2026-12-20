@@ -1,7 +1,9 @@
-import { chimneyTurnStops, nextTurnStop, type TurnDirection } from '../../../core'
+import type { TurnDirection } from '../../../core'
 import { useActiveFloorId, useEditorSession } from '../../../bridge'
 import { angleSentence, heldAngleSentence } from './chimney-tool-messages'
 import { useChimneyToolRotation } from './chimney-tool-rotation'
+import { rotationAfterTurn } from './chimney-turn-rule'
+import { wallsOfFloor } from './floor-walls'
 import type { ChimneyGhost } from './use-chimney-ghost'
 
 /**
@@ -14,9 +16,12 @@ export function useChimneyTurn(ghost: ChimneyGhost): (direction: TurnDirection) 
   const { rotation, setRotation } = useChimneyToolRotation()
 
   return (direction) => {
-    const walls = session.getProject().floors.find((floor) => floor.id === floorId)?.walls ?? []
-    const stops = chimneyTurnStops(walls, ghost.followedPoint())
-    const turned = nextTurnStop(rotation, stops, direction)
+    const walls = wallsOfFloor(session.getProject(), floorId)
+    const turned = rotationAfterTurn(
+      walls,
+      { position: ghost.followedPoint(), rotation },
+      direction,
+    )
     setRotation(turned)
     const sentence = ghost.followedPose().snapped ? heldAngleSentence : angleSentence
     ghost.announce(sentence(turned))

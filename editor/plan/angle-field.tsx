@@ -36,7 +36,7 @@ function useAngleEntry({
   onTypedAngle,
 }: Pick<AngleFieldProps, 'rotation' | 'onCommit' | 'onTypedAngle'>) {
   const shown = formatDegrees(rotation)
-  const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
+  const { text, edited, followCount, typeText, settle, settleOn } = useFollowingText(shown)
   const [refused, setRefused] = useState(false)
   const [seenFollowCount, setSeenFollowCount] = useState(followCount)
   if (seenFollowCount !== followCount) {
@@ -44,7 +44,7 @@ function useAngleEntry({
     setRefused(false)
   }
 
-  function type(typed: string): void {
+  function typeEntry(typed: string): void {
     typeText(typed)
     const angle = angleOf(typed)
     if (angle === undefined) return
@@ -60,8 +60,7 @@ function useAngleEntry({
       return
     }
     const committedText = formatDegrees(angle)
-    typeText(committedText)
-    settle()
+    settleOn(committedText)
     if (committedText !== shown) onCommit(angle)
   }
 
@@ -70,7 +69,7 @@ function useAngleEntry({
     settle()
   }
 
-  return { text, refused, type, commit, blur }
+  return { text, refused, typeEntry, commit, blur }
 }
 
 /**
@@ -101,7 +100,7 @@ export function AngleField(props: AngleFieldProps): ReactElement {
         type="text"
         value={entry.text}
         aria-invalid={entry.refused ? 'true' : undefined}
-        onChange={(event) => entry.type(event.target.value)}
+        onChange={(event) => entry.typeEntry(event.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={entry.blur}
       />
