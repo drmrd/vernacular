@@ -25,7 +25,8 @@ function builtPorch(project: Project, floor: Floor, corners: readonly Point[]): 
   }
 }
 
-function isWithinAJoin(drawn: readonly Point[], outline: readonly Point[]): boolean {
+/** Whether the outline has the drawn corners, each moved by no more than a join. */
+export function isWithinAJoin(drawn: readonly Point[], outline: readonly Point[]): boolean {
   return (
     outline.length === drawn.length &&
     drawn.every((corner) => outline.some((other) => distance(corner, other) <= JOIN_DISTANCE_MM))
