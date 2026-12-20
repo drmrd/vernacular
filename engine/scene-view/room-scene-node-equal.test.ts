@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
 import type { RoomSceneNode } from '../../core'
+import {
+  DIVIDER_CENTER,
+  DIVIDER_SIZE,
+  NARROW_ROOM,
+  WIDE_ROOM,
+  stackAt,
+} from '../../core/scene/room-cut-test-support'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { roomWith } from '../scene/room-cut-test-support'
 
 // Derived room nodes have no source object: the deriver produces fresh arrays
 // every derivation, so equality must compare the shell geometry by value, not by
@@ -193,5 +201,29 @@ describe('roomSceneNodeEqual', () => {
     b.id = 'room:other'
 
     expect(roomSceneNodeEqual(a, b)).toBe(false)
+  })
+})
+
+describe('roomSceneNodeEqual on a room with a cut', () => {
+  function cutRoom(): RoomSceneNode {
+    return roomWith(WIDE_ROOM, [stackAt({ x: 2000, y: 2000 })])
+  }
+
+  it('treats two cuts built separately with equal values as equal', () => {
+    const a = cutRoom()
+    const b = cutRoom()
+
+    expect(a.cut).toBeDefined()
+    expect(a.cut).not.toBe(b.cut)
+    expect(a.cut?.clear[0]).not.toBe(b.cut?.clear[0])
+    expect(roomSceneNodeEqual(a, b)).toBe(true)
+  })
+
+  it('treats two rooms that a stack divides, built separately, as equal', () => {
+    const divided = (): RoomSceneNode =>
+      roomWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, DIVIDER_SIZE)])
+
+    expect(divided().cut?.clear).toHaveLength(2)
+    expect(roomSceneNodeEqual(divided(), divided())).toBe(true)
   })
 })
