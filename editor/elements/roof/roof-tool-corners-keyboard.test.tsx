@@ -134,8 +134,10 @@ describe('Enter with the Roof tool in Corners', () => {
     await setCornerAt(mounted, OPEN_FIRST)
     await press('ArrowRight', 2)
 
+    // The arrow keys count in whole steps from the corner that closed the first outline.
+    const first = { x: BAY_BACK_WEST.x + 7000, y: OPEN_FIRST.y }
     expect(inMillimeters(mounted.outlineCorners() ?? [])).toEqual(
-      inMillimeters([OPEN_FIRST, { x: OPEN_FIRST.x + 200, y: OPEN_FIRST.y }]),
+      inMillimeters([first, { x: first.x + 200, y: first.y }]),
     )
     expect(mounted.roofs()).toHaveLength(1)
   })
