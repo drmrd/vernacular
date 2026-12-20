@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { CommandHandler, CommandOf, LegacyCoalescing } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
+import type { HistoryEntry } from './history-entry'
 
 interface Counter {
   value: number
@@ -97,5 +98,55 @@ describe('Dispatcher coalescing', () => {
     expect(dispatcher.undo()).toBe(true)
     expect(state.value).toBe(1)
     expect(dispatcher.undo()).toBe(false)
+  })
+})
+
+describe('Dispatcher.history', () => {
+  it('lists the steps that can be undone, the oldest first', () => {
+    const dispatcher = new Dispatcher({ value: 0 }, counterRegistry())
+    expect(dispatcher.history()).toEqual([])
+
+    dispatcher.dispatch(setValue(1))
+    dispatcher.dispatch(setValue(2))
+    dispatcher.dispatch(setValue(3))
+    dispatcher.undo()
+
+    expect(dispatcher.history().map((entry) => entry.description)).toEqual(['set 1', 'set 2'])
+
+    dispatcher.redo()
+
+    expect(dispatcher.history().map((entry) => entry.description)).toEqual([
+      'set 1',
+      'set 2',
+      'set 3',
+    ])
+  })
+
+  it('gives a merged step the value before its first command and the value after its last', () => {
+    const dispatcher = new Dispatcher({ value: 0 }, counterRegistry())
+
+    dispatcher.dispatch(bump(1))
+    dispatcher.dispatch(bump(2))
+    dispatcher.dispatch(bump(3))
+
+    expect(dispatcher.history()).toMatchObject([
+      {
+        description: 'bump 3',
+        commands: [{ type: 'bump', params: { value: 3 }, description: 'bump 3' }],
+        patch: [
+          {
+            key: 'value',
+            before: { present: true, value: 0 },
+            after: { present: true, value: 3 },
+          },
+        ],
+      },
+    ])
+  })
+
+  it('holds commands of the map of the dispatcher', () => {
+    const dispatcher = new Dispatcher({ value: 0 }, counterRegistry())
+
+    expectTypeOf(dispatcher.history()).toEqualTypeOf<readonly HistoryEntry<CounterCommands>[]>()
   })
 })

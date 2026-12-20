@@ -68,6 +68,9 @@ describe('a command whose handler fails', () => {
   it('leaves the steps that can be undone and redone as they were', () => {
     const { room, dispatcher } = roomInTheMiddleOfItsHistory()
     expect(() => dispatcher.dispatch(BREAK_THE_ROOM)).toThrow('rolled back')
+    expect(dispatcher.history().map((entry) => entry.description)).toEqual([
+      'Rename to Sitting room',
+    ])
 
     dispatcher.redo()
     expect(room.name).toBe('Library')
