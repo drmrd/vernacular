@@ -121,6 +121,27 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=chimney-roof', 'scene-chimney-roof-webgl.png')
   })
 
+  // The chimney breasts fixture stands a free 610 mm stack in the middle of the room and one
+  // flush against the inner face of the north wall, with no roof. The room is cut around both
+  // stacks, so neither floor nor ceiling finish shows under a stack, the floor line has no gap,
+  // the side faces of the openings are closed, and the wall behind the flush stack does not
+  // flicker. The interior view stands inside the room, looking northeast at both stacks.
+  test('renders a room cut around a center stack and a flush stack to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=chimney-breasts', 'scene-chimney-breasts-webgl.png')
+  })
+
+  test('renders the inside of a room cut around two stacks to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=chimney-breasts-interior',
+      'scene-chimney-breasts-interior-webgl.png',
+    )
+  })
+
   // The porch fixtures (core porch factory, derived through the real pipeline) stand on the
   // south wall with the grade 600 mm below the floor. At 320 by 240 the view looks down on the
   // hip roof, so the baselines show the roof over the porch, the deck, the steps, and the
