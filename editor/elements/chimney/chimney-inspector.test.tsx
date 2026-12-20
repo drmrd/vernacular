@@ -1,61 +1,21 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  CHIMNEY_KIND_ID,
-  createChimney,
-  createEmptyProject,
-  createFloor,
-  type Chimney,
-  type Project,
-} from '../../../core'
+import type { Project } from '../../../core'
 import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { chimneyEditor } from './chimney-editor'
+import { CHIMNEY_REF, projectWith, renderStack, stack } from './chimney-inspector-test-support'
 
 afterEach(cleanup)
 
-const CHIMNEY_ID = 'c1'
-const CHIMNEY_REF = { kind: CHIMNEY_KIND_ID, id: CHIMNEY_ID }
-const QUARTER_TURN_RADIANS = Math.PI / 2
 const FORTY_FIVE_DEGREES_IN_RADIANS = Math.PI / 4
 const WIDTH_RULE_SENTENCE = 'Chimney width and depth must be greater than zero'
 const NO_ROOF_NOTICE = 'A chimney with no roof over it'
 
-function stack(): Chimney {
-  return createChimney({
-    id: CHIMNEY_ID,
-    position: { x: 2000, y: 1500 },
-    width: 800,
-    depth: 600,
-    rotation: QUARTER_TURN_RADIANS,
-    baseFloorId: 'ground',
-    heightAboveRoof: 1000,
-  })
-}
-
-function projectWith(chimneys: Chimney[]): Project {
-  const project = createEmptyProject({
-    name: 'T',
-    units: 'metric',
-    period: 'modern',
-    appVersion: '0.0.0',
-  })
-  project.floors = [createFloor('Ground', { id: 'ground' }), createFloor('Upper', { id: 'upper' })]
-  project.chimneys = chimneys
-  return project
-}
-
 function underRoof(project: Project): Project {
   const [ground, ...others] = project.floors
   return { ...project, floors: [{ ...ground!, roofs: [sampleRoof()] }, ...others] }
-}
-
-function renderStack() {
-  return renderElementInspector(chimneyEditor, {
-    project: projectWith([stack()]),
-    element: CHIMNEY_REF,
-  })
 }
 
 describe('Chimney editor inspector section', () => {
