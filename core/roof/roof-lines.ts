@@ -43,7 +43,7 @@ function isBreakEdge(
 /**
  * Names a face edge by the outline edge whose outset line is nearest to its midpoint when the
  * midpoint lies on that line; every other edge is a crease between two faces, a break where the
- * faces are the planes of one eave below and above a break.
+ * faces are the planes of one eave below and above a break, or where one of them is the deck.
  */
 function lineKindOfFor(body: RoofBody, faces: readonly RoofFace[]): LineKindOf {
   const outsetLines = body.roof.outline.map((edge, index) => ({

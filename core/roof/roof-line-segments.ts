@@ -3,7 +3,7 @@ import { distance } from '../geometry/point'
 import { distanceToSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import type { RoofPoint } from './roof-body'
-import { hasEdge, type RoofFace } from './roof-faces'
+import { hasEdge, onSamePlane, type RoofFace } from './roof-faces'
 import type { RoofLine } from './roof-lines'
 
 /** The point of the edge from `from` to `to` over `corner`, its height read along the edge. */
@@ -52,19 +52,15 @@ export function facesSplitAtCorners(
 }
 
 /**
- * Whether the line is a cut that the decomposition left between two pieces with the same edge id,
- * or between two pieces of the deck, which is its own group: the edge of one piece in one direction
- * and of another piece of that group in the other.
- * Lower and upper tiers of one eave also share an edge id and are told apart by the break
- * pass-through before this check runs. The pieces come from one body.
+ * Whether the line is a cut that the decomposition left between two pieces of one plane: the edge
+ * of one piece in one direction and of another piece of that plane in the other. The pieces come
+ * from one body.
  */
 export function isCutBetweenPieces(line: RoofLine, pieces: readonly RoofFace[]): boolean {
   const forward = pieces.filter((face) => hasEdge(face, line.from, line.to))
   const backward = pieces.filter((face) => hasEdge(face, line.to, line.from))
   return forward.some((face) =>
-    backward.some(
-      (other) => other !== face && other.deck === face.deck && other.edgeId === face.edgeId,
-    ),
+    backward.some((other) => other !== face && onSamePlane(other, face)),
   )
 }
 

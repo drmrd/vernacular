@@ -4,7 +4,7 @@ import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { eavePlaneHeightAt, roofBodyPlanes, type EavePlane } from './roof-body'
-import { roofFaces, type RoofFace } from './roof-faces'
+import { onSamePlane, roofFaces, type RoofFace } from './roof-faces'
 import { eaveHeightPlane, hiddenRegions } from './roof-hidden-regions'
 
 /** The parts of the face's plane that lie inside any of the other bodies. */
@@ -58,7 +58,7 @@ export function visibleRoofFaces(
   const faces = roofFaces(placed.body)
   return roofBodyPlanes(placed.body.roof).flatMap((plane) =>
     faces
-      .filter((face) => face.edgeId === plane.edgeId && face.tier === plane.tier)
+      .filter((face) => onSamePlane(face, plane))
       .flatMap((face) => visiblePieces(placed, { face, plane }, others)),
   )
 }

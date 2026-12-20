@@ -9,7 +9,7 @@ import {
   roofBodyPlanes,
   type RoofPoint,
 } from '../roof/roof-body'
-import type { RoofFace } from '../roof/roof-faces'
+import { onSamePlane, type RoofFace } from '../roof/roof-faces'
 import type { RoofGeometry } from '../roof/roof-geometry'
 import { acceptedRoof } from '../roof/roof-rules'
 import type { RoofPlaneNode } from './roof-scene-node'
@@ -32,9 +32,7 @@ function planeOnItsEdge(roof: Roof, planes: readonly EavePlane[], face: EdgeFace
   const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === face.edgeId)
   const edge = roof.outline[edgeIndex]
   if (edge === undefined) throw new Error(`roof ${roof.id} has no edge ${face.edgeId}`)
-  const plane = planes.find(
-    (candidate) => candidate.edgeId === face.edgeId && candidate.tier === face.tier,
-  )
+  const plane = planes.find((candidate) => onSamePlane(candidate, face))
   if (plane === undefined) {
     throw new Error(`roof ${roof.id} has no plane of tier ${face.tier ?? 0} on edge ${face.edgeId}`)
   }

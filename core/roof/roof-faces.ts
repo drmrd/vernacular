@@ -23,6 +23,12 @@ import {
 import { type DefinedCorner, sharedCornerByCorner } from './roof-corner-groups'
 import { conformedRegions } from './roof-face-conformance'
 
+/** What tells the planes of one body apart. */
+interface PlaneKey {
+  edgeId?: string | undefined
+  tier?: number
+}
+
 export interface RoofFace {
   roofId: string
   /** The eave edge of the face's plane; a deck belongs to no edge and leaves it out. */
@@ -32,6 +38,14 @@ export interface RoofFace {
   /** The count of breaks below the face; a lower face leaves it out. */
   tier?: number
   corners: RoofPoint[]
+}
+
+/**
+ * Whether two faces, or a face and a plane, of one body are on the same plane: one eave edge and one
+ * tier. A deck has no edge, and a body has at most one deck.
+ */
+export function onSamePlane(first: PlaneKey, second: PlaneKey): boolean {
+  return first.edgeId === second.edgeId && first.tier === second.tier
 }
 
 /** Whether the face has an edge from `from` to `to`, in that direction. */

@@ -153,7 +153,7 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
   }
 }
 
-type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>
+export type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>
 
 /** The roof family is every ref that carries a `roofId`, so a new roof kind needs no edit here. */
 function isRoofSurface(ref: SurfaceRef): ref is RoofSurfaceRef {
