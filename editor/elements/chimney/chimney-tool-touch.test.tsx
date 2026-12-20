@@ -76,3 +76,26 @@ describe('a tap with the Chimney tool, from a pointer that reports no type', () 
     expect(ghostCorners()).not.toEqual(stackAround(TAPPED_SPOT))
   })
 })
+
+describe('a tap with the Chimney tool, as a pen sends it', () => {
+  it('leaves the ghost where the pen came down, though the pointer then goes out of the plan', async () => {
+    const { moveTo, tapAt, ghostCorners } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await press('ArrowLeft')
+
+    tapAt(TAPPED_SPOT, 'pen')
+
+    expect(ghostCorners()).toEqual(stackAround(TAPPED_SPOT))
+  })
+
+  it('lets R turn the ghost at the point of the tap, by the stops of the room there', async () => {
+    const { moveTo, tapAt, ghostCorners } = await mountArmed(SLANTED_ROOM)
+    moveTo(OPEN_FLOOR)
+    await press('ArrowLeft')
+
+    tapAt(TAPPED_SPOT, 'pen')
+    await press('r')
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(TAPPED_SPOT, EIGHTH_TURN))
+  })
+})
