@@ -65,14 +65,14 @@ function pressedForms(): string[] {
 }
 
 describe('Roof editor inspector form buttons', () => {
-  it('offers the forms the outline can take as buttons, in the order hip, gable, shed', () => {
+  it('offers the forms the outline can take as buttons, in the order hip, mansard, gable, gambrel, shed', () => {
     renderRoof(sampleRoof())
 
     expect(
       within(formGroup())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Hip', 'Gable', 'Shed'])
+    ).toEqual(['Hip', 'Mansard', 'Gable', 'Gambrel', 'Shed'])
   })
 
   it.each([
@@ -115,7 +115,7 @@ describe('Roof editor inspector form buttons', () => {
       within(formGroup())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Hip', 'Shed'])
+    ).toEqual(['Hip', 'Mansard', 'Shed'])
   })
 
   it('sets the edge kinds of the chosen form with one command', async () => {
