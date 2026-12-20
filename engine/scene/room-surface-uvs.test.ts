@@ -11,7 +11,9 @@ import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, readPositions } from '../testing'
 
 import { buildRoomShell } from './room-builder'
+import { WIDE_ROOM, WIDE_ROOM_CENTER, stackAt } from '../../core/scene/room-cut-test-support'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { roomWith as derivedRoomWith } from './room-cut-test-support'
 
 const TILE = 600
 const CEILING_TILE = 400
@@ -200,4 +202,65 @@ describe('room surface texture coordinates', () => {
       (meshOf(group, 'floor').geometry as THREE.BufferGeometry).getAttribute('uv'),
     ).toBeUndefined()
   })
+})
+
+/** The coordinates of each vertex of the surface, by the plan point of the vertex. */
+function uvByPlanPoint(
+  room: RoomSceneNode,
+  kind: 'floor' | 'ceiling',
+): Map<string, readonly [number, number]> {
+  const mesh = meshOf(buildRoomShell(room, new RoomImageProvider()), kind)
+  const geometry = mesh.geometry as THREE.BufferGeometry
+  const uv = uvOf(mesh)
+  const materials = mesh.material as THREE.Material[]
+  const surfaceVertices = materialGroups(geometry)
+    .filter((group) => kind === 'ceiling' || materials[group.materialIndex]?.name === 'top')
+    .flatMap((group) => Array.from({ length: group.count }, (_, offset) => group.start + offset))
+  const positions = readPositions(geometry)
+  return new Map(
+    surfaceVertices.map((index) => {
+      const plan = planOf(positions[index]!)
+      return [`${plan.x},${plan.y}`, [uv.getX(index), uv.getY(index)] as const]
+    }),
+  )
+}
+
+describe('room surface texture coordinates of a room that a stack cuts', () => {
+  const uncut = derivedRoomWith(WIDE_ROOM, [])
+  const cut = derivedRoomWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)])
+  const OUTER_CORNER = '-57,-57'
+  const CLEAR_CORNER = '57,57'
+
+  it.each([
+    { kind: 'floor', corner: OUTER_CORNER, sign: 1, tile: TILE },
+    { kind: 'ceiling', corner: CLEAR_CORNER, sign: -1, tile: CEILING_TILE },
+  ] as const)(
+    'the $kind gives a vertex that the cut and the uncut room share the same coordinates',
+    ({ kind, corner, sign, tile }) => {
+      const shared = uvByPlanPoint(cut, kind).get(corner)
+
+      expect(shared).toBeDefined()
+      expect(shared).toEqual(uvByPlanPoint(uncut, kind).get(corner))
+      const [x, y] = corner.split(',').map(Number) as [number, number]
+      expect(shared![0]).toBeCloseTo((sign * x) / tile, PRECISION)
+      expect(shared![1]).toBeCloseTo(y / tile, PRECISION)
+    },
+  )
+
+  it.each([
+    { kind: 'floor', sign: 1, tile: TILE },
+    { kind: 'ceiling', sign: -1, tile: CEILING_TILE },
+  ] as const)(
+    'the $kind follows the plan point of every vertex around the stack',
+    ({ kind, sign, tile }) => {
+      const vertices = [...uvByPlanPoint(cut, kind)]
+
+      expect(vertices.length).toBeGreaterThan(4)
+      for (const [key, [u, v]] of vertices) {
+        const [x, y] = key.split(',').map(Number) as [number, number]
+        expect(u).toBeCloseTo((sign * x) / tile, PRECISION)
+        expect(v).toBeCloseTo(y / tile, PRECISION)
+      }
+    },
+  )
 })
