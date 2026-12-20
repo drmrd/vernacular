@@ -1,7 +1,7 @@
 import type { Point } from '../../core'
 import { PRIMARY_BUTTON } from './plan-pointer'
 import type { ScreenPoint } from './viewport'
-import { pressBecameDrag } from './wall-press-gesture'
+import { pressBecameDrag } from './drag-threshold'
 
 /** What one pointer event says, free of the DOM. */
 export interface PointerFacts {

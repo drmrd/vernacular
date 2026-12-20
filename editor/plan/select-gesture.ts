@@ -1,6 +1,6 @@
 import type { PlanBounds, Point } from '../../core'
 import type { ScreenPoint } from './viewport'
-import { pressBecameDrag } from './wall-press-gesture'
+import { pressBecameDrag } from './drag-threshold'
 
 /**
  * How the marquee result folds into the standing selection: `replace` swaps it
