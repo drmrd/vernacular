@@ -6,10 +6,12 @@ import { wallPath, type WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
 import { effectiveWallThickness } from './construction-profile'
+import type { FloorFields } from './floor-fields'
 import { openingsWithHosts, type OpeningWithHost } from './opening-hosts'
 import { withRoomSide } from './opening-room-side'
 import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { cutRoomNode, type RoomCut } from './room-cut'
+import { roomNodesFromPlanGeometry } from './room-nodes'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
 import type {
@@ -31,7 +33,8 @@ import type {
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveOpeningGeometry } from '../topology/openings'
-import { roomElementOf } from '../topology/rooms'
+
+export { roomNodesFromPlanGeometry } from './room-nodes'
 
 // Kind-prefixed ids keep node ids globally unique within the scene graph.
 export const FLOOR_NODE_PREFIX = 'floor:'
@@ -220,7 +223,10 @@ export function floorIdOf(floorNode: SceneNode): string {
   return floorNode.id.slice(FLOOR_NODE_PREFIX.length)
 }
 
-export function deriveWallNode(floor: Floor, wall: Wall): WallSceneNode {
+export function deriveWallNode(
+  floor: FloorFields<'id' | 'defaultCeilingHeight'>,
+  wall: Wall,
+): WallSceneNode {
   return {
     id: `${WALL_NODE_PREFIX}${wall.id}`,
     kind: 'wall',
@@ -235,7 +241,10 @@ export function deriveWallNode(floor: Floor, wall: Wall): WallSceneNode {
   }
 }
 
-export function deriveUnderlayNode(floor: Floor, underlay: Underlay): UnderlaySceneNode {
+export function deriveUnderlayNode(
+  floor: FloorFields<'id'>,
+  underlay: Underlay,
+): UnderlaySceneNode {
   return {
     id: `${UNDERLAY_NODE_PREFIX}${underlay.id}`,
     kind: 'underlay',
@@ -255,7 +264,7 @@ export function deriveUnderlayNodesForFloor(floor: Floor): UnderlaySceneNode[] {
 }
 
 export function deriveOpeningNode(
-  floor: Floor,
+  floor: FloorFields<'id'>,
   opening: Opening,
   hostWall: Wall,
 ): OpeningSceneNode {
@@ -280,7 +289,7 @@ export function deriveOpeningNode(
 }
 
 export function projectOpeningNode(
-  floor: Floor,
+  floor: FloorFields<'id'>,
   { opening, hostWall, thickness }: OpeningWithHost,
   rooms: readonly RoomSceneNode[],
 ): OpeningSceneNode {
@@ -299,7 +308,10 @@ export function deriveOpeningNodesForFloor(
   )
 }
 
-export function deriveDimensionNode(floor: Floor, dimension: Dimension): DimensionSceneNode {
+export function deriveDimensionNode(
+  floor: FloorFields<'id'>,
+  dimension: Dimension,
+): DimensionSceneNode {
   return {
     id: `${DIMENSION_NODE_PREFIX}${dimension.id}`,
     kind: 'dimension',
@@ -316,7 +328,10 @@ export function deriveDimensionNodesForFloor(floor: Floor): DimensionSceneNode[]
   return floor.dimensions.map((dimension) => deriveDimensionNode(floor, dimension))
 }
 
-export function deriveFurnitureNode(floor: Floor, item: FurnitureInstance): FurnitureSceneNode {
+export function deriveFurnitureNode(
+  floor: FloorFields<'id'>,
+  item: FurnitureInstance,
+): FurnitureSceneNode {
   return {
     id: `${FURNITURE_NODE_PREFIX}${item.id}`,
     kind: 'furniture',
@@ -339,33 +354,6 @@ export function deriveRoomNodesForFloor(
   records?: Project['roomRecords'],
 ): RoomSceneNode[] {
   return roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor, { records }))
-}
-
-export function roomNodesFromPlanGeometry(
-  floor: Floor,
-  geometry: FloorPlanGeometry,
-): RoomSceneNode[] {
-  return geometry.rooms.map((room) => ({
-    // room.id already carries the `room:` namespace prefix from the topology
-    // layer (see core/topology/rooms.ts), so it is used directly here rather
-    // than re-prefixed, unlike the locally namespaced floor and wall node ids.
-    id: room.id,
-    kind: 'room',
-    element: roomElementOf(room.id),
-    floorId: floor.id,
-    polygon: room.polygon,
-    clearPolygon: room.clearPolygon,
-    outerPolygon: room.outerPolygon,
-    area: room.area,
-    ceilingHeight: room.ceilingHeight ?? floor.defaultCeilingHeight,
-    // Omit the optional name when absent under exactOptionalPropertyTypes.
-    ...(room.name !== undefined && { name: room.name }),
-    ...(room.recordId !== undefined && { recordId: room.recordId }),
-    ...(room.openToSky === true && { openToSky: true }),
-    // Omit holes for a plain room so its projection stays identical under
-    // exactOptionalPropertyTypes; only a donut or courtyard room carries them.
-    ...(room.holes !== undefined && { holes: room.holes }),
-  }))
 }
 
 export function deriveStairNode(stair: Stair): StairSceneNode {

@@ -57,25 +57,13 @@ export interface KindNodeDeriver {
   readonly roomCut: (node: ElementSceneNode) => RoomCutShape | undefined
 }
 
-/**
- * Calls `createNodeDeriver` once for each kind, so a deriver that caches keeps its cache. The
- * stateful deriver gives the revisions that tell such a cache when a floor changed.
- */
-export function createKindNodeDerivers(
-  kinds: ElementKindRegistry,
-  floorRevision?: DerivationContext['floorRevision'],
-): readonly KindNodeDeriver[] {
-  return kinds.kinds.map((kind) => {
-    const derive = kind.createNodeDeriver()
-    return {
-      id: kind.id,
-      derive:
-        floorRevision === undefined
-          ? derive
-          : (project, context) => derive(project, { ...context, floorRevision }),
-      roomCut: (node) => kind.roomCut?.(node),
-    }
-  })
+/** Calls `createNodeDeriver` once for each kind, so a deriver that caches keeps its cache. */
+export function createKindNodeDerivers(kinds: ElementKindRegistry): readonly KindNodeDeriver[] {
+  return kinds.kinds.map((kind) => ({
+    id: kind.id,
+    derive: kind.createNodeDeriver(),
+    roomCut: (node) => kind.roomCut?.(node),
+  }))
 }
 
 function deriveElementsOfKinds(

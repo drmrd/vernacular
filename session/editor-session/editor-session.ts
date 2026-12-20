@@ -5,7 +5,6 @@ import {
   createSceneGraphDeriver,
   projectChangeReader,
   registerAllProjectCommands,
-  type ChangeSet,
   type DispatchOutcome,
   type ProjectCommand,
   type ProjectCommandMap,
@@ -55,7 +54,7 @@ export function createEditorSession(project: Project): EditorSession {
 
   const announced = (outcome: DispatchOutcome): DispatchOutcome => {
     if (outcome.status === 'applied') {
-      sceneGraph.invalidate(outcome.changes)
+      sceneGraph.invalidate()
       notifier.notify({ working: outcome.changes, committed: outcome.changes })
     }
     return outcome
@@ -104,31 +103,29 @@ function createChangeNotifier(): ChangeNotifier {
 
 interface MemoizedSceneGraph {
   get(): SceneGraph
-  invalidate(changes: ChangeSet): void
+  invalidate(): void
 }
 
 /**
  * Memoizes the derived scene graph by a version counter so `get` returns a
  * referentially stable snapshot between mutations (required by
- * useSyncExternalStore). `invalidate` is called on each change event, with the change set that tells
- * the deriver which floors to derive again.
+ * useSyncExternalStore). `invalidate` is called on each change event.
  */
 function createMemoizedSceneGraph(project: Project): MemoizedSceneGraph {
-  const deriver = createSceneGraphDeriver(BUILTIN_ELEMENT_KINDS)
+  const derive = createSceneGraphDeriver(BUILTIN_ELEMENT_KINDS)
   let version = 0
-  let snapshot = deriver.derive(project)
+  let snapshot = derive(project)
   let snapshotVersion = version
 
   return {
     get() {
       if (snapshotVersion !== version) {
-        snapshot = deriver.derive(project)
+        snapshot = derive(project)
         snapshotVersion = version
       }
       return snapshot
     },
-    invalidate(changes) {
-      deriver.invalidate(changes)
+    invalidate() {
       version += 1
     },
   }

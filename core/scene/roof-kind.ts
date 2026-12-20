@@ -28,7 +28,6 @@ export const ROOF_KIND_ID = 'roof'
 interface RoofAmongBodies {
   roof: Roof
   floor: Floor
-  floorRevision: number
   floorAboveId: string | undefined
   joined: JoinedRoofBodies | undefined
   overlapping: readonly OverlappingBody[]
@@ -43,9 +42,9 @@ interface CachedRoofNode {
 
 /**
  * What the node reads from the floor: elevation, ceiling height, the wall under each gable edge,
- * and the id of the floor above, with the revision of the floor.
+ * and the id of the floor above.
  */
-function floorKeyOf(roof: Roof, { floor, floorRevision, floorAboveId }: RoofAmongBodies): string {
+function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined): string {
   const wallsUnderGableEdges = roof.outline.flatMap((edge, index) =>
     edge.kind === 'gable'
       ? [wallUnderEdge(floor.walls, edge.start, nextEdge(roof, index, edge).start) ?? null]
@@ -53,7 +52,6 @@ function floorKeyOf(roof: Roof, { floor, floorRevision, floorAboveId }: RoofAmon
   )
   return JSON.stringify([
     floor.id,
-    floorRevision,
     floor.elevation,
     floor.defaultCeilingHeight,
     wallsUnderGableEdges,
@@ -64,12 +62,11 @@ function floorKeyOf(roof: Roof, { floor, floorRevision, floorAboveId }: RoofAmon
 /** The roof's cache entry, reusing `cached` while the roof and its inputs are unchanged. */
 function memoizedRoofNode(
   cached: CachedRoofNode | undefined,
-  among: RoofAmongBodies,
+  { roof, floor, floorAboveId, joined, overlapping }: RoofAmongBodies,
 ): CachedRoofNode | undefined {
-  const { roof, floor, floorAboveId, joined, overlapping } = among
   const accepted = acceptedRoof(roof)
   if (accepted === undefined) return undefined
-  const key = floorKeyOf(accepted, among)
+  const key = floorKeyOf(accepted, floor, floorAboveId)
   return cached !== undefined &&
     cached.roof === roof &&
     cached.key === key &&
@@ -104,7 +101,6 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   let cache = new Map<string, CachedRoofNode>()
   let previous: readonly RoofSceneNode[] = []
   return (project, context) => {
-    const { floorRevision } = context
     const seen = new Map<string, CachedRoofNode>()
     const among = placedBodiesOfContext(project, context)
     const nodes = project.floors.flatMap((floor) =>
@@ -112,7 +108,6 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
         const entry = memoizedRoofNode(cache.get(roof.id), {
           roof,
           floor,
-          floorRevision: floorRevision?.(floor.id) ?? 0,
           ...roofSurroundingsOf(among, floor, roof),
         })
         if (entry === undefined) return []
