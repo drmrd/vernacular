@@ -65,6 +65,10 @@ function porchBuiltFor(
   )
 }
 
+function sortedCorners(porch: Porch): string[] {
+  return porch.outline.map((edge) => `${edge.start.x},${edge.start.y}`).sort()
+}
+
 describe('porchPlacement', () => {
   it('gives the starting porch that the rules keep, for the front-wall rectangle', () => {
     const project = storyProject()
@@ -107,16 +111,21 @@ describe('porchPlacement', () => {
     })
   })
 
-  it('refuses a rectangle that reaches into the room', () => {
+  it('cuts a rectangle that reaches into the room off at the face of the wall', () => {
     const intoTheWall = rectangle(
       PORCH_SPAN,
       PORCH_FAR_Y_MM,
       FRONT_FACE_Y_MM + REACH_INTO_THE_WALL_MM,
     )
 
-    expect(porchPlacement(storyProject(), FLOOR_ID, intoTheWall)).toEqual({
-      refusal: 'inside-the-house',
-    })
+    const porch = placed(porchPlacement(storyProject(), FLOOR_ID, intoTheWall))
+
+    // The room reaches to y = -100 here, so the part of the rectangle from y = -100 to 200 is cut
+    // off and the porch is the front rectangle, with the edge on the wall face attached.
+    expect(sortedCorners(porch)).toEqual(
+      sortedCorners(placed(porchPlacement(storyProject(), FLOOR_ID, FRONT_PORCH))),
+    )
+    expect(porch.outline.filter((edge) => edge.kind === 'attached')).toHaveLength(1)
   })
 
   it('refuses a rectangle that lies inside the room', () => {
