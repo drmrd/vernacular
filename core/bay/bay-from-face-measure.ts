@@ -2,7 +2,7 @@ import { toDegrees } from '../environment/angle-units'
 import { withoutUnsetKeys } from '../elements/project-slices'
 import type { Bay } from '../model/bay'
 import { bayAtFace, type BayFace } from './bay-face-measures'
-import { frontLength } from './bay-facets'
+import { frontLength, sideAngles } from './bay-facets'
 
 /** A measure that a person types for a bay, read along one face of its walls. */
 export interface TypedBayMeasure {
@@ -22,11 +22,14 @@ function angleOfSide(length: number, depth: number): number {
 
 /**
  * The bay that reads the typed value at that face. A depth keeps the width and the angles, a front
- * or a width moves only the width, and a side moves only its own angle. The bay rules are not
- * checked here.
+ * or a width moves only the width, and a side moves only its own angle. The sides of a box stand
+ * square to the wall, so a side typed on a box leaves it as it was. The bay rules are not checked
+ * here.
  */
 export function bayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
   const { value } = typed
+  const isSide = typed.measure === 'startSide' || typed.measure === 'endSide'
+  if (isSide && sideAngles(bay) === undefined) return bay
   const atFace = bayAtFace(bay, hostThickness, typed.face)
   switch (typed.measure) {
     case 'depth':
