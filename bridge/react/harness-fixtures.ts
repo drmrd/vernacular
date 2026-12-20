@@ -22,6 +22,7 @@ import { CANTED_BAY_HARNESS_FIXTURES } from './canted-bay-harness-fixtures'
 import { EVERY_ROOF_HARNESS_FIXTURES } from './every-roof-harness-fixtures'
 import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { ROOF_HARNESS_FIXTURES } from './roof-harness-fixtures'
+import { TWO_PLANE_ROOF_HARNESS_FIXTURES } from './two-plane-roof-harness-fixtures'
 
 // A fixed four-wall room (a 4000 by 3000 mm rectangle, 120 mm walls, 2600 mm tall) so
 // the harness renders the first lit wall shell rather than an empty scene. The ids and
@@ -333,6 +334,7 @@ export const HARNESS_FIXTURES = {
   ...CANTED_BAY_HARNESS_FIXTURES,
   ...EVERY_ROOF_HARNESS_FIXTURES,
   ...CHIMNEY_BREAST_HARNESS_FIXTURES,
+  ...TWO_PLANE_ROOF_HARNESS_FIXTURES,
 } as const
 
 /** Which harness fixture to render; defaults to the wall-shell room. */
