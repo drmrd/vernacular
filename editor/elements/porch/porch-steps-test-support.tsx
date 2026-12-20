@@ -23,6 +23,7 @@ import {
   withNewPorchSteps,
   type Point,
   type Porch,
+  type PorchSteps,
   type Project,
 } from '../../../core'
 import { createEditorSession } from '../../../session/testing'
@@ -74,9 +75,8 @@ export function frontPorchWithEveryOpenSideTaken(): Porch {
   return porch
 }
 
-/** The front porch with both flights that fill its west side, which runs 2400 mm along x = 1000. */
-export function frontPorchWithItsWestSideFull(): Porch {
-  const porch = frontPorch()
+/** The two flights that fill the west side of `porch`, a front porch, which runs 2400 mm along x = 1000. */
+export function westSideFlights(porch: Porch): [PorchSteps, PorchSteps] {
   const west = porch.outline.findIndex((edge, index) => {
     const end = porch.outline[(index + 1) % porch.outline.length]!.start
     return Math.round(edge.start.x) === WEST_ON_FACE.x && Math.round(end.x) === WEST_ON_FACE.x
@@ -85,16 +85,26 @@ export function frontPorchWithItsWestSideFull(): Porch {
   const firstFlightCenter = 600
   const secondFlightCenter = 1800
   const noRoomPosition = 1200
+  const flights: PorchSteps[] = []
   let filled = porch
   for (const position of [firstFlightCenter, secondFlightCenter]) {
     const steps = withNewPorchSteps(filled, { edgeId, position })
     if (steps === undefined) throw new Error('The west side of the front porch has no room')
+    const added = steps.find((flight) => !filled.steps.some(({ id }) => id === flight.id))
+    if (added === undefined) throw new Error('No new flight came out for the west side')
+    flights.push(added)
     filled = { ...filled, steps }
   }
   if (withNewPorchSteps(filled, { edgeId, position: noRoomPosition }) !== undefined) {
     throw new Error('The west side of the front porch still has room')
   }
-  return filled
+  return [flights[0]!, flights[1]!]
+}
+
+/** The front porch with both flights that fill its west side, so that side has no room for one more. */
+export function frontPorchWithItsWestSideFull(): Porch {
+  const porch = frontPorch()
+  return { ...porch, steps: [...porch.steps, ...westSideFlights(porch)] }
 }
 
 function projectHolding(porch: Porch | undefined, upperFloor: boolean): Project {

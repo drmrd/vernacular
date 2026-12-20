@@ -1,9 +1,15 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { freeOpenEdgeSegments, withNewPorchSteps, type Point, type Porch } from '../../../core'
+import {
+  addPorchSteps,
+  freeOpenEdgeSegments,
+  withNewPorchSteps,
+  type Point,
+  type Porch,
+} from '../../../core'
 import { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support'
-import { planNotice, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
+import { GROUND_FLOOR_ID, planNotice, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
 import {
   activeToolName,
   addStepsButton,
@@ -13,6 +19,7 @@ import {
   mountSelectedPorch,
   normalizedSides,
   switchToView,
+  westSideFlights,
   type MountSelectedPorchOptions,
   type Side,
 } from './porch-steps-test-support'
@@ -182,5 +189,27 @@ describe('the marks when the placement ends', () => {
 
     expect(activeToolName()).toBe('Select')
     expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
+  })
+})
+
+describe('the marks when the porch changes while the placement is armed', () => {
+  it('mark the west side again when an undo takes back a flight that filled it', async () => {
+    const { session, porch, markedSides } = mountSelectedPorch(undefined, {
+      addedByCommand: true,
+    })
+    const [first, second] = westSideFlights(porch)
+    act(() => {
+      session.dispatch(addPorchSteps(GROUND_FLOOR_ID, porch.id, first))
+      session.dispatch(addPorchSteps(GROUND_FLOOR_ID, porch.id, second))
+    })
+    await clickAddSteps()
+    expect(markedSides()).toEqual(
+      normalizedSides([FRONT_PORCH_OPEN_SIDES[0]!, FRONT_PORCH_OPEN_SIDES[1]!]),
+    )
+
+    act(() => session.undo())
+
+    expect(activeToolName()).toBe('Add steps')
+    expect(markedSides()).toEqual(normalizedSides(FRONT_PORCH_OPEN_SIDES))
   })
 })

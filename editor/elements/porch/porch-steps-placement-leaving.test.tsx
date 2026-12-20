@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { PORCH_KIND_ID } from '../../../core'
+import { PORCH_KIND_ID, WALL_KIND_ID } from '../../../core'
 import { press, pressEscape } from '../roof/roof-tool-plan-test-support'
 import { UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
 import {
@@ -88,5 +88,19 @@ describe('the placement when the selection stops being one porch', () => {
     act(() => selection.setSelection([]))
 
     await waitFor(() => expect(activeToolName()).toBe('Select'))
+  })
+
+  it('ends when a second element joins the selection', async () => {
+    const { selection, porch, dispatched } = await mountArmed()
+
+    act(() =>
+      selection.setSelection([
+        { kind: PORCH_KIND_ID, id: porch.id },
+        { kind: WALL_KIND_ID, id: 'wall-0' },
+      ]),
+    )
+
+    await waitFor(() => expect(activeToolName()).toBe('Select'))
+    expect(dispatched()).toEqual([])
   })
 })
