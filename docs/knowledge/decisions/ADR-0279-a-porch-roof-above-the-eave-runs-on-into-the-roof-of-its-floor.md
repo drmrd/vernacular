@@ -139,8 +139,10 @@ roofs of its floor.
   the break, and at 4001 mm it clears the break and keeps the slot.
 - The porch footprint box now reaches past the wall. The porch node sees the shape of the house roof
   through `sameRoofShape`, so a pitch change on the house roof gives a new porch node with its new
-  run-on and no new cache key is needed. The main roof node does not see the run-on outline, because
-  `sameOverlappingBody` stops at the same porch object.
+  run-on and no new cache key is needed. A neighboring roof node compares the placed roofs of its
+  overlapping bodies, not their stored objects. A porch keeps its stored object while its placed
+  roof changes with the house, so a comparison of stored objects would leave the neighbor with
+  planes and lines of the old run-on. An edit that leaves the placed roof the same keeps the node.
 
 ## Known limits and follow-ups
 
