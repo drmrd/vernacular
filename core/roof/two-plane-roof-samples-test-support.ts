@@ -54,6 +54,23 @@ export function gambrelRoof({ overhang = 0 }: TwoPlaneRoofOptions = {}): Roof {
   }
 }
 
+/**
+ * The mansard with nothing above its break but one level deck: the same lower pitch and break
+ * height, and a pitch above of 0.
+ */
+export function mansardDeckRoof({ overhang = 0 }: TwoPlaneRoofOptions = {}): Roof {
+  return withDeck(mansardRoof({ overhang }), 'mansard-deck')
+}
+
+/** The gambrel with a level deck above its break in place of the shallow upper slopes. */
+export function gambrelDeckRoof({ overhang = 0 }: TwoPlaneRoofOptions = {}): Roof {
+  return withDeck(gambrelRoof({ overhang }), 'gambrel-deck')
+}
+
+function withDeck(roof: Roof, id: string): Roof {
+  return { ...roof, id, profile: { breaks: [{ height: MANSARD_BREAK_HEIGHT_MM, pitchAbove: 0 }] } }
+}
+
 /** The center line of the 10 m long samples, which the ridge of the cross wing follows. */
 const WING_RIDGE_X_MM = 5000
 const WING_SOUTH_Y_MM = -2000
