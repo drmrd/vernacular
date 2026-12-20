@@ -34,7 +34,11 @@ export function outlineRefusalSentence(refusal: OutlineRoofRefusal): string {
 
 export const COVERED_OUTLINE_SENTENCE = 'A roof already covers that outline'
 
-export const ROOF_PLACED_SENTENCE = 'Roof placed'
+/** The sentence for a roof placed, which counts the sides set against a wall. */
+export function roofPlacedSentence(sideCount: number): string {
+  if (sideCount === 0) return 'Roof placed'
+  return `Roof placed with ${sideCount} ${sideCount === 1 ? 'side' : 'sides'} against a wall`
+}
 
 export function storyCoveredSentence(count: number): string {
   return `Story covered with ${count} ${count === 1 ? 'roof' : 'roofs'}`

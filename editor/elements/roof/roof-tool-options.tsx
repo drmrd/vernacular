@@ -3,6 +3,7 @@ import { addRoofs, floorStoryCover, ROOF_KIND_ID } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { coverRefusalSentence, storyCoveredSentence } from './roof-tool-messages'
+import { roofsAgainstWalls } from './roofs-against-walls'
 import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
 
 const SHAPES: readonly { id: RoofToolShape; label: string }[] = [
@@ -42,12 +43,13 @@ export function RoofToolOptions() {
 
   function coverStory() {
     if (floorId === null) return
-    const cover = floorStoryCover(session.getProject(), floorId)
+    const project = session.getProject()
+    const cover = floorStoryCover(project, floorId)
     if ('refusal' in cover) {
       showKeepingCandidate({ notice: coverRefusalSentence(cover.refusal) })
       return
     }
-    session.dispatch(addRoofs(floorId, cover.roofs))
+    session.dispatch(addRoofs(floorId, roofsAgainstWalls(project, floorId, cover.roofs).roofs))
     selection.setSelection(cover.roofs.map(({ id }) => ({ kind: ROOF_KIND_ID, id })))
     showKeepingCandidate({
       announcement: storyCoveredSentence(cover.roofs.length),

@@ -3,7 +3,8 @@ import { useEditorSession, useSelection } from '../../../bridge'
 import type { RectangleCorners } from '../../plan/rectangle-corners'
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
 import type { RoofRequest } from './roof-request'
-import { ROOF_PLACED_SENTENCE } from './roof-tool-messages'
+import { roofPlacedSentence } from './roof-tool-messages'
+import { roofsAgainstWalls } from './roofs-against-walls'
 
 export type PlaceBuiltRoof = (request: RoofRequest, floorId: string) => void
 
@@ -28,8 +29,9 @@ export function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
       showRefusal(corners, coveredNotice, outline)
       return
     }
-    session.dispatch(addRoofs(targetFloorId, [roof]))
+    const placed = roofsAgainstWalls(project, targetFloorId, [roof])
+    session.dispatch(addRoofs(targetFloorId, placed.roofs))
     selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
-    corners.drop({ announcement: ROOF_PLACED_SENTENCE, transient: true })
+    corners.drop({ announcement: roofPlacedSentence(placed.sideCount), transient: true })
   }
 }
