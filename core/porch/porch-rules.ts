@@ -9,7 +9,8 @@ import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
-import { porchRoofBodies } from './porch-roof-bodies'
+import { porchRoofEdge } from './porch-roof'
+import { porchRoofBodies, porchRoofSides } from './porch-roof-bodies'
 import { porchOnWoundOutline, woundPorchOutline, woundStoredPorch } from './porch-winding'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
@@ -123,6 +124,16 @@ function checkSupportedExtent(porch: Porch): void {
   )
 }
 
+function checkRoofSides(porch: Porch): void {
+  const kindsById = new Map(porch.outline.map((edge) => [edge.id, porchRoofEdge(edge).kind]))
+  requireRule(
+    porchRoofSides(porch).every(({ edgeIds, kind }) =>
+      edgeIds.every((edgeId) => kindsById.get(edgeId) === kind),
+    ),
+    'Porch edges under one roof slope must have the same roof edge kind',
+  )
+}
+
 /** The porch wound counterclockwise, flights moved with it. Throws an Error naming the rule. */
 export function checkedPorch(porch: Porch): Porch {
   checkIdsHaveNoColon(porch)
@@ -137,6 +148,7 @@ export function checkedPorch(porch: Porch): Porch {
   if (porch.supports !== undefined) checkColumnLine(outline, porch.supports)
   checkSupportedExtent(porch)
   const woundPorch = porchOnWoundOutline(porch, wound)
+  checkRoofSides(woundPorch)
   porchRoofBodies(woundPorch).forEach(checkedRoof)
   return woundPorch
 }
