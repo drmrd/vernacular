@@ -187,7 +187,7 @@ form))`; `roofFormsFor(outline)` lists the forms an outline can take.
 | 19  | Where a lower plane meets the deck is a break line                                       | `core/roof/roof-deck-lines.test.ts`                                                                  | `core/roof/roof-lines.ts`, `core/roof/roof-line-segments.ts`, `core/roof/joined-roof-lines.ts`                                                                       |
 | 20  | The height over a deck is the break height, and a decked gambrel's gable top runs level  | `core/roof/roof-deck-height-and-gables.test.ts`                                                      | `core/roof/roof-body.ts`, `core/roof/gable-end-walls.ts`                                                                                                             |
 | 21  | A wing that rises above a deck meets it along level valleys and hides the deck under it  | `core/roof/joined-roof-deck.test.ts`                                                                 | `core/roof/visible-roof-faces.ts`, `core/roof/roof-hidden-regions.ts`, `core/roof/joined-gable-end-walls.ts`                                                         |
-| 22  | A porch roof runs on into a deck                                                         | `core/roof/roof-deck-run-on.test.ts`                                                                 | `core/roof/run-on-distance.ts`                                                                                                                                       |
+| 22  | A porch roof against a deck: a high shed is refused, a low one ends below the deck       | `core/roof/roof-deck-run-on.test.ts`                                                                 | `core/roof/run-on-distance.ts`                                                                                                                                       |
 | 23  | A deck has its own paint key, owned by the roof                                          | `core/model/roof-deck-key.test.ts`                                                                   | `core/model/paint.ts`, `core/paint/roof-paint-keys.ts`                                                                                                               |
 | 24  | The roof scene node lists the deck with its own surface and the roof fallback            | `core/scene/roof-deck-scene-node.test.ts`                                                            | `core/scene/roof-planes.ts`, `core/scene/roof-scene-node.ts`                                                                                                         |
 | 25  | A deck's texture frame lies level along the first eave edge                              | `core/scene/roof-deck-frame.test.ts`                                                                 | `core/scene/roof-planes.ts`                                                                                                                                          |
@@ -441,9 +441,8 @@ wall.
 Public surface: `runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number` from
 `core/roof/run-on-distance.ts` (the test author reads `abutting-edge-run-on.test.ts` and
 `joined-porch-run-on.test.ts` for the setup). GREEN: `planeSlope` and `planeConstant` use the
-plane's pitch and rise, and `runOnDistance` reads the `roofBodyPlanes` of the house roof.
-`standingAbovePlane` keeps the `eavePlanes` of the porch roof, because a porch roof has no profile
-and no document reaches any other case. The mansard on a porch (#1649) has to change that.
+plane's pitch and rise, and `runOnDistance` reads the `roofBodyPlanes` of the house roof and of the
+porch roof (they are the eave planes of the porch roof today, since it has no profile).
 
 ### Cycle 12: the neighbor memo sees a profile edit (core, scene)
 
@@ -562,12 +561,14 @@ for a level plane), and `joined-gable-end-walls.ts` still assumes a sloped plane
 
 ### Cycle 22: a porch roof runs on into a deck (core)
 
-Behavior: `runOnDistance` for a porch-like shed body whose top edge sits above the break of a
-decked roof returns the distance to the point where the shed plane reaches the deck height, and a
-finite number in every case.
+Behavior: pins of two results of `runOnDistance` for a porch-like shed body against a decked
+roof, each a finite number. A shed that rises and stands at or above the deck height at the wall
+never comes down to the deck, so its distance is the far side of the house. A lower shed ends on a
+lower plane or at the break, never on the deck.
 
-Public surface: as cycle 11. GREEN: `planeSlope` and `planeConstant` handle a level plane without
-dividing by its pitch.
+Public surface: as cycle 11. The cycle may start green, since `planeSlope` and `planeConstant`
+already handle a level plane without dividing by its pitch; if the pins pass at once, say so in
+the RED report.
 
 ### Cycle 23: the deck paint key (core)
 

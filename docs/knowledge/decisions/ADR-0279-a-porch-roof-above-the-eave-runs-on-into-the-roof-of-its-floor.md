@@ -65,10 +65,11 @@ change to the pass.
 2. **How far.** Take one abutting edge `e` of a body `B` and one roof `H` of the same floor. The
    band is the footprint of `B` with the limit of `e` left out, cut to the far side of the line of
    `e`, and clipped to the footprint of `H`. For each plane `q` of `H`, the region `R_q` is the band
-   clipped by `p >= q` for every eave plane `p` of `B`. That is a half-plane, because `p - q` is
-   linear in plan. The planes of `H` are its eave planes and, when `H` has a profile (ADR-0284),
-   the planes above the break, each with its own pitch and rise. A porch roof has no profile, so
-   its eave planes are all of its planes. The surface of `H` is the lowest of its planes, so the
+   clipped by `p >= q` for every plane `p` of `B`. That is a half-plane, because `p - q` is
+   linear in plan. The planes of a roof are its eave planes and, when it has a profile (ADR-0284),
+   the planes above each break, each with its own pitch and rise. `B` and `H` are read the same
+   way. A porch roof has no profile today, so its planes are its eave planes. The surface of `H` is
+   the lowest of its planes, so the
    union of the `R_q` is exactly where `B` stands above `H`. Heights are relative to the floor,
    since both bodies stand on it. For the sample, the region above the north plane begins 4500 mm
    from the line, so the porch stands above the house for 1500 mm and the valleys meet at
@@ -132,6 +133,10 @@ roofs of its floor.
 - A porch past the corner of the house, a porch with two abutting edges, and a porch whose ridge
   stands above the house ridge keep the slot. The last would run through the roof to the far eave
   and show an open end. A porch whose ridge only meets the house ridge does run on, to that ridge.
+- A porch whose roof clears the break of a two-plane house roof and is at least as steep as the
+  upper plane never meets the house, so it keeps the slot too. Take a break 1000 mm in from the
+  wall at 5000 mm, and a porch roof at pitch 1. At 4000 mm high at the wall the porch roof ends at
+  the break, and at 4001 mm it clears the break and keeps the slot.
 - The porch footprint box now reaches past the wall. The porch node sees the shape of the house roof
   through `sameRoofShape`, so a pitch change on the house roof gives a new porch node with its new
   run-on and no new cache key is needed. The main roof node does not see the run-on outline, because
