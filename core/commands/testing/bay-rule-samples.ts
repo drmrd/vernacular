@@ -1,5 +1,5 @@
 // The commands that break each bay rule on the schema fixture. The fixture's main wall is 4000
-// long, with its opening from 1050 to 1950 and the main bay from 2400 to 3600, so a bay from 300
+// long, with its opening from 1050 to 1950 and the main bay from 2000 to 3800, so a bay from 300
 // to 900 fits. Each command adds a box bay there with one value gone wrong, because adding a bay
 // runs every rule on the whole bay.
 

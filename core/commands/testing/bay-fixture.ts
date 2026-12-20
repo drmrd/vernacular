@@ -14,12 +14,12 @@ const FACET_COUNT = 3
 type Probe = <T extends object>(value: T, carrier: string) => T
 
 /**
- * A box bay on the positive side of a wall, with the default window and a probed entry and
+ * A bay on the positive side of a wall, with the default window and a probed entry and
  * window setting on each of its three facets. The caller places it clear of any opening.
  */
 function fixtureBay(
   host: { id: string; hostWallId: string },
-  place: { position: number; width: number },
+  place: { position: number; width: number; sideAngle?: number },
   probed: Probe,
 ): Bay {
   const setting = { type: WINDOW_TYPE, height: WINDOW_HEIGHT_MM, sillHeight: WINDOW_SILL_MM }
@@ -30,12 +30,13 @@ function fixtureBay(
   return probed(
     {
       id: host.id,
-      type: 'box-bay',
+      type: place.sideAngle === undefined ? 'box-bay' : 'canted-bay',
       hostWallId: host.hostWallId,
       position: place.position,
       side: 'positive',
       width: place.width,
       depth: BAY_DEPTH_MM,
+      ...(place.sideAngle !== undefined && { sideAngle: place.sideAngle }),
       glazing: { ...setting, jamb: JAMB_MM },
       facets: Array.from({ length: FACET_COUNT }, (_, facet) => entry(facet)),
     },
@@ -43,8 +44,9 @@ function fixtureBay(
   )
 }
 
-const MAIN_BAY_POSITION_MM = 3000
-const MAIN_BAY_WIDTH_MM = 1200
+const MAIN_BAY_POSITION_MM = 2900
+const MAIN_BAY_WIDTH_MM = 1800
+const MAIN_BAY_SIDE_ANGLE_DEGREES = 45
 const SPARE_BAY_POSITION_MM = 2400
 const SPARE_BAY_WIDTH_MM = 800
 
@@ -61,7 +63,11 @@ export function fixtureBays(ids: BayIds, probed: Probe): Bay[] {
   return [
     fixtureBay(
       { id: ids.mainBay, hostWallId: ids.mainWall },
-      { position: MAIN_BAY_POSITION_MM, width: MAIN_BAY_WIDTH_MM },
+      {
+        position: MAIN_BAY_POSITION_MM,
+        width: MAIN_BAY_WIDTH_MM,
+        sideAngle: MAIN_BAY_SIDE_ANGLE_DEGREES,
+      },
       probed,
     ),
     fixtureBay(
