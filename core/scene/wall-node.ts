@@ -25,6 +25,7 @@ export function deriveWallNode(
       ? {}
       : { constructionProfile: wall.constructionProfile }),
     ...(openStretches !== undefined && { openStretches }),
+    ...('hostWallId' in wall && { hostWallId: wall.hostWallId }),
   }
 }
 

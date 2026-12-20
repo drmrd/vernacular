@@ -38,12 +38,21 @@ export interface MoveSnapScene {
   readonly preferences: SnapPreferences
 }
 
+function movesWithSelection(wall: WallSceneNode, selectedIds: ReadonlySet<string>): boolean {
+  return (
+    inSelectedElement(wall, selectedIds) ||
+    (wall.hostWallId !== undefined &&
+      selectedIds.has(elementKey({ kind: 'wall', id: wall.hostWallId })))
+  )
+}
+
 /**
  * The point snapped to the walls that are not selected, or the point itself when nothing is near. A
- * wall that is part of a selected element, such as a facet of a bay, moves with it and is left out.
+ * wall that is part of a selected element, or a facet of a bay on a selected wall, moves with it
+ * and is left out.
  */
 export function moveSnapPoint(scene: MoveSnapScene, point: Point): Point {
-  const targets = scene.walls.filter((wall) => !inSelectedElement(wall, scene.selectedIds))
+  const targets = scene.walls.filter((wall) => !movesWithSelection(wall, scene.selectedIds))
   const context = buildSnapContext(
     { walls: targets, viewport: scene.viewport, origin: undefined },
     scene.preferences,

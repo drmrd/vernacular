@@ -76,6 +76,8 @@ export interface WallSceneNode extends ElementSceneNode {
   constructionProfile?: string
   /** The stretches where a bay of the floor opens the wall; absent on a wall with no bay. */
   openStretches?: readonly OpenStretch[]
+  /** The id of the wall that a facet of a bay stands in; absent on a drawn wall. */
+  hostWallId?: string
 }
 
 export interface RoomSceneNode extends ElementSceneNode {
