@@ -1,6 +1,7 @@
 import type { InstantiatedEntities } from '../../clipboard/clipboard'
 import { rotatePoint } from '../../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
+import type { Bay } from '../../model/bay'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -45,6 +46,7 @@ export interface PasteEntitiesParams {
   walls: Wall[]
   openings: Opening[]
   dimensions: Dimension[]
+  bays?: Bay[]
 }
 
 // eslint-disable-next-line max-params -- floor, the entity ids, the pivot, and the angle is the natural signature for rotating a selection
@@ -85,11 +87,14 @@ export function pasteEntities(
       walls: entities.walls,
       openings: entities.openings,
       dimensions: entities.dimensions,
+      ...(entities.bays && { bays: entities.bays }),
     },
     description: 'Paste',
   }
 }
 
+// No rule refuses a pasted bay, as none refuses a pasted opening. Derivation sets aside a bay that
+// does not fit on its new wall.
 const pasteEntitiesHandler: CommandHandler<Project, PasteEntitiesParams> = {
   apply(state, params) {
     mapTargetFloor(state, params.floorId, (floor) => ({
@@ -97,6 +102,7 @@ const pasteEntitiesHandler: CommandHandler<Project, PasteEntitiesParams> = {
       walls: [...floor.walls, ...params.walls],
       openings: [...floor.openings, ...params.openings.map(withoutEntranceMark)],
       dimensions: [...floor.dimensions, ...params.dimensions],
+      ...(params.bays && { bays: [...(floor.bays ?? []), ...params.bays] }),
     }))
   },
 }
