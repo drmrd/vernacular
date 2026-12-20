@@ -7,7 +7,7 @@ import {
   MANSARD_UPPER_PITCH,
   mansardRoof,
 } from '../../../core/roof/two-plane-roof-samples-test-support'
-import { formatPitch } from '../pitch-entry'
+import { formatPitch, pitchOrLevelRangeMessage } from '../pitch-entry'
 import {
   renderRoofInspector,
   ruleSentenceFor,
@@ -240,6 +240,17 @@ describe('Roof inspector refusals of the fields of a two-plane roof', () => {
       expect(screen.getByLabelText('Upper pitch')).toHaveAttribute('aria-invalid', 'true')
       expect(storedRoof(session.getProject())).toEqual(roof)
       expect(session.canUndo()).toBe(false)
+    },
+  )
+
+  it.each(['-1', 'abc'])(
+    'says the range that Upper pitch takes, 0 included, for %s',
+    async (text) => {
+      renderRoofInspector(roof)
+
+      await typeInto('Upper pitch', text)
+
+      expect(screen.getByText(pitchOrLevelRangeMessage('metric'))).toBeInTheDocument()
     },
   )
 })
