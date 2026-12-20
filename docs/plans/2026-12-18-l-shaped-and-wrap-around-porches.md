@@ -69,7 +69,7 @@ Each was read on this branch at e98dea8ab unless it names another branch.
 
 The owner ruled on 18 December 2026 that a porch rectangle drawn across a corner of the house is cut at the walls, and that the stored porch is the outline with inside corners (the L or the wrap-around shape), never the drawn rectangle. A rectangle wholly inside the house is still refused. Cycles 16 and 17 pin this.
 
-The owner brief `design-wrap-porches-decisions.md` lists the open decisions. This plan is written on the recommended option of each. A different ruling changes these cycles: the outline set (cycles 1, 2, 13), one pitch for a porch (cycles 7, 8), how the user draws (cycles 16 to 19), and removing an arm by a handle (cycle 20).
+The owner ruled on every other decision of the design on 18 December 2026, each on the first option, which this plan assumes. "Add arm" is accepted. A later change of ruling would change these cycles: the outline set (cycles 1, 2, 13), one pitch for a porch (cycles 7, 8), how the user draws (cycles 16 to 19), and removing an arm by a handle (cycle 20).
 
 ## Contract
 
@@ -454,12 +454,12 @@ Layer: editor. Serves #1569.
 
 ## ADR needs
 
-ADR-0281 covers this plan. The knowledge curation step brings it up to date when each part lands: its status, the revision number that cycle 4 takes, and any name that changed. The format spec edit of cycle 4 is explained in ADR-0281 already. If the owner rules against a recommended option, ADR-0281 is revised before the cycles that depend on it start. Part 5 changes a ruling recorded in ADR-0287 on the Porch tool branch (the refusal of a rectangle that overlaps a room); when Part 5 lands, ADR-0287 gets a note that points to ADR-0281.
+ADR-0281 covers this plan. The knowledge curation step brings it up to date when each part lands: its status, the revision number that cycle 4 takes, and any name that changed. The format spec edit of cycle 4 is explained in ADR-0281 already. If a ruling changes, ADR-0281 is revised before the cycles that depend on it start. Part 5 changes a ruling recorded in ADR-0287 on the Porch tool branch (the refusal of a rectangle that overlaps a room); when Part 5 lands, ADR-0287 gets a note that points to ADR-0281.
 
-## Follow-ups to file when the design is approved
+## Follow-ups to file
 
 - A porch with a canted or rounded corner and inside corners, and a porch that rings the whole house.
-- A pitch for each open edge, so arms of different depth meet the wall at one height.
+- A pitch for each open edge, so arms of different depth meet the wall at one height. A follow-up for a future milestone (follow-up issue to be filed).
 - Arms of one porch with different plate heights or deck heights.
 - The run-on of ADR-0279 for a porch with an inside corner above a one-story eave.
 - A check that a flight does not run into another arm or another flight at an inside corner.

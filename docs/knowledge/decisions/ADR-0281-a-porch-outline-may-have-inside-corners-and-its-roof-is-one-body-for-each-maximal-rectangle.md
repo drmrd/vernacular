@@ -34,12 +34,12 @@ updated: 2026-12-18
 
 ## Status
 
-Proposed on 18 December 2026 with the spec
+Accepted on 18 December 2026 with the spec
 `docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md` and the plan
 `docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md`. It answers issue #1564. On the same
-day the owner ruled on the cut at the walls, which decision 9 records. The other owner
-decisions listed in section 13 of the spec are open, and this record states the recommended
-option for each. No code has landed.
+day the owner ruled on all six decisions listed in section 13 of the spec, and each ruling took
+the option this record states. Decision 9 quotes the ruling on the cut at the walls, and "Add
+arm" is accepted with it. No code has landed.
 
 It amends
 [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]] and
@@ -167,7 +167,8 @@ This record explains three edits.
   rectangles need no choice.
 - **A pitch for each arm.** With it, arms of different depth meet the wall at one height and the
   hip lands on the corner of the house. It needs a pitch for each edge in the roof model and
-  its rules. It is additive, so it is deferred and not ruled out.
+  its rules. It is additive. The owner chose one pitch for now and a pitch for each edge as a follow-up for
+  a future milestone.
 - **Drawing corner by corner.** An L takes six presses and a U eight, each square to the last,
   through a second input beside the rectangle of the Porch tool. The rectangle input covers the
   same outlines in fewer presses, so this was rejected.
@@ -185,7 +186,8 @@ This record explains three edits.
   edge with the same id. Nothing in the pass keys on either, and the node merges by edge id on
   purpose, so paint on one slope covers every plane of that slope.
 - The hip of #1567 and the valley of #1572 come from one mechanism, and neither waits for new
-  roof geometry.
+  roof geometry. #1572 keeps only its test scene and baselines, and no longer waits for #1034.
+  Arms of different pitch leave #1572 and join the pitch for each edge follow-up.
 - The Porch tool of #1515 no longer refuses every rectangle that overlaps a room. Its
   `porchPlacement` cuts the house out of the rectangle and refuses only when no single accepted
   outline is left. This replaces part of the owner's ruling for #1515 of 18 December 2026, by
@@ -197,11 +199,11 @@ This record explains three edits.
 
 ## Known limits and follow-ups
 
-Each of these needs an issue when the design is approved.
+Each of these needs an issue (follow-up issue to be filed for the pitch for each edge).
 
 - Canted or rounded corners on a porch with inside corners, and a porch that rings the whole
   house.
-- A pitch for each open edge.
+- A pitch for each open edge, so arms of different pitch or depth can meet at one height.
 - Arms of one porch with different plate heights or deck heights.
 - The run-on of ADR-0279 for a porch with an inside corner whose roof stands above a one-story
   eave.

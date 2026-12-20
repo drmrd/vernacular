@@ -1,8 +1,8 @@
 # L-shaped and wrap-around porches
 
 Date: 2026-12-18
-Status: proposed. The owner ruled on the cut at the walls on 18 December 2026 (section 8.1). The
-other decisions of section 13 are open
+Status: proposed. The owner ruled on every decision of section 13 on 18 December 2026, and no
+decision is open
 Issues: #1564 (this design). It gates #1565 (store the outline), #1566 (derive one porch), #1567
 (the hip at an outside corner), #1572 (valleys and arms that differ), #1569 (draw one with the
 Porch tool), and #1571 (roof form and edge kinds in the inspector). The porch work as a whole is
@@ -291,8 +291,8 @@ gap and no plane showing through another.
 This is how such a roof is framed when both arms keep one pitch. The other way to build it gives
 each arm its own pitch, so that both meet the wall at one height and the hip lands on the corner
 of the house. That needs a pitch for each edge in the roof model. It is an optional field that
-can be added later without changing any stored porch, and section 13 puts the choice to the
-owner.
+can be added later without changing any stored porch. The owner chose one pitch for now and a
+pitch for each edge as a follow-up (section 13).
 
 ### 6.8 Arms that differ in pitch, plate height, or deck height
 
@@ -530,19 +530,21 @@ Each question of section 11.1 gets one answer here, with the options that were n
 
 ## 13. Owner decisions
 
-The owner brief for this design lists these with their options. The design goes ahead on the
-recommended option in each case. The owner has ruled on one part of item 3: a rectangle across a
-corner of the house is cut at the walls and stored as the wrap-around outline (section 8.1).
+The owner ruled on all six items on 18 December 2026. Each ruling took the first option, which
+this design had assumed.
 
-1. The model: one porch with one outline (recommended), a group of porches, or stored pieces.
-2. The first set of outlines: right-angled with inside corners (recommended), or any simple
-   polygon, which needs a new roof kernel.
-3. How the user draws: one rectangle across the corner plus "Add arm" (recommended), corner by
-   corner, or joining on touch.
-4. Arms of different depth: one pitch now and a pitch for each edge as follow-up work
-   (recommended), a pitch for each edge now, or refusing unequal depths.
-5. Removing an arm: folding it flat with a handle (recommended), or no removal short of
-   deleting the porch.
+1. **The model.** One porch with one outline that may have inside corners.
+2. **The first set of outlines.** Convex outlines, plus right-angled outlines with inside
+   corners, turned to any angle. Any simple polygon is deferred.
+3. **How the user draws.** A rectangle across a corner of the house is cut at the walls and
+   stored as the outline, never as the rectangle (section 8.1). "Add arm" in the inspector is
+   accepted with it.
+4. **Arms of different depth.** One pitch for each porch. A pitch for each edge is a follow-up
+   for a future milestone (follow-up issue to be filed).
+5. **Removing an arm.** The user drags the arm flat. One undo restores it.
+6. **Scope of #1572.** The valley lands with the hip of #1567, from one mechanism. #1572 keeps
+   only its test scene and baselines. Arms of different pitch leave #1572 and join the follow-up
+   of item 4. #1572 no longer waits for #1034.
 
 ## 14. Effect on the sub-issues
 
@@ -563,7 +565,8 @@ corner of the house is cut at the walls and stored as the wrap-around outline (s
 
 ## 15. Out of scope, and what follows
 
-Each item needs an issue when this design is approved.
+Each item needs an issue. The pitch for each edge is a follow-up for a future milestone
+(follow-up issue to be filed).
 
 - A canted or rounded corner on a porch with inside corners, and a porch that rings the whole
   house. These need a roof over a general polygon, or a polygon with a hole.
