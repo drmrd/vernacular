@@ -80,6 +80,11 @@ describe('roof plan primitives', () => {
     expect(styleOf('valley')).toEqual(LIGHT_HIDDEN)
   })
 
+  it('draws a break line as a dashed, lighter hidden line, as it draws a hip', () => {
+    expect(styleOf('break')).toEqual(LIGHT_HIDDEN)
+    expect(styleOf('break')).toEqual(styleOf('hip'))
+  })
+
   it('styles each line of a derived hip roof and gable roof by its kind', () => {
     for (const node of [hipRoof, gableRoof]) {
       const primitives = roofPlanPrimitives(node, { floorId: HOST })

@@ -4,18 +4,18 @@ import { COINCIDENT_GRADIENT_TOLERANCE, LENGTH_TOLERANCE_MM } from '../geometry/
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import {
-  eavePlanes,
   nextEdge,
   outsetHalfPlane,
+  roofBodyPlanes,
   roofFootprint,
   SUPPORTED_SQUARE,
-  type EavePlane,
+  type RoofBodyPlane,
   type RoofBody,
 } from './roof-body'
 
 interface BodyPlane {
   body: RoofBody
-  plane: EavePlane
+  plane: RoofBodyPlane
 }
 
 function clippedTo(polygon: Point[], halfPlanes: readonly HalfPlane[]): Point[] {
@@ -47,17 +47,17 @@ export function bandBeyondEdge(body: RoofBody, edgeId: string): EdgeBand | undef
   return { beyond, band: clippedTo([...SUPPORTED_SQUARE], [...otherLimits, beyond]) }
 }
 
-function planeSlope({ body, plane }: BodyPlane): Point {
-  return { x: plane.inward.x * body.roof.pitch, y: plane.inward.y * body.roof.pitch }
+function planeSlope(plane: RoofBodyPlane): Point {
+  return { x: plane.inward.x * plane.pitch, y: plane.inward.y * plane.pitch }
 }
 
 function planeConstant({ body, plane }: BodyPlane): number {
-  return body.plateHeight - dot(plane.origin, planeSlope({ body, plane }))
+  return body.plateHeight + plane.rise - dot(plane.origin, planeSlope(plane))
 }
 
 /** The part of the area where the first plane is above the second; none for parallel planes unless the first is higher. */
 function whereAbove(region: Point[], above: BodyPlane, below: BodyPlane): Point[] {
-  const normal = subtract(planeSlope(above), planeSlope(below))
+  const normal = subtract(planeSlope(above.plane), planeSlope(below.plane))
   const offset = planeConstant(below) - planeConstant(above)
   if (Math.hypot(normal.x, normal.y) < COINCIDENT_GRADIENT_TOLERANCE) {
     return -offset > LENGTH_TOLERANCE_MM ? region : []
@@ -66,7 +66,7 @@ function whereAbove(region: Point[], above: BodyPlane, below: BodyPlane): Point[
 }
 
 function standingAbovePlane(band: Point[], body: RoofBody, otherPlane: BodyPlane): Point[] {
-  return eavePlanes(body.roof).reduce(
+  return roofBodyPlanes(body.roof).reduce(
     (region, plane) => whereAbove(region, { body, plane }, otherPlane),
     band,
   )
@@ -109,7 +109,7 @@ export function runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): 
   if (!edgeBand) return 0
   const { beyond } = edgeBand
   const band = roofFootprint(other.roof, edgeBand.band)
-  const spans = eavePlanes(other.roof).flatMap((plane) =>
+  const spans = roofBodyPlanes(other.roof).flatMap((plane) =>
     spanBeyond(standingAbovePlane(band, body, { body: other, plane }), beyond),
   )
   return reachOfJoinedSpans(spans)

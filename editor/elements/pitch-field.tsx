@@ -2,7 +2,13 @@ import type { KeyboardEvent, ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
 import { lengthRejectionMessage } from '../plan/length-rejection-message'
-import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
+import {
+  formatPitch,
+  parsePitch,
+  parsePitchOrLevel,
+  pitchOrLevelRangeMessage,
+  pitchRangeMessage,
+} from './pitch-entry'
 import { useErrorUntilFollow } from './use-error-until-follow'
 import { useFollowingText } from './use-following-text'
 
@@ -13,24 +19,43 @@ export interface PitchFieldProps {
   pitch: number
   units: UnitSystem
   onCommitPitch: (pitch: number) => void
+  /** Whether 0, a level plane, is a value of the field. */
+  acceptsLevel?: boolean
+}
+
+interface PitchRules {
+  parse: (text: string, units: UnitSystem) => number | null
+  rangeMessage: (units: UnitSystem) => string
+}
+
+const POSITIVE_PITCH: PitchRules = { parse: parsePitch, rangeMessage: pitchRangeMessage }
+// A pitch that prints as 0 is level: the field would show 0 and could never be set to it again.
+function parseLevelWhenPrintedAsZero(text: string, units: UnitSystem): number | null {
+  const pitch = parsePitchOrLevel(text, units)
+  return pitch !== null && Number(formatPitch(pitch, units)) === 0 ? 0 : pitch
+}
+
+const POSITIVE_OR_LEVEL_PITCH: PitchRules = {
+  parse: parseLevelWhenPrintedAsZero,
+  rangeMessage: pitchOrLevelRangeMessage,
+}
+
+type PitchEntryProps = Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'> & {
+  rules: PitchRules
 }
 
 // Holds the editable text, which follows the formatted pitch unless an edit is pending. A refused
 // value is settled on blur, so the next outside change shows the stored pitch; the error message
 // (the range hint or a rule rejection) stays until then.
-function usePitchEntry({
-  pitch,
-  units,
-  onCommitPitch,
-}: Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'>) {
+function usePitchEntry({ pitch, units, onCommitPitch, rules }: PitchEntryProps) {
   const shown = formatPitch(pitch, units)
   const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
   const [error, setError] = useErrorUntilFollow(followCount)
   const commit = () => {
-    if (!edited) return
-    const parsed = parsePitch(text, units)
+    if (!edited && error === null) return
+    const parsed = rules.parse(text, units)
     if (parsed === null) {
-      setError(pitchRangeMessage(units))
+      setError(rules.rangeMessage(units))
       return
     }
     if (formatPitch(parsed, units) === shown) {
@@ -41,7 +66,7 @@ function usePitchEntry({
     try {
       onCommitPitch(parsed)
     } catch (err) {
-      setError(lengthRejectionMessage(err, pitchRangeMessage(units)))
+      setError(lengthRejectionMessage(err, rules.rangeMessage(units)))
       return
     }
     setError(null)
@@ -60,8 +85,9 @@ function usePitchEntry({
  */
 export function PitchField(props: PitchFieldProps): ReactElement {
   const { inputId, label, units } = props
-  const { pitch, onCommitPitch } = props
-  const entry = usePitchEntry({ pitch, units, onCommitPitch })
+  const { pitch, onCommitPitch, acceptsLevel = false } = props
+  const rules = acceptsLevel ? POSITIVE_OR_LEVEL_PITCH : POSITIVE_PITCH
+  const entry = usePitchEntry({ pitch, units, onCommitPitch, rules })
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     // An Enter inside a text composition belongs to the input method.

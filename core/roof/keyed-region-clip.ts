@@ -1,9 +1,13 @@
 import type { HalfPlane } from '../geometry/convex-clip'
 import { isDegeneratePolygon } from '../geometry/polygon'
-import { LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
+import {
+  LENGTH_TOLERANCE_MM,
+  PARALLEL_LINES_SINE_LIMIT,
+  snapToDerivedGrid,
+} from '../geometry/tolerance'
 import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
-import type { EavePlane } from './roof-body'
+import type { RoofBodyPlane } from './roof-body'
 
 /**
  * What defines a line or a corner of a region: footprint lines and eave planes, each by index, in
@@ -29,19 +33,36 @@ export interface KeyedCut {
 
 /**
  * The lines a roof's regions are cut by, and each corner point solved so far, by its labels.
- * `keyedPoint` fills `pointByKey`.
+ * `keyedPoint` fills `pointByKey`. At most one of a roof's planes is level (`roofBodyPlanes`), so
+ * no corner is solved from the crease of two level planes, whose zero normal has no direction.
  */
 export interface RegionLines {
   footprintLines: readonly HalfPlane[]
-  planes: readonly EavePlane[]
+  planes: readonly RoofBodyPlane[]
   pointByKey: Map<string, Point>
 }
 
-/** The plan points where `plane` is at most as high as `other`. */
-export function halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane {
+/**
+ * The plan points where `plane` is at most as high as `other`. Dividing through by the larger
+ * pitch keeps both ratios at most 1, so the line stays finite for any positive pitches; for two
+ * planes of one pitch and rise both ratios are exactly 1 and the rise term exactly 0, so the
+ * result keeps the bits of the equal-pitch formula. Two level planes have no crease: a zero normal
+ * and an offset of their rise difference, which holds every point or none.
+ */
+export function halfPlaneBelow(plane: RoofBodyPlane, other: RoofBodyPlane): HalfPlane {
+  const scale = Math.max(plane.pitch, other.pitch)
+  if (scale === 0) return { normal: { x: 0, y: 0 }, offset: plane.rise - other.rise }
+  const planeRatio = plane.pitch / scale
+  const otherRatio = other.pitch / scale
   return {
-    normal: subtract(other.inward, plane.inward),
-    offset: dot(other.origin, other.inward) - dot(plane.origin, plane.inward),
+    normal: {
+      x: otherRatio * other.inward.x - planeRatio * plane.inward.x,
+      y: otherRatio * other.inward.y - planeRatio * plane.inward.y,
+    },
+    offset:
+      otherRatio * dot(other.origin, other.inward) -
+      planeRatio * dot(plane.origin, plane.inward) -
+      (other.rise - plane.rise) / scale,
   }
 }
 
@@ -83,8 +104,9 @@ function boundaryCrossing(first: HalfPlane, second: HalfPlane): Point {
 /**
  * Where the lines that define the corner meet. Three planes give three creases through one point;
  * the two that cross most nearly square give it with the least rounding. The labels must name at
- * least two non-parallel lines: fewer throw, and exactly parallel lines give NaN. No roof the
- * tests sample reaches either case.
+ * least two lines that are not parallel: fewer throw, and parallel lines give a point that is not
+ * finite or is false. A break at the ridge height gives a turned roof such parallel creases, so
+ * `noisyEnds` keeps `clipKeyed` from solving an edge that is parallel to the cut.
  */
 function solvedPoint(labels: Labels, lines: RegionLines): Point {
   const through = linesThrough(labels, lines)
@@ -122,8 +144,14 @@ function isInside(corner: MeasuredCorner): boolean {
   return corner.distance > 0
 }
 
+/**
+ * The distance of each corner to the line, negative outside. A zero normal, the half plane of two
+ * level planes, has no length to divide by; every corner then has the one distance of minus the
+ * offset, whose sign says whether the half plane holds all of the region or none of it.
+ */
 function measured(polygon: readonly KeyedCorner[], halfPlane: HalfPlane): MeasuredCorner[] {
-  const normalLength = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
+  const length = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
+  const normalLength = length === 0 ? 1 : length
   return polygon.map((corner) => ({
     corner,
     distance: (dot(corner.point, halfPlane.normal) - halfPlane.offset) / normalLength,
@@ -147,12 +175,21 @@ function crossesCut(from: MeasuredCorner, to: MeasuredCorner): boolean {
   return leavesCut(from, to) || entersCut(from, to)
 }
 
+/** Whether the edge with these labels runs along the cut's line: the two never meet in one point. */
+function isParallelToCut(edge: Labels, { cut, lines }: ClipStep): boolean {
+  return linesThrough(edge, lines).some(
+    (line) => transversality(line, cut.halfPlane) < PARALLEL_LINES_SINE_LIMIT,
+  )
+}
+
 /**
- * The ends of a crossing edge whose side of the cut is rounding noise. When the edge and the cut
- * are nearly parallel, an end a hair on the wrong side moves the keyed crossing off the edge,
- * before `from` or past `to`; that end lies on the cut.
+ * The ends of a crossing edge whose side of the cut is rounding noise. An edge parallel to the cut
+ * crosses it only by noise, so both its ends lie on the cut. When the two are nearly parallel, an
+ * end a hair on the wrong side moves the keyed crossing off the edge, before `from` or past `to`;
+ * that end lies on the cut.
  */
 function noisyEnds(from: MeasuredCorner, to: MeasuredCorner, step: ClipStep): MeasuredCorner[] {
+  if (isParallelToCut(from.corner.outgoing, step)) return [from, to]
   const crossing = keyedPoint(joinedLabels(from.corner.outgoing, step.cut.line), step.lines)
   const edge = subtract(to.corner.point, from.corner.point)
   const length = Math.hypot(edge.x, edge.y)

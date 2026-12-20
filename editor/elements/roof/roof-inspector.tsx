@@ -1,19 +1,20 @@
 import {
-  edgeKindsForForm,
   edgeKindsWithRidgeTurned,
   isRoofSceneNode,
   resolveSurfacePaint,
-  roofFormOf,
+  resolvePeriod,
   roofFormsFor,
   roofParametersOf,
   roofParametersWithoutPlateHeight,
   roofPlateBelowWalls,
   roofPlateHeight,
+  roofShapeOf,
   setRoofEdgeKinds,
   setRoofParameters,
   type Roof,
   type RoofForm,
   type RoofParameters,
+  type RoofShape,
 } from '../../../core'
 import { Button, Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
@@ -21,31 +22,47 @@ import { nodeForFloor } from '../selected-element'
 import { RoofFinishSection } from './roof-finish-section'
 import { RoofGableNotices } from './roof-gable-notices'
 import { RoofParameterFields } from './roof-parameter-fields'
+import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
 
-const FORM_LABELS: Record<RoofForm, string> = { hip: 'Hip', gable: 'Gable', shed: 'Shed' }
+const SHAPE_LABELS: Record<RoofShapeChoice, string> = {
+  hip: 'Hip',
+  mansard: 'Mansard',
+  gable: 'Gable',
+  gambrel: 'Gambrel',
+  shed: 'Shed',
+}
+
+// Mansard follows Hip and Gambrel follows Gable, wherever the outline can take the plain form.
+function shapesFor(forms: readonly RoofForm[]): RoofShapeChoice[] {
+  return forms.flatMap((form): RoofShapeChoice[] => {
+    if (form === 'hip') return ['hip', 'mansard']
+    return form === 'gable' ? ['gable', 'gambrel'] : [form]
+  })
+}
 
 interface RoofFormPickerProps {
   roof: Roof
-  currentForm: RoofForm | 'mixed'
-  onChoose: (form: RoofForm) => void
+  currentShape: RoofShape
+  onChoose: (shape: RoofShapeChoice) => void
 }
 
-function RoofFormPicker({ roof, currentForm, onChoose }: RoofFormPickerProps) {
-  const forms = roofFormsFor(roof.outline)
+function RoofFormPicker({ roof, currentShape, onChoose }: RoofFormPickerProps) {
+  const shapes = shapesFor(roofFormsFor(roof.outline))
   return (
     <Stack direction="horizontal" gap="space-2">
       {/* Hidden from assistive tech: the Segmented group already names itself "Form". */}
       <span aria-hidden="true">Form</span>
       <Segmented
         label="Form"
-        options={forms.map((form) => ({ value: form, label: FORM_LABELS[form] }))}
-        value={currentForm}
+        wrap
+        options={shapes.map((shape) => ({ value: shape, label: SHAPE_LABELS[shape] }))}
+        value={currentShape}
         onSelect={(value) => {
-          const form = forms.find((candidate) => candidate === value)
-          if (form !== undefined) onChoose(form)
+          const shape = shapes.find((candidate) => candidate === value)
+          if (shape !== undefined) onChoose(shape)
         }}
       />
-      {currentForm === 'mixed' ? <span>Mixed</span> : null}
+      {currentShape === 'mixed' ? <span>Mixed</span> : null}
     </Stack>
   )
 }
@@ -68,20 +85,22 @@ type InspectorDispatch = ElementInspectorProps['dispatch']
 interface RoofShapeControlsProps {
   roof: Roof
   floorId: string
+  project: ElementInspectorProps['project']
   dispatch: InspectorDispatch
 }
 
-function RoofShapeControls({ roof, floorId, dispatch }: RoofShapeControlsProps) {
-  const currentForm = roofFormOf(roof.outline)
-  const choose = (form: RoofForm) => {
-    if (form === currentForm) return
-    dispatch(setRoofEdgeKinds(floorId, roof.id, edgeKindsForForm(roof.outline, form)))
+function RoofShapeControls({ roof, floorId, project, dispatch }: RoofShapeControlsProps) {
+  const currentShape = roofShapeOf(roof)
+  const choose = (shape: RoofShapeChoice) => {
+    if (shape === currentShape) return
+    const period = resolvePeriod(project, floorId)
+    dispatch(roofShapeChangeCommand({ floorId, roof, period }, shape))
   }
   const turned = edgeKindsWithRidgeTurned(roof.outline)
   const turnRidge = () => dispatch(setRoofEdgeKinds(floorId, roof.id, turned))
   return (
     <>
-      <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
+      <RoofFormPicker roof={roof} currentShape={currentShape} onChoose={choose} />
       <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
         Turn ridge
       </Button>
@@ -101,7 +120,7 @@ export function RoofInspector(props: ElementInspectorProps) {
     dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
     <Stack gap="space-2">
-      <RoofShapeControls roof={roof} floorId={floor.id} dispatch={dispatch} />
+      <RoofShapeControls roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
       <RoofParameterFields
         key={roof.id}
         roof={roof}

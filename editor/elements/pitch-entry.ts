@@ -38,9 +38,23 @@ export function parsePitch(text: string, units: UnitSystem): number | null {
     : null
 }
 
+function maximumPitchText(units: UnitSystem): string {
+  const printedLimit = formatPitch(MAXIMUM_ROOF_PITCH, units)
+  return units === 'imperial' ? `${printedLimit} in 12` : `${printedLimit} degrees`
+}
+
 /** The sentence for a refused entry, with the range in the unit shown. */
 export function pitchRangeMessage(units: UnitSystem): string {
-  const printedLimit = formatPitch(MAXIMUM_ROOF_PITCH, units)
-  const limit = units === 'imperial' ? `${printedLimit} in 12` : `${printedLimit} degrees`
-  return `The pitch must be above 0 and at most ${limit}`
+  return `The pitch must be above 0 and at most ${maximumPitchText(units)}`
+}
+
+/** Like `parsePitch`, and 0 too: a level plane. */
+export function parsePitchOrLevel(text: string, units: UnitSystem): number | null {
+  const trimmed = text.trim()
+  return PLAIN_DECIMAL.test(trimmed) && Number(trimmed) === 0 ? 0 : parsePitch(text, units)
+}
+
+/** The sentence for a refused entry in a field that takes a level plane, with the range shown. */
+export function pitchOrLevelRangeMessage(units: UnitSystem): string {
+  return `The pitch must be at least 0 and at most ${maximumPitchText(units)}`
 }

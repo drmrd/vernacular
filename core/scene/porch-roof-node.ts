@@ -13,9 +13,10 @@ import {
 } from './roof-scene-node'
 
 function porchRoofPlane(plane: RoofPlaneNode, porchId: string): RoofPlaneNode {
+  const edgePart = plane.edgeId === undefined ? {} : { edgeId: plane.edgeId }
   return {
     ...plane,
-    surface: { kind: 'porch-roof', porchId, edgeId: plane.edgeId },
+    surface: { kind: 'porch-roof', porchId, ...edgePart },
     fallbackSurface: { kind: 'porch-roof', porchId },
   }
 }
@@ -25,8 +26,8 @@ function porchGableWall(wall: GableWallNode, trim: SurfaceRef): GableWallNode {
 }
 
 /**
- * The roof node of a porch that the rules accept, joined with the other roof bodies of the project
- * when `joined` gives them, or undefined for a porch with no roof.
+ * The roof node of a porch that the rules accept, joined with the roof bodies near it when `joined`
+ * gives them, or undefined for a porch with no roof.
  */
 export function acceptedPorchRoofNode(
   porch: Porch,

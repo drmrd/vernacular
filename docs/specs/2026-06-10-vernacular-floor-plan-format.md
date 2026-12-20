@@ -127,22 +127,31 @@ surface of the format.
   `styleOverride`, and the arrays `walls[]`, `openings[]`, `dimensions[]`, `underlays[]`, and
   `furniture[]`, plus an optional `roofs[]` and an optional `porches[]`.
 - **Roof**: `id`, an `outline`, `pitch`, `overhang`, and `rakeOverhang`, with an optional `name`,
-  `plateHeight`, and `extensions`. The `outline` is a convex loop of at least three edges on the
-  plate line, stored counterclockwise. Each edge has an `id`, a `start` corner in plan
+  `plateHeight`, `profile`, and `extensions`. The `outline` is a convex loop of at least three
+  edges on the plate line, stored counterclockwise. Each edge has an `id`, a `start` corner in plan
   millimeters (the edge runs to the next edge's start), and a `kind` of `eave`, `gable`, or
   `abutting`. `pitch` is rise over run, so 0.5 is a rise of 6 in 12. `overhang` and
   `rakeOverhang` are horizontal distances in millimeters past the eave edges and the gable
   edges. `plateHeight` is in millimeters above the finished floor of the floor that holds the
   roof (its `elevation`), and a missing `plateHeight` means that floor's `defaultCeilingHeight`.
   A writer leaves `roofs` out of a floor with no roof, and the schema refuses unknown keys on a
-  roof (schema version 18, revision 3; ADR-0245). The schema checks the types and keys of a
-  roof and no more. The commands also hold every roof to these rules. The outline has at least
-  three edges and at least one `eave` edge, has no edge shorter than 1 mm, and is strictly
-  convex: it goes around once, and no corner lies on the line through its two neighbors. Edge
-  ids are unique within the roof, and a roof id is unique in the Document, because a roof's
-  paint keys name it by its id alone. No roof id or edge id contains a colon, which separates
-  the parts of a paint key. `pitch` is above 0 and at most 5. `overhang` and `rakeOverhang` are
-  each from 0 to 2,000 mm. `plateHeight`, when present, is above 0. Every outline corner and
+  roof (schema version 18, revision 3; ADR-0245). The `profile` is the shape of a mansard or a
+  gambrel: a `breaks` list, each break with a `height` and a `pitchAbove`. `height` is a level
+  line in millimeters above the plate, and `pitchAbove` is the rise over run of the planes above
+  it, where 0 gives a level deck. On a roof with a profile, `pitch` is the pitch of the lower
+  planes, which rise from each eave edge to the break. A writer leaves `profile` out of a roof
+  that has none, and a roof without one has a single plane on each eave edge. The schema refuses
+  unknown keys in the profile and in each break, and requires at least one break, a `height`
+  above 0, and a `pitchAbove` of 0 or more (schema version 19, revision 2; ADR-0284). Apart from
+  those bounds, the schema checks the types and keys of a roof and no more. The commands also
+  hold every roof to these rules. The outline has at least three edges and at least one `eave`
+  edge, has no edge shorter than 1 mm, and is strictly convex: it goes around once, and no
+  corner lies on the line through its two neighbors. Edge ids are unique within the roof, and a
+  roof id is unique in the Document, because a roof's paint keys name it by its id alone. No
+  roof id or edge id contains a colon, which separates the parts of a paint key. `pitch` is
+  above 0 and at most 5. `overhang` and `rakeOverhang` are each from 0 to 2,000 mm.
+  `plateHeight`, when present, is above 0. A profile holds exactly one break, whose `height` is
+  above 0 and whose `pitchAbove` is at least 0 and below `pitch`. Every outline corner and
   every corner of the footprint lies within 1,000,000 mm of the origin on each axis, where the
   footprint is the outline moved out by `overhang` at each eave edge and by `rakeOverhang` at
   each gable edge. The outline also gives at least one roof face; an outline too thin to give

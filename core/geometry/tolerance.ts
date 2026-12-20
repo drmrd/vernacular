@@ -185,6 +185,12 @@ export const OUTLINE_TOLERANCE_MM = 1
 export const REACH_RAY_PARALLEL_LIMIT = 1e-9
 
 /**
+ * Two lines whose angle has a sine below this are parallel (core/roof/keyed-region-clip.ts): over
+ * 1 km they move apart by less than a length tolerance, so the point where they meet is noise.
+ */
+export const PARALLEL_LINES_SINE_LIMIT = 1e-10
+
+/**
  * A squared length below this is a degenerate segment or edge (core/geometry/segment.ts,
  * polygon.ts).
  */

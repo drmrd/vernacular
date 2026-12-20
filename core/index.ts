@@ -139,6 +139,12 @@ export {
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
 export type { RoofPreset } from './registries/roof-presets'
+export type { TwoPlaneRoofPreset, TwoPlaneRoofPresets } from './registries/two-plane-roof-presets'
+export {
+  TWO_PLANE_ROOF_PRESET_REGISTRY_VERSION,
+  builtinTwoPlaneRoofPresets,
+  twoPlaneRoofPresetFor,
+} from './registries/two-plane-roof-presets'
 export {
   ROOF_PRESET_REGISTRY_VERSION,
   builtinRoofPresets,
@@ -271,6 +277,7 @@ export type {
   RemoveRoofParams,
   RoofParameters,
   SetRoofEdgeKindParams,
+  SetRoofFormParams,
   SetRoofOutlineParams,
   SetRoofParametersParams,
 } from './commands/handlers/roof-commands'
@@ -278,6 +285,7 @@ export {
   ADD_ROOFS,
   REMOVE_ROOF,
   SET_ROOF_EDGE_KIND,
+  SET_ROOF_FORM,
   SET_ROOF_OUTLINE,
   SET_ROOF_PARAMETERS,
   addRoofs,
@@ -285,6 +293,7 @@ export {
   roofParametersOf,
   roofParametersWithoutPlateHeight,
   setRoofEdgeKinds,
+  setRoofForm,
   setRoofOutline,
   setRoofParameters,
 } from './commands/handlers/roof-commands'
@@ -746,6 +755,7 @@ export {
 } from './geometry/plan-hit'
 export type { PlanBounds } from './geometry/plan-bounds'
 export {
+  expandBounds,
   planBoundsContain,
   planBoundsOf,
   requiredPlanBounds,
@@ -1176,7 +1186,7 @@ export type { WallUnderEdge } from './scene/wall-under-edge'
 export { wallUnderEdge } from './scene/wall-under-edge'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
 export { exteriorFaceSide, SURFACE_TEXTURE_ROLES, surfaceRefsByRole } from './scene/surface-roles'
-export type { Roof, RoofEdge, RoofEdgeKind } from './model/roof'
+export type { Roof, RoofEdge, RoofEdgeKind, RoofProfile, RoofBreak } from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
 export type { RoofStartingValues, StoryCover, StoryCoverRefusal } from './roof/cover-story'
@@ -1192,18 +1202,19 @@ export {
   MINIMUM_ROOF_EDGE_LENGTH_MM,
   checkedRoof,
 } from './roof/roof-rules'
-export type { EavePlane, RoofBody, RoofPoint } from './roof/roof-body'
+export type { RoofBodyPlane, RoofBody, RoofPoint } from './roof/roof-body'
 export {
   eavePlaneHeightAt,
   eavePlanes,
   roofBody,
   roofBodyHeightAt,
+  roofBodyPlanes,
   roofFootprint,
   roofPlateBelowWalls,
   roofPlateHeight,
 } from './roof/roof-body'
 export type { RoofFace } from './roof/roof-faces'
-export { roofFaces } from './roof/roof-faces'
+export { onSamePlane, roofFaces } from './roof/roof-faces'
 export type { RoofLine, RoofLineKind } from './roof/roof-lines'
 export { roofLines } from './roof/roof-lines'
 export type { CompassPoint } from './geometry/outline-edge-facing'
@@ -1276,6 +1287,8 @@ export {
   roofFormOf,
   roofFormsFor,
 } from './roof/roof-form'
+export type { RoofShape } from './roof/roof-shape-of'
+export { roofShapeOf } from './roof/roof-shape-of'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'

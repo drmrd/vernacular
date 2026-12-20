@@ -44,7 +44,7 @@ sourceFiles:
     bridge/react/roof-harness-fixtures.ts,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 
 # ADR-0267: Roof bodies join in one pass, and a right-angle story gets one hip body for each rectangle
@@ -85,12 +85,14 @@ story" for outlines with right-angle corners.
 
 ### The joined pass
 
-1. **A body is hidden by every other body, one pair at a time.** No global arrangement is built.
-   For `n` bodies the pass makes `n * (n - 1)` pair tests. `visibleRoofFaces` subtracts the hidden
-   regions of every other body with no bounding-box skip: a hidden region is computed over the
-   whole plane, and each caller cuts it to its own face, soffit, or line, so a region outside the
-   face removes nothing. The one new primitive is "subtract a convex polygon from a convex
-   polygon" (`core/geometry/convex-subtract.ts`).
+1. **A body is hidden by every body it is joined with, one pair at a time.** No global arrangement
+   is built. The scene joins a roof only with the bodies whose footprint boxes can touch its own
+   (see "The cache key of a roof node and a porch node"), so `n` bodies make at most `n * (n - 1)`
+   pair tests. Inside the pass there is no further bounding-box skip. `visibleRoofFaces` subtracts
+   the hidden regions of every body it is given: a hidden region is computed over the whole plane,
+   and each caller cuts it to its own face, soffit, or line, so a region outside the face removes
+   nothing. The one new primitive is "subtract a convex polygon from a convex polygon"
+   (`core/geometry/convex-subtract.ts`).
 2. **`deriveRoofGeometry` keeps its meaning,** the geometry of one body alone.
    `deriveJoinedRoofGeometry` is a new function with the same result type, so every reader of
    `RoofGeometry` takes the joined result without a change of shape. `faces` may now hold several
@@ -168,7 +170,7 @@ depend on body order for a cross gable, a short gable, an L-shaped story, and a 
 ### The roof scene node takes its placed body
 
 The signature is `roofSceneNode(roof, floor, joined?: { placed, others })`, where `placed` is the
-roof's own `PlacedRoofBody` and `others` are all the other bodies of the project. The plan gave it
+roof's own `PlacedRoofBody` and `others` are the other bodies that overlap it, as described below. The plan gave it
 an `others` list only. With that list alone, the node would have to build its own placed body again and
 guess its place in the pass from the gap in the orders of the others. The placed body from the one
 pass already carries the true order, the world elevation of the host floor, and the stored source
@@ -185,14 +187,14 @@ A roof node is reused while all of these stay the same, and a porch node likewis
   the wall under each gable edge, and a porch reads the grade elevation.
 - `floorAboveId`.
 - For each overlapping body, in pass order, the tuple
-  `{ source, roof, elevation, plateHeight, precedes }` (`OverlappingBody` in
-  `core/scene/overlapping-roof-bodies.ts`). `source` is the stored roof or porch object, and `roof`
-  is the roof that the joined pass reads from it. Two bodies match when `source` is the same object
-  or, failing that, when the two roofs have the same shape: the same id, pitch, overhang, rake
-  overhang, and outline edges (id, kind, and start point). An edit that leaves the roof alone, such
-  as a new deck drop on a porch, makes a new stored object but rebuilds no other node. `elevation`
-  is the elevation of its floor. `plateHeight` is its resolved plate height. `precedes` says whether
-  it comes before this body in the pass.
+  `{ roof, elevation, plateHeight, precedes }` (`OverlappingBody` in
+  `core/scene/overlapping-roof-bodies.ts`). `roof` is the roof that the joined pass reads from the
+  stored roof or porch. Two bodies match when the other three values are equal and `roof` is the
+  same object or, failing that, when the two roofs have the same shape: the same id, pitch,
+  overhang, rake overhang, profile breaks, and outline edges (id, kind, and start point). An edit
+  that leaves the roof alone, such as a new deck drop on a porch, makes a new stored object but
+  rebuilds no other node. `elevation` is the elevation of its floor. `plateHeight` is its resolved
+  plate height. `precedes` says whether it comes before this body in the pass.
 
 A roof that earlier bodies cover entirely has a joined node with no faces and no lines. It keeps
 that node, so the user can still select it, inspect it, and see its label. Only a roof that has no
@@ -204,6 +206,11 @@ click or a crossing marquee still cannot pick it, because both test the lines.
 
 A body overlaps when the bounding box of its footprint overlaps the bounding box of this body's
 footprint. Boxes that only touch count as overlapping, and the body may be on any floor.
+
+The same test chooses the bodies a roof is joined with, so the join reads only the bodies that
+can touch it and the cost of deriving a roof does not grow with the number of far-off roofs. The
+test widens the box of the roof by `LENGTH_TOLERANCE_MM`, so a body that lies within the tolerance
+of it is joined too. Both uses go through one function in `core/scene/overlapping-roof-bodies.ts`.
 
 The key holds `precedes` and not the absolute order, so a body added or removed earlier in the pass
 does not rebuild every node after it. Only the relative order decides which body keeps a shared
@@ -308,8 +315,8 @@ The review also found three things where the old form was better, and they remai
   main eave, and porch roofs joined to the house. A roof that stands alone derives exactly as
   before, and the existing roof and porch scene baselines are unchanged. The scene harness gains
   one invented two-story house with joined roofs, `joined-roofs`, with its own baseline.
-- A body costs a pair test against every other body in the project. A node is rebuilt only when a
-  body whose footprint box overlaps it changes.
+- A body costs a pair test against each body whose footprint box overlaps its own, not against every
+  body in the project. A node is rebuilt only when one of those bodies changes.
 - The Roof tool and its "Cover this story" button, the inspector row for the notice (#1598),
   "Refit to walls" for several bodies, and the other notices of section 12.4 are not built yet.
 

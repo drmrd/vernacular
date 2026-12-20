@@ -1,7 +1,7 @@
 import { distance } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import type { Point } from '../model/types'
-import { type EavePlane, eavePlaneHeightAt, type RoofBody } from './roof-body'
+import { type RoofBodyPlane, eavePlaneHeightAt, type RoofBody } from './roof-body'
 
 /**
  * A region corner, with the footprint lines through it and the eave planes that define it or have
@@ -15,7 +15,7 @@ export interface DefinedCorner {
 
 export interface CornerContext {
   body: RoofBody
-  planes: readonly EavePlane[]
+  planes: readonly RoofBodyPlane[]
 }
 
 const JOINING_REACH_IN_TOLERANCES = 100

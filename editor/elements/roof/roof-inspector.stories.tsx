@@ -2,9 +2,18 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect } from 'storybook/test'
 import { ROOF_KIND_ID, createEmptyProject, createFloor, type Roof } from '../../../core'
 import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
+import {
+  MANSARD_UPPER_PITCH,
+  mansardDeckRoof,
+  mansardRoof,
+} from '../../../core/roof/two-plane-roof-samples-test-support'
+import { formatPitch } from '../pitch-entry'
 import { createEditorSession } from '../../../session/testing'
 import { inspectorStoryScene } from '../element-inspector-story-support'
-import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
+import {
+  atInspectorPanelWidth,
+  expectButtonsInsidePanel,
+} from '../inspector-panel-width-story-support'
 import { RoofInspector } from './roof-inspector'
 
 function sceneOf(roof: Roof) {
@@ -26,6 +35,8 @@ const HIP = sceneOf(sampleRoof())
 const GABLE = sceneOf(sampleRoof({ east: 'gable', west: 'gable' }))
 const LOW_PLATE_HEIGHT_MM = 1800
 const LOW_PLATE = sceneOf(sampleRoof({}, { plateHeight: LOW_PLATE_HEIGHT_MM }))
+const MANSARD = sceneOf(mansardRoof())
+const MANSARD_WITH_DECK = sceneOf(mansardDeckRoof())
 
 const meta: Meta<typeof RoofInspector> = {
   title: 'Editor/Elements/RoofInspector',
@@ -70,5 +81,39 @@ export const PlateBelowTheWallHeight: Story = {
     await expect(screen.getByRole('status')).toHaveTextContent(
       'The plate height is below the wall height, so the walls show through the roof.',
     )
+  },
+}
+
+export const Mansard: Story = {
+  decorators: MANSARD.decorators,
+  args: MANSARD.args,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'Mansard' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByLabelText('Break height')).toBeVisible()
+    await expect(screen.getByLabelText('Upper pitch')).toHaveValue(
+      formatPitch(MANSARD_UPPER_PITCH, 'imperial'),
+    )
+    await expectButtonsInsidePanel(canvasElement, 'Form')
+    await expectButtonsInsidePanel(canvasElement, 'Applies to')
+  },
+}
+
+export const MansardWithDeck: Story = {
+  decorators: MANSARD_WITH_DECK.decorators,
+  args: MANSARD_WITH_DECK.args,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'Mansard' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.getByLabelText('Break height')).toBeVisible()
+    await expect(screen.getByLabelText('Upper pitch')).toHaveValue('0')
+    await expectButtonsInsidePanel(canvasElement, 'Form')
+    await expectButtonsInsidePanel(canvasElement, 'Applies to')
   },
 }

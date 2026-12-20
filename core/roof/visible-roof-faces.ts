@@ -3,14 +3,14 @@ import { distance } from '../geometry/point'
 import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { eavePlaneHeightAt, eavePlanes, type EavePlane } from './roof-body'
-import { roofFaces, type RoofFace } from './roof-faces'
+import { eavePlaneHeightAt, roofBodyPlanes, type RoofBodyPlane } from './roof-body'
+import { onSamePlane, roofFaces, type RoofFace } from './roof-faces'
 import { eaveHeightPlane, hiddenRegions } from './roof-hidden-regions'
 
 /** The parts of the face's plane that lie inside any of the other bodies. */
 function hiddenRegionsOfPlane(
   placed: PlacedRoofBody,
-  plane: EavePlane,
+  plane: RoofBodyPlane,
   others: readonly PlacedRoofBody[],
 ): Point[][] {
   const surface = { plane: eaveHeightPlane(placed, plane), order: placed.order }
@@ -23,7 +23,7 @@ function hiddenRegionsOfPlane(
  */
 function cornerHeight(
   placed: PlacedRoofBody,
-  { face, plane }: { face: RoofFace; plane: EavePlane },
+  { face, plane }: { face: RoofFace; plane: RoofBodyPlane },
   point: Point,
 ): number {
   const faceCorner = face.corners.find(
@@ -35,7 +35,7 @@ function cornerHeight(
 /** The pieces of one face left after every hidden region is removed, new corners on its plane. */
 function visiblePieces(
   placed: PlacedRoofBody,
-  { face, plane }: { face: RoofFace; plane: EavePlane },
+  { face, plane }: { face: RoofFace; plane: RoofBodyPlane },
   others: readonly PlacedRoofBody[],
 ): RoofFace[] {
   const regions = hiddenRegionsOfPlane(placed, plane, others)
@@ -56,9 +56,9 @@ export function visibleRoofFaces(
   others: readonly PlacedRoofBody[],
 ): RoofFace[] {
   const faces = roofFaces(placed.body)
-  return eavePlanes(placed.body.roof).flatMap((plane) =>
+  return roofBodyPlanes(placed.body.roof).flatMap((plane) =>
     faces
-      .filter((face) => face.edgeId === plane.edgeId)
+      .filter((face) => onSamePlane(face, plane))
       .flatMap((face) => visiblePieces(placed, { face, plane }, others)),
   )
 }

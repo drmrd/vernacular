@@ -10,7 +10,17 @@ import { isSameLineSet, type PlanLine } from './roof-samples-test-support'
 import { othersOf } from './visible-roof-faces-test-support'
 import { visibleRoofFaces } from './visible-roof-faces'
 
-const LINE_KINDS: readonly RoofLineKind[] = ['eave', 'rake', 'abutment', 'ridge', 'hip', 'valley']
+const ALL_LINE_KINDS = {
+  eave: true,
+  rake: true,
+  abutment: true,
+  ridge: true,
+  hip: true,
+  valley: true,
+  break: true,
+} satisfies Record<RoofLineKind, true>
+
+const LINE_KINDS = Object.keys(ALL_LINE_KINDS) as readonly RoofLineKind[]
 
 /** How many decimals a plan length of a line is compared to. */
 export const LENGTH_DIGITS = 1

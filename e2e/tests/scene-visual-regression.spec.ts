@@ -171,4 +171,11 @@ test.describe('Three-dimensional scene visual baseline', () => {
   test('renders a building with every roof shape to a stable canvas', async ({ page }) => {
     await captureShell(page, '&scene=every-roof-building', 'scene-every-roof-building-webgl.png')
   })
+
+  // An invented two-story house whose upper floor has a mansard roof with a flat deck and whose
+  // one-story south wing has a gambrel roof running into the main block: four steep lower planes,
+  // a level break, the deck, the wing's upper planes and five-corner gable, and the valleys.
+  test('renders a mansard house with a gambrel wing to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=two-plane-roof-house', 'scene-two-plane-roof-house-webgl.png')
+  })
 })

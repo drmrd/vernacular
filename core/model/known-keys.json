@@ -531,6 +531,10 @@
       "plateHeight": {
         "kind": "leaf"
       },
+      "profile": {
+        "kind": "object",
+        "type": "RoofProfile"
+      },
       "extensions": {
         "kind": "opaque"
       }
@@ -538,6 +542,7 @@
     "optional": [
       "name",
       "plateHeight",
+      "profile",
       "extensions"
     ]
   },
@@ -551,6 +556,29 @@
         "type": "Point"
       },
       "kind": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "RoofProfile": {
+    "keys": {
+      "breaks": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "RoofBreak"
+        }
+      }
+    },
+    "optional": []
+  },
+  "RoofBreak": {
+    "keys": {
+      "height": {
+        "kind": "leaf"
+      },
+      "pitchAbove": {
         "kind": "leaf"
       }
     },

@@ -41,4 +41,15 @@ describe('roofParametersWithoutPlateHeight', () => {
     })
     expect('plateHeight' in parameters).toBe(false)
   })
+
+  it('keeps the break profile as a copy, so a mansard stays one when it follows the wall height', () => {
+    const profile = { breaks: [{ height: 1200, pitchAbove: 0.2 }] }
+
+    const parameters = roofParametersWithoutPlateHeight({ ...sampleRoof(), profile })
+
+    expect(parameters.profile).toStrictEqual(profile)
+    expect(parameters.profile).not.toBe(profile)
+    expect(parameters.profile?.breaks[0]).not.toBe(profile.breaks[0])
+    expect('plateHeight' in parameters).toBe(false)
+  })
 })

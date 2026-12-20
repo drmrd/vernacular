@@ -143,11 +143,16 @@ describe('paintTargetForSelection with a selected roof', () => {
   const planeOfR1: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'e2' }
   const planeOfR2: SurfaceRef = { kind: 'roof-plane', roofId: 'r2', edgeId: 'e2' }
   const wholeRoofR2: SurfaceRef = { kind: 'roof-plane', roofId: 'r2' }
+  const upperPlaneOfR1: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'e2', tier: 1 }
+  const deckOfR1: SurfaceRef = { kind: 'roof-deck', roofId: 'r1' }
+  const deckOfR2: SurfaceRef = { kind: 'roof-deck', roofId: 'r2' }
   const leftOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
 
   it.each([
     ['one plane of the same roof', planeOfR1],
     ['the whole of the same roof', wholeRoofR1],
+    ['an upper plane of the same roof', upperPlaneOfR1],
+    ['the deck of the same roof', deckOfR1],
   ])('keeps the target when it is %s', (_, active) => {
     expect(paintTargetForSelection(selected, active, [])).toEqual({ kind: 'keep' })
   })
@@ -155,6 +160,7 @@ describe('paintTargetForSelection with a selected roof', () => {
   it.each([
     ['a plane of another roof', planeOfR2],
     ['the whole of another roof', wholeRoofR2],
+    ['the deck of another roof', deckOfR2],
     ['a wall face', leftOfW1],
     ['no surface', null],
   ])('targets the whole selected roof when the target is %s', (_, active) => {

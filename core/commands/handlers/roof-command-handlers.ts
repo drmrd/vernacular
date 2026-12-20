@@ -12,6 +12,7 @@ import {
   ADD_ROOFS,
   REMOVE_ROOF,
   SET_ROOF_EDGE_KIND,
+  SET_ROOF_FORM,
   SET_ROOF_OUTLINE,
   SET_ROOF_PARAMETERS,
   roofParametersOf,
@@ -19,6 +20,7 @@ import {
   type RemoveRoofParams,
   type RoofParameters,
   type SetRoofEdgeKindParams,
+  type SetRoofFormParams,
   type SetRoofOutlineParams,
   type SetRoofParametersParams,
 } from './roof-commands'
@@ -125,11 +127,13 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   },
 }
 
-// Parameters with no plateHeight mean "the floor's wall height", so the old key must not survive.
+// Parameters with no plateHeight mean "the floor's wall height", and with no profile "one plane
+// for each eave", so the old key must not survive.
 function withParameters(roof: Roof, parameters: RoofParameters): Roof {
   const picked = roofParametersOf(parameters)
   const next: Roof = { ...roof, ...picked }
   if (picked.plateHeight === undefined) delete next.plateHeight
+  if (picked.profile === undefined) delete next.profile
   return next
 }
 
@@ -144,6 +148,19 @@ const setRoofParametersHandler: CommandHandler<Project, SetRoofParametersParams>
   },
 }
 
+// The parameters go first, so the roof rules check only the roof with both changes.
+const setRoofFormHandler: CommandHandler<Project, SetRoofFormParams> = {
+  apply(state, params) {
+    requireRoofOnFloor(state, params.floorId, params.roofId)
+    requireRule(Object.keys(params.kinds).length > 0, 'A set-roof-form command needs an edge')
+    mapTargetFloor(state, params.floorId, (floor) =>
+      withRoofChanged(floor, params.roofId, (roof) =>
+        withEdgeKinds(withParameters(roof, params.parameters), params.kinds),
+      ),
+    )
+  },
+}
+
 export function registerRoofCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
   return registry
     .register(ADD_ROOFS, addRoofsHandler)
@@ -151,4 +168,5 @@ export function registerRoofCommands(registry: CommandRegistry<Project>): Comman
     .register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
     .register(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
     .register(SET_ROOF_PARAMETERS, setRoofParametersHandler)
+    .register(SET_ROOF_FORM, setRoofFormHandler)
 }

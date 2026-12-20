@@ -17,8 +17,16 @@ import type { SurfaceFrame } from './surface-frame'
 export const ROOF_NODE_PREFIX = 'roof:'
 
 export interface RoofPlaneNode {
-  edgeId: string
-  /** The `roof-plane` reference with the roof id and the edge id. */
+  /** The eave edge the plane rises from; the deck belongs to no edge and leaves it out. */
+  edgeId?: string
+  /** Set on the one level plane above a break with no pitch. */
+  deck?: true
+  /** The count of breaks below the plane; a lower plane leaves it out. */
+  tier?: number
+  /**
+   * The `roof-plane` reference with the roof id, the edge id, and the tier of an upper plane; the
+   * `roof-deck` reference for the deck.
+   */
   surface: SurfaceRef
   /** The `roof-plane` reference with the roof id only: the whole roof. */
   fallbackSurface: SurfaceRef
@@ -82,13 +90,13 @@ function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
   }
 }
 
-/** A roof's own placed body and the other bodies of the project, for the joined geometry. */
+/** A roof's own placed body and the bodies near it, for the joined geometry. */
 export interface JoinedRoofBodies {
   readonly placed: PlacedRoofBody
   readonly others: readonly PlacedRoofBody[]
 }
 
-/** The roof's geometry joined with the other bodies; alone, the geometry of the roof by itself. */
+/** The roof's geometry joined with the bodies near it; alone, the geometry of the roof by itself. */
 function geometryAmong(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): RoofGeometry {
   if (joined === undefined || joined.others.length === 0) return deriveRoofGeometry(roof, floor)
   return deriveJoinedRoofGeometry(joined.placed, joined.others)

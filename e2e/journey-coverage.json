@@ -134,6 +134,11 @@
       "id": "finish-a-chimney-stack",
       "title": "chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack",
       "status": "required"
+    },
+    {
+      "id": "make-a-mansard-roof-in-the-inspector",
+      "title": "picks Mansard in the inspector, edits its break, gives it a deck, and undoes the changes",
+      "status": "required"
     }
   ]
 }

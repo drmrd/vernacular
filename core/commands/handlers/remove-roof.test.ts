@@ -17,10 +17,12 @@ const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const PAINT_OF_R1 = [
   'roof-plane:r1',
   'roof-plane:r1:south',
+  'roof-plane:r1:south:upper-1',
+  'roof-deck:r1',
   'gable-wall:r1:east:outside',
   'roof-trim:r1',
 ]
-const PAINT_TO_KEEP = ['wall-face:r1:left', 'roof-plane:r10', 'roof-trim:r10']
+const PAINT_TO_KEEP = ['wall-face:r1:left', 'roof-plane:r10', 'roof-deck:r10', 'roof-trim:r10']
 
 function paintFor(keys: string[]): Record<string, typeof SAGE> {
   return Object.fromEntries(keys.map((key) => [key, SAGE]))

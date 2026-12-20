@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
-import { paintKeyOwnedBy, type SurfaceRef } from '../model/paint'
-
-type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>
+import { paintKeyOwnedBy, type RoofSurfaceRef } from '../model/paint'
 
 const ROOF_KEY_KINDS: ReadonlySet<string> = new Set(
   Object.keys({
     'roof-plane': true,
+    'roof-deck': true,
     'gable-wall': true,
     'roof-trim': true,
   } satisfies Record<RoofSurfaceRef['kind'], true>),

@@ -7,6 +7,10 @@
   background: var(--color-surface);
 }
 
+.ds-segmented--wrap {
+  flex-wrap: wrap;
+}
+
 .ds-segmented__option {
   display: inline-flex;
   align-items: center;

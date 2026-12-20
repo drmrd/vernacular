@@ -24,7 +24,7 @@ import { wallUnderEdge } from './wall-under-edge'
 
 export const ROOF_KIND_ID = 'roof'
 
-/** A roof on its host floor, with its own placed body and every other body of the project. */
+/** A roof on its host floor, with its own placed body and the bodies near it. */
 interface RoofAmongBodies {
   roof: Roof
   floor: Floor

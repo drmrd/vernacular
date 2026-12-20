@@ -7,10 +7,10 @@ import type { Point } from '../model/types'
 import { alongEdge, valueAt, type AlongEdge } from './along-edge'
 import { gableEndWalls, type GableEndWall, type GableWallPiece } from './gable-end-walls'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { eavePlanes } from './roof-body'
+import { roofBodyPlanes } from './roof-body'
 import { eaveHeightPlane } from './roof-hidden-regions'
 
-/** Another body seen along the wall: its plate outline, its eave planes, and its outline sides. */
+/** Another body seen along the wall: its plate outline, its roof planes, and its outline sides. */
 interface OtherAlongEdge {
   outline: Point[]
   planes: AlongEdge[]
@@ -45,7 +45,7 @@ function otherAlongEdge(
   other: PlacedRoofBody,
 ): OtherAlongEdge {
   const outline = cornersOf(other.body.roof.outline)
-  const planes = eavePlanes(other.body.roof).map((plane) => {
+  const planes = roofBodyPlanes(other.body.roof).map((plane) => {
     const world = eaveHeightPlane(other, plane)
     return alongEdge(
       wall.from,

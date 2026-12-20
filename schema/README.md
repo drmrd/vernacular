@@ -49,6 +49,8 @@ Version 19 adds the optional `roomRecords` list of the project and removes `room
 rewrites into records. Each record holds a room's user data and binds it to the room by the wall
 faces that bound it and an optional anchor point. Revision 1 adds no field: it rewords the
 description of the surface treatment to cover roofing patterns and the meaning of `scale`.
+Revision 2 adds the optional `profile` of a roof, a list of breaks where the
+slope changes with height.
 
 ## `$id`
 

@@ -26,7 +26,16 @@ const SAMPLE_LENGTH_TOLERANCES = 10
  */
 export const ROOF_LINE_SAMPLE_MM = SAMPLE_LENGTH_TOLERANCES * LENGTH_TOLERANCE_MM
 
-const FOOTPRINT_LINE_KINDS: ReadonlySet<RoofLineKind> = new Set(['eave', 'rake', 'abutment'])
+/**
+ * The kinds the body names alone: its footprint lines, and a break between two of its own visible
+ * pieces, which no other body's surface takes part in.
+ */
+const LINE_KINDS_OF_THE_BODY_ALONE: ReadonlySet<RoofLineKind> = new Set([
+  'eave',
+  'rake',
+  'abutment',
+  'break',
+])
 
 /** The surfaces to the left and right of an edge, its left unit normal, and its world ends. */
 interface EdgeSides {
@@ -51,9 +60,17 @@ function coincident(left: SampledSurface, right: SampledSurface): boolean {
   return Math.hypot(difference.x, difference.y) < COINCIDENT_GRADIENT_TOLERANCE
 }
 
+/**
+ * The crease named by the slope on each side, never by the order of the bodies: a valley where
+ * both sides rise away from it, a ridge or hip where both fall away, else a break.
+ */
 function kindAcross({ left, right, normal }: EdgeSides, line: RoofLine): RoofLineKind {
-  const rise = dot(left.plane.gradient, normal) - dot(right.plane.gradient, normal)
-  return rise > 0 ? 'valley' : creaseKind(line.from, line.to)
+  const leftSlope = dot(left.plane.gradient, normal)
+  const rightSlope = dot(right.plane.gradient, normal)
+  if (leftSlope - rightSlope > 0) return 'valley'
+  const fallsAwayOnBothSides =
+    leftSlope < -COINCIDENT_GRADIENT_TOLERANCE && rightSlope > COINCIDENT_GRADIENT_TOLERANCE
+  return fallsAwayOnBothSides ? creaseKind(line.from, line.to) : 'break'
 }
 
 function inWorld(point: RoofPoint, elevation: number): RoofPoint {
@@ -119,7 +136,7 @@ function namedEdgesAmong(
   const otherFaces = allFaces.filter((other) => other !== body).flatMap((other) => other.faces)
   const pieces = facesSplitAtCorners(body.faces, otherFaces)
   const named = roofLines(body.placed.body, pieces).map((line) => {
-    if (FOOTPRINT_LINE_KINDS.has(line.kind)) return { lines: [line], creaseParts: [] }
+    if (LINE_KINDS_OF_THE_BODY_ALONE.has(line.kind)) return { lines: [line], creaseParts: [] }
     if (isCutBetweenPieces(line, pieces)) return NO_LINE
     return namedEdge(line, bodies, body.placed)
   })

@@ -1,5 +1,19 @@
-import type { Color, Command, Roof, SurfaceRef, SurfaceTreatment } from '../../../core'
-import { clearSurfacePaint, eavePlanes } from '../../../core'
+import type {
+  Color,
+  Command,
+  RoofBodyPlane,
+  Roof,
+  SurfaceRef,
+  SurfaceTreatment,
+} from '../../../core'
+import {
+  clearSurfacePaint,
+  eavePlanes,
+  onSamePlane,
+  roofBodyPlanes,
+  roofFaces,
+  surfaceKey,
+} from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
@@ -24,13 +38,37 @@ interface ScopeOption {
   surface: SurfaceRef
 }
 
-// One option for the whole roof, then one per eave plane in outline order.
+// "Plane 2" on a plain roof; "Plane 2 (lower)" or "Plane 2 (upper)" on a roof with a profile.
+function planeLabel(roof: Roof, number: number, tier: number | undefined): string {
+  if (roof.profile === undefined) return `Plane ${number}`
+  return `Plane ${number} (${tier === undefined ? 'lower' : 'upper'})`
+}
+
+function planeOption(roof: Roof, edgeIds: readonly string[], plane: RoofBodyPlane): ScopeOption {
+  const { edgeId, tier } = plane
+  const surface: SurfaceRef =
+    edgeId === undefined
+      ? { kind: 'roof-deck', roofId: roof.id }
+      : { kind: 'roof-plane', roofId: roof.id, edgeId, ...(tier === undefined ? {} : { tier }) }
+  const label = edgeId === undefined ? 'Deck' : planeLabel(roof, edgeIds.indexOf(edgeId) + 1, tier)
+  return { value: surfaceKey(surface), label, surface }
+}
+
+// A plane above a break is on the roof only where the roof alone has a face for it: a break above
+// the ridge, or slopes that meet below it, leave a plane with no face. A plate height of 0 is
+// enough, since it moves every plane by the same amount and so changes no face.
+function planesOnRoof(roof: Roof): RoofBodyPlane[] {
+  const faces = roofFaces({ roof, plateHeight: 0 })
+  return roofBodyPlanes(roof).filter(
+    (plane) => plane.tier === undefined || faces.some((face) => onSamePlane(face, plane)),
+  )
+}
+
+// One option for the whole roof, then the lower planes in outline order, then the planes above
+// each break, which end in the deck when the roof has one.
 function scopeOptions(roof: Roof): ScopeOptions {
-  const planes = eavePlanes(roof).map(({ edgeId }, index) => ({
-    value: edgeId,
-    label: `Plane ${index + 1}`,
-    surface: { kind: 'roof-plane', roofId: roof.id, edgeId } satisfies SurfaceRef,
-  }))
+  const edgeIds = eavePlanes(roof).map(({ edgeId }) => edgeId)
+  const planes = planesOnRoof(roof).map((plane) => planeOption(roof, edgeIds, plane))
   const whole = {
     value: WHOLE_ROOF_VALUE,
     label: 'Whole roof',
@@ -39,15 +77,20 @@ function scopeOptions(roof: Roof): ScopeOptions {
   return [whole, ...planes]
 }
 
-// The eave plane the active surface names on this roof; the whole roof for any other surface.
-function selectedOption(options: ScopeOptions, roof: Roof, active: SurfaceRef | null): ScopeOption {
+// The plane the active surface names on this roof, by edge and tier; the whole roof for any other
+// surface.
+function selectedOption(options: ScopeOptions, active: SurfaceRef | null): ScopeOption {
   const [whole] = options
-  if (active?.kind !== 'roof-plane' || active.roofId !== roof.id) return whole
-  return options.find((option) => option !== whole && option.value === active.edgeId) ?? whole
+  if (active === null) return whole
+  const key = surfaceKey(active)
+  return options.find((option) => option !== whole && surfaceKey(option.surface) === key) ?? whole
 }
 
+// A plane of the roof: an eave plane, a plane above a break, or the deck. The whole roof is none.
 function isPlane(surface: SurfaceRef): boolean {
-  return surface.kind === 'roof-plane' && surface.edgeId !== undefined
+  return (
+    (surface.kind === 'roof-plane' && surface.edgeId !== undefined) || surface.kind === 'roof-deck'
+  )
 }
 
 // A plane without its own treatment shows the roof's, since that is what it renders with.
@@ -79,7 +122,7 @@ export function RoofFinishSection({
   const surfaceSelection = useSurfaceSelection()
   const options = scopeOptions(roof)
   const activeSurface = useActiveSurface()
-  const { value, surface } = selectedOption(options, roof, activeSurface)
+  const { value, surface } = selectedOption(options, activeSurface)
   const hasOwnFinish = treatmentFor(surface) !== undefined
   const treatment = shownTreatment(roof, surface, treatmentFor)
   const finishId = finishIdOf(treatment)
@@ -89,6 +132,7 @@ export function RoofFinishSection({
       <SectionLabel>Finish</SectionLabel>
       <Segmented
         label="Applies to"
+        wrap
         options={options.map(({ value: optionValue, label }) => ({ value: optionValue, label }))}
         value={value}
         onSelect={(selected) => selectScope(options, selected, surfaceSelection)}

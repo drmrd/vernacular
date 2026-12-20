@@ -1,4 +1,4 @@
-import type { PlanBounds, Point } from '../../core'
+import { expandBounds, type PlanBounds, type Point } from '../../core'
 
 export interface IndexedEntity {
   id: string
@@ -10,14 +10,6 @@ export interface SpatialIndex {
   queryPoint(point: Point, tolerance: number): string[]
   /** Ids whose stored bounds intersect `region`. */
   queryBounds(region: PlanBounds): string[]
-}
-
-/** Grows `bounds` outward by `margin` on every side. */
-function expandBounds(bounds: PlanBounds, margin: number): PlanBounds {
-  return {
-    min: { x: bounds.min.x - margin, y: bounds.min.y - margin },
-    max: { x: bounds.max.x + margin, y: bounds.max.y + margin },
-  }
 }
 
 function pointInBounds(point: Point, bounds: PlanBounds): boolean {

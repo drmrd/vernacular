@@ -3,17 +3,17 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { eavePlanes, roofFootprint, type RoofPoint } from './roof-body'
+import { roofBodyPlanes, roofFootprint, type RoofPoint } from './roof-body'
 import { eaveHeightPlane, hiddenRegions, type HeightPlane } from './roof-hidden-regions'
 
-/** One body's footprint and the world planes of its eave edges, derived once for sampling. */
+/** One body's footprint and the world planes of its surface, derived once for sampling. */
 export interface BodySurfaces {
   placed: PlacedRoofBody
   footprint: Point[]
   planes: HeightPlane[]
 }
 
-/** The surface of one body over a plan point: its lowest eave plane there. */
+/** The surface of one body over a plan point: its lowest plane there. */
 export interface SampledSurface {
   plane: HeightPlane
   order: number
@@ -23,7 +23,7 @@ export function bodySurfacesOf(placed: PlacedRoofBody): BodySurfaces {
   return {
     placed,
     footprint: roofFootprint(placed.body.roof),
-    planes: eavePlanes(placed.body.roof).map((plane) => eaveHeightPlane(placed, plane)),
+    planes: roofBodyPlanes(placed.body.roof).map((plane) => eaveHeightPlane(placed, plane)),
   }
 }
 

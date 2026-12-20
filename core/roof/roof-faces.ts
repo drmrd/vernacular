@@ -1,4 +1,6 @@
 import { halfPlaneLeftOf } from '../geometry/convex-clip'
+import { nextOf } from '../geometry/convex-loop-rules'
+import { pointsCoincide } from '../geometry/tolerance'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import {
@@ -10,9 +12,10 @@ import {
   type RegionLines,
 } from './keyed-region-clip'
 import {
-  eavePlanes,
+  type RoofBodyPlane,
   lowestEavePlaneHeightAt,
   outsetHalfPlane,
+  roofBodyPlanes,
   type RoofBody,
   type RoofPoint,
   SUPPORTED_SQUARE,
@@ -20,10 +23,37 @@ import {
 import { type DefinedCorner, sharedCornerByCorner } from './roof-corner-groups'
 import { conformedRegions } from './roof-face-conformance'
 
+/** What tells the planes of one body apart. */
+interface PlaneKey {
+  edgeId?: string | undefined
+  tier?: number
+}
+
 export interface RoofFace {
   roofId: string
-  edgeId: string
+  /** The eave edge of the face's plane; a deck belongs to no edge and leaves it out. */
+  edgeId?: string
+  /** Set on the level face above a break with no pitch. */
+  deck?: true
+  /** The count of breaks below the face; a lower face leaves it out. */
+  tier?: number
   corners: RoofPoint[]
+}
+
+/**
+ * Whether two faces, or a face and a plane, of one body are on the same plane: one eave edge and one
+ * tier. A deck has no edge, and a body has at most one deck.
+ */
+export function onSamePlane(first: PlaneKey, second: PlaneKey): boolean {
+  return first.edgeId === second.edgeId && first.tier === second.tier
+}
+
+/** Whether the face has an edge from `from` to `to`, in that direction. */
+export function hasEdge(face: RoofFace, from: RoofPoint, to: RoofPoint): boolean {
+  return face.corners.some((corner, index) => {
+    const next = nextOf(face.corners, index, corner)
+    return pointsCoincide(corner, from) && pointsCoincide(next, to)
+  })
 }
 
 const MINIMUM_CORNERS = 3
@@ -36,7 +66,7 @@ function regionLines(roof: Roof): RegionLines {
   const outsetLines = roof.outline.map((edge, index) => outsetHalfPlane(roof, edge, index))
   return {
     footprintLines: [...squareSides, ...outsetLines],
-    planes: eavePlanes(roof),
+    planes: roofBodyPlanes(roof),
     pointByKey: new Map(),
   }
 }
@@ -60,7 +90,7 @@ function keyedFootprint(lines: RegionLines): KeyedCorner[] {
     )
 }
 
-/** The part of the footprint where the plane at `planeIndex` is the lowest of all eave planes. */
+/** The part of the footprint where the plane at `planeIndex` is the lowest of all surface planes. */
 function lowestRegion(
   lines: RegionLines,
   planeIndex: number,
@@ -100,7 +130,18 @@ function polygonOnSharedCorners(polygon: Point[], shared: Map<Point, Point>): Po
   return distinct.length < MINIMUM_CORNERS ? [] : distinct
 }
 
-/** One face for each eave edge, in outline order, counterclockwise; an empty face is left out. */
+/** What names the plane of a face: the eave edge and the tier above a break, or the deck. */
+function planeNameOf(plane: RoofBodyPlane): Pick<RoofFace, 'edgeId' | 'deck' | 'tier'> {
+  if (plane.deck) return { deck: true, tier: plane.tier }
+  const tier = plane.tier === undefined ? {} : { tier: plane.tier }
+  return { edgeId: plane.edgeId, ...tier }
+}
+
+/**
+ * One face for each surface plane: the lower face of each eave edge in outline order, then the
+ * faces above each break in the same order, or the one face of its deck. Corners run
+ * counterclockwise; an empty face is left out, such as a deck above the point where the slopes meet.
+ */
 export function roofFaces(body: RoofBody): RoofFace[] {
   const lines = regionLines(body.roof)
   const footprint = keyedFootprint(lines)
@@ -119,6 +160,6 @@ export function roofFaces(body: RoofBody): RoofFace[] {
       ...point,
       height: lowestEavePlaneHeightAt(body, lines.planes, point),
     }))
-    return [{ roofId: body.roof.id, edgeId: plane.edgeId, corners }]
+    return [{ roofId: body.roof.id, ...planeNameOf(plane), corners }]
   })
 }

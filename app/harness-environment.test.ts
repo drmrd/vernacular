@@ -325,6 +325,12 @@ describe('the building with every roof shape', () => {
   })
 })
 
+describe('the house with two-plane roofs', () => {
+  it('resolves two-plane-roof-house to its own geometry fixture', () => {
+    expect(resolveHarnessScene('two-plane-roof-house')).toBe('two-plane-roof-house')
+  })
+})
+
 describe('HARNESS_GEOMETRY_SCENE_KEYS', () => {
   it('shares no key with the named environment states, so the scene query param stays unambiguous', () => {
     for (const geometryKey of HARNESS_GEOMETRY_SCENE_KEYS) {

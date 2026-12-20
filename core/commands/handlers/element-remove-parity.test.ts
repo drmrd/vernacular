@@ -24,6 +24,8 @@ const floor = ids.groundFloor
 const SPARE_SURFACES: readonly SurfaceRef[] = [
   { kind: 'chimney', chimneyId: ids.spareChimney },
   { kind: 'roof-plane', roofId: ids.spareRoof },
+  { kind: 'roof-plane', roofId: ids.spareRoof, edgeId: 'south', tier: 1 },
+  { kind: 'roof-deck', roofId: ids.spareRoof },
   { kind: 'roof-trim', roofId: ids.spareRoof },
   { kind: 'porch-floor', porchId: ids.sparePorch },
   { kind: 'porch-part', porchId: ids.sparePorch, part: 'columns' },

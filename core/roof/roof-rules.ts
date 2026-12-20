@@ -41,6 +41,20 @@ function checkHasEave(outline: readonly RoofEdge[]): void {
   )
 }
 
+function checkProfile(roof: Roof): void {
+  if (roof.profile === undefined) return
+  const { breaks } = roof.profile
+  requireRule(breaks.length === 1, 'A roof profile needs exactly one break')
+  for (const roofBreak of breaks) {
+    checkNumber(roofBreak.height, (height) => height > 0, 'The break height must be above 0')
+    checkNumber(
+      roofBreak.pitchAbove,
+      (pitchAbove) => pitchAbove >= 0 && pitchAbove < roof.pitch,
+      'Upper pitch must be at least 0 and below Pitch',
+    )
+  }
+}
+
 function checkParameters(roof: Roof): void {
   checkNumber(
     roof.pitch,
@@ -84,6 +98,7 @@ export function checkedRoof(roof: Roof): Roof {
   const { edges: outline, reversed } = woundConvexLoop(roof.outline, 'roof')
   checkHasEave(outline)
   checkParameters(roof)
+  checkProfile(roof)
   const wound = reversed ? { ...roof, outline } : roof
   checkSupportedExtent(wound)
   checkHasFace(wound)

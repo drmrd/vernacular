@@ -11,6 +11,14 @@ describe('wholeSurfaceOf', () => {
     expect(surfaceKey(result)).toBe('roof-plane:r1')
   })
 
+  it('drops the tier and the edge from an upper roof-plane ref, naming the whole roof', () => {
+    const result = wholeSurfaceOf({ kind: 'roof-plane', roofId: 'r1', edgeId: 'e2', tier: 1 })
+
+    expect(result).toEqual({ kind: 'roof-plane', roofId: 'r1' })
+    expect('tier' in result).toBe(false)
+    expect(surfaceKey(result)).toBe('roof-plane:r1')
+  })
+
   it('returns an edge-less roof-plane ref equal to itself', () => {
     const result = wholeSurfaceOf({ kind: 'roof-plane', roofId: 'r1' })
 

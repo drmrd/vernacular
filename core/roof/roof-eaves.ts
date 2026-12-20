@@ -139,24 +139,29 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
   return [end, returnFace]
 }
 
+/** An eave edge with its outset line. */
+interface EaveLine {
+  edgeId: string
+  line: HalfPlane
+}
+
 /** A fascia on each edge of the face that lies on the eave edge's outset line, in face order. */
-function fasciasOn(body: RoofBody, face: RoofFace, eaveLine: HalfPlane): RoofFascia[] {
+function fasciasOn(body: RoofBody, face: RoofFace, { edgeId, line }: EaveLine): RoofFascia[] {
   // Only the boundary of the eave line's half-plane is used.
   const onEaveLine = (point: RoofPoint): boolean =>
-    Math.abs(dot(point, eaveLine.normal) - eaveLine.offset) <= LENGTH_TOLERANCE_MM
+    Math.abs(dot(point, line.normal) - line.offset) <= LENGTH_TOLERANCE_MM
   const top = eaveLineHeight(body)
   return face.corners.flatMap((from, index) => {
     // `from` only satisfies the type checker: the index is always within the corners.
     const to = face.corners[(index + 1) % face.corners.length] ?? from
     if (!onEaveLine(from) || !onEaveLine(to)) return []
-    const { roofId, edgeId } = face
-    const fascia = { roofId, edgeId, from: planPoint(from), to: planPoint(to) }
+    const fascia = { roofId: face.roofId, edgeId, from: planPoint(from), to: planPoint(to) }
     return [{ ...fascia, bottom: soffitHeight(body), top }]
   })
 }
 
 /**
- * The soffit and fascias of each eave edge with an overhang. The soffit is the edge's face
+ * The soffit and fascias of each eave edge with an overhang. The soffit is the edge's lower face
  * clipped to the outer side of its plate line; an overhang of 0 leaves no soffit and no fascia.
  * Known limit: where the outset lines of an eave's neighbors meet before its own outset line,
  * the face never reaches the eave line, so that eave gets a level soffit and no fascia.
@@ -164,15 +169,17 @@ function fasciasOn(body: RoofBody, face: RoofFace, eaveLine: HalfPlane): RoofFas
  */
 export function roofEaves(body: RoofBody, faces: readonly RoofFace[] = roofFaces(body)): RoofEaves {
   const eaves = body.roof.outline.flatMap((edge, index) => {
-    const face = faces.find((candidate) => candidate.edgeId === edge.id)
-    // Only eave edges have faces.
+    const face = faces.find(
+      (candidate) => candidate.edgeId === edge.id && candidate.tier === undefined,
+    )
+    // Only eave edges have lower faces.
     if (!face) return []
     const beyondPlate = halfPlaneLeftOf(nextEdge(body.roof, index, edge).start, edge.start)
     const corners = clipConvexPolygon(face.corners.map(planPoint), beyondPlate)
     if (corners.length === 0) return []
     const height = soffitHeight(body)
     const soffit = { roofId: body.roof.id, edgeId: edge.id, height, corners }
-    const eaveLine = outsetHalfPlane(body.roof, edge, index)
+    const eaveLine = { edgeId: edge.id, line: outsetHalfPlane(body.roof, edge, index) }
     const ends = rakeCornersOf(body, edge, index).flatMap((corner) =>
       eaveEndsAt(body, edge.id, corner),
     )
