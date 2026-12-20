@@ -73,6 +73,8 @@ function planDrags(sources: PointerSources): readonly HeldPointerHandlers[] {
     sources.openingEditing,
     sources.furnitureEditing,
     sources.stairEditing,
+    sources.selectionMove,
+    sources.underlayMove,
     sources.interaction,
   ]
 }
@@ -182,7 +184,6 @@ function composedPointerCancel(
 ): void {
   sources.elementHandles.onPointerCancel(event)
   planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
-  sources.underlayMove.onPointerCancel(event)
   sources.activeTool().onPointerCancel?.(event)
 }
 
