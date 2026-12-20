@@ -38,7 +38,7 @@ const BOW_TIE = [at(10000, 0), at(14000, 4000), at(14000, 0), at(10000, 4000)]
 const INSIDE_THE_ROOF_ALREADY_THERE = [at(12000, 2000), at(15000, 2000), at(13500, 4000)]
 // The apex lies 2 mm off the long side, which leaves the roof no face.
 const THIN_TRIANGLE = [at(10000, 1000), at(16000, 1000), at(13000, 1002)]
-// South of everything above, on whole steps of the candidate.
+// North of everything above, on whole steps of the candidate.
 const FRESH_TRIANGLE = [at(10000, 10000), at(13000, 10000), at(11500, 13000)]
 
 interface Refusal {

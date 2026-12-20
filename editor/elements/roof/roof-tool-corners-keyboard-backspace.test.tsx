@@ -12,7 +12,7 @@ import {
 } from './roof-tool-corners-test-support'
 import { liveRegionText } from './roof-tool-plan-test-support'
 
-// Open ground south of the roof placed on the three corners above, where nothing snaps.
+// Open ground north of the roof placed on the three corners above, where nothing snaps.
 const NEXT_CORNER = { x: 10000, y: 6000 }
 const HELD_REPEATS = 4
 

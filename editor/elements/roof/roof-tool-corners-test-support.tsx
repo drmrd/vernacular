@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { expect } from 'vitest'
 import type { Point } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
@@ -7,6 +8,7 @@ import {
   armRoofTool,
   cantedBayWalls,
   mountRoofTool,
+  planNotice,
   type MountRoofToolOptions,
 } from './roof-tool-test-support'
 
@@ -42,6 +44,7 @@ export const CORNER_SET_ON_FACE = 'Roof corner set on a wall face'
 export const CORNER_CLEARED = 'Roof corner cleared'
 export const CORNER_REMOVED = 'Roof corner removed'
 export const ROOF_PLACED = 'Roof placed'
+export const TOO_FEW_CORNERS = 'A roof needs at least three corners'
 
 /** The Roof tool armed in Corners over the invented house with a canted bay, no control focused. */
 export async function mountInCorners(options: MountRoofToolOptions = {}) {
@@ -116,4 +119,14 @@ export async function setCornersAt(mounted: Mounted, points: readonly Point[]): 
 
 export function pressAll({ pressAt }: Mounted, points: readonly Point[]): void {
   for (const point of points) pressAt(point)
+}
+
+/** Two corners by the pointer, then Enter on the first: the outline is refused and both corners stay. */
+export async function mountRefusedForTooFewCorners(options: MountRoofToolOptions = {}) {
+  const mounted = await mountInCorners(options)
+  mounted.pressAt(OPEN_FIRST)
+  mounted.pressAt(OPEN_SECOND)
+  await setCornerAt(mounted, OPEN_FIRST)
+  expect(planNotice()).toBe(TOO_FEW_CORNERS)
+  return mounted
 }
