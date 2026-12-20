@@ -1,10 +1,12 @@
+import type { FacetWall } from '../bay/bay-expansion'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { dimensionLength } from '../geometry/dimension'
-import { wallPath, type WallPath } from '../geometry/wall-path'
+import type { WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
+import { bayOfFacet } from './bay-parts'
 import { effectiveWallThickness } from './construction-profile'
 import type { FloorFields } from './floor-fields'
 import { openingsWithHosts, type OpeningWithHost } from './opening-hosts'
@@ -14,6 +16,7 @@ import { cutRoomNode, type RoomCut } from './room-cut'
 import { roomNodesFromPlanGeometry } from './room-nodes'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
+import { deriveWallNodesForFloor } from './wall-node'
 import type {
   Dimension,
   Floor,
@@ -33,12 +36,14 @@ import type {
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveOpeningGeometry } from '../topology/openings'
+import type { OpenStretch } from '../topology/open-stretches'
 
 export { roomNodesFromPlanGeometry } from './room-nodes'
 
+export { deriveWallNode, WALL_NODE_PREFIX } from './wall-node'
+
 // Kind-prefixed ids keep node ids globally unique within the scene graph.
 export const FLOOR_NODE_PREFIX = 'floor:'
-export const WALL_NODE_PREFIX = 'wall:'
 export const UNDERLAY_NODE_PREFIX = 'underlay:'
 export const OPENING_NODE_PREFIX = 'opening:'
 export const DIMENSION_NODE_PREFIX = 'dimension:'
@@ -69,6 +74,8 @@ export interface WallSceneNode extends ElementSceneNode {
    * footprint thickness by `effectiveWallThickness`.
    */
   constructionProfile?: string
+  /** The stretches where a bay of the floor opens the wall; absent on a wall with no bay. */
+  openStretches?: readonly OpenStretch[]
 }
 
 export interface RoomSceneNode extends ElementSceneNode {
@@ -223,24 +230,6 @@ export function floorIdOf(floorNode: SceneNode): string {
   return floorNode.id.slice(FLOOR_NODE_PREFIX.length)
 }
 
-export function deriveWallNode(
-  floor: FloorFields<'id' | 'defaultCeilingHeight'>,
-  wall: Wall,
-): WallSceneNode {
-  return {
-    id: `${WALL_NODE_PREFIX}${wall.id}`,
-    kind: 'wall',
-    element: { kind: 'wall', id: wall.id },
-    floorId: floor.id,
-    path: wallPath(wall),
-    thickness: wall.thickness,
-    height: floor.defaultCeilingHeight,
-    ...(wall.constructionProfile === undefined
-      ? {}
-      : { constructionProfile: wall.constructionProfile }),
-  }
-}
-
 export function deriveUnderlayNode(
   floor: FloorFields<'id'>,
   underlay: Underlay,
@@ -266,13 +255,13 @@ export function deriveUnderlayNodesForFloor(floor: Floor): UnderlaySceneNode[] {
 export function deriveOpeningNode(
   floor: FloorFields<'id'>,
   opening: Opening,
-  hostWall: Wall,
+  hostWall: Wall | FacetWall,
 ): OpeningSceneNode {
   const geometry = deriveOpeningGeometry(opening, hostWall)
   return {
     id: `${OPENING_NODE_PREFIX}${opening.id}`,
     kind: 'opening',
-    element: { kind: 'opening', id: opening.id },
+    element: bayOfFacet(hostWall) ?? { kind: 'opening', id: opening.id },
     floorId: floor.id,
     hostWallId: hostWall.id,
     type: opening.type,
@@ -378,7 +367,7 @@ export function deriveStairNode(stair: Stair): StairSceneNode {
  */
 export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
-  wallNode: deriveWallNode,
+  wallNodes: deriveWallNodesForFloor,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
   roomNodes: (floor, geometry, cutShapes) =>
     roomNodesFromPlanGeometry(floor, geometry).map((room) => cutRoomNode(room, cutShapes)),

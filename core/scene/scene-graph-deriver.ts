@@ -185,6 +185,7 @@ export function createSceneGraphDeriver(
   const planGeometryOfFloor = createPlanGeometryDeriver()
   const placedBodiesOfFloors = createPlacedBodiesDeriver()
   const uncutRoomNodes = cachedRoomNodes()
+  const wallNode = cachedByFloorFields(['id', 'defaultCeilingHeight'], deriveWallNode)
   const underlayNode = cachedByFloorFields(['id'], deriveUnderlayNode)
   const dimensionNode = cachedByFloorFields(['id'], deriveDimensionNode)
   const stairNode = (stair: Stair) => getOrCreate(stairCache, stair, () => deriveStairNode(stair))
@@ -192,7 +193,7 @@ export function createSceneGraphDeriver(
   const derivations: SceneNodeDerivations = {
     ...PURE_NODE_DERIVATIONS,
     floorNode: (floor) => getOrCreate(floorCache, floor, () => deriveFloorNode(floor)),
-    wallNode: cachedByFloorFields(['id', 'defaultCeilingHeight'], deriveWallNode),
+    wallNodes: (floor) => floor.walls.map((wall) => wallNode(floor, wall)),
     planGeometry: (floor, records) => planGeometryOfFloor(floor, records),
     roomNodes: (floor, geometry, cutShapes) =>
       cutRoomNodesFor(cutRoomCache, uncutRoomNodes(floor, geometry), cutShapes),
