@@ -33,13 +33,22 @@ function firstDuplicate(ids: readonly string[]): string | undefined {
 // A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
 function requireNoRoofIdTaken(state: Project, roofs: readonly Roof[]): void {
   const duplicate = firstDuplicate(roofs.map((roof) => roof.id))
-  requireRule(duplicate === undefined, `Roof id ${duplicate} appears twice in one command`)
+  requireRule(
+    duplicate === undefined,
+    'roof/id-taken',
+    `Roof id ${duplicate} appears twice in one command`,
+  )
   for (const floor of state.floors) {
     const taken = roofs.find((roof) => floor.roofs?.some((existing) => existing.id === roof.id))
-    requireRule(taken === undefined, `Roof id ${taken?.id} is already on floor ${floor.id}`)
+    requireRule(
+      taken === undefined,
+      'roof/id-taken',
+      `Roof id ${taken?.id} is already on floor ${floor.id}`,
+    )
     const porchClash = roofs.find((roof) => floor.porches?.some((porch) => porch.id === roof.id))
     requireRule(
       porchClash === undefined,
+      'roof/id-taken',
       `Roof id ${porchClash?.id} is already a porch on floor ${floor.id}`,
     )
   }
@@ -47,7 +56,11 @@ function requireNoRoofIdTaken(state: Project, roofs: readonly Roof[]): void {
 
 function checkedNewRoofs(state: Project, params: AddRoofsParams): Roof[] {
   requireFloor(state, params.floorId)
-  requireRule(params.roofs.length > 0, 'An add-roofs command needs at least one roof')
+  requireRule(
+    params.roofs.length > 0,
+    'roof/none-given',
+    'An add-roofs command needs at least one roof',
+  )
   const roofs = params.roofs.map(checkedRoof)
   requireNoRoofIdTaken(state, roofs)
   return roofs
@@ -68,6 +81,7 @@ function requireRoofOnFloor(state: Project, floorId: string, roofId: string): vo
   const floor = requireFloor(state, floorId)
   requireRule(
     floor.roofs?.some((roof) => roof.id === roofId) === true,
+    'roof/not-on-floor',
     `Roof ${roofId} is not on floor ${floorId}`,
   )
 }
@@ -108,7 +122,7 @@ const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
 
 function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
   const unknown = Object.keys(kinds).find((id) => !roof.outline.some((edge) => edge.id === id))
-  requireRule(unknown === undefined, `Roof ${roof.id} has no edge ${unknown}`)
+  requireRule(unknown === undefined, 'roof/no-such-edge', `Roof ${roof.id} has no edge ${unknown}`)
   return checkedRoof({
     ...roof,
     outline: roof.outline.map((edge) => {
@@ -121,7 +135,11 @@ function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof 
 const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
-    requireRule(Object.keys(params.kinds).length > 0, 'A set-roof-edge-kind command needs an edge')
+    requireRule(
+      Object.keys(params.kinds).length > 0,
+      'roof/edge-kinds-empty',
+      'A set-roof-edge-kind command needs an edge',
+    )
     mapTargetFloor(state, params.floorId, (floor) =>
       withRoofChanged(floor, params.roofId, (roof) => withEdgeKinds(roof, params.kinds)),
     )
@@ -153,7 +171,11 @@ const setRoofParametersHandler: CommandHandler<Project, SetRoofParametersParams>
 const setRoofFormHandler: CommandHandler<Project, SetRoofFormParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
-    requireRule(Object.keys(params.kinds).length > 0, 'A set-roof-form command needs an edge')
+    requireRule(
+      Object.keys(params.kinds).length > 0,
+      'roof/edge-kinds-empty',
+      'A set-roof-form command needs an edge',
+    )
     mapTargetFloor(state, params.floorId, (floor) =>
       withRoofChanged(floor, params.roofId, (roof) =>
         withEdgeKinds(withParameters(roof, params.parameters), params.kinds),

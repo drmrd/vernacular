@@ -1,5 +1,22 @@
 /** The names of the rules that add nothing to their message. */
-export type RuleNameWithoutDetail = 'rule/unnamed'
+export type RuleNameWithoutDetail = RoofRuleName | 'rule/unnamed'
+
+type RoofRuleName =
+  | 'roof/id-separator'
+  | 'roof/none-given'
+  | 'roof/id-taken'
+  | 'roof/not-on-floor'
+  | 'roof/needs-eave'
+  | 'roof/no-such-edge'
+  | 'roof/edge-kinds-empty'
+  | 'roof/pitch-range'
+  | 'roof/overhang-range'
+  | 'roof/plate-height'
+  | 'roof/profile-break-count'
+  | 'roof/break-height'
+  | 'roof/upper-pitch'
+  | 'roof/supported-extent'
+  | 'roof/has-face'
 
 type LengthRuleName = 'length/positive' | 'length/non-negative'
 

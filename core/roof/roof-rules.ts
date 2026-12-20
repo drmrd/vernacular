@@ -22,21 +22,22 @@ function checkIdsHaveNoColon(roof: Roof): void {
     ![roof.id, ...roof.outline.map((edge) => edge.id)].some((id) =>
       id.includes(SURFACE_KEY_SEPARATOR),
     ),
+    'roof/id-separator',
     'Roof and edge ids must not contain a colon (:)',
   )
 }
 
 function checkOverhang(value: number, name: string): void {
-  checkNumber(
-    value,
-    (overhang) => overhang >= 0 && overhang <= MAXIMUM_ROOF_OVERHANG_MM,
-    `The ${name} must be between 0 and ${MAXIMUM_ROOF_OVERHANG_MM} mm`,
-  )
+  checkNumber(value, (overhang) => overhang >= 0 && overhang <= MAXIMUM_ROOF_OVERHANG_MM, {
+    rule: 'roof/overhang-range',
+    message: `The ${name} must be between 0 and ${MAXIMUM_ROOF_OVERHANG_MM} mm`,
+  })
 }
 
 function checkHasEave(outline: readonly RoofEdge[]): void {
   requireRule(
     outline.some((edge) => edge.kind === 'eave'),
+    'roof/needs-eave',
     'A roof needs at least one eave edge',
   )
 }
@@ -44,27 +45,35 @@ function checkHasEave(outline: readonly RoofEdge[]): void {
 function checkProfile(roof: Roof): void {
   if (roof.profile === undefined) return
   const { breaks } = roof.profile
-  requireRule(breaks.length === 1, 'A roof profile needs exactly one break')
+  requireRule(
+    breaks.length === 1,
+    'roof/profile-break-count',
+    'A roof profile needs exactly one break',
+  )
   for (const roofBreak of breaks) {
-    checkNumber(roofBreak.height, (height) => height > 0, 'The break height must be above 0')
-    checkNumber(
-      roofBreak.pitchAbove,
-      (pitchAbove) => pitchAbove >= 0 && pitchAbove < roof.pitch,
-      'Upper pitch must be at least 0 and below Pitch',
-    )
+    checkNumber(roofBreak.height, (height) => height > 0, {
+      rule: 'roof/break-height',
+      message: 'The break height must be above 0',
+    })
+    checkNumber(roofBreak.pitchAbove, (pitchAbove) => pitchAbove >= 0 && pitchAbove < roof.pitch, {
+      rule: 'roof/upper-pitch',
+      message: 'Upper pitch must be at least 0 and below Pitch',
+    })
   }
 }
 
 function checkParameters(roof: Roof): void {
-  checkNumber(
-    roof.pitch,
-    (pitch) => pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH,
-    `The pitch must be above 0 and at most ${MAXIMUM_ROOF_PITCH}`,
-  )
+  checkNumber(roof.pitch, (pitch) => pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH, {
+    rule: 'roof/pitch-range',
+    message: `The pitch must be above 0 and at most ${MAXIMUM_ROOF_PITCH}`,
+  })
   checkOverhang(roof.overhang, 'overhang')
   checkOverhang(roof.rakeOverhang, 'rake overhang')
   if (roof.plateHeight !== undefined) {
-    checkNumber(roof.plateHeight, (height) => height > 0, 'The plate height must be above 0')
+    checkNumber(roof.plateHeight, (height) => height > 0, {
+      rule: 'roof/plate-height',
+      message: 'The plate height must be above 0',
+    })
   }
 }
 
@@ -80,6 +89,7 @@ function checkSupportedExtent(roof: Roof): void {
   requireRule(
     cornersOf(roof.outline).every(withinSupportedExtent) &&
       roofFootprint(roof, WIDER_SQUARE).every(withinSupportedExtent),
+    'roof/supported-extent',
     `Roof ${roof.id} leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
   )
 }
@@ -88,6 +98,7 @@ function checkSupportedExtent(roof: Roof): void {
 function checkHasFace(roof: Roof): void {
   requireRule(
     roofFaces({ roof, plateHeight: roof.plateHeight ?? 0 }).length > 0,
+    'roof/has-face',
     `Roof ${roof.id} has no face: its outline is too thin to give a roof face`,
   )
 }
