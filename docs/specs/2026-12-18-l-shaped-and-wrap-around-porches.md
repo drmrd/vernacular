@@ -1,7 +1,8 @@
 # L-shaped and wrap-around porches
 
 Date: 2026-12-18
-Status: proposed; the owner decisions of section 13 are open
+Status: proposed. The owner ruled on the cut at the walls on 18 December 2026 (section 8.1). The
+other decisions of section 13 are open
 Issues: #1564 (this design). It gates #1565 (store the outline), #1566 (derive one porch), #1567
 (the hip at an outside corner), #1572 (valleys and arms that differ), #1569 (draw one with the
 Porch tool), and #1571 (roof form and edge kinds in the inspector). The porch work as a whole is
@@ -346,7 +347,14 @@ Porch tool (#1515), with its snap to wall faces and its keyboard path.
 ### 8.1 A rectangle across a corner of the house
 
 With the Porch tool, the user presses two corners of a rectangle that reaches across a corner of
-the house. The porch is the part of the rectangle outside the house.
+the house. The rectangle is cut at the walls, and the porch is the part of it outside the house.
+
+The owner ruled on this on 18 December 2026: "Cut at the walls is good UX for construction, but
+internally it shouldn't be stored as that rectangle. It should be converted to a wrap-around
+porch." So the rectangle is only the gesture. What the document stores is the porch outline with
+inside corners, the L or the wrap-around shape, with its wall edges marked attached. The drawn
+rectangle is never stored, in the porch or anywhere else, and nothing later reads it. A
+rectangle that lies wholly inside the house is still refused.
 
 On the example building, a rectangle from (10000, -2000) to (-2000, 4000) gives an L: a south
 arm 2000 deep along the whole south wall and a west arm 2000 deep that runs 4000 up the west
@@ -355,8 +363,9 @@ west arm is 3000 deep and whose other arms are 2000. How far the rectangle reach
 wall is the depth of that arm.
 
 While the pointer moves, the tool's outline shows the porch that a press would place, not the
-bare rectangle. The second press places it with one `floor/add-porch` command, so one undo
-removes it. The new porch is selected and the tool stays armed, as #1515 has it.
+bare rectangle. The second press places it with one `floor/add-porch` command that carries the
+cut outline, so one undo removes it. The new porch is selected and the tool stays armed, as
+#1515 has it.
 
 The straight tool of #1515 refuses a rectangle that overlaps a room with "A porch cannot stand
 inside the house". This gesture replaces that refusal wherever the part outside the house is one
@@ -366,8 +375,8 @@ is not square to it. Only the walls inside the rectangle count, so a canted bay 
 house does not get in the way.
 
 Core owns the shape. `porchPlacement`, the one function of #1515 that turns corners into a porch
-or a named refusal, takes the same two corners and returns the cut outline. The tool passes
-corners in and draws what comes back.
+or a named refusal, takes the same two corners and returns a porch whose outline is the cut
+outline. The tool passes corners in, draws what comes back, and sends that porch in the command.
 
 ### 8.2 "Add arm" for the rest
 
@@ -522,7 +531,8 @@ Each question of section 11.1 gets one answer here, with the options that were n
 ## 13. Owner decisions
 
 The owner brief for this design lists these with their options. The design goes ahead on the
-recommended option in each case.
+recommended option in each case. The owner has ruled on one part of item 3: a rectangle across a
+corner of the house is cut at the walls and stored as the wrap-around outline (section 8.1).
 
 1. The model: one porch with one outline (recommended), a group of porches, or stored pieces.
 2. The first set of outlines: right-angled with inside corners (recommended), or any simple

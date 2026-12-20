@@ -67,7 +67,9 @@ Each was read on this branch at e98dea8ab unless it names another branch.
 
 ## Owner decisions
 
-The owner brief `design-wrap-porches-decisions.md` lists five. This plan is written on the recommended option of each. A different ruling changes these cycles: the outline set (cycles 1, 2, 13), one pitch for a porch (cycles 7, 8), how the user draws (cycles 16 to 19), and removing an arm by a handle (cycle 20).
+The owner ruled on 18 December 2026 that a porch rectangle drawn across a corner of the house is cut at the walls, and that the stored porch is the outline with inside corners (the L or the wrap-around shape), never the drawn rectangle. A rectangle wholly inside the house is still refused. Cycles 16 and 17 pin this.
+
+The owner brief `design-wrap-porches-decisions.md` lists the open decisions. This plan is written on the recommended option of each. A different ruling changes these cycles: the outline set (cycles 1, 2, 13), one pitch for a porch (cycles 7, 8), how the user draws (cycles 16 to 19), and removing an arm by a handle (cycle 20).
 
 ## Contract
 
@@ -348,9 +350,10 @@ Layer: core. Serves #1569.
 Layer: core. Serves #1569.
 
 - **Tests.** `core/porch/porch-placement-across-a-corner.test.ts` (new), on the `porchPlacement` of #1515 with a project holding the example building:
-  - The rectangle (10000, -2000) to (-2000, 4000) gives an L-shaped porch with two attached edges. The rectangle (12000, -2000) to (-3000, 4000) gives a U with three.
+  - The rectangle (10000, -2000) to (-2000, 4000) gives a porch whose `outline` has exactly six edges, with corners (-2000, -2000), (10000, -2000), (10000, 0), (0, 0), (0, 4000), (-2000, 4000) and two attached edges. The rectangle (12000, -2000) to (-3000, 4000) gives an outline of eight edges, a U, with three attached.
+  - Neither porch holds the drawn rectangle: no outline corner lies inside a room, the four drawn corners are not the outline, and the porch has no field or extension that records the rectangle.
   - A rectangle against one wall gives the same porch as before this cycle.
-  - A rectangle inside a room, one the house cuts in two, one around the house, and one across a wall 20 degrees off give `'inside-the-house'`.
+  - A rectangle wholly inside a room gives `'inside-the-house'`. So do one the house cuts in two, one around the house, and one across a wall 20 degrees off.
   - A cut that leaves an arm narrower than a pier gives `'no-porch-fits'`.
   - Retrofit in this RED: the #1515 test that expects `'inside-the-house'` for a rectangle reaching 300 mm into the room now expects a porch cut at the wall face. Keep its case of a rectangle wholly inside.
 - **Implementer.** `core/porch/porch-placement.ts`: the room outer polygons of the floor as the cut of `rightAngleRegionOutline`, then `startingPorch`.
@@ -361,8 +364,8 @@ Layer: editor. Serves #1569.
 
 - **Tests.** `editor/elements/porch/porch-tool-across-a-corner.test.tsx` (new), with the tool test support of #1515:
   - With the first corner set and the pointer across the corner of the house, the tool feedback outline has six corners, the cut outline, not the rectangle.
-  - The second press dispatches one `floor/add-porch`, selects the porch, announces "Porch placed", and leaves the tool armed. One undo removes the porch.
-  - A second corner inside the house shows the refusal mark and the press adds nothing and announces "A porch cannot stand inside the house".
+  - The second press dispatches one `floor/add-porch` whose porch has the six-edge cut outline, selects the porch, announces "Porch placed", and leaves the tool armed. The stored porch in the document has that outline and not the four corners that were pressed. One undo removes the porch.
+  - A rectangle wholly inside the house shows the refusal mark, and the press adds nothing and announces "A porch cannot stand inside the house".
   - The keyboard path (arrow keys, Enter) places the same porch.
   - The accessible overlay has one proxy for the new porch.
 - **Implementer.** `editor/elements/porch/use-porch-tool.ts` and `porch-tool.ts`. The feedback outline comes from the porch that `porchPlacement` returns.
@@ -437,7 +440,7 @@ Layer: editor. Serves #1569.
 4. **The abutment filter.** It must keep the abutment line of a rectangle porch exactly (cycle 8).
 5. **The interim state.** Between cycle 2 and cycle 8 a roofed porch with an inside corner has no roof node. Confirm that nothing reads `porchRoof` and treats undefined as "the porch has no roof" in a way that hides the roof fields in the inspector.
 6. **Tolerances.** One tolerance, `OUTLINE_TOLERANCE_MM`, for the square corner check, `maximalRectangles`, and the region outline, so a loop the rules accept always has bodies and a region the tool builds is always accepted.
-7. **The Porch tool's refusals.** Cycle 16 changes a result that #1515 pinned and the owner ruled on. The reviewer checks that the retrofit is the one test named there.
+7. **The Porch tool's refusals.** Cycle 16 changes a result that #1515 pinned, by the owner's ruling of 18 December 2026 (cut at the walls, stored as the wrap-around outline). The reviewer checks that the retrofit is the one test named there, that a rectangle wholly inside the house is still refused, and that no code path stores the drawn rectangle.
 8. **Performance.** Measure scene derivation with a ten-corner outline (a stepped front): the number of bodies, and the time of the node against a rectangle porch. Report it in the pull request.
 
 ## Done when

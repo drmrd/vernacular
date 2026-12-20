@@ -36,7 +36,8 @@ updated: 2026-12-18
 
 Proposed on 18 December 2026 with the spec
 `docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md` and the plan
-`docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md`. It answers issue #1564. The owner
+`docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md`. It answers issue #1564. On the same
+day the owner ruled on the cut at the walls, which decision 9 records. The other owner
 decisions listed in section 13 of the spec are open, and this record states the recommended
 option for each. No code has landed.
 
@@ -118,9 +119,13 @@ line on the seam.
    leaves the corner of the house, and the deeper arm meets its wall higher. Arms that differ in
    pitch, plate height, or deck height are two porches that touch.
 9. **Drawing is rectangle by rectangle.** A rectangle drawn with the Porch tool across a corner
-   of the house places the part outside the house as one porch in one command. "Add arm" in
-   the porch inspector joins one more rectangle to the selected porch in one command. A
-   rectangle drawn with the Porch tool never joins a porch it touches.
+   of the house is cut at the walls, and the part outside the house is placed as one porch in
+   one command. The owner ruled: "Cut at the walls is good UX for construction, but internally
+   it shouldn't be stored as that rectangle. It should be converted to a wrap-around porch." The
+   stored porch therefore has the outline with inside corners, the L or the wrap-around shape.
+   The drawn rectangle is never stored. A rectangle wholly inside the house is still refused.
+   "Add arm" in the porch inspector joins one more rectangle to the selected porch in one
+   command. A rectangle drawn with the Porch tool never joins a porch it touches.
 10. **Resizing.** A right-angle outline has one handle at each corner and each edge, inside
     corners included. A drag keeps the corners square and stops at the last outline the rules
     accept. Folding an arm flat removes it. A drag never adds a corner.
@@ -183,8 +188,9 @@ This record explains three edits.
   roof geometry.
 - The Porch tool of #1515 no longer refuses every rectangle that overlaps a room. Its
   `porchPlacement` cuts the house out of the rectangle and refuses only when no single accepted
-  outline is left. The owner ruled on that refusal for #1515 on 18 December 2026, so this
-  change is one of the open owner decisions.
+  outline is left. This replaces part of the owner's ruling for #1515 of 18 December 2026, by
+  the later ruling of the same day that decision 9 quotes. The refusal "A porch cannot stand
+  inside the house" stays for a rectangle wholly inside the house.
 - `core/` gains pure functions only: the right-angle loop rule, the body list, the outline
   union and cut, the carried edge ids, and the handles of a right-angle outline. `engine/`
   changes in one place, the fan of the deck and the ceiling.
