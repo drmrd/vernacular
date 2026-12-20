@@ -2,7 +2,6 @@ import type { PointerEvent } from 'react'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import type { DimensionTool } from './use-dimension-tool'
 import type { ElementHandleEditing } from './use-element-handles'
-import type { OpeningEditing } from './use-opening-editing'
 import type { OpeningPlacement } from './use-opening-placement'
 import type { OpeningResizing } from './use-opening-resizing'
 import type { PlanDragHandlers } from './use-plan-drag'
@@ -37,7 +36,7 @@ export interface PointerSources {
   wallEditing: WallEditing
   elementHandles: ElementHandleEditing
   openingResizing: OpeningResizing
-  openingEditing: OpeningEditing
+  openingEditing: PlanDragHandlers
   furnitureEditing: FurnitureEditing
   stairEditing: StairEditing
   selectionMove: SelectionMove
@@ -70,7 +69,7 @@ type HeldPointerHandlers = Pick<
 
 // The drags that run on the plan gesture. At most one of them has a pointer at a time.
 function planDrags(sources: PointerSources): readonly HeldPointerHandlers[] {
-  return [sources.wallEditing, sources.interaction]
+  return [sources.wallEditing, sources.openingResizing, sources.openingEditing, sources.interaction]
 }
 
 // The select-tool grabs, in priority order: a handle of the selected element comes

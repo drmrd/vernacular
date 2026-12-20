@@ -1,13 +1,4 @@
 import {
-  useCallback,
-  useRef,
-  useState,
-  type Dispatch,
-  type PointerEvent,
-  type RefObject,
-  type SetStateAction,
-} from 'react'
-import {
   clampOpeningResizeJamb,
   distance,
   MIN_OPENING_WIDTH_MM,
@@ -24,7 +15,6 @@ import {
   type WallSceneNode,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
-import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { lengthReadout, type DragReadout } from './drag-readout'
 import { projectPointOntoWall, rawOpeningId } from './opening-geometry'
 import {
@@ -34,6 +24,7 @@ import {
   type OpeningResize,
   type OpeningResizeEdge,
 } from './opening-resize'
+import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
 import type { Viewport } from './viewport'
 
 // A generous grab radius around a jamb handle, in screen pixels, converted to a world
@@ -50,16 +41,10 @@ interface OpeningResizingDeps {
   preferences: UnitPreferences
 }
 
-export interface OpeningResizing {
+export interface OpeningResizing extends PlanDragHandlers {
   // The dragged opening's live width readout pill, anchored at the cursor while a
   // jamb drag is in progress, or undefined otherwise.
   readout: DragReadout | undefined
-  // Returns true when the pointer-down grabbed a jamb handle and started a resize,
-  // so the composition gives it priority over the opening footprint drag.
-  onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  // Returns true while a jamb resize is in progress and consumed the move.
-  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
 // The opening's host wall in the scene graph (its full start-to-end span), matched by
@@ -74,7 +59,7 @@ function findHostWall(graph: SceneGraph, opening: OpeningSceneNode): WallSceneNo
   )
 }
 
-interface DragState {
+interface JambDrag {
   opening: OpeningSceneNode
   hostWall: WallSceneNode
   edge: OpeningResizeEdge
@@ -83,14 +68,7 @@ interface DragState {
   // `model` is null only when the opening is gone from the project.
   model: Opening | null
   siblings: readonly Opening[]
-}
-
-interface ResizeControl {
-  drag: RefObject<DragState | null>
-  setReadout: Dispatch<SetStateAction<DragReadout | undefined>>
-  session: EditorSession
-  viewport: Viewport
-  preferences: UnitPreferences
+  readout?: DragReadout
 }
 
 // The dragged opening's persisted model and the openings on its floor, looked up by
@@ -108,7 +86,7 @@ function resolveResizeModel(
 // find the dragged jamb, snap it to a wall end, clamp it so the resized span cannot
 // overlap a same-wall neighbor, and recompute the width and center with the opposite
 // jamb fixed. The opening's current center projects to its along-wall position.
-function resolveResize(drag: DragState, world: Point, viewport: Viewport): OpeningResize {
+function resolveResize(drag: JambDrag, world: Point, viewport: Viewport): OpeningResize {
   const { opening, hostWall, edge, model, siblings } = drag
   const path = hostWall.path
   const start = pathStart(path)
@@ -129,97 +107,42 @@ function resolveResize(drag: DragState, world: Point, viewport: Viewport): Openi
   })
 }
 
-/** A jamb-handle grab: pick a jamb of the selected opening and begin the resize, reporting whether it grabbed. */
-function useResizeGrab(
-  selectedOpening: OpeningSceneNode | null,
-  graph: SceneGraph,
-  control: ResizeControl,
-): (event: PointerEvent<HTMLCanvasElement>) => boolean {
-  const { drag, session, viewport } = control
-  return useCallback(
-    (event: PointerEvent<HTMLCanvasElement>): boolean => {
-      if (selectedOpening === null || event.button !== PRIMARY_BUTTON) {
-        return false
-      }
-      const hostWall = findHostWall(graph, selectedOpening)
-      const world = eventToWorld(event, viewport)
-      const tolerance = HANDLE_GRAB_PIXELS / viewport.scale
-      const edge = pickOpeningResizeHandle(selectedOpening, world, tolerance)
-      if (hostWall === null || edge === null) {
-        return false
-      }
-      event.currentTarget.setPointerCapture(event.pointerId)
-      const { model, siblings } = resolveResizeModel(session.getProject(), selectedOpening)
-      drag.current = { opening: selectedOpening, hostWall, edge, model, siblings }
-      return true
-    },
-    [selectedOpening, graph, session, drag, viewport],
-  )
-}
-
-/** Read the live width near the cursor while a jamb resize is in progress. */
-function useResizeMove(
-  control: ResizeControl,
-): (event: PointerEvent<HTMLCanvasElement>) => boolean {
-  const { drag, setReadout, viewport, preferences } = control
-  return useCallback(
-    (event: PointerEvent<HTMLCanvasElement>): boolean => {
-      const active = drag.current
-      if (active === null) {
-        return false
-      }
-      const world = eventToWorld(event, viewport)
-      setReadout(lengthReadout(world, resolveResize(active, world, viewport).width, preferences))
-      return true
-    },
-    [drag, setReadout, viewport, preferences],
-  )
-}
-
-/** Release: clear the drag and dispatch an undoable resize from the cursor's final jamb position. */
-function useResizeRelease(
-  control: ResizeControl,
-): (event: PointerEvent<HTMLCanvasElement>) => void {
-  const { drag, setReadout, session, viewport } = control
-  return useCallback(
-    (event: PointerEvent<HTMLCanvasElement>) => {
-      const active = drag.current
-      drag.current = null
-      setReadout(undefined)
-      if (active === null) {
-        return
-      }
-      event.currentTarget.releasePointerCapture(event.pointerId)
-      const resize = resolveResize(active, eventToWorld(event, viewport), viewport)
-      const openingId = rawOpeningId(active.opening)
-      session.dispatch(
-        resizeOpeningEdge(active.opening.floorId, openingId, resize.width, resize.position),
-      )
-    },
-    [session, drag, setReadout, viewport],
-  )
+/** The jamb handle of the selected opening near a press, with what its resize is clamped against. */
+function grabJamb(
+  { session, selectedOpening, graph, viewport }: OpeningResizingDeps,
+  press: Point,
+): JambDrag | null {
+  if (selectedOpening === null) {
+    return null
+  }
+  const hostWall = findHostWall(graph, selectedOpening)
+  const edge = pickOpeningResizeHandle(selectedOpening, press, HANDLE_GRAB_PIXELS / viewport.scale)
+  if (hostWall === null || edge === null) {
+    return null
+  }
+  const { model, siblings } = resolveResizeModel(session.getProject(), selectedOpening)
+  return { opening: selectedOpening, hostWall, edge, model, siblings }
 }
 
 /**
- * The jamb-resize lifecycle for the single selected opening under the select tool: a
- * pointer-down on a jamb handle grabs that jamb, motion clamps and snaps the dragged
- * jamb and reads the live width near the cursor, and release dispatches an undoable
- * `resizeOpeningEdge`. The decision logic lives in the pure modules
- * (`pickOpeningResizeHandle`, `computeOpeningResize`, `snapJambToWallEnd`); this hook
- * only wires them, mirroring `useWallEditing`.
+ * The jamb resize of the single selected opening under the select tool: a press on a jamb
+ * handle takes that jamb, motion clamps and snaps it and reads the live width near the
+ * cursor, and release dispatches an undoable `resizeOpeningEdge`.
  */
-export function useOpeningResizing({
-  session,
-  selectedOpening,
-  graph,
-  viewport,
-  preferences,
-}: OpeningResizingDeps): OpeningResizing {
-  const drag = useRef<DragState | null>(null)
-  const [readout, setReadout] = useState<DragReadout | undefined>(undefined)
-  const control: ResizeControl = { drag, setReadout, session, viewport, preferences }
-  const onPointerDown = useResizeGrab(selectedOpening, graph, control)
-  const onPointerMove = useResizeMove(control)
-  const onPointerUp = useResizeRelease(control)
-  return { readout, onPointerDown, onPointerMove, onPointerUp }
+export function useOpeningResizing(deps: OpeningResizingDeps): OpeningResizing {
+  const { session, viewport, preferences } = deps
+  const { held, handlers } = usePlanDrag<JambDrag>({
+    viewport,
+    grab: (press) => grabJamb(deps, press),
+    move: (drag, at) => ({
+      ...drag,
+      readout: lengthReadout(at, resolveResize(drag, at, viewport).width, preferences),
+    }),
+    drop: (drag, at) => {
+      const { width, position } = resolveResize(drag, at, viewport)
+      const { floorId } = drag.opening
+      session.dispatch(resizeOpeningEdge(floorId, rawOpeningId(drag.opening), width, position))
+    },
+  })
+  return { readout: held?.readout, ...handlers }
 }

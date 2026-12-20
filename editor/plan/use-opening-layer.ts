@@ -5,9 +5,10 @@ import type { DrawableOpening } from './draw-opening'
 import { toDrawableOpenings } from './drawable-openings'
 import { singleSelectedOpening } from './selected-opening'
 import { useOpeningTool } from './opening-tool-context'
-import { useOpeningEditing, type OpeningEditing } from './use-opening-editing'
+import { useOpeningEditing } from './use-opening-editing'
 import { useOpeningPlacement, type OpeningPlacement } from './use-opening-placement'
 import { useOpeningResizing, type OpeningResizing } from './use-opening-resizing'
+import type { PlanDragHandlers } from './use-plan-drag'
 import type { Viewport } from './viewport'
 
 export interface OpeningLayerDeps {
@@ -22,7 +23,7 @@ export interface OpeningLayerDeps {
 
 export interface OpeningLayer {
   drawables: readonly DrawableOpening[]
-  editing: OpeningEditing
+  editing: PlanDragHandlers
   resizing: OpeningResizing
   placement: OpeningPlacement
   // The single selected opening whose jamb resize handles paint, or null when none is.
