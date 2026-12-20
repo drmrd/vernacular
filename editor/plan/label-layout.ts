@@ -1,7 +1,7 @@
 import {
   dimensionGeometry,
   formatAdaptiveLength,
-  polygonCentroid,
+  roomLabelAnchor,
   type DimensionSceneNode,
   type PlanBounds,
   type Point,
@@ -201,7 +201,7 @@ export function layoutRoomLabels(
   const layout: RoomLabelLayout[] = rooms.map((room) => {
     const placement = roomLabelPlacement(room, viewport, options)
     const lines = visibleLines(room, placement, options)
-    const anchor = worldToScreen(polygonCentroid(room.polygon), viewport)
+    const anchor = worldToScreen(roomLabelAnchor(room), viewport)
     return {
       roomId: room.id,
       kind: placement.kind,
