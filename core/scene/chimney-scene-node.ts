@@ -29,8 +29,6 @@ export interface ChimneySceneNode extends ElementSceneNode {
   top: number
   /** On the last segment only, never taller than that segment, and absent when it has no height. */
   cap?: ChimneyCap
-  /** On the lowest segment only: no segment of the stack stands below to close it. */
-  isLowest?: true
   surface: SurfaceRef
   roofOver: boolean
 }
@@ -72,7 +70,6 @@ function segmentNode(
     bottom,
     top,
     ...capFor(segment.isLast, bottom, top),
-    ...(segment.floorId === chimney.baseFloorId && { isLowest: true }),
     surface: { kind: 'chimney', chimneyId: chimney.id },
     roofOver,
   }
