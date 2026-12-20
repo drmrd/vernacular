@@ -35,6 +35,10 @@ describe('roofFaces over random two-plane roofs', () => {
 })
 
 describe('roofFaces over random roofs with a deck', () => {
+  it('covers the footprint exactly once with the lower faces and the deck together', () => {
+    fc.assert(fc.property(deckRoofArbitrary, expectFacesCoverFootprint), options)
+  })
+
   it('shares every corner with each neighbor face whose boundary it touches', () => {
     fc.assert(
       fc.property(deckRoofArbitrary, (roof) => {

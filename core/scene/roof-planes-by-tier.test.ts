@@ -140,8 +140,8 @@ describe('the planes of a gambrel', () => {
 })
 
 describe('the order of the planes of a two-plane roof', () => {
-  function planeKey(plane: { edgeId: string; tier?: number }): string {
-    return `${plane.edgeId}:${plane.tier ?? 'none'}`
+  function planeKey(plane: { edgeId?: string | undefined; tier?: number | undefined }): string {
+    return `${plane.edgeId ?? 'deck'}:${plane.tier ?? 'none'}`
   }
 
   it.each([
