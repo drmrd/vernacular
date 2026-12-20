@@ -28,4 +28,8 @@ describe('the snap of a point moved with a selected bay', () => {
   it('does not snap to the corners of the facets of the bay that is selected', () => {
     expect(moveSnapPoint(sceneOf(['bay:bay-1']), NEAR_THE_FRONT_CORNER)).toEqual(ON_THE_GRID)
   })
+
+  it('does not snap to the corners of the facets of a bay on the wall that is selected', () => {
+    expect(moveSnapPoint(sceneOf(['wall:south']), NEAR_THE_FRONT_CORNER)).toEqual(ON_THE_GRID)
+  })
 })
