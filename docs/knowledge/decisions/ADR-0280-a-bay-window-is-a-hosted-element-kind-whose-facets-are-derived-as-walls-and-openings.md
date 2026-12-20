@@ -29,7 +29,7 @@ sourceFiles:
     core/topology/wall-network.ts,
     core/topology/room-records.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-18
 ---
 
@@ -37,10 +37,10 @@ updated: 2026-12-18
 
 ## Status
 
-Proposed on 18 December 2026 with the design `docs/specs/2026-12-18-bay-and-bow-windows.md` and
-the plan `docs/plans/2026-12-18-bay-and-bow-windows.md`, for issue #1542. No code has landed. The
-owner decisions listed in section 16 of the design are open, and this record changes to match them
-before it is accepted.
+Current. The owner approved the design on 18 December 2026 and ruled on its eight open choices,
+which section 16 of `docs/specs/2026-12-18-bay-and-bow-windows.md` records. This record carries
+those rulings. It was written for issue #1542 with the plan
+`docs/plans/2026-12-18-bay-and-bow-windows.md`. No code has landed.
 
 ## Context
 
@@ -72,14 +72,17 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
    from the start of the wall to the center of the bay, as an opening has it), and the `side` of
    the wall it projects from.
 
-2. **The record stores numbers, not geometry.** It holds `type`, `width`, `depth`, `sideAngle` for
-   a canted bay or `segments` for a bow, and the optional `support`, `headHeight`, `wallThickness`,
-   `glazing`, and `extensions`. Width and depth are measured at wall centerlines. The record holds
-   the side angle and not the front length, so that a resize keeps the angle. It holds no facet
-   walls and no windows.
+2. **The record stores numbers, not geometry.** It holds `type`, `width`, `depth`, `sideAngle` and
+   the optional `endSideAngle` for a canted bay or `segments` for a bow, and the optional
+   `support`, `headHeight`, `wallThickness`, `glazing`, `facets`, and `extensions`. Width and depth
+   are stored at wall centerlines. The record holds side angles and not facet lengths, so that a
+   resize keeps the angles. One angle gives a bay with equal sides. A second angle for the side
+   nearer the end of the host wall gives sides of unequal length, and the front takes what is left
+   of the width. The front stays parallel to the host wall. The record holds no facet walls and no
+   window openings.
 
 3. **Derivation expands a bay into walls and openings.** A pure function in `core/bay/` turns each
-   bay into facet walls, one window for each facet under the `glazing` rule, and an open stretch of
+   bay into facet walls, a window for each facet that has a window setting, and an open stretch of
    the host wall. The facet walls enter the wall network and the wall node list. The windows enter
    the opening list, hosted on their facets. Ids are stable: `bay:<bay id>:facet:<n>` and
    `bay:<bay id>:window:<n>`.
@@ -131,8 +134,27 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 13. **The schema change is a revision.** `Floor.bays` is published as revision 2 of schema
     version 19 and `Opening.projection` as revision 3 (ADR-0178). Neither needs a migration step.
 
-14. **A bay belongs to one floor.** A bay through two stories is one bay on each floor. Other
-    floors draw nothing for a bay.
+14. **A bay belongs to one floor.** A bay through two stories is one bay on each floor, with no
+    link between them. Other floors draw nothing for a bay.
+
+15. **Each facet has its own window setting.** `facets` lists one entry for each facet, and an
+    entry holds an optional `window` with a type, an optional width, a height, a sill height, and
+    an optional offset from the middle of the facet. A facet with no `window` is blank. A window
+    with no width fills its facet. `glazing` is the default window of the bay, and a new facet
+    takes a copy of it. The command `floor/set-bay-facet-windows` sets or clears the window of one
+    or more facets in one undo step. The owner wants three forms in time: one rule for the bay, a
+    setting for each facet, and windows that the user places. The default with its apply-to-all
+    action gives the first, and `facets` is the second. The third needs no change to the file
+    format: a placed window will be an ordinary opening whose `hostWallId` is a facet id, which is
+    why ruling 3 fixes those ids now.
+
+16. **What is stored and what is measured are two different things.** The file stores centerlines.
+    The inspector shows and accepts the width, the depth, and each facet length at the outer or
+    the inner face of the walls, where a tape measure reaches, and the user picks the face. Two
+    pure functions in `core/bay/` convert between stored values and measures at a face. They use
+    the mitered corners of the wall footprints, so a number in the inspector matches the drawn
+    wall. The choice of face is an editor setting that holds for the session and is not saved in
+    the plan file.
 
 ## Alternatives considered
 
@@ -157,6 +179,15 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
   made of flat sashes, so the faceted form also matches how they are built.
 - **An oriel as a type of its own.** An oriel can be canted, square, or bowed, so a type would
   have to repeat each form.
+- **One window rule for all facets.** The first draft had it. Real bays have facets with different
+  windows and facets with none, so the owner ruled for a setting on each facet.
+- **Storing facet lengths.** A bay would then lose its angle whenever it was widened or deepened.
+  The stored angles keep it, and the inspector still accepts lengths.
+- **Storing the corner points of the bay.** That would allow any polygon, a skewed front included.
+  Every edit would then have to hold the points to the rules, and no field would say that a bay
+  is a 45 degree bay.
+- **Storing measures at a wall face.** A stored value would then change its meaning with the wall
+  thickness, and walls are stored by their centerlines everywhere else.
 
 ## Consequences
 
@@ -170,6 +201,11 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 - The wall kind no longer names openings, and a third hosted kind needs no change to it.
 - A facet has an id that is used as a wall id in paint keys and in room record faces. The id is
   stable while the bay keeps its facet count.
+- A length in the inspector differs from the stored value by a term in the wall thickness. For a
+  canted bay 2400 mm wide at centerlines with 45 degree sides and walls 150 mm thick, the outer
+  face reads 2462 mm and the inner face 2338 mm. Tests pin both.
+- A facet window that no longer fits after a resize is moved and narrowed in derivation, or left
+  out when the facet is too short, and its setting stays in the record.
 - A porch edge does not attach to a facet, because porch attachment reads drawn walls.
 - Files gain an optional field, and older files open unchanged.
 
@@ -178,10 +214,14 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 - The roof over a bay is a roof element that the user draws (#1034, #1556).
 - Brackets and corbels of an oriel, the glazed box of a garden window in 3D, a window seat, and a
   lower ceiling in the bay are not built.
-- One window rule covers all facets. A different window in each facet is a follow-up.
-- Bays with unequal sides, bays at a corner, and turrets are out of scope.
+- Windows placed on a facet with the Window tool, and so two windows in one facet, are a
+  follow-up. The file format is ready for them.
+- A front facet that is not parallel to the host wall, bow facets of unequal length, bays at a
+  corner, and turrets are out of scope.
+- No link ties the bays of a bay that runs through several stories. Each is edited on its floor.
 - A wall drawn later to meet the host wall inside a bay is not refused.
-- A bay drawn by hand as angled walls keeps working and is not converted.
+- A bay drawn by hand as angled walls keeps working and is not converted. A convert command is a
+  follow-up issue.
 
 ## References
 
