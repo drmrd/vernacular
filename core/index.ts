@@ -1278,6 +1278,8 @@ export {
   roofFormOf,
   roofFormsFor,
 } from './roof/roof-form'
+export type { RoofShape } from './roof/roof-shape-of'
+export { roofShapeOf } from './roof/roof-shape-of'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
