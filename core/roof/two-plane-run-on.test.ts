@@ -20,21 +20,24 @@ interface ShedSlope {
   /** The height of the shed at its top edge, on the south wall of the house. */
   atWall: number
   pitch: number
+  /** The west and east ends of the shed along the wall. The default is 4000 to 6000. */
+  across?: readonly [number, number]
 }
 
 /**
  * A porch-like shed, 2 m wide, in front of the south wall of a two-plane sample. It rises north to
  * its abutting edge on y = 0, so y in from the wall it stands, carried on, at atWall + pitch * y.
  */
-function shedInFront({ atWall, pitch }: ShedSlope): RoofBody {
+function shedInFront({ atWall, pitch, across = [4000, 6000] }: ShedSlope): RoofBody {
+  const [west, east] = across
   return bodyOf(
     createRoof({
       id: 'shed',
       edges: [
-        { id: 'south', start: { x: 4000, y: -SHED_DEPTH_MM }, kind: 'eave' },
-        { id: 'east', start: { x: 6000, y: -SHED_DEPTH_MM }, kind: 'gable' },
-        { id: 'north', start: { x: 6000, y: 0 }, kind: 'abutting' },
-        { id: 'west', start: { x: 4000, y: 0 }, kind: 'gable' },
+        { id: 'south', start: { x: west, y: -SHED_DEPTH_MM }, kind: 'eave' },
+        { id: 'east', start: { x: east, y: -SHED_DEPTH_MM }, kind: 'gable' },
+        { id: 'north', start: { x: east, y: 0 }, kind: 'abutting' },
+        { id: 'west', start: { x: west, y: 0 }, kind: 'gable' },
       ],
       pitch,
       overhang: 0,
@@ -64,6 +67,29 @@ describe('the run-on of a porch roof that meets a two-plane roof no higher than 
     const shed = shedInFront({ atWall: 4000, pitch: 1 })
 
     expect(runOnDistance(shed, 'north', gambrel)).toBeCloseTo(1000, TOLERANCE_DIGITS)
+  })
+})
+
+describe('the run-on of a porch roof beside the end of a two-plane roof', () => {
+  const NEAR_THE_WEST_END: ShedSlope = { atWall: 4000, pitch: 0.4, across: [500, 2500] }
+
+  it('is refused on a mansard, where the shed cannot end on any plane', () => {
+    const shed = shedInFront(NEAR_THE_WEST_END)
+
+    expect(runOnDistance(shed, 'north', bodyOf(mansardRoof()))).toBeCloseTo(8000, TOLERANCE_DIGITS)
+  })
+
+  it('ends on the lower plane of a gambrel, where the gable end keeps that plane', () => {
+    const shed = shedInFront(NEAR_THE_WEST_END)
+
+    expect(runOnDistance(shed, 'north', bodyOf(gambrelRoof()))).toBeCloseTo(625, TOLERANCE_DIGITS)
+  })
+
+  it('ends on the same plane of a gambrel with an overhang as without one', () => {
+    const shed = shedInFront(NEAR_THE_WEST_END)
+    const overhanging = bodyOf(gambrelRoof({ overhang: 300 }))
+
+    expect(runOnDistance(shed, 'north', overhanging)).toBeCloseTo(625, TOLERANCE_DIGITS)
   })
 })
 
