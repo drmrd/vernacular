@@ -4,6 +4,8 @@ import type { ElementRef } from './element-ref'
 
 /** The fields of a kind whose elements stand on an element of another kind. */
 export interface ElementHostFields {
+  /** The element that the named element stands on. Undefined for an id that names none. */
+  hostOf?(project: Project, id: string): ElementRef | undefined
   /** The project without the elements of this kind that stood on a removed element. Pure. */
   withoutHosted?(project: Project, removed: readonly ElementRef[]): Project
 }
