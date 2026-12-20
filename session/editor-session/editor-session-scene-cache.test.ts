@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addWall,
+  renameFloor,
   createEmptyProject,
   createFloor,
   createFurnitureInstance,
@@ -90,6 +91,15 @@ function expectSameObjects(actual: readonly object[], expected: readonly object[
   actual.forEach((node, index) => expect(node).toBe(expected[index]))
 }
 
+function expectOtherObjects(actual: readonly object[], expected: readonly object[]): void {
+  expect(expected.length).toBeGreaterThan(0)
+  expect(actual).toHaveLength(expected.length)
+  actual.forEach((node, index) => {
+    expect(node).not.toBe(expected[index])
+    expect(node).toEqual(expected[index])
+  })
+}
+
 function wallHeights(graph: SceneGraph, floorId: string): Array<number | undefined> {
   return graph.walls.filter((wall) => wall.floorId === floorId).map((wall) => wall.height)
 }
@@ -142,5 +152,37 @@ describe('the scene graph of a session after an edit that adds a wall to one flo
     const after = nodesOn(session.getSceneGraph(), 'wall', GROUND)
 
     expectSameObjects(after.slice(0, before.length), before)
+  })
+})
+
+describe('the scene graph of a session after a floor is renamed, a field that no node reads', () => {
+  it.each(NODE_KINDS)(
+    'derives the %s nodes of that floor again and keeps those of the other floor',
+    (kind) => {
+      const session = createEditorSession(twoFloorProject())
+      const before = session.getSceneGraph()
+
+      session.dispatch(renameFloor(GROUND, 'Parlor floor'))
+      const after = session.getSceneGraph()
+
+      expectOtherObjects(nodesOn(after, kind, GROUND), nodesOn(before, kind, GROUND))
+      expectSameObjects(nodesOn(after, kind, UPPER), nodesOn(before, kind, UPPER))
+    },
+  )
+
+  it.each(NODE_KINDS)('does the same for the %s nodes after an undo and after a redo', (kind) => {
+    const session = createEditorSession(twoFloorProject())
+    session.dispatch(renameFloor(GROUND, 'Parlor floor'))
+    const renamed = session.getSceneGraph()
+
+    session.undo()
+    const undone = session.getSceneGraph()
+    session.redo()
+    const redone = session.getSceneGraph()
+
+    expectOtherObjects(nodesOn(undone, kind, GROUND), nodesOn(renamed, kind, GROUND))
+    expectSameObjects(nodesOn(undone, kind, UPPER), nodesOn(renamed, kind, UPPER))
+    expectOtherObjects(nodesOn(redone, kind, GROUND), nodesOn(undone, kind, GROUND))
+    expectSameObjects(nodesOn(redone, kind, UPPER), nodesOn(undone, kind, UPPER))
   })
 })
