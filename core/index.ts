@@ -1195,7 +1195,12 @@ export { exteriorFaceSide, SURFACE_TEXTURE_ROLES, surfaceRefsByRole } from './sc
 export type { Roof, RoofEdge, RoofEdgeKind, RoofProfile, RoofBreak } from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
-export type { RoofStartingValues, StoryCover, StoryCoverRefusal } from './roof/cover-story'
+export type {
+  OpenRoomArea,
+  RoofStartingValues,
+  StoryCover,
+  StoryCoverRefusal,
+} from './roof/cover-story'
 export { coverStoryRoofs, storyCover } from './roof/cover-story'
 export type { FloorStoryCoverRefusal } from './roof/floor-story-cover'
 export { floorStoryCover } from './roof/floor-story-cover'

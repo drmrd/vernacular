@@ -21,8 +21,8 @@ export function floorStoryCover(
   const rooms = floor ? deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms : []
   const { pitch, overhang } = roofPresetFor(resolvePeriod(project, floorId))
   return storyCover(
-    rooms.map((room) => room.outerPolygon),
+    rooms.filter((room) => room.openToSky !== true).map((room) => room.outerPolygon),
     { pitch, overhang },
-    rooms.filter((room) => room.openToSky === true).map((room) => room.clearPolygon),
+    rooms.filter((room) => room.openToSky === true),
   )
 }

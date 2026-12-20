@@ -9,9 +9,10 @@ import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { isDegenerateFace, LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { boundarySideLengths, isOneOverlappingGroup } from '../geometry/rectangle-union'
 import { crossProduct, dot, subtract, unit } from '../geometry/vector'
+import { rectanglesOverCoveredRooms, type OpenRoomArea } from './cover-story-open-rooms'
 import { acceptedRoofOn, type RoofStartingValues } from './roof-on-corners'
 
-export type { RoofStartingValues }
+export type { OpenRoomArea, RoofStartingValues }
 
 /**
  * The shortest side a story outline may have for "Cover this story" to roof it with one body for
@@ -119,11 +120,9 @@ function hasSliverBody(rectangles: readonly (readonly Point[])[]): boolean {
  * every body.
  */
 function rightAngleCover(
-  outerPolygons: readonly (readonly Point[])[],
+  rectangles: readonly (readonly Point[])[],
   values: RoofStartingValues,
-  openAreas: readonly (readonly Point[])[],
 ): StoryCover {
-  const rectangles = maximalRectangles(outerPolygons, OUTLINE_TOLERANCE_MM, openAreas)
   if (rectangles.length === 0) return { refusal: 'slanted-side' }
   if (!isOneOverlappingGroup(rectangles)) return { refusal: 'separate-outlines' }
   const hasShortSide = boundarySideLengths(rectangles).some(
@@ -138,26 +137,35 @@ function rightAngleCover(
 }
 
 /**
- * The roof bodies that cover a story, from the outer polygons of its rooms, or the reason it gets
- * none. A story whose rooms leave more than the tolerance of its hull open, such as a ring around a
- * courtyard, gets one roof for each rectangle. A hull corner within the outline tolerance of the
- * side between its neighbors is no roof corner, and a story whose roof the roof rules refuse, such
- * as one beyond the supported extent, gets no roof. An open area, a court open to the sky, is never
- * roofed: a story with one gets one roof for each rectangle around it.
+ * The roof bodies that cover a story, from the outer polygons of its covered rooms, or the reason it
+ * gets none. A story whose rooms leave more than the tolerance of its hull open, such as a ring
+ * around a courtyard, gets one roof for each rectangle. A hull corner within the outline tolerance
+ * of the side between its neighbors is no roof corner, and a story whose roof the roof rules refuse,
+ * such as one beyond the supported extent, gets no roof. An open room, a court open to the sky, is
+ * never roofed: a story with one gets one roof for each rectangle around it that roofs a covered
+ * room, so the garden walls of a court on the edge of the story stay bare. An open room whose clear
+ * polygon has no area is covered.
  */
 export function storyCover(
-  outerPolygons: readonly (readonly Point[])[],
+  coveredOuterPolygons: readonly (readonly Point[])[],
   values: RoofStartingValues,
-  openAreas: readonly (readonly Point[])[] = [],
+  openRooms: readonly OpenRoomArea[] = [],
 ): StoryCover {
-  const areasToLeaveOpen = openAreas.filter(isRealFace)
-  if (areasToLeaveOpen.length > 0) return rightAngleCover(outerPolygons, values, areasToLeaveOpen)
+  const roomsToLeaveOpen = openRooms.filter((room) => isRealFace(room.clearPolygon))
+  const outerPolygons = [
+    ...coveredOuterPolygons,
+    ...openRooms.filter((room) => !isRealFace(room.clearPolygon)).map((room) => room.outerPolygon),
+  ]
+  if (outerPolygons.length === 0) return { refusal: 'no-rooms' }
+  if (roomsToLeaveOpen.length > 0) {
+    return rightAngleCover(rectanglesOverCoveredRooms(outerPolygons, roomsToLeaveOpen), values)
+  }
   const hull = convexHull(outerPolygons.flat())
   if (hull.length === 0) return { refusal: 'no-rooms' }
   const roomSides = outerPolygons.flatMap(sidesOf)
   const coversHull = sidesOf(hull).every((hullSide) => isCovered(hullSide, roomSides))
   if (!coversHull || !leavesNoCourtyard(hull, outerPolygons)) {
-    return rightAngleCover(outerPolygons, values, [])
+    return rightAngleCover(maximalRectangles(outerPolygons, OUTLINE_TOLERANCE_MM), values)
   }
   const roof = acceptedRoofOn(withoutCornersOnSides(hull, OUTLINE_TOLERANCE_MM), values)
   return roof ? { roofs: [roof] } : { refusal: 'roof-rule' }
@@ -165,10 +173,10 @@ export function storyCover(
 
 /** The roof bodies of {@link storyCover}, none when the story gets no roof. */
 export function coverStoryRoofs(
-  outerPolygons: readonly (readonly Point[])[],
+  coveredOuterPolygons: readonly (readonly Point[])[],
   values: RoofStartingValues,
-  openAreas: readonly (readonly Point[])[] = [],
+  openRooms: readonly OpenRoomArea[] = [],
 ): Roof[] {
-  const cover = storyCover(outerPolygons, values, openAreas)
+  const cover = storyCover(coveredOuterPolygons, values, openRooms)
   return 'roofs' in cover ? cover.roofs : []
 }
