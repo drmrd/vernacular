@@ -3,7 +3,9 @@ import { HOUSE_FLOOR_ID, houseFloor, houseProject, southBay } from '../bay/bay-h
 import { sampleBoxBay } from '../bay/bay-test-support'
 import type { Bay } from '../model/bay'
 import type { Point } from '../model/types'
+import { porchHandleChangeRefusal } from './porch-house-overlap'
 import { porchPlacement } from './porch-placement'
+import { startingPorch } from './starting-porch'
 
 /** A porch on the outer face of the south wall, y = -75, across the whole bay and 2400 deep. */
 const ACROSS_THE_BAY: Point[] = [
@@ -39,5 +41,40 @@ describe('a porch drawn across a bay', () => {
     expect(outline).toEqual(outlineWith([], intoTheRoom))
     expect(outline).toHaveLength(4)
     expect(Array.isArray(outline) && outline.every(({ start }) => start.y <= -75)).toBe(true)
+  })
+})
+
+describe('a porch handle dragged across a bay', () => {
+  const project = houseProject(houseFloor([southBay()]))
+  const floorWalls = project.floors[0]!.walls
+
+  function porchOverTheSouthWall(eastMm: number, northMm: number) {
+    return startingPorch({
+      id: 'porch',
+      corners: [
+        { x: 1000, y: -2475 },
+        { x: eastMm, y: -2475 },
+        { x: eastMm, y: northMm },
+        { x: 1000, y: northMm },
+      ],
+      walls: floorWalls,
+      period: 'victorian',
+    })
+  }
+
+  const beside = porchOverTheSouthWall(2400, -75)
+
+  it('moves the porch across the bay', () => {
+    const across = porchOverTheSouthWall(7000, -75)
+
+    expect(porchHandleChangeRefusal(project, HOUSE_FLOOR_ID, beside, across)).toBeUndefined()
+  })
+
+  it('is still refused when it moves the porch into the room behind the wall', () => {
+    const intoTheRoom = porchOverTheSouthWall(7000, 1000)
+
+    expect(porchHandleChangeRefusal(project, HOUSE_FLOOR_ID, beside, intoTheRoom)).toBe(
+      'inside-the-house',
+    )
   })
 })
