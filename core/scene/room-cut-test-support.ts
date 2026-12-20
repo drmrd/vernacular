@@ -6,7 +6,6 @@ import { deriveRooms } from '../topology/rooms'
 import { deriveSceneGraph } from './scene-graph'
 import type { RoomSceneNode, SceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
-import type { RoomCut } from './room-cut'
 
 export const WALL_THICKNESS_MM = 114
 export const GROUND = 'floor-ground'
@@ -113,14 +112,8 @@ export function withRoomCeiling(project: Project, floorId: string, height: numbe
   return { ...project, roomRecords: [record] }
 }
 
-/**
- * The regions of the room's ceiling that its cut leaves. The field is read through a view that
- * names it, so that a cut without it fails here with a message and not with a missing property.
- */
+/** The regions of the room's ceiling that its cut leaves. */
 export function ceilingRegionsOf(room: RoomSceneNode): readonly PlanRegion[] {
-  const cut = room.cut as (RoomCut & { readonly ceiling?: readonly PlanRegion[] }) | undefined
-  if (cut === undefined) throw new Error(`room ${room.id} has no cut`)
-  if (cut.ceiling === undefined)
-    throw new Error(`the cut of room ${room.id} has no ceiling regions`)
-  return cut.ceiling
+  if (room.cut === undefined) throw new Error(`room ${room.id} has no cut`)
+  return room.cut.ceiling
 }
