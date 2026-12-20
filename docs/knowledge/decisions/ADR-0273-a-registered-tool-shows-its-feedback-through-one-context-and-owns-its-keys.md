@@ -17,6 +17,7 @@ sourceFiles:
     editor/tools/tool-feedback-context.ts,
     editor/tools/tool-feedback-provider.tsx,
     editor/shell/shell-providers.tsx,
+    editor/plan/use-end-of-tool-sentence.ts,
     editor/plan/tool-feedback-layer.tsx,
     editor/plan/candidate-marker.tsx,
     editor/plan/plan-overlay.tsx,
@@ -29,7 +30,7 @@ sourceFiles:
     editor/tools/registered-tool-escape.test.tsx,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 
 # ADR-0273: A registered tool shows its feedback through one context and owns its keys
@@ -45,6 +46,9 @@ that points here.
 Note, 2026-12-17: the Chimney tool is the second tool to use this context and these keys. It
 shows a ghost as the outline, takes no Escape, and moved `keyBelongsElsewhere` and
 `candidateSentence` into `editor/plan/` ([[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]).
+
+Note, 2026-12-19: an edit under Select can now speak through this context too, so a sentence under
+Select needs an end. See "The end of a sentence under Select".
 
 ## Context
 
@@ -87,6 +91,22 @@ The provider does not clear a `transient` announcement by itself. The tool reads
 `show({})` on its next pointer move, so a passing sentence does not stand over the next drawing. The
 Roof tool marks "Roof placed" and "Story covered with 2 roofs" this way. The Roof tool never marks a notice transient, so a refusal stays
 until the tool shows something new or the tool changes.
+
+### The end of a sentence under Select
+
+A tool sentence, notice or announcement, hides the selection and the snap in the live region. Under
+an armed tool the tool ends it. Under Select no tool is there to do that, so one rule does it for all:
+the sentence ends at the next change of the selection or of the project, undo and redo included. A
+pointer move does not end it. An ended sentence empties the feedback, so it cannot come back when the
+plan is mounted again.
+
+`useEndOfToolSentence()` holds the rule, and a layer in the shell's providers mounts it once. It runs
+in the shell and not in the plan because a change made while only the 3D view is open must end the
+sentence too. The rule does not ask which edit said the sentence. The selection store and the session
+call their listeners inside the change, so an edit that speaks makes its change first and calls
+`show()` after it. Its own change ends the sentence before, and the new one stands. An edit that also
+returns to Select waits for the change of tool before it calls `show()`, because that change empties
+the feedback.
 
 ### What the plan draws
 

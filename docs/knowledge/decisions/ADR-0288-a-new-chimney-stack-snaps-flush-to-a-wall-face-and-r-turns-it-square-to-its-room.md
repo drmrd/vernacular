@@ -29,8 +29,11 @@ sourceFiles:
     editor/elements/chimney/chimney-selection-turn.ts,
     editor/elements/chimney/chimney-finish-section.tsx,
     editor/elements/element-editor.ts,
+    core/commands/handlers/chimney-commands.ts,
     editor/plan/angle-field.tsx,
     editor/plan/selection-turn-key.ts,
+    editor/plan/use-walk-beside-plan.ts,
+    editor/paint/color-picker.tsx,
     editor/paint/entity-surface.ts,
   ]
 status: current
@@ -125,8 +128,21 @@ The same keys turn a selected stack under the Select tool, when it is the only e
 stops come from the walls of the stack's base floor around its center, by the same rule as for the
 ghost, and the live region says the new angle. A new optional function on an element's editor entry
 returns the command for one turn and the sentence that goes with it, so the selection keys name no
-kind. A run of turns on one stack coalesces into one undo step, as other edits to a stack do. A turn
-may leave a corner of the stack inside a wall, as a typed angle in the inspector may.
+kind. A turn may leave a corner of the stack inside a wall, as a typed angle in the inspector may.
+
+A run of turns on one stack is one undo step. The run ends at any other change, and an angle typed in
+the inspector is one. Type 33.69, press R, and undo: the stack stands at 33.69 again. To tell the two
+apart, a change of a stack can name its gesture. Two changes merge only when they concern the same
+stack, the same fields, and the same gesture. R names its turns, and the inspector names no gesture,
+so two typed angles in a row still merge.
+
+The angle sentence stands until the selection or the project changes next. That is a rule for every
+tool, and
+[[ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys]] describes it.
+
+In the split view, walk mode also uses R, to shut the doors. While a walk runs there, R shuts the
+doors only and the selected stack does not turn. In the plan-only view R turns the stack even if the
+3D view was left in walk mode, because no walk is running.
 
 The tool's options strip gets a "Placement angle (deg)" field that sets the held rotation by
 typing. The ghost turns at each entry that reads as an angle, before Enter, so a press on the plan
@@ -150,8 +166,14 @@ example by an undo.
 
 The chimney inspector gets a Finish section with the color picker that the roof inspector uses. A
 stack has one surface (`chimney:<id>`), so the section has no "Applies to" choice. No pattern
-family covers a stack yet, so the section shows no pattern picker until one does. Selecting a stack makes its surface the paint target. Removing a stack already drops its paint, and one
-undo already brings both back.
+family covers a stack yet, so the section shows no pattern picker until one does. Selecting a stack
+makes its surface the paint target. Removing a stack already drops its paint, and one undo already
+brings both back.
+
+The color picker now shows which color is stored. The chip of that color is pressed
+(`aria-pressed="true"`) and has a ring, and the other chips are not pressed. The wall, room, and roof
+inspectors and the paint panel use the same picker, so they show it too. A pattern brings its own
+colors, so with a pattern no chip is pressed.
 
 ### Owner decisions
 
@@ -176,13 +198,13 @@ undo already brings both back.
   wall sets the angle there and names the held angle.
 - The held rotation stays after a placement, whether by a press or with Enter.
 - The held rotation goes back to 0 when the tool is armed again, as furniture rotation does.
-- A run of R presses on a selected stack is one undo step.
+- A run of R presses on a selected stack is one undo step, and a typed angle is not part of it.
 
 ### Open design questions
 
 1. **R against the Underlay letter.** The keyboard spec reserves R as the Underlay tool letter and
-   Shift+R as "arm Underlay and open its drawer". Neither is built, and no shipping binding
-   conflicts. The spec also reserves "R quarter-turn, Shift+R counter" as the one rotation grammar,
+   Shift+R as "arm Underlay and open its drawer". Neither is built. The one shipping binding
+   that conflicts is walk mode in the split view, and the selection stands down there. The spec also reserves "R quarter-turn, Shift+R counter" as the one rotation grammar,
    which this record follows. The router of #1512 should rank a tool's own keys and the
    selection's keys above the tool letters, as it already lets tool letters yield during a drag.
 2. **A ghost that shows the stops.** The tool could draw the room's square directions while R is
@@ -195,7 +217,8 @@ undo already brings both back.
 - Core gains a wall-face snap for a stack, the turn stops of a point on a floor, and a placement
   that takes a pose (a center and a rotation). The editor gains the bypass check, the options
   field, the selection turn hook, and the Finish section.
-- No schema change and no new command: the turn on a selected stack dispatches `set-chimney`.
+- No schema change and no new command: the turn on a selected stack dispatches `set-chimney`, whose
+  parameters gain an optional gesture name.
 
 ## Known limits and follow-ups
 

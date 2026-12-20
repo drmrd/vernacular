@@ -22,10 +22,10 @@ Each was read on this branch at e98dea8ab.
 - The Roof tool reads `useOptionalSnapPreferences()` (`editor/plan/snap-preferences-context.ts`) and snaps only when `preferences.enabled`, with tolerance `preferences.pixelRadius / viewport.scale` (`editor/elements/roof/use-roof-tool.ts`, `useCornerSnap`). `SNAP_PIXEL_TOLERANCE` is 12 px; the test mount's scale is 0.08, so the radius is 150 mm, and the roof test support exposes `snapRadiusMm()`.
 - `useChimneyTool` (`editor/elements/chimney/use-chimney-tool.ts`, 98 lines) holds `placeAt(point)`, the candidate ghost (`useCandidateGhost`), and the pointer handlers; `onPointerMove` calls `moveOutline(placedChimneyFootprint(world))`. `useChimneyToolKeys` (`use-chimney-tool-keys.ts`, 35 lines) handles Enter and the arrows through `useArmedToolKeydown`. Sentences are in `chimney-tool-messages.ts`. The entry (`chimney-tool.ts`) has no `Options`.
 - `useHeldAltKey(active)` (`editor/plan/use-held-alt-key.ts`) mirrors `event.altKey` from window keydown and keyup. The wall tools use it for their free-angle bypass (`use-plan-interaction.ts`, `use-wall-editing.ts`). `keyBelongsElsewhere` and `useArmedToolKeydown` (`editor/plan/keyboard-guard.ts`) do not filter Alt.
-- R today: `editor/plan/use-furniture-keyboard.ts` binds `r` (either case) only while the tool is `place-furniture`; `bridge/react/walk-session.ts` binds `KeyR` only in 3D walk mode. The editor command registry (`editor/commands/`) and `selection-key-actions.ts` bind no R. No shipping binding conflicts. The keyboard spec (`docs/specs/2026-07-06-keyboard-and-command-model.md`, section 3) reserves R as the Underlay tool letter and Shift+R as "arm Underlay and open its drawer", neither built, and also reserves "R quarter-turn, Shift+R counter" as the rotation grammar.
+- R today: `editor/plan/use-furniture-keyboard.ts` binds `r` (either case) only while the tool is `place-furniture`; `bridge/react/walk-session.ts` binds `KeyR` only in 3D walk mode. The editor command registry (`editor/commands/`) and `selection-key-actions.ts` bind no R. One shipping binding conflicts, in the split view: both listeners sit on `window`, so R in walk mode would shut the doors and also turn the stack selected in the plan. Cycle 11 makes the selection stand down there. The 3D-only view mounts no plan, so nothing else answers R in it. The keyboard spec (`docs/specs/2026-07-06-keyboard-and-command-model.md`, section 3) reserves R as the Underlay tool letter and Shift+R as "arm Underlay and open its drawer", neither built, and also reserves "R quarter-turn, Shift+R counter" as the rotation grammar.
 - The tool rail renders the armed tool's `Options` (`editor/shell/tool-rail.tsx`). Per-tool shared state lives in a provider mounted in `editor/shell/shell-providers.tsx` (`OpeningToolProvider`, `FurniturePlacementProvider`); `editor/plan/furniture-placement-context.ts` builds its provider with `createElement` in a `.ts` file and resets the furniture rotation on arm and disarm.
 - `AngleField({ inputId, rotation, onCommit })` (`editor/plan/angle-field.tsx`) shows degrees in the short form of `formatDegrees` ("0", "90", "22.5"), commits radians on Enter or blur unless the text still reads as the angle shown, commits nothing for text that is no plain decimal and marks it invalid with a hint, follows a new `rotation` unless an edit is pending (`useFollowingText`), and is labeled "Angle (deg)". The chimney inspector needs no key for it. `chimney-inspector.test.tsx` already pins the inspector's angle field.
-- `setChimney(id, changes)` (`core/commands/handlers/chimney-commands.ts`) coalesces with an immediately preceding `project/set-chimney` on the same stack with the same keys, so a run of rotation changes is one undo step. Removal drops the stack's paint entry, and the existing tests pin "restores the stack and its paint entry with one undo".
+- `setChimney(id, changes)` (`core/commands/handlers/chimney-commands.ts`) coalesces with an immediately preceding `project/set-chimney` on the same stack with the same keys, so a run of rotation changes is one undo step. Cycle 11 adds an optional third argument, `gesture`, and only changes of one gesture merge. Removal drops the stack's paint entry, and the existing tests pin "restores the stack and its paint entry with one undo".
 - Select-tool keys: `handleSelectionKey(event, ctx)` (`editor/plan/selection-key-actions.ts`, 164 lines) nudges with arrows through `translatableElements(ctx.kinds, ...)` and drives the clipboard with Mod+C/X/V. `useSelectionKeyboard` (`use-selection-keyboard.ts`) builds `SelectionKeyContext` and is inert off Select. `useElementEditors()` (`editor/elements/element-editors-context.ts`) gives the editor registry. `ElementEditor` (`editor/elements/element-editor.ts`, 58 lines) has `kind`, `Inspector`, `measure?`, `anchor?`, `moveGhost?`, `tool?`.
 - The plan's live region speaks `useToolFeedback()` speech under any tool (`editor/plan/plan-overlay.tsx`, `toolFeedbackSpeech`), and `ToolFeedbackProvider` is mounted shell-wide.
 - Paint: `paintTargetForSelection(selectedIds, active, rooms)` (`editor/paint/entity-surface.ts`, 131 lines) has wall, room, and roof branches and returns `{ kind: 'clear' }` for anything else. `CHIMNEY_NODE_PREFIX = 'chimney:'` and `chimneySelectionId(id)` are in `core/scene/chimney-scene-node.ts`. `RoofFinishSection` (`editor/elements/roof/roof-finish-section.tsx`) uses `SectionLabel` "Finish", `ColorPicker { surface, finishId, treatment, recent, dispatch }`, `PatternPicker`, `useActiveSurface`, `useSurfaceSelection`, and `finish-section.css`. `patternFamilyFor('chimney')` is undefined, so `PatternPicker` renders nothing for a stack. The engine already draws a stack with the material of its surface (`engine/scene/chimney-builder.ts`, `chimney-builder.test.ts` "draws every mesh with the masonry material of the stack and carries its surface").
@@ -39,7 +39,7 @@ Each was read on this branch at e98dea8ab.
 - Every GREEN brief ends with `pnpm vitest run core editor app scripts tests/architecture`. That run holds the repository guards: story coverage, the import-cycle test, and the tool-id reader test.
 - ESLint: functions at most 40 lines, files at most 300 lines, at most 3 parameters, no magic numbers except -1, 0, 1, 2, 100 (tests, stories, and registries are exempt).
 - `core/` imports no React and no Three.js. Every change to the project goes through `session.dispatch(command)`. The held rotation, the selection, and the tool feedback are editor state, not commands.
-- No schema change, no migration, and no new command. A turn of a selected stack is `setChimney(id, { rotation })`.
+- No schema change, no migration, and no new command. A turn of a selected stack is `setChimney(id, { rotation }, 'turn')`, where the third argument names the gesture.
 - Every new component `.tsx` gets a co-located story in its GREEN commit (ADR-0111). Providers are built with `createElement` in `.ts` files, as `furniture-placement-context.ts` is.
 - No new branch on a tool id or a kind id in `editor/plan/` or `editor/tools/`. `place-chimney` and `CHIMNEY_KIND_ID` appear only under `editor/elements/chimney/`, `editor/paint/entity-surface.ts` (which already names roofs and rooms), and tests.
 - The bypass is decided in one function, `snapBypassed`, and nowhere else, so #1512 can move it.
@@ -59,7 +59,7 @@ Each was read on this branch at e98dea8ab.
 8. **The held rotation** lives in a `ChimneyToolProvider` mounted in `shell-providers.tsx` and returns to 0 when the tool is armed again. It stays after a placement, so the next stack starts at the same angle. It is shared by the tool hook and the tool's options field.
 9. **The options field** reads "Placement angle (deg)", so it is never confused with the inspector's "Angle (deg)" when a placed stack is selected while the tool stays armed. `AngleField` gains an optional `label` that defaults to "Angle (deg)", and an optional `onTypedAngle` that reports each entry that reads as an angle while the user types. The options field sets the held rotation from it, so the ghost turns before Enter and a press places what the user sees. An empty or invalid entry keeps the last held angle, and the typed text is never rewritten during the edit. Every angle field takes a plain decimal with an optional minus sign, trimmed. On Enter or blur, any other text, an empty field included, stays with `aria-invalid` and the hint "Enter an angle in degrees, such as 45" until the text reads as an angle or the angle changes from outside.
 10. **A selected stack turns through the editor registry.** `ElementEditor` gains `turn?(request)`, which returns the command and the sentence for the live region; the Select keys call it only when exactly one element is selected and its editor has it. The tool and the selected stack share one turn rule, `rotationAfterTurn`. A turn that leaves a corner of the stack inside a wall is allowed, as it is with the inspector's angle field. The selection keys stay free of kind ids.
-11. **The Finish section** has the label "Finish" and the color picker for `{ kind: 'chimney', chimneyId }`, with no "Applies to" choice, no pattern picker, and no clear button.
+11. **The Finish section** has the label "Finish" and the color picker for `{ kind: 'chimney', chimneyId }`, with no "Applies to" choice, no pattern picker, and no clear button. The color picker marks the stored color: its chip has `aria-pressed="true"` and a ring in the indicator color, the other chips have `"false"`. That holds for every inspector that shows the picker. A pattern has its own colors, so it marks no chip.
 
 ## Owner decisions
 
@@ -71,7 +71,7 @@ From ADR-0288, answered on 2026-12-18:
 4. Turn: a stack turns with a wall only when it snaps; otherwise it keeps the held rotation, 0 by default. R and Shift+R step through the stops of its room, for the ghost and for a selected stack. A field takes a typed angle.
 5. The refusal tests the snapped center.
 
-Defaults ADR-0288 takes for the owner to revisit: the no-room fallback (nearest face, then quarter turns), R while snapped changes the held rotation and the snap still wins, the held rotation resets on arming, and a run of R presses is one undo step.
+Defaults ADR-0288 takes for the owner to revisit: the no-room fallback (nearest face, then quarter turns), R while snapped changes the held rotation and the snap still wins, the held rotation resets on arming, and a run of R presses is one undo step. An angle typed in the inspector is not part of that run.
 
 ## Contract
 
@@ -147,8 +147,22 @@ export function rotationAfterTurn(
   direction: TurnDirection,
 ): number
 
-// editor/plan/turn-key.ts (new): the one reading of R and Shift+R
+// editor/plan/turn-key.ts (new): how the Chimney tool and the selection read R and Shift+R.
+// The furniture tool keeps its own reading in editor/plan/use-furniture-keyboard.ts.
 export function turnDirectionOf(event: KeyboardEvent): TurnDirection | null
+
+// core/commands/handlers/chimney-commands.ts (changed): only changes of one gesture merge
+export function setChimney(
+  chimneyId: string,
+  changes: ChimneyChanges,
+  gesture?: string,
+): Command<SetChimneyParams>
+
+// editor/plan/use-walk-beside-plan.ts (new): whether a walk runs in the 3D pane of the split view
+export function useWalkBesidePlan(): () => boolean
+
+// editor/plan/use-end-of-tool-sentence.ts (new): mounted once, in editor/shell/shell-providers.tsx
+export function useEndOfToolSentence(): void
 
 // editor/plan/angle-field.tsx (changed)
 // AngleFieldProps gains: label?: string  (default "Angle (deg)")
@@ -332,7 +346,10 @@ Geometry of the test story, for every editor cycle: the south wall's inner face 
   - Under the Chimney tool, R does not reach the selection keys (the selected stack keeps its rotation; cycle 9 owns R there).
   - R in the inspector's text field turns nothing.
   - The stops come from the stack's base floor walls at its center.
-- **Implementer.** `ElementTurnRequest`, `ElementTurn`, and `turn?` on `ElementEditor`. `chimney-selection-turn.ts` returns `setChimney(id, { rotation })` with the next stop around the stack's center on its base floor, and the sentence for the new angle. `handleSelectionTurnKey` in `selection-turn-key.ts` runs beside `handleSelectionKey` with its own context: `editors` from `useElementEditors()` and `announce(text)` through `useToolFeedback().show`. It calls `preventDefault` only for a press that turns something. No kind id in `editor/plan/`.
+  - Type 33.69 in the inspector, press R, and undo: the stack is back at 33.69. A second undo gives the first angle. A turn of another stack, or another edit between two turns, also ends the run.
+  - In the split view with walk mode on, R turns nothing. In the plan-only view it turns the stack, also when the store still holds walk mode.
+  - After R, the live region says the angle until the selection or the project changes (a selection, a cleared selection, an undo, a redo, a nudge, a typed angle). Then it reads the selection again. A second R says the second angle.
+- **Implementer.** `ElementTurnRequest`, `ElementTurn`, and `turn?` on `ElementEditor`. `chimney-selection-turn.ts` returns `setChimney(id, { rotation }, 'turn')` with the next stop around the stack's center on its base floor, and the sentence for the new angle. `handleSelectionTurnKey` in `selection-turn-key.ts` runs beside `handleSelectionKey` with its own context: `editors` from `useElementEditors()` and `announce(text)` through `useToolFeedback().show`. It calls `preventDefault` only for a press that turns something. No kind id in `editor/plan/`. The end of the sentence is one shared rule for every tool (ADR-0273), and its commit touches no chimney file.
 - **Commits.** `test: pin R and Shift+R turning a selected chimney stack in one undo step`, `feat: turn a selected chimney stack square to its room with R and Shift+R`, then `refactor:` or `refactor: mark the selected stack turn cycle blue`.
 
 ### Cycle 12: selecting a stack makes its surface the paint target
@@ -347,7 +364,7 @@ Geometry of the test story, for every editor cycle: the south wall's inner face 
 ### Cycle 13: the chimney inspector picks the stack's finish
 
 - **Tests**:
-  - `chimney-finish-section.test.tsx`: the section has the label "Finish" and the color picker's swatches. Choosing a finish dispatches `assignSurfaceTreatment({ kind: 'chimney', chimneyId }, ...)`; with a treatment given, its swatch shows as chosen. There is no "Applies to" choice and no pattern fieldset.
+  - `chimney-finish-section.test.tsx`: the section has the label "Finish" and the color picker's swatches. Choosing a color dispatches `assignSurfacePaint({ kind: 'chimney', chimneyId }, color, finishId)`; with a treatment given, the swatch of its color has `aria-pressed="true"` and the others have `"false"`. There is no "Applies to" choice and no pattern fieldset.
   - `chimney-inspector.test.tsx` gains: the inspector of a selected stack shows the Finish section after the measure fields, and a finish chosen there is one undo step and is stored under `chimney:<id>`.
 - **Implementer.** `ChimneyFinishSection` with `SectionLabel`, `ColorPicker`, and `finish-section.css`; the inspector passes `resolveSurfacePaint(project, surface)` and `dispatch`. Add `chimney-finish-section.stories.tsx`; update `chimney-inspector.stories.tsx` only if it no longer renders.
 - **Commits.** `test: pin a Finish section in the chimney inspector`, `feat: choose a chimney stack's finish in the inspector`, then `refactor:` or `refactor: mark the chimney finish cycle blue`.
@@ -373,8 +390,8 @@ Geometry of the test story, for every editor cycle: the south wall's inner face 
 4. **Only the active floor.** Faces of other floors never snap (cycle 5).
 5. **The refusal reads the snapped center** for pointer and keyboard (cycles 4, 5, 7).
 6. **Mixed input.** The ghost follows the last input, now snapped, and the Alt toggle re-resolves it without a move (cycles 5, 6, 7). A finger or a pen that lifts leaves the ghost at the tap; only a mouse that leaves the plan gives it back to the candidate.
-7. **R never fires where it does not belong:** in a text field, with a modifier, under another tool, or on a mixed selection (cycles 9 and 11).
-8. **One undo step** for a run of turns (cycle 11) and for a finish (cycle 13).
+7. **R never fires where it does not belong:** in a text field, with a modifier, under another tool, on a mixed selection, or while a walk runs beside the plan (cycles 9 and 11).
+8. **One undo step** for a run of turns, which a typed angle ends (cycle 11), and for a finish (cycle 13).
 9. **No kind or tool id** in `editor/plan/` or `editor/tools/` (cycle 11, repeated at the gate).
 10. **No copy.** The face snap does not copy `snapToOutlines`; the finish section does not copy the roof's; `pnpm dup` at zero.
 
@@ -394,7 +411,7 @@ Geometry of the test story, for every editor cycle: the south wall's inner face 
 
 ## Baselines
 
-- Two new stories (`chimney-tool-options`, `chimney-finish-section`) need first baselines on CI. The chimney inspector story baseline changes with the Finish section. Look at each diff before it is committed.
+- Two new stories (`chimney-tool-options`, `chimney-finish-section`) need first baselines on CI (the finish section has two stories, "Default" and "With A Chosen Color"). The four chimney inspector story baselines change with the Finish section, and the "Active Surface" story of the paint panel changes with the ring around its recent color. Look at each diff before it is committed.
 - The tool rail story or app screenshots with the Chimney tool armed change with the options field, if any exist.
 - No scene baseline changes.
 
@@ -404,7 +421,7 @@ ADR-0288 is written and committed with the spec edit in this branch's first `doc
 
 ## Open design questions
 
-1. **R against the Underlay letter.** No shipping conflict. When #1512 builds the router, the tool's and the selection's own keys should outrank tool letters. ADR-0288 records it.
+1. **R against the Underlay letter.** R is free today apart from walk mode in the split view, where the selection stands down. When #1512 builds the router, the tool's and the selection's own keys should outrank tool letters. ADR-0288 records it.
 2. **Alt against held X.** The keyboard spec suspends all snapping with held X; this plan follows the wall tools' Alt. #1512 should settle one modifier.
 3. **A ghost that shows the turn stops.** Not in this plan.
 4. **A masonry pattern family** so a stack can take brick or stone as a roof takes roofing. Not in this plan; needs an issue.
