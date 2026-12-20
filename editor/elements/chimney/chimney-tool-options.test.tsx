@@ -120,6 +120,84 @@ describe('the placement angle field of the Chimney tool', () => {
   })
 })
 
+describe('the placement angle field of the Chimney tool while an angle is being typed', () => {
+  it('places a stack turned by the typed angle on a press with no Enter before it', async () => {
+    const { moveTo, pressAt, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await userEvent.clear(placementField())
+    await userEvent.type(placementField(), '45')
+    pressAt(OPEN_FLOOR)
+
+    expect(chimneys()).toHaveLength(1)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(EIGHTH_TURN, 9)
+  })
+
+  it('turns the ghost at each keystroke that leaves a finite angle', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await userEvent.clear(placementField())
+
+    await userEvent.type(placementField(), '4')
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, (4 * Math.PI) / 180))
+
+    await userEvent.type(placementField(), '5')
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, EIGHTH_TURN))
+  })
+
+  it('leaves the text as typed while the ghost turns, a trailing point included', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await userEvent.clear(placementField())
+
+    await userEvent.type(placementField(), '45.')
+
+    expect(placementField()).toHaveValue('45.')
+    expect(placementField()).toHaveFocus()
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, EIGHTH_TURN))
+  })
+
+  it('leaves the text as typed when it holds a finer angle than the field shows', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await userEvent.clear(placementField())
+
+    await userEvent.type(placementField(), '30.456')
+
+    expect(placementField()).toHaveValue('30.456')
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, (30.456 * Math.PI) / 180))
+  })
+
+  it('adds no undo step and dispatches no command', async () => {
+    const { moveTo, dispatched, session } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await userEvent.clear(placementField())
+    await userEvent.type(placementField(), '45')
+
+    expect(dispatched()).toEqual([])
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it.each([
+    ['empty', ''],
+    ['a lone minus sign', '-'],
+    ['not a number', 'abc'],
+  ])('keeps the last held angle while the entry is %s', async (_name, entry) => {
+    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await userEvent.clear(placementField())
+    await userEvent.type(placementField(), '45')
+
+    await userEvent.clear(placementField())
+    if (entry !== '') await userEvent.type(placementField(), entry)
+
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, EIGHTH_TURN))
+    pressAt(OPEN_FLOOR)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(EIGHTH_TURN, 9)
+  })
+})
+
 describe('the placement angle field of the Chimney tool next to the inspector of a selected stack', () => {
   it('is a second field that turns no placed stack', async () => {
     const { pressAt, selection, chimneys } = await mountArmed({ withInspector: true })
