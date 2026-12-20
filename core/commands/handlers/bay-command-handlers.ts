@@ -23,6 +23,7 @@ import {
   type SetBayParams,
   type SetBayTypeParams,
 } from './bay-commands'
+import { checkBayChange } from './changed-bay-rules'
 import { mapTargetFloor } from './map-target-floor'
 import { requireFloor } from './require-floor'
 
@@ -61,11 +62,6 @@ function requireBay(floor: Floor, bayId: string): Bay {
   return bay as Bay
 }
 
-function acceptedPlace(bay: Bay, floor: Floor): Bay {
-  requireNoRefusal(checkBayPlace(bay, floor))
-  return bay
-}
-
 function changeBay(
   state: Project,
   { floorId, bayId }: { floorId: string; bayId: string },
@@ -79,6 +75,19 @@ function changeBay(
   }))
 }
 
+/** Changes the sizes, the place, or the type of a bay. */
+function reshapeBay(
+  state: Project,
+  ids: { floorId: string; bayId: string },
+  reshape: (bay: Bay) => Bay,
+): void {
+  changeBay(state, ids, (bay, floor) => {
+    const reshaped = reshape(bay)
+    requireNoRefusal(checkBayChange(bay, reshaped, floor))
+    return reshaped
+  })
+}
+
 function withChanges(bay: Bay, changes: BayChanges): Bay {
   const values = Object.entries({ ...bay, ...changes }).filter(([, value]) => value !== null)
   return Object.fromEntries(values) as unknown as Bay
@@ -87,15 +96,13 @@ function withChanges(bay: Bay, changes: BayChanges): Bay {
 // A facet window may stop fitting here: derivation then moves or narrows it (ADR-0280).
 const setBayHandler: CommandHandler<Project, SetBayParams> = {
   apply(state, params) {
-    changeBay(state, params, (bay, floor) => acceptedPlace(withChanges(bay, params.changes), floor))
+    reshapeBay(state, params, (bay) => withChanges(bay, params.changes))
   },
 }
 
 const moveBayHandler: CommandHandler<Project, MoveBayParams> = {
   apply(state, params) {
-    changeBay(state, params, (bay, floor) =>
-      acceptedPlace({ ...bay, position: params.position }, floor),
-    )
+    reshapeBay(state, params, (bay) => ({ ...bay, position: params.position }))
   },
 }
 
@@ -134,9 +141,7 @@ const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParam
 
 const setBayTypeHandler: CommandHandler<Project, SetBayTypeParams> = {
   apply(state, params) {
-    changeBay(state, params, (bay, floor) =>
-      acceptedPlace(convertedToBayType(bay, params.type), floor),
-    )
+    reshapeBay(state, params, (bay) => convertedToBayType(bay, params.type))
   },
 }
 

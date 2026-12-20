@@ -12,16 +12,37 @@ const MIN_FRONT_MM = 300
 const MIN_SIDE_ANGLE_DEGREES = 15
 const MAX_SIDE_ANGLE_DEGREES = 89
 
-function isSideAngleInRange(angle: number | undefined): boolean {
-  return angle !== undefined && angle >= MIN_SIDE_ANGLE_DEGREES && angle <= MAX_SIDE_ANGLE_DEGREES
+/** A rule on the sizes of a bay, whatever wall it stands on. */
+export interface BaySizeRule {
+  readonly message: string
+  /** How far the bay falls short of the rule. 0 or less means that the bay keeps it. */
+  readonly shortfall: (bay: Bay) => number
 }
 
-function areSideAnglesInRange(bay: Bay): boolean {
-  const angles = sideAngles(bay)
-  return (
-    angles === undefined || (isSideAngleInRange(angles.start) && isSideAngleInRange(angles.end))
-  )
+function sideAngleRule(side: 'start' | 'end'): BaySizeRule {
+  return {
+    message: BAY_MESSAGES.sideAngleOutOfRange,
+    shortfall: (bay) => {
+      const angles = sideAngles(bay)
+      if (angles === undefined) return 0
+      const angle = angles[side]
+      if (angle === undefined) return Infinity
+      return Math.max(MIN_SIDE_ANGLE_DEGREES - angle, angle - MAX_SIDE_ANGLE_DEGREES)
+    },
+  }
 }
+
+/** The size rules in the order in which a bay is told of them. */
+export const BAY_SIZE_RULES: readonly BaySizeRule[] = [
+  { message: BAY_MESSAGES.widthTooSmall, shortfall: (bay) => MIN_WIDTH_MM - bay.width },
+  { message: BAY_MESSAGES.depthTooSmall, shortfall: (bay) => MIN_DEPTH_MM - bay.depth },
+  sideAngleRule('start'),
+  sideAngleRule('end'),
+  {
+    message: BAY_MESSAGES.frontTooShort,
+    shortfall: (bay) => MIN_FRONT_MM - LENGTH_TOLERANCE_MM - frontLength(bay),
+  },
+]
 
 type HostWall = Pick<Wall, 'start' | 'end' | 'thickness'>
 
@@ -31,19 +52,25 @@ function liesOnWall(bay: Bay, hostWall: HostWall): boolean {
   return bay.position >= reach && bay.position <= pathLength(wallPath(hostWall)) - reach
 }
 
+function brokenSizeRule(bay: Bay): string | undefined {
+  return BAY_SIZE_RULES.find(({ shortfall }) => !(shortfall(bay) <= 0))?.message
+}
+
 /** The message of the first size rule that the bay breaks on its wall, or undefined for none. */
 export function checkBaySize(bay: Bay, hostWall: HostWall): string | undefined {
-  if (!(bay.width >= MIN_WIDTH_MM)) return BAY_MESSAGES.widthTooSmall
-  if (!(bay.depth >= MIN_DEPTH_MM)) return BAY_MESSAGES.depthTooSmall
-  if (!areSideAnglesInRange(bay)) return BAY_MESSAGES.sideAngleOutOfRange
-  if (!(frontLength(bay) >= MIN_FRONT_MM - LENGTH_TOLERANCE_MM)) return BAY_MESSAGES.frontTooShort
-  if (!liesOnWall(bay, hostWall)) return BAY_MESSAGES.notOnTheWall
-  return undefined
+  const broken = brokenSizeRule(bay)
+  if (broken !== undefined) return broken
+  return liesOnWall(bay, hostWall) ? undefined : BAY_MESSAGES.notOnTheWall
+}
+
+/** The message of the first rule that the bay breaks on its floor, its sizes and windows aside. */
+export function checkBayStretch(bay: Bay, floor: Floor): string | undefined {
+  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
+  if (hostWall === undefined) return BAY_MESSAGES.hostWallMissing
+  return liesOnWall(bay, hostWall) ? checkBaySpan(bay, floor) : BAY_MESSAGES.notOnTheWall
 }
 
 /** The message of the first rule that the bay breaks on its floor, its windows aside. */
 export function checkBayPlace(bay: Bay, floor: Floor): string | undefined {
-  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
-  if (hostWall === undefined) return BAY_MESSAGES.hostWallMissing
-  return checkBaySize(bay, hostWall) ?? checkBaySpan(bay, floor)
+  return brokenSizeRule(bay) ?? checkBayStretch(bay, floor)
 }
