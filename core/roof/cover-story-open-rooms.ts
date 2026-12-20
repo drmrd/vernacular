@@ -27,7 +27,7 @@ function areaInside(
   return totalArea(pieces) - totalArea(outside)
 }
 
-function rectangleWidth(corners: readonly Point[]): number {
+export function shorterSide(corners: readonly Point[]): number {
   const [first, second, third] = corners
   if (!first || !second || !third) return 0
   return Math.min(distance(first, second), distance(second, third))
@@ -50,7 +50,7 @@ export function rectanglesOverCoveredRooms(
   )
   const coveredParts = coveredOuterPolygons.flatMap(convexParts)
   const kept = new Set(rectangles)
-  const narrowestFirst = [...rectangles].sort((a, b) => rectangleWidth(a) - rectangleWidth(b))
+  const narrowestFirst = [...rectangles].sort((a, b) => shorterSide(a) - shorterSide(b))
   for (const rectangle of narrowestFirst) {
     const others = [...kept].filter((other) => other !== rectangle)
     const ownPart = subtractConvexPolygons(rectangle, others)

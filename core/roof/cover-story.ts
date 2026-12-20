@@ -9,7 +9,11 @@ import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { isDegenerateFace, LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { boundarySideLengths, isOneOverlappingGroup } from '../geometry/rectangle-union'
 import { crossProduct, dot, subtract, unit } from '../geometry/vector'
-import { rectanglesOverCoveredRooms, type OpenRoomArea } from './cover-story-open-rooms'
+import {
+  rectanglesOverCoveredRooms,
+  shorterSide,
+  type OpenRoomArea,
+} from './cover-story-open-rooms'
 import { acceptedRoofOn, type RoofStartingValues } from './roof-on-corners'
 
 export type { OpenRoomArea, RoofStartingValues }
@@ -98,12 +102,7 @@ function leavesNoCourtyard(
 }
 
 function isNarrow(corners: readonly Point[]): boolean {
-  const [first, second, third] = corners
-  // Every caller passes the four corners of a rectangle, so the guard only satisfies
-  // noUncheckedIndexedAccess and never fires.
-  if (!first || !second || !third) return false
-  const width = Math.min(distance(first, second), distance(second, third))
-  return width < MINIMUM_COVER_STORY_SIDE_MM - LENGTH_TOLERANCE_MM
+  return shorterSide(corners) < MINIMUM_COVER_STORY_SIDE_MM - LENGTH_TOLERANCE_MM
 }
 
 function hasSliverBody(rectangles: readonly (readonly Point[])[]): boolean {
@@ -161,6 +160,7 @@ export function storyCover(
     return rightAngleCover(rectanglesOverCoveredRooms(outerPolygons, roomsToLeaveOpen), values)
   }
   const hull = convexHull(outerPolygons.flat())
+  // Rooms whose outer polygons are all degenerate have no hull to cover.
   if (hull.length === 0) return { refusal: 'no-rooms' }
   const roomSides = outerPolygons.flatMap(sidesOf)
   const coversHull = sidesOf(hull).every((hullSide) => isCovered(hullSide, roomSides))
