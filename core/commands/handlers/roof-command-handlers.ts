@@ -4,8 +4,7 @@ import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
 import { checkedRoof } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
@@ -24,6 +23,7 @@ import {
   type SetRoofFormParams,
   type SetRoofOutlineParams,
   type SetRoofParametersParams,
+  type RoofCommands,
 } from './roof-commands'
 
 function firstDuplicate(ids: readonly string[]): string | undefined {
@@ -162,14 +162,11 @@ const setRoofFormHandler: CommandHandler<Project, SetRoofFormParams> = {
   },
 }
 
-export function registerRoofCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(ADD_ROOFS, addRoofsHandler)
-    .registerUntyped(REMOVE_ROOF, removeRoofHandler)
-    .registerUntyped(SET_ROOF_OUTLINE, setRoofOutlineHandler)
-    .registerUntyped(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
-    .registerUntyped(SET_ROOF_PARAMETERS, setRoofParametersHandler)
-    .registerUntyped(SET_ROOF_FORM, setRoofFormHandler)
+export function registerRoofCommands(registry: CommandRegistrar<Project, RoofCommands>): void {
+  registry.register(ADD_ROOFS, addRoofsHandler)
+  registry.register(REMOVE_ROOF, removeRoofHandler)
+  registry.register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
+  registry.register(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
+  registry.register(SET_ROOF_PARAMETERS, setRoofParametersHandler)
+  registry.register(SET_ROOF_FORM, setRoofFormHandler)
 }

@@ -1,5 +1,5 @@
 import type { Roof, RoofEdge, RoofEdgeKind } from '../../model/roof'
-import type { Command } from '../command'
+import type { CommandOf, LegacyCoalescing } from '../command'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const ADD_ROOFS = 'floor/add-roofs'
@@ -9,7 +9,10 @@ export interface AddRoofsParams {
   roofs: Roof[]
 }
 
-export function addRoofs(floorId: string, roofs: Roof[]): Command<AddRoofsParams> {
+export function addRoofs(
+  floorId: string,
+  roofs: Roof[],
+): CommandOf<RoofCommands, typeof ADD_ROOFS> {
   return {
     type: ADD_ROOFS,
     params: { floorId, roofs },
@@ -24,7 +27,10 @@ export interface RemoveRoofParams {
   roofId: string
 }
 
-export function removeRoof(floorId: string, roofId: string): Command<RemoveRoofParams> {
+export function removeRoof(
+  floorId: string,
+  roofId: string,
+): CommandOf<RoofCommands, typeof REMOVE_ROOF> {
   return {
     type: REMOVE_ROOF,
     params: { floorId, roofId },
@@ -44,7 +50,7 @@ export function setRoofOutline(
   floorId: string,
   roofId: string,
   outline: RoofEdge[],
-): Command<SetRoofOutlineParams> {
+): CommandOf<RoofCommands, typeof SET_ROOF_OUTLINE> & LegacyCoalescing {
   return {
     type: SET_ROOF_OUTLINE,
     params: { floorId, roofId, outline },
@@ -68,7 +74,7 @@ export function setRoofEdgeKinds(
   floorId: string,
   roofId: string,
   kinds: Record<string, RoofEdgeKind>,
-): Command<SetRoofEdgeKindParams> {
+): CommandOf<RoofCommands, typeof SET_ROOF_EDGE_KIND> {
   return {
     type: SET_ROOF_EDGE_KIND,
     params: { floorId, roofId, kinds },
@@ -117,7 +123,7 @@ export function setRoofParameters(
   floorId: string,
   roofId: string,
   parameters: RoofParameters,
-): Command<SetRoofParametersParams> {
+): CommandOf<RoofCommands, typeof SET_ROOF_PARAMETERS> & LegacyCoalescing {
   return {
     type: SET_ROOF_PARAMETERS,
     params: { floorId, roofId, parameters },
@@ -143,10 +149,19 @@ export function setRoofForm(
   floorId: string,
   roofId: string,
   { kinds, parameters }: Pick<SetRoofFormParams, 'kinds' | 'parameters'>,
-): Command<SetRoofFormParams> {
+): CommandOf<RoofCommands, typeof SET_ROOF_FORM> {
   return {
     type: SET_ROOF_FORM,
     params: { floorId, roofId, kinds, parameters },
     description: 'Set roof form',
   }
+}
+
+export interface RoofCommands {
+  [ADD_ROOFS]: AddRoofsParams
+  [REMOVE_ROOF]: RemoveRoofParams
+  [SET_ROOF_OUTLINE]: SetRoofOutlineParams
+  [SET_ROOF_EDGE_KIND]: SetRoofEdgeKindParams
+  [SET_ROOF_PARAMETERS]: SetRoofParametersParams
+  [SET_ROOF_FORM]: SetRoofFormParams
 }
