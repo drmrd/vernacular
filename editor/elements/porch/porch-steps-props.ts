@@ -49,6 +49,7 @@ export function porchStepsListProps({
   const newFlight = withNewPorchSteps(porch)?.at(-1)
   const addFlight = (flight: PorchSteps) => {
     const command = addPorchSteps(floor.id, porch.id, flight)
+    // A hidden plan has no live region, so nothing is said there.
     if (placement?.arm) press(command, placement.finish)
     else press(command)
   }

@@ -53,10 +53,11 @@ function usePressRefusal(dispatch: (command: Command) => void): PressRefusal {
   const press = (command: Command, onApplied?: () => void) => {
     try {
       commit(command)
-      onApplied?.()
     } catch (error) {
       setRefusal(lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE))
+      return
     }
+    onApplied?.()
   }
   return { refusal, commit, press }
 }

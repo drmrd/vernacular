@@ -1,6 +1,6 @@
 import { GridFour, House, Ruler } from '@phosphor-icons/react'
 import { IconButton } from '../design-system'
-import { useViewMode } from '../viewport/view-mode'
+import { usePlanShown } from '../viewport/view-mode'
 import { useViewOverlay } from '../viewport/view-overlay-context'
 
 // Shown on a Grid, Dimensions, or Roof lines toggle the 3D-only view mode has made
@@ -24,7 +24,7 @@ const PLAN_ONLY_TITLES = {
 export function ViewToggles() {
   const { showGrid, showDimensions, showRoofLines, toggleGrid, toggleDimensions, toggleRoofLines } =
     useViewOverlay()
-  const planHidden = useViewMode().mode === 'preview'
+  const planHidden = !usePlanShown()
   return (
     <>
       <IconButton

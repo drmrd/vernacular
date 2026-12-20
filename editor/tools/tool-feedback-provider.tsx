@@ -1,16 +1,23 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import type { Point } from '../../core'
-import { useActiveTool } from './active-tool-context'
-import { ToolFeedbackContext, type ToolFeedback } from './tool-feedback-context'
+import { DEFAULT_TOOL, useActiveTool } from './active-tool-context'
+import {
+  ReturnToSelectContext,
+  ToolFeedbackContext,
+  type ToolFeedback,
+} from './tool-feedback-context'
 
 interface FeedbackState {
   readonly feedback: ToolFeedback
   readonly attempt: number
 }
 
-/** Holds what the active tool shows on the plan; a change of tool empties it. */
+/**
+ * Holds what the active tool shows on the plan. A change of tool empties it, unless the tool
+ * returned to Select with feedback of its own.
+ */
 export function ToolFeedbackProvider({ children }: { readonly children: ReactNode }) {
-  const { tool } = useActiveTool()
+  const { tool, setTool } = useActiveTool()
   const [state, setState] = useState<FeedbackState>({ feedback: {}, attempt: 0 })
   const [feedbackTool, setFeedbackTool] = useState(tool)
   if (feedbackTool !== tool) {
@@ -26,9 +33,22 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const clear = useCallback(() => {
     setState((current) => ({ ...current, feedback: {} }))
   }, [])
+  const returnToSelect = useCallback(
+    (feedback: ToolFeedback) => {
+      setTool(DEFAULT_TOOL)
+      // The tool is recorded in the same batch, so the change does not empty the new feedback.
+      setFeedbackTool(DEFAULT_TOOL)
+      show(feedback)
+    },
+    [setTool, show],
+  )
   const value = useMemo(
     () => ({ ...state, show, moveOutline, clear }),
     [state, show, moveOutline, clear],
   )
-  return <ToolFeedbackContext.Provider value={value}>{children}</ToolFeedbackContext.Provider>
+  return (
+    <ReturnToSelectContext.Provider value={returnToSelect}>
+      <ToolFeedbackContext.Provider value={value}>{children}</ToolFeedbackContext.Provider>
+    </ReturnToSelectContext.Provider>
+  )
 }

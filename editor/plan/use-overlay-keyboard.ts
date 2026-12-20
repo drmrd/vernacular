@@ -10,7 +10,10 @@ export interface OverlayKeyboard {
   focusIndex: number
   /** Ref for the overlay container, used to move DOM focus between proxies. */
   containerRef: RefObject<HTMLDivElement | null>
-  /** Container keydown: arrow/Home/End move the roving focus; Escape clears the selection, unless the armed tool works on it. */
+  /**
+   * Container keydown: arrow/Home/End move the roving focus; Escape clears the selection,
+   * unless the armed tool works on it.
+   */
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
   /** Replace the selection with one entity, or toggle it into the selection when additive. */
   onSelect: (id: string, additive: boolean) => void
@@ -19,9 +22,10 @@ export interface OverlayKeyboard {
 /**
  * Roving-tabindex focus management for the plan overlay proxies. Holds the focused
  * index, moves DOM focus on arrow/Home/End via nextFocusIndex, and clears the
- * selection on Escape, unless the armed tool works on it. Composed alongside (not replacing) use-selection-keyboard,
- * which still owns the select-tool editing keystrokes on the window; Enter and
- * Space selection is handled by the focused EntityProxy itself.
+ * selection on Escape, unless the armed tool works on it. Composed alongside (not
+ * replacing) use-selection-keyboard, which still owns the select-tool editing
+ * keystrokes on the window; Enter and Space selection is handled by the focused
+ * EntityProxy itself.
  */
 export function useOverlayKeyboard(count: number, selection: SelectionStore): OverlayKeyboard {
   const [focusIndex, setFocusIndex] = useState(0)

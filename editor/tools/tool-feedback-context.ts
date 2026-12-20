@@ -47,6 +47,21 @@ const FALLBACK_VALUE: ToolFeedbackValue = {
 
 export const ToolFeedbackContext = createContext<ToolFeedbackValue | null>(null)
 
+/**
+ * Returns to Select and shows the feedback there. A tool that ends calls this and not `setTool` and
+ * `show`, because the change of tool empties what `show` was given.
+ */
+export type ReturnToSelect = (feedback: ToolFeedback) => void
+
+export const ReturnToSelectContext = createContext<ReturnToSelect | null>(null)
+
+const STAY_ARMED: ReturnToSelect = () => {}
+
+/** Outside a provider the function does nothing, so the armed tool stays armed. */
+export function useReturnToSelect(): ReturnToSelect {
+  return useContext(ReturnToSelectContext) ?? STAY_ARMED
+}
+
 /** Outside a provider: empty feedback and functions that do nothing. */
 export function useToolFeedback(): ToolFeedbackValue {
   return useContext(ToolFeedbackContext) ?? FALLBACK_VALUE
