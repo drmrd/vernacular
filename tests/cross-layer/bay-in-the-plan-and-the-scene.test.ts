@@ -166,6 +166,7 @@ describe('the names of the parts of the sample bay', () => {
       'Wall 3',
       'Wall 4',
       'Room 1',
+      'Bay window 1',
     ])
   })
 })
