@@ -32,6 +32,9 @@ import { PlanView } from '../../plan/plan-view'
 import { Inspector } from '../../shell/inspector'
 import { ShellProviders } from '../../shell/shell-providers'
 import { ToolRail } from '../../shell/tool-rail'
+import { ViewModeViewport } from '../../viewport/view-mode-viewport'
+import { VIEW_MODE_LABELS } from '../../viewport/view-mode-labels'
+import type { ViewMode } from '../../viewport/view-mode'
 import { ActiveToolProvider } from '../../tools/active-tool-provider'
 import { ActiveToolStatus } from '../../tools/active-tool-status-test-support'
 import { EditLayerProvider } from '../../tools/edit-layer-provider'
@@ -129,7 +132,7 @@ function shellOver({ session, selection, activeFloor }: Stores, probed: Probed):
                       {planProbeElement(probed)}
                       <ToolRail />
                       <Inspector />
-                      <PlanView />
+                      <ViewModeViewport plan={<PlanView />} preview={<div />} />
                       <ActiveToolStatus />
                     </ShellProviders>
                   </EditLayerProvider>
@@ -151,7 +154,7 @@ export interface MountSelectedPorchOptions {
 }
 
 /**
- * The tool rail, the inspector, the plan, and the active tool's name over the invented story,
+ * The tool rail, the inspector, the plan under its view toggle, and the active tool's name over the invented story,
  * holding `porch` on the ground floor with that porch selected.
  */
 export function mountSelectedPorch(
@@ -193,4 +196,9 @@ export function addStepsButton(): HTMLElement {
 /** A click of the pointer on "Add steps", which the browser reports with a click count of one. */
 export async function clickAddSteps(): Promise<void> {
   await userEvent.click(addStepsButton())
+}
+
+/** Chooses a view mode with the toggle above the viewport, as a pointer does. */
+export async function switchToView(mode: ViewMode): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: VIEW_MODE_LABELS[mode] }))
 }

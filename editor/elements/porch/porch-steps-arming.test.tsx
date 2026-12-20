@@ -137,6 +137,6 @@ describe('"Add steps" with every open side taken', () => {
     expect(dispatched()).toEqual([])
     expect(storedPorch()?.steps).toStrictEqual(stepsBefore)
     expect(activeToolName()).toBe('Select')
-    expect(liveRegionText()).not.toBe('Click an open side of the porch to add steps')
+    expect(liveRegionText()).not.toBe(ARMED_SENTENCE)
   })
 })
