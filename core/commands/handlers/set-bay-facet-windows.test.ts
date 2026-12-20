@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BAY_MESSAGES } from '../../bay/bay-messages'
-import { SAMPLE_WINDOW, sampleBay } from '../../bay/bay-test-support'
+import { SAMPLE_WINDOW, sampleBay, sampleBoxBay } from '../../bay/bay-test-support'
 import type { Bay, BayFacetWindow } from '../../model/bay'
 import type { RuleName } from '../../model/rejection'
 import { SET_BAY_FACET_WINDOWS, setBayFacetWindows } from './bay-commands'
@@ -77,6 +77,16 @@ describe('setBayFacetWindows', () => {
     dispatcher.undo()
 
     expect(project).toEqual(before)
+  })
+
+  it('sets one window on every facet when some facets are too short for a window', () => {
+    const bay = sampleBoxBay({ depth: 300, facets: [{}, {}, {}] })
+    const project = projectWithBays({ ground: [bay] })
+    const everyFacet = [0, 1, 2].map((facet) => ({ facet, window: SAMPLE_WINDOW }))
+
+    bayDispatcher(project).dispatch(setBayFacetWindows(GROUND_FLOOR_ID, 'bay-1', everyFacet))
+
+    expect(storedFacets(project)).toEqual(Array(FACET_COUNT).fill({ window: SAMPLE_WINDOW }))
   })
 
   it('clears the window of a facet that is given none, and keeps the extensions of its entry', () => {

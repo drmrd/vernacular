@@ -43,9 +43,15 @@ describe('the fit of a window on a facet', () => {
     expect(refusal({ width: 49 })).toBe(BAY_MESSAGES.windowTooNarrow)
   })
 
-  it('refuses a window that fills a facet too short to leave the smallest opening width', () => {
-    expect(refusal({}, 349)).toBe(BAY_MESSAGES.windowTooNarrow)
+  it('accepts a window with no width on a facet too short for one, which then has no window', () => {
     expect(refusal({}, 350)).toBeUndefined()
+    expect(refusal({}, 349)).toBeUndefined()
+    expect(refusal({}, 200)).toBeUndefined()
+  })
+
+  it('refuses a window with a width of its own on a facet too short for it', () => {
+    expect(refusal({ width: 50 }, 350)).toBeUndefined()
+    expect(refusal({ width: 50 }, 349)).toBe(BAY_MESSAGES.windowTooWideForTheFacet)
   })
 })
 
