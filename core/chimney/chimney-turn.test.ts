@@ -200,3 +200,24 @@ describe('nextTurnStop', () => {
     }
   })
 })
+
+describe('nextTurnStop from an angle committed with two decimals of a degree', () => {
+  const centiDegrees = (radians: number): number =>
+    (Math.round(((radians * 180) / Math.PI) * 100) / 100) * (Math.PI / 180)
+  const stopsTurnedBy = (degrees: number): number[] =>
+    [0, 1, 2, 3].map((quarter) => (degrees * Math.PI) / 180 + quarter * QUARTER_TURN)
+
+  it.each([
+    { name: 'rounded down', degrees: 33.690067526 },
+    { name: 'rounded up', degrees: 20.006 },
+  ])('goes to the next stop, not to the same angle again, when $name', ({ degrees }) => {
+    const stops = stopsTurnedBy(degrees)
+
+    stops.forEach((stop, index) => {
+      const committed = centiDegrees(stop)
+
+      expectStop(nextTurnStop(committed, stops, 1), stops[(index + 1) % stops.length]!)
+      expectStop(nextTurnStop(committed, stops, -1), stops[(index + 3) % stops.length]!)
+    })
+  })
+})

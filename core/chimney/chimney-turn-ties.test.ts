@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
 import {
+  cantedRoomWalls,
+  faceOrders,
   RECTANGLE_EAST_MM,
   RECTANGLE_NORTH_MM,
   WALL_THICKNESS_MM,
@@ -13,6 +15,7 @@ const QUARTER_TURN = Math.PI / 2
 const THIRTY_DEGREES = Math.PI / 6
 
 const QUARTERS = [0, QUARTER_TURN, Math.PI, 3 * QUARTER_TURN]
+const QUARTERS_FROM_EIGHTH = QUARTERS.map((stop) => stop + Math.PI / 4)
 const TURNED_BY_THIRTY = QUARTERS.map((stop) => stop + THIRTY_DEGREES)
 
 function expectStops(actual: readonly number[], expected: readonly number[]): void {
@@ -39,7 +42,42 @@ function rectangleWithSkewedNorthSide(skewMm: number): Wall[] {
   )
 }
 
+describe('chimneyTurnStops past an outer corner that is not square', () => {
+  const cases = [
+    {
+      name: 'on the east face side of the corner (8150, 4050)',
+      point: { x: 8150, y: 4050 },
+      stops: QUARTERS,
+    },
+    {
+      name: 'on the canted face side of the corner (8120, 4050)',
+      point: { x: 8120, y: 4050 },
+      stops: QUARTERS_FROM_EIGHTH,
+    },
+  ]
+
+  it.each(
+    cases.flatMap((cornerCase) =>
+      faceOrders(cantedRoomWalls()).map((wallOrder) => ({ ...cornerCase, ...wallOrder })),
+    ),
+  )('follows the face the snap prefers for a point $name, walls $order', (tied) => {
+    expectStops(chimneyTurnStops(tied.ordered, tied.point), tied.stops)
+  })
+})
+
 describe('chimneyTurnStops for two sides that are nearly parallel', () => {
+  it('gives one stop for two sides a hair apart', () => {
+    const hairApart = 0.4
+    const walls = rectangleWithSkewedNorthSide(hairApart)
+
+    const stops = chimneyTurnStops(walls, { x: 4000, y: 3000 })
+
+    expect(stops).toHaveLength(QUARTERS.length)
+    stops.forEach((stop, index) => {
+      expect(Math.abs(stop - QUARTERS[index]!)).toBeLessThan(SAME_STOP_RAD * 2)
+    })
+  })
+
   it('keeps two stops for two sides a clear angle apart', () => {
     const clearlyApart = 4
     const walls = rectangleWithSkewedNorthSide(clearlyApart)
