@@ -26,6 +26,8 @@ export interface HandleMove {
   graphAfterMove?: SceneGraph
   /** The parameters of the command that the element as it stands answers to. Absent until needed. */
   shownParameters?: string | undefined
+  /** Why the rules refused the last point the move asked for. Absent when they allowed it. */
+  refusal?: string | undefined
 }
 
 /** The start of a move of the handle, from the project as it is now. */
@@ -62,7 +64,8 @@ function parametersOf(command: Command | undefined): string | undefined {
 
 /**
  * Sends the command that puts the handle at the point, if the point is new, the rules allow it, and
- * it changes the element. A step along an edge does not move the handle of that edge.
+ * it changes the element. A step along an edge does not move the handle of that edge. The move
+ * keeps the sentence of a refusal for the caller to show.
  */
 export function sendMove(session: EditorSession, move: HandleMove, point: Point): void {
   // Saves building a command for a step that cannot change the element; the parameters would be equal.
@@ -70,6 +73,7 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   move.shownParameters ??= parametersOf(move.editing.moveHandle(move.gesture, move.handlePoint))
   move.handlePoint = point
   const command = move.editing.moveHandle(move.gesture, point)
+  move.refusal = command ? undefined : move.editing.refusalSentence?.(move.gesture, point)
   if (command === undefined) return
   const parameters = parametersOf(command)
   // An undo during the move takes the element back, so the last parameters no longer describe it.

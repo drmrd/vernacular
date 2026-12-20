@@ -4,6 +4,7 @@ import { useSceneGraph, useSelectedElements, type EditorSession } from '../../br
 import type { ElementHandle, HandleGesture } from '../elements/element-handles'
 import { useElementEditors } from '../elements/element-editors-context'
 import { DEFAULT_TOOL, type ToolId } from '../tools/active-tool-context'
+import { useToolFeedback } from '../tools/tool-feedback-context'
 import {
   ownsNewestStep,
   sendMove,
@@ -113,16 +114,32 @@ function useCancelOnEscape(dragRef: RefObject<HandleDrag | null>, cancel: () => 
   }, [dragRef])
 }
 
-/** The drag in progress, if any, and how to take it back, which Escape does too. */
+/** The drag in progress, if any, and how to take it and its refusal back, which Escape does too. */
 function useDragInProgress(session: EditorSession) {
   const dragRef = useRef<HandleDrag | null>(null)
+  const { show } = useToolFeedback()
 
   function cancel(): void {
-    if (dragRef.current && ownsNewestStep(session, dragRef.current)) session.undo()
+    const drag = dragRef.current
+    if (drag && ownsNewestStep(session, drag)) session.undo()
+    if (drag?.refusal !== undefined) show({})
     dragRef.current = null
   }
   useCancelOnEscape(dragRef, cancel)
   return { dragRef, cancel }
+}
+
+/**
+ * Sends a move of a drag and shows why it was refused. A later move that is allowed takes the
+ * refusal down. A sentence that already stands is not shown again, so a drag says it once.
+ */
+function useSendDragMove(session: EditorSession): (drag: HandleDrag, point: Point) => void {
+  const { feedback, show } = useToolFeedback()
+  return (drag, point) => {
+    sendMove(session, drag, point)
+    const notice = drag.refusal
+    if (notice !== feedback.notice) show(notice === undefined ? {} : { notice })
+  }
 }
 
 /**
@@ -135,6 +152,7 @@ export function useElementHandles(deps: ElementHandleDeps): ElementHandleEditing
   const target = useHandleTarget(deps)
   const snap = useCornerSnap(activeFloorId)
   const { dragRef, cancel } = useDragInProgress(session)
+  const sendDragMove = useSendDragMove(session)
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): boolean {
     const held = dragRef.current
@@ -159,7 +177,7 @@ export function useElementHandles(deps: ElementHandleDeps): ElementHandleEditing
       return false
     }
     const point = translatePoint(eventToWorld(event, viewport), drag.grabOffset)
-    sendMove(session, drag, snap(point).point)
+    sendDragMove(drag, snap(point).point)
     return true
   }
 

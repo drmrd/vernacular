@@ -13,7 +13,8 @@ import {
 
 /**
  * Moves a handle of the element by one key press and says the size the element then has, also when
- * the press changed nothing. The presses of a key held down are one run, which is one undo step.
+ * the press changed nothing. A refusal is shown and said in place of the size. The presses of a key
+ * held down are one run, which is one undo step.
  */
 export function useHandleKeys(
   target: HandleTarget,
@@ -29,6 +30,7 @@ export function useHandleKeys(
     runRef.current = run
     const point = translatePoint(handle.point, step)
     sendMove(session, run, point)
+    if (run.refusal !== undefined) return show({ notice: run.refusal })
     const size = target.editing.sizeSentence?.(session.getProject(), target.ref)
     if (size !== undefined) show({ announcement: size, transient: true })
   }

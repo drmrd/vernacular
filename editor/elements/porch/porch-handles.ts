@@ -2,6 +2,7 @@ import {
   acceptedPorch,
   outlineCornerFacing,
   outlineEdgeFacing,
+  porchHandleChangeRefusal,
   porchHandles,
   porchResized,
   setPorchOutlineAndSteps,
@@ -11,14 +12,15 @@ import {
   type Command,
   type ElementRef,
   type Floor,
+  type Point,
   type Porch,
   type PorchEdge,
   type PorchHandle,
   type Project,
 } from '../../../core'
-import type { ElementHandles } from '../element-handles'
+import type { ElementHandles, HandleGesture } from '../element-handles'
 import { namedBySide } from './porch-flight-names'
-import { porchSizeSentence } from './porch-tool-messages'
+import { porchRefusalSentence, porchSizeSentence } from './porch-tool-messages'
 
 interface HostedPorch {
   readonly floor: Floor
@@ -48,14 +50,32 @@ function handleLabel(porch: Porch, handle: PorchHandle, northBearing = 0): strin
   return side === undefined ? '' : namedBySide(side, handle.kind)
 }
 
+interface HandleChange extends HostedPorch {
+  readonly resized: PorchEdge[]
+}
+
+/** The porch at the gesture's start and the outline that the handle at the point gives it. */
+function handleChange(
+  { project, ref, handleId: id }: HandleGesture,
+  point: Point,
+): HandleChange | undefined {
+  const hosted = hostedPorch(project, ref)
+  if (hosted === undefined) return undefined
+  const handle = porchHandles(hosted.porch).find((candidate) => handleId(candidate) === id)
+  const resized = handle && porchResized(hosted.porch, handle, point)
+  return resized && { ...hosted, resized }
+}
+
+/** Why the house does not allow the change, if it does not. */
+function houseRefusal(project: Project, { floor, porch, resized }: HandleChange) {
+  return porchHandleChangeRefusal(project, floor.id, porch, { ...porch, outline: resized })
+}
+
 /**
  * The command for a resized outline, its edges marked again and the steps fitted to it. A porch the
  * rules refuse gives none, so a drag stops at the last outline that held.
  */
-function resizeCommand(
-  { floor, porch }: HostedPorch,
-  resized: readonly PorchEdge[],
-): Command | undefined {
+function resizeCommand({ floor, porch, resized }: HandleChange): Command | undefined {
   const outline = withResizedEdgesMarked(porch, resized, floor.walls)
   const steps = stepsFittedTo(porch, outline)
   return (
@@ -76,12 +96,13 @@ export const porchHandleEditing: ElementHandles = {
     }))
   },
   moveHandle: (gesture, point) => {
-    const hosted = hostedPorch(gesture.project, gesture.ref)
-    if (hosted === undefined) return undefined
-    const handles = porchHandles(hosted.porch)
-    const handle = handles.find((candidate) => handleId(candidate) === gesture.handleId)
-    const resized = handle && porchResized(hosted.porch, handle, point)
-    return resized && resizeCommand(hosted, resized)
+    const change = handleChange(gesture, point)
+    return change && !houseRefusal(gesture.project, change) ? resizeCommand(change) : undefined
+  },
+  refusalSentence: (gesture, point) => {
+    const change = handleChange(gesture, point)
+    const refusal = change && houseRefusal(gesture.project, change)
+    return refusal && porchRefusalSentence(refusal)
   },
   sizeSentence: (project, ref) => {
     const porch = hostedPorch(project, ref)?.porch

@@ -1,11 +1,7 @@
 import { resolvePeriod } from '../architecture-era/resolve-period'
-import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
-import { polygonArea } from '../geometry/polygon'
-import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
-import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
-import { edgeLength } from './porch-flight-span'
+import { standsInsideTheHouse } from './porch-house-overlap'
 import { acceptedPorch } from './porch-rules'
 import { startingPorch } from './starting-porch'
 
@@ -26,17 +22,6 @@ function builtPorch(project: Project, floor: Floor, corners: readonly Point[]): 
   }
 }
 
-/** Whether the porch overlaps a room's outer outline by more than a strip as deep as a join. */
-function standsInsideTheHouse(project: Project, floor: Floor, porch: Porch): boolean {
-  const halfPlanes = insideHalfPlanes(porch.outline.map((edge) => edge.start))
-  const longestSide = Math.max(...porch.outline.map((edge) => edgeLength(porch.outline, edge)))
-  const rooms = deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms
-  return rooms.some((room) => {
-    const overlap = clipToHalfPlanes(room.outerPolygon, halfPlanes)
-    return polygonArea(overlap) > JOIN_DISTANCE_MM * longestSide
-  })
-}
-
 /**
  * The porch that a drawn outline places on a floor, with the floor's effective period, or the
  * reason none fits. The corners are any convex loop; the caller decides how they were drawn.
@@ -50,7 +35,7 @@ export function porchPlacement(
   if (floor === undefined) return { refusal: 'no-floor' }
   const porch = builtPorch(project, floor, corners)
   if (porch === undefined) return { refusal: 'no-porch-fits' }
-  if (standsInsideTheHouse(project, floor, porch)) return { refusal: 'inside-the-house' }
+  if (standsInsideTheHouse(project, floorId, porch)) return { refusal: 'inside-the-house' }
   const accepted = acceptedPorch(porch)
   return accepted === undefined ? { refusal: 'no-porch-fits' } : { porch: accepted }
 }
