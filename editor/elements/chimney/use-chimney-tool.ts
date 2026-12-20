@@ -9,11 +9,12 @@ import { CHIMNEY_PLACED_SENTENCE, OCCUPIED_SENTENCE } from './chimney-tool-messa
 import { useChimneyGhost } from './use-chimney-ghost'
 import { useChimneyPose } from './use-chimney-pose'
 import { useChimneyToolKeys } from './use-chimney-tool-keys'
+import { useChimneyTurn } from './use-chimney-turn'
 
 /**
  * One primary press places a default stack at the pointer on the active floor and selects it. The
- * arrow keys move the candidate and Enter places at it. The ghost follows whichever of the pointer
- * and the keys acted last.
+ * arrow keys move the candidate, Enter places at it, and R turns the rotation the tool holds. The
+ * ghost follows whichever of the pointer and the candidate's keys acted last.
  */
 export function useChimneyTool(): ToolPointerHandlers {
   const session = useEditorSession()
@@ -22,6 +23,7 @@ export function useChimneyTool(): ToolPointerHandlers {
   const { viewport } = useViewport()
   const poseAt = useChimneyPose()
   const ghost = useChimneyGhost(poseAt)
+  const turn = useChimneyTurn(ghost)
 
   function placeAt(point: Point, bypassed: boolean): void {
     if (floorId === null) return
@@ -43,6 +45,7 @@ export function useChimneyTool(): ToolPointerHandlers {
       ghost.forgetPointer()
       placeAt(point, bypassed)
     },
+    turn,
     canPlace: floorId !== null,
   })
 

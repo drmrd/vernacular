@@ -24,6 +24,7 @@ import {
   useCommandPalette,
   useKeybindings,
 } from '../commands'
+import { ChimneyToolProvider } from '../elements/chimney/chimney-tool-rotation'
 import { useEntitySurfaceBridge } from '../paint/use-entity-surface-bridge'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
@@ -188,13 +189,15 @@ export function ShellProviders({ onSave, onOpenSettings, children }: ProviderLay
               <PointerReadoutProvider>
                 <UnderlayProvider>
                   <OpeningToolProvider>
-                    <ToolFeedbackProvider>
-                      <FurniturePlacementProvider>
-                        <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
-                          {children}
-                        </SessionStateProviders>
-                      </FurniturePlacementProvider>
-                    </ToolFeedbackProvider>
+                    <ChimneyToolProvider>
+                      <ToolFeedbackProvider>
+                        <FurniturePlacementProvider>
+                          <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
+                            {children}
+                          </SessionStateProviders>
+                        </FurniturePlacementProvider>
+                      </ToolFeedbackProvider>
+                    </ChimneyToolProvider>
                   </OpeningToolProvider>
                 </UnderlayProvider>
               </PointerReadoutProvider>

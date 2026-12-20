@@ -1,13 +1,6 @@
 import { useState, type KeyboardEvent, type ReactElement } from 'react'
 import { Field, isComposingKey } from '../design-system'
-import { DEG_TO_RAD, RAD_TO_DEG } from './angles'
-
-const ANGLE_DECIMAL_PLACES = 2
-
-// Render degrees without trailing-zero cruft so a right angle shows "90".
-function formatDegrees(radians: number): string {
-  return String(Number((radians * RAD_TO_DEG).toFixed(ANGLE_DECIMAL_PLACES)))
-}
+import { DEG_TO_RAD, formatDegrees } from './angles'
 
 export interface AngleFieldProps {
   inputId: string

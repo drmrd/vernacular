@@ -9,6 +9,7 @@ import {
 } from '../../../core'
 import { useActiveFloorId, useEditorSession } from '../../../bridge'
 import { useSnapToleranceMm } from '../../plan/use-snap-tolerance'
+import { useChimneyToolRotation } from './chimney-tool-rotation'
 
 interface FaceLineCache {
   walls: readonly Wall[]
@@ -20,12 +21,13 @@ export type ChimneyPoseAt = (raw: Point, bypassed: boolean) => ChimneyPose
 /**
  * A function from a raw plan point to the pose a stack takes there: flush against the nearest wall
  * face of the active floor when snapping is on, is not bypassed, and a face lies within the snap
- * radius, else the raw point with no turn.
+ * radius, else the raw point with the rotation the tool holds.
  */
 export function useChimneyPose(): ChimneyPoseAt {
   const session = useEditorSession()
   const floorId = useActiveFloorId()
   const toleranceMm = useSnapToleranceMm()
+  const { rotation } = useChimneyToolRotation()
   const cache = useRef<FaceLineCache | null>(null)
 
   const faceLines = useCallback((): readonly WallFaceLine[] => {
@@ -36,10 +38,10 @@ export function useChimneyPose(): ChimneyPoseAt {
 
   return useCallback(
     (raw, bypassed) => {
-      const unsnapped: ChimneyPose = { position: raw, rotation: 0 }
+      const unsnapped: ChimneyPose = { position: raw, rotation }
       if (bypassed || toleranceMm === undefined) return unsnapped
       return chimneyPoseAgainstWall(raw, { faces: faceLines(), toleranceMm }) ?? unsnapped
     },
-    [toleranceMm, faceLines],
+    [toleranceMm, faceLines, rotation],
   )
 }
