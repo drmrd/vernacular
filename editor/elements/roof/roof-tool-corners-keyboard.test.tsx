@@ -1,96 +1,41 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
+import { elementKey, ROOF_KIND_ID, type Roof } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
-import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
+import {
+  BAY_BACK_EAST,
+  BAY_BACK_WEST,
+  BAY_CORNERS,
+  BAY_FRONT_EAST,
+  BAY_FRONT_WEST,
+  CORNER_CLEARED,
+  CORNER_REMOVED,
+  CORNER_SET,
+  CORNER_SET_ON_FACE,
+  KEY_BAY_BACK_EAST,
+  KEY_BAY_BACK_WEST,
+  KEY_BAY_CORNERS,
+  KEY_BAY_FRONT_WEST,
+  OPEN_FIRST,
+  OPEN_SECOND,
+  OPEN_THIRD,
+  ROOF_PLACED,
+  mountInCorners,
+  moveCandidateTo,
+  press,
+  pressAll,
+  pressKey,
+  setCornerAt,
+  setCornersAt,
+  type Mounted,
+} from './roof-tool-corners-test-support'
 import {
   inMillimeters,
   liveRegionText,
   pressEscape,
   roofCorners,
 } from './roof-tool-plan-test-support'
-import { armRoofTool, cantedBayWalls, mountRoofTool } from './roof-tool-test-support'
-
-// The outer faces of the bay of `cantedBayWalls`, whose walls are 200 mm thick.
-const BAY_BACK_WEST: Point = { x: 2958.58, y: -100 }
-const BAY_FRONT_WEST: Point = { x: 3958.58, y: -1100 }
-const BAY_FRONT_EAST: Point = { x: 6041.42, y: -1100 }
-const BAY_BACK_EAST: Point = { x: 7041.42, y: -100 }
-const BAY_CORNERS: readonly Point[] = [BAY_BACK_WEST, BAY_FRONT_WEST, BAY_FRONT_EAST, BAY_BACK_EAST]
-// Whole steps of the candidate that lie within the snap radius of the bay corners above.
-const KEY_BAY_BACK_WEST: Point = { x: 3000, y: -100 }
-const KEY_BAY_FRONT_WEST: Point = { x: 4000, y: -1100 }
-const KEY_BAY_FRONT_EAST: Point = { x: 6000, y: -1100 }
-const KEY_BAY_BACK_EAST: Point = { x: 7000, y: -100 }
-const KEY_BAY_CORNERS: readonly Point[] = [
-  KEY_BAY_BACK_WEST,
-  KEY_BAY_FRONT_WEST,
-  KEY_BAY_FRONT_EAST,
-  KEY_BAY_BACK_EAST,
-]
-// Open ground east of the house, where nothing snaps.
-const OPEN_FIRST: Point = { x: 10000, y: 1000 }
-const OPEN_SECOND: Point = { x: 13000, y: 1000 }
-const OPEN_THIRD: Point = { x: 11500, y: 3500 }
-const ORIGIN: Point = { x: 0, y: 0 }
-const CORNER_SET = 'Roof corner set'
-const CORNER_SET_ON_FACE = 'Roof corner set on a wall face'
-const CORNER_CLEARED = 'Roof corner cleared'
-const CORNER_REMOVED = 'Roof corner removed'
-const ROOF_PLACED = 'Roof placed'
-
-async function mountInCorners() {
-  const mounted = mountRoofTool({ walls: cantedBayWalls() })
-  await armRoofTool()
-  const group = screen.getByRole('radiogroup', { name: 'Shape' })
-  await userEvent.click(within(group).getByRole('radio', { name: 'Corners' }))
-  // The clicked radio keeps focus, and a focused radio owns the arrow keys it roves with.
-  act(() => (document.activeElement as HTMLElement).blur())
-  return mounted
-}
-
-type Mounted = Awaited<ReturnType<typeof mountInCorners>>
-
-/** Presses a key on the window and waits until the keystroke is settled; says if a tool claimed it. */
-async function pressKey(key: string): Promise<{ readonly claimed: boolean }> {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-  await act(async () => {
-    window.dispatchEvent(event)
-    await new Promise((resolve) => setTimeout(resolve))
-  })
-  return { claimed: wasKeystrokeClaimed(event) }
-}
-
-async function press(key: string, times = 1): Promise<void> {
-  for (let count = 0; count < times; count += 1) {
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    })
-  }
-}
-
-/** Arrow keys from where the candidate shows to the nearest step to `point`. */
-async function moveCandidateTo({ candidate }: Mounted, point: Point): Promise<void> {
-  const from = candidate() ?? ORIGIN
-  const across = Math.round((point.x - from.x) / CANDIDATE_STEP_MM)
-  const up = Math.round((point.y - from.y) / CANDIDATE_STEP_MM)
-  await press(across < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(across))
-  await press(up < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(up))
-}
-
-async function setCornerAt(mounted: Mounted, point: Point): Promise<void> {
-  await moveCandidateTo(mounted, point)
-  await press('Enter')
-}
-
-async function setCornersAt(mounted: Mounted, points: readonly Point[]): Promise<void> {
-  for (const point of points) await setCornerAt(mounted, point)
-}
-
-function pressAll({ pressAt }: Mounted, points: readonly Point[]): void {
-  for (const point of points) pressAt(point)
-}
 
 function withoutIds(roof: Roof) {
   const { pitch, overhang, rakeOverhang, plateHeight, name } = roof
