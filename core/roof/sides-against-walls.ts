@@ -8,6 +8,7 @@ import { deriveWallNode } from '../scene/scene-graph'
 import { wallHeight } from '../scene/wall-height'
 import { isLoopEdge } from '../topology/wall-face-records'
 import { wallNetworkFor } from '../topology/wall-network-memo'
+import { roofPlateHeight } from './roof-body'
 import { acceptedRoof } from './roof-rules'
 
 /** One face of a wall, with the direction from the face into the body of the wall. */
@@ -28,10 +29,6 @@ interface Side {
 interface Stretch {
   readonly from: number
   readonly to: number
-}
-
-function plateLine(host: Floor, roof: Roof): number {
-  return host.elevation + (roof.plateHeight ?? host.defaultCeilingHeight)
 }
 
 function idsOfWallsAbove(floor: Floor, plateLineMm: number): Set<string> {
@@ -115,7 +112,7 @@ function isAgainstWall(side: Side, faces: readonly WallFace[]): boolean {
 export function sidesAgainstWalls(project: Project, floorId: string, roof: Roof): string[] {
   const host = project.floors.find((floor) => floor.id === floorId)
   if (host === undefined) return []
-  const plateLineMm = plateLine(host, roof)
+  const plateLineMm = host.elevation + roofPlateHeight(roof, host)
   const faces = floorsBesideRoof(project, host, plateLineMm).flatMap((floor) =>
     facesOfTallWalls(floor, plateLineMm),
   )
@@ -126,8 +123,9 @@ export function sidesAgainstWalls(project: Project, floorId: string, roof: Roof)
 }
 
 /**
- * The roof with every side along a taller wall set to `abutting`, or the roof as it was when no
- * side runs along one or the roof rules refuse the result, as they do when no eave is left.
+ * The roof with every side along a taller wall set to `abutting`. When a side passes, a clockwise
+ * outline comes back counterclockwise. The roof comes back as it was when no side runs along such a
+ * wall, or when the roof rules refuse the result, as they do when no eave is left.
  */
 export function withSidesAgainstWalls(project: Project, floorId: string, roof: Roof): Roof {
   const sideIds = new Set(sidesAgainstWalls(project, floorId, roof))

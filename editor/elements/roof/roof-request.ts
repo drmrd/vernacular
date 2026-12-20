@@ -14,7 +14,7 @@ import {
 } from './roof-tool-messages'
 
 /** The roof a request builds, or the sentence for why it builds none. */
-export type RoofBuildResult = { readonly roof: Roof } | { readonly notice: string }
+type RoofBuildResult = { readonly roof: Roof } | { readonly notice: string }
 
 /** What to place: how to build the roof, and the sentence for when roofs already hide it. */
 export interface RoofRequest {
