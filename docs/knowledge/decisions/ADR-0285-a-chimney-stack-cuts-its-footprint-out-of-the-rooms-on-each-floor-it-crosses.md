@@ -6,6 +6,7 @@ tags: [chimneys, rooms, derived-geometry, plan-view, export, public-beta]
 related:
   [
     decisions/ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses,
+    decisions/ADR-0288-a-new-chimney-stack-snaps-flush-to-a-wall-face-and-r-turns-it-square-to-its-room,
     decisions/ADR-0026-room-derivation-planar-face-enumeration,
     decisions/ADR-0058-donut-and-courtyard-rooms-via-hole-rings,
     decisions/ADR-0150-slab-side-face-inset-off-shared-centerline,
@@ -33,7 +34,7 @@ updated: 2026-12-19
 
 ## Status
 
-Proposed on 18 December 2026 with the spec
+Current. Decided on 18 December 2026 with the spec
 `docs/specs/2026-12-18-cut-chimney-breast-from-room.md` and the plan
 `docs/plans/2026-12-18-cut-chimney-breast-from-room.md`. It lands issues #1562 and #1563, which
 carry the acceptance criteria of #1311. It amends section 8.2 and question 6 of section 17.1 of
@@ -52,8 +53,9 @@ and ceiling finishes run on under the masonry.
 
 Several readers use the room outlines. The wall sides, the opening sides, the exterior wall test,
 the near-wall fade, the roof cover check, and the Roof tool's corner snap all read `polygon`,
-`clearPolygon`, or `outerPolygon` on the room node. The stack snap of #1654 will read the same
-wall faces. Room records bind to the uncut topology by the faces that bound each room.
+`clearPolygon`, or `outerPolygon` on the room node. The stack snap of #1654 reads the wall faces of
+the wall network, not the room node, so it never sees a cut. Room records bind to the uncut
+topology by the faces that bound each room.
 
 ## Decision
 
@@ -157,6 +159,7 @@ wall faces. Room records bind to the uncut topology by the faces that bound each
 - `docs/specs/2026-12-18-cut-chimney-breast-from-room.md`.
 - `docs/specs/2026-12-04-roofs-and-porches.md`, sections 6.6, 8.2, and 17.1.
 - [[ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses]]
+- [[ADR-0288-a-new-chimney-stack-snaps-flush-to-a-wall-face-and-r-turns-it-square-to-its-room]]
 - [[ADR-0026-room-derivation-planar-face-enumeration]]
 - [[ADR-0058-donut-and-courtyard-rooms-via-hole-rings]]
 - [[ADR-0150-slab-side-face-inset-off-shared-centerline]]

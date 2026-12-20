@@ -10,6 +10,7 @@ related:
     decisions/ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys,
     decisions/ADR-0272-a-tool-is-one-entry-in-a-tool-registry-and-its-readers-name-no-tool,
     decisions/ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses,
+    decisions/ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses,
     decisions/ADR-0115-keyboard-plan-authoring,
     decisions/ADR-0155-keyboard-and-command-model,
   ]
@@ -44,8 +45,9 @@ updated: 2026-12-19
 
 ## Status
 
-Current. Built for issues #1654 (snap), #1655 (turn), and #1559 (finish). It amends owner
-decisions 4 and 5 of [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]
+Current. Built for issues #1654 (snap), #1655 (turn), #1559 (finish), and #1688 (chimney node
+cache). It amends owner decisions 4 and 5 of
+[[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]
 and keeps the rest of that record. The snap reuses the snap preferences and catch radius that the
 Roof tool of
 [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
@@ -217,12 +219,16 @@ colors, so with a pattern no chip is pressed.
 - Core gains a wall-face snap for a stack, the turn stops of a point on a floor, and a placement
   that takes a pose (a center and a rotation). The editor gains the bypass check, the options
   field, the selection turn hook, and the Finish section.
+- The cache that holds the stack nodes also follows the porches, because a porch roof can stand under
+  a stack. It keeps the same node list when an edit leaves every node as it was, such as a railing
+  edit on a porch (#1688).
 - No schema change and no new command: the turn on a selected stack dispatches `set-chimney`, whose
   parameters gain an optional gesture name.
 
 ## Known limits and follow-ups
 
-- #1311: a chimney breast and any cut in a wall, room, or roof.
+- A cut in a wall or a roof. The room cut is done: see
+  [[ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses]].
 - #1512: moving the bypass check and the R keys onto the keyboard router.
 - A ghost in a refused style, still open from ADR-0275.
 - A masonry pattern family, so a stack can take a brick or stone pattern as a roof takes roofing.

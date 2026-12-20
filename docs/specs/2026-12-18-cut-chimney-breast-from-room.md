@@ -75,9 +75,10 @@ of 5886 by 3886, which is 22,872,996 square millimeters.
 
 - Room topology. The planar faces, the room key, the record binding (`roomRecords`), and the
   room's `polygon`, `clearPolygon`, `outerPolygon`, and `holes` stay as the walls derive them. The
-  wall sides, the opening sides, the exterior walls, the near-wall fade, the roof cover check, the
-  Roof tool's corner snap, and the stack snap of #1654 all read these fields. A stack must never
-  feed its own notch back into the snap that placed it.
+  wall sides, the opening sides, the exterior walls, the near-wall fade, the roof cover check, and the
+  Roof tool's corner snap all read these fields. The stack snap of #1654 reads the wall faces of the
+  wall network, not the room node, so it never sees a cut. A stack must never feed its own notch
+  back into a snap.
 - Walls. The stack stands against the wall and the wall stays whole. Masonry draws only its
   front faces, so a stack face that lies on a wall face points the other way and does not fight it
   for depth. The harness baselines of section 7 check this.
