@@ -17,6 +17,9 @@ sourceFiles:
     docs/plans/2026-12-18-porch-tool.md,
     docs/specs/2026-12-11-porch-views.md,
     editor/elements/element-editor.ts,
+    editor/elements/element-handles.ts,
+    editor/elements/porch/porch-handles.ts,
+    editor/plan/use-element-handles.ts,
     editor/plan/compose-pointer-handlers.ts,
     editor/plan/draw-plan.ts,
     editor/plan/selection-key-actions.ts,
@@ -25,7 +28,7 @@ sourceFiles:
     core/commands/handlers/porch-commands.ts,
   ]
 status: proposed
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 
 # ADR-0289: A selected element shows the handles its element editor defines
@@ -63,17 +66,26 @@ roof would need a third copy.
 
 One hook in `editor/plan/`, `useElementHandles`, serves every kind. When exactly one element is
 selected, its editor has `handles`, and Select is the active tool, the plan paints its handles with
-the endpoint handle style. The hook runs first in the pointer chain, ahead of the selection move.
+the endpoint handle style. In the pointer chain the hook runs ahead of the other element drags and
+the selection move. The dragged point snaps to wall faces as the corners of a drawn rectangle do.
 A press on a handle starts a gesture, and each pointer move sends the editor's command, so the 3D
 view follows the drag. A press off every handle falls through to the rest of the chain.
 `editor/plan/` names no kind.
 
 ### One undo step per drag
 
-The kind's command must coalesce with the previous one for the same element, so the drag is one
-undo step. The porch's `floor/set-porch-outline` already coalesces on the floor and porch ids.
-That also means two separate drags of the same porch in a row merge into one undo step, as two moves
-of the same stair do. This is accepted.
+The first command of a drag opens an undo step of its own, and each later command coalesces with it.
+So a drag is one undo step, and two drags in a row are two. The kind's command must coalesce with the
+previous one for the same element, as the porch's `floor/set-porch-outline` does on the floor and
+porch ids. A press without a move sends nothing and makes no undo step.
+
+Escape during a drag, or a pointer cancel, undoes that step. The element is then as it was at the
+press, and later moves of the same press send nothing. This is why the step must belong to one drag:
+if it had merged with an earlier drag, the undo would take the earlier one back too. The hook stops
+the Escape before any other listener gets it, so the element stays selected.
+
+Something else can change the project during a drag, for example an undo from the keyboard. The next
+move then opens a new step, and an Escape before that move undoes nothing.
 
 ### Handles from the keyboard
 
@@ -105,6 +117,7 @@ wall face attaches it and drops its flight.
 ## Known limits and follow-ups
 
 - Handles show only with Select armed.
+- Escape uses the session's undo, so Redo after it brings the dragged shape back.
 - An L-shaped or wrap-around porch (#1569) has no handles until its own reshaping rule exists.
 
 ## References

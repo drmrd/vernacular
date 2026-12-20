@@ -36,9 +36,10 @@ sourceFiles:
     editor/tools/builtin-tools.ts,
     editor/tools/tool-feedback-context.ts,
     editor/plan/tool-feedback-layer.tsx,
+    editor/shell/shell-providers.tsx,
   ]
 status: proposed
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # ADR-0287: The Porch tool draws a rectangle against the house, and "Add steps" arms a second porch tool
@@ -121,9 +122,10 @@ chip, as Calibrate has none.
 A pointer click on "Add steps" in the inspector arms that tool, and the live region says "Click an
 open side of the porch to add steps". The button tells a pointer click from a keyboard activation by
 the click's `detail`. A keyboard activation adds the flight at once at the middle of the longest
-open edge with none, so that path needs no pointing. Enter or Space on the focused button is a
-keyboard activation with a screen reader running too. A screen reader's own activation command is
-different: some readers send a click that counts as a pointer press, and that click arms the tool.
+open edge with none, so that path needs no pointing, and the live region says "Steps added". Enter
+or Space on the focused button is a keyboard activation with a screen reader running too. A screen
+reader's own activation command is different: some readers send a click that counts as a pointer
+press, and that click arms the tool.
 
 While the tool is armed, a click within the snap radius of a free open edge of the selected porch
 adds a flight centered on the click and moved to fit, in one `floor/add-porch-steps` command. The
@@ -137,8 +139,9 @@ tool returns to Select, so an armed placement can be finished without a pointer.
 
 The tool needs the plan. In the 3D-only view there is no plan to click on, so a pointer click on
 "Add steps" adds the flight at once and arms nothing. A switch to the 3D-only view while the tool is
-armed returns to Select and keeps the porch selected. The porch inspector does this, because the
-tool itself unmounts with the plan.
+armed returns to Select and keeps the porch selected. A layer in `editor/shell/shell-providers.tsx`
+does this for every tool that works on the selected element. The tool cannot do it, because it
+unmounts with the plan, and neither can the porch inspector, because its pane can be collapsed.
 
 ### Which open edge a click finds
 

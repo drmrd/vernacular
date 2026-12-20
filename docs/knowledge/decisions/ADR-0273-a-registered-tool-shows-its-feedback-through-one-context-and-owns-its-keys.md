@@ -31,7 +31,7 @@ sourceFiles:
     editor/tools/registered-tool-escape.test.tsx,
   ]
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # ADR-0273: A registered tool shows its feedback through one context and owns its keys
@@ -88,6 +88,13 @@ The value has three functions:
 - `moveOutline(outline)` updates only the outline. It keeps the notice and the announcement and does
   not raise `attempt`, so the shape follows the pointer in silence and a refusal stays on screen.
 - `clear()` empties everything, outline and candidate included.
+
+A tool that ends with a sentence, as the porch's steps tool does with "Steps added", calls
+`returnToSelect(feedback)` from `useReturnToSelect()`. The provider changes the tool to Select and
+shows the feedback in one update. A tool that called `setTool` and then `show` would lose its
+sentence, because the change of tool empties the feedback. The function has a context of its own, so
+a component that only ends a tool does not render again each time the feedback changes. Outside a
+provider it does nothing, and the armed tool stays armed.
 
 The provider does not clear a `transient` announcement by itself. The tool reads the flag and calls
 `show({})` on its next pointer move, so a passing sentence does not stand over the next drawing. The

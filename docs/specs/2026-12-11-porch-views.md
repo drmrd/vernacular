@@ -391,17 +391,18 @@ list. "Add steps" and "Remove" send `floor/add-porch-steps` and `floor/remove-po
 carry one flight and one flight id. Neither merges with a neighbor, so each press is one undo step
 (ADR-0276).
 
-"Add steps" is a button in the steps list (decision 6). A pointer click on it arms one
-placement. The placement is a second tool of the porch, with no chip in the tools panel, that the
-porch editor registers beside the Porch tool (ADR-0287). While it is armed, the plan marks the
-free open edges of the selected porch, and a click on one of them adds a flight centered on the
-click and moved to fit (9.4). The live region says "Steps added", and the Select tool returns. A
-click anywhere else adds nothing, says "Steps go on an open side", and leaves the placement
-armed. The cancel key ends it. Activating the button from the keyboard still adds the flight at
-once, at the middle of the longest open edge that has none, so the keyboard path needs no
-pointing. When every open edge holds a flight, the button is unavailable and says why. When a
-free edge has no room, the button stays available and the press shows the rule's sentence in an
-alert.
+"Add steps" is a button in the steps list (decision 6). A pointer click on it arms one placement.
+The placement is a second tool of the porch, with no chip in the tools panel, that the porch
+editor registers beside the Porch tool (ADR-0287). While it is armed, the plan marks the free
+open edges of the selected porch, and a click on one of them adds a flight centered on the click
+and moved to fit (9.4). The live region says "Steps added", and the Select tool returns. A click
+anywhere else adds nothing, says "Steps go on an open side", and leaves the placement armed. The
+cancel key ends it. Activating the button from the keyboard still adds the flight at once, at the
+middle of the longest open edge that has none, so the keyboard path needs no pointing. The
+3D-only view has no plan to click on, so there a pointer click adds the flight at once too, in
+the same place, and a switch to that view ends an armed placement. When every open edge holds a
+flight, the button is unavailable and says why. When a free edge has no room, the button stays
+available and the press shows the rule's sentence in an alert.
 
 The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
 its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges

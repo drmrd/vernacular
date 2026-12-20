@@ -39,7 +39,7 @@ Each was read on this branch at e98dea8ab.
 - The feedback has one outline and no way to mark separate segments, so marking the open edges of a porch needs a new field.
 - Handle edits today are always-mounted hooks in `editor/plan/` (`use-wall-editing.ts`, `use-opening-resizing.ts`, `use-furniture-editing.ts`, `use-stair-editing.ts`), composed in `entityPointerDown` of `editor/plan/compose-pointer-handlers.ts` ahead of the selection move. Each dispatches once on release. `draw-plan.ts` paints a handle with `drawEndpointHandle` (radius 5 px). #1528 moves these into the select tool machine later.
 - A porch is already moved by the shared `translate` (`porchKind` in `core/scene/porch-kind.ts`), already has a proxy option named "Porch N" in the accessible overlay, and its deck and steps are drawn below the walls, so "Roof lines" hides only its roof lines.
-- `coalesceMatchingParams` merges any two outline commands for the same porch, so two separate handle drags in a row become one undo step. `moveStair` behaves the same today. This plan accepts that, as the codebase does.
+- `coalesceMatchingParams` merges any two outline commands for the same porch, as `moveStair` does. A handle drag opens its own undo step (decision 9), so two drags in a row stay two steps.
 - "Add steps" (`editor/elements/porch/porch-steps-list.tsx`, `porch-steps-props.ts`) dispatches `addPorchSteps` at once for the pointer and the keyboard alike, and is unavailable with the reason "Every open side has steps" when no open edge is free.
 - Test support: `mountRoofTool` (`editor/elements/roof/roof-tool-test-support.tsx`) mounts the tool rail and the plan over an invented story 8000 by 6000 mm and returns the session, the selection, `dispatched()`, and the plan pointer (`moveTo`, `pressAt`, `tapAt`, `holdSpace`, `changeActiveFloor`, `outlineCorners`, `candidate`). `liveRegionText`, `pressEscape`, and `planNotice` are in the roof support too. `editor/elements/porch/porch-inspector-test-support.tsx` mounts the inspector. `e2e/tests/journeys/support.ts` has `gotoEditor`, `armTool`, `drawClosedRoom`, `CLOSED_ROOM`, and `selectors`.
 - The highest ADR on this branch is ADR-0279. No number is assigned to this lane.
@@ -67,7 +67,7 @@ Each was read on this branch at e98dea8ab.
 6. **The tool stays armed** after a porch is placed, and the new porch is selected, as with roofs. Escape with a first corner set drops it; at rest it is not claimed, so `useEscapeToSelect` returns to Select. Arming the tool leaves "Roof lines" as it is: the deck and steps show without it.
 7. **Steps placement is a second tool of the porch kind, with no chip.** Id `place-porch-steps`, label "Add steps", cursor `crosshair`, no `chip`, as `calibrateTool` has none. `ElementEditor` gains `secondaryTools?: readonly ToolEntry[]`, "tools of the kind that a control other than a chip arms", and `BUILTIN_TOOLS` reads them after the kind's `tool`. A pointer press of "Add steps" arms it; keyboard activation (a click with `detail === 0`) still adds the flight at once. One click on an open edge of the selected porch adds a flight and returns to Select. A click elsewhere adds nothing, shows a notice, and keeps the placement. Escape is unclaimed, so `useEscapeToSelect` ends it.
 8. **The plan marks the open edges through the tool feedback.** `ToolFeedback` gains `marks?: readonly (readonly [Point, Point])[]`, drawn by `ToolFeedbackLayer` as lines with `data-testid="plan-tool-mark"`. The feedback context stays the one channel of ADR-0273.
-9. **Handles are a seam of the element editor, not porch code in `editor/plan/`.** `ElementEditor` gains `handles?: ElementHandles`. One kind-neutral hook in `editor/plan/` draws the handles of the single selected element, runs a drag ahead of the selection move, and dispatches the editor's command on each move (a live 3D update; the outline command coalesces, so the drag is one undo step). #1552 then gives the roof its handles by filling the same field, and #1528 moves the host into the select tool machine with the other handle edits.
+9. **Handles are a seam of the element editor, not porch code in `editor/plan/`.** `ElementEditor` gains `handles?: ElementHandles`. One kind-neutral hook in `editor/plan/` draws the handles of the single selected element, runs a drag ahead of the selection move, and dispatches the editor's command on each move (a live 3D update; the first command of a drag opens an undo step and the later ones coalesce with it, so each drag is one undo step, and Escape or a pointer cancel undoes it). #1552 then gives the roof its handles by filling the same field, and #1528 moves the host into the select tool machine with the other handle edits.
 10. **Handles keep the porch a rectangle.** Core gives a rectangle's four corner and four edge handles, and none for an outline that is not a rectangle (a file can hold one, and #1569 will). An edge handle moves its edge along its normal; a corner handle moves the two edges that meet there. The handle point snaps to wall faces with the tool's corner snap, so a resize can land an edge on a wall and attach it. A drag that would flip or collapse the rectangle (a side at or below 1 mm) stops at the last outline that held.
 11. **Handles work from the keyboard through proxies.** While one element with handles is selected, the accessible overlay has one button for each handle, named by compass side, for example "North-east corner of Porch 1" and "South edge of Porch 1". An arrow key on a focused handle moves it 100 mm, Shift 1000 mm, as the selection nudge does (`editor/plan/selection-key-actions.ts`). The keys are claimed, so they do not also nudge the whole porch.
 12. **Messages are plain sentences**, in `editor/elements/porch/porch-tool-messages.ts` (table below). "Porch placed" and "Steps added" are transient announcements, so they win over "Selected Porch 1" until the next pointer move. A refusal is a notice and stands until the next press or key the tool handles.
@@ -218,6 +218,7 @@ export interface ElementHandleEditing {
   onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
+  onPointerCancel: () => void
   /** The handles to paint, in plan millimeters. */
   readonly points: readonly Point[]
 }
@@ -253,7 +254,7 @@ Text the tests pin:
 | No active floor                                  | `Choose a floor to draw a porch`                        |
 | Steps placement armed                            | `Click an open side of the porch to add steps`          |
 | A click off every free open edge                 | `Steps go on an open side`                              |
-| A flight added by a click                        | `Steps added`                                           |
+| A flight added while the plan shows              | `Steps added`                                           |
 | A handle proxy, for example                      | `North-east corner of Porch 1`, `South edge of Porch 1` |
 | Candidate moved by an arrow key, for example     | `Candidate at 100, 0`                                   |
 | Proxy of the first porch                         | `Porch 1`                                               |
@@ -356,7 +357,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 ### Cycle 12: a click adds a flight there
 
 - **Tests.** With the placement armed, a press 20 mm outside the edge opposite the wall at x = 2000 dispatches one `floor/add-porch-steps` whose flight is centered under the press, then the tool is Select again and the live region says "Steps added"; one undo removes the flight. A press inside the deck or on the attached edge adds nothing, shows "Steps go on an open side", and stays armed. Escape returns to Select and adds nothing. If the selection stops being one porch (undo removed it, or another floor became active), the tool returns to Select.
-- **Implementer.** `usePorchStepsTool` reads the one selected porch, uses `openEdgeAt` with the snap tolerance of the corner snap, `withNewPorchSteps(porch, at)`, and `addPorchSteps`, then `setTool(DEFAULT_TOOL)`. A flight the rules refuse shows the rule's sentence as the inspector does (ADR-0227).
+- **Implementer.** `usePorchStepsTool` reads the one selected porch, uses `openEdgeAt` with the snap tolerance of the corner snap, `withNewPorchSteps(porch, at)`, and `addPorchSteps`, then `setTool(DEFAULT_TOOL)`.
 
 ### Cycle 13: the plan marks the free open edges
 
@@ -392,7 +393,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 ## Review focus
 
 1. **No copy of the roof input.** The roof imports the moved files, and `pnpm dup` stays at zero (cycles 6 and 8).
-2. **One undo step each.** Placing a porch, adding a flight, and one handle drag are each one undo step (cycles 6, 12, 16). Two drags in a row of one porch merge, as two stair moves do; this is accepted, not a defect of this plan.
+2. **One undo step each.** Placing a porch, adding a flight, and one handle drag are each one undo step (cycles 6, 12, 16). Two drags in a row of one porch are two steps, so Escape gives back the state at the press.
 3. **Replay.** The porch and the flight are built before the command, so the command carries their ids and values (cycles 4 and 12).
 4. **Mixed input.** A pointer press and the keyboard share one first corner; a key in a text field never places or moves anything, and Enter on a button or on a proxy never places anything (cycles 8 and 17).
 5. **Leaving the tool.** A tool change, Escape, or a floor change leaves no outline, mark, candidate, notice, or sentence (cycles 6, 8, 12, 13).
@@ -461,4 +462,4 @@ The orchestrating session runs `pnpm green:proof --commit HEAD` after each GREEN
 - Moving handle edits into the select tool machine, and moving the tools onto the new tool contract (#1528, #1512).
 - A control for the edge kind or the roof form of a porch (spec section 11.1, item 6).
 - Corrections to the preset values against period sources (roofs and porches spec, question 11).
-- Breaking the merge of two drags in a row into one undo step, here or for stairs.
+- Breaking the merge of two stair moves in a row into one undo step.
