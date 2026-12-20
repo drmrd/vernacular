@@ -125,11 +125,13 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   },
 }
 
-// Parameters with no plateHeight mean "the floor's wall height", so the old key must not survive.
+// Parameters with no plateHeight mean "the floor's wall height", and with no profile "one plane
+// for each eave", so the old key must not survive.
 function withParameters(roof: Roof, parameters: RoofParameters): Roof {
   const picked = roofParametersOf(parameters)
   const next: Roof = { ...roof, ...picked }
   if (picked.plateHeight === undefined) delete next.plateHeight
+  if (picked.profile === undefined) delete next.profile
   return next
 }
 
