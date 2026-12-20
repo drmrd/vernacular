@@ -26,9 +26,15 @@ function slidOntoWall(bay: Bay, wallLength: number, endClearance: number): Bay {
   return { ...bay, position: Math.max(reach, Math.min(bay.position, wallLength - reach)) }
 }
 
-/** The opening where derivation draws it, kept on its wall. */
-function drawnOpening(opening: Opening, wallLength: number): Opening {
-  return { ...opening, ...clampedOpeningPlacement(opening.position, opening.width, wallLength) }
+/** The openings of a wall where derivation draws them, each kept on the wall. */
+export function drawnOpenings(hostWall: Wall, openings: readonly Opening[]): Opening[] {
+  const wallLength = pathLength(wallPath(hostWall))
+  return openings
+    .filter((opening) => opening.hostWallId === hostWall.id)
+    .map((opening) => ({
+      ...opening,
+      ...clampedOpeningPlacement(opening.position, opening.width, wallLength),
+    }))
 }
 
 /** The bay moved along its host wall as far as keeps it clear of both ends; as it is with no wall. */
@@ -46,11 +52,8 @@ function placeOnWall(
 ): PlacedBay | undefined {
   const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
   if (hostWall === undefined) return undefined
-  const wallLength = pathLength(wallPath(hostWall))
-  const slid = slidOntoWall(bay, wallLength, hostWall.thickness)
-  const openings = floor.openings
-    .filter((opening) => opening.hostWallId === hostWall.id)
-    .map((opening) => drawnOpening(opening, wallLength))
+  const slid = slidOntoWall(bay, pathLength(wallPath(hostWall)), hostWall.thickness)
+  const openings = drawnOpenings(hostWall, floor.openings)
   const isBlocked =
     checkBaySize(slid, hostWall) !== undefined ||
     overlapsAnySpan(slid, [...openings, ...earlier.map((placement) => placement.bay)])

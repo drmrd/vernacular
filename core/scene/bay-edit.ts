@@ -1,15 +1,26 @@
+import { slidAlongHostWall } from '../bay/slide-bay'
 import type { ElementEditFields } from '../elements/element-edit'
 import type { ElementHostFields } from '../elements/element-host'
 import type { ElementRef } from '../elements/element-ref'
-import { mapOptionalFloorLists, withoutIds } from '../elements/project-slices'
-import type { Project } from '../model/types'
+import { mapFloors, mapIds, mapOptionalFloorLists, withoutIds } from '../elements/project-slices'
+import type { Floor, Point, Project } from '../model/types'
 import { hostWallOf, withoutItemsOnWalls } from './hosted-on-wall'
 
-/** Removing bays. A bay moves with its host wall, so it has no move of its own. */
+function withBaysSlid(floor: Floor, named: ReadonlySet<string>, delta: Point): Floor {
+  if (floor.bays === undefined) return floor
+  const bays = mapIds(floor.bays, named, (bay) => slidAlongHostWall(bay, floor, delta))
+  return bays === floor.bays ? floor : { ...floor, bays }
+}
+
+/** Removing bays, and sliding them along their host walls. */
 export const bayEdit: ElementEditFields = {
   remove(project: Project, ids: readonly string[]): Project {
     const named = new Set(ids)
     return mapOptionalFloorLists(project, 'bays', (bays) => withoutIds(bays, named))
+  },
+  translate(project: Project, ids: readonly string[], delta: Point): Project {
+    const named = new Set(ids)
+    return mapFloors(project, (floor) => withBaysSlid(floor, named, delta))
   },
 }
 

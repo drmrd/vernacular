@@ -52,7 +52,7 @@ export function openingWouldOverlap(
  * spuriously trapping the opening.
  */
 function neighborEdgeLimits(
-  opening: Opening,
+  opening: HostedSpan,
   others: readonly HostedSpan[],
 ): { leftLimit: number; rightLimit: number } {
   const half = opening.width / HALF
@@ -77,7 +77,7 @@ function neighborEdgeLimits(
 }
 
 /**
- * The along-wall coordinate to move `opening` to. If moving to `targetPosition`
+ * The along-wall coordinate to move `opening`, or a bay, to. If moving to `targetPosition`
  * keeps the opening's span clear of every same-wall neighbor (an opening or a bay), the target is
  * returned unchanged. Otherwise the target is clamped into the maximal
  * overlap-free interval that contains the opening's current position, sliding
@@ -95,10 +95,10 @@ function neighborEdgeLimits(
  */
 // eslint-disable-next-line max-params -- the opening, its proposed position, and the two kinds of neighbor is the natural signature for clamping one move
 export function clampOpeningMove(
-  opening: Opening,
+  opening: HostedSpan,
   targetPosition: number,
-  others: readonly Opening[],
-  bays: readonly Bay[] = [],
+  others: readonly HostedSpan[],
+  bays: readonly HostedSpan[] = [],
 ): number {
   const half = opening.width / HALF
   const { leftLimit, rightLimit } = neighborEdgeLimits(opening, [...others, ...bays])
