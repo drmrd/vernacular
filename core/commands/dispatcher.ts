@@ -1,6 +1,6 @@
 import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
-import { mergedPatch, restoreBefore } from './document-patch'
+import { restoreAfter, restoreBefore } from './document-patch'
 import type { DocumentPatch } from './document-patch'
 import { History } from './history'
 import type { HistoryEntry } from './history-entry'
@@ -37,13 +37,13 @@ export class Dispatcher<S extends object, Commands> {
     return true
   }
 
+  /** Puts back the slices as the step left them. No handler runs again. */
   redo(): boolean {
-    const entry = this.steps.takeUndone()
+    const entry = this.steps.stepForward()
     if (entry === undefined) {
       return false
     }
-    const patch = entry.commands.map((command) => this.run(command)).reduce(mergedPatch)
-    this.steps.putBack({ ...entry, patch })
+    restoreAfter(this.state, entry.patch)
     return true
   }
 

@@ -49,13 +49,11 @@ export class History<Commands> {
     return entry
   }
 
-  /** Takes the step that was undone last off the undone ones. */
-  takeUndone(): HistoryEntry<Commands> | undefined {
-    return this.undone.pop()
-  }
-
-  putBack(entry: HistoryEntry<Commands>): void {
-    this.done.push(entry)
+  /** Moves the step that was undone last back to the end of the steps and returns it. */
+  stepForward(): HistoryEntry<Commands> | undefined {
+    const entry = this.undone.pop()
+    if (entry !== undefined) this.done.push(entry)
+    return entry
   }
 }
 
