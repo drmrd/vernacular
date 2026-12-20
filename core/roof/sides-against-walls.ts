@@ -8,6 +8,7 @@ import { deriveWallNode } from '../scene/scene-graph'
 import { wallHeight } from '../scene/wall-height'
 import { isLoopEdge } from '../topology/wall-face-records'
 import { wallNetworkFor } from '../topology/wall-network-memo'
+import { acceptedRoof } from './roof-rules'
 
 /** One face of a wall, with the direction from the face into the body of the wall. */
 interface WallFace {
@@ -115,4 +116,17 @@ export function sidesAgainstWalls(project: Project, floorId: string, roof: Roof)
   return roof.outline
     .filter((_, index) => isAgainstWall(sides[index] as Side, faces))
     .map((edge) => edge.id)
+}
+
+/**
+ * The roof with every side along a taller wall set to `abutting`, or the roof as it was when no
+ * side runs along one or the roof rules refuse the result, as they do when no eave is left.
+ */
+export function withSidesAgainstWalls(project: Project, floorId: string, roof: Roof): Roof {
+  const sideIds = new Set(sidesAgainstWalls(project, floorId, roof))
+  if (sideIds.size === 0) return roof
+  const outline = roof.outline.map((edge) =>
+    sideIds.has(edge.id) ? { ...edge, kind: 'abutting' as const } : edge,
+  )
+  return acceptedRoof({ ...roof, outline }) ?? roof
 }
