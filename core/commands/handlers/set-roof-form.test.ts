@@ -190,7 +190,7 @@ describe('setRoofForm when the form does not fit', () => {
       label: 'a pitch above equal to the pitch, with kinds that fit',
       kinds: GABLE_ENDS,
       parameters: parametersWithBreak(STEEP_PITCH),
-      cause: /pitch above/i,
+      cause: /upper pitch/i,
     },
     {
       label: 'a break height of 0, with kinds that fit',

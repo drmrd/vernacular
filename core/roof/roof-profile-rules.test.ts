@@ -29,27 +29,27 @@ describe('checkedRoof with a profile', () => {
     ['a negative break height', withBreak({ height: -500 }), /break height/i],
     ['a break height of NaN', withBreak({ height: NaN }), /break height/i],
     ['a break height of Infinity', withBreak({ height: Infinity }), /break height/i],
-    ['a negative pitch above the break', withBreak({ pitchAbove: -0.1 }), /pitch above/i],
-    ['a pitch above the break of NaN', withBreak({ pitchAbove: NaN }), /pitch above/i],
+    ['a negative pitch above the break', withBreak({ pitchAbove: -0.1 }), /upper pitch/i],
+    ['a pitch above the break of NaN', withBreak({ pitchAbove: NaN }), /upper pitch/i],
     [
       'a pitch above the break equal to the pitch',
       withBreak({ pitchAbove: LOWER_PITCH }),
-      /pitch above/i,
+      /upper pitch/i,
     ],
     [
       'a pitch above the break over the pitch',
       withBreak({ pitchAbove: LOWER_PITCH + 0.5 }),
-      /pitch above/i,
+      /upper pitch/i,
     ],
     [
       'a pitch lowered to the pitch above the break',
       mansard({ pitch: PITCH_ABOVE }),
-      /pitch above/i,
+      /upper pitch/i,
     ],
     [
       'a pitch lowered under the pitch above the break',
       mansard({ pitch: PITCH_ABOVE / 2 }),
-      /pitch above/i,
+      /upper pitch/i,
     ],
   ])('refuses %s', (_name, roof, rule) => {
     expect(() => checkedRoof(roof)).toThrow(rule)

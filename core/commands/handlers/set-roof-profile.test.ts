@@ -167,12 +167,12 @@ describe('setRoofParameters with a profile the roof rules refuse', () => {
     {
       label: 'a pitch above equal to the new pitch',
       parameters: withBreaks({ ...BREAK, pitchAbove: STEEP_PITCH }),
-      cause: /pitch above/i,
+      cause: /upper pitch/i,
     },
     {
       label: 'a negative pitch above',
       parameters: withBreaks({ ...BREAK, pitchAbove: -GENTLE_PITCH_ABOVE }),
-      cause: /pitch above/i,
+      cause: /upper pitch/i,
     },
     {
       label: 'a break height of 0',
