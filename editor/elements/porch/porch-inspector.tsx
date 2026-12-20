@@ -45,24 +45,38 @@ interface PressRefusal {
   press: (command: Command, onApplied?: () => void) => void
 }
 
-/** A commit throws a refusal back to its field. A press keeps the rule's sentence instead. */
-function usePressRefusal(dispatch: (command: Command) => void): PressRefusal {
-  const [refusal, setRefusal] = useState<string | null>(null)
-  const clear = () => setRefusal(null)
+interface RefusedPress {
+  message: string
+  floor: Floor
+  porch: Porch
+}
+
+/**
+ * A commit throws a refusal back to its field. A press keeps the rule's sentence instead, for the
+ * floor and porch records it was refused on: any change of either, undo and redo included, ends it.
+ */
+function usePressRefusal(
+  dispatch: (command: Command) => void,
+  floor: Floor,
+  porch: Porch,
+): PressRefusal {
+  const [refused, setRefused] = useState<RefusedPress | null>(null)
+  const stands = refused !== null && refused.floor === floor && refused.porch === porch
+  if (refused !== null && !stands) setRefused(null)
   const commit = (command: Command) => {
     dispatch(command)
-    clear()
+    setRefused(null)
   }
   const press = (command: Command, onApplied?: () => void) => {
     try {
       commit(command)
     } catch (error) {
-      setRefusal(lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE))
+      setRefused({ message: lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE), floor, porch })
       return
     }
     onApplied?.()
   }
-  return { refusal, commit, press }
+  return { refusal: stands ? refused.message : null, commit, press }
 }
 
 interface PorchInspectorBodyProps {
@@ -75,7 +89,7 @@ interface PorchInspectorBodyProps {
 
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
-  const { refusal, commit, press } = usePressRefusal(dispatch)
+  const { refusal, commit, press } = usePressRefusal(dispatch, floor, porch)
   const placement = useStepsPlacement()
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
