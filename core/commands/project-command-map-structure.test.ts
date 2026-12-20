@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import type { LegacyCoalescing } from './command'
 import * as lights from './handlers/opening-light-commands'
 import * as openings from './handlers/opening-commands'
+import * as projects from './handlers/project-commands'
 import * as rooms from './handlers/room-commands'
 import * as walls from './handlers/wall-commands'
 import type { ProjectCommand } from './project-command-map'
@@ -172,5 +174,80 @@ describe('the room commands', () => {
     const params = { target: ROOM.roomId, name: 'Parlor' }
     // @ts-expect-error the target is the room and its record, not the id of the room
     accepted({ type: rooms.SET_ROOM_NAME, params, description: 'Name the room' })
+  })
+})
+
+describe('the floor and project commands', () => {
+  it('register by the types of the project map', () => {
+    expect(typesRegisteredBy(projects.registerProjectCommands)).toEqual(
+      [
+        projects.RENAME_PROJECT,
+        projects.SET_UNITS,
+        projects.ADD_FLOOR,
+        projects.REMOVE_FLOOR,
+        projects.REORDER_FLOOR,
+        projects.SET_FLOOR_PERIOD,
+        projects.SET_FLOOR_STYLE,
+        projects.SET_PROJECT_PERIOD,
+        projects.SET_PROJECT_STYLE,
+        projects.RENAME_FLOOR,
+        projects.SET_FLOOR_CEILING_HEIGHT,
+        projects.SET_FLOOR_ELEVATION,
+      ].sort(),
+    )
+  })
+
+  it('come from creators that return the command of their type', () => {
+    expectTypeOf(projects.renameProject).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.RENAME_PROJECT>
+    >()
+    expectTypeOf(projects.setUnits).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_UNITS>
+    >()
+    expectTypeOf(projects.addFloor).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.ADD_FLOOR>
+    >()
+    expectTypeOf(projects.removeFloor).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.REMOVE_FLOOR>
+    >()
+    expectTypeOf(projects.reorderFloor).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.REORDER_FLOOR>
+    >()
+    expectTypeOf(projects.setFloorPeriod).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_FLOOR_PERIOD>
+    >()
+    expectTypeOf(projects.setFloorStyle).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_FLOOR_STYLE>
+    >()
+    expectTypeOf(projects.setProjectPeriod).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_PROJECT_PERIOD>
+    >()
+    expectTypeOf(projects.setProjectStyle).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_PROJECT_STYLE>
+    >()
+  })
+
+  it('keep the merge of repeated edits beside the command of their type', () => {
+    expectTypeOf(projects.renameFloor).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.RENAME_FLOOR> & LegacyCoalescing
+    >()
+    expectTypeOf(projects.setFloorCeilingHeight).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_FLOOR_CEILING_HEIGHT> & LegacyCoalescing
+    >()
+    expectTypeOf(projects.setFloorElevation).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_FLOOR_ELEVATION> & LegacyCoalescing
+    >()
+  })
+
+  it('do not compile with a missing parameter', () => {
+    const params = { floorId: FLOOR }
+    // @ts-expect-error a command that clears the period still names the period
+    accepted({ type: projects.SET_FLOOR_PERIOD, params, description: 'Clear the period' })
+  })
+
+  it('do not compile with a wrong parameter', () => {
+    const params = { units: 'cubits' } as const
+    // @ts-expect-error cubits are not a system of units
+    accepted({ type: projects.SET_UNITS, params, description: 'Set the units' })
   })
 })
