@@ -139,6 +139,22 @@ describe('the planes of a gambrel', () => {
   })
 })
 
+describe('the order of the planes of a two-plane roof', () => {
+  function planeKey(plane: { edgeId: string; tier?: number }): string {
+    return `${plane.edgeId}:${plane.tier ?? 'none'}`
+  }
+
+  it.each([
+    ['a mansard', mansardRoof()],
+    ['a gambrel', gambrelRoof()],
+  ])('follows the order in which each plane first appears among the faces of %s', (_name, roof) => {
+    const geometry = deriveRoofGeometry(roof, floor)
+    const firstAppearances = [...new Set(geometry.faces.map(planeKey))]
+
+    expect(roofPlanesOf(roof, geometry).map(planeKey)).toStrictEqual(firstAppearances)
+  })
+})
+
 function planAreaOf(pieces: RoofPlaneNode['pieces']): number {
   return pieces.reduce((sum, piece) => {
     const doubled = piece.reduce((acc, point, index) => {
