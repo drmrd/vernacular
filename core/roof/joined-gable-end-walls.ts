@@ -3,6 +3,7 @@ import { hitNearPolygon } from '../geometry/plan-hit'
 import { pointBetween } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
+import { isPorch } from '../model/porch'
 import type { Point } from '../model/types'
 import { alongEdge, valueAt, type AlongEdge } from './along-edge'
 import { gableEndWalls, type GableEndWall, type GableWallPiece } from './gable-end-walls'
@@ -171,10 +172,6 @@ function raisedPieces(bottoms: WallBottoms, piece: GableWallPiece): GableWallPie
   return merged.map(({ piece: raised }) => raised)
 }
 
-function belongsToPorch({ source }: PlacedRoofBody): boolean {
-  return 'deckDrop' in source
-}
-
 /**
  * Whether this body draws a wall that it shares with the other. Of two house roofs or two porch
  * bodies the one with the lower plate does, so no part between the plates stays open. Beside a
@@ -182,7 +179,7 @@ function belongsToPorch({ source }: PlacedRoofBody): boolean {
  */
 function drawsSharedWall(placed: PlacedRoofBody, other: PlacedRoofBody): boolean {
   const plateDifference = other.body.plateHeight - placed.body.plateHeight
-  const goesByOrder = plateDifference === 0 || belongsToPorch(placed) !== belongsToPorch(other)
+  const goesByOrder = plateDifference === 0 || isPorch(placed.source) !== isPorch(other.source)
   return goesByOrder ? placed.order < other.order : plateDifference > 0
 }
 
