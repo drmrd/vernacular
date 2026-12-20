@@ -20,6 +20,7 @@ import {
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import { createPorch } from '../../porch/create-porch'
 import { boxRoof } from './box-roof'
+import { fixtureBays } from './bay-fixture'
 import type { Porch } from '../../model/porch'
 import type { Roof } from '../../model/roof'
 import type { Site } from '../../model/site'
@@ -68,6 +69,8 @@ export const FIXTURE_IDS = {
   mainPorch: 'porch-main',
   mainPorchSteps: 'porch-main-steps',
   sparePorch: 'porch-spare',
+  mainBay: 'bay-main',
+  spareBay: 'bay-spare',
   roomKey: 'room:wall-main|wall-side',
   mainRoomRecord: 'room-record-main',
   spareRoomRecord: 'room-record-spare',
@@ -208,6 +211,7 @@ function groundFloor(): Floor {
       ],
       roofs: [roof(ids.mainRoof, 0), roof(ids.spareRoof, ROOF_SPARE_OFFSET_MM)],
       porches: [porch(ids.mainPorch, 0), porch(ids.sparePorch, PORCH_SPARE_OFFSET_MM)],
+      bays: fixtureBays(ids, probed),
       furniture: [
         createFurnitureInstance({
           assetRef: { scope: 'user', contentHash: 'hash-furniture' },
