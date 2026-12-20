@@ -14,8 +14,8 @@ const ESCAPE_KEY = 'Escape'
 export interface RectangleKeySentences {
   /** What Escape says after it drops a first corner. */
   readonly cleared: string
-  /** What a first corner set from the keyboard says, or nothing when the tool says none. */
-  readonly cornerSet?: (corner: RectangleCorner) => string
+  /** What a first corner set from the keyboard says. */
+  readonly cornerSet: (corner: RectangleCorner) => string
 }
 
 export interface RectangleKeyActions {
@@ -57,8 +57,7 @@ function setCorner(
   if (event.repeat) return
   const corner = actions.snap(corners.candidate())
   const rectangle = advanceCorners(corners, corner)
-  if (rectangle === undefined)
-    corners.show(sentences.cornerSet ? { announcement: sentences.cornerSet(corner) } : {})
+  if (rectangle === undefined) corners.show({ announcement: sentences.cornerSet(corner) })
   else actions.place(rectangle, floorId)
 }
 
