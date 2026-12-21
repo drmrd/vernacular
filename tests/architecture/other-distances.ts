@@ -22,11 +22,6 @@ export const OTHER_DISTANCES: readonly OtherDistance[] = [
     reason: 'Snap radius, 12 px',
   },
   {
-    name: 'MARQUEE_DRAG_THRESHOLD_MM',
-    file: 'editor/plan/select-gesture.ts',
-    reason: 'Drag threshold, 50 mm',
-  },
-  {
     name: 'CLICK_TOLERANCE_PX',
     file: 'bridge/react/scene-selection.tsx',
     reason: 'Click threshold, 6 px',

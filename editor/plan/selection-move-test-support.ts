@@ -177,6 +177,8 @@ function pointerEventAt(world: Point, button: number): PointerEvent<HTMLCanvasEl
   canvas.width = CANVAS_SIDE_PX
   canvas.height = CANVAS_SIDE_PX
   canvas.getBoundingClientRect = () => new DOMRect(0, 0, CANVAS_SIDE_PX, CANVAS_SIDE_PX)
+  canvas.setPointerCapture = vi.fn()
+  canvas.releasePointerCapture = vi.fn()
   return {
     clientX: screen.x,
     clientY: screen.y,

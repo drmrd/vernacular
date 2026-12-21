@@ -13,12 +13,12 @@ describe('beginSelectGesture', () => {
 })
 
 describe('advanceSelectGesture', () => {
-  it('stays pending and emits nothing for a sub-threshold move', () => {
+  it('stays pending and emits nothing for a move of 3 px, however far it is in millimeters', () => {
     const begin = beginSelectGesture({ x: 0, y: 0 }, { x: 10, y: 10 })
 
     const result = advanceSelectGesture(begin, {
-      world: { x: 10, y: 10 },
-      canvas: { x: 20, y: 20 },
+      world: { x: 5000, y: 0 },
+      canvas: { x: 13, y: 10 },
       shift: false,
     })
 
@@ -28,30 +28,29 @@ describe('advanceSelectGesture', () => {
     expect(result.marquee).toBeUndefined()
   })
 
-  it('stays pending one millimeter short of the threshold', () => {
+  it('locks at 4 px of travel, however few millimeters that is (the cutover is inclusive)', () => {
     const begin = beginSelectGesture({ x: 0, y: 0 }, { x: 10, y: 10 })
 
     const result = advanceSelectGesture(begin, {
-      world: { x: 49, y: 0 },
-      canvas: { x: 30, y: 10 },
-      shift: false,
-    })
-
-    expect(result.state.mode).toBe('pending')
-    expect(result.panDelta).toBeUndefined()
-  })
-
-  it('locks exactly at the threshold (the cutover is inclusive)', () => {
-    const begin = beginSelectGesture({ x: 0, y: 0 }, { x: 10, y: 10 })
-
-    const result = advanceSelectGesture(begin, {
-      world: { x: 50, y: 0 },
-      canvas: { x: 30, y: 10 },
+      world: { x: 1, y: 0 },
+      canvas: { x: 14, y: 10 },
       shift: false,
     })
 
     expect(result.state.mode).toBe('panning')
-    expect(result.panDelta).toEqual({ x: 20, y: 0 })
+    expect(result.panDelta).toEqual({ x: 4, y: 0 })
+  })
+
+  it('measures the travel along both axes together', () => {
+    const begin = beginSelectGesture({ x: 0, y: 0 }, { x: 10, y: 10 })
+
+    const result = advanceSelectGesture(begin, {
+      world: { x: 1, y: 1 },
+      canvas: { x: 13, y: 13 },
+      shift: true,
+    })
+
+    expect(result.state.mode).toBe('marquee')
   })
 
   it('starts a pan when the threshold is crossed without Shift', () => {

@@ -1,23 +1,14 @@
-import { useCallback, useRef, useState, type PointerEvent } from 'react'
-import {
-  translatableElements,
-  type ElementKindRegistry,
-  type Point,
-  type SceneGraph,
-  type UnitPreferences,
-} from '../../core'
-import { useSelection, type EditorSession, type SelectionStore } from '../../bridge'
-import type { ElementEditorRegistry } from '../elements/element-editor'
+import { useCallback } from 'react'
+import { translatableElements, type Point, type SceneGraph, type UnitPreferences } from '../../core'
+import { useSelection, type EditorSession } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
-import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
 import {
   beginMoveDrag,
   endMoveDrag,
-  IDLE_MOVE_DRAG,
   moveDragGhost,
   moveDragReadout,
   moveDragReadoutPoint,
@@ -25,6 +16,7 @@ import {
 } from './move-drag'
 import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
+import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
 import type { Viewport } from './viewport'
 
 interface SelectionMoveDeps {
@@ -38,33 +30,21 @@ interface SelectionMoveDeps {
   preferences: UnitPreferences
 }
 
-export interface SelectionMove {
+export interface SelectionMove extends PlanDragHandlers {
   // The translated ghost of the dragged selection, or empty when no drag is active.
   ghost: readonly PreviewSegment[]
   // The displacement readout pill anchored at the pointer during a move-drag, or
   // undefined when no drag is active.
   readout: DragReadout | undefined
-  // Each handler returns true when it consumes the pointer, so the composed
-  // handlers can stop before the marquee/click selection runs.
-  onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => boolean
 }
 
-// The mutable drag state, the ghost and readout setters, the snap resolver, the
-// element kind registry, and the selection store, bundled so the handlers stay a
-// single parameter object beside their deps.
-interface MoveHandle {
-  stateRef: { current: MoveDragState }
-  setGhost: (ghost: readonly PreviewSegment[]) => void
-  setReadout: (readout: DragReadout | undefined) => void
-  // Resolves a proposed world point to the nearest snap target, so the move-drag
-  // anchors the whole group on a snapped representative point.
-  snap: (point: Point) => Point
-  kinds: ElementKindRegistry
-  editors: ElementEditorRegistry
-  selection: SelectionStore
+interface SelectionDrag {
+  state: MoveDragState
+  ghost: readonly PreviewSegment[]
+  readout: DragReadout | undefined
 }
+
+const NO_GHOST: readonly PreviewSegment[] = []
 
 /**
  * The snap resolver the move-drag anchors on: it snaps a proposed world point to the
@@ -89,98 +69,53 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
   )
 }
 
-function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  const segments = selectionGrabGhost(
-    {
-      graph: deps.graph,
-      kinds: handle.kinds,
-      editors: handle.editors,
-      hiddenNodeIds: deps.hiddenNodeIds,
-    },
-    deps.selectedIds,
-    world,
-  )
-  if (segments === null) {
-    return false
+/** What a press on the selection takes: a ghost of it in place, or null off the selection. */
+function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionDrag | null {
+  const { graph, hiddenNodeIds, selectedIds, tool, preferences } = deps
+  const kinds = useElementKinds()
+  const editors = useElementEditors()
+  return (press) => {
+    if (tool !== 'select') {
+      return null
+    }
+    const scene = { graph, kinds, editors, hiddenNodeIds }
+    const ghost = selectionGrabGhost(scene, selectedIds, press)
+    if (ghost === null) {
+      return null
+    }
+    const state = beginMoveDrag(press, ghost)
+    return { state, ghost, readout: moveDragReadout(state, press, preferences) }
   }
-  handle.stateRef.current = beginMoveDrag(world, segments)
-  handle.setGhost(segments)
-  handle.setReadout(moveDragReadout(handle.stateRef.current, world, deps.preferences))
-  return true
-}
-
-function pointerDown(
-  deps: SelectionMoveDeps,
-  handle: MoveHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): boolean {
-  if (deps.tool !== 'select' || event.button !== PRIMARY_BUTTON) {
-    return false
-  }
-  return beginDrag(deps, handle, eventToWorld(event, deps.viewport))
-}
-
-function pointerMove(
-  deps: SelectionMoveDeps,
-  handle: MoveHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): boolean {
-  if (handle.stateRef.current.phase !== 'dragging') {
-    return false
-  }
-  const world = eventToWorld(event, deps.viewport)
-  const state = handle.stateRef.current
-  handle.setGhost(moveDragGhost(state, world, handle.snap))
-  // The readout measures from the grab origin to the snapped point, so the chip shows
-  // the snapped displacement the ghost and the commit use, not the raw cursor distance.
-  const snappedPointer = moveDragReadoutPoint(state, world, handle.snap)
-  handle.setReadout(moveDragReadout(state, snappedPointer, deps.preferences))
-  return true
-}
-
-function pointerUp(
-  deps: SelectionMoveDeps,
-  handle: MoveHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): boolean {
-  const state = handle.stateRef.current
-  if (state.phase !== 'dragging') {
-    return false
-  }
-  handle.stateRef.current = IDLE_MOVE_DRAG
-  handle.setGhost([])
-  handle.setReadout(undefined)
-  const result = endMoveDrag(state, eventToWorld(event, deps.viewport), {
-    elements: translatableElements(handle.kinds, handle.selection.getSelectedElements()),
-    snap: handle.snap,
-  })
-  if (result.command) {
-    deps.session.dispatch(result.command)
-  }
-  return true
 }
 
 /**
  * The select-tool move-drag: a press on a selected entity begins a rigid drag of the whole
  * selection, a move updates the live ghost, and the release commits a `translateElements` of the
- * elements that can move. Each handler reports whether it consumed the pointer so the composed
- * handlers route this beneath the endpoint and opening drags and above the marquee. Inert under
- * any tool but `select`.
+ * elements that can move. It sits beneath the endpoint and opening drags and above the marquee.
+ * Inert under any tool but `select`.
  */
 export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
-  const stateRef = useRef<MoveDragState>(IDLE_MOVE_DRAG)
-  const [ghost, setGhost] = useState<readonly PreviewSegment[]>([])
-  const [readout, setReadout] = useState<DragReadout | undefined>(undefined)
+  const { session, viewport, preferences } = deps
   const snap = useMoveSnapResolver(deps)
   const kinds = useElementKinds()
-  const editors = useElementEditors()
   const selection = useSelection()
-  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap, kinds, editors, selection }
-  return {
-    ghost,
-    readout,
-    onPointerDown: (event) => pointerDown(deps, handle, event),
-    onPointerMove: (event) => pointerMove(deps, handle, event),
-    onPointerUp: (event) => pointerUp(deps, handle, event),
-  }
+  const { held, handlers } = usePlanDrag<SelectionDrag>({
+    viewport,
+    grab: useGrabSelection(deps),
+    // The readout measures from the grab origin to the snapped point, so the chip shows
+    // the snapped displacement the ghost and the commit use, not the raw cursor distance.
+    move: ({ state }, at) => ({
+      state,
+      ghost: moveDragGhost(state, at, snap),
+      readout: moveDragReadout(state, moveDragReadoutPoint(state, at, snap), preferences),
+    }),
+    drop: ({ state }, at) => {
+      const elements = translatableElements(kinds, selection.getSelectedElements())
+      const { command } = endMoveDrag(state, at, { elements, snap })
+      if (command) {
+        session.dispatch(command)
+      }
+    },
+  })
+  return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }
 }

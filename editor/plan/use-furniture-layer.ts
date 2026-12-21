@@ -10,7 +10,8 @@ import type { ToolId } from '../tools/active-tool-context'
 import type { DrawableFurniture } from './draw-furniture'
 import { toDrawableFurniture } from './drawable-furniture'
 import { armedUnderTool, useFurniturePlacement } from './furniture-placement-context'
-import { useFurnitureEditing, type FurnitureEditing } from './use-furniture-editing'
+import { useFurnitureEditing } from './use-furniture-editing'
+import type { PlanDragHandlers } from './use-plan-drag'
 import { useFurnitureKeyboard } from './use-furniture-keyboard'
 import { usePlaceFurniture } from './use-furniture-placement'
 import { furnitureGhostAt } from './place-furniture'
@@ -41,7 +42,7 @@ export interface FurnitureLayer {
   drawables: readonly DrawableFurniture[]
   placement: FurniturePlacementHandlers
   // The footprint-drag move of the single selected furniture under the select tool.
-  editing: FurnitureEditing
+  editing: PlanDragHandlers
 }
 
 interface GhostInputs {

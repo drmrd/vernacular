@@ -74,17 +74,17 @@ that file's shape, extended to every tool.
 ### 2.2 Pointer gestures
 
 The mapping from a pointer event to plan millimeters has one home, `editor/plan/plan-pointer.ts`
-(`eventToWorld`, `eventToCanvas`, `PRIMARY_BUTTON`). What each gesture hook still repeats is the
-rest of a gesture:
+(`eventToWorld`, `eventToCanvas`, `PRIMARY_BUTTON`). The rest of a gesture has one home as well,
+the primitive of section 7: the button guard, the drag threshold, the capture, and the cancel.
+`usePlanDrag` (`editor/plan/use-plan-drag.ts`) puts it behind the handlers of the pointer chain,
+so a drag hook says only what a press takes, what a move previews, and what a release commits.
+The wall endpoint and wall press drags, the opening move and jamb resize, the furniture and stair
+drags, the selection and underlay moves, and the marquee run on it. While one of them has a
+pointer, a press of another pointer starts nothing.
 
-- the press, move, and end sequence, with a ref for the press in flight;
-- pointer capture and release (nine files call `setPointerCapture`);
-- the primary-button guard;
-- the drag threshold. The wall press uses 4 CSS pixels for a mouse and 10 for touch and pen
-  (`wall-press-gesture.ts`, ADR-0243). The marquee uses 50 plan millimeters
-  (`select-gesture.ts`), so its feel changes with the zoom;
-- `pointercancel`. Only the underlay move, the wall interaction, and the tool entry slot handle
-  it. The other drags keep their state when the browser cancels a touch.
+Two files outside the primitive still call `setPointerCapture`: the viewport pan, which takes
+another button and is not a tool gesture, and `useElementHandles`, which moves onto the machines
+with the other handle edits (#1528).
 
 ### 2.3 Keys
 
@@ -616,18 +616,23 @@ Its rules:
 2. A press becomes a drag when it has moved at least the threshold from where it went down,
    measured in canvas CSS pixels: 4 for a mouse, 10 for touch and pen. Once a press is a drag it
    stays one.
-3. The pointer is captured when the press becomes a drag, and released on release or cancel.
+3. The pointer is captured when the press becomes a drag, and released on release or cancel. A
+   press that leaves the canvas before it is a drag is captured there, so its release arrives.
 4. `pointercancel` and a lost capture both become `cancel` with cause `pointer-cancel`.
-5. The browser's double-click event sends `double-press`.
+5. A release can be lost. A move with no button down ends the press, and a new press by the
+   pointer that is still held cancels the old press before the new one is routed. Both cancel
+   with no command.
+6. The browser's double-click event sends `double-press`. This input arrives with the tool
+   machines (section 10.1, step 5).
 
-Rule 2 changes the marquee, which uses 50 plan millimeters today. A threshold in screen pixels
-is the usual practice, because the hand moves over the screen. The 50 millimeter figure equals
-half a pixel when the plan is zoomed far out and fifty pixels when it is zoomed far in. The plan
-gives this change its own cycle.
+Rule 2 changed the marquee, which used 50 plan millimeters, and the drags that had no threshold.
+A threshold in screen pixels is the usual practice, because the hand moves over the screen. The 50
+millimeter figure equaled half a pixel with the plan zoomed far out and fifty pixels with it
+zoomed far in.
 
-The recognizer's output is the input vocabulary of the tool contract. A drag hook that moves
-onto the primitive already speaks to a future machine. For that reason the primitive comes first
-in the order of section 10.
+The recognizer's inputs carry the names of the tool contract's inputs. The modifiers and `via` of
+section 5.2 join them with the machines. A drag hook on the primitive already speaks most of the
+language of a future machine. For that reason the primitive comes first in the order of section 10.
 
 ## 8. The keyboard router
 
@@ -916,7 +921,8 @@ the focus, which moves the candidate until #1679 lands. A test of that press for
 the Porch tool guards the router steps. The viewport and walk keys keep today's reach.
 Narrowing them to the focused pane, which rung 7 allows, is later work with its own issue. The
 pointer behavior of each tool is pinned by its present tests and journeys before its machine
-replaces its hooks. The one named change is the marquee threshold (section 7). The wall run keeps
+replaces its hooks. The named changes are the drag threshold and the cancel of section 7, which
+every drag on the primitive now has. The wall run keeps
 the history it has today (section 6.6), and the keyboard start of a handle edit (section 6.8) is
 an addition.
 
@@ -1002,7 +1008,7 @@ rotate to other keys in the same change.
 | Router (pure) | Rung order, blocking and pass-through layers, held keys, repeats, conflicts, the Tab refusal.                                                    |
 | Attachment    | Target facts, composition keys, prevent-default at capture, and the run at bubble, with real DOM events.                                         |
 | Host          | A registered test tool gets pointer input, keys, palette actions, and options with no edit to a shared file.                                     |
-| Journeys      | The present wall, placement, selection, and modal journeys pass unchanged, except for the marquee threshold.                                     |
+| Journeys      | The present wall, placement, selection, and modal journeys pass unchanged, except for the drag threshold.                                        |
 
 Before a listener or a hook moves, a characterization test pins what it does now. The plan puts
 that test in the same cycle as the move.

@@ -1,8 +1,6 @@
-import { useRef, useState, type PointerEvent } from 'react'
 import { UNDERLAY_NODE_PREFIX, type Point, type SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import type { DrawableUnderlay } from './draw-underlay'
 import { hitTestUnderlay } from './hit-test-underlay'
 import {
@@ -13,6 +11,7 @@ import {
   updateUnderlayMoveDrag,
   type UnderlayMoveDragState,
 } from './underlay-move-drag'
+import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
 import type { Viewport } from './viewport'
 
 interface UnderlayMoveDeps {
@@ -25,20 +24,8 @@ interface UnderlayMoveDeps {
   activeFloorId: string | null
 }
 
-export interface UnderlayMove {
-  // Each handler returns true when it consumes the pointer, so the composed
-  // handlers can stop before the marquee/click selection runs.
-  onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerCancel: (event: PointerEvent<HTMLCanvasElement>) => boolean
+export interface UnderlayMove extends PlanDragHandlers {
   previewUnderlays: (underlays: readonly DrawableUnderlay[]) => readonly DrawableUnderlay[]
-}
-
-interface MoveHandle {
-  stateRef: { current: UnderlayMoveDragState }
-  // Re-renders the canvas so `previewUnderlays` repaints from the current drag state.
-  refreshPreview: () => void
 }
 
 // The floor a move commits to: the active floor, falling back to the first floor
@@ -57,92 +44,29 @@ function grabbedUnderlayId(deps: UnderlayMoveDeps, world: Point): string | null 
   return nodeId.slice(UNDERLAY_NODE_PREFIX.length)
 }
 
-function pointerDown(
-  deps: UnderlayMoveDeps,
-  handle: MoveHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): boolean {
-  if (deps.tool !== 'select' || event.button !== PRIMARY_BUTTON) {
-    return false
-  }
-  const world = eventToWorld(event, deps.viewport)
-  const underlayId = grabbedUnderlayId(deps, world)
-  if (underlayId === null) {
-    return false
-  }
-  event.currentTarget.setPointerCapture(event.pointerId)
-  handle.stateRef.current = beginUnderlayMoveDrag(world, underlayId)
-  return true
-}
-
-function pointerMove(
-  deps: UnderlayMoveDeps,
-  handle: MoveHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): boolean {
-  if (handle.stateRef.current.phase !== 'dragging') {
-    return false
-  }
-  handle.stateRef.current = updateUnderlayMoveDrag(
-    handle.stateRef.current,
-    eventToWorld(event, deps.viewport),
-  )
-  handle.refreshPreview()
-  return true
-}
-
-function pointerUp(
-  deps: UnderlayMoveDeps,
-  handle: MoveHandle,
-  event: PointerEvent<HTMLCanvasElement>,
-): boolean {
-  const state = handle.stateRef.current
-  if (state.phase !== 'dragging') {
-    return false
-  }
-  handle.stateRef.current = IDLE_UNDERLAY_MOVE_DRAG
-  handle.refreshPreview()
-  const floorId = moveFloorId(deps)
-  if (floorId === undefined) {
-    return true
-  }
-  const result = endUnderlayMoveDrag(state, eventToWorld(event, deps.viewport), floorId)
-  if (result.command) {
-    deps.session.dispatch(result.command)
-  }
-  return true
-}
-
-function pointerCancel(handle: MoveHandle): boolean {
-  if (handle.stateRef.current.phase !== 'dragging') {
-    return false
-  }
-  handle.stateRef.current = IDLE_UNDERLAY_MOVE_DRAG
-  handle.refreshPreview()
-  return true
-}
-
 /**
  * The select-tool underlay move-drag: a press on an already-selected underlay
  * begins a rigid drag, and the release commits a single `moveUnderlay` (one
  * undoable command). Each pointer move updates a live preview that
- * `previewUnderlays` paints, and the release clears it. The handlers consume the
- * pointer while dragging so the marquee and click selection stay inert. The press
- * captures the pointer so the release still arrives off the canvas, and a pointer
- * cancel ends the drag with no command. Inert under any tool but `select`.
+ * `previewUnderlays` paints, and the end of the drag clears it. Inert under any
+ * tool but `select`.
  */
 export function useUnderlayMove(deps: UnderlayMoveDeps): UnderlayMove {
-  const stateRef = useRef<UnderlayMoveDragState>(IDLE_UNDERLAY_MOVE_DRAG)
-  const [, setPreviewRevision] = useState(0)
-  const handle: MoveHandle = {
-    stateRef,
-    refreshPreview: () => setPreviewRevision((revision) => revision + 1),
-  }
-  return {
-    onPointerDown: (event) => pointerDown(deps, handle, event),
-    onPointerMove: (event) => pointerMove(deps, handle, event),
-    onPointerUp: (event) => pointerUp(deps, handle, event),
-    onPointerCancel: () => pointerCancel(handle),
-    previewUnderlays: (underlays) => previewUnderlayMoveDrag(underlays, stateRef.current),
-  }
+  const { held, handlers } = usePlanDrag<UnderlayMoveDragState>({
+    viewport: deps.viewport,
+    grab: (press) => {
+      const underlayId = deps.tool === 'select' ? grabbedUnderlayId(deps, press) : null
+      return underlayId === null ? null : beginUnderlayMoveDrag(press, underlayId)
+    },
+    move: updateUnderlayMoveDrag,
+    drop: (drag, at) => {
+      const floorId = moveFloorId(deps)
+      const command = floorId && endUnderlayMoveDrag(drag, at, floorId).command
+      if (command) {
+        deps.session.dispatch(command)
+      }
+    },
+  })
+  const drag = held ?? IDLE_UNDERLAY_MOVE_DRAG
+  return { previewUnderlays: (underlays) => previewUnderlayMoveDrag(underlays, drag), ...handlers }
 }

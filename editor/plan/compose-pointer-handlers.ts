@@ -2,16 +2,14 @@ import type { PointerEvent } from 'react'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import type { DimensionTool } from './use-dimension-tool'
 import type { ElementHandleEditing } from './use-element-handles'
-import type { OpeningEditing } from './use-opening-editing'
 import type { OpeningPlacement } from './use-opening-placement'
 import type { OpeningResizing } from './use-opening-resizing'
+import type { PlanDragHandlers } from './use-plan-drag'
 import type { PlanHover } from './use-plan-hover'
 import type { PlanInteraction } from './use-plan-interaction'
 import type { PlanSelection } from './use-plan-selection'
 import type { PlanUnderlayLayer } from './use-underlay'
-import type { FurnitureEditing } from './use-furniture-editing'
 import type { FurniturePlacementHandlers } from './use-furniture-layer'
-import type { StairEditing } from './use-stair-editing'
 import type { StairPlacement } from './use-stair-placement'
 import type { SelectionMove } from './use-selection-move'
 import type { UnderlayMove } from './use-underlay-move'
@@ -24,8 +22,11 @@ export interface ComposedPointerHandlers {
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => void
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
   onPointerCancel: (event: PointerEvent<HTMLCanvasElement>) => void
+  onLostPointerCapture: (event: PointerEvent<HTMLCanvasElement>) => void
   onDoubleClick: () => void
   onPointerLeave: () => void
+  // Keeps the pointer of a press that leaves the canvas, so its release still arrives.
+  onHeldPointerLeave: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
 export interface PointerSources {
@@ -33,9 +34,9 @@ export interface PointerSources {
   wallEditing: WallEditing
   elementHandles: ElementHandleEditing
   openingResizing: OpeningResizing
-  openingEditing: OpeningEditing
-  furnitureEditing: FurnitureEditing
-  stairEditing: StairEditing
+  openingEditing: PlanDragHandlers
+  furnitureEditing: PlanDragHandlers
+  stairEditing: PlanDragHandlers
   selectionMove: SelectionMove
   // A press on an already-selected underlay drags it; sits beneath the entity
   // move-drag so a selected wall over the image still group-moves.
@@ -57,6 +58,26 @@ export interface PointerSources {
   reportWallDraw?: (note: string | undefined) => void
   // The registered tool's handlers, read at event time; empty under a built-in tool.
   activeTool: () => ToolPointerHandlers
+}
+
+type HeldPointerHandlers = Pick<
+  PlanDragHandlers,
+  'isHeld' | 'onPointerCancel' | 'onLostPointerCapture' | 'onHeldPointerLeave'
+>
+
+// The drags that run on the plan gesture. At most one of them has a pointer at a time.
+function planDrags(sources: PointerSources): readonly HeldPointerHandlers[] {
+  return [
+    sources.wallEditing,
+    sources.openingResizing,
+    sources.openingEditing,
+    sources.furnitureEditing,
+    sources.stairEditing,
+    sources.selectionMove,
+    sources.underlayMove,
+    sources.interaction,
+    sources.selection,
+  ]
 }
 
 // The select-tool grabs, in priority order: a handle of the selected element comes
@@ -163,8 +184,7 @@ function composedPointerCancel(
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
   sources.elementHandles.onPointerCancel(event)
-  sources.interaction.onPointerCancel()
-  sources.underlayMove.onPointerCancel(event)
+  planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
   sources.activeTool().onPointerCancel?.(event)
 }
 
@@ -202,6 +222,37 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
       sources.interaction.onDoubleClick()
       sources.activeTool().onDoubleClick?.()
     },
+    onLostPointerCapture: (event) =>
+      planDrags(sources).forEach((drag) => drag.onLostPointerCapture(event)),
     onPointerLeave: () => composedPointerLeave(sources),
+    onHeldPointerLeave: (event) =>
+      planDrags(sources).forEach((drag) => drag.onHeldPointerLeave(event)),
+  }
+}
+
+/**
+ * Cancels, with no commit, the drag whose own pointer presses again: that press proves that the
+ * drag's release was lost. A drag of another pointer ignores the press.
+ */
+function cancelDragWithLostRelease(
+  sources: PointerSources,
+  press: PointerEvent<HTMLCanvasElement>,
+): void {
+  planDrags(sources).forEach((drag) => drag.onPointerCancel(press))
+}
+
+/**
+ * The composed handlers, refusing a press while a drag has a pointer. One drag at a time acts on
+ * the plan, so a second finger cannot start another one or use a tool.
+ */
+export function oneDragAtATime(sources: PointerSources): ComposedPointerHandlers {
+  const composed = composePointerHandlers(sources)
+  const isDragHeld = () => planDrags(sources).some((drag) => drag.isHeld())
+  return {
+    ...composed,
+    onPointerDown: (event) => {
+      cancelDragWithLostRelease(sources, event)
+      if (!isDragHeld()) composed.onPointerDown(event)
+    },
   }
 }

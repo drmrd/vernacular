@@ -1,119 +1,60 @@
-import { useCallback, useEffect, useRef, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Point } from '../../core'
-import type { ToolId } from '../tools/active-tool-context'
-import { PRIMARY_BUTTON } from './plan-pointer'
+import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { CanvasPointerEvent } from './use-plan-gesture'
 import type { WallRun } from './use-wall-run'
-import type { ScreenPoint } from './viewport'
+import type { Viewport } from './viewport'
 import { repeatsDrawingVertex } from './wall-tool'
-import { pressBecameDrag } from './wall-press-gesture'
 
-const NO_BUTTONS = 0
-
-type CanvasPointerEvent = PointerEvent<HTMLCanvasElement>
+type ReportWallDraw = (note: string | undefined) => void
 
 export interface WallPressDragDeps {
-  tool: ToolId
+  viewport: Viewport
   wallRun: WallRun
-  // The snapped world point a click at this event would place.
-  resolve: (event: CanvasPointerEvent) => Point
+  // The snapped point that a click at this point would place.
+  resolve: (at: Point) => Point
 }
 
-export interface WallPressDrag {
-  onPress: (event: CanvasPointerEvent) => void
-  onMove: (event: CanvasPointerEvent) => void
-  onRelease: (
-    event: CanvasPointerEvent,
-    reportWallDraw?: (note: string | undefined) => void,
-  ) => void
-  // A cancelled pointer places nothing; the corner placed at the press stays.
-  onCancel: () => void
-}
-
-interface PendingPress {
-  origin: ScreenPoint
-  pointerType: string
-  dragging: boolean
-}
-
-// A run that ends, or is reset by a floor or tool change, takes its pending press with it.
-function useDropPressWhenRunEnds(
-  pressRef: RefObject<PendingPress | null>,
-  phase: WallRun['state']['phase'],
-): void {
-  useEffect(() => {
-    if (phase !== 'drawing') {
-      pressRef.current = null
-    }
-  }, [pressRef, phase])
-}
-
-function useDropPress(pressRef: RefObject<PendingPress | null>): () => void {
-  return useCallback(() => {
-    pressRef.current = null
-  }, [pressRef])
-}
-
-function promotePressToDrag(press: PendingPress, event: CanvasPointerEvent): void {
-  if (!press.dragging && event.buttons !== NO_BUTTONS) {
-    press.dragging = pressBecameDrag(
-      press.origin,
-      { x: event.clientX, y: event.clientY },
-      press.pointerType,
-    )
-    // Capturing at the drag rather than the press leaves a plain click untouched.
-    if (press.dragging) {
-      event.currentTarget.setPointerCapture(event.pointerId)
-    }
-  }
+export interface WallPressDrag extends Omit<PlanDragHandlers, 'onPointerUp'> {
+  onPointerUp: (event: CanvasPointerEvent, reportWallDraw?: ReportWallDraw) => void
 }
 
 /**
  * A wall-tool press that travels past the click threshold places a second corner where
  * it is released. The press itself places its corner through the click path, so a drag
- * from A to B draws one wall from A to B and leaves the run open at B.
+ * from A to B draws one wall from A to B and leaves the run open at B. A canceled pointer
+ * places nothing, and the corner of the press stays.
  */
-export function useWallPressDrag({ tool, wallRun, resolve }: WallPressDragDeps): WallPressDrag {
-  const pressRef = useRef<PendingPress | null>(null)
-  useDropPressWhenRunEnds(pressRef, wallRun.state.phase)
-
-  const onPress = useCallback(
-    (event: CanvasPointerEvent) => {
-      if (tool === 'draw-wall' && event.button === PRIMARY_BUTTON) {
-        pressRef.current = {
-          origin: { x: event.clientX, y: event.clientY },
-          pointerType: event.pointerType,
-          dragging: false,
-        }
+export function useWallPressDrag({ viewport, wallRun, resolve }: WallPressDragDeps): WallPressDrag {
+  const reportRef = useRef<ReportWallDraw | undefined>(undefined)
+  const { letGo, handlers } = usePlanDrag<Point>({
+    viewport,
+    grab: (press) => press,
+    drop: (_press, at) => {
+      const corner = resolve(at)
+      if (repeatsDrawingVertex(wallRun.state, corner)) {
+        return
+      }
+      const outcome = wallRun.placeCorner(corner)
+      if (outcome.placedSegment) {
+        reportRef.current?.(outcome.note)
       }
     },
-    [tool],
-  )
+  })
 
-  const onMove = useCallback((event: CanvasPointerEvent) => {
-    if (pressRef.current) {
-      promotePressToDrag(pressRef.current, event)
+  // A run that ends, or is reset by a floor or tool change, takes its pending press with it.
+  const { phase } = wallRun.state
+  useEffect(() => {
+    if (phase !== 'drawing') {
+      letGo()
     }
-  }, [])
+  }, [letGo, phase])
 
-  const onCancel = useDropPress(pressRef)
-
-  const onRelease = useCallback<WallPressDrag['onRelease']>(
-    (event, reportWallDraw) => {
-      const press = pressRef.current
-      pressRef.current = null
-      if (tool === 'draw-wall' && press?.dragging) {
-        const point = resolve(event)
-        if (repeatsDrawingVertex(wallRun.state, point)) {
-          return
-        }
-        const outcome = wallRun.placeCorner(point)
-        if (outcome.placedSegment) {
-          reportWallDraw?.(outcome.note)
-        }
-      }
+  return {
+    ...handlers,
+    onPointerUp: (event, reportWallDraw) => {
+      reportRef.current = reportWallDraw
+      handlers.onPointerUp(event)
     },
-    [tool, wallRun, resolve],
-  )
-
-  return { onPress, onMove, onRelease, onCancel }
+  }
 }

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { WALL_TOUCH_CLICK_THRESHOLD_PX } from './wall-press-gesture'
+import { TOUCH_DRAG_THRESHOLD_PX } from './drag-threshold'
 import { mountPlan, point, press } from './plan-view-wall-test-support'
 import { worldToScreen } from './viewport'
 
@@ -16,6 +16,15 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const MOUSE_POINTER_ID = 1
+
+/** A pointer event of the mouse; a browser sends the pointer id on every one. */
+function mousePointer(type: string, init: MouseEventInit): MouseEvent {
+  const event = new MouseEvent(type, init)
+  Object.defineProperty(event, 'pointerId', { value: MOUSE_POINTER_ID })
+  return event
+}
+
 function clientAt(worldX: number, worldY = 0) {
   const at = worldToScreen(point(worldX, worldY), {
     scale: 1,
@@ -29,29 +38,29 @@ function dragFromTo(fromMm: number, toMm: number): void {
   canvas.setPointerCapture = () => {}
   canvas.releasePointerCapture = () => {}
   // jsdom has no PointerEvent, so mouse events carry the pointer coordinates, as the harness does.
-  fireEvent(canvas, new MouseEvent('pointermove', clientAt(fromMm)))
-  fireEvent(canvas, new MouseEvent('pointerdown', { ...clientAt(fromMm), buttons: 1 }))
-  fireEvent(canvas, new MouseEvent('pointermove', { ...clientAt(toMm), buttons: 1 }))
-  fireEvent(canvas, new MouseEvent('pointerup', clientAt(toMm)))
+  fireEvent(canvas, mousePointer('pointermove', clientAt(fromMm)))
+  fireEvent(canvas, mousePointer('pointerdown', { ...clientAt(fromMm), buttons: 1 }))
+  fireEvent(canvas, mousePointer('pointermove', { ...clientAt(toMm), buttons: 1 }))
+  fireEvent(canvas, mousePointer('pointerup', clientAt(toMm)))
 }
 
 function pressAt(worldX: number, worldY = 0): void {
   const canvas = screen.getByLabelText('Floor plan') as HTMLCanvasElement
   canvas.setPointerCapture = () => {}
   canvas.releasePointerCapture = () => {}
-  fireEvent(canvas, new MouseEvent('pointermove', clientAt(worldX, worldY)))
-  fireEvent(canvas, new MouseEvent('pointerdown', { ...clientAt(worldX, worldY), buttons: 1 }))
+  fireEvent(canvas, mousePointer('pointermove', clientAt(worldX, worldY)))
+  fireEvent(canvas, mousePointer('pointerdown', { ...clientAt(worldX, worldY), buttons: 1 }))
 }
 
 function dragTo(worldX: number, worldY = 0): void {
   const canvas = screen.getByLabelText('Floor plan')
-  fireEvent(canvas, new MouseEvent('pointermove', { ...clientAt(worldX, worldY), buttons: 1 }))
+  fireEvent(canvas, mousePointer('pointermove', { ...clientAt(worldX, worldY), buttons: 1 }))
 }
 
 function releaseAt(worldX: number, worldY = 0): void {
   fireEvent(
     screen.getByLabelText('Floor plan'),
-    new MouseEvent('pointerup', clientAt(worldX, worldY)),
+    mousePointer('pointerup', clientAt(worldX, worldY)),
   )
 }
 
@@ -227,10 +236,10 @@ it('places nothing on release once the tool is no longer the wall tool', () => {
 
 // The press sits just below a grid line so that any travel in range still snaps to the next one.
 const JUST_BELOW_SNAP_MM = 46
-const BETWEEN_THRESHOLDS_PX = WALL_TOUCH_CLICK_THRESHOLD_PX - 2
+const BETWEEN_THRESHOLDS_PX = TOUCH_DRAG_THRESHOLD_PX - 2
 
 function pointerEvent(type: string, init: MouseEventInit, pointerType: string): MouseEvent {
-  const event = new MouseEvent(type, init)
+  const event = mousePointer(type, init)
   Object.defineProperty(event, 'pointerType', { value: pointerType })
   return event
 }
@@ -263,7 +272,7 @@ it.each(['touch', 'pen'])(
 it('draws a wall from a touch press that moves past the touch threshold', () => {
   const plan = mountEmptyPlan()
 
-  pointerDrag('touch', WALL_TOUCH_CLICK_THRESHOLD_PX + 1)
+  pointerDrag('touch', TOUCH_DRAG_THRESHOLD_PX + 1)
 
   expect(plan.walls()).toHaveLength(1)
 })
@@ -275,7 +284,7 @@ it('places nothing on a pointercancel during a drag, keeps the press corner, and
 
   fireEvent(
     screen.getByLabelText('Floor plan'),
-    new MouseEvent('pointercancel', clientAt(RELEASE_MM)),
+    mousePointer('pointercancel', clientAt(RELEASE_MM)),
   )
   expect(plan.walls()).toHaveLength(0)
 
