@@ -3,42 +3,69 @@
 > **Execution:** role-separated red, green, blue cycles, run from the orchestrating session with
 > `/test-first`, `/implement`, `/clean-code-review`, and `/refactor`. The test author never reads
 > implementation source and the implementer never reads test source. Every cycle ends with a
-> `refactor:` commit, empty when the review finds nothing. The cycles are grouped in five parts that
-> land as one pull request. Do not start a cycle that depends on an open owner decision (see
-> "Decisions for the owner") before the owner has ruled on it.
+> `refactor:` commit, empty when the review finds nothing. The cycles are grouped in nine parts.
+> The owner ruled on the first five decisions on 21 December 2026 (see "The owner's rulings"). Two
+> product questions remain (see "Decisions for the owner"). Each touches one cycle of Part 9 and
+> nothing before it, so Parts 1 to 8 run without a ruling. Do not start cycle 29 or 30 before the
+> owner has ruled on its decision.
 
 Issue: #1714 (milestone 0.5.0). Written on branch `feat/preview-porch-steps-at-the-pointer`, from
 `main` at 9e9540047 (the wrap-around porches merged). Prior rulings: ADR-0287 (the Porch tool and
 the "Add steps" placement), ADR-0273 (one feedback context for a registered tool), ADR-0283 (the
 tool contract and the keyboard router), ADR-0115 (the keyboard candidate), ADR-0155 (the Escape
-ladder), ADR-0276 (the steps commands), ADR-0281 (outlines with inside corners), ADR-0111 (story
-coverage), ADR-0225 (the proof of a GREEN).
+ladder), ADR-0276 (the steps commands), ADR-0281 (outlines with inside corners), ADR-0170 (the scene
+session outlives the 3D pane), ADR-0111 (story coverage), ADR-0225 (the proof of a GREEN).
 
 ## Goal
 
-While "Add steps" is armed, a faint flight of steps follows the pointer over the plan. It snaps to
-the nearest open side of the selected porch that has room, within a reach, and shows the whole
-flight from the deck edge out to where its lowest step meets the ground. A click sets the flight
-exactly where the ghost shows it. Away from every open side no ghost shows, and a click says where
-steps go. An open side can take several flights: over a side that already holds one, the ghost
-moves into the nearest free stretch beside it. The keyboard gets an equal path (decision 1). The
-button no longer adds steps at a place of its own choosing (decisions 1 and 4).
+While "Add steps" is armed, a see-through flight of steps follows the pointer, in the plan and in
+the 3D pane. Near an open side of the selected porch that has room it snaps to that side and shows
+the whole flight, from the deck edge down to where its lowest step meets the ground. Away from every
+open side it floats at the pointer. A click, in the plan or in the 3D pane, sets the flight exactly
+where the snapped ghost shows it. A click while the ghost floats adds nothing and says where steps
+go. An open side can take several flights: over a side that already holds one, the ghost moves into
+the nearest free stretch beside it. The keyboard has an equal path: arm, move with the arrow keys,
+Enter. All of this works in the plan view, the split view, and the 3D-only view. The button no
+longer adds steps at a place of its own choosing.
 
 The owner's words of 20 December 2026: "Add steps" should add a semi-transparent set of steps to
 the cursor that snaps to the nearest open edge within a reasonable range (along with the ground
 beneath the porch) and then gets set by clicking, rather than the button placing steps at an
 arbitrary location. Several flights on one edge must stay possible.
 
+## The owner's rulings of 21 December 2026
+
+| Decision                    | Ruling                                                                                                                                | What this plan does with it                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 1. Keyboard                 | "Arm, move, Enter"                                                                                                                    | Enter or Space on "Add steps" arms with the ghost at a starting place, the arrow keys move it, Enter adds it (Part 4).  |
+| 2. Ground beneath the porch | "Also place from 3D"                                                                                                                  | The 3D pane shows the ghost, and the user can aim and click there to place the flight, as in the plan (Parts 5 to 8).   |
+| 3. Reach                    | "Snap radius + flight run"                                                                                                            | A snap takes within the snap radius plus the run of the flight, in both views (cycles 5, 10, 15).                       |
+| 4. 3D-only view             | "Stay in 3D with semi-transparent, snapping-to-nearby steps floating in front of you until you're close enough to a wall for a snap." | "Add steps" arms in the 3D-only view and switches no view. The ghost floats at the pointer and snaps in reach (Part 8). |
+| 5. After placing            | "Back to Select"                                                                                                                      | A placement returns to Select with "Steps added" and keeps the porch selected (cycles 9, 26).                           |
+
+Two readings of the rulings, recorded so a reviewer can check them:
+
+- **"A wall" is read as an open porch edge.** Ruling 4 says "close enough to a wall for a snap".
+  Steps attach to an open side of a porch, not to a wall, so the snap target is the nearest open
+  porch edge with room. Pointing at the house wall behind the porch finds the attached edge, which
+  takes no steps, and the ghost keeps floating there.
+- **The ghost floats in the plan too.** The words of 20 December put the steps "to the cursor", and
+  ruling 4 has them float until a snap. The first version of this plan showed no ghost out of reach
+  in the plan. This version floats the ghost at the pointer in both views, so one rule holds
+  everywhere (decision 6 under "Decisions this plan makes").
+
 ## Facts this plan rests on
 
-Each was read on this branch at 9e9540047 unless it names another branch.
+Each was read on this branch at 9e9540047.
+
+The steps tool and its core:
 
 - The steps tool is `porchStepsTool` (`editor/elements/porch/porch-steps-tool.ts`): id
   `place-porch-steps`, label "Add steps", cursor `crosshair`, `keepsSelection`, no chip, no
   `takesPlanKeys`. Its hook `usePorchStepsTool` (`use-porch-steps-tool.ts`) has `onPointerDown`
-  only. On mount and on each change of the porch it calls `show({ announcement:
-PORCH_STEPS_ARMED_SENTENCE, marks: freeOpenEdgeSegments(porch) })`. A primary press runs
-  `openEdgeAt(porch, point, snapRadiusMm)` and `withNewPorchSteps(porch, place)?.at(-1)`,
+  only. On mount and on each change of the porch it shows `PORCH_STEPS_ARMED_SENTENCE` ("Click an
+  open side of the porch to add steps") with the marks `freeOpenEdgeSegments(porch)`. A primary
+  press runs `openEdgeAt(porch, point, snapRadiusMm)` and `withNewPorchSteps(porch, place)?.at(-1)`,
   dispatches `addPorchSteps(floorId, porchId, flight)` and calls `useFinishStepsPlacement()`, which
   returns to Select with "Steps added" (transient). A press that finds nothing shows the notice
   `PORCH_STEPS_REFUSED_SENTENCE` ("Steps go on an open side") with the marks, and the tool stays
@@ -49,76 +76,102 @@ PORCH_STEPS_ARMED_SENTENCE, marks: freeOpenEdgeSegments(porch) })`. A primary pr
   when an attached edge is strictly nearer. `freeOpenEdgeSegments(porch)` gives the open edges with
   room.
 - `withNewPorchSteps(porch, at?)` (`core/porch/new-porch-steps.ts`) returns the steps list in the
-  wound frame with one more flight, last. With `at`, `withNewPorchStepsAt` centers the flight
-  there, narrows it to a short edge, and moves it into the nearest gap between the flights already
-  on the edge, which is how several flights share one edge. Without `at` it is the fallback: the
-  middle of the longest open edge with no flight, else the longest open edge with room, in the gap
-  nearest its middle. The issue comment of 20 December notes that this can pick the short end of
-  an arm while a longer edge has room beside its flight. New flights are 1200 wide
+  wound frame with one more flight, last. With `at` it centers the flight there, narrows it to a
+  short edge, and moves it into the nearest gap between the flights already on the edge, which is
+  how several flights share one edge. Without `at` it is the fallback: the middle of the longest
+  open edge with no flight, else the longest open edge with room. New flights are 1200 wide
   (`NEW_PORCH_STEPS_WIDTH_MM`) with treads 280 deep (`NEW_PORCH_STEPS_TREAD_DEPTH_MM`).
 - Callers of the fallback (no `at`): `editor/elements/porch/porch-steps-props.ts` (`canAdd` and
-  `onAdd`), `porch-handles-inside-corners-test-support.ts`, and the tests in
-  `core/porch/new-porch-steps.test.ts` (ten calls). `core/porch/starting-porch.ts` passes a place.
+  `onAdd`), `porch-handles-inside-corners-test-support.ts`, and ten calls in
+  `core/porch/new-porch-steps.test.ts`. `core/porch/starting-porch.ts` passes a place.
 - `porchFlights(porch, levels)` (`core/porch/porch-steps.ts`) derives each flight down to the
-  grade: `riserCount = countToCover(deckTop - grade, 190)`, `riserCount - 1` treads of the flight's
-  tread depth, each with four corners in plan. A deck at or below the grade has no riser, and a
-  deck one riser high has no tread. `porchLevels(porch, { floor, gradeElevation })` gives the
-  levels; `porch-steps-props.ts` builds the context with `resolveGradeElevation(site)`.
-- The plan draws a flight with `porchStepPrimitives(node)` (`core/scene/porch-plan-lines.ts`):
-  one polygon per tread, then a shaft and an arrowhead up to the deck, all on `belowWalls` with the
-  `outline` stroke. A flight with no tread draws nothing.
+  grade: `PorchFlight { stepsId, edgeId, riserCount, riserHeight, bottom, treads }`, each
+  `PorchTread { corners, top }` with four corners in plan. Heights are above the finished floor of
+  the host floor (`porchLevels`: `deckTop = -deckDrop`, `grade = gradeElevation - floor.elevation`).
+  A deck at or below the grade has no riser, and a deck one riser high has no tread.
+- The plan draws a flight with `porchStepPrimitives(node)` (`core/scene/porch-plan-lines.ts`): one
+  polygon per tread, then a shaft and an arrowhead up to the deck. A flight with no tread draws
+  nothing. The 3D scene builds a flight with one prism per tread,
+  `prismFaces(tread.corners, flight.bottom, tread.top)` (`engine/scene/porch-steps-builder.ts`), in
+  the coordinates of its floor group.
+- `planToWorld(point, height)` and `worldToPlan(world)` (`core/scene/plan-to-world.ts`) are the one
+  axis map: plan x is world X, plan north is world -Z, height is world Y.
+
+The editor's tool plumbing:
+
 - `ToolFeedback` (`editor/tools/tool-feedback-context.ts`) has `outline`, `marks`, `candidate`,
-  `notice`, `announcement`, and `transient`. `moveOutline(outline, candidate)` changes the outline
-  and candidate without raising `attempt`. `ToolFeedbackLayer` (`editor/plan/tool-feedback-layer.tsx`)
-  draws them as SVG over the plan, `aria-hidden`, with no pointer events, and renders nothing when
-  outline, marks, and candidate are all absent. The outline is a dashed accent polygon with a 25
-  percent white fill (`editor/plan/plan-overlay.css`, which has a CSS test,
-  `editor/plan/plan-overlay.css.test.ts`).
-- The move-drag ghost of the select tool is drawn on the canvas in `--color-canvas-ghost`
-  (`editor/design-system/tokens.css` and `tokens-arris.css`, light and dark): a warm brass at 45 to
-  50 percent alpha in the default theme. It is the editor's one existing look for "where this will
-  land".
-- The newest tool with a snapping ghost is the Bay window tool on branch `feat/bay-and-bow-windows`
-  (`editor/elements/bay/use-bay-tool.ts` and `use-bay-tool-keys.ts`, read only). It uses
-  `usePlanGesture` for `press` and `move`, `onPointerLeave` to take the ghost away, a candidate
-  point moved by `nudgeCandidate` (100 mm per arrow key, `editor/plan/keyboard-candidate.ts`),
-  Enter to place at the candidate, `keyBelongsElsewhere` as its guard, and `moveOutline` and
-  `removeOutline` for a ghost that changes in silence. A point beyond the snap radius of every wall
-  shows no ghost, and a press there shows a notice. The Chimney tool on `main`
-  (`editor/elements/chimney/use-chimney-ghost.ts`) is the same pattern.
-- `keyBelongsElsewhere` (`editor/plan/keyboard-guard.ts`) leaves the arrow keys to a tool when a
-  plain button has the focus, and leaves Enter to the focused button except the armed tool's chip
-  (`buttonOwnsEnter`, `isArmedToolChip`). ADR-0283 decision 19 keeps that until #1679.
-- `ToolEntry.takesPlanKeys` (`editor/tools/tool-entry.ts`) leaves the arrows, Enter, and Space on a
-  focused plan proxy to a tool with a keyboard candidate.
-- The snap radius is `pixelRadius / viewport.scale` (`editor/plan/snap-radius.ts`), 12 screen pixels
-  by default (`SNAP_PIXEL_TOLERANCE`), whether snapping is on or off.
-- "Add steps" (`editor/elements/porch/porch-steps-list.tsx`, `AddPorchPartButton`) tells a pointer
-  click from a keyboard activation by `event.detail`. A pointer click calls `onArmPlacement`
-  (`useStepsPlacement().arm`, absent when the plan is hidden) and a keyboard activation calls
-  `onAdd`, which adds the fallback flight at once from Select and while armed. In the 3D-only view
-  a pointer click adds at once too. `useArmPorchTool(id)` calls `setTool(id)`; the provider empties
-  the feedback on a change of tool, and `useReturnToSelect` is the one way to change tool and show
-  feedback in one update.
-- `useViewMode()` (`editor/viewport/view-mode.tsx`) gives `mode` and `setMode`.
-- `porchFlightNames(porch, northBearing)` names flights "South steps", "South steps 2".
-- `editor/elements/porch/porch-steps-test-support.tsx` is at the 300-line limit. New helpers go in a
-  new support file.
-- The steps tests that pin the keyboard path of today: `porch-steps-added-by-keyboard.test.tsx`,
-  `porch-steps-armed-keyboard.test.tsx`, `porch-steps-more-flights.test.tsx` (its keyboard case),
-  `porch-steps-held-key.test.tsx`, `porch-steps-arming.test.tsx` ("Add steps" from the keyboard),
-  `porch-steps-marks.test.tsx` ("go when Enter on the armed button adds the flight"),
-  `porch-steps-view-modes.test.tsx` (the 3D-only view), and `porch-inspector-add-remove-steps.test.tsx`.
-  The journey `e2e/tests/journeys/draw-a-porch.spec.ts` adds a flight with a click on "Add steps"
-  and a click beside the east handle, which still works.
-- The tool contract of ADR-0283 (`ToolEntry.machine`) is not built on `main`. The steps tool stays a
-  pointer hook here. If the contract lands first, build the same behavior as a machine and keep the
-  tests.
+  `notice`, `announcement`, and `transient`. `moveOutline` changes the outline and candidate without
+  raising `attempt`. `ToolFeedbackLayer` (`editor/plan/tool-feedback-layer.tsx`) draws them as SVG
+  over the plan. `ToolFeedbackProvider` and `ViewportProvider` sit in
+  `editor/shell/shell-providers.tsx`, above both panes.
+- A tool's hook runs only in the plan: `ToolEntry.usePointerHandlers` is called by
+  `editor/plan/active-tool-pointer-host.tsx`, keyed by tool id. With the plan hidden no tool hook is
+  mounted.
+- Three more things live in the plan and do not run in the 3D-only view: the live region and the
+  notice of the tool feedback (`StatusLayer` in `editor/plan/plan-overlay.tsx`), the Escape rung
+  that returns to Select (`useEscapeToSelect`, called at `editor/plan/plan-view.tsx` line 315), and
+  any drawing of the feedback.
+- Two shell layers act on a hidden plan. `HiddenPlanToolDisarmer` returns to Select when a tool
+  that keeps the selection is armed and the plan is hidden. `useEndOfToolSentence` empties a
+  sentence that stands under Select for as long as the plan is hidden, so "Steps added" would be
+  emptied at once in the 3D-only view.
+- `useArmPorchTool` gives no `arm` when the plan is hidden, so "Add steps" adds the fallback flight
+  at once in the 3D-only view. `porch-steps-view-modes.test.tsx` pins that, and pins that a switch
+  to the 3D-only view while armed returns to Select. ADR-0287 (the paragraph "The tool needs the
+  plan") and section 9.4 of `docs/specs/2026-12-11-porch-views.md` say the same.
+- "Add steps" (`porch-steps-list.tsx`, `AddPorchPartButton`) tells a pointer click from a keyboard
+  activation by `event.detail`. A keyboard activation calls `onAdd`, which adds the fallback flight
+  at once.
+- The Chimney tool on `main` is the pattern for a snapping ghost with keys:
+  `editor/elements/chimney/use-chimney-ghost.ts` and `use-chimney-tool-keys.ts`, with
+  `usePlanGesture`, `useArmedToolKeydown`, `keyBelongsElsewhere` (`editor/plan/keyboard-guard.ts`),
+  and `nudgeCandidate` at 100 mm per arrow key (`editor/plan/keyboard-candidate.ts`).
+- The snap radius is `pixelRadius / viewport.scale` (`editor/plan/snap-radius.ts`,
+  `useSnapRadiusMm`), 12 screen pixels by default (`SNAP_PIXEL_TOLERANCE`).
+- The move ghost of the select tool is drawn in `--color-canvas-ghost`
+  (`editor/design-system/tokens.css`): a warm brass at 45 to 50 percent alpha. It is the editor's
+  one look for "where this will land".
+- View modes are `'plan' | 'split' | 'preview'` (`editor/viewport/view-mode.tsx`); `preview` is the
+  3D-only view, where the plan is not mounted. `usePlanShown()` tells the two apart.
+- The tool contract of ADR-0283 (a tool as a pure state machine behind one host, one input
+  vocabulary in plan millimeters) is not built on `main`. The steps tool stays a hook here.
+
+The 3D pane:
+
+- Picking is `pickScene` and `pickSceneAt` in `engine/scene/pick-scene.ts`. They raycast the scene
+  root, keep the hits `isPickable` accepts (no `THREE.Line`, nothing faded by the near-wall fade),
+  choose with `decidingHit` (the ground loses a near tie), and return `{ element, surface }`. No hit
+  point is returned. `SceneView.pick(request)` (`engine/scene-view/scene-view.ts`) raycasts the
+  view's latest root.
+- `bridge/react/scene-selection.tsx` turns a canvas click into a selection: listeners on the canvas
+  element, NDC from `getBoundingClientRect`, and a click only when press and release are within 6
+  pixels (`isClick` in `bridge/react/pointer-click.ts`), so a drag orbits. Selection is allowed by
+  `selectionAllowed({ enabled, mode })` and never in walk mode. It is mounted in
+  `bridge/react/live-scene-view.tsx` with `pick={framedScene.pick}`.
+- No 3D placement and no 3D hover exist today.
+- Things that are not part of the built scene live in a group on the persistent scene, never under
+  the rebuilt root: `engine/scene/aim-outline.ts` and `selection-outline.ts`, attached by
+  `bridge/react/use-walk-aim-outline.ts` and `SceneSelection`. Such a group is not raycast by
+  `view.pick`, is not in the scene bounds, and needs `useRequestFrame()` after a change because the
+  frame loop runs on demand.
+- The editor reaches the 3D pane through bridge stores with a context each (`SelectionStore`,
+  `SurfaceSelectionStore`, `PerceivedColorStore`, `SceneSessionStore`), made in
+  `shell-providers.tsx`. `editor/shell/scene-pane.tsx` mounts `SceneCanvas` and already hands it a
+  themed color (`resolveDraftingBackdrop`).
+- Camera modes are orbit and walk. In walk mode a canvas `click` calls `requestPointerLock()`, the
+  keys W, A, S, D walk, E and R act on doors, and the arrow keys are free.
+- Scene baselines come from the harness `bridge/react/scene-harness-view.tsx` with
+  `HARNESS_FIXTURES[scene]`, the porch fixtures of `bridge/react/porch-harness-fixtures.ts`, and
+  `e2e/tests/scene-visual-regression.spec.ts`. Glass panes are the one translucent mesh the scene
+  has today (`isGlassPane` in `engine/scene/shadow-casters.ts`).
 
 ## Global constraints
 
-- The layer rules of `ARCHITECTURE.md`. `core/` imports no React. `editor/plan/` and
-  `editor/tools/` name no porch. The editor reaches core through `core/index.ts`.
+- The layer rules of `ARCHITECTURE.md`. `core/` imports no React and no Three.js. `engine/` is the
+  only Three.js importer and imports only core. `bridge/` joins them. The editor imports core,
+  session, and bridge, and reaches core through `core/index.ts`. `editor/plan/`, `editor/tools/`,
+  `editor/shell/`, `engine/`, and `bridge/` name no porch outside the porch builders and fixtures
+  that exist today.
 - Functions of at most 40 lines, files of at most 300, at most three parameters, no magic numbers.
   `pnpm dup` allows no copy.
 - Node v22 first on `PATH` for `pnpm`, `vitest`, and Stryker.
@@ -127,107 +180,184 @@ PORCH_STEPS_ARMED_SENTENCE, marks: freeOpenEdgeSegments(porch) })`. A primary pr
   commit never edits a test body.
 - A RED may hold tests that pass on arrival, next to the failing ones, when the cycle says so. The
   test author lists them in the commit body.
-- A RED that changes the keyboard path retrofits every sibling test named in "Facts" that pins the
-  old path, in the same commit. Grep for `onAdd`, `'{Enter}'`, and `Steps added` under
-  `editor/elements/porch/` first.
-- No command is added. One placement is one `floor/add-porch-steps`, one undo step. A ghost move
-  dispatches nothing and opens no transaction.
+- A RED that changes a pinned behavior retrofits every sibling test that pins the old one, in the
+  same commit. Grep for `onAdd`, `'{Enter}'`, and `Steps added` under `editor/elements/porch/`
+  first.
+- No command is added. One placement is one `floor/add-porch-steps`, one undo step, from either
+  view. A ghost move dispatches nothing and opens no transaction.
 - Every new component module has a story (ADR-0111). US English. Test buildings are invented.
   North is plan-up unless a test sets a bearing.
 - Every existing porch scene baseline and story baseline passes unchanged, except the ones a cycle
   names.
+- The worktree name must not contain "scene-".
+
+## How the 3D path works
+
+One core model of the candidate flight serves both views. The plan and the 3D pane are two sources
+of an aim and two drawings of one candidate.
+
+```text
+plan pointer  -> plan point, snap radius ---------------\
+                                                         > FlightAim -> flightCandidate -> ghost
+3D pointer -> engine aim (ray, hit) -> flightAimFromScene/              (plan shapes + 3D prisms)
+keyboard candidate -> plan point, snap radius ----------/
+```
+
+**The aim.** A `FlightAim` is a plan point, the snap radius there in millimeters, and a lift (how
+far above the ground the point floats, 0 in the plan). The plan makes it from the pointer and
+`useSnapRadiusMm()`. The keyboard makes it from the candidate point.
+
+**The pointer ray in 3D.** The bridge turns the pointer position into NDC, as the selection click
+does, and calls `SceneView.aim`. The engine's `aimSceneAt` casts the ray at the scene root with the
+filter and the tie rule of picking (`isPickable`, `decidingHit`), so a wall the near-wall fade has
+hidden and a drawing-aid line are passed through, and the ground loses a near tie. It returns plain
+data, a `SceneAim`: the ray's origin and direction, the deciding hit's point and distance when
+there is one, and the pixel spread (how many millimeters one screen pixel covers at one millimeter
+from the eye, `2 * tan(fov / 2) / viewport height`). No Three.js type leaves the engine.
+
+**From the ray to the aim.** `flightAimFromScene` (core, pure) finds the anchor:
+
+1. The hit point, when the ray hits something. The ground beside the porch, the deck, a placed
+   flight, a column, the porch roof, and a house wall all count: the anchor is what the pointer is
+   over, which is what the user believes they point at.
+2. With no hit (the sky, or past the end of the lawn), the point on the ray at the float distance:
+   the distance from the eye to the middle of the selected porch's deck, and at least
+   `FLOAT_MIN_DISTANCE_MM` (2000). The ghost then floats at about the size the porch has on screen.
+   This is "floating in front of you".
+3. An anchor below the ground moves back along the ray to where the ray meets the ground, so the
+   ghost never sinks under the lawn.
+
+The aim's plan point is `worldToPlan(anchor)`. Its lift is the anchor's height above the grade. Its
+snap radius is 12 pixels times the pixel spread times the distance from the eye to the anchor, so
+the snap feels the same on screen near and far, as it does at every zoom of the plan.
+
+**The candidate.** `flightCandidate(porch, aim, context)` runs
+`openEdgeAt(porch, aim.point, aim.snapRadiusMm + newFlightRun(porch, context))`, the same call for
+both views and for the keyboard.
+
+- A place with room gives a **snapped** candidate: the place and `newFlightPreview` there. It sits
+  on its edge and reaches the ground whatever the lift was.
+- Otherwise the candidate is **floating**: the flight as it would be built at the nearest free
+  stretch of an open side (its width, risers, and treads), turned as it would be there, and moved
+  so the middle of its foot is at the aim point. The foot is the outer edge of the lowest tread, or
+  the span for a flight with no tread. It keeps the aim's lift. Because the foot is at the pointer,
+  the ghost moves by no more than the snap radius when a snap takes.
+
+The plan point of a 3D hit decides the snap, not its height. A hit on the porch roof above an open
+side snaps to that side. A hit on the house wall lands on the attached edge and floats.
+
+**The ghost in the plan.** `porchFlightPrimitives` of the candidate's flight plus its span, drawn
+by the feedback layer in `--color-canvas-ghost`. A snapped ghost fills at 35 percent. A floating
+ghost fills at 12 percent, so the snap is seen the moment it takes.
+
+**The ghost in 3D.** `flightGhostPrisms` (core) gives one prism per tread, the footprint, bottom,
+and top that `buildPorchSteps` gives a placed flight, in world heights (floor elevation added, lift
+added for a floating flight). A flight with no tread gives one thin plate on the deck face across
+its span, from the ground to the deck top, so it still shows where it goes. The engine's
+`reconcilePlacementGhost` draws the prisms into a group that lives on the persistent scene:
+
+- unlit, in the ghost color the editor passes in, `transparent`, opacity 0.45 snapped and 0.2
+  floating, `depthWrite` off, with the tread edges as lines at full strength so the steps read as
+  steps;
+- depth-tested, so the house and the porch hide the part of the ghost behind them and the user can
+  judge where it stands;
+- `castShadow` and `receiveShadow` off, and not enrolled in the near-wall fade;
+- never under the scene root, so `pick` and `aim` do not hit it, the scene bounds and the camera
+  framing do not see it, and the reconciler does not build or dispose it.
+
+**The channel.** A new bridge store, `ScenePlacementStore`, holds what the editor wants from the 3D
+pane while a tool is armed: the ghost to draw and the handlers `onAim`, `onLeave`, and `onPlace`.
+`ScenePlacement`, a component inside the canvas, listens on the canvas element only while the store
+holds a placement: a pointer move aims, a pointer leave calls `onLeave`, and a click within the 6
+pixel tolerance places with the aim at the click, so a drag still orbits and a touch tap places
+where it lands. It aims again when the camera moves under a still pointer. It reconciles the ghost
+group and requests a frame. While a placement is held, click-to-select is off.
+
+**One session for the armed tool.** The tool's state must not depend on which panes are mounted. A
+`ToolEntry` can give `useSession`, a hook that an `ArmedToolSessionHost` runs in the shell, keyed
+by tool id, in every view mode. It returns the plan pointer handlers and the scene handlers. The
+plan's pointer host takes the plan handlers from the session, and a shell layer hands the scene
+handlers and the ghost to the `ScenePlacementStore`. The steps tool's session holds the last
+candidate, so the press, the 3D click, and Enter add the flight of the candidate that is shown and
+never compute another. This is a step toward the one host of ADR-0283, which absorbs it: the scene
+aim becomes one more input of that vocabulary.
+
+**One undo step.** Every placement, from the plan, the 3D pane, or the keyboard, dispatches one
+`floor/add-porch-steps`. Aims, ghost moves, and arrow keys dispatch nothing.
+
+**Announcements.** Pointer moves are silent in both views, and a snap is not spoken. Arming says
+the armed sentence. A placement says "Steps added". A click or Enter while the ghost floats shows
+"Steps go on an open side" and stays armed. The keyboard path speaks each place (Part 4). In the
+3D-only view the scene pane carries the live region and the visible notice of the tool feedback,
+because the plan that carries them is not mounted. In the split view only the plan speaks, so
+nothing is said twice.
+
+**Escape.** One press returns to Select with nothing added and the ghost gone from both views, in
+every view mode. The Escape rung moves from the plan to the shell for this.
+
+**View switches.** A switch of view mode keeps the placement armed and takes the ghost away until
+the next aim or arrow key. After a placement the tool is Select again in every view (ruling 5).
 
 ## Decisions this plan makes
 
-These are engineering choices inside the owner's request. The owner can overrule any of them.
+These are engineering choices inside the owner's rulings. The owner can overrule any of them.
 
-1. **One function gives the ghost and the press.** `newFlightPreview(porch, place, context)` gives
-   the flight a press adds and its derived treads. The pointer move draws it and the press
-   dispatches its flight, so the click lands exactly where the ghost was. The press never recomputes
+1. **One candidate gives the ghost and the placement.** `flightCandidate` gives what both views
+   draw, and a placement dispatches the flight of the candidate that is shown. Nothing recomputes
    with other inputs.
-2. **The ghost draws like a placed flight, faint.** Its shapes are the plan primitives of the
-   flight (`porchFlightPrimitives`, split out of `porchStepPrimitives`): each tread as a polygon and
-   the arrow up to the deck, plus the span of the flight along the deck edge, so a flight with no
-   tread still shows where it goes. It is drawn in `--color-canvas-ghost`, the move ghost's color,
-   strokes at that color and fills at 35 percent of it, so it reads as "not placed yet" in both
-   themes and beside the accent marks.
-3. **The ghost goes through the feedback context.** `ToolFeedback` gains `ghost` and the value gains
-   `moveGhost`, which changes the ghost in silence as `moveOutline` does (ADR-0273). It is not drawn
-   through the canvas move ghost, which belongs to the select tool's drag.
-4. **The marks stay.** The free open sides stay marked while the ghost shows, so the user sees every
-   side that can take steps and the one that will.
-5. **Pointer moves are silent.** Only the keyboard path speaks a place (ADR-0273: a tool shows a
-   sentence only when it is new).
-6. **A ghost over a side with no room shows nothing.** The tie rule of `openEdgeAt` already prefers
-   a side with room. When the nearest side has none, no ghost shows and a press gives today's
-   notice, which a test pins.
+2. **The ghost draws like a placed flight, faint.** The plan shapes and the 3D prisms are the ones
+   a placed flight gets. A snapped ghost is fuller than a floating one.
+3. **The ghost goes through the feedback context.** `ToolFeedback` gains `ghost` (plan shapes and
+   3D prisms in one value) and the context gains `moveGhost`, which changes the ghost in silence as
+   `moveOutline` does (ADR-0273).
+4. **The marks stay in the plan.** The free open sides stay marked while the ghost shows. The 3D
+   pane draws no marks; the snap is its signal (see "Follow-ups").
+5. **Pointer moves are silent.** Only the keyboard path speaks a place.
+6. **Out of reach the ghost floats, in both views.** This replaces "no ghost out of reach" of the
+   first version (see the readings under "The owner's rulings"). Over a side with no room left the
+   ghost floats too. A click while it floats refuses.
+7. **In 3D the aim is the surface under the pointer**, not a fixed ground plane, with the float
+   distance for the sky.
+8. **The house hides the 3D ghost where it stands in front of it.** The ghost is depth-tested, not
+   drawn over everything as the selection outline is.
+9. **A drag orbits, a click places.** The 3D pane keeps its camera gestures while armed, and
+   click-to-select is off until the placement ends.
+10. **A switch of view keeps the placement armed.** It replaces the return to Select of ADR-0287,
+    for a tool that places in the scene. Other tools that keep the selection still return to
+    Select.
+11. **The armed tool has one session in the shell.** A tool with `useSession` is hosted by the
+    shell, a tool with `usePointerHandlers` by the plan as today. No other tool moves in this plan.
 
 ## Decisions for the owner
 
-Each needs a ruling before the cycles it names. The recommendation is the first option.
+Two questions remain. The recommendation is the first option of each.
 
-### Decision 1: what the keyboard does with "Add steps" (cycles 10 to 12)
+### Decision 1: placing steps in walk mode (cycle 29)
 
-The issue text says "Keyboard use stays as it is: a press from the keyboard adds a flight at once."
-Your words of 20 December ask that the button stop placing steps at an arbitrary place, and the
-keyboard path is the one that still does that.
+In walk mode a click on the 3D pane captures the pointer for looking around, and the same click
+cannot also place steps.
 
-- **A. The keyboard gets the ghost too (recommended).** Enter or Space on "Add steps" arms the same
-  placement as a click, with the ghost shown at once at a starting place (the middle of the longest
-  free stretch of any open side). The arrow keys move the ghost, Enter or Space adds the flight
-  there, and Escape ends the placement with nothing added. One press more than today, and the
-  keyboard user chooses the place before adding, as the pointer user does. The issue text is
-  updated to match.
-- **B. The keyboard adds at once, at a better place.** Enter or Space adds a flight at once at the
-  middle of the longest free stretch, as the issue text says. The ghost and the arrow keys work only
-  once a pointer click has armed the placement. A keyboard user moves the flight afterward with its
-  Position field.
-- **C. No change to the keyboard.** The keyboard adds at once with today's rule, and the ghost is for
-  the pointer only.
+- **A. While "Add steps" is armed, a click places and does not capture (recommended).** The ghost
+  follows the free pointer, as with the orbit camera. W, A, S, and D still walk. To turn your head
+  you press Escape, look, and click "Add steps" again. "Set by clicking" holds in every camera mode,
+  and the arming click on the button has already freed the pointer.
+- **B. The walk way: capture first, then place at the middle of the view.** The first click
+  captures the pointer as always. The ghost then rides the reticle at the middle of the view while
+  you look around, and the next click places. Escape frees the pointer, and a second Escape ends the
+  placement. More natural for walking, one click more, and a free pointer aims but cannot place.
+- **C. Orbit camera only.** In walk mode the 3D pane shows the ghost when the plan aims it, and a
+  click there does what it does today. Steps are placed in the plan or with the orbit camera.
 
-### Decision 2: what "the ground beneath the porch" means (cycles 1, 6)
+### Decision 2: which way the arrow keys move the ghost in the 3D-only view (cycle 30)
 
-- **A. The plan ghost reaches the ground (recommended).** The ghost in the plan shows every tread
-  out to where the lowest step meets the ground, with the rise and run that the porch's height above
-  the ground gives the added flight. A low deck shows a short flight and a high deck a long one. The
-  issue text already reads it this way. A 3D ghost becomes a follow-up issue.
-- **B. A, and a ghost in the 3D pane.** In the split view the 3D pane also shows a translucent block
-  from the deck down to the ground. No tool has a 3D ghost yet, so this is new work in `engine/`
-  and `bridge/` (about three more cycles and scene baselines).
-- **C. A, and placing from the 3D pane.** Pointing at the ground beside the porch in the 3D pane also
-  moves the ghost and a click there adds the flight. This needs picking on the ground plane and is
-  larger than B.
+The arrow keys move the candidate 100 mm per press along the plan's axes. In the 3D-only view the
+camera can look from any side, so "right" on the plan can be left on screen.
 
-### Decision 3: how far from an open side the ghost reaches (cycles 2, 8)
-
-- **A. The snap radius plus the run of the flight (recommended).** The ghost shows while the pointer
-  is within the snap radius (12 screen pixels by default) plus the depth of the flight from the deck
-  edge, on either side of the edge. Pointing anywhere over the ground the steps would cover finds
-  the side. For a deck four risers high the run is 840 mm.
-- **B. The snap radius only.** As today's click: 12 screen pixels, so the pointer has to be on or
-  very near the deck edge, and the ghost lies mostly beyond the pointer.
-- **C. A fixed distance, 1500 mm.** The same reach at every zoom, however high the deck.
-
-### Decision 4: the 3D-only view, and the button's own placement rule (cycle 13)
-
-With the 3D-only view there is no plan to point at, and today the button adds at once at the
-fallback place there.
-
-- **A. Switch to the split view and arm (recommended).** "Add steps" in the 3D-only view switches to
-  the split view and arms the placement, from the pointer and from the keyboard, so every flight is
-  placed with the ghost. The fallback of `withNewPorchSteps` goes, and nothing adds steps at a place
-  the button chose.
-- **B. Unavailable in the 3D-only view.** The button stays focusable and says "Show the plan to
-  place steps" (ADR-0227). The fallback goes.
-- **C. Keep adding at once in the 3D-only view.** At the middle of the longest free stretch, which
-  fixes the short-arm case of the issue comment. The old "first free edge" rule goes.
-
-### Decision 5: after a flight is placed (cycle 7)
-
-- **A. Return to Select, as today (recommended).** The porch stays selected and one more click on
-  "Add steps" places the next flight. ADR-0287 and the existing steps tests pin this.
-- **B. Stay armed.** The ghost stays for the next flight until Escape, as the Porch and Bay window
-  tools stay armed.
+- **A. The arrow keys follow the camera in the 3D-only view (recommended).** Up moves the ghost
+  away from you and Right moves it to your right, along the plan axis nearest to each. In the plan
+  and split views the arrows follow the plan as in every other tool.
+- **B. The arrow keys follow the plan in every view.** One rule, and cycle 30 drops. In the 3D-only
+  view the user finds the direction by trying a key.
 
 ## Contract
 
@@ -236,7 +366,7 @@ Names the tests import. Signatures may gain fields, not lose them.
 ```ts
 // core/porch/new-flight-preview.ts (new; exported from core/index.ts)
 export interface NewFlightPreview {
-  /** The flight a press at the place adds, in the wound frame, as `withNewPorchSteps` gives it. */
+  /** The flight a placement at the place adds, in the wound frame, as `withNewPorchSteps` gives it. */
   readonly flight: PorchSteps
   /** The flight derived down to the grade, as `porchFlights` gives it for the wound porch. */
   readonly derived: PorchFlight
@@ -259,11 +389,133 @@ export function newFlightRun(porch: Porch, context: PorchContext): number
  * along it.
  */
 export function startingFlightPlace(porch: Porch): NewFlightPlace | undefined
-// After cycle 13 (decision 4 A or B): withNewPorchSteps(porch, at: NewFlightPlace), `at` required.
+// After cycle 28: withNewPorchSteps(porch, at: NewFlightPlace), `at` required.
 
 // core/scene/porch-plan-lines.ts (exported from core/index.ts)
 /** The treads of one flight, then its arrow up to the deck. Nothing for a flight with no tread. */
 export function porchFlightPrimitives(flight: PorchFlight): PlanPrimitive[]
+
+// core/porch/flight-candidate.ts (new; exported from core/index.ts)
+export interface FlightAim {
+  /** Where the user points, in plan millimeters. */
+  readonly point: Point
+  /** The snap radius at that point, in millimeters. */
+  readonly snapRadiusMm: number
+  /** How far above the grade the point floats, in millimeters. 0 in the plan and on the ground. */
+  readonly lift: number
+}
+export type FlightCandidate =
+  | { readonly kind: 'snapped'; readonly place: NewFlightPlace; readonly preview: NewFlightPreview }
+  | {
+      readonly kind: 'floating'
+      readonly derived: PorchFlight
+      readonly span: readonly [Point, Point]
+      readonly lift: number
+    }
+/** Undefined when no open edge of the porch has room for a flight. */
+export function flightCandidate(
+  porch: Porch,
+  aim: FlightAim,
+  context: PorchContext,
+): FlightCandidate | undefined
+/** The flight a view draws for a candidate of either kind. The lift of a snapped one is 0. */
+export function candidateFlight(candidate: FlightCandidate): {
+  readonly derived: PorchFlight
+  readonly span: readonly [Point, Point]
+  readonly lift: number
+}
+
+// core/scene/scene-aim.ts (new; exported from core/index.ts)
+export interface SceneAim {
+  /** The eye, in world millimeters. */
+  readonly origin: Vector3
+  /** The unit direction of the ray through the pointer. */
+  readonly direction: Vector3
+  /** The deciding hit of the ray on the scene, absent when it hits nothing. */
+  readonly hit?: { readonly point: Vector3; readonly distance: number }
+  /** Millimeters one screen pixel covers at one millimeter from the eye. */
+  readonly pixelSpread: number
+}
+
+// core/scene/placement-ghost.ts (new; exported from core/index.ts)
+export interface GhostPrism {
+  /** The footprint in plan millimeters. */
+  readonly footprint: readonly Point[]
+  /** World heights in millimeters. */
+  readonly bottom: number
+  readonly top: number
+}
+export interface PlacementGhost {
+  readonly prisms: readonly GhostPrism[]
+  /** An opaque CSS color. */
+  readonly color: string
+  readonly snapped: boolean
+}
+
+// core/porch/flight-aim-from-scene.ts (new; exported from core/index.ts)
+export const FLOAT_MIN_DISTANCE_MM = 2000
+export interface SceneAimSetting {
+  readonly porch: Porch
+  readonly context: PorchContext
+  /** The snap radius in screen pixels. */
+  readonly pixelRadius: number
+}
+export function flightAimFromScene(aim: SceneAim, setting: SceneAimSetting): FlightAim
+
+// core/porch/flight-ghost-prisms.ts (new; exported from core/index.ts)
+export function flightGhostPrisms(candidate: FlightCandidate, context: PorchContext): GhostPrism[]
+
+// engine/scene/aim-scene.ts (new; exported from engine/index.ts)
+export interface SceneAimAt extends ScenePickAt {
+  readonly viewportHeightPx: number
+}
+export function aimSceneAt(request: SceneAimAt): SceneAim
+// SceneView gains: aim(request: Omit<SceneAimAt, 'root'>): SceneAim
+
+// engine/scene/placement-ghost.ts (new; exported from engine/index.ts)
+export function createPlacementGhostGroup(): THREE.Group
+export function reconcilePlacementGhost(group: THREE.Group, ghost: PlacementGhost | null): void
+
+// bridge/scene-placement/scene-placement-store.ts (new; exported from bridge/index.ts)
+export interface ScenePlacement {
+  readonly ghost: PlacementGhost | null
+  readonly onAim: (aim: SceneAim) => void
+  readonly onLeave: () => void
+  /** A click in the 3D pane, with the aim at the click. */
+  readonly onPlace: (aim: SceneAim) => void
+}
+export interface ScenePlacementStore {
+  get(): ScenePlacement | null
+  set(placement: ScenePlacement | null): void
+  subscribe(listener: () => void): () => void
+}
+export function createScenePlacementStore(): ScenePlacementStore
+// bridge/react/scene-placement-context.tsx (new; exported from bridge/index.ts)
+export function ScenePlacementProvider(props: {
+  store: ScenePlacementStore
+  children: ReactNode
+}): JSX.Element
+/** Null when no provider is mounted, as in the harness. */
+export function useScenePlacementStore(): ScenePlacementStore | null
+// bridge/react/scene-selection-gate.ts: selectionAllowed({ enabled, mode, placing })
+
+// editor/tools/tool-entry.ts
+export interface ToolSceneHandlers {
+  readonly onAim: (aim: SceneAim) => void
+  readonly onLeave: () => void
+  readonly onPlace: (aim: SceneAim) => void
+}
+export interface ToolSession {
+  readonly plan?: ToolPointerHandlers
+  readonly scene?: ToolSceneHandlers
+}
+// ToolEntry gains, in place of usePointerHandlers for a tool that has it:
+//   readonly useSession?: () => ToolSession
+//   readonly placesInScene?: true   // stays armed while the plan is hidden
+
+// editor/tools/armed-tool-session.tsx (new)
+export function ArmedToolSessionHost(props: { children: ReactNode }): JSX.Element
+export function useArmedToolSession(): ToolSession | undefined
 
 // editor/tools/tool-feedback-context.ts
 export interface GhostShape {
@@ -271,10 +523,15 @@ export interface GhostShape {
   /** A polygon when true, a polyline when false. */
   readonly closed: boolean
 }
-// ToolFeedback gains: readonly ghost?: readonly GhostShape[]
-// ToolFeedbackValue gains:
-//   readonly moveGhost: (ghost: readonly GhostShape[] | undefined) => void  // keeps the rest, no new attempt
-// A sibling of useReturnToSelect, for decision 1 A and decision 4 A:
+export interface ToolGhost {
+  readonly shapes: readonly GhostShape[]
+  readonly prisms: readonly GhostPrism[]
+  readonly snapped: boolean
+}
+// ToolFeedback gains: readonly ghost?: ToolGhost
+// ToolFeedbackValue gains, keeping the rest and raising no attempt:
+//   readonly moveGhost: (ghost: ToolGhost | undefined, candidate?: Point) => void
+// A sibling of useReturnToSelect: arm a tool and show feedback in one update.
 export function useArmTool(): (tool: ToolId, feedback: ToolFeedback) => void
 
 // editor/elements/porch/porch-tool-messages.ts
@@ -285,30 +542,36 @@ export function porchStepsGhostSentence(name: string, position: string): string
 export function porchStepsReadySentence(name: string): string
 ```
 
-The DOM the tests read: the ghost's polygons carry `data-testid="plan-tool-ghost"` and the class
-`plan-overlay__tool-ghost`; its polylines carry `data-testid="plan-tool-ghost-line"` and the class
-`plan-overlay__tool-ghost-line`. Points are screen pixels; the test support turns them back into plan
-millimeters with the viewport, as `markedSides` does for the marks.
+The DOM the tests read. In the plan the ghost's polygons carry `data-testid="plan-tool-ghost"` and
+the class `plan-overlay__tool-ghost`, its polylines `data-testid="plan-tool-ghost-line"` and the
+class `plan-overlay__tool-ghost-line`, and a floating ghost adds `data-floating="true"` and the
+class `plan-overlay__tool-ghost--floating` to each. Points are screen pixels; the test support
+turns them back into plan millimeters with the viewport, as `markedSides` does for the marks. In the
+scene pane the tool status is `data-testid="scene-tool-status"` (a `role="status"` region) and the
+notice `data-testid="scene-tool-notice"`. The 3D ghost is read in editor tests from
+`ScenePlacementStore.get().ghost`, never from a canvas.
 
 ## Parts and cycles
 
-| Part | Cycles   | What                                           | Layers       | Needs decisions |
-| ---- | -------- | ---------------------------------------------- | ------------ | --------------- |
-| 1    | 1 to 4   | The flight a place gives, its reach and shapes | core         | 2, 3            |
-| 2    | 5        | The ghost channel of the feedback context      | editor       | none            |
-| 3    | 6 to 9   | The pointer ghost and the click                | editor       | 3, 5            |
-| 4    | 10 to 12 | The keyboard path                              | editor       | 1               |
-| 5    | 13       | The 3D-only view and the end of the fallback   | core, editor | 4               |
+| Part | Cycles   | What                                                   | Layers         |
+| ---- | -------- | ------------------------------------------------------ | -------------- |
+| 1    | 1 to 5   | The flight a place gives, and the candidate of an aim  | core           |
+| 2    | 6 to 7   | The ghost channel and the session of the armed tool    | editor         |
+| 3    | 8 to 11  | The pointer ghost and the click, in the plan           | editor         |
+| 4    | 12 to 14 | The keyboard path                                      | editor         |
+| 5    | 15 to 16 | The aim from a 3D ray, and the ghost's prisms          | core           |
+| 6    | 17 to 18 | The engine's aim and its ghost group                   | engine         |
+| 7    | 19 to 22 | The placement channel of the 3D pane, and the harness  | bridge, app    |
+| 8    | 23 to 28 | The 3D pane places steps, and the 3D-only view         | editor, core   |
+| 9    | 29 to 30 | Walk mode and camera-relative arrows (owner decisions) | bridge, editor |
 
-Thirteen cycles with the recommended options. Under decision 1 B, cycle 10 becomes "Enter or Space
-adds at once at `startingFlightPlace`" and cycles 11 and 12 apply only after a pointer arm. Under
-decision 1 C, cycles 10 to 12 drop and cycle 4 serves only decision 4. Under decision 3 B, cycle 2
-drops and cycle 8 pins the snap radius. Under decision 2 B or C, a sixth part follows with its own
-plan.
+Thirty cycles with the recommended options. Under decision 2 B, cycle 30 drops. The default is
+one pull request. If it must land in two, the clean cut is after Part 4: the plan and split views
+then have the ghost, the click, and the keyboard path, and the 3D-only view still behaves as today.
 
 ### Part 1: core
 
-### Cycle 1: A place on an open edge gives the flight a press adds and its treads down to the ground
+### Cycle 1: A place on an open edge gives the flight a placement adds and its treads down to the ground
 
 - **Tests.** `core/porch/new-flight-preview.test.ts` (new), with the samples of
   `core/porch/porch-steps-test-support.ts` and `porch-inside-corner-samples-test-support.ts`:
@@ -327,7 +590,7 @@ plan.
 - **Implementer.** `core/porch/new-flight-preview.ts` (new), `core/index.ts`. Derive the treads with
   `porchFlights({ ...wound, steps: [flight] }, porchLevels(wound, context))`.
 
-### Cycle 2: A new flight reaches out from the deck by its treads (decision 3 A)
+### Cycle 2: A new flight reaches out from the deck by its treads
 
 - **Tests.** `core/porch/new-flight-run.test.ts` (new): four risers give 3 x 280; one riser gives 0;
   a deck at or below the grade gives 0; a higher deck gives a longer run; the run is the outward
@@ -347,102 +610,145 @@ plan.
 
 - **Tests.** `core/porch/starting-flight-place.test.ts` (new):
   - A rectangle porch with no flight: the middle of its longest open edge.
-  - The case of the issue comment: an L whose long front edge holds one flight with room for more
-    beside it, and whose arm has a free short end. The place is in the long edge's free stretch,
-    not on the arm.
+  - The case of the issue comment of 20 December: an L whose long front edge holds one flight with
+    room for more beside it, and whose arm has a free short end. The place is in the long edge's
+    free stretch, not on the arm.
   - Two stretches of one length: the edge first in the wound outline, then the earlier stretch.
   - No open edge with room: undefined. A porch stored clockwise: the same place.
   - `withNewPorchSteps(porch, startingFlightPlace(porch))` always gives a flight when the place is
     defined.
 - **Implementer.** `core/porch/new-porch-steps.ts`, `core/index.ts`.
 
-### Part 2: the ghost channel
+### Cycle 5: An aim gives a snapped candidate within reach and a floating one beyond it
 
-### Cycle 5: The feedback context carries a ghost, and the plan draws it faint
+- **Tests.** `core/porch/flight-candidate.test.ts` (new):
+  - An aim just outside the middle of the east edge gives `kind: 'snapped'` with
+    `openEdgeAt(porch, point, reach)` as its place and `newFlightPreview` there as its preview.
+  - The reach is the aim's snap radius plus `newFlightRun`: 1 mm inside it snaps and 1 mm beyond it
+    floats, outside the deck and inside it. A larger snap radius reaches farther by the same amount.
+  - A floating candidate has the treads, risers, and width of the preview at the nearest point of
+    `freeOpenEdgeSegments(porch)`, turned as there, with the middle of the outer edge of its lowest
+    tread at the aim point within 1 mm. A flight with no tread has the middle of its span there.
+  - A floating candidate keeps the aim's lift. A snapped one has none: `candidateFlight` gives lift
+    0 and the preview's flight unmoved, whatever the aim's lift.
+  - An aim nearer an attached edge than any open edge floats. An aim over an edge whose flights
+    leave no room floats.
+  - A porch with no open edge with room gives undefined.
+  - Moving the aim across the reach moves the foot of the flight by no more than the snap radius.
+  - The porch stored clockwise gives the same candidate.
+- **Implementer.** `core/porch/flight-candidate.ts` (new), `core/index.ts`.
+
+### Part 2: the ghost channel and the session
+
+### Cycle 6: The feedback context carries a ghost, and the plan draws it faint
 
 - **Tests.**
   - `editor/plan/tool-feedback-layer-ghost.test.tsx` (new): a closed shape draws one
     `plan-tool-ghost` polygon and an open one a `plan-tool-ghost-line` polyline, at the screen points
-    of the viewport; the layer draws a ghost with no outline, mark, or candidate; it stays
-    `aria-hidden` with no pointer events; marks and ghost draw together.
+    of the viewport; a ghost that is not snapped carries `data-floating="true"` and the floating
+    class on each shape; the layer draws a ghost with no outline, mark, or candidate; it stays
+    `aria-hidden` with no pointer events; marks and ghost draw together; the prisms draw nothing in
+    the plan.
   - `editor/tools/tool-feedback-ghost.test.tsx` (new), through the provider: `moveGhost` keeps the
-    notice and the announcement and does not raise `attempt`; `moveGhost(undefined)` removes the
-    ghost and keeps the marks; `clear()` and a change of tool remove it; `useArmTool()(id, feedback)`
-    arms the tool and shows the feedback in one update, so the feedback survives the change of tool.
+    notice and the announcement and does not raise `attempt`; with a second argument it moves the
+    candidate too; `moveGhost(undefined)` removes the ghost and keeps the marks; `clear()` and a
+    change of tool remove it; `useArmTool()(id, feedback)` arms the tool and shows the feedback in
+    one update, so the feedback survives the change of tool.
   - `editor/plan/plan-overlay.css.test.ts`: the ghost classes stroke and fill with
-    `var(--color-canvas-ghost)`, the fill at `fill-opacity: 0.35`, and the polylines have no fill.
-  - Story `GhostOfAFlight` in `editor/plan/tool-feedback-layer.stories.tsx`: three marked sides and
-    a ghost flight of three treads with its arrow and span. Its play function counts three
-    `plan-tool-ghost` polygons.
+    `var(--color-canvas-ghost)`, the fill at `fill-opacity: 0.35`, the floating modifier at
+    `fill-opacity: 0.12`, and the polylines have no fill.
+  - Story `GhostOfAFlight` in `editor/plan/tool-feedback-layer.stories.tsx`: three marked sides, a
+    snapped ghost flight of three treads with its arrow and span, and a floating one beside it. Its
+    play function counts the polygons of each.
 - **Implementer.** `editor/tools/tool-feedback-context.ts`, `editor/tools/tool-feedback-provider.tsx`,
   `editor/plan/tool-feedback-layer.tsx`, `editor/plan/plan-overlay.css`.
 
-### Part 3: the pointer ghost
+### Cycle 7: A tool with a session is hosted by the shell and gives the plan its handlers
 
-New support file for Parts 3 to 5: `editor/elements/porch/porch-steps-ghost-test-support.ts` with
-`ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM), `moveOver(point)`, and
-`leavePlan()`. It builds on `mountSelectedPorch` and does not grow `porch-steps-test-support.tsx`.
+- **Tests.**
+  - `editor/tools/armed-tool-session.test.tsx` (new), with test tool entries: the host calls
+    `useSession` of the armed tool and `useArmedToolSession()` gives its result; nothing for a tool
+    with `usePointerHandlers` and for Select; a change of tool unmounts the old session and mounts
+    the new one (state does not leak); the session stays mounted while the plan is hidden and when
+    the view mode changes.
+  - `editor/plan/active-tool-pointer-host-session.test.tsx` (new): for a tool with `useSession` the
+    plan's pointer events reach the session's `plan` handlers; a tool with `usePointerHandlers`
+    works as today.
+  - Story for `ArmedToolSessionHost` (ADR-0111), with a test tool that shows what it receives.
+- **Pins expected to pass on arrival:** the existing `active-tool-pointer-host` tests.
+- **Implementer.** `editor/tools/tool-entry.ts`, `editor/tools/armed-tool-session.tsx` (new),
+  `editor/plan/active-tool-pointer-host.tsx`, `editor/shell/shell-providers.tsx` (mount the host
+  inside `ToolFeedbackProvider` and `ViewportProvider`, above both panes).
 
-### Cycle 6: While armed, a ghost flight follows the pointer and snaps to the nearest open side
+### Part 3: the pointer ghost in the plan
+
+New support file for Parts 3, 4, and 8: `editor/elements/porch/porch-steps-ghost-test-support.ts`
+with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM), `ghostFloats()`,
+`moveOver(point)`, and `leavePlan()`. It builds on `mountSelectedPorch` and does not grow
+`porch-steps-test-support.tsx`, which is at the 300-line limit.
+
+### Cycle 8: While armed, a ghost flight follows the pointer, snaps in reach, and floats beyond
 
 - **Tests.** `editor/elements/porch/porch-steps-ghost.test.tsx` (new):
   - Before any pointer move no ghost shows; the marks do.
-  - A move just outside the middle of the east side shows the treads of
-    `newFlightPreview(porch, openEdgeAt(...), context).derived` and its span, in plan millimeters
-    within 1 mm.
+  - A move just outside the middle of the east side shows the treads and span of
+    `flightCandidate(porch, aim, context)`, snapped, in plan millimeters within 1 mm.
   - A move along the side moves the ghost with it; a move nearer the south side moves it there.
   - A move over the flight already on a side shows the ghost flush beside that flight, not over it.
-  - A move over a side whose flights leave no room shows no ghost.
-  - A move beyond the reach of every open side shows no ghost, and one back in reach shows it again.
+  - A move beyond the reach of every open side shows the ghost floating with its foot at the
+    pointer, and one back in reach shows it snapped again.
+  - A move over a side whose flights leave no room shows the ghost floating.
   - Leaving the plan takes the ghost away.
-  - A higher deck (a larger `deckDrop` below the floor, the same grade) shows more treads.
+  - A higher deck (a larger `deckDrop`, the same grade) shows more treads.
   - No pointer move dispatches a command, and the live region keeps the armed sentence.
-- **Implementer.** `editor/elements/porch/use-porch-steps-tool.ts`, a new
-  `editor/elements/porch/use-porch-steps-ghost.ts`, and a small mapper from plan primitives to ghost
-  shapes in the porch folder. Use `usePlanGesture` for `press` and `move`, as the Bay window tool
-  does. The ghost is drawn again when the porch changes (an undo while armed).
+  - These tests read the ghost's plan shapes only. Its prisms are an empty list until cycle 26.
+- **Implementer.** `editor/elements/porch/porch-steps-tool.ts` (`useSession` in place of
+  `usePointerHandlers`), a new `editor/elements/porch/use-porch-steps-session.ts` (the armed
+  sentence, the marks, the last candidate, the plan handlers through `usePlanGesture`), a new
+  `use-porch-steps-ghost.ts` (candidate to `ToolGhost`), and `use-porch-steps-tool.ts` reduced or
+  removed. The ghost is drawn again when the porch changes (an undo while armed).
 
-### Cycle 7: A click adds the flight the ghost shows, and an open side takes several
+### Cycle 9: A click adds the flight the ghost shows, and an open side takes several
 
 - **Tests.** `editor/elements/porch/porch-steps-ghost-press.test.tsx` (new):
-  - A press after a move adds one flight whose derived treads are the ghost's, says "Steps added",
-    returns to Select (decision 5 A), and keeps the porch selected; one undo removes it.
+  - A press after a move adds one flight whose derived treads are the snapped ghost's, says "Steps
+    added", returns to Select, and keeps the porch selected; one undo removes it.
   - Two rounds of arming and pressing at the same point of one side give two flights on that side,
     the second flush beside the first, and the side's third press goes into the next free stretch.
-  - A press with no ghost shows "Steps go on an open side" and the marks, adds nothing, and stays
-    armed; the next move in reach shows the ghost again.
+  - A press while the ghost floats shows "Steps go on an open side" and the marks, adds nothing, and
+    stays armed with the ghost still floating; the next move in reach snaps it.
   - A touch tap with no move before it adds the flight the ghost there would show.
 - **Pins expected to pass on arrival:** the existing `porch-steps-placement.test.tsx` cases.
-- **Implementer.** `editor/elements/porch/use-porch-steps-tool.ts`.
+- **Implementer.** `editor/elements/porch/use-porch-steps-session.ts`.
 
-### Cycle 8: The ghost reaches as far as the flight would (decision 3 A)
+### Cycle 10: The ghost snaps as far out as the flight would reach
 
 - **Tests.** `editor/elements/porch/porch-steps-ghost-reach.test.tsx` (new):
-  - A point outside the east side at the snap radius plus the run less 1 mm shows the ghost, and
-    1 mm beyond shows none; a press at each adds a flight and refuses, in that order.
+  - A point outside the east side at the snap radius plus the run less 1 mm snaps, and 1 mm beyond
+    floats; a press at each adds a flight and refuses, in that order.
   - Inside the deck the same reach holds.
   - Zooming in shortens the snap part of the reach and not the run part.
-  - A point nearer an attached edge than any open edge shows no ghost.
-- **Implementer.** `editor/elements/porch/use-porch-steps-ghost.ts`.
+  - A point nearer an attached edge than any open edge floats.
+- **Implementer.** `editor/elements/porch/use-porch-steps-session.ts` as needed.
 
-### Cycle 9: The ghost goes whenever the placement ends
+### Cycle 11: The ghost goes whenever the placement ends
 
 - **Tests.** `editor/elements/porch/porch-steps-ghost-ends.test.tsx` (new): the ghost goes, with the
   marks, when a press adds the flight, on Escape, when another tool is chosen, when an undo removes
-  the porch, when another floor becomes active, and when the view hides the plan; it is not there
-  when the plan shows again. An undo that frees room on a side while armed moves the ghost into it
-  at the next move.
+  the porch, and when another floor becomes active. An undo that frees room on a side while armed
+  moves the ghost into it at the next move. A switch to the 3D-only view still returns to Select
+  here; cycle 27 changes that.
 - **Pins expected to pass on arrival:** most of these, from the provider's clear on a change of
   tool. The test author lists which.
-- **Implementer.** `editor/elements/porch/use-porch-steps-ghost.ts` as needed.
+- **Implementer.** `editor/elements/porch/use-porch-steps-session.ts` as needed.
 
-### Part 4: the keyboard (decision 1 A)
+### Part 4: the keyboard (ruling 1)
 
-### Cycle 10: Enter or Space on "Add steps" arms the placement with the ghost at the starting place
+### Cycle 12: Enter or Space on "Add steps" arms the placement with the ghost at the starting place
 
 - **Tests.** `editor/elements/porch/porch-steps-keyboard-ghost.test.tsx` (new):
   - From Select, in the plan and the split view, Enter or Space on "Add steps" dispatches nothing,
-    arms "Add steps", shows the ghost at `startingFlightPlace(porch)`, and says
+    arms "Add steps", shows the snapped ghost at `startingFlightPlace(porch)`, and says
     `porchStepsReadySentence("South steps 2")` for the front porch.
   - The focus stays on "Add steps".
   - A held Enter arms once and adds nothing.
@@ -450,13 +756,14 @@ New support file for Parts 3 to 5: `editor/elements/porch/porch-steps-ghost-test
   `porch-steps-armed-keyboard.test.tsx`, the keyboard case of `porch-steps-more-flights.test.tsx`,
   `porch-steps-held-key.test.tsx`, `porch-steps-arming.test.tsx`, `porch-steps-marks.test.tsx`, and
   `porch-inspector-add-remove-steps.test.tsx`. Each expected "adds at once" becomes "arms with the
-  ghost", and the add moves to Enter in cycle 12. Delete no case without replacing it.
+  ghost", and the add moves to Enter in cycle 14. Delete no case without replacing it. The 3D-only
+  cases of `porch-steps-view-modes.test.tsx` stay as they are until cycle 27.
 - **Implementer.** `editor/elements/porch/porch-steps-list.tsx`, `porch-steps-props.ts`,
-  `use-steps-placement.ts`, `use-arm-porch-tool.ts`, `use-porch-steps-ghost.ts` (seed from
+  `use-steps-placement.ts`, `use-arm-porch-tool.ts`, `use-porch-steps-session.ts` (seed from
   `feedback.candidate` on mount), `porch-tool-messages.ts`. The keyboard arm calls `useArmTool()`
   with the candidate at the starting place's point on its edge.
 
-### Cycle 11: The arrow keys move the ghost along the open sides
+### Cycle 13: The arrow keys move the ghost along the open sides
 
 - **Tests.** `editor/elements/porch/porch-steps-keyboard-walk.test.tsx` (new):
   - With the ghost on the middle of the south side, ArrowRight moves the candidate 100 mm east and
@@ -464,114 +771,396 @@ New support file for Parts 3 to 5: `editor/elements/porch/porch-steps-ghost-test
     `porchStepsGhostSentence(name, position)` in the project's units.
   - Pressing on past a flight on the same side puts the ghost in the next free stretch beyond it.
   - Pressing on past the south-east corner brings the ghost onto the east side.
-  - ArrowDown far enough out of reach takes the ghost away and says "No open side within reach";
-    ArrowUp back brings it and its sentence back.
+  - ArrowDown far enough out of reach floats the ghost and says "No open side within reach";
+    ArrowUp back snaps it and says its sentence again.
   - A pointer move after arrow keys moves the ghost to the pointer and the candidate with it, in
     silence.
   - The arrows work with the focus on "Add steps" and on the porch's proxy on the plan
     (`takesPlanKeys`), and not in a text field. No arrow press dispatches a command.
 - **Implementer.** `editor/elements/porch/porch-steps-tool.ts` (`takesPlanKeys: true`), a new
-  `editor/elements/porch/use-porch-steps-tool-keys.ts`, `use-porch-steps-ghost.ts`. The candidate is
-  the ADR-0115 point; ADR-0283 decision 2 asks for one candidate the arrows move, not a
-  tool-specific walk. A pointer move sets the candidate too, as in a tool that draws by corners.
+  `editor/elements/porch/use-porch-steps-tool-keys.ts` called from the session, so the keys work
+  with the plan hidden too. The candidate is the ADR-0115 point; ADR-0283 decision 2 asks for one
+  candidate the arrows move, not a tool-specific walk. The keyboard aim uses `useSnapRadiusMm()`
+  and lift 0.
 
-### Cycle 12: Enter or Space adds the flight at the ghost, and Escape ends the placement
+### Cycle 14: Enter or Space adds the flight at the ghost, and Escape ends the placement
 
 - **Tests.**
   - `editor/elements/porch/porch-steps-keyboard-place.test.tsx` (new): Enter or Space with the focus
-    on the armed "Add steps" or on the porch's proxy adds the ghost's flight in one undo step, says
-    "Steps added", returns to Select, and keeps the focus on "Add steps"; after a pointer arm and a
-    move, Enter adds at the pointer's ghost; Enter with no ghost shows "Steps go on an open side" and
-    stays armed; Escape returns to Select in one press with nothing added and the ghost gone, and is
-    not claimed.
+    on the armed "Add steps" or on the porch's proxy adds the snapped ghost's flight in one undo
+    step, says "Steps added", returns to Select, and keeps the focus on "Add steps"; after a pointer
+    arm and a move, Enter adds at the pointer's ghost; Enter while the ghost floats or with no ghost
+    shows "Steps go on an open side" and stays armed; Escape returns to Select in one press with
+    nothing added and the ghost gone, and is not claimed.
   - `editor/plan/keyboard-guard-armed-control.test.ts` (new): Enter and Space on a button marked
     `data-armed-tool-control` while it is `aria-pressed="true"` belong to the tool, as on the armed
     tool chip; on the same button unpressed they belong to the button. The guard names no porch.
 - **Implementer.** `editor/plan/keyboard-guard.ts`, `editor/elements/porch/add-porch-part-button.tsx`
   (pressed and marked while its placement is armed), `use-porch-steps-tool-keys.ts`.
 
-### Part 5: the 3D-only view and the fallback (decision 4 A)
+### Part 5: core for the 3D pane
 
-### Cycle 13: "Add steps" in the 3D-only view switches to the split view and arms; the fallback goes
+### Cycle 15: A ray from the 3D pane gives the aim: the hit, or a point floating in front of the eye
+
+- **Tests.** `core/porch/flight-aim-from-scene.test.ts` (new), with invented rays over the sample
+  porch:
+  - A hit on the ground gives the plan point `worldToPlan(hit.point)` and lift 0.
+  - A hit above the ground (a wall face, the porch roof) gives its plan point and the lift of its
+    height above the grade.
+  - With no hit the anchor is on the ray at the distance from the eye to the middle of the porch's
+    deck; nearer than `FLOAT_MIN_DISTANCE_MM` it is at that minimum.
+  - An anchor that would be below the grade is where the ray meets the grade, with lift 0. A hit
+    below the grade is treated the same way.
+  - The snap radius is `pixelRadius * pixelSpread * distance from the eye to the anchor`: twice the
+    distance gives twice the radius.
+  - A floor with a nonzero elevation and a site with a grade below the floor give lifts measured
+    from that grade.
+  - Property: the aim of a ground hit at plan point P, fed to `flightCandidate`, gives the candidate
+    of a plan aim at P with the same snap radius.
+- **Implementer.** `core/scene/scene-aim.ts` (new), `core/porch/flight-aim-from-scene.ts` (new),
+  `core/index.ts`.
+
+### Cycle 16: A candidate gives the prisms of its 3D ghost
+
+- **Tests.** `core/porch/flight-ghost-prisms.test.ts` (new):
+  - A snapped candidate with three treads gives three prisms whose footprints are the treads'
+    corners, with `bottom` at the grade and `top` at each tread's top, as world heights (the floor's
+    elevation added).
+  - A floating candidate gives the same prisms moved with its flight and raised by its lift.
+  - A flight with no tread gives one plate across its span on the deck face, from the grade to the
+    deck top, of a named thickness; a deck at the grade gives none.
+  - A floor at an elevation of 3000 gives heights 3000 higher.
+- **Implementer.** `core/scene/placement-ghost.ts` (new, types), `core/porch/flight-ghost-prisms.ts`
+  (new), `core/index.ts`.
+
+### Part 6: engine
+
+### Cycle 17: The scene view reports where a pointer ray lands
 
 - **Tests.**
-  - `editor/elements/porch/porch-steps-from-the-3d-view.test.tsx` (new): a pointer click on "Add
-    steps" in the 3D-only view switches to the split view and arms, dispatching nothing; Enter does
-    the same and shows the ghost at the starting place; the button is unavailable with its reason
+  - `engine/scene/aim-scene.test.ts` (new), with small invented roots: the aim carries the ray's
+    origin and unit direction; a ray onto a slab gives the hit point and its distance; a ray that
+    misses gives no hit; a faded mesh and a `THREE.Line` in front are passed through; a wall that
+    nearly ties with the ground wins, as in `pickScene`; `pixelSpread` is
+    `2 * tan(fov / 2) / viewportHeightPx` for a perspective camera; the result holds plain numbers
+    only.
+  - `engine/scene-view/scene-view-aim.test.ts` (new): `view.aim` casts at the view's latest root
+    after an update.
+- **Implementer.** `engine/scene/aim-scene.ts` (new), `engine/scene/pick-scene.ts` (share the
+  filter and the deciding hit, no copy), `engine/scene-view/scene-view.ts`, `engine/index.ts`.
+
+### Cycle 18: The placement ghost draws see-through prisms that cast no shadow
+
+- **Tests.** `engine/scene/placement-ghost.test.ts` (new):
+  - A ghost of three prisms gives three meshes whose world boxes are the prisms' (footprint through
+    `planToWorld`, bottom to top), each with its edge lines.
+  - The material is unlit and `transparent` with `depthWrite` false and `depthTest` true, in the
+    ghost's color; opacity is the snapped constant for a snapped ghost and the lower floating
+    constant otherwise.
+  - No object of the group casts or receives a shadow, and none is enrolled in the near-wall fade.
+  - Reconciling with another ghost replaces the meshes and disposes the old geometries; `null`
+    empties the group; reconciling twice with an equal ghost builds nothing new.
+  - A scene that holds a root and the ghost group beside it: `pickSceneAt` and `aimSceneAt` on the
+    root never return the ghost, and `sceneBounds(root)` is unchanged.
+- **Implementer.** `engine/scene/placement-ghost.ts` (new), `engine/index.ts`. Check how the
+  ambient-occlusion pass treats glass panes and treat the ghost the same way.
+
+### Part 7: bridge
+
+### Cycle 19: A store carries the placement the editor asks of the 3D pane
+
+- **Tests.** `bridge/scene-placement/scene-placement-store.test.ts` (new): starts at null; `set`
+  notifies subscribers once per change and not for the same value; unsubscribing stops the calls.
+  `bridge/react/scene-placement-context.test.tsx` (new): the hook gives the provider's store and
+  null with no provider.
+- **Implementer.** `bridge/scene-placement/scene-placement-store.ts` (new),
+  `bridge/react/scene-placement-context.tsx` (new), `bridge/index.ts`.
+
+### Cycle 20: While a placement is held, the 3D pane aims on a move, places on a click, and draws the ghost
+
+- **Tests.** `bridge/react/scene-placement.test.tsx` (new), on the pattern of
+  `scene-pick-test-support.ts` (a stub canvas, no WebGL), with a new
+  `bridge/react/scene-placement-test-support.ts`:
+  - With no store or a null placement, pointer events call nothing and no group is on the scene.
+  - A pointer move calls `onAim` with the view's aim at the pointer's NDC; a pointer leave calls
+    `onLeave`.
+  - A press and release within the click tolerance calls `onPlace` once with the aim at the release;
+    a press, a move past the tolerance, and a release calls no `onPlace`; a secondary button places
+    nothing.
+  - The ghost group is attached to the persistent scene, not the root, reconciled on each change of
+    the store's ghost, removed on unmount, and each change requests a frame.
+  - The component needs a live canvas, so it gets no story. The test author adds it and the
+    context module of cycle 19 to `scripts/story-coverage/uncovered-components.ts` with the reason
+    their bridge siblings give.
+- **Implementer.** `bridge/react/scene-placement.tsx` (new). Reuse `isClick` and the NDC helper of
+  the selection click; no copy.
+
+### Cycle 21: The live 3D pane mounts the placement, and a held placement turns click-to-select off
+
+- **Tests.**
+  - `bridge/react/scene-selection-gate.test.ts`: `selectionAllowed` is false while `placing`, in
+    every mode, and unchanged otherwise.
+  - `bridge/react/live-scene-view-placement.test.tsx` (new): with a placement in the store a canvas
+    click places and selects nothing; with none a click selects as today; when the camera moves
+    under a still pointer the pane aims again with the last pointer position; a rebuilt root keeps
+    the ghost.
+  - `bridge/react/placement-ghost-matches-placed-flight.test.ts` (new, a pin expected to pass on
+    arrival): for a porch fixture with one flight, the world box of the built steps meshes equals
+    the world box of the ghost of a snapped candidate at the same place, within 1 mm. This guards
+    the floor frame and the axis map.
+- **Implementer.** `bridge/react/live-scene-view.tsx`, `bridge/react/scene-selection-gate.ts`,
+  `bridge/react/scene-placement.tsx`.
+
+### Cycle 22: The scene harness draws a placement ghost for two porch scenes
+
+- **Tests.**
+  - `bridge/react/porch-ghost-harness-fixtures.test.ts` (new): the harness knows the scenes
+    `porch-steps-ghost` and `porch-steps-ghost-floating`; the first gives a snapped ghost beside the
+    placed flight of the porch fixture, on the same side and not over it; the second gives a
+    floating ghost over the lawn in front of the porch; both come from `flightCandidate` and
+    `flightGhostPrisms` for the fixture's porch at a fixed aim; every other scene gives no ghost.
+  - `bridge/react/scene-harness-view-ghost.test.tsx` (new): for a scene with a ghost the harness
+    puts one placement ghost group on the scene beside the root, in the ghost color it is handed,
+    before it reports ready; for a scene without one it adds no group.
+- **Implementer.** `bridge/react/porch-harness-fixtures.ts` or a new sibling file,
+  `bridge/react/scene-harness-view.tsx`, `bridge/react/harness-fixtures.ts`, and `app/app.tsx` (the
+  fixed ghost color, passed as the drafting backdrop is). The baselines follow in a `test(e2e):`
+  commit (see "Journey, stories, and baselines").
+
+### Part 8: the 3D pane places steps, and the 3D-only view
+
+### Cycle 23: The shell hands the armed tool's scene handlers and ghost to the 3D pane
+
+- **Tests.** `editor/shell/scene-placement-link.test.tsx` (new), with a test tool: while a tool with
+  scene handlers is armed, the `ScenePlacementStore` holds its handlers; the store's ghost is the
+  feedback ghost's prisms with `snapped` and the opaque color resolved from `--color-canvas-ghost`;
+  no ghost in the feedback gives a null ghost and keeps the handlers; Select, a tool without scene
+  handlers, and an unmount give a null placement. Story `ScenePlacementLink`, which lists what the
+  store holds for a test tool.
+- **Implementer.** `editor/shell/scene-placement-link.tsx` (new, a render-nothing layer),
+  `editor/shell/shell-providers.tsx` (make the store, mount the provider and the link),
+  a small `resolveGhostColor` beside `resolveDraftingBackdrop`.
+
+### Cycle 24: With the plan hidden, the 3D pane speaks and shows the tool's sentences
+
+- **Tests.** `editor/shell/scene-tool-status.test.tsx` (new): in the 3D-only view an announcement
+  of the feedback is in the `scene-tool-status` region and a notice is visible in
+  `scene-tool-notice`; a transient sentence is spoken once; in the split and plan views the scene
+  pane renders neither, so one region speaks; the pane's failure announcer still works beside it.
+  Story `SceneToolStatus` with a notice.
+- **Implementer.** `editor/shell/scene-tool-status.tsx` (new), `editor/shell/scene-pane.tsx`. Share
+  the speech and notice parts with `StatusLayer` of the plan through a module under
+  `editor/tools/`; no copy.
+
+### Cycle 25: Escape and the end of a sentence work in every view
+
+- **Tests.**
+  - `editor/shell/escape-to-select-in-every-view.test.tsx` (new): with a tool armed, Escape returns
+    to Select in the plan, split, and 3D-only views, once per press; with Select active it does what
+    it does today.
+  - `editor/plan/use-end-of-tool-sentence.test.tsx`: a sentence under Select ends when the view mode
+    changes, and stands while the 3D-only view stays; the selection and project rules are unchanged.
+    Retrofit the case that pins "a hidden plan ends it".
+- **Pins expected to pass on arrival:** every existing Escape ladder test (ADR-0155).
+- **Implementer.** `editor/shell/shell-providers.tsx` (call `useEscapeToSelect` from a shell layer),
+  `editor/plan/plan-view.tsx` (remove the call), `editor/plan/use-end-of-tool-sentence.ts`.
+
+### Cycle 26: An aim in the 3D pane moves the ghost in both views, and a click there adds the flight
+
+- **Tests.** `editor/elements/porch/porch-steps-in-the-3d-pane.test.tsx` (new), in the split view,
+  driving `ScenePlacementStore.get()` with invented `SceneAim` values (support in
+  `porch-steps-scene-aim-test-support.ts`: `aimAtGround(planPoint)`, `aimAtSky(direction)`):
+  - While armed the store holds a placement; under Select it holds none.
+  - An aim at the ground beside the east side shows the snapped ghost in the plan, and the store's
+    ghost is `flightGhostPrisms` of the same candidate, `snapped`.
+  - An aim at the ground far from the porch shows both ghosts floating, the plan one at the aim's
+    plan point; an aim at the sky gives prisms lifted above the ground and a floating plan ghost.
+  - A plan pointer move shows the same candidate in the store's ghost.
+  - `onLeave` takes the ghost from both views; so does leaving the plan.
+  - `onPlace` with a snapping aim adds the flight of that candidate with one command, says "Steps
+    added", returns to Select, keeps the porch selected, and empties the store; one undo removes it.
+  - `onPlace` with a floating aim shows "Steps go on an open side", adds nothing, and stays armed.
+  - Two rounds of `onPlace` at one point of a side give two flights side by side.
+  - No aim dispatches a command or changes the announcement.
+- **Implementer.** `editor/elements/porch/use-porch-steps-session.ts` (the `scene` handlers through
+  `flightAimFromScene` with `SNAP_PIXEL_TOLERANCE`), `use-porch-steps-ghost.ts` (the prisms),
+  `porch-steps-tool.ts` (`placesInScene: true`).
+
+### Cycle 27: "Add steps" arms in the 3D-only view, and a switch of view keeps it armed
+
+- **Tests.**
+  - `editor/elements/porch/porch-steps-in-the-3d-only-view.test.tsx` (new): a pointer click on "Add
+    steps" in the 3D-only view arms, dispatches nothing, switches no view, and the scene pane says
+    the armed sentence; Enter does the same, shows the store's ghost at the starting place, and says
+    the ready sentence; the arrow keys move the store's ghost and Enter adds the flight with "Steps
+    added" spoken in the scene pane; a floating `onPlace` shows the refusal notice in the scene
+    pane; Escape returns to Select with the store emptied; the button is unavailable with its reason
     only when `startingFlightPlace` is undefined.
-  - Retrofit `porch-steps-view-modes.test.tsx` ("adds the flight at once with one command" becomes
-    the switch) in the same RED.
+  - Retrofit `porch-steps-view-modes.test.tsx` in the same RED: "adds the flight at once with one
+    command" becomes the arm, and "a switch to the 3D-only view while armed returns to Select"
+    becomes "stays armed with the porch selected, and the ghost shows again at the next aim".
+  - `editor/shell/hidden-plan-tool-disarmer.test.tsx` (new or the existing file): a tool that keeps
+    the selection and does not place in the scene still returns to Select when the plan is hidden; a
+    tool with `placesInScene` stays armed.
+- **Implementer.** `editor/elements/porch/use-steps-placement.ts`, `use-arm-porch-tool.ts`,
+  `editor/shell/shell-providers.tsx` (`HiddenPlanToolDisarmer`),
+  `editor/tools/use-armed-tool-keeps-selection.ts` or a sibling hook.
+
+### Cycle 28: Nothing adds steps at a place the button chose
+
+- **Tests.**
+  - `editor/elements/porch/porch-steps-no-fallback.test.tsx` (new): in every view no press of "Add
+    steps", by pointer or keyboard, dispatches a command; `canAdd` follows `startingFlightPlace`.
   - Move the ten calls of `withNewPorchSteps(porch)` without a place in
     `core/porch/new-porch-steps.test.ts` onto `startingFlightPlace`, keeping each expectation that
     still holds and recording the ones the new rule changes (the short-arm case). Change
     `porch-handles-inside-corners-test-support.ts` the same way.
-- **Implementer.** `editor/elements/porch/use-steps-placement.ts`, `use-arm-porch-tool.ts`,
-  `porch-steps-props.ts` (`canAdd` from `startingFlightPlace`). The BLUE step makes `at` required in
+- **Implementer.** `editor/elements/porch/porch-steps-props.ts`. The BLUE step makes `at` required in
   `withNewPorchSteps` and removes `longestFreeOpenEdge` and `longestOpenEdgeWithRoom`, once no caller
   passes no place.
 
+### Part 9: the owner's two decisions
+
+### Cycle 29: In walk mode a click places and does not capture the pointer (decision 1 A)
+
+- **Tests.** `bridge/react/walk-placement-click.test.tsx` (new): in walk mode with a placement
+  held, a canvas click calls `onPlace` and `requestPointerLock` is not called; with none held a
+  click captures as today; W, A, S, and D still walk while a placement is held, and the pane aims
+  again as the eye moves; ending the placement restores click-to-capture without a remount.
+- **Implementer.** `bridge/react/walk-camera-controls.tsx`, `bridge/react/scene-placement.tsx`.
+- Under decision 1 B the cycle is instead: a free click captures and places nothing; while the
+  pointer is captured the aim is taken at the middle of the view on every frame the camera turns,
+  and a click places. Under 1 C: the component takes no pointer input in walk mode.
+
+### Cycle 30: In the 3D-only view the arrow keys move the ghost the way the camera sees it (decision 2 A)
+
+- **Tests.**
+  - `editor/plan/keyboard-candidate-view-relative.test.ts` (new): given the camera's forward
+    direction in plan, ArrowUp steps along the plan axis nearest to it and ArrowRight along the plan
+    axis nearest to its right; a forward of plan north gives today's directions; a tie between two
+    axes goes to a stated one.
+  - `bridge/react/scene-placement-view-forward.test.tsx` (new): the store reports the camera's
+    forward direction in plan while a placement is held, and again after the camera turns.
+  - `editor/elements/porch/porch-steps-keyboard-in-the-3d-only-view.test.tsx` (new): with the
+    camera looking plan south, ArrowRight moves the ghost plan west in the 3D-only view and plan
+    east in the split view.
+- **Implementer.** `editor/plan/keyboard-candidate.ts`, `bridge/scene-placement/scene-placement-store.ts`
+  (a `viewForward` the canvas component sets), `bridge/react/scene-placement.tsx`,
+  `editor/elements/porch/use-porch-steps-tool-keys.ts`.
+
 ## Journey, stories, and baselines
 
-- **Journey** (a `test(e2e):` commit after cycle 12):
+- **Journey** (a `test(e2e):` commit after cycle 14, extended after cycle 28):
   `e2e/tests/journeys/add-porch-steps-where-the-ghost-shows.spec.ts`. Draw a porch, select it, click
-  "Add steps", move the mouse beside the east side and expect a `plan-tool-ghost` there, click, and
-  hear "Steps added". Click "Add steps" again, move over the new flight and expect the ghost beside
-  it, click, and count two east flights in the inspector ("East steps", "East steps 2"). Undo once
-  and count one. Then from the keyboard: focus "Add steps", press Enter, press ArrowRight a few
-  times, press Enter, hear "Steps added". Then arm again and press Escape: nothing added. Add the
-  journey to `e2e/journey-coverage.json` as required. Run it on its own port after a fresh
-  `pnpm build`, then the whole `e2e/tests` tree.
-- **Stories.** `GhostOfAFlight` (cycle 5). A story `StepsGhostBesideAFlight` in
-  `editor/plan/porch-plan-symbol.stories.tsx` (in the RED of cycle 6) that draws the porch plan symbol
-  with one placed east flight and the feedback layer with the ghost beside it, so the faint look is
-  judged next to a placed flight. Story baselines are made on CI; take them from the CI run.
-- **Scene baselines.** None under decision 2 A. No existing baseline may change; if one does, stop.
-- The worktree name must not contain "scene-".
+  "Add steps", move the mouse far from the porch and expect a floating `plan-tool-ghost`, move
+  beside the east side and expect it snapped there, click, and hear "Steps added". Click "Add steps"
+  again, move over the new flight and expect the ghost beside it, click, and count two east flights
+  in the inspector ("East steps", "East steps 2"). Undo once and count one. Then from the keyboard:
+  focus "Add steps", press Enter, press ArrowRight a few times, press Enter, hear "Steps added".
+  Then arm again and press Escape: nothing added. After cycle 28 add the 3D-only leg, which needs no
+  GPU: switch to the 3D-only view, focus "Add steps", press Enter, hear the ready sentence from the
+  scene pane, press Enter, hear "Steps added", and count the flights. Add the journey to
+  `e2e/journey-coverage.json`. Run it on its own port after a fresh `pnpm build`, then the whole
+  `e2e/tests` tree.
+- **Live 3D placement** (a `test(e2e):` commit after cycle 28):
+  `e2e/tests/scene-place-porch-steps.spec.ts`, in the GPU project that takes `scene-*.spec.ts`, and
+  self-skipping without WebGPU as `scene-selection.spec.ts` does. In the split view, draw a room and
+  a porch, select the porch, choose Drafting, and click "Add steps". Move the mouse beside an open
+  side in the plan and expect the settled 3D frame to differ from the frame before (the 3D ghost
+  shows). Then sweep the mouse over a grid of points on the 3D canvas until the plan's ghost is
+  snapped (the plan mirrors the 3D aim, which gives a DOM signal with no pixel baseline), click
+  there, and expect "Steps added", one flight in the inspector, and the selection status unchanged.
+  A drag across the canvas while armed adds nothing.
+- **Stories.** `GhostOfAFlight` (cycle 6). `StepsGhostBesideAFlight` in
+  `editor/plan/porch-plan-symbol.stories.tsx` (in the RED of cycle 8): the porch plan symbol with one
+  placed east flight and the feedback layer with the snapped ghost beside it, so the faint look is
+  judged next to a placed flight. The session host's story (cycle 7) and `SceneToolStatus` (cycle
+  23). Story baselines are made on CI; take them from the CI run.
+- **Scene baselines** (a `test(e2e):` commit after cycle 22): the two harness scenes of cycle 22,
+  drawn by `SceneHarnessView` with a placement ghost group made from the core candidate of the
+  fixture's porch at a fixed aim, in a fixed ghost color the app passes as it passes the drafting
+  backdrop.
+  - `porch-steps-ghost`: the porch fixture with its placed flight and a snapped ghost beside it on
+    the same side. Baseline `scene-porch-steps-ghost-webgl.png`. It shows the see-through look next
+    to a placed flight, the ghost reaching the ground, and no shadow under it.
+  - `porch-steps-ghost-floating`: the same porch with a floating ghost over the lawn in front of it.
+    Baseline `scene-porch-steps-ghost-floating-webgl.png`.
+  - Two cases in `e2e/tests/scene-visual-regression.spec.ts`. Make the baselines the way the
+    existing porch baselines were made. No existing baseline may change; if one does, stop.
 
 ## Review focus
 
-1. **The click lands on the ghost.** The press and the move share `newFlightPreview` and one reach.
-   Check that no path recomputes the place with a different tolerance or a stale porch.
-2. **Silence.** No `show()` on a pointer move; `moveGhost` only. A refusal notice survives the
-   moves after it.
-3. **Several flights on one edge.** Cycle 7 and the journey pin two and three flights on one side.
-4. **The keyboard guard.** The armed-control mark is generic, set only while the placement is armed,
-   and the Enter of an unarmed "Add steps" still belongs to the button.
-5. **Layers.** `editor/plan/` and `editor/tools/` name no porch; the ghost shapes come from core.
-6. **The fallback is gone** (decision 4 A or B): `withNewPorchSteps` has one signature and no
-   caller relies on a place the button picks.
+1. **The click lands on the ghost.** The plan press, the 3D click, and Enter add the flight of the
+   candidate the session holds. Check that no path recomputes the place with a different tolerance
+   or a stale porch, and that a 3D click uses the aim at the click, not the last move.
+2. **One snap function.** `openEdgeAt` with the snap radius plus the run is called in one place,
+   `flightCandidate`. The plan, the 3D pane, and the keyboard differ only in how they make the aim.
+3. **Layers.** No Three.js type leaves the engine: `SceneAim` and `PlacementGhost` are plain core
+   data. `engine/`, `bridge/`, `editor/plan/`, `editor/tools/`, and `editor/shell/` name no porch
+   in the new code. The harness fixtures are the one exception.
+4. **The ghost is not part of the scene.** It is never under the root, never picked or aimed at,
+   casts no shadow, and does not move the camera framing. Its geometries are disposed.
+5. **Silence.** No `show()` on a pointer move or a 3D aim; `moveGhost` only. A refusal notice
+   survives the moves after it. In the split view one region speaks.
+6. **The 3D pane's own gestures.** A drag orbits while armed. Click-to-select comes back when the
+   placement ends. No pointer listener does work while no placement is held.
+7. **Escape and the shell moves.** `useEscapeToSelect` runs once, in the shell. The order of the
+   Escape ladder is unchanged in the plan and split views.
+8. **Several flights on one edge.** Cycles 9 and 26 and the journey pin two and three flights on
+   one side, from both views.
+9. **The keyboard guard.** The armed-control mark is generic, set only while the placement is
+   armed, and the Enter of an unarmed "Add steps" still belongs to the button.
+10. **The fallback is gone.** `withNewPorchSteps` has one signature and no caller relies on a place
+    the button picks.
 
 ## Done when
 
-- The ghost follows the pointer and snaps to the free side the press would use, at the place the
-  click adds the flight, with the run, rise, and width the added flight gets.
-- The ghost goes when the tool returns to Select or the pointer leaves the plan.
-- A side that holds a flight takes another beside it, from the pointer and the keyboard.
-- The keyboard path of decision 1 works and is announced.
-- One placement is one undo step.
-- The journey is in `e2e/journey-coverage.json`, the stories have CI baselines, and the full chain
-  passes: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build`, `pnpm dup`,
-  `pnpm rgb:audit`, and `pnpm green:proof` for each GREEN.
+- The ghost follows the pointer in the plan and in the 3D pane, snaps to the free side a click
+  would use within the snap radius plus the run, and floats elsewhere.
+- A click in either pane and Enter add the flight exactly where the snapped ghost shows it, with
+  the run, rise, and width the added flight gets, in one undo step, and return to Select.
+- A side that holds a flight takes another beside it.
+- "Add steps" works in the plan, split, and 3D-only views, by pointer and by keyboard, and is
+  announced in each. Escape ends it in each.
+- The 3D ghost is see-through, casts no shadow, and is never picked.
+- The journey is in `e2e/journey-coverage.json`, the stories and the two scene baselines exist, and
+  the full chain passes: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm
+build`, `pnpm dup`, `pnpm rgb:audit`, and `pnpm green:proof` for each GREEN.
 
 ## ADR and spec needs
 
-A new ADR (number assigned at dispatch) records the ghost, the reach, the keyboard path, and the
-3D-only view as ruled, and amends ADR-0287 sections "\"Add steps\" arms a second porch tool" and
-"The plan marks the open edges" (`ToolFeedback.ghost` beside `marks`). ADR-0287 gets a note that
-points to it. The same `docs:` commit edits section 8 and section 9.4 of
-`docs/specs/2026-12-11-porch-views.md` (the keyboard path, the 3D-only view, and the fallback), as
-the rule on spec edits asks. Run the `humanizer` skill on the ADR and the spec edits. If the owner
-picks decision 1 A, the body of #1714 is updated to match, with his sign-off.
+Two new ADRs, numbers assigned by the orchestrator at dispatch. Proposed titles:
+
+1. "A tool aims and places in the 3D pane through one scene aim, one placement ghost, and a session
+   hosted in the shell". It records `SceneAim` and `SceneView.aim` beside picking, the ghost group
+   on the persistent scene and why it is depth-tested and unlit, the `ScenePlacementStore`,
+   `ToolEntry.useSession` and `placesInScene`, the tool status in the scene pane, and the move of
+   the Escape rung to the shell. It relates to ADR-0283 (the host that absorbs the session, and the
+   scene aim as an input of its vocabulary), ADR-0273, and ADR-0155.
+2. "Add steps previews its flight at the pointer in the plan and the 3D pane, and the keyboard
+   places it too". It records the five rulings, the two readings, the candidate (snapped and
+   floating), the reach, the float distance, the keyboard path, and the end of the fallback. It
+   amends ADR-0287: the sections "\"Add steps\" arms a second porch tool" and "The plan marks the
+   open edges", and the paragraph "The tool needs the plan", which no longer holds. ADR-0287 gets a
+   note that points to it.
+
+The same `docs:` commit edits section 8 and section 9.4 of `docs/specs/2026-12-11-porch-views.md`
+(the keyboard path, placing from the 3D pane, the 3D-only view, and the fallback), as the rule on
+spec edits asks. Run the `humanizer` skill on the ADRs and the spec edits. The body of #1714 still
+says the keyboard adds steps at once and names no 3D placement; the orchestrator updates it to the
+rulings.
 
 ## Follow-ups
 
-- A 3D ghost in the split view (decision 2 B), and placing from the 3D pane (decision 2 C), if not
-  taken now.
+- Marks of the free open sides in the 3D pane while armed. The plan has them; the 3D pane has only
+  the snap. File an issue if the owner wants them.
 - A check that a flight does not run into another arm or flight at an inside corner (#1678) also
   applies to the ghost: today the ghost may show a flight that #1678 would refuse.
+- Other placing tools (Porch, Bay window, Chimney) can take the same scene aim once they have a
+  session. Not planned here.
 
 ## Not in this plan
 
 Moving a placed flight by a handle, changing a flight's width or tread depth from the ghost, stairs
-with landings, and the tool contract migration of ADR-0283 (the steps tool moves with the other
-porch tools).
+with landings, hover highlights in the 3D pane, and the tool contract migration of ADR-0283 (the
+steps tool moves with the other porch tools).
