@@ -1,6 +1,7 @@
 import { toRadians } from '../environment/angle-units'
 import type { Bay } from '../model/bay'
-import { facetLengths, sideAngles } from './bay-facets'
+import { bayForm, facetLengths, sideAngles } from './bay-facets'
+import { bowArc, bowFacetLength } from './bow-arc'
 
 /** The side of its walls that a bay is measured along: outside the house, or inside the room. */
 export type BayFace = 'outer' | 'inner'
@@ -58,8 +59,29 @@ function frontCornerReach(sideAngle: number | undefined, facetHalf: number): num
   return facetHalf * Math.tan(toRadians(sideAngle ?? SQUARE_DEGREES) / 2)
 }
 
+/**
+ * The spans of one face of the facets of a bow. Each end facet meets the host wall at the angle of
+ * its chord, and each facet turns from the one before it by the same angle.
+ */
+function bowFacetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): FacetFaceSpan[] {
+  const hostHalf = hostThickness / 2
+  const facetHalf = (bay.wallThickness ?? hostThickness) / 2
+  const { halfAngle, turn } = bowArc(bay)
+  const endAngle = halfAngle - turn / 2
+  const outward = face === 'outer' ? 1 : -1
+  const hostInset = (outward * (hostHalf - facetHalf * Math.cos(endAngle))) / Math.sin(endAngle)
+  const turnInset = -outward * facetHalf * Math.tan(turn / 2)
+  const length = bowFacetLength(bay)
+  const count = bay.segments ?? 0
+  return Array.from({ length: count }, (_, facet) => ({
+    start: facet === 0 ? hostInset : turnInset,
+    end: length - (facet === count - 1 ? hostInset : turnInset),
+  }))
+}
+
 /** The span of one face of each facet, from the one nearest the start of the host wall. */
 export function facetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): FacetFaceSpan[] {
+  if (bayForm(bay) === 'bow') return bowFacetFaceSpans(bay, hostThickness, face)
   const hostHalf = hostThickness / 2
   const facetHalf = (bay.wallThickness ?? hostThickness) / 2
   const angles = sideAngles(bay)
@@ -76,8 +98,31 @@ export function facetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): 
   }))
 }
 
+/**
+ * The measures of a bow along one face. The depth is taken at the middle facet for an odd count,
+ * and at the middle corner for an even count, which the face reaches past its centerline.
+ */
+function bowFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFaceMeasures {
+  const hostHalf = hostThickness / 2
+  const facetHalf = (bay.wallThickness ?? hostThickness) / 2
+  const { radius, halfAngle, turn } = bowArc(bay)
+  const endAngle = halfAngle - turn / 2
+  const outward = face === 'outer' ? 1 : -1
+  const isOdd = (bay.segments ?? 0) % 2 === 1
+  const depth = isOdd
+    ? bay.depth - radius * (1 - Math.cos(turn / 2)) + outward * (facetHalf - hostHalf)
+    : bay.depth + outward * (facetHalf / Math.cos(turn / 2) - hostHalf)
+  return {
+    width:
+      bay.width + (outward * 2 * (facetHalf - hostHalf * Math.cos(endAngle))) / Math.sin(endAngle),
+    depth,
+    facetLengths: bowFacetFaceSpans(bay, hostThickness, face).map(({ start, end }) => end - start),
+  }
+}
+
 /** The measures of a bay along one face of its walls, with the host wall as thick as given. */
 export function bayFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFaceMeasures {
+  if (bayForm(bay) === 'bow') return bowFaceMeasures(bay, hostThickness, face)
   const atFace = bayAtFace(bay, hostThickness, face)
   return { width: atFace.width, depth: atFace.depth, facetLengths: facetLengths(atFace) }
 }

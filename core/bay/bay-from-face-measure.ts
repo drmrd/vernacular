@@ -1,8 +1,9 @@
 import { toDegrees } from '../environment/angle-units'
 import { withoutUnsetKeys } from '../elements/project-slices'
+import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Bay } from '../model/bay'
-import { bayAtFace, type BayFace } from './bay-face-measures'
-import { frontLength, sideAngles } from './bay-facets'
+import { bayAtFace, bayFaceMeasures, type BayFace } from './bay-face-measures'
+import { bayForm, frontLength, sideAngles } from './bay-facets'
 
 /** A measure that a person types for a bay, read along one face of its walls. */
 export interface TypedBayMeasure {
@@ -20,13 +21,36 @@ function angleOfSide(length: number, depth: number): number {
   return toDegrees(Math.asin(Math.max(-1, Math.min(1, depth / length))))
 }
 
+const BOW_SOLVE_STEPS = 100
+
 /**
- * The bay that reads the typed value at that face. A depth keeps the width and the angles, a front
- * or a width moves only the width, and a side moves only its own angle. The sides of a box stand
- * square to the wall, so a side typed on a box leaves it as it was. The bay rules are not checked
- * here.
+ * The bow that reads the typed value at that face and keeps the other of its width and depth as
+ * shown. The face of a bow moves with both, so the stored size is found by steps that each correct
+ * the stored values by what the face still misses.
  */
-export function bayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
+function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
+  const shown = bayFaceMeasures(bay, hostThickness, typed.face)
+  const target =
+    typed.measure === 'depth'
+      ? { width: shown.width, depth: typed.value }
+      : { width: typed.value, depth: shown.depth }
+  let solved = bay
+  for (let step = 0; step < BOW_SOLVE_STEPS; step++) {
+    const reads = bayFaceMeasures(solved, hostThickness, typed.face)
+    const widthMiss = target.width - reads.width
+    const depthMiss = target.depth - reads.depth
+    if (Math.hypot(widthMiss, depthMiss) < DERIVED_COORDINATE_GRID_MM) break
+    solved = { ...solved, width: solved.width + widthMiss, depth: solved.depth + depthMiss }
+  }
+  return solved
+}
+
+/**
+ * The canted bay or the box that reads the typed value at that face. A depth keeps the width and
+ * the angles, a front or a width moves only the width, and a side moves only its own angle. The
+ * sides of a box stand square to the wall, so a side typed on a box leaves it as it was.
+ */
+function sidedBayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
   const { value } = typed
   const isSide = typed.measure === 'startSide' || typed.measure === 'endSide'
   if (isSide && sideAngles(bay) === undefined) return bay
@@ -47,4 +71,11 @@ export function bayFromFaceMeasure(bay: Bay, hostThickness: number, typed: Typed
     case 'endSide':
       return { ...bay, endSideAngle: angleOfSide(value, atFace.depth) }
   }
+}
+
+/** The bay that reads the typed value at that face. The bay rules are not checked here. */
+export function bayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
+  return bayForm(bay) === 'bow'
+    ? bowFromFaceMeasure(bay, hostThickness, typed)
+    : sidedBayFromFaceMeasure(bay, hostThickness, typed)
 }

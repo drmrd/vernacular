@@ -3,8 +3,9 @@ import { shift } from '../geometry/vector'
 import { normalAlong, pointAlong, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Point, Wall } from '../model/types'
-import { builtinBayTypes } from '../registries/bay-types'
+import { builtinBayTypes, type BayForm } from '../registries/bay-types'
 import { getEntry } from '../registries/registry'
+import { bowCorners } from './bow-arc'
 
 /** One facet of a bay as a stretch of wall centerline. */
 export interface BayFacetLine {
@@ -32,13 +33,23 @@ interface BaySideAngles {
   readonly end: number | undefined
 }
 
-/** The angles of the two sides in degrees. Undefined for a box, whose sides stand square. */
+/** The form that lays out the facets. A type that the registry does not hold is laid out canted. */
+export function bayForm(bay: Bay): BayForm {
+  return getEntry(builtinBayTypes, bay.type)?.form ?? 'canted'
+}
+
+/**
+ * The angles of the two sides in degrees. Undefined for a box, whose sides stand square, and for a
+ * bow, whose facets follow its arc.
+ */
 export function sideAngles(bay: Bay): BaySideAngles | undefined {
-  const isBox = getEntry(builtinBayTypes, bay.type)?.form === 'box'
-  return isBox ? undefined : { start: bay.sideAngle, end: bay.endSideAngle ?? bay.sideAngle }
+  return bayForm(bay) === 'canted'
+    ? { start: bay.sideAngle, end: bay.endSideAngle ?? bay.sideAngle }
+    : undefined
 }
 
 function bayCorners(bay: Bay): BayCorner[] {
+  if (bayForm(bay) === 'bow') return bowCorners(bay)
   const angles = sideAngles(bay)
   const half = bay.width / 2
   return [
