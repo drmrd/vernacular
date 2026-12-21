@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { southBay } from '../../../core/bay/bay-house-test-support'
-import { renderBayInspector, storedBay } from './bay-inspector-test-support'
+import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -30,4 +30,23 @@ describe('the link of the side angles of a bay inspector', () => {
       expect(screen.getByLabelText(LINK)).toBeChecked()
     },
   )
+
+  it('shows the link off after a typed side length gives the sides two angles', async () => {
+    renderBayInspector()
+
+    await enter('Left side', '1200 mm')
+
+    expect(screen.getByLabelText(LINK)).not.toBeChecked()
+  })
+
+  it('shows the link off after an undo brings the second side angle back', async () => {
+    const bay = southBay({ endSideAngle: 60 })
+    const { session } = renderBayInspector(bay)
+    await userEvent.setup().click(screen.getByLabelText(LINK))
+
+    act(() => session.undo())
+
+    expect(storedBay(session)).toEqual(bay)
+    expect(screen.getByLabelText(LINK)).not.toBeChecked()
+  })
 })
