@@ -10,6 +10,8 @@ import type { HistoryEntry } from './history-entry'
 export interface OpenTransaction<Commands> {
   /** Adds one command to the transaction. */
   dispatch(command: CommandOf<Commands>): DispatchOutcome
+  /** Makes these commands the whole content of the transaction, in place of what it held. */
+  replace(commands: readonly CommandOf<Commands>[]): DispatchOutcome
   /** Ends the transaction as one history entry. `unchanged` when it changed nothing in the end. */
   commit(): DispatchOutcome
   /** Ends the transaction and restores the committed document. */
@@ -29,7 +31,7 @@ export interface TransactionHost<S, Commands> {
 export class Transaction<S extends object, Commands> implements OpenTransaction<Commands> {
   /** The committed document: slices are immutable, so a shallow copy keeps it as it was. */
   private readonly start: S
-  private readonly commands: CommandOf<Commands>[] = []
+  private commands: CommandOf<Commands>[] = []
   private open = true
 
   constructor(
@@ -42,6 +44,15 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
     this.commands.push(command)
     return this.host.step(command)
+  }
+
+  replace(commands: readonly CommandOf<Commands>[]): DispatchOutcome {
+    const before = { ...this.host.state }
+    restoreAfter(this.host.state, patchBetween(this.host.state, this.start))
+    for (const command of commands) this.host.step(command)
+    this.commands = [...commands]
+    const changes = this.host.readChanges(patchBetween(before, this.host.state))
+    return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }
   }
 
   commit(): DispatchOutcome {
