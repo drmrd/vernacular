@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { BUILTIN_ELEMENT_KINDS, createFloor, linePath, roofSceneNode } from '../../core'
 import type { WallSceneNode } from '../../core'
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { claimKeystroke } from './keyboard-guard'
 import { eventToCanvas } from './plan-pointer'
 import { useFitToContent } from './use-viewport-controls'
 import { worldToScreen, type Viewport } from './viewport'
@@ -74,8 +75,25 @@ describe('eventToCanvas', () => {
   })
 })
 
+// The end of the key press task: a task queued during the press runs only after
+// every listener of that press has run.
+function endOfKeyPressTask(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve))
+}
+
+function graphWithWalls() {
+  const wall = sceneNode<WallSceneNode>({
+    id: 'wall:south',
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath({ x: 0, y: 0 }, { x: 10000, y: 0 }),
+    thickness: 114,
+  })
+  return sceneGraph({ walls: [wall], elements: {} })
+}
+
 describe('useFitToContent', () => {
-  it('frames the eaves of a roof that overhang the walls when the fit key is pressed', () => {
+  it('frames the eaves of a roof that overhang the walls when the fit key is pressed', async () => {
     const roof = roofSceneNode(
       sampleRoof(HIP_KINDS),
       createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2700 }),
@@ -103,7 +121,10 @@ describe('useFitToContent', () => {
       useFitToContent({ graph, kinds: BUILTIN_ELEMENT_KINDS, size }, setViewport as never),
     )
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }))
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }))
+      await endOfKeyPressTask()
+    })
 
     const fitted = setViewport.mock.calls[0]?.[0] as Viewport
     for (const eaveCorner of [
@@ -116,5 +137,43 @@ describe('useFitToContent', () => {
       expect(onScreen.y).toBeGreaterThanOrEqual(0)
       expect(onScreen.y).toBeLessThanOrEqual(size.height)
     }
+  })
+
+  it('does not fit when a tool claimed the key press', async () => {
+    const graph = graphWithWalls()
+    const setViewport = vi.fn<(viewport: Viewport) => void>()
+    renderHook(() =>
+      useFitToContent(
+        { graph, kinds: BUILTIN_ELEMENT_KINDS, size: { width: 800, height: 600 } },
+        setViewport as never,
+      ),
+    )
+    const claim = (event: KeyboardEvent): void => claimKeystroke(event)
+    window.addEventListener('keydown', claim)
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }))
+      await endOfKeyPressTask()
+    })
+    window.removeEventListener('keydown', claim)
+
+    expect(setViewport).not.toHaveBeenCalled()
+  })
+
+  it('drops a fit that is still pending when the hook unmounts', async () => {
+    const graph = graphWithWalls()
+    const setViewport = vi.fn<(viewport: Viewport) => void>()
+    const { unmount } = renderHook(() =>
+      useFitToContent(
+        { graph, kinds: BUILTIN_ELEMENT_KINDS, size: { width: 800, height: 600 } },
+        setViewport as never,
+      ),
+    )
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }))
+    unmount()
+    await act(endOfKeyPressTask)
+
+    expect(setViewport).not.toHaveBeenCalled()
   })
 })
