@@ -11,8 +11,12 @@ const DEFAULT_WINDOW = {
 }
 
 describe('the bay type registry', () => {
-  it('holds the canted bay and the box bay with their forms and labels', () => {
-    expect(Object.keys(builtinBayTypes.entries).sort()).toEqual(['box-bay', 'canted-bay'])
+  it('holds the canted bay, the box bay, and the bow window with their forms and labels', () => {
+    expect(Object.keys(builtinBayTypes.entries).sort()).toEqual([
+      'bow-window',
+      'box-bay',
+      'canted-bay',
+    ])
     expect(getEntry(builtinBayTypes, 'canted-bay')).toMatchObject({ form: 'canted' })
     expect(getEntry(builtinBayTypes, 'box-bay')).toMatchObject({ form: 'box' })
     for (const entry of Object.values(builtinBayTypes.entries)) {

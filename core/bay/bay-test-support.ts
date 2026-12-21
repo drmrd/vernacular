@@ -47,3 +47,29 @@ export function sampleBoxBay(overrides: Partial<Bay> = {}): Bay {
     ...overrides,
   }
 }
+
+export const BOW_WINDOW = { type: 'casement-window', height: 1350, sillHeight: 750 }
+const BOW_FACETS = 5
+export const BOW_GLAZING = { ...BOW_WINDOW, jamb: 150 }
+
+/**
+ * A bow window of five facets on the same wall, 2400 wide and 450 deep, with the casement window
+ * of the design in every facet. A different `segments` gets that many facets with the same window,
+ * unless `facets` is given.
+ */
+export function sampleBowBay(overrides: Partial<Bay> = {}): Bay {
+  const segments = overrides.segments ?? BOW_FACETS
+  return {
+    id: 'bay-1',
+    type: 'bow-window',
+    hostWallId: 'south',
+    position: 4000,
+    side: 'positive',
+    width: 2400,
+    depth: 450,
+    segments,
+    glazing: { ...BOW_GLAZING },
+    facets: Array.from({ length: segments }, () => ({ window: { ...BOW_WINDOW } })),
+    ...overrides,
+  }
+}
