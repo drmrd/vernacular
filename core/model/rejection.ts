@@ -10,6 +10,7 @@ export type RuleNameWithoutDetail =
   | 'opening/not-on-floor'
   | 'site/ground-level'
   | 'session/closed'
+  | 'session/transaction-ended'
 
 type RoofRuleName =
   | 'roof/id-separator'

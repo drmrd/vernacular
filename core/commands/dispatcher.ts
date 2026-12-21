@@ -41,11 +41,13 @@ export class Dispatcher<S extends object, Commands> {
    * changes cannot be read, is thrown, and neither leaves a trace.
    */
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
+    this.open?.commit()
     return this.run(command, (patch) => this.record(command, patch))
   }
 
   /** Opens a transaction: its commands change the document and end as one undo step. */
   begin(description: string): OpenTransaction<Commands> {
+    this.open?.commit()
     this.open = new Transaction(description, {
       state: this.state,
       step: (command) =>
@@ -92,6 +94,7 @@ export class Dispatcher<S extends object, Commands> {
   }
 
   undo(): DispatchOutcome {
+    this.open?.commit()
     const entry = this.steps.stepBack()
     if (entry === undefined) return { status: 'unchanged' }
     restoreBefore(this.state, entry.patch)
@@ -100,6 +103,10 @@ export class Dispatcher<S extends object, Commands> {
 
   /** Puts back the slices as the step left them. No handler runs again. */
   redo(): DispatchOutcome {
+    if (this.open?.isOpen()) {
+      this.open.commit()
+      return { status: 'unchanged' }
+    }
     const entry = this.steps.stepForward()
     if (entry === undefined) return { status: 'unchanged' }
     restoreAfter(this.state, entry.patch)

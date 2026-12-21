@@ -19,6 +19,16 @@ export interface OpenTransaction<Commands> {
   isOpen(): boolean
 }
 
+/** The answer to a step sent to a transaction that has ended. */
+const TRANSACTION_ENDED: DispatchOutcome = {
+  status: 'rejected',
+  rejection: {
+    rule: 'session/transaction-ended',
+    message: 'The change in progress has already ended.',
+    detail: null,
+  },
+}
+
 /** What a transaction needs from the dispatcher that opened it. */
 export interface TransactionHost<S, Commands> {
   readonly state: S
@@ -42,11 +52,13 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   }
 
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
+    if (!this.open) return TRANSACTION_ENDED
     this.commands.push(command)
     return this.host.step(command)
   }
 
   replace(commands: readonly CommandOf<Commands>[]): DispatchOutcome {
+    if (!this.open) return TRANSACTION_ENDED
     const before = { ...this.host.state }
     restoreAfter(this.host.state, patchBetween(this.host.state, this.start))
     for (const command of commands) this.host.step(command)
@@ -56,6 +68,7 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   }
 
   commit(): DispatchOutcome {
+    if (!this.open) return { status: 'unchanged' }
     this.open = false
     const patch = patchBetween(this.start, this.host.state)
     const changes = this.host.readChanges(patch)
@@ -68,6 +81,7 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   }
 
   discard(): DispatchOutcome {
+    if (!this.open) return { status: 'unchanged' }
     this.open = false
     const back = patchBetween(this.host.state, this.start)
     restoreAfter(this.host.state, back)
