@@ -24,7 +24,10 @@ export interface PorchStepsWiring {
   porch: Porch
   units: UnitSystem
   site: Project['site']
-  /** Dispatches, clears the refusal, and throws a refusal to the field. */
+  /**
+   * Dispatches, clears the refusal unless a rule refuses the command, and returns the outcome to the
+   * field.
+   */
   commit: (command: ProjectCommand) => CommitOutcome
   /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
   press: (command: ProjectCommand, onApplied?: () => void) => void
