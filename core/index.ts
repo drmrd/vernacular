@@ -1319,6 +1319,8 @@ export {
 export { bayTypeNamed } from './bay/bay-type-named'
 export type { NewBayOptions } from './bay/create-bay'
 export { createBay } from './bay/create-bay'
+export type { BayPlacement, PlaceBayOptions } from './bay/place-bay'
+export { placeBay } from './bay/place-bay'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
 export type { NewFlightPlace } from './porch/new-porch-steps'
