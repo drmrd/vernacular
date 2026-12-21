@@ -115,6 +115,16 @@ describe('the ghost of the Bay window tool', () => {
     expect(planNotice()).toBeNull()
   })
 
+  it('takes the ghost away when the pointer moves beyond the reach of every wall after it showed a bay', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+    moveTo(MIDDLE_OF_SOUTH_WALL)
+    expect(ghostCorners()).not.toBeNull()
+
+    moveTo({ x: 4000, y: -BEYOND_REACH_OF_EVERY_WALL })
+
+    expect(ghostCorners()).toBeNull()
+  })
+
   it('shows nothing on a floor with no wall to hold a bay', async () => {
     const { moveTo, ghostCorners } = await mountArmed({
       upperFloor: true,
