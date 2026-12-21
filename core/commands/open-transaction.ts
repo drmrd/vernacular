@@ -53,15 +53,22 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
 
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
     if (!this.open) return TRANSACTION_ENDED
-    this.commands.push(command)
-    return this.host.step(command)
+    const outcome = this.host.step(command)
+    if (outcome.status !== 'rejected') this.commands.push(command)
+    return outcome
   }
 
   replace(commands: readonly CommandOf<Commands>[]): DispatchOutcome {
     if (!this.open) return TRANSACTION_ENDED
     const before = { ...this.host.state }
     restoreAfter(this.host.state, patchBetween(this.host.state, this.start))
-    for (const command of commands) this.host.step(command)
+    for (const command of commands) {
+      const outcome = this.host.step(command)
+      if (outcome.status === 'rejected') {
+        restoreAfter(this.host.state, patchBetween(this.host.state, before))
+        return outcome
+      }
+    }
     this.commands = [...commands]
     const changes = this.host.readChanges(patchBetween(before, this.host.state))
     return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }

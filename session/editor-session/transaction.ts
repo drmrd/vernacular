@@ -10,6 +10,8 @@ import type {
 export interface Transaction {
   /** Adds one command to the transaction. */
   dispatch(command: ProjectCommand): DispatchOutcome
+  /** Makes these commands the whole content of the transaction, in place of what it held. */
+  replace(commands: readonly ProjectCommand[]): DispatchOutcome
   /** Ends the transaction as one history entry. `unchanged` when it changed nothing in the end. */
   commit(): DispatchOutcome
   /** Ends the transaction and restores the committed project. */
@@ -19,7 +21,7 @@ export interface Transaction {
 
 /** What a transaction tells the session that opened it. */
 export interface TransactionListener {
-  /** A step or a discard changed the project that the views show. */
+  /** A step, a replace, or a discard changed the project that the views show. */
   stepped(changes: ChangeSet): void
   /** The commit changed the project as it is saved. */
   committed(changes: ChangeSet): void
@@ -33,6 +35,11 @@ export function sessionTransaction(
   return {
     dispatch(command) {
       const outcome = open.dispatch(command)
+      if (outcome.status === 'applied') listener.stepped(outcome.changes)
+      return outcome
+    },
+    replace(commands) {
+      const outcome = open.replace(commands)
       if (outcome.status === 'applied') listener.stepped(outcome.changes)
       return outcome
     },
