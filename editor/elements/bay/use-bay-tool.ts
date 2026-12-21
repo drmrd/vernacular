@@ -66,9 +66,15 @@ function useBayAt(): BayAt {
   )
 }
 
+interface BayGhost {
+  readonly followPointer: (point: Point) => void
+  /** Takes the ghost away, with what the tool said. */
+  readonly leavePlan: () => void
+}
+
 /** The ghost of the bay that a press at the pointer places, drawn again when the choice changes. */
-function useBayGhost(bayAt: BayAt): (point: Point) => void {
-  const { moveOutline } = useToolFeedback()
+function useBayGhost(bayAt: BayAt): BayGhost {
+  const { moveOutline, clear } = useToolFeedback()
   const pointerRef = useRef<Point | null>(null)
 
   const redraw = useCallback((): void => {
@@ -81,10 +87,17 @@ function useBayGhost(bayAt: BayAt): (point: Point) => void {
 
   useEffect(redraw, [redraw])
 
-  return (point) => {
+  function followPointer(point: Point): void {
     pointerRef.current = point
     redraw()
   }
+
+  function leavePlan(): void {
+    pointerRef.current = null
+    clear()
+  }
+
+  return { followPointer, leavePlan }
 }
 
 /**
@@ -97,7 +110,7 @@ export function useBayTool(): ToolPointerHandlers {
   const { show } = useToolFeedback()
   const { viewport } = useViewport()
   const bayAt = useBayAt()
-  const followPointer = useBayGhost(bayAt)
+  const { followPointer, leavePlan } = useBayGhost(bayAt)
 
   function placeAt(point: Point): void {
     const found = bayAt(point)
@@ -122,5 +135,6 @@ export function useBayTool(): ToolPointerHandlers {
     onPointerMove: gesture.onPointerMove,
     onPointerUp: gesture.onPointerUp,
     onPointerCancel: gesture.onPointerCancel,
+    onPointerLeave: leavePlan,
   }
 }
