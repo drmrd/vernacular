@@ -75,6 +75,11 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
     return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }
   }
 
+  /** The document as it was when the transaction opened. */
+  committed(): S {
+    return this.start
+  }
+
   isOpen(): boolean {
     return this.open
   }

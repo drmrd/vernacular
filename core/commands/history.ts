@@ -64,6 +64,7 @@ export class History<Commands> {
   add(entry: HistoryEntry<Commands>): void {
     this.done.push(entry)
     if (this.done.length > this.limit) this.done.shift()
+    this.undone.length = 0
   }
 
   /** The newest step as one with the command merged in. A step that ends where it began goes away. */

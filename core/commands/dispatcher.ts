@@ -25,6 +25,7 @@ export const DEFAULT_MAX_HISTORY = 200
 export class Dispatcher<S extends object, Commands> {
   private readonly steps: History<Commands>
   private readonly readChanges: (patch: DocumentPatch) => ChangeSet
+  private open: Transaction<S, Commands> | undefined
 
   constructor(
     private readonly state: S,
@@ -45,13 +46,26 @@ export class Dispatcher<S extends object, Commands> {
 
   /** Opens a transaction: its commands change the document and end as one undo step. */
   begin(description: string): OpenTransaction<Commands> {
-    return new Transaction(description, {
+    this.open = new Transaction(description, {
       state: this.state,
       step: (command) =>
         this.run(command, (patch) => ({ status: 'applied', changes: this.readChanges(patch) })),
       readChanges: this.readChanges,
       record: (entry) => this.steps.add(entry),
     })
+    return this.open
+  }
+
+  /** Applies the commands as one undo step, or none of them. */
+  transact(description: string, commands: readonly CommandOf<Commands>[]): DispatchOutcome {
+    const transaction = this.begin(description)
+    transaction.replace(commands)
+    return transaction.commit()
+  }
+
+  /** The document without the open transaction: a copy taken when it opened, else the document. */
+  committed(): Readonly<S> {
+    return this.open?.isOpen() ? this.open.committed() : this.state
   }
 
   /** Applies the command and settles its patch. A command that fails leaves no trace. */
