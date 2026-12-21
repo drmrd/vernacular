@@ -59,6 +59,15 @@ function parametersOf(command: ProjectCommand | undefined): string | undefined {
 }
 
 /**
+ * Dispatches one step of the move. Only a step that applied makes the newest undo step this move's,
+ * so the next step after a refused one starts its own undo step.
+ */
+function sendStep(session: EditorSession, move: HandleMove, command: ProjectCommand): void {
+  const outcome = session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
+  if (outcome.status === 'applied') move.graphAfterMove = session.getSceneGraph()
+}
+
+/**
  * Sends the command that puts the handle at the point, if the point is new, the rules allow it, and
  * it changes the element. A step along an edge does not move the handle of that edge. The move
  * keeps the sentence of a refusal for the caller to show.
@@ -76,6 +85,5 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   const undone = move.graphAfterMove !== undefined && !ownsNewestStep(session, move)
   if (parameters === move.shownParameters && !undone) return
   move.shownParameters = parameters
-  session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
-  move.graphAfterMove = session.getSceneGraph()
+  sendStep(session, move, command)
 }
