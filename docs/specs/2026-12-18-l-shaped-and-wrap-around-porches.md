@@ -2,7 +2,7 @@
 
 Date: 2026-12-18
 Status: accepted. The owner ruled on every decision of section 13 on 18 December 2026, and no
-decision is open
+decision is open.
 Issues: #1564 (this design). It gates #1565 (store the outline), #1566 (derive one porch), #1567
 (the hip at an outside corner), #1572 (valleys and arms that differ), #1569 (draw one with the
 Porch tool), and #1571 (roof form and edge kinds in the inspector). The porch work as a whole is
@@ -232,21 +232,20 @@ outline is too thin there to give a roof".
 
 ### 6.3 The bodies go through the joined roof pass
 
-`placedRoofBodies` lists the bodies of a project in pass order: for each floor, its roofs, then
-its porches. A porch now contributes one placed body for each of its roof bodies, in the order
+`placedRoofBodies` lists the bodies of a project in pass order: for each floor, its roofs, then its
+porches. A porch now contributes one placed body for each of its roof bodies, in the order
 `maximalRectangles` returns the rectangles (largest first), with the pieces of a divided rectangle
-in its place. The joined roof pass (ADR-0267, built under
-#1554 and on `main`) then treats them as it treats any bodies. It keeps a shared surface once,
-hides what lies inside another body, and derives hips, valleys, and the ends of eaves where
-bodies meet.
+in its place. The joined roof pass (ADR-0267, built under #1554) then treats them as it treats any
+bodies. It keeps a shared surface once, hides what lies inside another body, and derives hips,
+valleys, and the ends of eaves where bodies meet.
 
 The pass changes for gable sides on one line that face one way. Past that line the rakes of two
 bodies cover the same strip, and the higher roof draws it alone, so the side has one rake. This
 holds for two house roofs too. One of the two bodies also draws the wall below that they share, and
 the other draws only what rises above it. Where a slope of one body runs on in the same plane past a
 gable side of another, the body whose slope runs on draws it past that side, and the rake begins
-where the two surfaces part. One stored porch can now place several bodies, though, so the code that
-looks up "the body of this porch" gets a list.
+where the two surfaces part. One stored porch can place several bodies, so the code that looks up
+"the body of this porch" gets a list.
 
 Every body carries the porch id as its roof id, as the single body does today. The pass does not
 key on roof ids, and no derived id is stored, used as a node id, or used in a paint key.
@@ -433,8 +432,9 @@ the arm splits an edge in two, the part that comes first counterclockwise keeps 
 other part gets a new id and a copy of both its kinds. The first edge of a slope gives the slope
 its id (section 6.2), so the slope keeps its id and its paint. Every edge is then marked open or
 attached from the walls. An edge that this changes from open to attached, or back, loses its stored
-roof edge kind and takes the default of its new state, so no eave is left against a wall. A flight keeps its place in plan, on the edge that is there after the arm
-joins. A flight whose middle is under the new arm is dropped.
+roof edge kind and takes the default of its new state, so no eave is left against a wall. A flight
+keeps its place in plan, on the edge that is there after the arm joins. A flight whose middle is
+under the new arm is dropped.
 
 A rectangle that does not touch the selected porch adds nothing and shows "An arm must touch the
 porch". A union that the rules refuse shows "No porch fits that rectangle", and so does a rectangle
@@ -629,16 +629,17 @@ this design had assumed.
 
 ## 15. Out of scope, and what follows
 
-Each follow-up has its own issue, except the two that say they have none yet.
+Each follow-up has its own issue.
 
 - A canted or rounded corner on a porch with inside corners, and a porch that rings the whole
   house (#1675). These need a roof over a general polygon, or a polygon with a hole.
 - A pitch for each open edge, so that arms of different depth meet the wall at one height (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
 - A wrap-around porch above a one-story eave whose arm has less wall than its depth plus two
-  reaches. It needs one roof over the corner in place of two bodies. It has no issue yet.
-- The same gap where an arm has a gable at a free end near a hip corner of the house. It has no
-  issue yet.
+  reaches. It needs one roof over the corner in place of two bodies (#1713).
+- The same gap where an arm has a gable at a free end near a hip corner of the house, and the
+  other small gaps and doubled strips where porch and house roofs meet that ADR-0281 lists
+  (#1713).
 - A check that a flight does not run into another arm or another flight at an inside corner
   (#1678).
 - Placing each column by hand (#1331) and deck and step materials (#1334), which were already
@@ -650,7 +651,7 @@ Each follow-up has its own issue, except the two that say they have none yet.
   Tests now pin the shed arrangement of section 8.4, the entry gable of section 6.6, and two gable
   sides on one line. A gable side across a slope that runs on into another body draws that slope
   once. Where two edges that meet at an inside corner are both gables, the square where their rake
-  overhangs cross is still drawn twice.
+  overhangs cross is still drawn twice (#1713).
 - **Baselines.** Every existing porch is convex and must draw exactly as before. The plan keeps
   the convex path through the same functions with one body and one deck part, and the existing
   scene baselines are the check.
@@ -664,4 +665,6 @@ Each follow-up has its own issue, except the two that say they have none yet.
   mm high at the ridge (#1704).
 - **Thin bodies.** A short jog in the outline gives maximal rectangles that overlap almost
   entirely. The pass handles overlap, but a stepped outline with many jogs places many bodies.
-  The plan measures a ten-corner outline and keeps the node derivation memoized on the porch.
+  One scene deriver places the bodies of a project once and shares them between the roof and
+  porch kinds (ADR-0281). The search for the rectangles still grows fast with the number of
+  corners, and a faster one is #1703.

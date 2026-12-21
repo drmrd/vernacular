@@ -20,6 +20,8 @@ sourceFiles:
     editor/elements/element-editor.ts,
     editor/elements/element-handles.ts,
     editor/elements/porch/porch-handles.ts,
+    editor/elements/porch/porch-handle-names.ts,
+    editor/elements/porch/porch-tool-messages.ts,
     editor/plan/use-element-handles.ts,
     editor/plan/handle-move.ts,
     editor/plan/use-handle-keys.ts,
@@ -175,9 +177,10 @@ short vanishes, which removes an arm.
 The handle point snaps to wall faces as the Porch tool's corners do. Each move sends
 `setPorchOutlineAndSteps` with the edges marked again (`withAttachedEdges`) and the steps fitted
 from the porch at the start of the drag (`stepsFittedTo`). A resize that lands an open edge on a
-wall face attaches it and drops its flight. An open edge with a flight that the resize leaves on the
-line it had stays open with its flight, even where that line is a wall face: the user did not move
-that edge.
+wall face attaches it and drops its flights. An open edge with flights that the resize leaves on the
+line it had stays open with its flights, even where that line is a wall face: the user did not move
+that edge. An edge that the resize changes from open to attached, or back, takes the default roof
+edge kind of its new state, so no eave stays against a wall (ADR-0281).
 
 A handle does not put the porch inside the house. The test is the one of the Porch tool (ADR-0287):
 the outline overlaps the outer outlines of the rooms by more than a strip 1 mm deep along its longest
@@ -193,11 +196,21 @@ The handles are those of the outline wound counterclockwise, as the command stor
 store a porch clockwise. Its handles have the same ids, in the same order, before and after its first
 resize, so a focused button stays on its corner.
 
+The handles of a rectangle are named by the compass side they face, as in "Northeast corner". On
+an outline with inside corners, an edge that starts a roof side takes the name of its row in the
+roof group of the inspector, so the two lists agree. The other edges and the corners are named by
+the side they face, numbered in outline order after those names where a name repeats, and an inside
+corner says so, as in "Northeast inside corner". `porchHandleNames` in
+`editor/elements/porch/porch-handle-names.ts` gives the names.
+
 The size sentence is, for example, "Porch 6.00 m by 2.50 m" in a metric project, and the same two
 lengths in feet and inches in an imperial one. It uses the units of the project and
-`formatAdaptiveLength`, which writes the lengths of the dimension readouts and the plan. The first
-length is the side that runs more across the plan, so the left and right arrow keys change the first
-length of a porch that stands square to the plan.
+`formatAdaptiveLength`, which writes the lengths of the dimension readouts and the plan. The two
+lengths are the sides of the box around the porch in the directions of its first edge, which for a
+rectangle is the rectangle. The first length is the side that runs more across the plan, so the
+left and right arrow keys change the first length of a porch that stands square to the plan. A
+porch with an inside corner also gives its floor area, as in "Porch 12.00 m by 8.00 m, floor area
+36 m²".
 
 ## Consequences
 

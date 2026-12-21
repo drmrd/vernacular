@@ -45,6 +45,9 @@ sourceFiles:
     core/scene/porch-roof-node.ts,
     core/roof/placed-roof-bodies.ts,
     core/geometry/maximal-rectangles.ts,
+    core/scene/overlapping-roof-bodies.ts,
+    editor/elements/porch/porch-arm-tool.ts,
+    editor/elements/porch/porch-handle-names.ts,
   ]
 status: current
 updated: 2026-12-20
@@ -61,11 +64,10 @@ day the owner ruled on all six decisions listed in section 13 of the spec, and e
 the option this record states. Decision 9 quotes the ruling on the cut at the walls, and "Add
 arm" is accepted with it.
 
-The document model, the porch rules, the convex parts of the deck and the ceiling, the joined roof
-in the porch node, and the roof controls in the inspector have landed, which are Parts 1 to 4 of
-the plan without the scene fixtures and baselines of Parts 2 and 3. Of Part 5 the core
-functions have landed: the cut at the walls, the arm, and the handles of a right-angled outline. The
-preview of the cut in the Porch tool, the "Add arm" button, and the handle names have not.
+All five parts of the plan are built, without the scene fixtures and baselines of Parts 2 and 3.
+That covers the document model, the porch rules, the convex parts of the deck and the ceiling, the
+joined roof in the porch node, the roof controls in the inspector, the cut at the walls with its
+preview in the Porch tool, "Add arm", and the handles of a right-angled outline with their names.
 
 On 20 December 2026 decision 6 was extended with the division of a rectangle where a wall ends, the
 slope id, and the rule for an edge with no roof, and decision 2 with the rule for a neck.
@@ -217,11 +219,25 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    The drawn rectangle is never stored. A rectangle wholly inside the house is still refused.
    "Add arm" in the porch inspector joins one more rectangle to the selected porch in one
    command. A rectangle drawn with the Porch tool never joins a porch it touches.
+
+   "Add arm" arms a porch tool with no chip, `add-porch-arm`, as "Add steps" arms
+   `place-porch-steps` (ADR-0287). The tool keeps the selection. Its registry entry also sets a new
+   flag, `takesPlanKeys`: while the tool is armed, the arrow keys, Enter, and Space on a plan proxy
+   go to the two-corner placement instead of moving between the proxies or selecting. A keyboard
+   press on the button arms the tool, moves the focus to the proxy of the porch, and starts the
+   candidate at the middle of the longest open edge. The placement needs the plan, so in the 3D-only
+   view the button is unavailable and says "Show the plan to add an arm".
+
 10. **Resizing.** A right-angle outline has one handle at each corner and each edge, inside
     corners included. A drag keeps the corners square. A step that the rules refuse changes nothing,
     for a rectangle and for an outline with inside corners, so the porch stays at the last outline
     that held. It is not moved on to the limit of the rules. Folding an arm flat removes it. A drag
-    never adds a corner.
+    never adds a corner. An edge that a drag, a move, or an arm changes from open to attached, or
+    back, loses its stored roof edge kind and takes the default of its new state, so no eave stays
+    against a wall. An edge that starts a roof side names its handle after its row in the roof
+    group. The other edges and the corners are named by the side they face and numbered in outline
+    order after those names. After a key moves a handle, the live region gives the box around the
+    porch and, for a porch with an inside corner, its floor area.
 11. **Inspector.** The roof group gains the form buttons of the roof inspector and a roof edge
     kind for each roof side, stored in `PorchEdge.roofEdge`. On a convex porch a roof side is one
     open edge. A porch with an inside corner offers "Hip" as its one named form. Each press is an
@@ -296,11 +312,13 @@ This record explains five edits.
 - On a one-story house a porch can place up to twice as many bodies as it has rectangles.
   `PlacedRoofBody.runOnOf` names the base roof of a run-on body.
 - A porch that runs on adds bodies to the pass, and each body is joined with every body near it. The
-  bodies that are joined with the same ones share one set of visible faces and named edges, which
-  `placedBodiesOfProject` holds while the nodes of one element kind are derived. An edit of only the
-  porch takes about as long as it did before the run-on bodies: on one machine about 30 ms of
-  processor time for a hip house with a wrap-around porch. With seven more roofs close to it, it
-  takes about 105 ms.
+  bodies that are joined with the same ones share one set of visible faces and named edges. One
+  scene deriver places the bodies of a project once and gives them to both the roof kind and the
+  porch kind. `createPlacedBodiesDeriver` keeps that one result while the project keeps the same
+  floors array, which is all the bodies are read from, so the projects in the undo history hold
+  none. On one machine, a drag step of a corner handle of a wrap-around porch beside a hip house 10
+  by 6 m took a median of about 8 ms with the full scene derive, against 12 to 16 ms before the
+  bodies were shared. The handle step alone took under 1 ms.
 - One stored porch can place several roof bodies. Code that looks up the single body of a porch
   (`placedRoofBodies`, the lookup of a source's joined body, the surroundings a porch node is
   keyed on) has to handle a list.
@@ -326,11 +344,15 @@ This record explains five edits.
   refusal "A porch cannot stand inside the house" stays for a rectangle wholly inside the house.
 - `core/` gains pure functions only: the right-angle loop rule, the body list, the outline
   union and cut, the carried edge ids, and the handles of a right-angle outline. `engine/`
-  changes in one place, the fan of the deck and the ceiling.
+  changes in one place, the fan of the deck and the ceiling. `editor/` gains the "Add arm" tool,
+  the handle names, and the `takesPlanKeys` flag of a tool entry.
+- The shell, not the plan, drops the selection when the tool changes to one that does not keep it,
+  and only on a change of tool. A porch that "Porch placed" selected therefore stays selected when
+  the plan comes back from the 3D view.
 
 ## Known limits and follow-ups
 
-Every follow-up has an issue, except the limits that say they have none.
+Every follow-up has an issue, except the limit of the check at the end of the list.
 
 - Canted or rounded corners on a porch with inside corners, and a porch that rings the whole
   house (#1675).
@@ -340,25 +362,25 @@ Every follow-up has an issue, except the limits that say they have none.
   keeps the slot, on every arm that meets it at a corner of the house. With the plate at the wall
   height, a porch pitch of 0.25, and a house pitch of 0.5, the reach equals the depth, so the slot
   is up to 500 mm high for a porch 2000 mm deep and runs nearly the whole wall. Closing it needs one
-  roof over the corner in place of two bodies. It has no issue yet.
+  roof over the corner in place of two bodies (#1713).
 - An arm with a gable at its free end keeps the slot when that end is closer to a hip corner of the
   house than the reach, because the gabled end of the run-on would stand over the falling hip slope.
   The arm that meets it at a corner of the house keeps the slot with it. An arm that ends flush with
-  the corner of a hip house is such a case. On a gable house it closes. It has no issue yet.
+  the corner of a hip house is such a case. On a gable house it closes (#1713).
 - A porch roof that ends at the wall line past the corner of a house, above the eave of the house,
   leaves the end of its overhang open. At the pitches above, the opening is up to 75 mm high and
   300 mm wide. A gable at the free end of an arm that runs on leaves its rake overhang open there
-  too. It has no issue yet.
+  too (#1713).
 - A run-on body has no wall under its sides. Where the plate of the porch stands above the plate of a
   gable house, the side of the run-on over the gable side of the house stays open. For a straight
   porch flush with both corners, with the porch plate at 3000, the house plate at 2700, a porch pitch
   of 0.25, and a house pitch of 0.5, the opening is a triangle about 300 mm high and 600 mm long at
-  each corner. On a hip house such a porch has no run-on. It has no issue yet.
+  each corner. On a hip house such a porch has no run-on (#1713).
 - With no overhang, a T with a gable on the open side of its stem has the same surfaces as its mirror
-  image but not the same rake. On one of the two the rake line also crosses the front slope. It has
-  no issue yet.
+  image but not the same rake. On one of the two the rake line also crosses the front slope
+  (#1713).
 - Where two roofs share a plane and the first has the shorter overhang, it draws its eave line across
-  the slope that the other roof carries on. It has no issue yet.
+  the slope that the other roof carries on (#1713).
 - A check that a flight does not run into another arm or another flight at an inside corner
   (#1678). The porch rules do not see the grade, which sets the length of a flight.
 - The bare step at the end of an open piece beside a narrow arm, described under "Consequences"
@@ -369,8 +391,7 @@ Every follow-up has an issue, except the limits that say they have none.
   on the corner the outline is stored from.
 - Where two edges that meet at an inside corner are both gables, their two rake overhangs cross in
   one plane, and the square where they cross is drawn twice. The same happens to two roofs on one
-  plane whose gable lines are parallel and closer together than their rake overhangs reach. It has no
-  issue yet.
+  plane whose gable lines are parallel and closer together than their rake overhangs reach (#1713).
 - A limit of the check, with no issue: section 7 of the spec probed all eaves only. Tests pin
   gables at the ends of the arms, the entry gable, the open back of a front that runs on, and two
   gable sides on one line.
