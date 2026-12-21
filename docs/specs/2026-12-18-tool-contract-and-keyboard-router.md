@@ -619,7 +619,10 @@ Its rules:
 3. The pointer is captured when the press becomes a drag, and released on release or cancel. A
    press that leaves the canvas before it is a drag is captured there, so its release arrives.
 4. `pointercancel` and a lost capture both become `cancel` with cause `pointer-cancel`.
-5. The browser's double-click event sends `double-press`. This input arrives with the tool
+5. A release can be lost. A move with no button down ends the press, and a new press by the
+   pointer that is still held cancels the old press before the new one is routed. Both cancel
+   with no command.
+6. The browser's double-click event sends `double-press`. This input arrives with the tool
    machines (section 10.1, step 5).
 
 Rule 2 changed the marquee, which used 50 plan millimeters, and the drags that had no threshold.

@@ -22,6 +22,11 @@ sourceFiles:
     editor/tools/tool-entry.ts,
     editor/plan/wall-tool.ts,
     editor/plan/keyboard-guard.ts,
+    editor/plan/plan-gesture.ts,
+    editor/plan/use-plan-gesture.ts,
+    editor/plan/use-plan-drag.ts,
+    editor/plan/drag-threshold.ts,
+    editor/plan/compose-pointer-handlers.ts,
     editor/commands/use-keybindings.ts,
   ]
 status: current
@@ -131,6 +136,9 @@ opening jamb have no keys before that.
     the pixel rule.
     If a press leaves the canvas before it crosses the threshold, the canvas captures the pointer
     at the leave, so the release still arrives when it ends outside the canvas.
+    Only one drag runs at a time. A move with no button down, and a new press by the pointer that
+    is still held, both mean a release was lost. Each cancels the old press with no command before
+    anything else is routed.
 
 ### The keyboard router
 
