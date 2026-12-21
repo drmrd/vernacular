@@ -11,6 +11,8 @@ import {
 } from '../../../core'
 import { Field, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
+import { BayMeasureFaceChoice } from './bay-measure-face'
+import { useBayMeasureFace } from './bay-measure-face-store'
 import { BaySizeFields } from './bay-size-fields'
 
 function BayTypeField({ bay }: { bay: Bay }): ReactElement {
@@ -36,14 +38,16 @@ interface BayInspectorBodyProps {
 
 function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): ReactElement {
   const { values: bay, floorId, hostThickness } = node
+  const face = useBayMeasureFace()
   const change = (changes: BayChanges) => dispatch(setBay(floorId, bay.id, changes))
   return (
     <Stack gap="space-2">
       <BayTypeField bay={bay} />
+      <BayMeasureFaceChoice />
       <BaySizeFields
         bay={bay}
         hostThickness={hostThickness}
-        face="outer"
+        face={face}
         preferences={preferencesForUnits(units)}
         onChange={change}
       />
