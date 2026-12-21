@@ -12,6 +12,7 @@ export interface Shelf {
 export interface ShelfCommands {
   set: { value: number }
   append: { item: number }
+  setItems: { items: readonly number[] }
 }
 
 export function set(value: number): CommandOf<ShelfCommands, 'set'> {
@@ -20,6 +21,10 @@ export function set(value: number): CommandOf<ShelfCommands, 'set'> {
 
 export function append(item: number): CommandOf<ShelfCommands, 'append'> {
   return { type: 'append', params: { item }, description: `append ${item}` }
+}
+
+export function setItems(items: readonly number[]): CommandOf<ShelfCommands, 'setItems'> {
+  return { type: 'setItems', params: { items }, description: `set items ${items.join(' ')}` }
 }
 
 export function shelfRegistry(): CommandRegistry<Shelf, ShelfCommands> {
@@ -32,6 +37,11 @@ export function shelfRegistry(): CommandRegistry<Shelf, ShelfCommands> {
     .register('append', {
       apply(shelf, { item }) {
         shelf.items = [...shelf.items, item]
+      },
+    })
+    .register('setItems', {
+      apply(shelf, { items }) {
+        shelf.items = items
       },
     })
 }
