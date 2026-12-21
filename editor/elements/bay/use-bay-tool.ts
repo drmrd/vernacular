@@ -100,7 +100,7 @@ function useBayGhost(bayAt: BayAt): BayGhost {
     const found = bayAt(followedRef.current)
     const bay = found?.placement.bay
     const hostWall = found?.floor.walls.find((wall) => wall.id === bay?.hostWallId)
-    if (bay && hostWall) moveOutline(bayCorners(bay, hostWall))
+    moveOutline(bay && hostWall ? bayCorners(bay, hostWall) : null)
   }, [bayAt, moveOutline])
 
   useEffect(redraw, [redraw])

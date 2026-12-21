@@ -5,11 +5,27 @@ import {
   ReturnToSelectContext,
   ToolFeedbackContext,
   type ToolFeedback,
+  type ToolFeedbackValue,
 } from './tool-feedback-context'
 
 interface FeedbackState {
   readonly feedback: ToolFeedback
   readonly attempt: number
+}
+
+/** The feedback with the outline and candidate moved, where a `null` outline takes it away. */
+function withOutlineMoved(
+  feedback: ToolFeedback,
+  outline: readonly Point[] | null | undefined,
+  candidate: Point | undefined,
+): ToolFeedback {
+  const { outline: shownOutline, ...withoutOutline } = feedback
+  const movedOutline = outline === null ? undefined : (outline ?? shownOutline)
+  return {
+    ...withoutOutline,
+    ...(movedOutline ? { outline: movedOutline } : {}),
+    ...(candidate ? { candidate } : {}),
+  }
 }
 
 /**
@@ -27,9 +43,11 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const show = useCallback((feedback: ToolFeedback) => {
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
-  const moveOutline = useCallback((outline: readonly Point[] | undefined, candidate?: Point) => {
-    const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
-    setState((current) => ({ ...current, feedback: { ...current.feedback, ...moved } }))
+  const moveOutline = useCallback<ToolFeedbackValue['moveOutline']>((outline, candidate) => {
+    setState((current) => ({
+      ...current,
+      feedback: withOutlineMoved(current.feedback, outline, candidate),
+    }))
   }, [])
   const clear = useCallback(() => {
     setState((current) => ({ ...current, feedback: {} }))
