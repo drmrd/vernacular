@@ -2,7 +2,7 @@ import type { BayGlazing } from '../model/bay'
 import { createRegistry, type Registry, type RegistryEntry } from './registry'
 
 /** The function that lays out the facets of a bay. */
-export type BayForm = 'canted' | 'box'
+export type BayForm = 'canted' | 'box' | 'bow'
 
 /** The starting values of a bay. Lengths are in millimeters at wall centerlines. */
 export interface BayDefaults {
@@ -10,6 +10,8 @@ export interface BayDefaults {
   readonly depth: number
   /** Degrees between a side facet and the host wall. Only the canted form has it. */
   readonly sideAngle?: number
+  /** The number of facets. Only the bow form has it. */
+  readonly segments?: number
   readonly support?: 'bracket'
   readonly glazing: BayGlazing
 }
@@ -77,6 +79,27 @@ export const builtinBayTypes: Registry<BayType> = createRegistry(BAY_TYPE_REGIST
         label: 'On brackets',
         values: { width: 1800, depth: 450, support: 'bracket' },
       },
+    ],
+  },
+  {
+    id: 'bow-window',
+    label: 'Bow window',
+    form: 'bow',
+    defaults: {
+      width: 2400,
+      depth: 450,
+      segments: 5,
+      glazing: {
+        type: 'casement-window',
+        height: 1350,
+        sillHeight: 750,
+        jamb: DEFAULT_BAY_JAMB_MM,
+      },
+    },
+    presets: [
+      { id: 'lights-4', label: '4 lights', values: { width: 2000, depth: 300, segments: 4 } },
+      { id: 'lights-5', label: '5 lights', values: { width: 2400, depth: 450, segments: 5 } },
+      { id: 'lights-6', label: '6 lights', values: { width: 2800, depth: 650, segments: 6 } },
     ],
   },
 ])
