@@ -1,7 +1,8 @@
+import { isEmptyChangeSet } from './change-set'
 import type { ChangeSet } from './change-set'
 import type { CommandOf } from './command'
 import type { DispatchOutcome } from './dispatch-outcome'
-import { patchBetween } from './document-patch'
+import { patchBetween, restoreAfter, restoreBefore } from './document-patch'
 import type { DocumentPatch } from './document-patch'
 import type { HistoryEntry } from './history-entry'
 
@@ -9,8 +10,10 @@ import type { HistoryEntry } from './history-entry'
 export interface OpenTransaction<Commands> {
   /** Adds one command to the transaction. */
   dispatch(command: CommandOf<Commands>): DispatchOutcome
-  /** Ends the transaction as one history entry. */
+  /** Ends the transaction as one history entry. `unchanged` when it changed nothing in the end. */
   commit(): DispatchOutcome
+  /** Ends the transaction and restores the committed document. */
+  discard(): DispatchOutcome
   isOpen(): boolean
 }
 
@@ -45,8 +48,20 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
     this.open = false
     const patch = patchBetween(this.start, this.host.state)
     const changes = this.host.readChanges(patch)
+    if (isEmptyChangeSet(changes)) {
+      restoreBefore(this.host.state, patch)
+      return { status: 'unchanged' }
+    }
     this.host.record({ description: this.description, commands: this.commands, patch, changes })
     return { status: 'applied', changes }
+  }
+
+  discard(): DispatchOutcome {
+    this.open = false
+    const back = patchBetween(this.host.state, this.start)
+    restoreAfter(this.host.state, back)
+    const changes = this.host.readChanges(back)
+    return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }
   }
 
   isOpen(): boolean {
