@@ -24,6 +24,8 @@ import type { Transaction } from './transaction'
 export interface EditorSession {
   /** Runs the command and returns what it changed. A command that changes nothing is `unchanged`. */
   dispatch(command: ProjectCommand): DispatchOutcome
+  /** Applies the commands as one undo step, or none of them. */
+  transact(description: string, commands: readonly ProjectCommand[]): DispatchOutcome
   /** Opens a transaction: its steps show at once and its commit is one undo step. */
   beginTransaction(description: string): Transaction
   /** Takes back the newest step and returns what that changed, or `unchanged` with no step. */
@@ -69,6 +71,7 @@ export function createEditorSession(project: Project): EditorSession {
 
   return {
     dispatch: (command) => announced(dispatcher.dispatch(command)),
+    transact: (description, commands) => announced(dispatcher.transact(description, commands)),
     beginTransaction: (description) =>
       sessionTransaction(dispatcher.begin(description), {
         stepped(changes) {
