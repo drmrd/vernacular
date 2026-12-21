@@ -3,11 +3,7 @@ import {
   addBay,
   BAY_KIND_ID,
   bayFacets,
-  distanceToSegment,
-  pathEnd,
-  pathStart,
   placeBay,
-  wallPath,
   type Bay,
   type BayPlacement,
   type Floor,
@@ -46,13 +42,6 @@ function bayCorners(bay: Bay, hostWall: Wall): Point[] {
   return [...facets.map((facet) => facet.start), ...facets.slice(-1).map((facet) => facet.end)]
 }
 
-/** How far a point lies from the nearer face of the wall, or 0 inside the wall. */
-function distanceFromWall(point: Point, wall: Wall): number {
-  const path = wallPath(wall)
-  const centerlineDistance = distanceToSegment(point, pathStart(path), pathEnd(path))
-  return Math.max(0, centerlineDistance - wall.thickness / 2)
-}
-
 /**
  * The bay of the chosen type and preset that a point places on the active floor, on the other side
  * of the wall when it is flipped. A point farther than the snap radius from every wall reaches
@@ -67,10 +56,7 @@ function useBayAt(flipped: boolean): BayAt {
     (point) => {
       const floor = session.getProject().floors.find((candidate) => candidate.id === floorId)
       if (floor === undefined) return undefined
-      const placement = placeBay(floor, point, { type, preset, flipped })
-      const hostWall = floor.walls.find((wall) => wall.id === placement.bay?.hostWallId)
-      const isInReach = hostWall !== undefined && distanceFromWall(point, hostWall) <= reachMm
-      return { floor, placement: isInReach ? placement : { refusal: 'no-wall' } }
+      return { floor, placement: placeBay(floor, point, { type, preset, flipped, reachMm }) }
     },
     [session, floorId, reachMm, type, preset, flipped],
   )
