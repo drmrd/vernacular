@@ -191,8 +191,8 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
   const writes = listenToWrites({ session, status, reportNotices, records, storedFlag })
   const autosave = createHandleAutosave(parts, session, writes)
   const snapshots = snapshotsOfHandle(parts.snapshots, autosave)
-  const { save, flush, close, handOver, isClosed } = createSavePath({ autosave, hold, records })
-  refuseEditsAfterClose(session, isClosed, notices)
+  const savePath = createSavePath({ autosave, hold, records, session })
+  refuseEditsAfterClose(session, savePath.isClosed, notices)
   const handle: DocumentHandle = {
     id: request.id,
     location: request.location,
@@ -202,15 +202,15 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
     saveStatus: status.get,
     subscribe: status.subscribe,
     onNotice: notices.onNotice,
-    save,
-    flush,
-    close,
+    save: savePath.save,
+    flush: savePath.flush,
+    close: savePath.close,
   }
   registerHandle(handle, {
     request,
     store,
     records,
-    handOver,
+    handOver: savePath.handOver,
     leaveSnapshots: autosave.leaveSnapshots,
     leavesSnapshots: autosave.leavesSnapshots,
     stored: storedFlag.get,

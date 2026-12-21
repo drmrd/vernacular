@@ -13,7 +13,7 @@ import {
   type SceneGraph,
 } from '../../core'
 import type { SessionChange } from './session-change'
-import { sessionTransaction } from './transaction'
+import { keepTransactions } from './transaction'
 import type { Transaction } from './transaction'
 
 /**
@@ -69,19 +69,25 @@ export function createEditorSession(project: Project): EditorSession {
     return outcome
   }
 
+  const transactions = keepTransactions(dispatcher, {
+    stepped(changes) {
+      sceneGraph.invalidate()
+      notifier.notify({ working: changes, committed: null })
+    },
+    committed: (changes) => notifier.notify({ working: NO_CHANGES, committed: changes }),
+  })
+  const afterCommit = (write: () => DispatchOutcome): DispatchOutcome => {
+    transactions.commitOpen()
+    return announced(write())
+  }
+
   return {
-    dispatch: (command) => announced(dispatcher.dispatch(command)),
-    transact: (description, commands) => announced(dispatcher.transact(description, commands)),
-    beginTransaction: (description) =>
-      sessionTransaction(dispatcher.begin(description), {
-        stepped(changes) {
-          sceneGraph.invalidate()
-          notifier.notify({ working: changes, committed: null })
-        },
-        committed: (changes) => notifier.notify({ working: NO_CHANGES, committed: changes }),
-      }),
-    undo: () => announced(dispatcher.undo()),
-    redo: () => announced(dispatcher.redo()),
+    dispatch: (command) => afterCommit(() => dispatcher.dispatch(command)),
+    transact: (description, commands) =>
+      afterCommit(() => dispatcher.transact(description, commands)),
+    beginTransaction: transactions.begin,
+    undo: () => afterCommit(() => dispatcher.undo()),
+    redo: () => afterCommit(() => dispatcher.redo()),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
     getProject: () => project,

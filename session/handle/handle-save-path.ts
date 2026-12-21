@@ -1,5 +1,6 @@
 import type { ProjectLockHold } from '../../storage'
 import type { Autosave } from '../autosave/create-autosave'
+import type { EditorSession } from '../editor-session/editor-session'
 import { callGuardedAsync } from '../guarded-call'
 import type { HandOver } from './handle-internals'
 import type { RecordKeeper } from './handle-record'
@@ -20,11 +21,20 @@ function failedWith(error: unknown): SaveOutcome {
   return { ok: false, message: messageOf(error) }
 }
 
+/**
+ * Ends a change in progress as one undo step, so that the last write keeps it. A group with no
+ * command changes nothing, and the session commits an open transaction before any group.
+ */
+function commitOpenTransaction(session: EditorSession): void {
+  session.transact('Commit the change in progress', [])
+}
+
 /** What a handle saves, flushes, and closes with. */
 export interface SavePathParts {
   readonly autosave: Autosave
   readonly hold: ProjectLockHold
   readonly records: RecordKeeper
+  readonly session: EditorSession
 }
 
 export interface SavePath {
@@ -117,6 +127,7 @@ export function createSavePath(parts: SavePathParts): SavePath {
     state.closed ? Promise.resolve(CLOSED_OUTCOME) : autosave.flush().then(() => SAVED, failedWith)
 
   const endOnce = async (afterEnd: () => Promise<void>): Promise<SaveOutcome> => {
+    commitOpenTransaction(parts.session)
     let outcome = await flush()
     while (outcome.ok && autosave.hasWorkLeft()) {
       outcome = await flush()

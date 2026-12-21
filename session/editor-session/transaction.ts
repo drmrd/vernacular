@@ -1,7 +1,9 @@
 import type {
   ChangeSet,
+  Dispatcher,
   DispatchOutcome,
   OpenTransaction,
+  Project,
   ProjectCommand,
   ProjectCommandMap,
 } from '../../core'
@@ -53,5 +55,34 @@ export function sessionTransaction(
       if (outcome.status === 'applied') listener.stepped(outcome.changes)
     },
     isOpen: () => open.isOpen(),
+  }
+}
+
+/** The one open transaction of a session. */
+export interface TransactionKeeper {
+  /** Opens a transaction, after it commits the one that is open. */
+  begin(description: string): Transaction
+  /**
+   * Commits the open transaction through its own handle, so that subscribers hear the commit before
+   * another write.
+   */
+  commitOpen(): void
+}
+
+export function keepTransactions(
+  dispatcher: Dispatcher<Project, ProjectCommandMap>,
+  listener: TransactionListener,
+): TransactionKeeper {
+  let open: Transaction | undefined
+  const commitOpen = (): void => {
+    open?.commit()
+  }
+  return {
+    begin(description) {
+      commitOpen()
+      open = sessionTransaction(dispatcher.begin(description), listener)
+      return open
+    },
+    commitOpen,
   }
 }
