@@ -1,10 +1,9 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import {
   asNewStep,
   formatArea,
   porchArea,
   porchPlateHeight,
-  type ProjectCommand,
   type Floor,
   type PeriodId,
   type Porch,
@@ -20,10 +19,10 @@ import {
 } from '../../../core'
 import { Stack } from '../../design-system'
 import { focusSelectedProxy } from '../../plan/focus-selected-proxy'
-import { commitRefusal, rejectionMessage, type CommitOutcome } from '../../plan/rejection-message'
 import { usePlanShown } from '../../viewport/view-mode'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { usePressRefusal } from '../use-press-refusal'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { PorchDeckFields } from './porch-deck-fields'
 import type { PorchPartProps } from './porch-part-props'
@@ -44,43 +43,6 @@ function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspecto
   const porch = floor?.porches?.find((candidate) => candidate.id === element.id)
   if (floor === undefined || porch === undefined) return undefined
   return { floor, porch }
-}
-
-interface PressRefusal {
-  refusal: string | null
-  commit: (command: ProjectCommand) => CommitOutcome
-  press: (command: ProjectCommand, onApplied?: () => void) => void
-}
-
-interface RefusedPress {
-  message: string
-  floor: Floor
-  porch: Porch
-}
-
-/**
- * A commit hands its outcome back to its field. A press keeps the rule's sentence instead, for the
- * floor and porch records it was refused on: any change of either, undo and redo included, ends it.
- */
-function usePressRefusal(
-  dispatch: ElementInspectorProps['dispatch'],
-  floor: Floor,
-  porch: Porch,
-): PressRefusal {
-  const [refused, setRefused] = useState<RefusedPress | null>(null)
-  const stands = refused !== null && refused.floor === floor && refused.porch === porch
-  if (refused !== null && !stands) setRefused(null)
-  const commit = (command: ProjectCommand) => {
-    const outcome = dispatch(command)
-    if (rejectionMessage(outcome) === null) setRefused(null)
-    return outcome
-  }
-  const press = (command: ProjectCommand, onApplied?: () => void) => {
-    const message = commitRefusal(() => commit(command))
-    if (message === null) onApplied?.()
-    else setRefused({ message, floor, porch })
-  }
-  return { refusal: stands ? refused.message : null, commit, press }
 }
 
 /**
@@ -116,7 +78,7 @@ interface PorchInspectorBodyProps {
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody(props: PorchInspectorBodyProps) {
   const { floor, porch, period, units, site, dispatch } = props
-  const { refusal, commit, press } = usePressRefusal(dispatch, floor, porch)
+  const { refusal, commit, press } = usePressRefusal(dispatch, [floor, porch])
   const placement = useStepsPlacement()
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
