@@ -364,7 +364,8 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * `porch-roof-join` puts a porch whose roof stands above the eave under the hip roof of the room.
  * `porch-l-shaped` wraps a porch with no roof round the south-west corner of that room, so its deck
  * shows as one surface round the corner, and `porch-wrap-around` gives that porch a hip roof that
- * turns the corner below the eave of the hip roof over the room. The
+ * turns the corner below the eave of the hip roof over the room. `porch-inside-corner` puts a porch
+ * in the angle of an L-shaped house, whose roof takes a valley at the porch's inside corner. The
  * `joined-roofs` scene is a two-story test house whose hip roof meets a cross gable and whose
  * one-story wing roof meets the main walls. The `canted-bay-roof` scene is a two-story test house
  * whose ground-floor canted bay has its own hip roof against the main wall. The
@@ -390,6 +391,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'porch-roof-join',
   'porch-l-shaped',
   'porch-wrap-around',
+  'porch-inside-corner',
   'joined-roofs',
   'canted-bay-roof',
   'every-roof-building',

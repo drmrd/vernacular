@@ -12,6 +12,7 @@ import {
 } from '../../core'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { PORCH_HARNESS_FIXTURES } from '../../bridge/react/porch-harness-fixtures'
+import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from '../../bridge/react/inside-corner-porch-harness-fixtures'
 import { drawPlan } from './draw-plan'
 import { resolvePlanPalette } from './plan-palette'
 
@@ -24,6 +25,7 @@ const CANVAS_HEIGHT = 540
 const SCALE = 0.07
 /** A smaller scale for the porches that turn a corner, so the whole porch and house fit. */
 const CORNER_PORCH_SCALE = 0.06
+const INSIDE_CORNER_SCALE = 0.055
 
 function samplePorchScene(): SceneGraph {
   const floor = createFloor('Sample porch', { elevation: 0 })
@@ -85,6 +87,13 @@ const WRAP_AROUND: PorchPlan = {
   offset: { x: 158, y: 310 },
   label: 'Floor plan of a wrap-around porch with a hip roof round the corner of a room',
   scale: CORNER_PORCH_SCALE,
+}
+// The L-shaped house of the inside-corner porch lies west and north of the origin.
+const INSIDE_CORNER: PorchPlan = {
+  scene: INSIDE_CORNER_PORCH_HARNESS_FIXTURES['porch-inside-corner'],
+  offset: { x: 200, y: 480 },
+  label: 'Floor plan of a porch in the angle of an L-shaped house, with a valley in its roof',
+  scale: INSIDE_CORNER_SCALE,
 }
 
 interface PorchPlanCanvasProps {
@@ -167,3 +176,7 @@ export const LShaped: Story = shownStory(L_SHAPED)
 // The hip roof turns the corner: a hip line runs from the outer corner toward the corner of the
 // room, and a hip closes each arm's end.
 export const WrapAroundWithAHipRoof: Story = shownStory(WRAP_AROUND)
+
+// The porch's own inside corner lies between two open edges, so a valley line runs from it to the
+// inside corner of the house.
+export const InsideCornerWithAValley: Story = shownStory(INSIDE_CORNER)

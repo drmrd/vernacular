@@ -190,6 +190,14 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=porch-wrap-around', 'scene-porch-wrap-around-webgl.png')
   })
 
+  // A porch in the angle of an L-shaped house turns a corner of its own between two open edges,
+  // where its roof takes a valley that runs up to the inside corner of the house.
+  test('renders a porch roof with a valley in an inside corner to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=porch-inside-corner', 'scene-porch-inside-corner-webgl.png')
+  })
+
   // The invented building that combines every roof shape: a two-story house with a hip roof and
   // a cross gable, a canted bay roof, a one-story wing roof against the main wall, a porch roof
   // joined to the wing roof along valleys, and an open walled court with no roof.
