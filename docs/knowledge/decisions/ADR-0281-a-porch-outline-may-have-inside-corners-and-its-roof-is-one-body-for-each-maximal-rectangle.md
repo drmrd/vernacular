@@ -64,8 +64,9 @@ day the owner ruled on all six decisions listed in section 13 of the spec, and e
 the option this record states. Decision 9 quotes the ruling on the cut at the walls, and "Add
 arm" is accepted with it.
 
-All five parts of the plan are built, without the scene fixtures and baselines of Parts 2 and 3.
-That covers the document model, the porch rules, the convex parts of the deck and the ceiling, the
+All five parts of the plan are built, with the scene fixtures of Parts 2 and 3
+(`porch-l-shaped`, `porch-wrap-around`, and `porch-inside-corner`), their macOS baselines, and a
+plan story for each. Their Linux baselines come from the CI workflows. That covers the document model, the porch rules, the convex parts of the deck and the ceiling, the
 joined roof in the porch node, the roof controls in the inspector, the cut at the walls with its
 preview in the Porch tool, "Add arm", and the handles of a right-angled outline with their names.
 
@@ -334,7 +335,9 @@ This record explains five edits.
   the number of corners. An earlier measurement of a roofed porch with a stepped outline gave about
   0.1 s for each check at 62 corners and about half a minute at 242 (#1703).
 - The hip of #1567 and the valley of #1572 come from one mechanism, and neither waits for new
-  roof geometry. #1572 keeps only its test scene and baselines, and no longer waits for #1034.
+  roof geometry. #1572 no longer waits for #1034. Its test scene, `porch-inside-corner`, puts the
+  porch of the inside-corner sample in the angle of an L-shaped house, turned a quarter turn so
+  that the angle faces the harness camera.
   Arms of different pitch leave #1572 and join the pitch for each edge follow-up.
 - The Porch tool no longer refuses every rectangle that overlaps a room, as
   [[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]]

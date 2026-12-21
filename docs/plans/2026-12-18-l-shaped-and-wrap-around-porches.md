@@ -499,7 +499,7 @@ ADR-0281 covers this plan. The knowledge curation step brings it up to date when
 - A porch with a canted or rounded corner and inside corners, and a porch that rings the whole house (#1675).
 - A pitch for each open edge, so arms of different depth meet the wall at one height. A follow-up for a future milestone (#1685).
 - Arms of one porch with different plate heights or deck heights (#1676).
-- A wrap-around porch above a one-story eave whose arm has less wall than its depth plus two reaches keeps the gap. It needs an issue when #1677 closes.
+- A wrap-around porch above a one-story eave whose arm has less wall than its depth plus two reaches keeps the gap (#1713).
 - A check that a flight does not run into another arm or another flight at an inside corner (#1678).
 - A faster search for the maximal rectangles of an outline with many corners (#1703).
 - The bare step where a divided rectangle ends beside an arm narrower than half its depth (#1704).

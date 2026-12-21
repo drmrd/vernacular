@@ -222,6 +222,8 @@ Text the tests pin:
 | Command descriptions                              | "Add porch steps", "Remove porch steps"                                                            |
 | Remove of an unknown flight                       | "Porch porch-sample has no steps missing-steps"                                                    |
 
+Note: since ADR-0287 an open edge can hold more than one flight, so the description of the unavailable add button now reads "No open side has room for steps".
+
 ## Cycles
 
 | #   | Behavior                                                      | RED test file                                                                        | Production files                                                                                                               |
@@ -483,7 +485,7 @@ Each GREEN brief ends with `pnpm vitest run editor app scripts tests/architectur
 - `undoes two adds in a row one at a time`
 - `keeps an edit of a flight and the remove that follows it as two undo steps`
 - `shows the new flight in the list under the name of its side`
-- `marks "Add steps" unavailable and describes it with "Every open side has steps" when every open edge holds a flight`
+- `marks "Add steps" unavailable and describes it with "Every open side has steps" when every open edge holds a flight` (the text is now "No open side has room for steps", ADR-0287)
 - `dispatches nothing when the unavailable "Add steps" is pressed`
 - `makes "Add steps" available again after a flight is removed`
 
