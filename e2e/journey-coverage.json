@@ -126,6 +126,11 @@
       "status": "required"
     },
     {
+      "id": "place-a-bay-window",
+      "title": "places a bay window on a wall with a press, reads a larger room, and undoes it in one step",
+      "status": "required"
+    },
+    {
       "id": "set-ground-level",
       "title": "sets the ground level of the site and reads it back after a reload",
       "status": "required"
