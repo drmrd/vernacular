@@ -9,6 +9,8 @@ import {
 } from './bay-tool-test-support'
 
 const BAY_PLACED = 'Bay window placed'
+const BAY_FLIPPED = 'Bay window flipped to the other side of the wall'
+const BAY_FLIPPED_BACK = 'Bay window flipped back'
 
 const FIRST: Point = { x: 4000, y: -100 }
 const ACROSS_FIRST: Point = { x: 4500, y: -100 }
@@ -62,6 +64,23 @@ describe('a bay placed with the Bay window tool', () => {
 
     expect(bays()).toHaveLength(2)
     expect(liveRegionText()).toBe(BAY_PLACED)
+    expect(carrier()).not.toBe(first)
+  })
+})
+
+describe('the flip of the candidate bay with the Bay window tool', () => {
+  it('says that the bay flipped, and that it flipped back, in the same words each time', async () => {
+    const { candidate } = await mountArmed()
+    await moveCandidateTo(candidate, FIRST)
+
+    await press('f')
+    expect(liveRegionText()).toBe(BAY_FLIPPED)
+    const first = carrier()
+    await press('f')
+    expect(liveRegionText()).toBe(BAY_FLIPPED_BACK)
+    await press('f')
+
+    expect(liveRegionText()).toBe(BAY_FLIPPED)
     expect(carrier()).not.toBe(first)
   })
 })
