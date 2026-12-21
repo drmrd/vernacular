@@ -179,7 +179,8 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
 13. **A cached scene node depends on the floor fields it reads.** Each node derivation names the
     fields of its floor that it reads, and the cache compares those fields by value. The deriver
     does not take the change set, and `createSceneGraphDeriver` still returns the derive function.
-    This reverses the first text of this decision; see the note of 20 December below.
+    This reverses the first text of this decision; see the note of 20 December in the Status
+    section.
 
 14. **Design specification section 7.1 is amended.** Its closing paragraph now names the command
     layer specification as the design and says which of its bullets that design replaces. The
@@ -257,10 +258,11 @@ For the scene graph caches:
 
 - **A counter for each floor, raised by a change set.** The session would hand each change set to
   the deriver, and every node on a floor named as changed would be derived again. It was built
-  first. Six of the eight node types read only the floor's id, so a rename or an elevation change
-  rebuilt a whole floor of nodes whose content had not changed, and the performance gate failed. A
-  node was only as fresh as the change set its caller passed. The comparison of the ceiling height
-  could not go, so the branch carried both mechanisms. Rejected.
+  first. The opening, furniture, underlay, and dimension nodes read only the floor's id, and the
+  stair node reads no floor field, so a rename or an elevation change rebuilt a whole floor of nodes
+  whose content had not changed, and the performance gate failed. A node was only as fresh as the
+  change set its caller passed. The comparison of the ceiling height could not go, so the branch
+  carried both mechanisms. Rejected.
 - **Refresh the performance baseline.** It records rebuilds that cannot have changed anything.
   Rejected.
 - **Keep a cached node when the newly derived content is equal.** It meets the gate, but it derives
