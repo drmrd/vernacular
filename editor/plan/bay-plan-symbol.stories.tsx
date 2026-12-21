@@ -87,6 +87,10 @@ const BOX: BayPlan = {
   scene: roomScene(bayOnTheSouthWall('box-bay')),
   label: 'Floor plan of a room with a box bay window on its south wall',
 }
+const BOW: BayPlan = {
+  scene: roomScene(bayOnTheSouthWall('bow-window')),
+  label: 'Floor plan of a room with a bow window on its south wall',
+}
 const CANTED_SELECTED: BayPlan = { ...CANTED, selected: true }
 const BOX_SELECTED: BayPlan = { ...BOX, selected: true }
 const WITH_HEAD_HEIGHT: BayPlan = {
@@ -163,6 +167,9 @@ export const CantedBayInTheDarkTheme: Story = shownStory(CANTED, 'dark')
 export const BoxBay: Story = shownStory(BOX)
 
 export const BoxBayInTheDarkTheme: Story = shownStory(BOX, 'dark')
+
+// Five facets on an arc through the ends and the depth, each with its casement window.
+export const BowWindow: Story = shownStory(BOW)
 
 // A selected bay is outlined in the selection color: facets, windows, and the open stretch.
 export const CantedBaySelected: Story = shownStory(CANTED_SELECTED)
