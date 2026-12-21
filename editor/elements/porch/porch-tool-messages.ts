@@ -1,10 +1,16 @@
 import {
+  dot,
   formatAdaptiveLength,
+  formatArea,
+  hasInsideCorner,
+  porchArea,
   preferencesForUnits,
+  shift,
   subtract,
   unit,
   type Point,
   type Porch,
+  type PorchArmRefusal,
   type PorchPlacementRefusal,
   type UnitSystem,
 } from '../../../core'
@@ -16,10 +22,21 @@ const REFUSAL_SENTENCES: Record<PorchPlacementRefusal, string> = {
   'no-porch-fits': 'No porch fits that rectangle',
   'inside-the-house': 'A porch cannot stand inside the house',
 }
+
+const ARM_REFUSAL_SENTENCES: Record<PorchArmRefusal, string> = {
+  'no-floor': REFUSAL_SENTENCES['no-floor'],
+  'no-porch': REFUSAL_SENTENCES['no-porch-fits'],
+  'does-not-touch': 'An arm must touch the porch',
+  'no-porch-fits': REFUSAL_SENTENCES['no-porch-fits'],
+}
 /* eslint-enable @typescript-eslint/naming-convention */
 
 export function porchRefusalSentence(refusal: PorchPlacementRefusal): string {
   return REFUSAL_SENTENCES[refusal]
+}
+
+export function porchArmRefusalSentence(refusal: PorchArmRefusal): string {
+  return ARM_REFUSAL_SENTENCES[refusal]
 }
 
 export const PORCH_CORNER_CLEARED_SENTENCE = 'Porch corner cleared'
@@ -32,19 +49,48 @@ export const PORCH_STEPS_REFUSED_SENTENCE = 'Steps go on an open side'
 
 export const PORCH_STEPS_ADDED_SENTENCE = 'Steps added'
 
+export const PORCH_ARM_ARMED_SENTENCE = 'Draw a rectangle that touches the porch'
+
+export const PORCH_ARM_ADDED_SENTENCE = 'Arm added'
+
 /** The sentence for a first corner, which says whether it snapped to a wall face. */
+function cornerSetSentence(part: string, { along }: OutlineCorner): string {
+  return along === undefined ? `${part} corner set` : `${part} corner set on a wall face`
+}
+
 export function porchCornerSetSentence(corner: OutlineCorner): string {
-  return corner.along === undefined ? 'Porch corner set' : 'Porch corner set on a wall face'
+  return cornerSetSentence('Porch', corner)
+}
+
+export function porchArmCornerSetSentence(corner: OutlineCorner): string {
+  return cornerSetSentence('Arm', corner)
+}
+
+const ORIGIN: Point = { x: 0, y: 0 }
+
+/** The sides of the box around the porch in the directions of its first edge, as vectors. */
+function boxSides({ outline }: Porch): [Point, Point] {
+  const [first, second] = outline.map((edge) => edge.start) as [Point, Point]
+  const along = unit(subtract(second, first))
+  const across = { x: -along.y, y: along.x }
+  const extent = (direction: Point): number => {
+    const reaches = outline.map(({ start }) => dot(start, direction))
+    return Math.max(...reaches) - Math.min(...reaches)
+  }
+  return [shift(ORIGIN, along, extent(along)), shift(ORIGIN, across, extent(across))]
 }
 
 /**
- * The size of a rectangle porch in the units of the project; the first length is the side that runs
- * more across the plan.
+ * The size of a porch in the units of the project: the box around it in the directions of its first
+ * edge, which for a rectangle is the rectangle. The first length is the side that runs more across
+ * the plan. A porch with inside corners also gives its floor area.
  */
-export function porchSizeSentence({ outline }: Porch, units: UnitSystem): string {
-  const [first, second, third] = outline.map((edge) => edge.start) as [Point, Point, Point]
-  const [across, along] = [subtract(second, first), subtract(third, second)]
+export function porchSizeSentence(porch: Porch, units: UnitSystem): string {
+  const preferences = preferencesForUnits(units)
+  const [across, along] = boxSides(porch)
     .sort((one, other) => Math.abs(unit(other).x) - Math.abs(unit(one).x))
-    .map((side) => formatAdaptiveLength(Math.hypot(side.x, side.y), preferencesForUnits(units)))
-  return `Porch ${across} by ${along}`
+    .map((side) => formatAdaptiveLength(Math.hypot(side.x, side.y), preferences))
+  const size = `Porch ${across} by ${along}`
+  if (!hasInsideCorner(porch.outline.map(({ start }) => start))) return size
+  return `${size}, floor area ${formatArea(porchArea(porch), preferences)}`
 }

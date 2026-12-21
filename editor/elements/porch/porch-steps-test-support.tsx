@@ -79,15 +79,6 @@ export function frontPorch(): Porch {
   return porchAgainstTheFrontWall(FRONT_PORCH_CORNERS)
 }
 
-/** The front porch with a flight on every open side, so it has no room for one more. */
-export function frontPorchWithEveryOpenSideTaken(): Porch {
-  let porch = frontPorch()
-  for (let next = withNewPorchSteps(porch); next !== undefined; next = withNewPorchSteps(porch)) {
-    porch = { ...porch, steps: next }
-  }
-  return porch
-}
-
 /** The two flights that fill the west side of `porch`, a front porch, which runs 2400 mm along x = 1000. */
 export function westSideFlights(porch: Porch): [PorchSteps, PorchSteps] {
   const west = porch.outline.findIndex((edge, index) => {

@@ -3,12 +3,14 @@ import { hitNearPolygon } from '../geometry/plan-hit'
 import { pointBetween } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
+import { isPorch } from '../model/porch'
 import type { Point } from '../model/types'
 import { alongEdge, valueAt, type AlongEdge } from './along-edge'
 import { gableEndWalls, type GableEndWall, type GableWallPiece } from './gable-end-walls'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofBodyPlanes } from './roof-body'
 import { eaveHeightPlane } from './roof-hidden-regions'
+import { gableSides, shareLine } from './shared-gable-line'
 
 /** Another body seen along the wall: its plate outline, its roof planes, and its outline sides. */
 interface OtherAlongEdge {
@@ -170,6 +172,30 @@ function raisedPieces(bottoms: WallBottoms, piece: GableWallPiece): GableWallPie
   return merged.map(({ piece: raised }) => raised)
 }
 
+/**
+ * Whether this body draws a wall that it shares with the other. Of two house roofs or two porch
+ * bodies the one with the lower plate does, so no part between the plates stays open. Beside a
+ * porch the house roof, which comes first, does, because the wall of the house reaches its plate.
+ */
+function drawsSharedWall(placed: PlacedRoofBody, other: PlacedRoofBody): boolean {
+  const plateDifference = other.body.plateHeight - placed.body.plateHeight
+  const goesByOrder = plateDifference === 0 || isPorch(placed.source) !== isPorch(other.source)
+  return goesByOrder ? placed.order < other.order : plateDifference > 0
+}
+
+/**
+ * Whether the other body leaves the wall to this one: both stand on one floor and have a gable side
+ * on the line of the wall, facing one way. The other body draws only what rises above it.
+ */
+function leavesWallTo(placed: PlacedRoofBody, other: PlacedRoofBody, wall: GableEndWall): boolean {
+  const ownSide = { start: wall.from, end: wall.to }
+  return (
+    other.floorId === placed.floorId &&
+    drawsSharedWall(placed, other) &&
+    gableSides(other).some((side) => shareLine(ownSide, side))
+  )
+}
+
 function wallBottoms(
   wall: GableEndWall,
   placed: PlacedRoofBody,
@@ -179,7 +205,9 @@ function wallBottoms(
     wall,
     length: Math.hypot(wall.to.x - wall.from.x, wall.to.y - wall.from.y),
     plate: { start: placed.body.plateHeight, rise: 0 },
-    others: others.map((other) => otherAlongEdge(wall, placed, other)),
+    others: others
+      .filter((other) => !leavesWallTo(placed, other, wall))
+      .map((other) => otherAlongEdge(wall, placed, other)),
   }
 }
 

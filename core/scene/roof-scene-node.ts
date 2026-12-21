@@ -2,6 +2,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
 import type { Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
+import type { JoinedBodySet } from '../roof/joined-body-set'
 import { deriveJoinedRoofGeometry } from '../roof/joined-roof-geometry'
 import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
 import type { RoofPoint } from '../roof/roof-body'
@@ -47,8 +48,10 @@ export interface RoofSceneNode extends ElementSceneNode {
   trimSurface: SurfaceRef
   lines: readonly RoofLine[]
   /**
-   * The eave outline in plan millimeters: the stored outline moved out by each edge's overhang.
-   * A roof that other roofs cover has no lines but keeps it.
+   * The corners of the eave outline in plan millimeters: the stored outline moved out by each
+   * edge's overhang. A porch roof of several bodies lists the corners of all of them, so only the
+   * bounds of the corners mean the same for every roof. A roof that other roofs cover has no lines
+   * but keeps its footprint.
    */
   footprint: readonly Point[]
   /** The gable edges whose gable-end wall rises above another roof body (roofs spec section 12.4). */
@@ -94,12 +97,14 @@ function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
 export interface JoinedRoofBodies {
   readonly placed: PlacedRoofBody
   readonly others: readonly PlacedRoofBody[]
+  /** The set of the placed body and the others, shared with every body that is joined with the same ones. */
+  readonly sharedSet?: () => JoinedBodySet
 }
 
 /** The roof's geometry joined with the bodies near it; alone, the geometry of the roof by itself. */
 function geometryAmong(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): RoofGeometry {
   if (joined === undefined || joined.others.length === 0) return deriveRoofGeometry(roof, floor)
-  return deriveJoinedRoofGeometry(joined.placed, joined.others)
+  return deriveJoinedRoofGeometry(joined.placed, joined.others, joined.sharedSet?.())
 }
 
 export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): RoofSceneNode {

@@ -5,7 +5,8 @@ import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { eavePlaneHeightAt, roofBodyPlanes, type RoofBodyPlane } from './roof-body'
 import { onSamePlane, roofFaces, type RoofFace } from './roof-faces'
-import { eaveHeightPlane, hiddenRegions } from './roof-hidden-regions'
+import { eaveHeightPlane } from './roof-hidden-regions'
+import { regionsHiddenFrom } from './shared-gable-line'
 
 /** The parts of the face's plane that lie inside any of the other bodies. */
 function hiddenRegionsOfPlane(
@@ -13,8 +14,8 @@ function hiddenRegionsOfPlane(
   plane: RoofBodyPlane,
   others: readonly PlacedRoofBody[],
 ): Point[][] {
-  const surface = { plane: eaveHeightPlane(placed, plane), order: placed.order }
-  return others.flatMap((other) => hiddenRegions(surface, other))
+  const heightPlane = eaveHeightPlane(placed, plane)
+  return others.flatMap((other) => regionsHiddenFrom(placed, heightPlane, other))
 }
 
 /**

@@ -1,4 +1,5 @@
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
+import { convexParts } from '../geometry/convex-parts'
 import { polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
@@ -6,6 +7,8 @@ import type { PorchLevels } from './porch-levels'
 
 export interface PorchDeck {
   outline: Point[]
+  /** Convex, counterclockwise parts that tile the outline once. */
+  parts: Point[][]
   top: number
   bottom: number
 }
@@ -20,8 +23,10 @@ export interface PorchApron {
 }
 
 export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
+  const outline = cornersOf(porch.outline)
   return {
-    outline: cornersOf(porch.outline),
+    outline,
+    parts: convexParts(outline),
     top: levels.deckTop,
     bottom: levels.deckBottom,
   }

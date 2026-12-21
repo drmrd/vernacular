@@ -7,7 +7,7 @@ import {
   withNewPorchSteps,
 } from './new-porch-steps'
 import { checkedPorch } from './porch-rules'
-import { clockwiseForm, samplePorch } from './porch-samples-test-support'
+import { clockwiseForm, porchWithNoRoomForAFlight, samplePorch } from './porch-samples-test-support'
 
 const DECK_DROP_MM = 450
 const SOUTH_EDGE_LENGTH_MM = 6000
@@ -143,17 +143,8 @@ describe('withNewPorchSteps', () => {
     expect(() => checkedPorch({ ...porch, steps })).not.toThrow()
   })
 
-  it('returns undefined when every open edge holds a flight', () => {
-    const porch = {
-      ...samplePorch(),
-      steps: [
-        flight('south-steps', 'south', 3000),
-        flight('east-steps', 'east', 1200),
-        flight('west-steps', 'west', 1200),
-      ],
-    }
-
-    expect(withNewPorchSteps(porch)).toBeUndefined()
+  it('returns undefined when no open edge has room left for a flight', () => {
+    expect(withNewPorchSteps(porchWithNoRoomForAFlight())).toBeUndefined()
   })
 
   it('does not write to the porch it receives', () => {

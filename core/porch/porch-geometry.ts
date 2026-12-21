@@ -83,7 +83,9 @@ export function derivePorchParts(
 /**
  * Checks the porch first; a porch that breaks a rule gives an empty geometry, never an error.
  * The empty geometry holds the candidate's id, an area of 0, the candidate's levels (derived
- * without the check, so not to be trusted), empty lists, and no deck, ceiling, or roof key.
+ * without the check, so not to be trusted), empty lists, and no deck, ceiling, or roof key. An
+ * accepted porch has no roof key when it has no roof and when its outline has inside corners:
+ * `porchRoofBodies` gives the bodies of such a roof.
  */
 export function derivePorchGeometry(candidate: Porch, context: PorchContext): PorchGeometry {
   const porch = acceptedPorch(candidate)

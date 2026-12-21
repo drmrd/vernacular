@@ -1,13 +1,13 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Roof } from '../model/roof'
-import type { Floor, Project } from '../model/types'
+import type { Floor } from '../model/types'
 import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
 import { roofHit } from './roof-hit'
 import { roofEdit } from './roof-edit'
 import { roofLabel } from './roof-label'
 import {
-  placedBodiesOfProject,
+  placedBodiesOfContext,
   roofSurroundingsOf,
   sameOverlapping,
   type OverlappingBody,
@@ -100,9 +100,9 @@ function hasNoRoofToShow(joinedNode: RoofSceneNode, roof: Roof, floor: Floor): b
 function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   let cache = new Map<string, CachedRoofNode>()
   let previous: readonly RoofSceneNode[] = []
-  return (project: Project) => {
+  return (project, context) => {
     const seen = new Map<string, CachedRoofNode>()
-    const among = placedBodiesOfProject(project)
+    const among = placedBodiesOfContext(project, context)
     const nodes = project.floors.flatMap((floor) =>
       (floor.roofs ?? []).flatMap((roof) => {
         const entry = memoizedRoofNode(cache.get(roof.id), {

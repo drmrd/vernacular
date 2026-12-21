@@ -2,7 +2,7 @@ import type { ElementEditFields } from '../elements/element-edit'
 import { mapFloors, mapIds } from '../elements/project-slices'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
-import { withAttachedEdges } from '../porch/porch-attachment'
+import { withAttachedEdges, withDefaultKindsWhereChanged } from '../porch/porch-attachment'
 import { edgeEnd } from '../porch/porch-flight-span'
 import { acceptedPorch } from '../porch/porch-rules'
 import { isPorchPaintKey } from '../paint/porch-paint-keys'
@@ -12,15 +12,19 @@ import { floorOutlineEdit } from './floor-outline-edit'
 
 const outlineEdit = floorOutlineEdit('porches', isPorchPaintKey)
 
-/** The edges marked from the walls, except that the named ones are open. */
+/**
+ * The edges marked from the walls, except that the named ones are open. An edge that changes between
+ * open and attached takes the default roof edge kind.
+ */
 function markedExceptOpen(
   edges: readonly PorchEdge[],
   walls: Floor['walls'],
   openIds: ReadonlySet<string>,
 ): PorchEdge[] {
-  return withAttachedEdges(edges, walls).map((edge) =>
-    openIds.has(edge.id) ? { ...edge, kind: 'open' } : edge,
+  const marked = withAttachedEdges(edges, walls).map(
+    (edge): PorchEdge => (openIds.has(edge.id) ? { ...edge, kind: 'open' } : edge),
   )
+  return withDefaultKindsWhereChanged(marked, edges)
 }
 
 function flightEdgeIdsOf(porch: Porch): ReadonlySet<string> {

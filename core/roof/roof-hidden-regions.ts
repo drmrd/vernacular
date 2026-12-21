@@ -78,7 +78,11 @@ export function keepsShared(otherOrder: number, ownOrder: number): boolean {
 }
 
 /** The part of `polygon` where `surface` is at or below every surface plane of `other`. */
-function clipBelowBody(polygon: Point[], surface: OwnedSurface, other: PlacedRoofBody): Point[] {
+export function clipBelowBody(
+  polygon: Point[],
+  surface: OwnedSurface,
+  other: PlacedRoofBody,
+): Point[] {
   const sharedIsBelow = keepsShared(other.order, surface.order)
   return roofBodyPlanes(other.body.roof).reduce(
     (remaining, plane) =>

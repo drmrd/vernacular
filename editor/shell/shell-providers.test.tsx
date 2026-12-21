@@ -20,6 +20,7 @@ import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 import { PLAN_HEIGHT, PLAN_WIDTH } from '../plan/plan-scene'
+import { useActiveTool, type ToolId } from '../tools/active-tool-context'
 import { useViewport, type ViewportValue } from '../plan/viewport-context'
 import { worldToScreen } from '../plan/viewport'
 
@@ -204,5 +205,43 @@ describe('ShellProviders selection across floors', () => {
     })
 
     expect([...selection.getSelectedIds()]).toEqual(['wall:other-wall'])
+  })
+})
+
+/** Reports the active-tool setter to the caller instead of rendering it. */
+function ToolSetterProbe({ onSetter }: { onSetter: (setTool: (tool: ToolId) => void) => void }) {
+  onSetter(useActiveTool().setTool)
+  return null
+}
+
+describe('ShellProviders selection across tools', () => {
+  it('drops the selection when the tool changes to a placement tool, with no plan shown', () => {
+    let setTool: ((tool: ToolId) => void) | undefined
+    const selection = createSelectionStore()
+    selection.select(SELECTED_WALL)
+    render(
+      <NotificationProvider>
+        <ThemeProvider>
+          <EditorSessionProvider session={createEditorSession(projectWithDrawnWalls())}>
+            <SelectionProvider store={selection}>
+              <ActiveFloorProvider store={createActiveFloorStore(FLOOR_ID)}>
+                <ActiveToolProvider>
+                  <EditLayerProvider>
+                    <ShellProviders>
+                      <ToolSetterProbe onSetter={(setter) => (setTool = setter)} />
+                    </ShellProviders>
+                  </EditLayerProvider>
+                </ActiveToolProvider>
+              </ActiveFloorProvider>
+            </SelectionProvider>
+          </EditorSessionProvider>
+        </ThemeProvider>
+      </NotificationProvider>,
+    )
+    expect(selection.getSelectedIds().size).toBe(1)
+
+    act(() => setTool?.('draw-wall'))
+
+    expect(selection.getSelectedIds().size).toBe(0)
   })
 })

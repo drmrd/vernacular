@@ -19,6 +19,11 @@ function longestFreeOpenEdge(porch: Porch): PorchEdge | undefined {
   return longestEdge(porch.outline, free)
 }
 
+function longestOpenEdgeWithRoom(wound: Porch): PorchEdge | undefined {
+  const withRoom = wound.outline.filter((edge) => hasRoomForNewFlight(wound, edge))
+  return longestEdge(wound.outline, withRoom)
+}
+
 /** Where a new flight sits on its edge and how wide it is. */
 interface Placement {
   readonly width: number
@@ -104,9 +109,10 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
 
 /**
  * The steps of the porch with one more flight, last in the list, at the middle of the longest
- * open edge that holds no flight. Undefined when every open edge holds a flight. The porch is
- * wound counterclockwise first, so the list is in the frame `setPorchSteps` expects, whichever
- * way the outline is stored. On a tie in length, the first edge in the wound outline order wins.
+ * open edge that holds no flight. When every open edge holds a flight, the flight goes to the
+ * longest open edge with room left, in the gap nearest its middle, as with `at`. Undefined when
+ * no open edge has room. The porch is wound counterclockwise first, so the list is in the frame
+ * `setPorchSteps` expects, whichever way the outline is stored. On a tie in length, the first edge in the wound outline order wins.
  * On an edge shorter than the default width, the flight is as wide as the edge. The new flight
  * gets a fresh random id; the function is otherwise pure.
  * With `at`, the flight is instead centered at that place on that edge, narrowed to a short
@@ -119,7 +125,12 @@ export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps
   const wound = woundStoredPorch(porch)
   if (at !== undefined) return withNewPorchStepsAt(wound, at)
   const edge = longestFreeOpenEdge(wound)
-  if (edge === undefined) return undefined
+  if (edge === undefined) {
+    const edgeWithRoom = longestOpenEdgeWithRoom(wound)
+    if (edgeWithRoom === undefined) return undefined
+    const middle = edgeLength(wound.outline, edgeWithRoom) / 2
+    return withNewPorchStepsAt(wound, { edgeId: edgeWithRoom.id, position: middle })
+  }
   const length = edgeLength(wound.outline, edge)
   const placement = { width: newFlightWidth(length), position: length / 2 }
   return [...wound.steps, newFlightOn(edge, placement, globalThis.crypto.randomUUID())]

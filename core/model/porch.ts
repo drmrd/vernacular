@@ -1,4 +1,4 @@
-import type { RoofEdgeKind } from './roof'
+import type { Roof, RoofEdgeKind } from './roof'
 import type { Extensions, Point } from './types'
 
 /** `attached` runs along the house. `open` faces the yard. */
@@ -49,7 +49,7 @@ export interface PorchRoof {
 export interface Porch {
   id: string
   name?: string
-  /** Closed convex loop, counterclockwise. */
+  /** Closed loop, counterclockwise: convex, or right-angled with inside corners. */
   outline: PorchEdge[]
   /** How far the deck surface sits below the host floor's finished floor. */
   deckDrop: number
@@ -64,6 +64,12 @@ export interface Porch {
   /** Absent means an open deck with no roof. */
   roof?: PorchRoof
   extensions?: Extensions
+}
+
+const FIELD_OF_PORCH_ALONE = 'deckDrop' satisfies Exclude<keyof Porch, keyof Roof>
+
+export function isPorch(source: Roof | Porch): source is Porch {
+  return FIELD_OF_PORCH_ALONE in source
 }
 
 /** The parameters of a porch that a parameters edit replaces. The rest of the porch stays. */

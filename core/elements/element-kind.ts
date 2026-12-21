@@ -1,4 +1,5 @@
 import type { Point, Project } from '../model/types'
+import type { PlacedBodiesOfProject } from '../scene/overlapping-roof-bodies'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { ElementEditFields } from './element-edit'
 import type { ElementHitFields } from './element-hit'
@@ -13,6 +14,11 @@ export interface DerivationContext {
    * kind must not memoize on it by reference. Key on the per-floor entries.
    */
   readonly planGeometry: readonly FloorPlanGeometry[]
+  /**
+   * The placed roof bodies of the project, shared by the roof and porch kinds so that a set of joined
+   * bodies is derived once for both. Absent in a context built by hand.
+   */
+  readonly placedBodies?: PlacedBodiesOfProject
 }
 
 /**

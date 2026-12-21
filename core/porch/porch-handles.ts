@@ -1,8 +1,13 @@
-import { midpoint } from '../geometry/point'
+import { cornersOf, nextOf, previousOf, woundByArea } from '../geometry/convex-loop-rules'
+import { withoutCornersOnSides } from '../geometry/convex-hull'
+import { midpoint, translatePoint } from '../geometry/point'
+import { hasInsideCorner, rightAngleLoopFault } from '../geometry/right-angle-loop'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { dot, leftPerp, shift, subtract, unit } from '../geometry/vector'
+import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { Point } from '../model/types'
+import { porchOutlineCarriedOver } from './porch-outline-carried-over'
+import { acceptedPorch } from './porch-rules'
 
 export interface PorchHandle {
   readonly kind: 'corner' | 'edge'
@@ -11,112 +16,141 @@ export interface PorchHandle {
   readonly point: Point
 }
 
-const SIDES = 4
-const NEXT = 1
-const OPPOSITE = 2
-const PREVIOUS = 3
+const RECTANGLE_SIDES = 4
 const NOWHERE: Point = { x: 0, y: 0 }
 
-/** A side of this length or less is a collapsed side, so a resize that leaves one is refused. */
+/** A side of this length or less is a collapsed side. */
 const COLLAPSED_SIDE_MM = 1
 
-/** The corner `offset` places after the one at `index` along the stored outline. */
-function cornerAt(corners: readonly Point[], index: number, offset: number): Point {
-  // The wrap-around index is in bounds; the ?? only satisfies noUncheckedIndexedAccess.
-  return corners[(index + offset) % SIDES] ?? NOWHERE
-}
-
-function rightAngleAt(corners: readonly Point[], index: number): boolean {
-  const corner = cornerAt(corners, index, 0)
-  const sideAfter = subtract(cornerAt(corners, index, NEXT), corner)
-  const sideBefore = subtract(corner, cornerAt(corners, index, PREVIOUS))
+function isRightAngle(before: Point, corner: Point, after: Point): boolean {
+  const sideAfter = subtract(after, corner)
   const lengthAfter = Math.hypot(sideAfter.x, sideAfter.y)
   return (
     lengthAfter > LENGTH_TOLERANCE_MM &&
-    Math.abs(dot(sideBefore, sideAfter)) <= lengthAfter * LENGTH_TOLERANCE_MM
+    Math.abs(dot(subtract(corner, before), sideAfter)) <= lengthAfter * LENGTH_TOLERANCE_MM
   )
 }
 
-/** The corners as stored when the outline is a rectangle. */
-function rectangleCorners(porch: Porch): Point[] | undefined {
-  const corners = porch.outline.map((edge) => edge.start)
-  const isRectangle =
-    corners.length === SIDES && corners.every((_corner, index) => rightAngleAt(corners, index))
-  return isRectangle ? corners : undefined
+function isRectangle(corners: readonly Point[]): boolean {
+  return (
+    corners.length === RECTANGLE_SIDES &&
+    corners.every((corner, index) =>
+      isRightAngle(previousOf(corners, index, corner), corner, nextOf(corners, index, corner)),
+    )
+  )
+}
+
+/** Whether the outline is a rectangle or a right-angled outline with inside corners. */
+function isRightAngled(corners: readonly Point[]): boolean {
+  return hasInsideCorner(corners)
+    ? rightAngleLoopFault(corners) === undefined
+    : isRectangle(corners)
 }
 
 /**
- * Four corner handles at the starts of the edges, then four edge handles at their middles, as the
- * outline is stored. An outline that is not a rectangle has none.
+ * A corner handle at the start of each edge, then an edge handle at the middle of each edge, as the
+ * outline is stored. Only a rectangle and a right-angled outline with inside corners have handles.
  */
-export function porchHandles(porch: Porch): PorchHandle[] {
-  const corners = rectangleCorners(porch) ?? []
-  const cornerHandles = corners.map(
-    (point, index): PorchHandle => ({ kind: 'corner', edgeId: edgeIdAt(porch, index), point }),
+export function porchHandles({ outline }: Porch): PorchHandle[] {
+  const corners = cornersOf(outline)
+  if (!isRightAngled(corners)) return []
+  const cornerHandles = outline.map(
+    ({ id, start }): PorchHandle => ({ kind: 'corner', edgeId: id, point: start }),
   )
-  const edgeHandles = corners.map(
-    (corner, index): PorchHandle => ({
+  const edgeHandles = outline.map(
+    (edge, index): PorchHandle => ({
       kind: 'edge',
-      edgeId: edgeIdAt(porch, index),
-      point: midpoint(corner, cornerAt(corners, index, NEXT)),
+      edgeId: edge.id,
+      point: midpoint(edge.start, nextOf(outline, index, edge).start),
     }),
   )
   return [...cornerHandles, ...edgeHandles]
 }
 
-function edgeIdAt(porch: Porch, index: number): string {
-  return porch.outline[index]?.id ?? ''
+/**
+ * How the edge at `index` moves along its normal to the point. An edge that comes as close as a
+ * collapsed side to the far end of a neighbor moves all the way to it, so that nothing is left of
+ * that neighbor.
+ */
+function moveOfEdge(corners: readonly Point[], index: number, point: Point): Point {
+  const start = corners[index] ?? point
+  const end = nextOf(corners, index, start)
+  const normal = leftNormal(start, end)
+  const distanceTo = (other: Point): number => dot(subtract(other, start), normal)
+  const moved = distanceTo(point)
+  const collapse = [previousOf(corners, index, start), nextOf(corners, index + 1, end)]
+    .map(distanceTo)
+    .find((farEnd) => Math.abs(farEnd - moved) <= COLLAPSED_SIDE_MM)
+  return shift(NOWHERE, normal, collapse ?? moved)
 }
 
-/** Whether a side measured from `before` to `after` keeps its direction and stays long enough. */
-function sideHolds(before: number, after: number): boolean {
-  return before * after > 0 && Math.abs(after) > COLLAPSED_SIDE_MM
-}
-
-/** The edge at `index` moved along its normal to the point, the opposite edge held. */
-function edgeMoved(corners: readonly Point[], index: number, point: Point): Point[] | undefined {
-  const start = cornerAt(corners, index, 0)
-  const normal = leftPerp(unit(subtract(cornerAt(corners, index, NEXT), start)))
-  const depth = dot(subtract(cornerAt(corners, index, PREVIOUS), start), normal)
-  const moved = dot(subtract(point, start), normal)
-  if (!sideHolds(depth, depth - moved)) return undefined
-  return corners.map((corner, at) =>
-    at === index || at === (index + NEXT) % SIDES ? shift(corner, normal, moved) : corner,
+/** The corners with each of the edges moved along its normal to the point. */
+function withEdgesMoved(
+  corners: readonly Point[],
+  edges: readonly number[],
+  point: Point,
+): Point[] {
+  return edges.reduce<Point[]>(
+    (moved, index) => {
+      const move = moveOfEdge(corners, index, point)
+      return moved.map((corner, at) =>
+        at === index || at === (index + 1) % corners.length ? translatePoint(corner, move) : corner,
+      )
+    },
+    [...corners],
   )
 }
 
-/** The corner at `index` moved to the point, the opposite corner held, in the rectangle's axes. */
-function cornerMoved(corners: readonly Point[], index: number, point: Point): Point[] | undefined {
-  const corner = cornerAt(corners, index, 0)
-  const held = cornerAt(corners, index, OPPOSITE)
-  const along = unit(subtract(cornerAt(corners, index, NEXT), corner))
-  const across = unit(subtract(corner, cornerAt(corners, index, PREVIOUS)))
-  const [before, after] = [subtract(corner, held), subtract(point, held)]
-  const reach = { x: dot(after, along), y: dot(after, across) }
-  if (!sideHolds(dot(before, along), reach.x) || !sideHolds(dot(before, across), reach.y)) {
-    return undefined
-  }
-  return corners.map((existing, at) => {
-    if (at === index) return point
-    if (at === (index + NEXT) % SIDES) return shift(held, across, reach.y)
-    if (at === (index + PREVIOUS) % SIDES) return shift(held, along, reach.x)
-    return existing
+/** Whether every side runs the way it ran before, or has no length left. */
+function sidesHold(before: readonly Point[], after: readonly Point[]): boolean {
+  return before.every((corner, index) => {
+    const start = after[index] ?? corner
+    const sideAfter = subtract(nextOf(after, index, start), start)
+    const hasLength = Math.hypot(sideAfter.x, sideAfter.y) > LENGTH_TOLERANCE_MM
+    return !hasLength || dot(subtract(nextOf(before, index, corner), corner), sideAfter) > 0
   })
 }
 
 /**
- * The outline with the handle moved to the point, still a rectangle with the same edges, whose
- * kinds and every other field stay. It is undefined when a side would flip or reach 1 mm, when
- * the handle names no edge, and when the outline is not a rectangle.
+ * The outline without the sides that have no length left. The edges on either side of such a side
+ * that now lie in line become one, so the arm that they bounded is gone.
+ */
+function withoutFoldedArms(outline: readonly PorchEdge[]): PorchEdge[] | undefined {
+  const { edges } = woundByArea(outline)
+  const corners = withoutCornersOnSides(cornersOf(edges), LENGTH_TOLERANCE_MM)
+  if (corners.length === outline.length) return [...outline]
+  return corners.length < RECTANGLE_SIDES ? undefined : porchOutlineCarriedOver(edges, corners)
+}
+
+/**
+ * The outline with the handle moved to the point, its corners still square. An edge handle moves
+ * its edge along its normal, and a corner handle moves the two edges that meet there. Edges keep
+ * their ids and kinds. An arm whose end comes in line with the edges beside it is gone, and the
+ * edges in line become one. It is undefined when a side would flip, when the handle names no edge,
+ * for an outline with no handles, and when the porch rules refuse what becomes of an outline with
+ * inside corners. The result for a rectangle is a rectangle, which the caller checks.
  */
 export function porchResized(
   porch: Porch,
   handle: Pick<PorchHandle, 'kind' | 'edgeId'>,
   point: Point,
 ): PorchEdge[] | undefined {
-  const corners = rectangleCorners(porch)
+  const corners = cornersOf(porch.outline)
   const index = porch.outline.findIndex((edge) => edge.id === handle.edgeId)
-  const move = handle.kind === 'corner' ? cornerMoved : edgeMoved
-  const moved = corners && index >= 0 ? move(corners, index, point) : undefined
-  return moved && porch.outline.map((edge, at) => ({ ...edge, start: cornerAt(moved, at, 0) }))
+  if (index < 0 || !isRightAngled(corners)) return undefined
+  const edgeBefore = (index + corners.length - 1) % corners.length
+  const moved = withEdgesMoved(
+    corners,
+    handle.kind === 'corner' ? [edgeBefore, index] : [index],
+    point,
+  )
+  if (!sidesHold(corners, moved)) return undefined
+  const outline = withoutFoldedArms(
+    porch.outline.map((edge, at) => ({ ...edge, start: moved[at] ?? edge.start })),
+  )
+  const isRefused =
+    outline !== undefined &&
+    hasInsideCorner(corners) &&
+    acceptedPorch({ ...porch, outline, steps: [] }) === undefined
+  return isRefused ? undefined : outline
 }

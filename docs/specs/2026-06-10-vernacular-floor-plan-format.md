@@ -167,42 +167,55 @@ surface of the format.
   stores that counterclockwise form.
 - **Porch**: `id`, an `outline`, `deckDrop`, and a `steps` list, with an optional `name`,
   `plateHeight`, `wallTie`, `supports`, `railing`, `roof`, and `extensions`. The `outline` is a
-  convex loop of at least three edges, stored counterclockwise. Each edge has an `id`, a `start`
-  corner in plan millimeters (the edge runs to the next edge's start), and a `kind` of `attached`
-  (along the house) or `open` (facing the yard), with an optional `roofEdge` of `eave`, `gable`,
-  or `abutting` that overrides the roof edge kind (absent: `abutting` for an attached edge and
-  `eave` for an open one). `deckDrop` is how far the deck surface sits below the finished floor
-  of the floor that holds the porch. `plateHeight` is the height of the beam top and the roof
-  plate above that finished floor, and a missing `plateHeight` means that floor's
-  `defaultCeilingHeight`. It applies with a roof or without one. `wallTie` is `column` or
-  `ledger` and says how an open edge meets an attached edge: on a column set in from the wall, or
-  on a ledger at it. A missing `wallTie` means `column`. `supports` has a `shape` of `round` or
-  `square`, a `columnWidth`, a `maximumSpacing`, a `pierHeight`, and a `pierWidth`. A porch with
-  no `supports` has no columns, piers, or beam. `railing` has a `height`, and a porch with no
-  `railing` has none. Each entry of `steps` has an `id`, an `edgeId`, a `position` along that
-  edge to the center of the flight, a `width`, and a `treadDepth`. `roof` has a `pitch` and an
-  `overhang`, and a porch with no `roof` is an open deck. The roof of a porch is the roof body
-  that these fields give, with the porch `id` as its roof id, so its rules are the roof rules. A
-  writer leaves `porches` out of a floor with no porch, and the schema refuses unknown keys on a
-  porch (schema version 18, revision 5; ADR-0245, ADR-0259). The schema checks the types and keys
-  of a porch and no more. The commands also hold every porch to these rules. The outline follows
-  the roof outline rules, and a porch needs at least one `open` edge. Edge ids and `steps` ids
-  are unique within the porch. A porch id is unique among all the porches and roofs of the
-  Document, because the porch roof carries it. No porch id, edge id, or `steps` id contains a
-  colon. Every number is finite. `deckDrop` is 0 or more. In `supports`, `columnWidth`,
-  `maximumSpacing`, and `pierWidth` are above 0, and `pierHeight` is 0 or more. `plateHeight` and
-  `railing.height`, when present, are above 0. A flight's `width` and `treadDepth` are above 0,
-  and a flight stands on an `open` edge and lies within it. Two flights on one edge do not
-  overlap. The `roof` must meet the roof rules. A command that adds a porch or sets its parameters
-  also refuses a pier top at or above the bottom of the beam. When `supports` is present, the outline moved
-  inward by half of `pierWidth` keeps every edge at least `pierWidth` long. A Document with a
-  porch that breaks one of these rules still opens. The application keeps the porch in the
-  Document as it is and writes it back unchanged, but derives no geometry from it. A command that
-  would leave the porch outside the rules is refused. The porch id rule is the exception, because
-  only the command that adds a porch or a roof checks it. The application reads a clockwise
-  outline as the same loop wound counterclockwise, each edge keeping its `id` and `kind` and each
-  flight keeping its place in plan, and a command that changes the porch stores that
-  counterclockwise form.
+  loop of at least three edges, stored counterclockwise, that is convex, or right-angled with one
+  or more inside corners and no crossing (schema version 19, revision 3; ADR-0281). Revision 3
+  changes only the description of this field. Each edge has an `id`, a `start` corner in plan
+  millimeters (the edge runs to the next edge's start), and a `kind` of `attached` (along the
+  house) or `open` (facing the yard), with an optional `roofEdge` of `eave`, `gable`, or
+  `abutting` that overrides the roof edge kind (absent: `abutting` for an attached edge and `eave`
+  for an open one). `deckDrop` is how far the deck surface sits below the finished floor of the
+  floor that holds the porch. `plateHeight` is the height of the beam top and the roof plate above
+  that finished floor, and a missing `plateHeight` means that floor's `defaultCeilingHeight`. It
+  applies with a roof or without one. `wallTie` is `column` or `ledger` and says how an open edge
+  meets an attached edge: on a column set in from the wall, or on a ledger at it. A missing
+  `wallTie` means `column`. `supports` has a `shape` of `round` or `square`, a `columnWidth`, a
+  `maximumSpacing`, a `pierHeight`, and a `pierWidth`. A porch with no `supports` has no columns,
+  piers, or beam. `railing` has a `height`, and a porch with no `railing` has none. Each entry of
+  `steps` has an `id`, an `edgeId`, a `position` along that edge to the center of the flight, a
+  `width`, and a `treadDepth`. `roof` has a `pitch` and an `overhang`, and a porch with no `roof`
+  is an open deck. The roof of a porch with a convex `outline` is the one roof body that these
+  fields give. The roof of a porch with inside corners is one roof body for each maximal rectangle
+  of the `outline`, a rectangle inside it that cannot grow on any side. A rectangle with a side
+  that lies along an `attached` edge and an `open` edge is divided where the wall ends, into a part
+  along the wall and a part along the open edge, so that no side of a roof body lies along both. A
+  body side along `open` edges takes their roof edge kind and the `id` of the first of them, counted
+  counterclockwise. Each body has the porch
+  `id` as its roof id, so its rules are the roof rules. A writer leaves `porches` out of a floor
+  with no porch, and the schema refuses unknown keys on a porch (schema version 18, revision 5;
+  ADR-0245, ADR-0259). The schema checks the types and keys of a porch and no more. The commands
+  also hold every porch to these rules. The outline has at least three edges, none shorter than 1
+  mm, and no corner on the line through its two neighbors. It is either strictly convex, at any
+  angles, or it has inside corners. With inside corners, every corner is a right angle and no two
+  edges cross or touch except at the corner they share. The loop may be turned to any angle in
+  plan. A porch needs at least one `open` edge. Edge ids and `steps` ids are unique within the
+  porch. A porch id is unique among all the porches and roofs of the Document, because the porch
+  roof carries it. No porch id, edge id, or `steps` id contains a colon. Every number is finite.
+  `deckDrop` is 0 or more. In `supports`, `columnWidth`, `maximumSpacing`, and `pierWidth` are
+  above 0, and `pierHeight` is 0 or more. `plateHeight` and `railing.height`, when present, are
+  above 0. A flight's `width` and `treadDepth` are above 0, and a flight stands on an `open` edge
+  and lies within it. Two flights on one edge do not overlap. Each roof body of the porch must
+  meet the roof rules, and `open` edges that lie along one side of a roof body must have the same
+  roof edge kind. A command that adds a porch or sets its parameters also refuses a pier top at or
+  above the bottom of the beam. When `supports` is present, the outline moved inward by half of
+  `pierWidth` keeps every edge at least `pierWidth` long and does not cross or touch itself. With a
+  `roof`, every edge of an outline with inside corners has a roof body along its whole length. A
+  Document with a porch that breaks one
+  of these rules still opens. The application keeps the porch in the Document as it is and writes
+  it back unchanged, but derives no geometry from it. A command that would leave the porch outside
+  the rules is refused. The porch id rule is the exception, because only the command that adds a
+  porch or a roof checks it. The application reads a clockwise outline as the same loop wound
+  counterclockwise, each edge keeping its `id` and `kind` and each flight keeping its place in
+  plan, and a command that changes the porch stores that counterclockwise form.
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in
   this version (section 6.1 reserves the path generalization).
 - **Opening**: `id`, `type` (an `ElementTypeRegistry` id), `hostWallId`, `position` along the

@@ -44,6 +44,12 @@ export interface ToolEntry {
   readonly chip?: ToolChipPlacement
   /** Set by a tool that works on the selected element. Absent: arming the tool clears the selection. */
   readonly keepsSelection?: true
+  /**
+   * Set by a tool with a keyboard candidate that is armed with the focus on the plan. The arrow keys,
+   * Enter, and Space on the proxy of an entity are then left to the tool. Absent: they move between
+   * the proxies and select.
+   */
+  readonly takesPlanKeys?: true
   /** Absent: the tool rail shows no options while the tool is active. */
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
   readonly Options?: ComponentType

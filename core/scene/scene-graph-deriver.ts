@@ -1,6 +1,7 @@
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import type { ElementKindRegistry, RoomCutShape } from '../elements/element-kind'
 import { openingsWithHosts } from './opening-hosts'
+import { createPlacedBodiesDeriver } from './overlapping-roof-bodies'
 import { openingRoomSide } from './opening-room-side'
 import { cutRoomNode } from './room-cut'
 import {
@@ -267,6 +268,7 @@ export function createSceneGraphDeriver(
   const furnitureCache = new WeakMap<FurnitureInstance, CachedFurnitureNode>()
   const kindDerivers = createKindNodeDerivers(kinds)
   const planGeometryOfFloor = createPlanGeometryDeriver()
+  const placedBodiesOfFloors = createPlacedBodiesDeriver()
 
   const derivations: SceneNodeDerivations = {
     ...PURE_NODE_DERIVATIONS,
@@ -280,6 +282,7 @@ export function createSceneGraphDeriver(
     stairNodes: (project) =>
       getOrCreate(stairCache, project.stairs, () => deriveStairNodes(project)),
     furnitureNode: (floor, item) => furnitureNodeFor(furnitureCache, floor, item),
+    placedBodies: (project) => placedBodiesOfFloors(project),
   }
 
   return (project) => assembleSceneGraph(project, derivations, kindDerivers)

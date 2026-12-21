@@ -34,3 +34,8 @@ export function rotatePoint(point: Point, pivot: Point, radians: number): Point 
     y: pivot.y + (dx * sin + dy * cos),
   }
 }
+
+/** The point with no negative zero, which turning a shape back into the plan can leave. */
+export function withoutNegativeZero({ x, y }: Point): Point {
+  return { x: x + 0, y: y + 0 }
+}

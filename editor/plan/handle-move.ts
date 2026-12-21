@@ -1,4 +1,5 @@
 import {
+  asNewUndoStep,
   distance,
   LENGTH_TOLERANCE_MM,
   type Command,
@@ -50,11 +51,6 @@ export function ownsNewestStep(session: EditorSession, move: HandleMove): boolea
   return move.graphAfterMove === session.getSceneGraph()
 }
 
-/** The command as a new undo step, whatever came before it. */
-function asNewStep({ type, params, description }: Command): Command {
-  return { type, params, description }
-}
-
 /** The parameters of a command to the length tolerance, as text that can be compared. */
 function parametersOf(command: Command | undefined): string | undefined {
   return JSON.stringify(command?.params, (_key, value: unknown) =>
@@ -80,6 +76,6 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   const undone = move.graphAfterMove !== undefined && !ownsNewestStep(session, move)
   if (parameters === move.shownParameters && !undone) return
   move.shownParameters = parameters
-  session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
+  session.dispatch(ownsNewestStep(session, move) ? command : asNewUndoStep(command))
   move.graphAfterMove = session.getSceneGraph()
 }

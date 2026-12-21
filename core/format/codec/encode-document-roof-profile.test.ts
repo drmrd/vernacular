@@ -88,8 +88,8 @@ describe('a roof profile in a document', () => {
     const decoded = valueOf(decodeDocument(encodeDocument(project, undefined).bytes))
 
     expect(decoded.project.floors[0]?.roofs).toEqual([MANSARD_ROOF])
-    expect(CURRENT_SCHEMA_REVISION).toBe(REVISION_WITH_THE_PROFILE)
-    expect((writtenDocument(project).meta as Json).schemaRevision).toBe(REVISION_WITH_THE_PROFILE)
+    expect(CURRENT_SCHEMA_REVISION).toBeGreaterThanOrEqual(REVISION_WITH_THE_PROFILE)
+    expect((writtenDocument(project).meta as Json).schemaRevision).toBe(CURRENT_SCHEMA_REVISION)
   })
 
   it('writes no profile key for a roof without one, and reads it back without one', () => {

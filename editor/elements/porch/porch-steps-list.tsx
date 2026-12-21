@@ -1,7 +1,8 @@
-import { useId, useRef, type ReactElement, type RefObject } from 'react'
+import { useRef, type ReactElement, type RefObject } from 'react'
 import { preferencesForUnits, type Porch, type PorchSteps, type UnitSystem } from '../../../core'
 import { Button, Stack } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
+import { AddPorchPartButton } from './add-porch-part-button'
 import { porchFlightNames } from './porch-flight-names'
 
 export interface PorchStepsListProps {
@@ -67,36 +68,22 @@ function PorchFlightGroup({
   )
 }
 
-// Enter and Space click a button with no click count; a pointer click counts from one.
-const KEYBOARD_CLICK_COUNT = 0
-
 function AddStepsButton({
   canAdd,
   onAdd,
-  onArmPlacement,
+  onArmPlacement = onAdd,
   buttonRef,
 }: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement'> & {
   buttonRef: RefObject<HTMLButtonElement | null>
 }) {
-  const unavailableReasonId = useId()
   return (
-    <>
-      <Button
-        ref={buttonRef}
-        aria-disabled={canAdd ? undefined : true}
-        aria-describedby={canAdd ? undefined : unavailableReasonId}
-        // A held Enter clicks once for each repeat; stopping the repeat keeps it from adding more.
-        onKeyDown={(event) => event.repeat && event.key === 'Enter' && event.preventDefault()}
-        onClick={(event) => {
-          if (!canAdd) return
-          if (event.detail === KEYBOARD_CLICK_COUNT || !onArmPlacement) onAdd()
-          else onArmPlacement()
-        }}
-      >
-        Add steps
-      </Button>
-      {canAdd ? null : <p id={unavailableReasonId}>Every open side has steps</p>}
-    </>
+    <AddPorchPartButton
+      label="Add steps"
+      unavailableReason={canAdd ? undefined : 'No open side has room for steps'}
+      onPointerPress={onArmPlacement}
+      onKeyboardPress={onAdd}
+      buttonRef={buttonRef}
+    />
   )
 }
 

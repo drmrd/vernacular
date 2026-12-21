@@ -1,5 +1,13 @@
-import { woundByArea, type WoundLoop } from '../geometry/convex-loop-rules'
+import {
+  checkLoopShape,
+  cornersOf,
+  woundByArea,
+  woundConvexLoop,
+  type WoundLoop,
+} from '../geometry/convex-loop-rules'
+import { hasInsideCorner, rightAngleLoopFault } from '../geometry/right-angle-loop'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
+import { requireRule } from '../model/require-rule'
 import { edgeLength } from './porch-flight-span'
 
 /** A flight keeps its place in plan when its edge is reversed; a flight on no edge stays as it is. */
@@ -26,4 +34,21 @@ export function porchOnWoundOutline(porch: Porch, wound: WoundLoop<PorchEdge>): 
  */
 export function woundStoredPorch(porch: Porch): Porch {
   return porchOnWoundOutline(porch, woundByArea(porch.outline))
+}
+
+/**
+ * The outline wound counterclockwise. Throws an Error that names the broken rule unless the outline
+ * is strictly convex, or right-angled with inside corners and simple (ADR-0281).
+ */
+export function woundPorchOutline(outline: readonly PorchEdge[]): WoundLoop<PorchEdge> {
+  const corners = cornersOf(outline)
+  if (!hasInsideCorner(corners)) return woundConvexLoop(outline, 'porch')
+  checkLoopShape(outline, 'porch')
+  const fault = rightAngleLoopFault(corners)
+  requireRule(fault !== 'crosses-itself', 'A porch outline must not cross itself')
+  requireRule(
+    fault !== 'not-square',
+    'A porch outline with an inside corner must have square corners',
+  )
+  return woundByArea(outline)
 }

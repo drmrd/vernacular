@@ -37,7 +37,7 @@ function useShowRoofLinesOnArming(): void {
 export function useRoofTool(): ToolPointerHandlers {
   const floorId = useActiveFloorId()
   const { shape } = useRoofToolShape()
-  const corners = useOutlineCorners(floorId, shape)
+  const corners = useOutlineCorners(floorId, { shape })
   const placeBuiltRoof = usePlaceBuiltRoof()
   useShowRoofLinesOnArming()
   const rectangleTool = useRectangleTool(corners, {

@@ -1,28 +1,37 @@
 import { useState, type ReactElement } from 'react'
 import {
+  asNewUndoStep,
   formatArea,
   porchArea,
   porchPlateHeight,
   type Command,
   type Floor,
   type Porch,
+  type PorchEdge,
   type PorchParameters,
   type Project,
   preferencesForUnits,
+  setPorchOutline,
   setPorchParameters,
   type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
+import { focusSelectedProxy } from '../../plan/focus-selected-proxy'
 import { lengthRejectionMessage } from '../../plan/length-rejection-message'
+import { usePlanShown } from '../../viewport/view-mode'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { AddPorchPartButton } from './add-porch-part-button'
 import { PorchDeckFields } from './porch-deck-fields'
 import type { PorchPartProps } from './porch-part-props'
+import { PorchRefusalNotice } from './porch-refusal-notice'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
+import { ADD_PORCH_ARM_TOOL_ID } from './porch-arm-tool'
 import { PorchStepsList } from './porch-steps-list'
 import { porchStepsListProps } from './porch-steps-props'
 import { PorchSupportsGroup } from './porch-supports-group'
+import { useArmPorchTool } from './use-arm-porch-tool'
 import { useStepsPlacement } from './use-steps-placement'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
@@ -42,24 +51,59 @@ interface PressRefusal {
   press: (command: Command, onApplied?: () => void) => void
 }
 
-/** A commit throws a refusal back to its field. A press keeps the rule's sentence instead. */
-function usePressRefusal(dispatch: (command: Command) => void): PressRefusal {
-  const [refusal, setRefusal] = useState<string | null>(null)
-  const clear = () => setRefusal(null)
+interface RefusedPress {
+  message: string
+  floor: Floor
+  porch: Porch
+}
+
+/**
+ * A commit throws a refusal back to its field. A press keeps the rule's sentence instead, for the
+ * floor and porch records it was refused on: any change of either, undo and redo included, ends it.
+ */
+function usePressRefusal(
+  dispatch: (command: Command) => void,
+  floor: Floor,
+  porch: Porch,
+): PressRefusal {
+  const [refused, setRefused] = useState<RefusedPress | null>(null)
+  const stands = refused !== null && refused.floor === floor && refused.porch === porch
+  if (refused !== null && !stands) setRefused(null)
   const commit = (command: Command) => {
     dispatch(command)
-    clear()
+    setRefused(null)
   }
   const press = (command: Command, onApplied?: () => void) => {
     try {
       commit(command)
     } catch (error) {
-      setRefusal(lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE))
+      setRefused({ message: lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE), floor, porch })
       return
     }
     onApplied?.()
   }
-  return { refusal, commit, press }
+  return { refusal: stands ? refused.message : null, commit, press }
+}
+
+/**
+ * Arms the placement of an arm on the plan. A press from the keyboard also moves the focus to the
+ * plan, where the arrow keys and Enter set the two corners.
+ */
+function AddArmButton(): ReactElement {
+  const armTool = useArmPorchTool(ADD_PORCH_ARM_TOOL_ID)
+  const arm = () => armTool?.()
+  const planShown = usePlanShown()
+  return (
+    <AddPorchPartButton
+      label="Add arm"
+      unavailableReason={planShown ? undefined : 'Show the plan to add an arm'}
+      onPointerPress={arm}
+      onKeyboardPress={() => {
+        arm()
+        focusSelectedProxy()
+      }}
+    />
+  )
 }
 
 interface PorchInspectorBodyProps {
@@ -72,7 +116,7 @@ interface PorchInspectorBodyProps {
 
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
-  const { refusal, commit, press } = usePressRefusal(dispatch)
+  const { refusal, commit, press } = usePressRefusal(dispatch, floor, porch)
   const placement = useStepsPlacement()
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
@@ -82,16 +126,24 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
     onCommit: (parameters) => commit(parametersCommand(parameters)),
     onPress: (parameters) => press(parametersCommand(parameters)),
   }
+  // Outline commands merge in a drag, but every press of a button is an undo step of its own.
+  const pressOutline = (outline: PorchEdge[]) =>
+    press(asNewUndoStep(setPorchOutline(floor.id, porch.id, outline)))
   return (
     <Stack gap="space-2">
       <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
-      <PorchRoofGroup {...partProps} />
+      <PorchRoofGroup
+        {...partProps}
+        northBearing={site?.northBearing}
+        onPressOutline={pressOutline}
+      />
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
       />
-      {refusal === null ? null : <p role="alert">{refusal}</p>}
+      <AddArmButton />
+      {refusal === null ? null : <PorchRefusalNotice message={refusal} />}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>
   )

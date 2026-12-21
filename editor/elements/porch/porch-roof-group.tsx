@@ -3,22 +3,40 @@ import {
   DEFAULT_PORCH_ROOF,
   porchParametersOf,
   preferencesForUnits,
+  type PorchEdge,
   type PorchRoof,
 } from '../../../core'
 import { LengthField } from '../../plan/length-field'
 import { PitchField } from '../pitch-field'
 import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
+import { PorchRoofForm } from './porch-roof-form'
+import { PorchRoofSides } from './porch-roof-sides'
 
-interface RoofFieldsProps extends PorchPartProps {
+interface PorchRoofGroupProps extends PorchPartProps {
+  northBearing?: number | undefined
+  /** A press that changes the roof edge kinds. A refused press shows the rule's sentence. */
+  onPressOutline: (outline: PorchEdge[]) => void
+}
+
+interface RoofFieldsProps extends PorchRoofGroupProps {
   roof: PorchRoof
 }
 
-function RoofFields({ porch, units, roof, onCommit }: RoofFieldsProps) {
+function RoofFields({
+  porch,
+  units,
+  northBearing,
+  roof,
+  onCommit,
+  onPressOutline,
+}: RoofFieldsProps) {
   const commitRoof = (changes: Partial<PorchRoof>) =>
     onCommit({ ...porchParametersOf(porch), roof: { ...roof, ...changes } })
   return (
     <>
+      <PorchRoofForm porch={porch} onPressOutline={onPressOutline} />
+      <PorchRoofSides porch={porch} northBearing={northBearing} onPressOutline={onPressOutline} />
       <PitchField
         inputId={`porch-roof-pitch-${porch.id}`}
         label="Pitch"
@@ -37,7 +55,7 @@ function RoofFields({ porch, units, roof, onCommit }: RoofFieldsProps) {
   )
 }
 
-export function PorchRoofGroup(props: PorchPartProps): ReactElement {
+export function PorchRoofGroup(props: PorchRoofGroupProps): ReactElement {
   const { porch, onPress } = props
   const { roof } = porch
   return (

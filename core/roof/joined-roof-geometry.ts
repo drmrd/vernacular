@@ -1,26 +1,29 @@
+import { facesIn, joinedBodySetOf, type JoinedBodySet } from './joined-body-set'
 import { joinedGableEndWalls } from './joined-gable-end-walls'
 import { joinedRoofEaves } from './joined-roof-eaves'
-import { joinedRoofLines } from './joined-roof-lines'
+import { linesAmong } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofFootprint } from './roof-body'
 import { roofEaves } from './roof-eaves'
 import type { RoofGeometry } from './roof-geometry'
-import { visibleRoofFaces } from './visible-roof-faces'
 
-/** The geometry of one body among the others, in the shape of `deriveRoofGeometry`. */
+/**
+ * The geometry of one body among the others, in the shape of `deriveRoofGeometry`. A caller that asks
+ * about several bodies of one set passes that set, so it is derived once.
+ */
 export function deriveJoinedRoofGeometry(
   placed: PlacedRoofBody,
   others: readonly PlacedRoofBody[],
+  set: JoinedBodySet = joinedBodySetOf([placed, ...others]),
 ): RoofGeometry {
   const { body } = placed
-  const faces = visibleRoofFaces(placed, others)
   const { soffits, fascias, eaveEnds } = joinedRoofEaves(placed, others, roofEaves(body))
   return {
     roofId: body.roof.id,
     plateHeight: body.plateHeight,
     footprint: roofFootprint(body.roof),
-    faces,
-    lines: joinedRoofLines(placed, others, faces),
+    faces: facesIn(set, placed),
+    lines: linesAmong(set, placed),
     gableEndWalls: joinedGableEndWalls(placed, others),
     soffits,
     fascias,

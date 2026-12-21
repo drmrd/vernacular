@@ -994,7 +994,8 @@ export function withNewPorchSteps(porch: Porch, at?: NewPorchStepsAt): PorchStep
 - On an edge shorter than 1200 the flight is as wide as the edge allows.
 - The new flight's id is unique in the porch and holds no colon.
 - With every open edge taken and no `at`, the function gives `undefined`, and the button is
-  unavailable with the reason "Every open side has steps".
+  unavailable with the reason "Every open side has steps". (Since ADR-0287 the reason reads "No
+  open side has room for steps", because an open edge can hold more than one flight.)
 - Activating "Add steps" with the keyboard dispatches `setPorchSteps` with the list of
   `withNewPorchSteps(porch)`.
 

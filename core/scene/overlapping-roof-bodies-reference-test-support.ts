@@ -7,7 +7,10 @@ import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { porchSceneNode, type PorchSceneNode } from './porch-scene-node'
 import { roofSceneNode, withFloorAbove, type RoofSceneNode } from './roof-scene-node'
 
-/** The nodes of every roof and porch of a project, each derived against every other body. */
+/**
+ * The nodes of every roof and porch of a project, each derived against every other body. A porch
+ * with several roof bodies is joined once for each of them.
+ */
 export interface NodesAmongAllBodies {
   roofs: ReadonlyMap<string, RoofSceneNode>
   porches: ReadonlyMap<string, PorchSceneNode>
@@ -18,16 +21,15 @@ export function nodesAmongAllBodies(project: Project): NodesAmongAllBodies {
   const gradeElevation = resolveGradeElevation(project.site)
   const roofs = new Map<string, RoofSceneNode>()
   const porches = new Map<string, PorchSceneNode>()
-  const joinedTo = (source: Roof | Porch) => {
-    const placed = among.bodies.find((body) => body.source === source)
-    return placed === undefined
-      ? undefined
-      : { placed, others: among.bodies.filter((body) => body !== placed) }
-  }
+  const joinedTo = (source: Roof | Porch) =>
+    among.bodies
+      .filter((body) => body.source === source)
+      .map((placed) => ({ placed, others: among.bodies.filter((body) => body !== placed) }))
   for (const floor of project.floors) {
     const floorAboveId = floorAboveOf(project.floors, floor)
     for (const roof of floor.roofs ?? []) {
-      const node = roofSceneNode(roof, floor, joinedTo(roof))
+      const [joined] = joinedTo(roof)
+      const node = roofSceneNode(roof, floor, joined)
       roofs.set(roof.id, withFloorAbove(node, floorAboveId))
     }
     for (const porch of floor.porches ?? []) {
@@ -36,7 +38,7 @@ export function nodesAmongAllBodies(project: Project): NodesAmongAllBodies {
         floor,
         gradeElevation,
         ...(floorAboveId === undefined ? {} : { floorAboveId }),
-        ...(joined === undefined ? {} : { joined }),
+        ...(joined.length === 0 ? {} : { joined }),
       }
       porches.set(porch.id, porchSceneNode(porch, context))
     }

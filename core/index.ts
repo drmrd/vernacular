@@ -219,6 +219,7 @@ export {
   defaultCategoryName,
 } from './registries/asset-categories'
 export type { Command, CommandHandler } from './commands/command'
+export { asNewUndoStep } from './commands/as-new-undo-step'
 export { CommandRegistry } from './commands/command-registry'
 export type { DispatcherOptions } from './commands/dispatcher'
 export { DEFAULT_MAX_HISTORY, Dispatcher } from './commands/dispatcher'
@@ -741,6 +742,10 @@ export type { HalfPlane } from './geometry/convex-clip'
 export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
 export { convexHull } from './geometry/convex-hull'
 export { maximalRectangles } from './geometry/maximal-rectangles'
+export type { RightAngleLoopFault } from './geometry/right-angle-loop'
+export { hasInsideCorner, insideCornersOf, rightAngleLoopFault } from './geometry/right-angle-loop'
+export type { RightAngleRegion } from './geometry/right-angle-region'
+export { rightAngleRegionOutline } from './geometry/right-angle-region'
 export { boundarySideLengths, isOneOverlappingGroup } from './geometry/rectangle-union'
 export type { LoopEdge, WoundLoop } from './geometry/convex-loop-rules'
 export { woundConvexLoop } from './geometry/convex-loop-rules'
@@ -1292,7 +1297,18 @@ export { derivePorchGeometry } from './porch/porch-geometry'
 export type { PorchRailingRun } from './porch/porch-railing'
 export { porchRailing } from './porch/porch-railing'
 export { porchRoof } from './porch/porch-roof'
+export type { PorchRoofSide } from './porch/porch-roof-bodies'
+export { porchRoofBodies, porchRoofSides } from './porch/porch-roof-bodies'
+export {
+  porchOutlineForForm,
+  porchOutlineWithSideKind,
+  porchRoofFormOf,
+  porchRoofForms,
+} from './porch/porch-roof-form'
+export { porchOutlineCarriedOver } from './porch/porch-outline-carried-over'
 export { porchHandleChangeRefusal } from './porch/porch-house-overlap'
+export type { PorchArmPlacement, PorchArmRefusal } from './porch/porch-arm'
+export { middleOfLongestOpenEdge, porchArmPlacement } from './porch/porch-arm'
 export type { PorchPlacement, PorchPlacementRefusal } from './porch/porch-placement'
 export { porchPlacement } from './porch/porch-placement'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'

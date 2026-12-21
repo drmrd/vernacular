@@ -1,7 +1,13 @@
 import * as THREE from 'three'
 import { expect } from 'vitest'
 
-import { createFloor, porchSceneNode, type Point, type PorchSceneNode } from '../../core'
+import {
+  createFloor,
+  pointInPolygon,
+  porchSceneNode,
+  type Point,
+  type PorchSceneNode,
+} from '../../core'
 import type { Porch } from '../../core/model/porch'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import type { SurfaceImagePlacement } from '../materials/material-provider'
@@ -16,9 +22,9 @@ const UPRIGHT_TOLERANCE = 0.01
 /** Positions are single-precision floats, which hold about 0.001 mm at 6 m. */
 export const PORCH_PRECISION = 2
 
-/** The scene node of `samplePorch()` on a floor at `floorElevation`; a new object on every call. */
-export function samplePorchNode(
-  overrides: Partial<Porch> = {},
+/** The scene node of any porch on a floor at `floorElevation`; a new object on every call. */
+export function porchNodeOf(
+  porch: Porch,
   floorElevation: number = SAMPLE_PORCH_CONTEXT.floor.elevation,
 ): PorchSceneNode {
   const floor = createFloor('Ground', {
@@ -26,10 +32,18 @@ export function samplePorchNode(
     elevation: floorElevation,
     defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
   })
-  return porchSceneNode(samplePorch(overrides), {
+  return porchSceneNode(porch, {
     floor,
     gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
   })
+}
+
+/** The scene node of `samplePorch()` on a floor at `floorElevation`; a new object on every call. */
+export function samplePorchNode(
+  overrides: Partial<Porch> = {},
+  floorElevation: number = SAMPLE_PORCH_CONTEXT.floor.elevation,
+): PorchSceneNode {
+  return porchNodeOf(samplePorch(overrides), floorElevation)
 }
 
 /** Each triangle of a mesh as the indices of its three vertices, in the order the winding gives. */
@@ -140,3 +154,51 @@ export const expectWallFaceUvs = (
 /** The meshes of `group` drawn with the material named `name`. */
 export const meshesDrawnWith = (group: THREE.Group, name: string): THREE.Mesh[] =>
   meshesOf(group).filter((mesh) => (mesh.material as THREE.Material).name === name)
+
+/** One triangle of a mesh with its corners as plan x, plan y, and height, and its unit normal. */
+export interface PlanTriangle {
+  corners: [PlanVertex, PlanVertex, PlanVertex]
+  normal: THREE.Vector3
+}
+
+export const planTrianglesOf = (mesh: THREE.Mesh): PlanTriangle[] => {
+  const vertices = planVerticesOf(mesh)
+  const normals = triangleNormals(mesh)
+  return triangleIndicesOf(mesh).map(([a, b, c], triangle) => ({
+    corners: [vertices[a!]!, vertices[b!]!, vertices[c!]!],
+    normal: normals[triangle]!,
+  }))
+}
+
+/** The area of a triangle seen from above, in square millimeters. */
+export const planAreaOfTriangle = ({ corners: [a, b, c] }: PlanTriangle): number =>
+  Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2
+
+/** The plan point at the middle of a triangle's corners. */
+export const planCenterOfTriangle = ({ corners }: PlanTriangle): Point => ({
+  x: corners.reduce((sum, corner) => sum + corner.x, 0) / corners.length,
+  y: corners.reduce((sum, corner) => sum + corner.y, 0) / corners.length,
+})
+
+const RELATIVE_AREA_TOLERANCE = 1e-4
+
+/** The area, in square millimeters, and the direction of the normals of a face over an outline. */
+export interface ExpectedFace {
+  areaMm2: number
+  /** 1 when every normal points up, -1 when every normal points down. */
+  facing: 1 | -1
+}
+
+/** The triangles tile the outline: their areas add up, each center lies inside, every normal faces. */
+export const expectFaceCoversOutline = (
+  triangles: PlanTriangle[],
+  outline: Point[],
+  { areaMm2, facing }: ExpectedFace,
+): void => {
+  const total = triangles.reduce((sum, triangle) => sum + planAreaOfTriangle(triangle), 0)
+  expect(Math.abs(total - areaMm2) / areaMm2).toBeLessThan(RELATIVE_AREA_TOLERANCE)
+  for (const triangle of triangles) {
+    expect(pointInPolygon(planCenterOfTriangle(triangle), outline)).toBe(true)
+    expect(triangle.normal.y * facing).toBeCloseTo(1, PORCH_PRECISION)
+  }
+}

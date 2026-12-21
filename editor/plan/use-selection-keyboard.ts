@@ -3,7 +3,6 @@ import type { ClipboardStore, EditorSession, SelectionStore } from '../../bridge
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
-import { useToolRegistry } from '../tools/tool-registry-context'
 import { useElementKinds } from './element-kinds-context'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
 import { handleSelectionTurnKey } from './selection-turn-key'
@@ -18,22 +17,6 @@ interface SelectionKeyboardDeps {
   // The floor the keyboard actions target (the active floor); null before any
   // floor is selected.
   activeFloorId: string | null
-}
-
-/**
- * Drops the selection whenever the editor leaves the select tool for one that does not keep it.
- * Delete and Escape are editor-wide commands gated only on a non-empty selection, so a selection
- * that outlived the tool left them armed under the wall tool, where Backspace and Escape already
- * mean step back a segment and cancel the run. A tool that works on the selection says so in its
- * registry entry. Under any other, clearing the selection costs the user nothing.
- */
-function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore): void {
-  const keepsSelection = useToolRegistry().tool(tool)?.keepsSelection === true
-  useEffect(() => {
-    if (tool !== 'select' && !keepsSelection) {
-      selection.clear()
-    }
-  }, [tool, keepsSelection, selection])
 }
 
 // The turn keys, R and Shift+R, which a walk beside the plan keeps for itself.
@@ -67,7 +50,6 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
   const { session, selection, clipboard, selectedIds, tool, activeFloorId } = deps
   const kinds = useElementKinds()
   const handleTurnKey = useSelectionTurnKey(session, selection)
-  useSelectionScopedToSelectTool(tool, selection)
   useEffect(() => {
     if (tool !== 'select') {
       return undefined

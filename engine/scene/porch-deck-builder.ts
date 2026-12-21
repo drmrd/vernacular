@@ -7,7 +7,7 @@ import { reversedVertexOrder } from './geometry-utils'
 import { PORCH_PART_ROLES } from './porch-part-roles'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
-import { levelFan, outlineSheets, sheetOf, type Sheet } from './upright-sheets'
+import { levelFans, outlineSheets, sheetOf, type Sheet } from './upright-sheets'
 
 const TRIM_ROLE: SurfaceRole = 'trim'
 
@@ -37,7 +37,7 @@ function trimMesh(
 }
 
 function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider): THREE.Mesh {
-  const positions = levelFan(deck.outline, deck.top)
+  const positions = levelFans(deck.parts, deck.top)
   return singleSurfaceMesh(
     {
       role: PORCH_PART_ROLES.deck,
@@ -50,9 +50,9 @@ function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider
 }
 
 function sidesMesh(deck: PorchDeck, trim: SurfaceRef, materials: MaterialProvider): THREE.Mesh {
-  const { outline, bottom, top } = deck
+  const { outline, parts, bottom, top } = deck
   const sheets = outlineSheets(outline, bottom, top)
-  const underside = reversedVertexOrder(levelFan(outline, bottom))
+  const underside = reversedVertexOrder(levelFans(parts, bottom))
   return trimMesh({ sheets, underside }, trim, materials)
 }
 

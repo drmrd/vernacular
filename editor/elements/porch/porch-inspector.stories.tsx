@@ -75,3 +75,13 @@ export const NoRisers: Story = {
   args: NO_RISERS.args,
   play: ({ canvasElement }) => expectDeckFields(canvasElement),
 }
+
+export const AddArmBesideAddSteps: Story = {
+  decorators: NO_RISERS.decorators,
+  args: NO_RISERS.args,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'Add steps' })).toBeVisible()
+    await expect(screen.getByRole('button', { name: 'Add arm' })).toBeVisible()
+  },
+}

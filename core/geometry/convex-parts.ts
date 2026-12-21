@@ -1,5 +1,6 @@
 import type { Point } from '../model/types'
 import { withoutCornersOnSides } from './convex-hull'
+import { distance } from './point'
 import { polygonArea } from './polygon'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
 import { leftTurn } from './vector'
@@ -13,11 +14,18 @@ function triangleAt(ring: readonly Point[], index: number): Point[] {
   return before && corner && after ? [before, corner, after] : []
 }
 
+/**
+ * Whether `point` lies to the left of the line from `from` to `to`, or on it to the length tolerance.
+ * On a turned outline a corner lies on the line through two others only up to rounding noise.
+ */
+function liesLeftOfOrOn(from: Point, to: Point, point: Point): boolean {
+  return leftTurn(from, to, point) >= -LENGTH_TOLERANCE_MM * distance(from, to)
+}
+
 /** Whether `point` is inside the triangle or on one of its sides. */
 function liesInOrOnTriangle(point: Point, triangle: readonly Point[]): boolean {
-  return triangle.every(
-    (corner, index) =>
-      leftTurn(corner, triangle[(index + 1) % TRIANGLE_CORNERS] ?? corner, point) >= 0,
+  return triangle.every((corner, index) =>
+    liesLeftOfOrOn(corner, triangle[(index + 1) % TRIANGLE_CORNERS] ?? corner, point),
   )
 }
 
@@ -31,7 +39,7 @@ function isConvexCornerAt(ring: readonly Point[], index: number): boolean {
 function isEar(ring: readonly Point[], index: number): boolean {
   const triangle = triangleAt(ring, index)
   const [before, corner, after] = triangle
-  if (!before || !corner || !after || leftTurn(before, corner, after) <= 0) return false
+  if (!before || !corner || !after || liesLeftOfOrOn(before, after, corner)) return false
   return ring.every((point) => triangle.includes(point) || !liesInOrOnTriangle(point, triangle))
 }
 

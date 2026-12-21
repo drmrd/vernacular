@@ -270,7 +270,7 @@ describe('setPorchOutline when the outline does not fit', () => {
       withSouthKind(outlineOf(SAMPLE_LENGTH_MM), 'attached'),
       /attached/i,
     ],
-    ['an outline that is not convex', dentedOutline(), /convex/],
+    ['an outline that is dented and not square', dentedOutline(), /square corners/],
   ])('throws and changes nothing for %s', (_label, outline, cause) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)

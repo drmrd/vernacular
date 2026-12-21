@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { addPorchSteps, withNewPorchSteps, type Porch } from '../../../core'
 import {
-  porchWithFlightOnEveryOpenSide,
+  porchWithNoRoomForAFlight,
   porchWithFlightsOnTwoSides,
 } from '../../../core/porch/porch-samples-test-support'
 import { PORCH_FLOOR_ID, projectWithPorches } from './porch-inspector-test-support'
@@ -24,8 +24,8 @@ function propsFor(porch: Porch) {
 }
 
 describe('porchStepsListProps onAdd', () => {
-  it('presses nothing when every open side holds a flight', () => {
-    const { props, press } = propsFor(porchWithFlightOnEveryOpenSide())
+  it('presses nothing when no open side has room for a flight', () => {
+    const { props, press } = propsFor(porchWithNoRoomForAFlight())
     props.onAdd()
     expect(press).not.toHaveBeenCalled()
   })

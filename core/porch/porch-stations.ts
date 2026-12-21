@@ -49,7 +49,7 @@ function outlineLines(porch: Porch): EdgeLines[] {
 }
 
 function crossing(first: Line, second: Line): Point {
-  // Neighboring edges of a convex outline are never parallel; the fallback only satisfies the type.
+  // Neighboring edges of an accepted outline are never parallel; the fallback only satisfies the type.
   return lineCrossing(first, second) ?? first.point
 }
 

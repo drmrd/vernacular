@@ -130,22 +130,25 @@ chip, as Calibrate has none.
 A pointer click on "Add steps" in the inspector arms that tool, and the live region says "Click an
 open side of the porch to add steps". The button tells a pointer click from a keyboard activation by
 the click's `detail`. A keyboard activation adds the flight at once at the middle of the longest
-open edge with none, so that path needs no pointing, and the live region says "Steps added". Enter
-or Space on the focused button is a keyboard activation with a screen reader running too. A screen
-reader's own activation command is different: some readers send a click that counts as a pointer
-press, and that click arms the tool.
+open edge with none, so that path needs no pointing, and the live region says "Steps added". When
+every open edge holds a flight, the new flight goes to the longest open edge that still has room for
+one, in the free stretch nearest its middle. An open edge can hold more than one flight, and the
+button is unavailable only when no open edge has room, with the reason "No open side has room for
+steps". Enter or Space on the focused button is a keyboard activation with a screen reader running
+too. A screen reader's own activation command is different: some readers send a click that counts as
+a pointer press, and that click arms the tool.
 
-While the tool is armed, a click within the snap radius of a free open edge of the selected porch
-adds a flight centered on the click and moved to fit, in one `floor/add-porch-steps` command. The
-live region says "Steps added" and the tool returns to Select. A click anywhere else adds nothing,
-shows "Steps go on an open side", and leaves the tool armed. Escape returns to Select. The tool
-also returns to Select when the selection stops being one porch.
+While the tool is armed, a click within the snap radius of an open edge of the selected porch that
+has room for one more flight adds a flight centered on the click and moved to fit, in one
+`floor/add-porch-steps` command. The live region says "Steps added" and the tool returns to Select.
+A click anywhere else adds nothing, shows "Steps go on an open side", and leaves the tool armed.
+Escape returns to Select. The tool also returns to Select when the selection stops being one porch.
 
 Enter or Space on "Add steps" while the steps tool is armed adds the flight at the same place as
-from Select, the middle of the longest open edge with none. The live region says "Steps added" and
-the tool returns to Select, so an armed placement can be finished without a pointer. While another
-tool is armed, for example the Porch tool right after it placed a porch, the same key adds the flight
-and says "Steps added", and that tool stays armed.
+from Select. The live region says "Steps added" and the tool returns to Select, so an armed
+placement can be finished without a pointer. While another tool is armed, for example the Porch tool
+right after it placed a porch, the same key adds the flight and says "Steps added", and that tool
+stays armed.
 
 The tool needs the plan. In the 3D-only view there is no plan to click on, so a pointer click on
 "Add steps" adds the flight at once and arms nothing. A switch to the 3D-only view while the tool is
@@ -172,9 +175,9 @@ began.
 ### The plan marks the open edges
 
 `ToolFeedback` gains `marks?: readonly (readonly [Point, Point])[]`, segments that a tool marks on
-the plan. `ToolFeedbackLayer` draws each one as a line. The steps tool shows the free open edges of
-the selected porch as marks while it is armed. The feedback context stays the one channel a tool
-draws through (ADR-0273).
+the plan. `ToolFeedbackLayer` draws each one as a line. While the steps tool is armed, it marks the
+open edges of the selected porch that have room for a flight. The feedback context stays the one
+channel a tool draws through (ADR-0273).
 
 ### Owner rulings, 2026-12-18
 
@@ -182,7 +185,7 @@ draws through (ADR-0273).
    edge.
 2. A rectangle that overlaps a room is refused.
    [[ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle]]
-   plans to replace this with a cut at the walls, which is not built yet.
+   replaces this with a cut at the walls. The refusal stays where the cut leaves no single outline.
 3. The chip goes in the Draw section, after Roof.
 4. "Add steps" arms a second porch tool with no chip, through `ElementEditor.secondaryTools`, and
    not a mode of the Porch tool.
@@ -207,8 +210,10 @@ draws through (ADR-0273).
   arms the tool and adds no flight, and the steps tool has no keyboard candidate to finish with.
   Enter or Space on the focused button still adds the flight at once. No screen reader has been run
   against this yet.
-- #1569 and #1564: L-shaped and wrap-around porches. Only the input and the handles assume a
-  rectangle.
+- The tool draws rectangles only. L-shaped and wrap-around porches (#1564, #1569) come from the cut
+  at the walls and from "Add arm", which
+  [[ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle]]
+  records.
 - The preset values are first guesses (roofs and porches spec, question 11).
 - The marks are drawn in the outline's color. A separate style can come with the refusal style of
   the chimney plan.

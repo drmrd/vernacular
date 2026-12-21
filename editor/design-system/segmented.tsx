@@ -38,6 +38,18 @@ export interface SegmentedProps {
   onHover?: (value: string | null) => void
   /** Lets the options flow onto further lines when the group is wider than its container. */
   wrap?: boolean
+  /**
+   * Whether the options form a group of their own. Set false when a named group around the
+   * options already holds them, so that assistive tech finds one group and not two nested ones.
+   * Defaults to true.
+   */
+  asGroup?: boolean
+}
+
+function optionClassName(isActive: boolean, isPreview: boolean): string {
+  return ['ds-segmented__option', isActive && 'is-active', isPreview && 'is-preview']
+    .filter(Boolean)
+    .join(' ')
 }
 
 export function Segmented({
@@ -49,11 +61,12 @@ export function Segmented({
   title,
   onHover,
   wrap,
+  asGroup = true,
 }: SegmentedProps) {
   return (
     <div
       className={wrap ? 'ds-segmented ds-segmented--wrap' : 'ds-segmented'}
-      role="group"
+      role={asGroup ? 'group' : undefined}
       aria-label={label}
       title={title}
       onMouseLeave={() => onHover?.(null)}
@@ -61,14 +74,11 @@ export function Segmented({
       {options.map((option) => {
         const isActive = option.value === value
         const isPreview = option.value === previewValue
-        const classes = ['ds-segmented__option', isActive && 'is-active', isPreview && 'is-preview']
-          .filter(Boolean)
-          .join(' ')
         return (
           <button
             key={option.value}
             type="button"
-            className={classes}
+            className={optionClassName(isActive, isPreview)}
             aria-pressed={isActive}
             onClick={() => onSelect(option.value)}
             onMouseEnter={() => onHover?.(option.value)}

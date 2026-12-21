@@ -1,16 +1,20 @@
-import { cornersOf, nextOf, previousOf, woundConvexLoop } from '../geometry/convex-loop-rules'
+import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
+import { hasInsideCorner, rightAngleLoopFault } from '../geometry/right-angle-loop'
 import { SUPPORTED_EXTENT_MM, withinSupportedExtent } from '../geometry/tolerance'
 import { dot, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchParameters, PorchSteps, PorchSupports } from '../model/porch'
 import { checkNumber, requireRule } from '../model/require-rule'
+import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
-import { porchRoof } from './porch-roof'
-import { porchOnWoundOutline, woundStoredPorch } from './porch-winding'
+import { porchRoofEdge } from './porch-roof'
+import { porchRoofLayout, type PorchRoofSide } from './porch-roof-bodies'
+import { roofCoversEveryEdge } from './porch-roof-cover'
+import { porchOnWoundOutline, woundPorchOutline, woundStoredPorch } from './porch-winding'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
 function checkIdsHaveNoColon(porch: Porch): void {
@@ -102,7 +106,10 @@ function columnLineCorners(corners: readonly Point[], inset: number): (Point | n
   return lines.map((line, index) => lineCrossing(previousOf(lines, index, line), line))
 }
 
-/** Each column line edge must run the way its outline edge runs, for at least one pier width. */
+/**
+ * Each column line edge must run the way its outline edge runs, for at least one pier width, and
+ * the line must keep the piers on the two sides of a neck apart.
+ */
 function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports): void {
   const corners = cornersOf(outline)
   const columnCorners = columnLineCorners(corners, supports.pierWidth / 2)
@@ -114,6 +121,11 @@ function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports)
     return dot(subtract(end, start), direction) >= supports.pierWidth
   })
   requireRule(holds, 'The column line must keep every porch edge at least one pier width long')
+  requireRule(
+    !hasInsideCorner(corners) ||
+      rightAngleLoopFault(columnCorners.filter((corner) => corner !== null)) !== 'crosses-itself',
+    'The column line of a porch must not cross or touch itself',
+  )
 }
 
 function checkSupportedExtent(porch: Porch): void {
@@ -123,10 +135,25 @@ function checkSupportedExtent(porch: Porch): void {
   )
 }
 
+function checkRoofSides(porch: Porch, sides: readonly PorchRoofSide[]): void {
+  const kindsById = new Map(porch.outline.map((edge) => [edge.id, porchRoofEdge(edge).kind]))
+  requireRule(
+    sides.every(({ edgeIds, kind }) => edgeIds.every((edgeId) => kindsById.get(edgeId) === kind)),
+    'Porch edges under one roof slope must have the same roof edge kind',
+  )
+}
+
+function checkRoofCover(porch: Porch, bodies: readonly Roof[]): void {
+  requireRule(
+    porch.roof === undefined || roofCoversEveryEdge(porch, bodies),
+    `Porch ${porch.id} has an edge with no roof body: the outline is too thin there to give a roof`,
+  )
+}
+
 /** The porch wound counterclockwise, flights moved with it. Throws an Error naming the rule. */
 export function checkedPorch(porch: Porch): Porch {
   checkIdsHaveNoColon(porch)
-  const wound = woundConvexLoop(porch.outline, 'porch')
+  const wound = woundPorchOutline(porch.outline)
   const outline = wound.edges
   requireRule(
     outline.some((edge) => edge.kind === 'open'),
@@ -137,8 +164,10 @@ export function checkedPorch(porch: Porch): Porch {
   if (porch.supports !== undefined) checkColumnLine(outline, porch.supports)
   checkSupportedExtent(porch)
   const woundPorch = porchOnWoundOutline(porch, wound)
-  const roof = porchRoof(woundPorch)
-  if (roof !== undefined) checkedRoof(roof)
+  const { bodies, sides } = porchRoofLayout(woundPorch)
+  checkRoofSides(woundPorch, sides)
+  checkRoofCover(woundPorch, bodies)
+  bodies.forEach(checkedRoof)
   return woundPorch
 }
 
@@ -150,7 +179,7 @@ export function checkedPorch(porch: Porch): Porch {
 export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): Porch {
   return checkedPorch({
     ...woundStoredPorch(porch),
-    outline: woundConvexLoop(outline, 'porch').edges,
+    outline: woundPorchOutline(outline).edges,
   })
 }
 
@@ -165,7 +194,7 @@ export function porchWithOutlineAndSteps(
 ): Porch {
   return checkedPorch({
     ...porch,
-    outline: woundConvexLoop(outline, 'porch').edges,
+    outline: woundPorchOutline(outline).edges,
     steps: [...steps],
   })
 }

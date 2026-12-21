@@ -46,7 +46,7 @@ interface EdgeSides {
 }
 
 /** What the edges of one body's visible pieces name: lines of the body, and crease parts. */
-interface NamedEdges {
+export interface NamedEdges {
   lines: RoofLine[]
   creaseParts: CreasePart[]
 }
@@ -119,9 +119,14 @@ function namedEdge(
 }
 
 /** A body with its visible faces. */
-interface BodyFaces {
+export interface BodyFaces {
   placed: PlacedRoofBody
   faces: readonly RoofFace[]
+}
+
+/** A body with its visible faces and what the edges of those faces name. */
+export interface BodyEdges extends BodyFaces {
+  edges: NamedEdges
 }
 
 /**
@@ -147,43 +152,50 @@ function namedEdgesAmong(
 }
 
 /**
- * Every body with its visible faces, among the others in order, so each body's pieces are the same
- * ones whichever body is asked about. The given body keeps the faces it was given.
+ * Every body in pass order with its visible faces among the others, so each body's pieces are the
+ * same ones whichever body is asked about.
  */
-function allBodiesWithVisibleFaces(own: BodyFaces, others: readonly PlacedRoofBody[]): BodyFaces[] {
-  const inOrder = [own.placed, ...others].sort((first, second) => first.order - second.order)
-  return inOrder.map((placed) =>
-    placed === own.placed
-      ? own
-      : {
-          placed,
-          faces: visibleRoofFaces(
-            placed,
-            inOrder.filter((other) => other !== placed),
-          ),
-        },
-  )
+export function visibleFacesOfEach(bodies: readonly PlacedRoofBody[]): BodyFaces[] {
+  const inOrder = [...bodies].sort((first, second) => first.order - second.order)
+  return inOrder.map((placed) => ({
+    placed,
+    faces: visibleRoofFaces(
+      placed,
+      inOrder.filter((other) => other !== placed),
+    ),
+  }))
+}
+
+/** The bodies, each with what its edges name among the faces of all of them. */
+export function withNamedEdges(bodies: readonly BodyFaces[]): BodyEdges[] {
+  const surfaces = bodies.map(({ placed }) => bodySurfacesOf(placed))
+  return bodies.map((body) => ({ ...body, edges: namedEdgesAmong(body, bodies, surfaces) }))
 }
 
 /**
- * The lines of one body among the others, from its visible faces (section 6.3). A crease between
- * two bodies runs over the parts that the pieces of any body trace, and the body with the lower
- * order lists it.
+ * The lines of the placed body, one of the given bodies (section 6.3). A crease between two bodies
+ * runs over the parts that the pieces of any body trace, and the body with the lower order lists it.
  */
+export function linesAmong(bodies: readonly BodyEdges[], placed: PlacedRoofBody): RoofLine[] {
+  const own = bodies.filter((body) => body.placed === placed)
+  const others = bodies.filter((body) => body.placed !== placed)
+  const ownedParts = [...own, ...others]
+    .flatMap((body) => body.edges.creaseParts)
+    .filter((part) => Math.min(part.left.order, part.right.order) === placed.order)
+  return joinedCollinearLines([
+    ...own.flatMap((body) => body.edges.lines),
+    ...creasePairLines(ownedParts, placed.elevation),
+  ])
+}
+
+/** The lines of one body among the others, from its visible faces. */
 export function joinedRoofLines(
   placed: PlacedRoofBody,
   others: readonly PlacedRoofBody[],
   faces: readonly RoofFace[],
 ): RoofLine[] {
-  const bodies = [placed, ...others].map(bodySurfacesOf)
-  const own: BodyFaces = { placed, faces }
-  const allFaces = allBodiesWithVisibleFaces(own, others)
-  const ownEdges = namedEdgesAmong(own, allFaces, bodies)
-  const ownedParts = [
-    ...ownEdges.creaseParts,
-    ...allFaces
-      .filter((body) => body !== own)
-      .flatMap((body) => namedEdgesAmong(body, allFaces, bodies).creaseParts),
-  ].filter((part) => Math.min(part.left.order, part.right.order) === placed.order)
-  return joinedCollinearLines([...ownEdges.lines, ...creasePairLines(ownedParts, placed.elevation)])
+  const bodies = visibleFacesOfEach([placed, ...others]).map((body) =>
+    body.placed === placed ? { placed, faces } : body,
+  )
+  return linesAmong(withNamedEdges(bodies), placed)
 }

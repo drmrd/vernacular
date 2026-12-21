@@ -9,7 +9,7 @@ interface ProxyLayerProps {
   entities: readonly OverlayEntity[]
   viewport: Viewport
   focusIndex: number
-  onSelect: (id: string, additive: boolean) => void
+  onSelect: OverlayKeyboard['onSelect']
 }
 
 // One keyboard/AT proxy per selectable entity, positioned in screen space, with the
@@ -36,6 +36,9 @@ function focusLeftContainer(event: FocusEvent<HTMLDivElement>): boolean {
   return !event.currentTarget.contains(event.relatedTarget)
 }
 
+/** The accessible name of the plan's listbox of entity proxies. */
+export const PLAN_ENTITIES_LABEL = 'Plan entities'
+
 export interface ProxyListboxProps {
   entities: readonly OverlayEntity[]
   viewport: Viewport
@@ -59,7 +62,7 @@ export function ProxyListbox({
     <div
       ref={keyboard.containerRef}
       role="listbox"
-      aria-label="Plan entities"
+      aria-label={PLAN_ENTITIES_LABEL}
       aria-multiselectable="true"
       tabIndex={-1}
       onKeyDown={keyboard.onKeyDown}

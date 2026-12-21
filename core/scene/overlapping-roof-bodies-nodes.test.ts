@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createElementKindRegistry } from '../elements/element-kind'
 import type { Project } from '../model/types'
+import { mainRoof, oneStory } from '../roof/joined-roof-samples-test-support'
+import { teePorch, wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import { nodesAmongAllBodies } from './overlapping-roof-bodies-reference-test-support'
 import {
   HAIR_APART_WITHOUT_OVERHANGS,
   JOIN_SCENARIOS,
+  projectOf,
 } from './overlapping-roof-bodies-test-support'
 import { nodesOf } from './nodes-of'
 import { porchKind } from './porch-kind'
@@ -21,6 +24,14 @@ const PROJECTS: readonly (readonly [string, Project])[] = [
   [
     'roofs without overhangs a hair apart, less than the geometry tolerance',
     HAIR_APART_WITHOUT_OVERHANGS,
+  ],
+  [
+    'a wrap-around porch of two roof bodies along the house roof',
+    projectOf(oneStory([mainRoof()], [wrapAroundPorch()])),
+  ],
+  [
+    'a T porch of two roof bodies along the house roof',
+    projectOf(oneStory([mainRoof()], [teePorch(8000)])),
   ],
 ]
 

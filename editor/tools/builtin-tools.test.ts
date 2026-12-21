@@ -26,6 +26,7 @@ describe('BUILTIN_TOOLS', () => {
       'draw-roof',
       'draw-porch',
       'place-porch-steps',
+      'add-porch-arm',
       'calibrate',
     ])
   })
@@ -77,6 +78,20 @@ describe('BUILTIN_TOOLS', () => {
     const tool = BUILTIN_TOOLS.tool('place-porch-steps')
 
     expect(tool?.label).toBe('Add steps')
+    expect(tool?.chip).toBeUndefined()
+  })
+
+  it('takes the arm tool of the porch editor from that editor, right after the placement tool', () => {
+    const [, arm] = BUILTIN_ELEMENT_EDITORS.editor(PORCH_KIND_ID)?.secondaryTools ?? []
+
+    expect(arm).toBeDefined()
+    expect(arm).toBe(BUILTIN_TOOLS.tool('add-porch-arm'))
+  })
+
+  it('gives the arm tool a label and no chip, so the tools panel shows nothing for it', () => {
+    const tool = BUILTIN_TOOLS.tool('add-porch-arm')
+
+    expect(tool?.label).toBe('Add arm')
     expect(tool?.chip).toBeUndefined()
   })
 

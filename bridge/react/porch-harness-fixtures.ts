@@ -7,6 +7,7 @@ import {
   deriveSceneGraph,
   type Point,
   type Porch,
+  type PorchSupports,
   type Project,
   type Roof,
   type SceneGraph,
@@ -40,6 +41,16 @@ const STOOP_WIDTH_MM = 1800
 const STOOP_DEPTH_MM = 1200
 const JOINED_PORCH_LEFT_MM = 1000
 const JOINED_PORCH_WIDTH_MM = 4000
+const WRAP_DEPTH_MM = 2000
+/** Low enough that the porch roof meets the wall below the eave of the hip roof over the room. */
+const WRAP_PLATE_HEIGHT_MM = 2000
+const ROUND_COLUMNS_ON_PIERS: PorchSupports = {
+  shape: 'round',
+  columnWidth: COLUMN_WIDTH_MM,
+  maximumSpacing: MAXIMUM_COLUMN_SPACING_MM,
+  pierHeight: PIER_HEIGHT_MM,
+  pierWidth: PIER_WIDTH_MM,
+}
 const ROOM_CORNERS: readonly Point[] = [
   { x: 0, y: 0 },
   { x: ROOM_WIDTH_MM, y: 0 },
@@ -171,6 +182,57 @@ function joinedPorch(): Porch {
   return roofedSouthWallPorch(JOINED_PORCH_LEFT_MM, JOINED_PORCH_WIDTH_MM, PORCH_DEPTH_MM)
 }
 
+/**
+ * The corners of a porch that wraps the south-west corner of the room, counterclockwise from its
+ * outer corner: the south arm runs the length of the south wall and the west arm the length of the
+ * west wall, both `WRAP_DEPTH_MM` deep.
+ */
+function southWestWrapEdges() {
+  return [
+    { id: 'south', start: { x: -WRAP_DEPTH_MM, y: -WRAP_DEPTH_MM } },
+    { id: 'east-end', start: { x: ROOM_WIDTH_MM, y: -WRAP_DEPTH_MM } },
+    { id: 'south-wall', start: { x: ROOM_WIDTH_MM, y: 0 }, kind: 'attached' as const },
+    { id: 'west-wall', start: { x: 0, y: 0 }, kind: 'attached' as const },
+    { id: 'north-end', start: { x: 0, y: ROOM_DEPTH_MM } },
+    { id: 'west', start: { x: -WRAP_DEPTH_MM, y: ROOM_DEPTH_MM } },
+  ]
+}
+
+/**
+ * An L-shaped porch around the south-west corner of the room with round columns on piers, a
+ * railing, and one flight at the middle of the south wall. It has no roof, so the deck and the
+ * corner show from above.
+ */
+function lShapedPorch(): Porch {
+  return createPorch({
+    id: 'porch',
+    edges: southWestWrapEdges(),
+    deckDrop: DECK_DROP_MM,
+    supports: ROUND_COLUMNS_ON_PIERS,
+    railing: { height: RAILING_HEIGHT_MM },
+    steps: [
+      {
+        edgeId: 'south',
+        position: WRAP_DEPTH_MM + ROOM_WIDTH_MM / 2,
+        width: STEPS_WIDTH_MM,
+        treadDepth: TREAD_DEPTH_MM,
+      },
+    ],
+  })
+}
+
+/**
+ * The L-shaped porch under a hip roof that turns the corner, with its plate low enough that the
+ * porch roof meets both walls below the eave of the hip roof over the room.
+ */
+function roofedWrapAroundPorch(): Porch {
+  return {
+    ...lShapedPorch(),
+    plateHeight: WRAP_PLATE_HEIGHT_MM,
+    roof: { pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM },
+  }
+}
+
 /** The porch harness fixtures, spread into `HARNESS_FIXTURES`. */
 export const PORCH_HARNESS_FIXTURES = {
   porch: sceneOf(widePorch()),
@@ -178,4 +240,8 @@ export const PORCH_HARNESS_FIXTURES = {
   'porch-stoop': sceneOf(stoop()),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'porch-roof-join': sceneOf(joinedPorch(), [roomHipRoof()]),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'porch-l-shaped': sceneOf(lShapedPorch()),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'porch-wrap-around': sceneOf(roofedWrapAroundPorch(), [roomHipRoof()]),
 } as const

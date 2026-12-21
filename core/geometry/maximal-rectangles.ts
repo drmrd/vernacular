@@ -1,8 +1,13 @@
 import type { Point } from '../model/types'
-import { distance } from './point'
 import { pointInPolygon } from './polygon'
-import { ANGLE_TOLERANCE_RAD } from './tolerance'
-import { directionAngle, subtract } from './vector'
+import {
+  gridThrough,
+  isRightAngled,
+  lineAt,
+  longestSideAngle,
+  markedCells,
+  turnedAboutOrigin,
+} from './right-angle-grid'
 
 const ORIGIN: Point = { x: 0, y: 0 }
 
@@ -18,109 +23,6 @@ interface LineRange {
 interface FrameRectangle {
   readonly corners: Point[]
   readonly area: number
-}
-
-function polygonSides(polygon: readonly Point[]): [Point, Point][] {
-  return polygon.map((from, index) => [from, polygon[(index + 1) % polygon.length] ?? from])
-}
-
-/** The direction of the first side within the tolerance of the longest side's length. */
-function longestSideAngle(polygons: readonly (readonly Point[])[], tolerance: number): number {
-  let longestLength = -Infinity
-  let angle = 0
-  for (const [from, to] of polygons.flatMap(polygonSides)) {
-    const length = distance(from, to)
-    if (length > longestLength + tolerance) {
-      longestLength = length
-      angle = directionAngle(subtract(to, from))
-    }
-  }
-  return angle
-}
-
-const QUARTER_TURN_RAD = Math.PI / 2
-
-interface CosineAndSine {
-  readonly cos: number
-  readonly sin: number
-}
-
-const TURNS_IN_CIRCLE = 4
-
-/** The exact cosine and sine of a whole number of quarter turns, negative turns included. */
-function quarterTurnCosineAndSine(quarterTurns: number): CosineAndSine {
-  switch (((quarterTurns % TURNS_IN_CIRCLE) + TURNS_IN_CIRCLE) % TURNS_IN_CIRCLE) {
-    case 1:
-      return { cos: 0, sin: 1 }
-    case 2:
-      return { cos: -1, sin: 0 }
-    case 0:
-      return { cos: 1, sin: 0 }
-    default:
-      return { cos: 0, sin: -1 }
-  }
-}
-
-/** The cosine and sine of an angle; one within the angle tolerance of a quarter turn gets that turn's exact values. */
-function cosineAndSine(radians: number): CosineAndSine {
-  const quarterTurns = Math.round(radians / QUARTER_TURN_RAD)
-  if (Math.abs(radians - quarterTurns * QUARTER_TURN_RAD) < ANGLE_TOLERANCE_RAD) {
-    return quarterTurnCosineAndSine(quarterTurns)
-  }
-  return { cos: Math.cos(radians), sin: Math.sin(radians) }
-}
-
-/** Rotates about the origin; any whole number of quarter turns, negative turns included, leaves whole coordinates whole. */
-function rotateAboutOrigin(point: Point, radians: number): Point {
-  const { cos, sin } = cosineAndSine(radians)
-  return { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos }
-}
-
-function isRightAngled(polygons: readonly (readonly Point[])[], tolerance: number): boolean {
-  return polygons
-    .flatMap(polygonSides)
-    .every(
-      ([from, to]) => Math.abs(to.x - from.x) <= tolerance || Math.abs(to.y - from.y) <= tolerance,
-    )
-}
-
-/** The distinct values in ascending order, where values within the tolerance of a line join it. */
-function gridLines(values: readonly number[], tolerance: number): number[] {
-  const lines: number[] = []
-  for (const value of [...values].sort((a, b) => a - b)) {
-    const last = lines.at(-1)
-    if (last === undefined || value - last > tolerance) {
-      lines.push(value)
-    }
-  }
-  return lines
-}
-
-function lineAt(lines: readonly number[], index: number): number {
-  return lines[index] ?? Number.NaN
-}
-
-/** The polygons that add area and the holes that take it away, in the frame of the longest side. */
-interface FramedShapes {
-  readonly polygons: readonly (readonly Point[])[]
-  readonly holes: readonly (readonly Point[])[]
-}
-
-/** For each column and row of grid cells, whether the middle lies in a polygon and in no hole. */
-function markedCells(
-  { polygons, holes }: FramedShapes,
-  xs: readonly number[],
-  ys: readonly number[],
-): boolean[][] {
-  return xs.slice(1).map((right, column) =>
-    ys.slice(1).map((top, row) => {
-      const middle = { x: (lineAt(xs, column) + right) / 2, y: (lineAt(ys, row) + top) / 2 }
-      return (
-        polygons.some((polygon) => pointInPolygon(middle, polygon)) &&
-        !holes.some((hole) => pointInPolygon(middle, hole))
-      )
-    }),
-  )
 }
 
 /** Counts of marked cells below and left of each grid line crossing, for constant-time range sums. */
@@ -233,24 +135,22 @@ export function maximalRectangles(
   holes: readonly (readonly Point[])[] = [],
 ): Point[][] {
   const angle = longestSideAngle(polygons, tolerance)
-  const intoFrame = (shapes: readonly (readonly Point[])[]): Point[][] =>
-    shapes.map((shape) => shape.map((point) => rotateAboutOrigin(point, -angle)))
-  const framed = { polygons: intoFrame(polygons), holes: intoFrame(holes) }
-  const shapes = [...framed.polygons, ...framed.holes]
+  const framedPolygons = turnedAboutOrigin(polygons, -angle)
+  const framedHoles = turnedAboutOrigin(holes, -angle)
+  const shapes = [...framedPolygons, ...framedHoles]
   if (!isRightAngled(shapes, tolerance)) {
     return []
   }
-  const corners = shapes.flat()
-  const xs = gridLines(
-    corners.map((point) => point.x),
-    tolerance,
-  )
-  const ys = gridLines(
-    corners.map((point) => point.y),
-    tolerance,
-  )
-  return maximalRanges(markedCells(framed, xs, ys))
+  const { xs, ys } = gridThrough(shapes, tolerance)
+  const isCovered = (middle: Point): boolean => {
+    const holds = (shape: readonly Point[]): boolean => pointInPolygon(middle, shape)
+    return framedPolygons.some(holds) && !framedHoles.some(holds)
+  }
+  const rectangles = maximalRanges(markedCells({ xs, ys }, isCovered))
     .map((range) => frameRectangle(range, xs, ys))
     .sort(largestFirst)
-    .map((rectangle) => rectangle.corners.map((corner) => rotateAboutOrigin(corner, angle)))
+  return turnedAboutOrigin(
+    rectangles.map((rectangle) => rectangle.corners),
+    angle,
+  )
 }

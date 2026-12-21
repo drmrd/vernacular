@@ -42,8 +42,11 @@ export interface PorchNodeContext {
   gradeElevation: number
   /** The floor next above the host floor, which draws the porch roof seen from above. */
   floorAboveId?: string
-  /** The porch's own placed roof body and the bodies near it, to join its roof to. */
-  joined?: JoinedRoofBodies
+  /**
+   * One entry for each roof body of the porch: the placed body and the bodies near it, to join its
+   * roof to.
+   */
+  joined?: readonly JoinedRoofBodies[]
 }
 
 function porchSurfaces(porchId: string): PorchSurfaces {

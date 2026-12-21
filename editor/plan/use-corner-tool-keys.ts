@@ -23,17 +23,23 @@ export interface CornerToolActions {
   readonly setCorner: (corner: OutlineCorner) => void
   /** The outline from the corners set to this one, or undefined before the first corner exists. */
   readonly outlineTo: (corner: OutlineCorner) => readonly Point[] | undefined
-  /** What Escape says after it drops the corners set. */
-  readonly clearedSentence: string
+  /**
+   * What Escape says after it drops the corners set. Absent: Escape is left to the editor, which
+   * returns to Select.
+   */
+  readonly clearedSentence: string | undefined
 }
 
-/** Escape with a corner set drops every corner and claims the key, so the tool stays armed. */
+/**
+ * Escape with a corner set drops every corner and claims the key, so the tool stays armed, unless
+ * the tool ends on Escape.
+ */
 function dropOnEscape(
   event: KeyboardEvent,
   corners: OutlineCorners,
   { clearedSentence }: CornerToolActions,
 ): void {
-  if (corners.first() === undefined) return
+  if (corners.first() === undefined || clearedSentence === undefined) return
   corners.drop({ announcement: clearedSentence })
   claimKeystroke(event)
 }

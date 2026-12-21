@@ -58,6 +58,21 @@ function useDropCornersOnFeedbackShownElsewhere(
   )
 }
 
+function cornerListAccess(
+  cornersRef: RefObject<OutlineCorner[]>,
+): Pick<OutlineCorners, 'first' | 'all' | 'add' | 'removeLast'> {
+  return {
+    first: () => cornersRef.current[0],
+    all: () => cornersRef.current,
+    add: (corner) => {
+      cornersRef.current = [...cornersRef.current, corner]
+    },
+    removeLast: () => {
+      cornersRef.current = cornersRef.current.slice(0, -1)
+    },
+  }
+}
+
 /**
  * The candidate, where Enter sets a corner. The arrow keys step from its point, and Enter sets the
  * corner that the point snapped to.
@@ -108,17 +123,26 @@ function usePointerRecord(): OutlineCorners['recordPointerAt'] {
   }
 }
 
+interface OutlineCornersOptions {
+  /** The shape of a tool that draws more than one. */
+  readonly shape?: string
+  /** Where the candidate starts. Absent: the plan origin. */
+  readonly start?: Point | undefined
+}
+
 /**
  * The corners set so far, one to place a rectangle or the whole outline of a tool that draws by
- * corners, and the candidate, which starts at the plan origin. The effect runs at mount,
- * where it replaces the provider's feedback with the candidate before any corner exists, and again
- * on each change of floor, or of the shape of a tool that draws more than one, which drops the
- * corners along with their outline and leaves the candidate at its point, to snap again. Feedback
- * shown from elsewhere drops the corners too.
+ * corners, and the candidate. The effect runs at mount, where it replaces the provider's feedback
+ * with the candidate before any corner exists, and again on each change of floor, or of the shape of
+ * a tool that draws more than one, which drops the corners along with their outline and leaves the
+ * candidate at its point, to snap again. Feedback shown from elsewhere drops the corners too.
  */
-export function useOutlineCorners(floorId: string | null, shape?: string): OutlineCorners {
+export function useOutlineCorners(
+  floorId: string | null,
+  { shape, start = PLAN_ORIGIN }: OutlineCornersOptions = {},
+): OutlineCorners {
   const cornersRef = useRef<OutlineCorner[]>([])
-  const candidateRef = useRef<Candidate>({ point: PLAN_ORIGIN })
+  const candidateRef = useRef<Candidate>({ point: start })
   const { moveOutline } = useToolFeedback()
   const recordPointerAt = usePointerRecord()
   const showRecorded = useDropCornersOnFeedbackShownElsewhere(cornersRef)
@@ -139,14 +163,7 @@ export function useOutlineCorners(floorId: string | null, shape?: string): Outli
     drop()
   }, [floorId, shape, drop])
   return {
-    first: () => cornersRef.current[0],
-    all: () => cornersRef.current,
-    add: (corner) => {
-      cornersRef.current = [...cornersRef.current, corner]
-    },
-    removeLast: () => {
-      cornersRef.current = cornersRef.current.slice(0, -1)
-    },
+    ...cornerListAccess(cornersRef),
     ...candidateAccess(candidateRef),
     recordPointerAt,
     show: showWithCandidate,
