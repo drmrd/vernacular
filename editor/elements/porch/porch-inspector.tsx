@@ -21,13 +21,14 @@ import { lengthRejectionMessage } from '../../plan/length-rejection-message'
 import { usePlanShown } from '../../viewport/view-mode'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { AddPorchPartButton } from './add-porch-part-button'
 import { PorchDeckFields } from './porch-deck-fields'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRefusalNotice } from './porch-refusal-notice'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
 import { ADD_PORCH_ARM_TOOL_ID } from './porch-arm-tool'
-import { AddPorchPartButton, PorchStepsList } from './porch-steps-list'
+import { PorchStepsList } from './porch-steps-list'
 import { porchStepsListProps } from './porch-steps-props'
 import { PorchSupportsGroup } from './porch-supports-group'
 import { useArmPorchTool } from './use-arm-porch-tool'
@@ -96,8 +97,8 @@ function AddArmButton(): ReactElement {
     <AddPorchPartButton
       label="Add arm"
       unavailableReason={planShown ? undefined : 'Show the plan to add an arm'}
-      onClick={arm}
-      onKeyPress={() => {
+      onPointerPress={arm}
+      onKeyboardPress={() => {
         arm()
         focusSelectedProxy()
       }}
