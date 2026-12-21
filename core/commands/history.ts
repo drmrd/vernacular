@@ -61,7 +61,7 @@ export class History<Commands> {
     return entry
   }
 
-  private add(entry: HistoryEntry<Commands>): void {
+  add(entry: HistoryEntry<Commands>): void {
     this.done.push(entry)
     if (this.done.length > this.limit) this.done.shift()
   }

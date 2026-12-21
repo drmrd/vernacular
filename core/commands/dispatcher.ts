@@ -8,6 +8,8 @@ import type { DocumentPatch } from './document-patch'
 import { History } from './history'
 import type { HistoryEntry } from './history-entry'
 import { recordAssignments } from './inverse-capture'
+import { Transaction } from './open-transaction'
+import type { OpenTransaction } from './open-transaction'
 import { partChanges } from './part-changes'
 import { rejectionOf } from './rejection-of'
 
@@ -38,6 +40,25 @@ export class Dispatcher<S extends object, Commands> {
    * changes cannot be read, is thrown, and neither leaves a trace.
    */
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
+    return this.run(command, (patch) => this.record(command, patch))
+  }
+
+  /** Opens a transaction: its commands change the document and end as one undo step. */
+  begin(description: string): OpenTransaction<Commands> {
+    return new Transaction(description, {
+      state: this.state,
+      step: (command) =>
+        this.run(command, (patch) => ({ status: 'applied', changes: this.readChanges(patch) })),
+      readChanges: this.readChanges,
+      record: (entry) => this.steps.add(entry),
+    })
+  }
+
+  /** Applies the command and settles its patch. A command that fails leaves no trace. */
+  private run(
+    command: CommandOf<Commands>,
+    settle: (patch: DocumentPatch) => DispatchOutcome,
+  ): DispatchOutcome {
     const handler = this.registry.handlerFor(command.type)
     if (handler === undefined) {
       throw new Error(`No handler registered for command "${command.type}"`)
@@ -45,7 +66,7 @@ export class Dispatcher<S extends object, Commands> {
     const { state, patch } = recordAssignments(this.state)
     try {
       handler.apply(state, command.params)
-      return this.record(command, patch())
+      return settle(patch())
     } catch (cause) {
       restoreBefore(this.state, patch())
       const rejection = rejectionOf(cause)
