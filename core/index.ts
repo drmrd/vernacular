@@ -1334,6 +1334,8 @@ export {
   withNewPorchSteps,
 } from './porch/new-porch-steps'
 export { freeOpenEdgeSegments, openEdgeAt } from './porch/open-edge-at'
+export type { NewFlightPreview } from './porch/new-flight-preview'
+export { newFlightPreview } from './porch/new-flight-preview'
 export { withAttachedEdges } from './porch/porch-attachment'
 export { withResizedEdgesMarked } from './scene/porch-edit'
 export { porchHandles, porchResized } from './porch/porch-handles'
