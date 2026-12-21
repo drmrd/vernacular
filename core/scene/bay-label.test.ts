@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { southBay, houseFloor, houseProject } from '../bay/bay-house-test-support'
+import { sampleBowBay, sampleBoxBay } from '../bay/bay-test-support'
+import type { Bay } from '../model/bay'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import type { LabelContext } from '../elements/element-label'
 import { bayLabel } from './bay-label'
@@ -8,7 +10,7 @@ import { elementLabels } from './element-labels'
 import { deriveSceneGraph } from './scene-graph'
 import { sceneNode } from './scene-node-test-support'
 
-function bayNode(bayId: string): BaySceneNode {
+function bayNode(bayId: string, values: Bay = southBay({ id: bayId })): BaySceneNode {
   return sceneNode<BaySceneNode>(
     {
       id: `bay:${bayId}`,
@@ -17,7 +19,7 @@ function bayNode(bayId: string): BaySceneNode {
       hostWallId: 'south',
       outline: [],
       span: { from: 2800, to: 5200 },
-      values: southBay({ id: bayId }),
+      values,
       fits: true,
       hostThickness: 150,
     },
@@ -61,5 +63,28 @@ describe('the labels of a graph with two bays on one floor', () => {
 
     expect(labels.get('bay:bay-a')).toBe('Bay window 1')
     expect(labels.get('bay:bay-b')).toBe('Bay window 2')
+  })
+})
+
+describe('the labels of bays of different forms', () => {
+  it('count all the bays of a floor in one run, and name each by its form', () => {
+    const floor = houseFloor([
+      southBay({ id: 'bay-a', position: 1500 }),
+      sampleBowBay({ id: 'bay-b', side: 'negative', position: 4100 }),
+      sampleBoxBay({ id: 'bay-c', side: 'negative', position: 6700 }),
+    ])
+
+    const labels = elementLabels(deriveSceneGraph(houseProject(floor)), BUILTIN_ELEMENT_KINDS)
+
+    expect(labels.get('bay:bay-a')).toBe('Bay window 1')
+    expect(labels.get('bay:bay-b')).toBe('Bow window 2')
+    expect(labels.get('bay:bay-c')).toBe('Bay window 3')
+  })
+
+  it('names a bow "Bow window" with the number of its place among the bays of the floor', () => {
+    const bow = bayNode('bay-b', sampleBowBay({ id: 'bay-b', side: 'negative' }))
+    const bowSiblings = [bayNode('bay-a'), bow]
+
+    expect(bayLabel(bow, 1, { siblings: bowSiblings })).toBe('Bow window 2')
   })
 })
