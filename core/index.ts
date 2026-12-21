@@ -1310,7 +1310,13 @@ export { BAY_MESSAGES } from './bay/bay-messages'
 export { checkBayPlace, checkBaySize } from './bay/bay-rules'
 export type { BayStretch } from './bay/bay-span'
 export { bayStretch, checkBaySpan } from './bay/bay-span'
-export { checkBayWindows, checkFacetWindow, windowWidthOnFacet } from './bay/bay-window-rules'
+export {
+  checkBayWindows,
+  checkFacetWindow,
+  jambOf,
+  windowWidthOnFacet,
+} from './bay/bay-window-rules'
+export { bayTypeNamed } from './bay/bay-type-named'
 export type { NewBayOptions } from './bay/create-bay'
 export { createBay } from './bay/create-bay'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'

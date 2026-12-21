@@ -58,7 +58,8 @@ function UnitPicker({
 export interface LengthFieldProps {
   inputId: string
   label: string
-  valueMm: number
+  /** Absent shows an empty field, for an optional value that is not set. */
+  valueMm: number | undefined
   preferences: UnitPreferences
   onCommitMm: (mm: number) => CommitOutcome
   /**
@@ -141,7 +142,11 @@ function commitText(text: string, entryUnit: AssumedUnit, sinks: CommitSinks): v
 
 // Re-express the current text in millimetres, falling back to the committed value
 // when the entry cannot be parsed so a unit switch never loses the field.
-function currentMm(text: string, entryUnit: AssumedUnit, fallbackMm: number): number {
+function currentMm(
+  text: string,
+  entryUnit: AssumedUnit,
+  fallbackMm: number | undefined,
+): number | undefined {
   try {
     return parseLength(text, { assumeUnit: entryUnit })
   } catch {
@@ -158,17 +163,21 @@ function settledUnlessRefused(outcome: CommitOutcome, settle: () => void): Commi
 // Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
 // undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
 // selected entry unit.
+function entryText(mm: number | undefined, unit: AssumedUnit): string {
+  return mm === undefined ? '' : formatEntryMagnitude(mm, unit)
+}
+
 function useEntryText(
-  valueMm: number,
+  valueMm: number | undefined,
   entryUnit: AssumedUnit,
   { onCommitMm, onClear }: LengthActions,
 ) {
-  const [text, setText] = useState(() => formatEntryMagnitude(valueMm, entryUnit))
+  const [text, setText] = useState(() => entryText(valueMm, entryUnit))
   const [edited, setEdited] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [seenMm, setSeenMm] = useState(valueMm)
-  const showValue = (mm: number, unit: AssumedUnit): void => {
-    setText(formatEntryMagnitude(mm, unit))
+  const showValue = (mm: number | undefined, unit: AssumedUnit): void => {
+    setText(entryText(mm, unit))
     setError(null)
     setEdited(false)
   }
@@ -195,7 +204,11 @@ function useEntryText(
 // Drives the editable text and selected entry unit. Pressing a unit button steals
 // focus from the input; the switching flag turns that blur into a re-express rather
 // than a commit, so a unit switch never dispatches a resize.
-function useLengthEntry(system: UnitSystem, valueMm: number, actions: LengthActions): LengthEntry {
+function useLengthEntry(
+  system: UnitSystem,
+  valueMm: number | undefined,
+  actions: LengthActions,
+): LengthEntry {
   const switchingUnit = useRef(false)
   const { entryUnit, outdated, pickUnit, adoptSystemDefault } = useUnitChoice(system)
   const { text, edited, error, setError, showValue, settle, typeText, commitMm, clearValue } =

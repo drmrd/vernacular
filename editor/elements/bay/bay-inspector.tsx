@@ -4,6 +4,7 @@ import {
   builtinBayTypes,
   preferencesForUnits,
   setBay,
+  setBayFacetWindows,
   type Bay,
   type BayChanges,
   type BaySceneNode,
@@ -11,6 +12,7 @@ import {
 } from '../../../core'
 import { Field, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
+import { BayFacetWindowFields } from './bay-facet-window-fields'
 import { BayMeasureFaceChoice } from './bay-measure-face'
 import { useBayMeasureFace } from './bay-measure-face-store'
 import { BaySizeFields } from './bay-size-fields'
@@ -50,6 +52,15 @@ function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): Rea
         face={face}
         preferences={preferencesForUnits(units)}
         onChange={change}
+      />
+      <BayFacetWindowFields
+        bay={bay}
+        hostThickness={hostThickness}
+        face={face}
+        preferences={preferencesForUnits(units)}
+        onWindowChange={(windowChange) =>
+          dispatch(setBayFacetWindows(floorId, bay.id, [windowChange]))
+        }
       />
     </Stack>
   )
