@@ -2,26 +2,37 @@ import type { ReactElement } from 'react'
 import {
   BAY_KIND_ID,
   builtinBayTypes,
+  facetLengths,
   preferencesForUnits,
   setBay,
   setBayFacetWindows,
+  setBayType,
   type Bay,
   type BayChanges,
+  type FacetWindowChange,
   type BaySceneNode,
   type UnitSystem,
 } from '../../../core'
 import { Field, Stack } from '../../design-system'
+import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
+import { defaultFacetWindow } from './bay-default-glazing'
+import { BayDefaultWindowFields } from './bay-default-window-fields'
 import { BayFacetWindowFields } from './bay-facet-window-fields'
 import { BayMeasureFaceChoice } from './bay-measure-face'
 import { useBayMeasureFace } from './bay-measure-face-store'
 import { BaySizeFields } from './bay-size-fields'
 
-function BayTypeField({ bay }: { bay: Bay }): ReactElement {
+interface BayTypeFieldProps {
+  bay: Bay
+  onChoose: (type: string) => void
+}
+
+function BayTypeField({ bay, onChoose }: BayTypeFieldProps): ReactElement {
   const selectId = `bay-type-${bay.id}`
   return (
     <Field htmlFor={selectId} label="Type">
-      <select id={selectId} defaultValue={bay.type}>
+      <select id={selectId} value={bay.type} onChange={(event) => onChoose(event.target.value)}>
         {Object.values(builtinBayTypes.entries).map((bayType) => (
           <option key={bayType.id} value={bayType.id}>
             {bayType.label}
@@ -40,27 +51,35 @@ interface BayInspectorBodyProps {
 
 function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): ReactElement {
   const { values: bay, floorId, hostThickness } = node
-  const face = useBayMeasureFace()
+  const preferences = preferencesForUnits(units)
+  const atFace = { bay, hostThickness, face: useBayMeasureFace(), preferences }
   const change = (changes: BayChanges) => dispatch(setBay(floorId, bay.id, changes))
+  const setWindows = (changes: FacetWindowChange[]) =>
+    dispatch(setBayFacetWindows(floorId, bay.id, changes))
+  const applyDefaultToAll = () =>
+    setWindows(facetLengths(bay).map((_, facet) => ({ facet, window: defaultFacetWindow(bay) })))
   return (
     <Stack gap="space-2">
-      <BayTypeField bay={bay} />
+      <BayTypeField bay={bay} onChoose={(type) => dispatch(setBayType(floorId, bay.id, type))} />
       <BayMeasureFaceChoice />
-      <BaySizeFields
-        bay={bay}
-        hostThickness={hostThickness}
-        face={face}
-        preferences={preferencesForUnits(units)}
-        onChange={change}
-      />
+      <BaySizeFields {...atFace} onChange={change} />
       <BayFacetWindowFields
+        {...atFace}
+        onWindowChange={(windowChange) => setWindows([windowChange])}
+      />
+      <BayDefaultWindowFields
         bay={bay}
-        hostThickness={hostThickness}
-        face={face}
-        preferences={preferencesForUnits(units)}
-        onWindowChange={(windowChange) =>
-          dispatch(setBayFacetWindows(floorId, bay.id, [windowChange]))
-        }
+        preferences={preferences}
+        onChange={change}
+        onApplyToAll={applyDefaultToAll}
+      />
+      <LengthField
+        inputId={`bay-head-height-${bay.id}`}
+        label="Head height"
+        valueMm={bay.headHeight}
+        preferences={preferences}
+        onCommitMm={(headHeight) => change({ headHeight })}
+        onClear={() => change({ headHeight: null })}
       />
     </Stack>
   )

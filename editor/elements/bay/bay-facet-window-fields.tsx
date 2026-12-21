@@ -45,14 +45,19 @@ function FacetPicker({ bay, picked, onPick }: FacetPickerProps): ReactElement {
   )
 }
 
-interface WindowTypeFieldProps {
+export interface WindowTypeFieldProps {
   inputId: string
   label: string
   type: string
   onChoose: (type: string) => void
 }
 
-function WindowTypeField({ inputId, label, type, onChoose }: WindowTypeFieldProps): ReactElement {
+export function WindowTypeField({
+  inputId,
+  label,
+  type,
+  onChoose,
+}: WindowTypeFieldProps): ReactElement {
   return (
     <Field htmlFor={inputId} label={label}>
       <select id={inputId} value={type} onChange={(event) => onChoose(event.target.value)}>
