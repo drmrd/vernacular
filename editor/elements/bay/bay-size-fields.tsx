@@ -12,6 +12,7 @@ import {
 import { AngleField } from '../../plan/angle-field'
 import { DEG_TO_RAD, RAD_TO_DEG } from '../../plan/angles'
 import { LengthField } from '../../plan/length-field'
+import { commitRefusal, type CommitOutcome } from '../../plan/rejection-message'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 
 export interface BaySizeFieldsProps {
@@ -21,8 +22,8 @@ export interface BaySizeFieldsProps {
   /** The face of the walls that the fields read and take lengths at. */
   face: BayFace
   preferences: UnitPreferences
-  /** A refused change throws, and the field shows the message of the rule. */
-  onChange: (changes: BayChanges) => void
+  /** A refused change gives back its rejection, and the field shows the message of the rule. */
+  onChange: (changes: BayChanges) => CommitOutcome
 }
 
 // Enough places to keep any angle a person types, and few enough to drop the noise of the radians.
@@ -46,15 +47,43 @@ function angleOf(bay: Bay, end: BaySideEnd): number {
 
 type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onChange'>
 
+/** An angle that a rule refuses leaves the bay as it was, and the message of the rule shows. */
+function useRefusableChange(onChange: (changes: BayChanges) => CommitOutcome) {
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const attempt = (changes: BayChanges) => {
+    setRefusal(commitRefusal(() => onChange(changes)))
+  }
+  return { refusal, attempt }
+}
+
+interface AngleLinkProps {
+  linked: boolean
+  onToggle: (linked: boolean) => void
+}
+
+function AngleLink({ linked, onToggle }: AngleLinkProps): ReactElement {
+  return (
+    <label>
+      <input
+        type="checkbox"
+        checked={linked}
+        onChange={(event) => onToggle(event.target.checked)}
+      />
+      Keep side angles equal
+    </label>
+  )
+}
+
 // The link starts on for a bay with one stored angle. Switching it off stores nothing; switching
 // it on again gives both sides the angle of the left side.
 function BaySideAngleFields({ bay, onChange }: AngleFieldsProps): ReactElement {
   const [linked, setLinked] = useState(bay.endSideAngle === undefined)
+  const { refusal, attempt } = useRefusableChange(onChange)
   const left = leftSideEnd(bay)
   const stored = { sideAngle: angleOf(bay, 'start'), endSideAngle: angleOf(bay, 'end') }
   const typeAngle = (end: BaySideEnd) => (radians: number) => {
     const degrees = Number((radians * RAD_TO_DEG).toFixed(STORED_DEGREE_PLACES))
-    onChange(linked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
+    attempt(linked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
   }
   const toggleLink = (isLinked: boolean) => {
     setLinked(isLinked)
@@ -72,14 +101,8 @@ function BaySideAngleFields({ bay, onChange }: AngleFieldsProps): ReactElement {
     <>
       {angleField('Left side angle', left)}
       {angleField('Right side angle', rightSideEnd(bay))}
-      <label>
-        <input
-          type="checkbox"
-          checked={linked}
-          onChange={(event) => toggleLink(event.target.checked)}
-        />
-        Keep side angles equal
-      </label>
+      <AngleLink linked={linked} onToggle={toggleLink} />
+      {refusal === null ? null : <p role="alert">{refusal}</p>}
     </>
   )
 }

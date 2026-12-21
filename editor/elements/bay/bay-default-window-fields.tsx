@@ -2,14 +2,15 @@ import type { ReactElement } from 'react'
 import type { Bay, BayChanges, BayGlazing, UnitPreferences } from '../../../core'
 import { Button } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
+import type { CommitOutcome } from '../../plan/rejection-message'
 import { defaultGlazing } from './bay-default-glazing'
 import { WindowTypeField } from './bay-facet-window-fields'
 
 export interface BayDefaultWindowFieldsProps {
   bay: Bay
   preferences: UnitPreferences
-  /** A refused change throws, and the field shows the message of the rule. */
-  onChange: (changes: BayChanges) => void
+  /** A refused change gives back its rejection, and the field shows the message of the rule. */
+  onChange: (changes: BayChanges) => CommitOutcome
   /** Gives every facet the default window, in one undo step. */
   onApplyToAll: () => void
 }

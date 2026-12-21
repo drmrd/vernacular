@@ -8,6 +8,7 @@ import type {
 } from '../../../core'
 import { Field } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
+import type { CommitOutcome } from '../../plan/rejection-message'
 import { groupedOpeningTypes, openingTypeLabel } from '../../plan/opening-type-options'
 import { defaultFacetWindow } from './bay-default-glazing'
 import { facetsFromTheLeft } from './bay-facet-names'
@@ -20,8 +21,8 @@ export interface BayFacetWindowFieldsProps {
   /** The face of the walls that the window position is read along. */
   face: BayFace
   preferences: UnitPreferences
-  /** A refused change throws, and the field shows the message of the rule. */
-  onWindowChange: (change: FacetWindowChange) => void
+  /** A refused change gives back its rejection, and the field shows the message of the rule. */
+  onWindowChange: (change: FacetWindowChange) => CommitOutcome
 }
 
 interface FacetPickerProps {
@@ -75,7 +76,7 @@ interface FacetWindowSettingsProps {
   at: FacetAtFace
   window: BayFacetWindow
   preferences: UnitPreferences
-  onWindow: (window: BayFacetWindow) => void
+  onWindow: (window: BayFacetWindow) => CommitOutcome
 }
 
 function FacetWindowSettings({ at, window, preferences, onWindow }: FacetWindowSettingsProps) {
