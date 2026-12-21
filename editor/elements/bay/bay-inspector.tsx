@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import {
+  defaultFacetWindow,
   BAY_KIND_ID,
   builtinBayTypes,
   facetLengths,
@@ -17,7 +18,6 @@ import { Field, Stack } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
 import { usePressRefusal } from '../use-press-refusal'
-import { defaultFacetWindow } from './bay-default-glazing'
 import { BayDefaultWindowFields } from './bay-default-window-fields'
 import { BayFacetWindowFields } from './bay-facet-window-fields'
 import { BayMeasureFaceChoice } from './bay-measure-face'

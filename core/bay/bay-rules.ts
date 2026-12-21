@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Floor, Wall } from '../model/types'
-import { frontLength, sideAngles } from './bay-facets'
+import { bayForm, frontLength, sideAngles } from './bay-facets'
 import { BAY_MESSAGES } from './bay-messages'
 import { checkBaySpan } from './bay-span'
 import { BAY_VALUE_RULES, isPositive, valueRule, type BayRule } from './bay-value-rules'
@@ -12,6 +12,8 @@ const MIN_DEPTH_MM = 150
 const MIN_FRONT_MM = 300
 const MIN_SIDE_ANGLE_DEGREES = 15
 const MAX_SIDE_ANGLE_DEGREES = 89
+const MIN_BOW_SEGMENTS = 3
+const MAX_BOW_SEGMENTS = 9
 
 function sideAngleRule(side: 'start' | 'end'): BayRule {
   return {
@@ -24,6 +26,11 @@ function sideAngleRule(side: 'start' | 'end'): BayRule {
       return Math.max(MIN_SIDE_ANGLE_DEGREES - angle, angle - MAX_SIDE_ANGLE_DEGREES)
     },
   }
+}
+
+/** A rule that only a bow can break. */
+function bowRule(message: string, shortfall: (bay: Bay) => number): BayRule {
+  return { message, shortfall: (bay) => (bayForm(bay) === 'bow' ? shortfall(bay) : 0) }
 }
 
 /** The rules on what shapes the facets, in the order in which a bay is told of them. */
@@ -39,6 +46,15 @@ const BAY_SIZE_RULES: readonly BayRule[] = [
     message: BAY_MESSAGES.frontTooShort,
     shortfall: (bay) => MIN_FRONT_MM - LENGTH_TOLERANCE_MM - frontLength(bay),
   },
+  bowRule(BAY_MESSAGES.segmentsOutOfRange, ({ segments }) =>
+    segments === undefined
+      ? Infinity
+      : Math.max(MIN_BOW_SEGMENTS - segments, segments - MAX_BOW_SEGMENTS),
+  ),
+  bowRule(BAY_MESSAGES.segmentsNotWhole, ({ segments }) =>
+    Number.isInteger(segments) ? 0 : Infinity,
+  ),
+  bowRule(BAY_MESSAGES.bowTooDeep, (bay) => bay.depth - bay.width / 2),
   valueRule(BAY_MESSAGES.wallThicknessNotPositive, (bay) => bay.wallThickness, isPositive),
 ]
 

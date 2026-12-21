@@ -14,6 +14,8 @@ const RULE_OF_MESSAGE: { readonly [Key in BayMessageKey]: BayRuleName } = {
   wallThicknessNotPositive: 'bay/size',
   headHeightNotPositive: 'bay/size',
   segmentsNotWhole: 'bay/size',
+  bowTooDeep: 'bay/size',
+  segmentsOutOfRange: 'bay/size',
   acrossAnOpening: 'bay/clear-span',
   acrossAnotherBay: 'bay/clear-span',
   acrossAJunction: 'bay/clear-span',

@@ -1,9 +1,14 @@
 import type { ReactElement } from 'react'
-import type { Bay, BayChanges, BayGlazing, UnitPreferences } from '../../../core'
+import {
+  defaultGlazing,
+  type Bay,
+  type BayChanges,
+  type BayGlazing,
+  type UnitPreferences,
+} from '../../../core'
 import { Button } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
-import { defaultGlazing } from './bay-default-glazing'
 import { WindowTypeField } from './bay-facet-window-fields'
 
 export interface BayDefaultWindowFieldsProps {

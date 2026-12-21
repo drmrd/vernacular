@@ -1297,6 +1297,7 @@ export type {
   PorchWallTie,
 } from './model/porch'
 export type { Bay, BayFacet, BayFacetWindow, BayGlazing } from './model/bay'
+export { defaultFacetWindow, defaultGlazing } from './bay/bay-default-glazing'
 export type { FacetWindowChange } from './bay/bay-facet-windows'
 export { withFacetWindows } from './bay/bay-facet-windows'
 export type { BayFace, BayFaceMeasures, FacetFaceSpan } from './bay/bay-face-measures'

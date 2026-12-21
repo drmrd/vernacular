@@ -1,4 +1,5 @@
 import type { Bay, BayFacet, BayFacetWindow } from '../model/bay'
+import { defaultFacetWindow } from './bay-default-glazing'
 import { facetLengths } from './bay-facets'
 
 /** The window that one facet of a bay takes. */
@@ -25,4 +26,20 @@ export function withFacetWindows(bay: Bay, changes: readonly FacetWindowChange[]
     return change === undefined ? facet : facetWithWindow(facet, change.window)
   })
   return { ...bay, facets }
+}
+
+/**
+ * The changed bay with one facet entry for each of its facets after its facet count changed. The
+ * facets that remain keep their entries by number, and added facets take the default window. A bay
+ * that stored no entries stores none while its count falls.
+ */
+export function withFacetsForCount(before: Bay, after: Bay): Bay {
+  const [was, now] = [facetLengths(before).length, facetLengths(after).length]
+  if (now === was || (now < was && after.facets === undefined)) return after
+  const stored = after.facets ?? []
+  const window = defaultFacetWindow(after)
+  const facets = Array.from({ length: now }, (_, index) =>
+    index < was ? (stored[index] ?? {}) : { window: { ...window } },
+  )
+  return { ...after, facets }
 }

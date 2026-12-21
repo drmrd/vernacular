@@ -1,16 +1,16 @@
 import { useState, type ReactElement } from 'react'
-import type {
-  Bay,
-  BayFace,
-  BayFacetWindow,
-  FacetWindowChange,
-  UnitPreferences,
+import {
+  defaultFacetWindow,
+  type Bay,
+  type BayFace,
+  type BayFacetWindow,
+  type FacetWindowChange,
+  type UnitPreferences,
 } from '../../../core'
 import { Field } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import { groupedOpeningTypes, openingTypeLabel } from '../../plan/opening-type-options'
-import { defaultFacetWindow } from './bay-default-glazing'
 import { facetsFromTheLeft } from './bay-facet-names'
 import { windowOffset, windowPosition, type FacetAtFace } from './bay-window-position'
 

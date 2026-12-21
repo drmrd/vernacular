@@ -1,4 +1,8 @@
-import { withFacetWindows, type FacetWindowChange } from '../../bay/bay-facet-windows'
+import {
+  withFacetsForCount,
+  withFacetWindows,
+  type FacetWindowChange,
+} from '../../bay/bay-facet-windows'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace } from '../../bay/bay-rules'
@@ -103,7 +107,11 @@ function withChanges(bay: Bay, changes: BayChanges): Bay {
 const setBayHandler: CommandHandler<Project, SetBayParams> = {
   apply(state, params) {
     reshapeBay(state, params, (bay, floor) =>
-      slidBackIfItTakesNewWall(bay, withChanges(bay, params.changes), floor),
+      slidBackIfItTakesNewWall(
+        bay,
+        withFacetsForCount(bay, withChanges(bay, params.changes)),
+        floor,
+      ),
     )
   },
 }

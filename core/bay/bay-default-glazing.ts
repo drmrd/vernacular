@@ -1,4 +1,5 @@
-import { bayTypeNamed, type Bay, type BayFacetWindow, type BayGlazing } from '../../../core'
+import type { Bay, BayFacetWindow, BayGlazing } from '../model/bay'
+import { bayTypeNamed } from './bay-type-named'
 
 /** The default window of a bay, or of its type for a bay that stores none. */
 export function defaultGlazing(bay: Bay): BayGlazing {
