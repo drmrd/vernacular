@@ -7,11 +7,13 @@ import { floorAsDrawn, slidOntoHostWall } from './bay-placement'
 import { checkBayPlace } from './bay-rules'
 import { createBay } from './create-bay'
 
-/** The type, the preset, and the id of the bay a point places. */
+/** The type, the preset, and the id of the bay a point places, and whether its side is flipped. */
 export interface PlaceBayOptions {
   readonly type?: string
   readonly preset?: string
   readonly id?: string
+  /** Takes the side of the wall opposite to the one the bay would take. */
+  readonly flipped?: boolean
 }
 
 /** The bay a point places, with the reason it is refused, if it is. */
@@ -50,22 +52,29 @@ function baySide(floor: Floor, wall: Wall, offset: number): WallSide {
   return offset >= 0 ? 'positive' : 'negative'
 }
 
+function otherSide(side: WallSide): WallSide {
+  return side === 'positive' ? 'negative' : 'positive'
+}
+
 /**
  * The bay that a point on the plan places on the nearest wall of the floor: on the side away from
  * the room when a room lies along only one side of the wall, else on the side of the point, and
- * slid along the wall to keep clear of both ends. The bay comes back with the message of the first
+ * slid along the wall to keep clear of both ends. A flipped bay takes the other side, before it is
+ * slid and checked, so the rules judge the side it stands on. The bay comes back with the message of the first
  * rule it breaks, so a preview can show it as refused.
  */
 export function placeBay(floor: Floor, point: Point, options: PlaceBayOptions = {}): BayPlacement {
   const hostWall = nearestWall(floor.walls, point)
   if (hostWall === undefined) return { refusal: 'no-wall' }
   const { along, offset } = projectOntoPath(wallPath(hostWall), point)
+  const { flipped = false, ...bayOptions } = options
+  const usualSide = baySide(floor, hostWall, offset)
   const bay = slidOntoHostWall(
     createBay({
-      ...options,
+      ...bayOptions,
       hostWallId: hostWall.id,
       position: along,
-      side: baySide(floor, hostWall, offset),
+      side: flipped ? otherSide(usualSide) : usualSide,
     }),
     floor,
   )
