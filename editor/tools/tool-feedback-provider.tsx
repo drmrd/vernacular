@@ -5,7 +5,6 @@ import {
   ReturnToSelectContext,
   ToolFeedbackContext,
   type ToolFeedback,
-  type ToolFeedbackValue,
 } from './tool-feedback-context'
 
 interface FeedbackState {
@@ -13,19 +12,10 @@ interface FeedbackState {
   readonly attempt: number
 }
 
-/** The feedback with the outline and candidate moved, where a `null` outline takes it away. */
-function withOutlineMoved(
-  feedback: ToolFeedback,
-  outline: readonly Point[] | null | undefined,
-  candidate: Point | undefined,
-): ToolFeedback {
-  const { outline: shownOutline, ...withoutOutline } = feedback
-  const movedOutline = outline === null ? undefined : (outline ?? shownOutline)
-  return {
-    ...withoutOutline,
-    ...(movedOutline ? { outline: movedOutline } : {}),
-    ...(candidate ? { candidate } : {}),
-  }
+function withoutOutline(feedback: ToolFeedback): ToolFeedback {
+  const kept = { ...feedback }
+  delete kept.outline
+  return kept
 }
 
 /**
@@ -43,11 +33,12 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const show = useCallback((feedback: ToolFeedback) => {
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
-  const moveOutline = useCallback<ToolFeedbackValue['moveOutline']>((outline, candidate) => {
-    setState((current) => ({
-      ...current,
-      feedback: withOutlineMoved(current.feedback, outline, candidate),
-    }))
+  const moveOutline = useCallback((outline: readonly Point[] | undefined, candidate?: Point) => {
+    const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
+    setState((current) => ({ ...current, feedback: { ...current.feedback, ...moved } }))
+  }, [])
+  const removeOutline = useCallback(() => {
+    setState((current) => ({ ...current, feedback: withoutOutline(current.feedback) }))
   }, [])
   const clear = useCallback(() => {
     setState((current) => ({ ...current, feedback: {} }))
@@ -62,8 +53,8 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
     [setTool, show],
   )
   const value = useMemo(
-    () => ({ ...state, show, moveOutline, clear }),
-    [state, show, moveOutline, clear],
+    () => ({ ...state, show, moveOutline, removeOutline, clear }),
+    [state, show, moveOutline, removeOutline, clear],
   )
   return (
     <ReturnToSelectContext.Provider value={returnToSelect}>

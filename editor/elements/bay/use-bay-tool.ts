@@ -77,7 +77,7 @@ interface BayGhost {
  * changes. It follows whichever of the pointer and the candidate moved last.
  */
 function useBayGhost(bayAt: BayAt): BayGhost {
-  const { feedback, show, moveOutline, clear } = useToolFeedback()
+  const { feedback, show, moveOutline, removeOutline, clear } = useToolFeedback()
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
   const followedRef = useRef<Point | null>(null)
 
@@ -86,8 +86,9 @@ function useBayGhost(bayAt: BayAt): BayGhost {
     const found = bayAt(followedRef.current)
     const bay = found?.placement.bay
     const hostWall = found?.floor.walls.find((wall) => wall.id === bay?.hostWallId)
-    moveOutline(bay && hostWall ? bayCorners(bay, hostWall) : null)
-  }, [bayAt, moveOutline])
+    if (bay && hostWall) moveOutline(bayCorners(bay, hostWall))
+    else removeOutline()
+  }, [bayAt, moveOutline, removeOutline])
 
   useEffect(redraw, [redraw])
 
