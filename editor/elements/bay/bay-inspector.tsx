@@ -16,6 +16,7 @@ import {
 import { Field, Stack } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
+import { usePressRefusal } from '../use-press-refusal'
 import { defaultFacetWindow } from './bay-default-glazing'
 import { BayDefaultWindowFields } from './bay-default-window-fields'
 import { BayFacetWindowFields } from './bay-facet-window-fields'
@@ -43,6 +44,10 @@ function BayTypeField({ bay, onChoose }: BayTypeFieldProps): ReactElement {
   )
 }
 
+function defaultWindowOnEveryFacet(bay: Bay): FacetWindowChange[] {
+  return facetLengths(bay).map((_, facet) => ({ facet, window: defaultFacetWindow(bay) }))
+}
+
 interface BayInspectorBodyProps {
   node: BaySceneNode
   units: UnitSystem
@@ -51,27 +56,29 @@ interface BayInspectorBodyProps {
 
 function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): ReactElement {
   const { values: bay, floorId, hostThickness } = node
+  const { refusal, press } = usePressRefusal(dispatch, [bay])
   const preferences = preferencesForUnits(units)
   const atFace = { bay, hostThickness, face: useBayMeasureFace(), preferences }
   const change = (changes: BayChanges) => dispatch(setBay(floorId, bay.id, changes))
-  const setWindows = (changes: FacetWindowChange[]) =>
-    dispatch(setBayFacetWindows(floorId, bay.id, changes))
-  const applyDefaultToAll = () =>
-    setWindows(facetLengths(bay).map((_, facet) => ({ facet, window: defaultFacetWindow(bay) })))
+  const pressChange = (changes: BayChanges, onApplied?: () => void) =>
+    press(setBay(floorId, bay.id, changes), onApplied)
+  const windows = (changes: FacetWindowChange[]) => setBayFacetWindows(floorId, bay.id, changes)
   return (
     <Stack gap="space-2">
-      <BayTypeField bay={bay} onChoose={(type) => dispatch(setBayType(floorId, bay.id, type))} />
+      <BayTypeField bay={bay} onChoose={(type) => press(setBayType(floorId, bay.id, type))} />
       <BayMeasureFaceChoice />
-      <BaySizeFields {...atFace} onChange={change} />
+      <BaySizeFields {...atFace} onChange={change} onPress={pressChange} />
       <BayFacetWindowFields
         {...atFace}
-        onWindowChange={(windowChange) => setWindows([windowChange])}
+        onWindowChange={(windowChange) => dispatch(windows([windowChange]))}
+        onWindowPress={(windowChange) => press(windows([windowChange]))}
       />
       <BayDefaultWindowFields
         bay={bay}
         preferences={preferences}
         onChange={change}
-        onApplyToAll={applyDefaultToAll}
+        onPress={pressChange}
+        onApplyToAll={() => press(windows(defaultWindowOnEveryFacet(bay)))}
       />
       <LengthField
         inputId={`bay-head-height-${bay.id}`}
@@ -81,6 +88,7 @@ function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): Rea
         onCommitMm={(headHeight) => change({ headHeight })}
         onClear={() => change({ headHeight: null })}
       />
+      {refusal === null ? null : <p role="alert">{refusal}</p>}
     </Stack>
   )
 }

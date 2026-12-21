@@ -23,6 +23,8 @@ export interface BayFacetWindowFieldsProps {
   preferences: UnitPreferences
   /** A refused change gives back its rejection, and the field shows the message of the rule. */
   onWindowChange: (change: FacetWindowChange) => CommitOutcome
+  /** A refused press leaves the bay as it was, and the inspector shows the message of the rule. */
+  onWindowPress: (change: FacetWindowChange) => void
 }
 
 interface FacetPickerProps {
@@ -77,9 +79,11 @@ interface FacetWindowSettingsProps {
   window: BayFacetWindow
   preferences: UnitPreferences
   onWindow: (window: BayFacetWindow) => CommitOutcome
+  onPressWindow: (window: BayFacetWindow) => void
 }
 
-function FacetWindowSettings({ at, window, preferences, onWindow }: FacetWindowSettingsProps) {
+function FacetWindowSettings(props: FacetWindowSettingsProps) {
+  const { at, window, preferences, onWindow, onPressWindow } = props
   const inputId = (name: string) => `bay-window-${name}-${at.bay.id}`
   const length = (name: string, label: string, valueMm: number | undefined) => ({
     inputId: inputId(name),
@@ -94,7 +98,7 @@ function FacetWindowSettings({ at, window, preferences, onWindow }: FacetWindowS
         inputId={inputId('type')}
         label="Window type"
         type={window.type}
-        onChoose={(type) => onWindow({ ...window, type })}
+        onChoose={(type) => onPressWindow({ ...window, type })}
       />
       <LengthField
         {...length('width', 'Window width', width)}
@@ -121,10 +125,12 @@ function FacetWindowSettings({ at, window, preferences, onWindow }: FacetWindowS
 
 /** The window of one facet of a bay, picked by the name of the facet. */
 export function BayFacetWindowFields(props: BayFacetWindowFieldsProps): ReactElement {
-  const { bay, hostThickness, face, preferences, onWindowChange } = props
+  const { bay, hostThickness, face, preferences, onWindowChange, onWindowPress } = props
   const [picked, setPicked] = useState(() => (facetsFromTheLeft(bay)[0] as { index: number }).index)
   const window = bay.facets?.[picked]?.window
   const onWindow = (changed: BayFacetWindow) => onWindowChange({ facet: picked, window: changed })
+  const onPressWindow = (changed: BayFacetWindow) =>
+    onWindowPress({ facet: picked, window: changed })
   return (
     <>
       <FacetPicker bay={bay} picked={picked} onPick={setPicked} />
@@ -133,7 +139,7 @@ export function BayFacetWindowFields(props: BayFacetWindowFieldsProps): ReactEle
           type="checkbox"
           checked={window !== undefined}
           onChange={(event) =>
-            onWindowChange(
+            onWindowPress(
               event.target.checked
                 ? { facet: picked, window: defaultFacetWindow(bay) }
                 : { facet: picked },
@@ -148,6 +154,7 @@ export function BayFacetWindowFields(props: BayFacetWindowFieldsProps): ReactEle
           window={window}
           preferences={preferences}
           onWindow={onWindow}
+          onPressWindow={onPressWindow}
         />
       )}
     </>

@@ -11,13 +11,15 @@ export interface BayDefaultWindowFieldsProps {
   preferences: UnitPreferences
   /** A refused change gives back its rejection, and the field shows the message of the rule. */
   onChange: (changes: BayChanges) => CommitOutcome
+  /** A refused press leaves the bay as it was, and the inspector shows the message of the rule. */
+  onPress: (changes: BayChanges) => void
   /** Gives every facet the default window, in one undo step. */
   onApplyToAll: () => void
 }
 
 /** The default window that new facets of a bay take, and the action that gives it to all. */
 export function BayDefaultWindowFields(props: BayDefaultWindowFieldsProps): ReactElement {
-  const { bay, preferences, onChange, onApplyToAll } = props
+  const { bay, preferences, onChange, onPress, onApplyToAll } = props
   const glazing = defaultGlazing(bay)
   const changeGlazing = (changes: Partial<BayGlazing>) =>
     onChange({ glazing: { ...glazing, ...changes } })
@@ -33,7 +35,7 @@ export function BayDefaultWindowFields(props: BayDefaultWindowFieldsProps): Reac
         inputId={`bay-default-window-type-${bay.id}`}
         label="Default window type"
         type={glazing.type}
-        onChoose={(type) => changeGlazing({ type })}
+        onChoose={(type) => onPress({ glazing: { ...glazing, type } })}
       />
       <LengthField
         {...length('window-height', 'Default window height', glazing.height)}
