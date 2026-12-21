@@ -12,8 +12,8 @@ import { useToolRegistry } from './tool-registry-context'
  */
 export function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore): void {
   const keepsSelection = useToolRegistry().tool(tool)?.keepsSelection === true
-  // Clears only on a change of tool, not at mount: the plan mounts again when it comes back from
-  // the 3D view, and that changes no tool.
+  // Clears only on a change of tool, not at mount: a selection made before the caller mounts is
+  // kept until the tool changes.
   const toolRef = useRef(tool)
   useEffect(() => {
     const isLeft = toolRef.current !== tool

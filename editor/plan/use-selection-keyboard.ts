@@ -3,7 +3,6 @@ import type { ClipboardStore, EditorSession, SelectionStore } from '../../bridge
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
-import { useSelectionScopedToSelectTool } from '../tools/use-selection-scoped-to-select-tool'
 import { useElementKinds } from './element-kinds-context'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
 import { handleSelectionTurnKey } from './selection-turn-key'
@@ -51,7 +50,6 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
   const { session, selection, clipboard, selectedIds, tool, activeFloorId } = deps
   const kinds = useElementKinds()
   const handleTurnKey = useSelectionTurnKey(session, selection)
-  useSelectionScopedToSelectTool(tool, selection)
   useEffect(() => {
     if (tool !== 'select') {
       return undefined

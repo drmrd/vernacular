@@ -97,8 +97,8 @@ function HiddenPlanToolDisarmer() {
   return null
 }
 
-// A render-nothing layer that drops the selection when a tool that does not keep it is armed, also
-// while the plan is hidden.
+// A render-nothing layer that drops the selection when a tool that does not keep it is armed. It sits
+// in the shell, not the plan, so it also runs while the plan is hidden.
 function SelectionScopeKeeper() {
   const { tool } = useActiveTool()
   useSelectionScopedToSelectTool(tool, useSelection())
