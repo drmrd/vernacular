@@ -77,9 +77,11 @@ function AngleLink({ linked, onToggle }: AngleLinkProps): ReactElement {
 }
 
 // The link starts on for a bay with one stored angle. Switching it off stores nothing; switching
-// it on again gives both sides the angle of the left side.
+// it on again gives both sides the angle of the left side. A bay that comes to store two angles,
+// from a typed side length or an undo, shows the link off.
 function BaySideAngleFields({ bay, onChange, onPress }: AngleFieldsProps): ReactElement {
-  const [linked, setLinked] = useState(bay.endSideAngle === undefined)
+  const [linkChosen, setLinked] = useState(bay.endSideAngle === undefined)
+  const linked = linkChosen && bay.endSideAngle === undefined
   const { refusal, attempt } = useRefusableChange(onChange)
   const left = leftSideEnd(bay)
   const stored = { sideAngle: angleOf(bay, 'start'), endSideAngle: angleOf(bay, 'end') }
