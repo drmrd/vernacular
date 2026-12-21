@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useRef } from 'react'
 import {
   addBay,
+  BAY_KIND_ID,
   bayFacets,
+  distanceToSegment,
+  pathEnd,
+  pathStart,
   placeBay,
+  wallPath,
   type Bay,
   type BayPlacement,
   type Floor,
   type Point,
   type Wall,
 } from '../../../core'
-import { useActiveFloorId, useEditorSession } from '../../../bridge'
+import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import type { PlanGestureInput } from '../../plan/plan-gesture'
 import { usePlanGesture } from '../../plan/use-plan-gesture'
+import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
+import { BAY_GOES_ON_A_WALL_SENTENCE } from './bay-tool-messages'
 import { useBayToolChoice } from './bay-tool-choice'
 
 interface BayOnFloor {
@@ -30,17 +37,32 @@ function bayCorners(bay: Bay, hostWall: Wall): Point[] {
   return [...facets.map((facet) => facet.start), ...facets.slice(-1).map((facet) => facet.end)]
 }
 
-/** The bay of the chosen type and preset that a point places on the active floor. */
+/** How far a point lies from the nearer face of the wall, or 0 inside the wall. */
+function distanceFromWall(point: Point, wall: Wall): number {
+  const path = wallPath(wall)
+  const centerlineDistance = distanceToSegment(point, pathStart(path), pathEnd(path))
+  return Math.max(0, centerlineDistance - wall.thickness / 2)
+}
+
+/**
+ * The bay of the chosen type and preset that a point places on the active floor. A point farther
+ * than the snap radius from every wall reaches none, as if the floor had no wall.
+ */
 function useBayAt(): BayAt {
   const session = useEditorSession()
   const floorId = useActiveFloorId()
+  const reachMm = useSnapRadiusMm()
   const { type, preset } = useBayToolChoice()
   return useCallback(
     (point) => {
       const floor = session.getProject().floors.find((candidate) => candidate.id === floorId)
-      return floor && { floor, placement: placeBay(floor, point, { type, preset }) }
+      if (floor === undefined) return undefined
+      const placement = placeBay(floor, point, { type, preset })
+      const hostWall = floor.walls.find((wall) => wall.id === placement.bay?.hostWallId)
+      const isInReach = hostWall !== undefined && distanceFromWall(point, hostWall) <= reachMm
+      return { floor, placement: isInReach ? placement : { refusal: 'no-wall' } }
     },
-    [session, floorId, type, preset],
+    [session, floorId, reachMm, type, preset],
   )
 }
 
@@ -71,14 +93,22 @@ function useBayGhost(bayAt: BayAt): (point: Point) => void {
  */
 export function useBayTool(): ToolPointerHandlers {
   const session = useEditorSession()
+  const selection = useSelection()
+  const { show } = useToolFeedback()
   const { viewport } = useViewport()
   const bayAt = useBayAt()
   const followPointer = useBayGhost(bayAt)
 
   function placeAt(point: Point): void {
     const found = bayAt(point)
-    const bay = found?.placement.bay
-    if (found && bay) session.dispatch(addBay(found.floor.id, bay))
+    if (found === undefined) return
+    const { bay, refusal } = found.placement
+    if (bay === undefined) return show({ notice: BAY_GOES_ON_A_WALL_SENTENCE })
+    if (refusal !== undefined) return show({ notice: refusal })
+    const outcome = session.dispatch(addBay(found.floor.id, bay))
+    if (outcome.status === 'rejected') return show({ notice: outcome.rejection.message })
+    selection.setSelection([{ kind: BAY_KIND_ID, id: bay.id }])
+    show({})
   }
 
   function onInput(input: PlanGestureInput): void {
