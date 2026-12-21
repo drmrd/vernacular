@@ -1,10 +1,14 @@
 import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
-import { withNewPorchSteps, type NewFlightPlace } from './new-porch-steps'
+import {
+  NEW_PORCH_STEPS_TREAD_DEPTH_MM,
+  withNewPorchSteps,
+  type NewFlightPlace,
+} from './new-porch-steps'
 import { edgeEnd, endOf, startOf } from './porch-flight-span'
 import { porchLevels, type PorchContext } from './porch-levels'
-import { porchFlights, type PorchFlight } from './porch-steps'
+import { flightTreadCount, porchFlights, type PorchFlight } from './porch-steps'
 import { woundStoredPorch } from './porch-winding'
 
 /** The flight a placement at a place adds, before it is added. */
@@ -39,4 +43,9 @@ export function newFlightPreview(
   if (edge === undefined || flight === undefined) return undefined
   const [derived] = porchFlights({ ...wound, steps: [flight] }, porchLevels(wound, context))
   return derived && { flight, derived, span: flightSpan(wound.outline, edge, flight) }
+}
+
+/** How far a new flight reaches out from the deck edge: its treads times their depth; 0 with none. */
+export function newFlightRun(porch: Porch, context: PorchContext): number {
+  return flightTreadCount(porchLevels(porch, context)) * NEW_PORCH_STEPS_TREAD_DEPTH_MM
 }

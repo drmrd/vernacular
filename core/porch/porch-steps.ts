@@ -58,11 +58,21 @@ function treadCorners(
   return [at(-1, depths.near), at(-1, depths.far), at(1, depths.far), at(1, depths.near)]
 }
 
+/** How many risers a flight needs from the grade up to the deck. */
+function flightRiserCount(levels: PorchLevels): number {
+  return Math.max(0, countToCover(levels.deckTop - levels.grade, MAXIMUM_RISER_HEIGHT_MM))
+}
+
+/** How many treads a flight from the grade up to the deck has: one fewer than its risers. */
+export function flightTreadCount(levels: PorchLevels): number {
+  return Math.max(0, flightRiserCount(levels) - 1)
+}
+
 function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevels): PorchFlight {
   const rise = levels.deckTop - levels.grade
-  const riserCount = Math.max(0, countToCover(rise, MAXIMUM_RISER_HEIGHT_MM))
+  const riserCount = flightRiserCount(levels)
   const riserHeight = riserCount > 0 ? rise / riserCount : 0
-  const treads = Array.from({ length: Math.max(0, riserCount - 1) }, (_, index) => ({
+  const treads = Array.from({ length: flightTreadCount(levels) }, (_, index) => ({
     corners: treadCorners(frame, flight.width, {
       near: index * flight.treadDepth,
       far: (index + 1) * flight.treadDepth,
