@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, type MutableRefObject } from 'react'
 import {
   addBay,
   BAY_KIND_ID,
@@ -15,6 +15,7 @@ import {
   type Wall,
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
+import { candidateSentence } from '../../plan/keyboard-candidate'
 import type { PlanGestureInput } from '../../plan/plan-gesture'
 import { usePlanGesture } from '../../plan/use-plan-gesture'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
@@ -23,6 +24,9 @@ import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { BAY_GOES_ON_A_WALL_SENTENCE } from './bay-tool-messages'
 import { useBayToolChoice } from './bay-tool-choice'
+import { useBayToolKeys } from './use-bay-tool-keys'
+
+const PLAN_ORIGIN: Point = { x: 0, y: 0 }
 
 interface BayOnFloor {
   readonly floor: Floor
@@ -67,19 +71,27 @@ function useBayAt(): BayAt {
 }
 
 interface BayGhost {
+  /** The point the arrow keys move and Enter places at. */
+  readonly candidateRef: MutableRefObject<Point>
+  /** Makes a point the candidate and has the ghost follow it, announcing it. */
+  readonly moveCandidate: (point: Point) => void
   readonly followPointer: (point: Point) => void
   /** Takes the ghost away, with what the tool said. */
   readonly leavePlan: () => void
 }
 
-/** The ghost of the bay that a press at the pointer places, drawn again when the choice changes. */
+/**
+ * The ghost of the bay that a press at the followed point places, drawn again when the choice
+ * changes. It follows whichever of the pointer and the candidate moved last.
+ */
 function useBayGhost(bayAt: BayAt): BayGhost {
-  const { moveOutline, clear } = useToolFeedback()
-  const pointerRef = useRef<Point | null>(null)
+  const { show, moveOutline, clear } = useToolFeedback()
+  const candidateRef = useRef<Point>(PLAN_ORIGIN)
+  const followedRef = useRef<Point | null>(null)
 
   const redraw = useCallback((): void => {
-    if (pointerRef.current === null) return
-    const found = bayAt(pointerRef.current)
+    if (followedRef.current === null) return
+    const found = bayAt(followedRef.current)
     const bay = found?.placement.bay
     const hostWall = found?.floor.walls.find((wall) => wall.id === bay?.hostWallId)
     if (bay && hostWall) moveOutline(bayCorners(bay, hostWall))
@@ -87,30 +99,39 @@ function useBayGhost(bayAt: BayAt): BayGhost {
 
   useEffect(redraw, [redraw])
 
+  function moveCandidate(point: Point): void {
+    candidateRef.current = point
+    followedRef.current = point
+    show({ candidate: point, announcement: candidateSentence(point) })
+    redraw()
+  }
+
   function followPointer(point: Point): void {
-    pointerRef.current = point
+    followedRef.current = point
     redraw()
   }
 
   function leavePlan(): void {
-    pointerRef.current = null
+    followedRef.current = null
     clear()
   }
 
-  return { followPointer, leavePlan }
+  return { candidateRef, moveCandidate, followPointer, leavePlan }
 }
 
 /**
  * One primary press places a bay of the chosen type and preset on the nearest wall of the active
- * floor. The ghost shows the bay a press would place.
+ * floor, and selects it. The arrow keys move the candidate and Enter places at it. The ghost shows
+ * the bay a press would place.
  */
 export function useBayTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const { show } = useToolFeedback()
   const { viewport } = useViewport()
+  const floorId = useActiveFloorId()
   const bayAt = useBayAt()
-  const { followPointer, leavePlan } = useBayGhost(bayAt)
+  const { candidateRef, moveCandidate, followPointer, leavePlan } = useBayGhost(bayAt)
 
   function placeAt(point: Point): void {
     const found = bayAt(point)
@@ -123,6 +144,8 @@ export function useBayTool(): ToolPointerHandlers {
     selection.setSelection([{ kind: BAY_KIND_ID, id: bay.id }])
     show({})
   }
+
+  useBayToolKeys({ candidateRef, moveCandidate, placeAt, canPlace: floorId !== null })
 
   function onInput(input: PlanGestureInput): void {
     if (input.type === 'press') placeAt(input.at)
