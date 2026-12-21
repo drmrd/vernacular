@@ -1,11 +1,11 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { BAY_MESSAGES, createOpening, type Bay, type Point } from '../../../core'
-import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-support'
+import { BAY_MESSAGES, type Bay, type Point } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
   armBayTool,
+  houseWithDoor,
   keyOf,
   mountArmed,
   moveCandidateTo,
@@ -64,17 +64,6 @@ function withoutId(bay: Bay): Bay {
 
 function toolIsChecked(name: 'Bay window' | 'Select'): boolean {
   return screen.getByRole('radio', { name }).getAttribute('aria-checked') === 'true'
-}
-
-function houseWithDoor() {
-  const door = createOpening({
-    id: 'door',
-    type: 'door',
-    hostWallId: 'south',
-    position: 4000,
-    width: 900,
-  })
-  return houseProject(houseFloor([], { openings: [door] }))
 }
 
 describe('the arrow keys with the Bay window tool', () => {

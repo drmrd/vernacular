@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BAY_MESSAGES, createOpening, type Point } from '../../../core'
-import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-support'
-import { mountArmed, planNotice, UPPER_FLOOR_ID } from './bay-tool-test-support'
+import { BAY_MESSAGES, type Point } from '../../../core'
+import { houseWithDoor, mountArmed, planNotice, UPPER_FLOOR_ID } from './bay-tool-test-support'
 
 const MIDDLE_OF_SOUTH_WALL: Point = { x: 4000, y: -100 }
 const NEAR_THE_WEST_END: Point = { x: 2000, y: -100 }
@@ -9,18 +8,6 @@ const PAST_THE_WEST_END: Point = { x: 600, y: -100 }
 const BESIDE_THE_EAST_WALL: Point = { x: 8100, y: 3000 }
 const INSIDE_THE_HOUSE: Point = { x: 4000, y: 100 }
 const BEYOND_REACH_OF_EVERY_WALL = 1000
-
-/** A house with a door across the middle of its south wall, where no bay may stand. */
-function houseWithDoor() {
-  const door = createOpening({
-    id: 'door',
-    type: 'door',
-    hostWallId: 'south',
-    position: 4000,
-    width: 900,
-  })
-  return houseProject(houseFloor([], { openings: [door] }))
-}
 
 describe('the ghost of the Bay window tool', () => {
   it('shows nothing before the pointer is over the plan', async () => {

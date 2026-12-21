@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BAY_KIND_ID, elementKey, type Bay, type Point } from '../../../core'
+import { BAY_KIND_ID, createOpening, elementKey, type Bay, type Point } from '../../../core'
+import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-support'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
 import {
@@ -11,6 +12,18 @@ import {
 
 export { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support'
 export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
+
+/** A house with a door across the middle of its south wall, where no bay may stand. */
+export function houseWithDoor() {
+  const door = createOpening({
+    id: 'door',
+    type: 'door',
+    hostWallId: 'south',
+    position: 4000,
+    width: 900,
+  })
+  return houseProject(houseFloor([], { openings: [door] }))
+}
 
 /** The tool rail and the plan over the invented story, with the Bay window tool not yet armed. */
 export function mountBayTool(options: MountRoofToolOptions = {}) {

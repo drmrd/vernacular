@@ -1,8 +1,13 @@
 import { act, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { BAY_MESSAGES, createBay, createOpening, type Point } from '../../../core'
-import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-support'
-import { keyOf, mountArmed, planNotice, GROUND_FLOOR_ID } from './bay-tool-test-support'
+import { BAY_MESSAGES, createBay, type Point } from '../../../core'
+import {
+  houseWithDoor,
+  keyOf,
+  mountArmed,
+  planNotice,
+  GROUND_FLOOR_ID,
+} from './bay-tool-test-support'
 
 const MIDDLE_BUTTON = 1
 const SECONDARY_BUTTON = 2
@@ -15,18 +20,6 @@ const SECOND_SPOT: Point = { x: 1400, y: -100 }
 
 function bayOption(number: number): HTMLElement | null {
   return screen.queryByRole('option', { name: new RegExp(`^Bay window ${number},`) })
-}
-
-/** A house with a door across the middle of its south wall, where no bay may stand. */
-function houseWithDoor() {
-  const door = createOpening({
-    id: 'door',
-    type: 'door',
-    hostWallId: 'south',
-    position: 4000,
-    width: 900,
-  })
-  return houseProject(houseFloor([], { openings: [door] }))
 }
 
 describe('one press with the Bay window tool', () => {
