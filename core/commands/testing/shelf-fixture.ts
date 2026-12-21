@@ -1,8 +1,12 @@
 // A toy document and its commands, for the tests of transactions that need no project.
 
+import { requireRule } from '../../model/require-rule'
 import type { CommandOf } from '../command'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+
+/** The most that `limit` accepts. */
+export const LIMIT = 10
 
 export interface Shelf {
   count: number
@@ -13,6 +17,7 @@ export interface ShelfCommands {
   set: { value: number }
   append: { item: number }
   setItems: { items: readonly number[] }
+  limit: { value: number }
 }
 
 export function set(value: number): CommandOf<ShelfCommands, 'set'> {
@@ -25,6 +30,11 @@ export function append(item: number): CommandOf<ShelfCommands, 'append'> {
 
 export function setItems(items: readonly number[]): CommandOf<ShelfCommands, 'setItems'> {
   return { type: 'setItems', params: { items }, description: `set items ${items.join(' ')}` }
+}
+
+/** A command that changes two slices and then breaks a rule when the value is over ten. */
+export function limit(value: number): CommandOf<ShelfCommands, 'limit'> {
+  return { type: 'limit', params: { value }, description: `limit ${value}` }
 }
 
 export function shelfRegistry(): CommandRegistry<Shelf, ShelfCommands> {
@@ -42,6 +52,13 @@ export function shelfRegistry(): CommandRegistry<Shelf, ShelfCommands> {
     .register('setItems', {
       apply(shelf, { items }) {
         shelf.items = items
+      },
+    })
+    .register('limit', {
+      apply(shelf, { value }) {
+        shelf.count = value
+        shelf.items = [...shelf.items, value]
+        requireRule(value <= LIMIT, 'roof/pitch-range', 'The count must be at most 10.')
       },
     })
 }

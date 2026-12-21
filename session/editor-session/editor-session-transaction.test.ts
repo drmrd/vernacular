@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { addFloor, addWall, createEmptyProject, isEmptyChangeSet, type Project } from '../../core'
+import {
+  addFloor,
+  addWall,
+  createEmptyProject,
+  isEmptyChangeSet,
+  setWallThickness,
+  type DispatchOutcome,
+  type Project,
+  type Rejection,
+} from '../../core'
 import { createEditorSession, type EditorSession } from './editor-session'
 import type { SessionChange } from './session-change'
 
@@ -122,5 +131,45 @@ describe('the commit of a transaction in a session', () => {
     expect(session.getSceneGraph().walls).toEqual([])
     expect(session.canUndo()).toBe(false)
     expect(session.canRedo()).toBe(true)
+  })
+})
+
+function rejectionOfOutcome(outcome: DispatchOutcome): Rejection {
+  if (outcome.status !== 'rejected') throw new Error(`expected rejected, got ${outcome.status}`)
+  return outcome.rejection
+}
+
+describe('a step that breaks a rule in a transaction of a session', () => {
+  function transactionWithOneWall() {
+    const { session, floorId } = sessionOnProjectWithFloor()
+    const [first, second] = threeWalls(floorId)
+    const transaction = session.beginTransaction('Draw walls')
+    transaction.dispatch(first!)
+    const thinWall = setWallThickness(floorId, first!.params.wall.id, 0)
+    return { session, transaction, first: first!, second: second!, thinWall }
+  }
+
+  it('is rejected with the rule, tells no subscriber, and leaves the transaction open', () => {
+    const { session, transaction, first, thinWall } = transactionWithOneWall()
+    const changes = listen(session)
+
+    const outcome = transaction.dispatch(thinWall)
+
+    expect(rejectionOfOutcome(outcome).rule).toBe('length/positive')
+    expect(changes).toEqual([])
+    expect(transaction.isOpen()).toBe(true)
+    expect(wallIds(session)).toEqual(idsOf([first]))
+  })
+
+  it('leaves a replace with such a command as it was and tells no subscriber', () => {
+    const { session, transaction, first, second, thinWall } = transactionWithOneWall()
+    const changes = listen(session)
+
+    const outcome = transaction.replace([first, second, thinWall])
+
+    expect(rejectionOfOutcome(outcome).rule).toBe('length/positive')
+    expect(changes).toEqual([])
+    expect(wallIds(session)).toEqual(idsOf([first]))
+    expect(transaction.commit().status).toBe('applied')
   })
 })
