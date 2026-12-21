@@ -1,10 +1,9 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Porch } from '../model/porch'
 import { resolveGradeElevation } from '../model/site'
-import type { Project } from '../model/types'
 import { acceptedPorch } from '../porch/porch-rules'
 import {
-  placedBodiesOfProject,
+  placedBodiesOfContext,
   porchRoofSurroundingsOf,
   sameOverlapping,
   type OverlappingBody,
@@ -77,10 +76,10 @@ function memoizedPorchNode(
 function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
   let cache = new Map<string, CachedPorchNode>()
   let previous: readonly PorchSceneNode[] = []
-  return (project: Project) => {
+  return (project, context) => {
     const gradeElevation = resolveGradeElevation(project.site)
     const seen = new Map<string, CachedPorchNode>()
-    const among = placedBodiesOfProject(project)
+    const among = placedBodiesOfContext(project, context)
     const nodes = project.floors.flatMap((floor) =>
       (floor.porches ?? []).flatMap((porch) => {
         const { floorAboveId, joined, overlapping } = porchRoofSurroundingsOf(among, floor, porch)

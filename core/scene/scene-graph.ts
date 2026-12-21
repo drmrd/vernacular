@@ -8,6 +8,7 @@ import { furnitureFootprintCorners } from '../model/furniture-footprint'
 import { effectiveWallThickness } from './construction-profile'
 import { openingsWithHosts, type OpeningWithHost } from './opening-hosts'
 import { withRoomSide } from './opening-room-side'
+import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { cutRoomNode, type RoomCut } from './room-cut'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
@@ -397,6 +398,7 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   dimensionNodes: deriveDimensionNodesForFloor,
   stairNodes: deriveStairNodes,
   furnitureNode: deriveFurnitureNode,
+  placedBodies: placedBodiesOfProject,
 }
 
 /** Pure projection of the project model into a normalized scene graph. */

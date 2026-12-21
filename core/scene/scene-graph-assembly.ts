@@ -8,6 +8,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project, Wall } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import type { PlacedBodiesOfProject } from './overlapping-roof-bodies'
 import type {
   DimensionSceneNode,
   FurnitureSceneNode,
@@ -43,6 +44,7 @@ export interface SceneNodeDerivations {
   readonly dimensionNodes: (floor: Floor) => DimensionSceneNode[]
   readonly stairNodes: (project: Project) => StairSceneNode[]
   readonly furnitureNode: (floor: Floor, item: FurnitureInstance) => FurnitureSceneNode
+  readonly placedBodies: (project: Project) => PlacedBodiesOfProject
 }
 
 /**
@@ -102,7 +104,10 @@ export function assembleSceneGraph(
     geometry: derive.planGeometry(floor, project.roomRecords),
   }))
   const planGeometry = floorsWithGeometry.map(({ geometry }) => geometry)
-  const elements = deriveElementsOfKinds(project, kindDerivers, { planGeometry })
+  const elements = deriveElementsOfKinds(project, kindDerivers, {
+    planGeometry,
+    placedBodies: derive.placedBodies(project),
+  })
   const roomCuts = roomCutsOf(elements, kindDerivers)
   const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
     derive.roomNodes(floor, geometry, cutShapesOn(floor, roomCuts)),

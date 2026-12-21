@@ -4,6 +4,7 @@ import {
   planBoundsOverlap,
   type PlanBounds,
 } from '../geometry/plan-bounds'
+import type { DerivationContext } from '../elements/element-kind'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { floorAboveOf } from '../model/floor-above'
 import type { Porch } from '../model/porch'
@@ -193,6 +194,26 @@ export interface PlacedBodiesOfProject extends PlacedBodies {
 
 export function placedBodiesOfProject(project: Project): PlacedBodiesOfProject {
   return { floors: project.floors, ...placedBodiesOfPass(placedRoofBodies(project)) }
+}
+
+/**
+ * The placed bodies of a project, kept while the project keeps the same floors array, which is all
+ * they are read from. One is kept at a time, so the projects of the undo history hold none.
+ */
+export function createPlacedBodiesDeriver(): (project: Project) => PlacedBodiesOfProject {
+  let kept: PlacedBodiesOfProject | undefined
+  return (project) => {
+    if (kept?.floors !== project.floors) kept = placedBodiesOfProject(project)
+    return kept
+  }
+}
+
+/** The placed bodies the scene graph shares between its kinds, or new ones for a context built by hand. */
+export function placedBodiesOfContext(
+  project: Project,
+  context: DerivationContext,
+): PlacedBodiesOfProject {
+  return context.placedBodies ?? placedBodiesOfProject(project)
 }
 
 /** What a roof node reads from the rest of the project, besides its own floor. */
