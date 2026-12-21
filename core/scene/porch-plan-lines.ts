@@ -65,9 +65,14 @@ function arrowPrimitives(flight: PorchFlight): PlanPrimitive[] {
   ]
 }
 
+/** The treads of one flight, then its arrow up to the deck. Nothing for a flight with no tread. */
+export function porchFlightPrimitives(flight: PorchFlight): PlanPrimitive[] {
+  return [...treadPrimitives(flight), ...arrowPrimitives(flight)]
+}
+
 /** The treads of each flight of the porch's steps, each followed by its arrow up to the deck. */
 export function porchStepPrimitives(node: PorchSceneNode): readonly PlanPrimitive[] {
-  return node.flights.flatMap((flight) => [...treadPrimitives(flight), ...arrowPrimitives(flight)])
+  return node.flights.flatMap(porchFlightPrimitives)
 }
 
 /** The hidden lines of the porch's roof. */

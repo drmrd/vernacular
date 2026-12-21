@@ -1453,6 +1453,7 @@ export type { ElementLabelOptions } from './scene/element-labels'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
 export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/porch-scene-node'
 export { PORCH_NODE_PREFIX, porchSceneNode } from './scene/porch-scene-node'
+export { porchFlightPrimitives } from './scene/porch-plan-lines'
 export { PORCH_KIND_ID, porchKind } from './scene/porch-kind'
 export type {
   PlacedPlanPrimitive,
