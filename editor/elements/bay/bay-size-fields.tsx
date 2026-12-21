@@ -1,7 +1,10 @@
 import { useState, type ReactElement } from 'react'
 import {
   bayFaceMeasures,
+  bayForm,
   bayFromFaceMeasure,
+  MAX_BOW_SEGMENTS,
+  MIN_BOW_SEGMENTS,
   sideAngles,
   type Bay,
   type BayChanges,
@@ -9,6 +12,7 @@ import {
   type TypedBayMeasure,
   type UnitPreferences,
 } from '../../../core'
+import { Field } from '../../design-system'
 import { AngleField } from '../../plan/angle-field'
 import { DEG_TO_RAD, RAD_TO_DEG } from '../../plan/angles'
 import { LengthField } from '../../plan/length-field'
@@ -100,6 +104,52 @@ function BaySideAngleFields({ bay, onPress }: AngleFieldsProps): ReactElement {
   )
 }
 
+/** The facet length of a bow follows its width, its depth, and its count, so it takes no entry. */
+function ignoreTyped(): void {}
+
+type FacetLengthFieldProps = Pick<BaySizeFieldsProps, 'bay' | 'preferences'> & {
+  valueMm: number | undefined
+}
+
+function BowFacetLengthField({ bay, preferences, valueMm }: FacetLengthFieldProps): ReactElement {
+  return (
+    <LengthField
+      inputId={`bay-facet-length-${bay.id}`}
+      label="Facet length"
+      valueMm={valueMm}
+      preferences={preferences}
+      onCommitMm={ignoreTyped}
+      readOnly
+    />
+  )
+}
+
+const BOW_FACET_COUNTS = Array.from(
+  { length: MAX_BOW_SEGMENTS - MIN_BOW_SEGMENTS + 1 },
+  (_, index) => MIN_BOW_SEGMENTS + index,
+)
+
+type FacetCountFieldProps = Pick<BaySizeFieldsProps, 'bay' | 'onPress'>
+
+function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElement {
+  const selectId = `bay-segments-${bay.id}`
+  return (
+    <Field htmlFor={selectId} label="Number of facets">
+      <select
+        id={selectId}
+        value={bay.segments}
+        onChange={(event) => onPress({ segments: Number(event.target.value) })}
+      >
+        {BOW_FACET_COUNTS.map((count) => (
+          <option key={count} value={count}>
+            {count}
+          </option>
+        ))}
+      </select>
+    </Field>
+  )
+}
+
 /**
  * The depth, the length of each facet from the left, the width, and the side angles of a bay, read
  * along one face of its walls. A box has no side lengths and no angles to type.
@@ -108,6 +158,7 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
   const { bay, hostThickness, face, preferences, onChange, onPress } = props
   const measures = bayFaceMeasures(bay, hostThickness, face)
   const isCanted = sideAngles(bay) !== undefined
+  const isBow = bayForm(bay) === 'bow'
   const field = (label: string, valueMm: number, measure: TypedBayMeasure['measure']) => (
     <LengthField
       inputId={`bay-${measure}-${bay.id}`}
@@ -125,10 +176,19 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
     <>
       {field('Depth', measures.depth, 'depth')}
       {sideField('Left side', leftSideEnd(bay))}
-      {field('Front', measures.facetLengths[1] as number, 'front')}
+      {isBow ? (
+        <BowFacetLengthField
+          bay={bay}
+          preferences={preferences}
+          valueMm={measures.facetLengths[1]}
+        />
+      ) : (
+        field('Front', measures.facetLengths[1] as number, 'front')
+      )}
       {sideField('Right side', rightSideEnd(bay))}
       {field('Width', measures.width, 'width')}
       {isCanted ? <BaySideAngleFields bay={bay} onPress={onPress} /> : null}
+      {isBow ? <BowFacetCountField bay={bay} onPress={onPress} /> : null}
     </>
   )
 }

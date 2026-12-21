@@ -1,4 +1,4 @@
-import { facetLengths, type Bay } from '../../../core'
+import { bayForm, facetLengths, type Bay } from '../../../core'
 
 /** The end of the host wall that a side of a bay stands at. */
 export type BaySideEnd = 'start' | 'end'
@@ -25,12 +25,18 @@ export interface NamedBayFacet {
 
 const FACET_NAMES_FROM_THE_LEFT = ['Left side', 'Front', 'Right side']
 
-/** The facets of a bay from the left, named as the size fields name their lengths. */
+function facetName(bay: Bay, place: number): string {
+  return bayForm(bay) === 'bow'
+    ? `Facet ${place + 1}`
+    : (FACET_NAMES_FROM_THE_LEFT[place] as string)
+}
+
+/**
+ * The facets of a bay from the left, named as the size fields name their lengths. The facets of a
+ * bow are numbered from the left.
+ */
 export function facetsFromTheLeft(bay: Bay): NamedBayFacet[] {
   const fromTheStart = facetLengths(bay).map((_, index) => index)
   const fromTheLeft = leftSideEnd(bay) === 'start' ? fromTheStart : fromTheStart.reverse()
-  return fromTheLeft.map((index, place) => ({
-    index,
-    name: FACET_NAMES_FROM_THE_LEFT[place] as string,
-  }))
+  return fromTheLeft.map((index, place) => ({ index, name: facetName(bay, place) }))
 }

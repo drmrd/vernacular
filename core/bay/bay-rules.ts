@@ -12,8 +12,8 @@ const MIN_DEPTH_MM = 150
 const MIN_FRONT_MM = 300
 const MIN_SIDE_ANGLE_DEGREES = 15
 const MAX_SIDE_ANGLE_DEGREES = 89
-const MIN_BOW_SEGMENTS = 3
-const MAX_BOW_SEGMENTS = 9
+export const MIN_BOW_SEGMENTS = 3
+export const MAX_BOW_SEGMENTS = 9
 
 function sideAngleRule(side: 'start' | 'end'): BayRule {
   return {
