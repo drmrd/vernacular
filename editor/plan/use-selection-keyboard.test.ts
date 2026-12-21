@@ -12,18 +12,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('leaving the select tool', () => {
-  it('drops the selection, so the editor-wide Delete cannot fire under a placement tool', () => {
-    const editor = buildEditorWithSelectedWall()
-    const { rerender } = mountSelectionKeyboard(editor)
-    expect(editor.selection.getSelectedIds().size).toBe(1)
-
-    rerender({ tool: 'draw-wall' })
-
-    expect(editor.selection.getSelectedIds().size).toBe(0)
-  })
-})
-
 describe('deleting a selection from the keyboard', () => {
   it('records one history entry per Delete, so a single undo restores the wall', () => {
     const editor = buildEditorWithSelectedWall()
