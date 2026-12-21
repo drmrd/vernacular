@@ -1,6 +1,7 @@
 import type { Bay, BayFacet, BayGlazing } from '../model/bay'
 import type { WallSide } from '../model/types'
 import type { BayPreset, BayType } from '../registries/bay-types'
+import { facetLengths } from './bay-facets'
 import { bayTypeNamed } from './bay-type-named'
 
 export interface NewBayOptions {
@@ -16,7 +17,6 @@ export interface NewBayOptions {
 }
 
 const DEFAULT_BAY_TYPE_ID = 'canted-bay'
-const FACET_COUNT = 3
 
 function presetValues(
   bayType: BayType,
@@ -38,7 +38,7 @@ function facetWithDefaultWindow({ type, height, sillHeight }: BayGlazing): BayFa
 export function createBay(options: NewBayOptions): Bay {
   const bayType = bayTypeNamed(options.type ?? DEFAULT_BAY_TYPE_ID)
   const { glazing, ...shape } = bayType.defaults
-  return {
+  const bay: Bay = {
     id: options.id ?? globalThis.crypto.randomUUID(),
     type: bayType.id,
     hostWallId: options.hostWallId,
@@ -47,6 +47,6 @@ export function createBay(options: NewBayOptions): Bay {
     ...shape,
     ...presetValues(bayType, options.preset),
     glazing: { ...glazing },
-    facets: Array.from({ length: FACET_COUNT }, () => facetWithDefaultWindow(glazing)),
   }
+  return { ...bay, facets: facetLengths(bay).map(() => facetWithDefaultWindow(glazing)) }
 }
