@@ -41,6 +41,41 @@ export function bayAtFace(bay: Bay, hostThickness: number, face: BayFace): Bay {
   }
 }
 
+/** Where one face of a facet starts and ends, in millimeters from the start of its centerline. */
+export interface FacetFaceSpan {
+  readonly start: number
+  readonly end: number
+}
+
+/** How far inside the end of its centerline the chosen face of a side meets the host wall. */
+function hostCornerInset(sideAngle: number | undefined, hostHalf: number, facetHalf: number) {
+  const angle = toRadians(sideAngle ?? SQUARE_DEGREES)
+  return (hostHalf - facetHalf * Math.cos(angle)) / Math.sin(angle)
+}
+
+/** How far past the end of its centerline the outer face of a facet reaches at a front corner. */
+function frontCornerReach(sideAngle: number | undefined, facetHalf: number): number {
+  return facetHalf * Math.tan(toRadians(sideAngle ?? SQUARE_DEGREES) / 2)
+}
+
+/** The span of one face of each facet, from the one nearest the start of the host wall. */
+export function facetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): FacetFaceSpan[] {
+  const hostHalf = hostThickness / 2
+  const facetHalf = (bay.wallThickness ?? hostThickness) / 2
+  const angles = sideAngles(bay)
+  const outward = face === 'outer' ? 1 : -1
+  const cornerInsets = [
+    hostCornerInset(angles?.start, hostHalf, facetHalf),
+    -frontCornerReach(angles?.start, facetHalf),
+    -frontCornerReach(angles?.end, facetHalf),
+    hostCornerInset(angles?.end, hostHalf, facetHalf),
+  ].map((inset) => outward * inset)
+  return facetLengths(bay).map((length, facet) => ({
+    start: cornerInsets[facet] as number,
+    end: length - (cornerInsets[facet + 1] as number),
+  }))
+}
+
 /** The measures of a bay along one face of its walls, with the host wall as thick as given. */
 export function bayFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFaceMeasures {
   const atFace = bayAtFace(bay, hostThickness, face)
