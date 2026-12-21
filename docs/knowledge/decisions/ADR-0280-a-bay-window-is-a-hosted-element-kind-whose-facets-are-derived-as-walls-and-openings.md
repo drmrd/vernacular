@@ -231,6 +231,43 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 - A bay drawn by hand as angled walls keeps working and is not converted. A convert command is a
   follow-up issue.
 
+## Note (2026-12-21): the Bay window tool flips the side with `F`
+
+While the Bay window tool is armed, plain `F` moves the candidate bay to the other side of its
+wall, and a second `F` moves it back. The tool matches the lowercased key with no Ctrl, Cmd, Alt,
+or Shift held, so Caps Lock still flips and Cmd+F or Ctrl+F stays the browser's find. The tool
+claims the press, and the plan's live region says "Bay window flipped to the other side of the
+wall" or "Bay window flipped back". The flip holds while the candidate moves by the arrow keys or
+the pointer. It ends when a bay is placed and when the tool is left, so the next bay goes on the
+usual side again.
+
+The flip is an option of `placeBay` (`flipped`). It takes the side opposite to the usual one before
+the bay is slid along the wall and checked, so the rules judge the side the bay will stand on.
+
+Three reasons decide the key:
+
+- The keymap spec (`docs/specs/2026-07-06-keyboard-and-command-model.md`) keeps `H` and `F` as the
+  flip toggles of a selected opening. A bay is a hosted element with windows in a wall, so one
+  letter for a flip to the other side serves both.
+- The precedence ladder of ADR-0155 puts a claim of the armed tool above the global keys, and
+  ADR-0283 moves fit to content to the global rung. In that end state the tool's `F` wins with no
+  special case, as the Chimney tool's `R` does (ADR-0288).
+- Fit to content holds `f` only until issue #1687 settles the reserved Furniture letter. The bay's
+  key on the tool rung is not affected by that choice.
+
+Two keys were not taken. `Y` is Mirror, which swaps the left and right of a piece against its wall;
+a bay has a left and a right side of its own, so Mirror is a separate later feature. Shift+F is the
+reserved anchor that arms the Furniture tool, and a chord is harder for one-handed, switch, and
+sticky-key users.
+
+Fit to content stands down for a press that a tool claimed (ADR-0155, update of 2026-12-21). It
+still fits under Select, under every tool that does not claim `F`, and from the Fit to content
+button. The bay tool options have no visible flip control yet, so a touch user cannot flip; a
+follow-up issue covers it.
+
+Tests: `core/bay/place-bay.test.ts`, `editor/elements/bay/bay-tool-keyboard.test.tsx`, and
+`editor/elements/bay/bay-tool-announce.test.tsx`.
+
 ## References
 
 - `docs/specs/2026-12-18-bay-and-bow-windows.md`

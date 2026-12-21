@@ -521,8 +521,10 @@ registry (ADR-0272).
 - A place where a rule refuses the bay shows the preview as refused, with the message of the rule.
 - A click places the bay and selects it. That is one undo step, and the room grows at once. A
   placed bay has equal sides and the default window in every facet. The inspector changes both.
-- The keyboard path follows ADR-0115: choose a wall, move the candidate along it, flip its side,
-  place, and cancel.
+- The keyboard path follows ADR-0115: choose a wall, move the candidate along it, flip its side
+  with `F`, place, and cancel. The flip holds while the candidate moves and ends when a bay is
+  placed or the tool is left. While the tool is armed, `F` belongs to the tool and does not fit
+  the view to the content. The Fit to content button still does.
 - A journey test places a bay and reads the larger area.
 
 ## 11. The bow window
@@ -637,7 +639,7 @@ for the session only, and has no stored setting.
   the dashed head lines, the set-aside mark, the open stretch in the SVG wall strokes, stories,
   and the export sample. Other floors show nothing.
 - #1546 gains the measures at the wall faces and the window fields for each facet (section 9.2).
-- #1547 stands as written. The tool gains a key to flip the side.
+- #1547 stands as written. The tool gains `F` to flip the side (ADR-0280, note of 2026-12-21).
 - #1548 is the bow form in the layout function, its rules, its inspector field, and its preset. It
   does not wait for #80.
 - #1549 is the list in section 8, not a wall builder for bays.
