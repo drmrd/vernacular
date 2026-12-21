@@ -1,9 +1,16 @@
 import type { MutableRefObject } from 'react'
 import type { Point } from '../../../core'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
-import { keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
+import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
 
 const ENTER_KEY = 'Enter'
+const FLIP_KEY = 'f'
+
+/** Whether the key flips the side of the bay: F, in either case, with no modifier held. */
+function isFlipKey(event: KeyboardEvent): boolean {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false
+  return event.key.toLowerCase() === FLIP_KEY
+}
 
 export interface BayKeyActions {
   /** The point the arrow keys move and Enter places at. */
@@ -12,15 +19,26 @@ export interface BayKeyActions {
   readonly moveCandidate: (point: Point) => void
   /** Places a bay at a point, as a press there does. */
   readonly placeAt: (point: Point) => void
+  /** Moves the bay to the other side of its wall, or back. */
+  readonly flip: () => void
   /** Whether a bay can be placed at all, which takes an active floor. */
   readonly canPlace: boolean
 }
 
-/** The arrow keys and Enter of the Bay window tool, on the one key listener the tool owns. */
+/**
+ * The arrow keys, Enter, and F of the Bay window tool, on the one key listener the tool owns. The
+ * tool claims F, so fit to content stands down for it while the tool is armed.
+ */
 export function useBayToolKeys(actions: BayKeyActions): void {
-  const { candidateRef, moveCandidate, placeAt, canPlace } = actions
+  const { candidateRef, moveCandidate, placeAt, flip, canPlace } = actions
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event)) return
+    if (isFlipKey(event)) {
+      event.preventDefault()
+      claimKeystroke(event)
+      flip()
+      return
+    }
     if (event.key === ENTER_KEY) {
       if (!canPlace) return
       event.preventDefault()

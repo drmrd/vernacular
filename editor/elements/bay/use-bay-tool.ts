@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type MutableRefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react'
 import {
   addBay,
   BAY_KIND_ID,
@@ -49,10 +49,11 @@ function distanceFromWall(point: Point, wall: Wall): number {
 }
 
 /**
- * The bay of the chosen type and preset that a point places on the active floor. A point farther
- * than the snap radius from every wall reaches none, as if the floor had no wall.
+ * The bay of the chosen type and preset that a point places on the active floor, on the other side
+ * of the wall when it is flipped. A point farther than the snap radius from every wall reaches
+ * none, as if the floor had no wall.
  */
-function useBayAt(): BayAt {
+function useBayAt(flipped: boolean): BayAt {
   const session = useEditorSession()
   const floorId = useActiveFloorId()
   const reachMm = useSnapRadiusMm()
@@ -61,12 +62,12 @@ function useBayAt(): BayAt {
     (point) => {
       const floor = session.getProject().floors.find((candidate) => candidate.id === floorId)
       if (floor === undefined) return undefined
-      const placement = placeBay(floor, point, { type, preset })
+      const placement = placeBay(floor, point, { type, preset, flipped })
       const hostWall = floor.walls.find((wall) => wall.id === placement.bay?.hostWallId)
       const isInReach = hostWall !== undefined && distanceFromWall(point, hostWall) <= reachMm
       return { floor, placement: isInReach ? placement : { refusal: 'no-wall' } }
     },
-    [session, floorId, reachMm, type, preset],
+    [session, floorId, reachMm, type, preset, flipped],
   )
 }
 
@@ -122,8 +123,9 @@ function useBayGhost(bayAt: BayAt): BayGhost {
 
 /**
  * One primary press places a bay of the chosen type and preset on the nearest wall of the active
- * floor, and selects it. The arrow keys move the candidate and Enter places at it. The ghost shows
- * the bay a press would place.
+ * floor, and selects it. The arrow keys move the candidate and Enter places at it. F flips the bay
+ * to the other side of the wall until a bay is placed or the tool is left. The ghost shows the bay
+ * a press would place.
  */
 export function useBayTool(): ToolPointerHandlers {
   const session = useEditorSession()
@@ -131,7 +133,8 @@ export function useBayTool(): ToolPointerHandlers {
   const { show } = useToolFeedback()
   const { viewport } = useViewport()
   const floorId = useActiveFloorId()
-  const bayAt = useBayAt()
+  const [flipped, setFlipped] = useState(false)
+  const bayAt = useBayAt(flipped)
   const { candidateRef, moveCandidate, followPointer, leavePlan } = useBayGhost(bayAt)
 
   function placeAt(point: Point): void {
@@ -143,10 +146,15 @@ export function useBayTool(): ToolPointerHandlers {
     const outcome = session.dispatch(addBay(found.floor.id, bay))
     if (outcome.status === 'rejected') return show({ notice: outcome.rejection.message })
     selection.setSelection([{ kind: BAY_KIND_ID, id: bay.id }])
+    setFlipped(false)
     show({ announcement: BAY_PLACED_SENTENCE, transient: true })
   }
 
-  useBayToolKeys({ candidateRef, moveCandidate, placeAt, canPlace: floorId !== null })
+  function flip(): void {
+    setFlipped(!flipped)
+  }
+
+  useBayToolKeys({ candidateRef, moveCandidate, placeAt, flip, canPlace: floorId !== null })
 
   function onInput(input: PlanGestureInput): void {
     if (input.type === 'press') placeAt(input.at)
