@@ -74,6 +74,14 @@ export function WindowTypeField({
   )
 }
 
+/** The window with no width and no offset of its own, so that it fills its facet. */
+function fillingItsFacet(window: BayFacetWindow): BayFacetWindow {
+  const filling = { ...window }
+  delete filling.width
+  delete filling.offset
+  return filling
+}
+
 interface FacetWindowSettingsProps {
   at: FacetAtFace
   window: BayFacetWindow
@@ -91,7 +99,7 @@ function FacetWindowSettings(props: FacetWindowSettingsProps) {
     valueMm,
     preferences,
   })
-  const { width, ...withoutWidth } = window
+  const { width } = window
   return (
     <>
       <WindowTypeField
@@ -103,7 +111,7 @@ function FacetWindowSettings(props: FacetWindowSettingsProps) {
       <LengthField
         {...length('width', 'Window width', width)}
         onCommitMm={(committed) => onWindow({ ...window, width: committed })}
-        onClear={() => onWindow(withoutWidth)}
+        onClear={() => onWindow(fillingItsFacet(window))}
       />
       <LengthField
         {...length('height', 'Window height', window.height)}
