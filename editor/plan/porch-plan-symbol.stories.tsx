@@ -22,6 +22,8 @@ import { resolvePlanPalette } from './plan-palette'
 const CANVAS_WIDTH = 560
 const CANVAS_HEIGHT = 540
 const SCALE = 0.07
+/** A smaller scale for the porches that turn a corner, so the whole porch and house fit. */
+const CORNER_PORCH_SCALE = 0.06
 
 function samplePorchScene(): SceneGraph {
   const floor = createFloor('Sample porch', { elevation: 0 })
@@ -50,6 +52,8 @@ interface PorchPlan {
   /** Where the world origin lies on the canvas, in pixels. */
   offset: { x: number; y: number }
   label: string
+  /** Pixels per millimeter, when the porch needs a scale other than `SCALE`. */
+  scale?: number
 }
 
 // The harness porches stand against the south wall of a room that runs north from the origin,
@@ -69,6 +73,13 @@ const STOOP: PorchPlan = {
   offset: { x: 50, y: 300 },
   label: 'Floor plan of a stoop with one flight of steps beside a room',
 }
+// The porches that turn a corner reach west of the room's west wall, so the origin moves right.
+const L_SHAPED: PorchPlan = {
+  scene: PORCH_HARNESS_FIXTURES['porch-l-shaped'],
+  offset: { x: 158, y: 310 },
+  label: 'Floor plan of an L-shaped porch round the corner of a room',
+  scale: CORNER_PORCH_SCALE,
+}
 
 interface PorchPlanCanvasProps {
   plan: PorchPlan
@@ -87,7 +98,7 @@ function PorchPlanCanvas({ plan, theme }: PorchPlanCanvasProps) {
     drawPlan(ctx, {
       walls: plan.scene.walls,
       rooms: plan.scene.rooms,
-      viewport: { scale: SCALE, offset: plan.offset },
+      viewport: { scale: plan.scale ?? SCALE, offset: plan.offset },
       width: CANVAS_WIDTH,
       height: CANVAS_HEIGHT,
       selectedIds: new Set(),
@@ -142,3 +153,7 @@ export const RoundColumnsOnPiersInTheDarkTheme: Story = shownStory(ROUND_COLUMNS
 export const Stoop: Story = shownStory(STOOP)
 
 export const StoopInTheDarkTheme: Story = shownStory(STOOP, 'dark')
+
+// One deck round the corner of the room, with no line across it where the arms meet, and columns
+// and railings on the open edges only.
+export const LShaped: Story = shownStory(L_SHAPED)

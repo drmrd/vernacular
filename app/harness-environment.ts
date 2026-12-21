@@ -361,7 +361,9 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * (`hip-roof`, `gable-roof`) and chimney scenes (`chimney`, `chimney-roof`) render a 6000 by 4000 mm
  * room under a roof, with a bare stack, or both. The porch scenes (`porch`, `porch-stoop`) stand a
  * porch and a small stoop on the south wall of that room, with the site grade below the floor, and
- * `porch-roof-join` puts a porch whose roof stands above the eave under the hip roof of the room. The
+ * `porch-roof-join` puts a porch whose roof stands above the eave under the hip roof of the room.
+ * `porch-l-shaped` wraps a porch with no roof round the south-west corner of that room, so its deck
+ * shows as one surface round the corner. The
  * `joined-roofs` scene is a two-story test house whose hip roof meets a cross gable and whose
  * one-story wing roof meets the main walls. The `canted-bay-roof` scene is a two-story test house
  * whose ground-floor canted bay has its own hip roof against the main wall. The
@@ -385,6 +387,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'porch',
   'porch-stoop',
   'porch-roof-join',
+  'porch-l-shaped',
   'joined-roofs',
   'canted-bay-roof',
   'every-roof-building',

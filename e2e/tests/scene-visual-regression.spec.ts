@@ -173,6 +173,15 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=porch-roof-join', 'scene-porch-roof-join-webgl.png')
   })
 
+  // A porch with no roof wraps the south-west corner of the room, so the view from above shows
+  // one deck round the corner with no line across it, and columns and railings on the open edges
+  // only.
+  test('renders an L-shaped porch round the corner of the room to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=porch-l-shaped', 'scene-porch-l-shaped-webgl.png')
+  })
+
   // The invented building that combines every roof shape: a two-story house with a hip roof and
   // a cross gable, a canted bay roof, a one-story wing roof against the main wall, a porch roof
   // joined to the wing roof along valleys, and an open walled court with no roof.
