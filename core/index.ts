@@ -725,7 +725,7 @@ export {
   roundToDecimalPlaces,
   roundToNearestFraction,
 } from './units'
-export { MAX_LENGTH_MM, MIN_POSITIVE_LENGTH_MM, InvalidLengthError } from './units/length-bounds'
+export { MAX_LENGTH_MM, MIN_POSITIVE_LENGTH_MM } from './units/length-bounds'
 export type { MigrateOptions, ProjectShape, RegistryMigration, SchemaMigration } from './migrations'
 export {
   MalformedProjectError,
