@@ -62,7 +62,13 @@ export function usePorchStepsTool(): ToolPointerHandlers {
         marks: freeOpenEdgeSegments(selected.porch),
       })
     }
-    session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
+    const outcome = session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
+    if (outcome.status === 'rejected') {
+      return show({
+        notice: outcome.rejection.message,
+        marks: freeOpenEdgeSegments(selected.porch),
+      })
+    }
     finishPlacement()
   }
 
