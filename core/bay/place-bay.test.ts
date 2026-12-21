@@ -21,7 +21,11 @@ function bayAt(hostWallId: string, position: number, side: 'positive' | 'negativ
   return createBay({ id: NEW_ID, hostWallId, position, side })
 }
 
-function place(floor: Floor, point: Point, options: { type?: string; preset?: string } = {}) {
+function place(
+  floor: Floor,
+  point: Point,
+  options: { type?: string; preset?: string; flipped?: boolean } = {},
+) {
   return placeBay(floor, point, { id: NEW_ID, ...options })
 }
 
@@ -90,6 +94,30 @@ describe('the side of a bay on a wall with a room on both sides or on neither', 
 
     expect(place(lone, { x: 4000, y: 500 })).toEqual({ bay: bayAt('lone', 4000, 'positive') })
     expect(place(lone, { x: 4000, y: -500 })).toEqual({ bay: bayAt('lone', 4000, 'negative') })
+  })
+})
+
+describe('the bay that a point places when it is flipped', () => {
+  it('takes the other side of the wall than the usual one, on an outer wall', () => {
+    expect(place(houseFloor(), { x: 3000, y: -400 }, { flipped: true })).toEqual({
+      bay: bayAt('south', 3000, 'positive'),
+    })
+  })
+
+  it('takes the other side than the side of the point, on a partition between two rooms', () => {
+    const floor = houseWithPartition()
+
+    expect(place(floor, { x: 2500, y: 3300 }, { flipped: true })).toEqual({
+      bay: bayAt('partition', 2500, 'negative'),
+    })
+  })
+
+  it('is slid along the wall to keep clear of its end, on the side that it was flipped to', () => {
+    const reach = CANTED_WIDTH_MM / 2 + WALL_THICKNESS_MM
+
+    expect(place(houseFloor(), { x: 600, y: -100 }, { flipped: true })).toEqual({
+      bay: bayAt('south', reach, 'positive'),
+    })
   })
 })
 
