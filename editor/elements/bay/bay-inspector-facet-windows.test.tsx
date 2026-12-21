@@ -80,6 +80,18 @@ describe('the window fields of a bay inspector', () => {
     expect(storedBay(session)?.facets).toEqual(facetsWithFront({ window: { ...SAMPLE_WINDOW } }))
   })
 
+  it('lets a window with an offset fill the facet again when its width is emptied', async () => {
+    const offsetFront = { window: { ...FRONT_WINDOW, offset: 50 } }
+    const { session } = renderBayInspector(
+      bayWithWindowsOfEachKind({ facets: facetsWithFront(offsetFront) }),
+    )
+    await pickFacet('Front')
+
+    await enter('Window width', '')
+
+    expect(storedBay(session)?.facets).toEqual(facetsWithFront({ window: { ...SAMPLE_WINDOW } }))
+  })
+
   it('stores the window type chosen for the picked facet', async () => {
     const { session } = renderBayInspector(bayWithWindowsOfEachKind())
     await pickFacet('Front')
