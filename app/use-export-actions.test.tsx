@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { addFloor, type AssetReference } from '../core'
+import { addFloor, renameProject, type AssetReference } from '../core'
 import {
   NotificationProvider,
   useNotifications,
   type NotificationApi,
 } from '../editor/design-system'
 import { createTestPorts } from '../session/handle/handle-test-kit'
+import { bundleFilename, pdfPlanFilename, pngPlanFilename, svgPlanFilename } from '../storage'
 import {
   actionsContext,
   openStoredProject,
@@ -33,6 +34,8 @@ import {
 import {
   runExportWithToast,
   useExportBundleAction,
+  useExportImageAction,
+  useExportPdfAction,
   useExportPlanAction,
 } from './use-export-actions'
 import { useProjectActions } from './use-project-actions'
@@ -241,5 +244,76 @@ describe('the edges of the export warning', () => {
     })
 
     expect(warnings).toEqual([ONE_LEFT_OUT_SENTENCE])
+  })
+})
+
+describe('the export actions while a transaction of the open project is open', () => {
+  stubTheDownload()
+
+  it('name the plan export after the committed project, not after a step', async () => {
+    const handle = await openStoredProject(createTestPorts(), CURRENT_ID, HOUSE_NAME)
+    handle.session.beginTransaction('Rename').dispatch(renameProject('Named by a step'))
+    const notifications = fakeNotifications()
+    const { result } = renderHook(() => useExportPlanAction(actionsContext(handle, notifications)))
+
+    act(() => {
+      result.current()
+    })
+
+    expect(notifications.success).toHaveBeenCalledWith(`Exported ${svgPlanFilename(HOUSE_NAME)}`)
+  })
+
+  it('name the bundle export after the committed project, not after a step', async () => {
+    const handle = await openStoredProject(createTestPorts(), CURRENT_ID, HOUSE_NAME)
+    handle.session.beginTransaction('Rename').dispatch(renameProject('Named by a step'))
+    const notifications = fakeNotifications()
+    const { result } = renderHook(() =>
+      useExportBundleAction(actionsContext(handle, notifications)),
+    )
+
+    act(() => {
+      result.current()
+    })
+
+    expect(notifications.promise).toHaveBeenCalledWith(
+      expect.any(Promise),
+      expect.objectContaining({ pending: `Exporting ${bundleFilename(HOUSE_NAME)}...` }),
+      expect.any(Function),
+    )
+    await settleTheExport(notifications)
+  })
+
+  it('name the image export after the committed project, not after a step', async () => {
+    const handle = await openStoredProject(createTestPorts(), CURRENT_ID, HOUSE_NAME)
+    handle.session.beginTransaction('Rename').dispatch(renameProject('Named by a step'))
+    const notifications = fakeNotifications()
+    const { result } = renderHook(() => useExportImageAction(actionsContext(handle, notifications)))
+
+    act(() => {
+      result.current()
+    })
+
+    expect(notifications.promise).toHaveBeenCalledWith(
+      expect.any(Promise),
+      expect.objectContaining({ pending: `Exporting ${pngPlanFilename(HOUSE_NAME)}...` }),
+      expect.any(Function),
+    )
+  })
+
+  it('name the PDF export after the committed project, not after a step', async () => {
+    const handle = await openStoredProject(createTestPorts(), CURRENT_ID, HOUSE_NAME)
+    handle.session.beginTransaction('Rename').dispatch(renameProject('Named by a step'))
+    const notifications = fakeNotifications()
+    const { result } = renderHook(() => useExportPdfAction(actionsContext(handle, notifications)))
+
+    act(() => {
+      result.current()
+    })
+
+    expect(notifications.promise).toHaveBeenCalledWith(
+      expect.any(Promise),
+      expect.objectContaining({ pending: `Exporting ${pdfPlanFilename(HOUSE_NAME)}...` }),
+      expect.any(Function),
+    )
   })
 })
