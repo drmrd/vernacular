@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { BAY_MESSAGES, createOpening, type Bay, type Point } from '../../../core'
 import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-support'
+import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
+  armBayTool,
   keyOf,
   mountArmed,
   moveCandidateTo,
@@ -14,22 +16,45 @@ import {
 
 const STEPS_TO_CLEAR_THE_FIRST_BAY = 26
 const ON_SOUTH_WALL: Point = { x: 4000, y: -100 }
+const ELSEWHERE_ON_SOUTH_WALL: Point = { x: 6400, y: -100 }
 const OUTSIDE_THE_HOUSE = [
   { x: 2800, y: 0 },
   { x: 3400, y: -600 },
   { x: 4600, y: -600 },
   { x: 5200, y: 0 },
 ]
+const INSIDE_THE_HOUSE = [
+  { x: 2800, y: 0 },
+  { x: 3400, y: 600 },
+  { x: 4600, y: 600 },
+  { x: 5200, y: 0 },
+]
 
 /** Dispatches a key press on the window and returns whether the tool claimed it. */
-async function pressClaimed(key: string): Promise<boolean> {
+async function pressClaimed(key: string, modifiers: KeyboardEventInit = {}): Promise<boolean> {
   let claimed = false
   await act(async () => {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...modifiers,
+    })
     window.dispatchEvent(event)
     claimed = event.defaultPrevented
   })
   return claimed
+}
+
+/** Lets the task that ends a key press pass, which is when the plan decides on a fit. */
+async function endOfKeyPressTask(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+}
+
+function shiftedAlong(corners: readonly Point[], dx: number): Point[] {
+  return corners.map(({ x, y }) => ({ x: x + dx, y }))
 }
 
 /** The bay without its id, so that two placements compare by what they place. */
@@ -61,14 +86,123 @@ describe('the arrow keys with the Bay window tool', () => {
     expect(candidate()).toEqual(ON_SOUTH_WALL)
     expect(ghostCorners()).toEqual(OUTSIDE_THE_HOUSE)
   })
+})
 
-  it('leave no ghost once the pointer leaves the plan after they moved the candidate', async () => {
-    const { candidate, ghostCorners, leavePlan } = await mountArmed()
+describe('F with the Bay window tool', () => {
+  it('flips the ghost to the other side of the wall, and flips it back the second time', async () => {
+    const { candidate, ghostCorners } = await mountArmed()
     await moveCandidateTo(candidate, ON_SOUTH_WALL)
 
+    await press('f')
+    expect(ghostCorners()).toEqual(INSIDE_THE_HOUSE)
+    await press('f')
+
+    expect(ghostCorners()).toEqual(OUTSIDE_THE_HOUSE)
+  })
+
+  it('makes Enter place the bay on the flipped side', async () => {
+    const { candidate, bays } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    await press('f')
+
+    await press('Enter')
+
+    expect(bays()).toHaveLength(1)
+    expect(bays()[0]).toMatchObject({ hostWallId: 'wall-0', position: 4000, side: 'positive' })
+  })
+
+  it('is claimed, and does not fit the view to the content', async () => {
+    const { candidate, clientOf } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    const before = clientOf(ON_SOUTH_WALL)
+
+    const claimed = await pressClaimed('f')
+    await endOfKeyPressTask()
+
+    expect(claimed).toBe(true)
+    expect(clientOf(ON_SOUTH_WALL)).toEqual(before)
+  })
+
+  it('flips with Caps Lock on, which sends the capital letter without Shift', async () => {
+    const { candidate, ghostCorners } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+
+    await press('F')
+
+    expect(ghostCorners()).toEqual(INSIDE_THE_HOUSE)
+  })
+
+  it.each([
+    ['Ctrl', { ctrlKey: true }],
+    ['Cmd', { metaKey: true }],
+    ['Alt', { altKey: true }],
+    ['Shift', { shiftKey: true }],
+  ])('with %s held flips nothing and is not claimed', async (_name, modifiers) => {
+    const { candidate, ghostCorners } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+
+    const claimed = await pressClaimed('f', modifiers)
+
+    expect(claimed).toBe(false)
+    expect(ghostCorners()).toEqual(OUTSIDE_THE_HOUSE)
+  })
+
+  it('holds through candidate moves by the arrow keys and by the pointer', async () => {
+    const { candidate, ghostCorners, moveTo } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    await press('f')
+
+    await press('ArrowRight', 2)
+    expect(ghostCorners()).toEqual(shiftedAlong(INSIDE_THE_HOUSE, 2 * CANDIDATE_STEP_MM))
+    moveTo(ELSEWHERE_ON_SOUTH_WALL)
+
+    expect(ghostCorners()).toEqual(shiftedAlong(INSIDE_THE_HOUSE, 2400))
+  })
+
+  it('ends at a placement by Enter, so the next bay is on the usual side again', async () => {
+    const { candidate, bays } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    await press('f')
+    await press('Enter')
+
+    await press('ArrowRight', STEPS_TO_CLEAR_THE_FIRST_BAY)
+    await press('Enter')
+
+    expect(bays().map((bay) => bay.side)).toEqual(['positive', 'negative'])
+  })
+
+  it('ends at a placement by a press, so the next bay is on the usual side again', async () => {
+    const { candidate, pressAt, bays } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    await press('f')
+    pressAt(ON_SOUTH_WALL)
+
+    pressAt(ELSEWHERE_ON_SOUTH_WALL)
+
+    expect(bays().map((bay) => bay.side)).toEqual(['positive', 'negative'])
+  })
+
+  it('keeps the ghost away after the pointer leaves the plan, though the bay it would place changes', async () => {
+    const { candidate, ghostCorners, leavePlan } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
     leavePlan()
 
+    await press('f')
+
     expect(ghostCorners()).toBeNull()
+  })
+
+  it('ends on leaving the tool, so the tool armed again shows the usual side', async () => {
+    const { candidate, ghostCorners, moveTo } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    await press('f')
+    await pressEscape()
+    await waitFor(() => expect(toolIsChecked('Select')).toBe(true))
+
+    await armBayTool()
+    moveTo(ON_SOUTH_WALL)
+
+    expect(ghostCorners()).toEqual(OUTSIDE_THE_HOUSE)
   })
 })
 
