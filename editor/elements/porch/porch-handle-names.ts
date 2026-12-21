@@ -2,7 +2,9 @@ import {
   insideCornersOf,
   outlineCornerFacing,
   outlineEdgeFacing,
+  pointsCoincide,
   type Porch,
+  type PorchEdge,
   type PorchHandle,
 } from '../../../core'
 import { namedBySide } from '../compass-side-names'
@@ -39,15 +41,28 @@ function namesAfter(
   }, new Map(given))
 }
 
+// The ids of the edges that start at an inside corner of the porch.
+function insideCornerEdgeIds({ outline }: Porch): ReadonlySet<string> {
+  const insideCorners = insideCornersOf(outline.map(({ start }) => start))
+  const startsAtInsideCorner = ({ start }: PorchEdge): boolean =>
+    insideCorners.some((corner) => pointsCoincide(corner, start))
+  return new Set(outline.filter(startsAtInsideCorner).map(({ id }) => id))
+}
+
 /** "South edge" or "Northeast inside corner": the compass side of the porch that the handle is on. */
-function titleOf(porch: Porch, handle: PorchHandle, northBearing: number | undefined): string {
-  if (handle.kind === 'edge') {
-    const side = outlineEdgeFacing(porch.outline, handle.edgeId, northBearing) ?? 'north'
-    return namedBySide(side, 'edge')
+function handleTitler(
+  porch: Porch,
+  northBearing: number | undefined,
+): (handle: PorchHandle) => string {
+  const insideCornerEdges = insideCornerEdgeIds(porch)
+  return ({ kind, edgeId }) => {
+    if (kind === 'edge') {
+      const side = outlineEdgeFacing(porch.outline, edgeId, northBearing) ?? 'north'
+      return namedBySide(side, 'edge')
+    }
+    const side = outlineCornerFacing(porch.outline, edgeId, northBearing) ?? 'north'
+    return namedBySide(side, insideCornerEdges.has(edgeId) ? 'inside corner' : 'corner')
   }
-  const side = outlineCornerFacing(porch.outline, handle.edgeId, northBearing) ?? 'north'
-  const isInside = insideCornersOf(porch.outline.map(({ start }) => start)).includes(handle.point)
-  return namedBySide(side, isInside ? 'inside corner' : 'corner')
 }
 
 /**
@@ -63,8 +78,9 @@ export function porchHandleNames(
   const given = new Map(
     [...rows].map(([edgeId, name]) => [porchHandleId({ kind: 'edge', edgeId }), name]),
   )
+  const titleOf = handleTitler(porch, northBearing)
   const others = handles
     .filter((handle) => !given.has(porchHandleId(handle)))
-    .map((handle) => ({ id: porchHandleId(handle), title: titleOf(porch, handle, northBearing) }))
+    .map((handle) => ({ id: porchHandleId(handle), title: titleOf(handle) }))
   return namesAfter(given, others)
 }
