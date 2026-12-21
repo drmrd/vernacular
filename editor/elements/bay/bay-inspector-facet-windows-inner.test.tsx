@@ -6,9 +6,17 @@ import {
   facetsWithFront,
   FRONT_WINDOW,
 } from './bay-facet-windows-test-support'
-import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import {
+  enter,
+  renderBayInspector,
+  storedBay,
+  resetBayMeasureFace,
+} from './bay-inspector-test-support'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  resetBayMeasureFace()
+})
 
 // The front is 1138 mm long at the inner face, so a centered window of 600 mm starts 269 mm in.
 async function showFrontAtTheInnerFace() {

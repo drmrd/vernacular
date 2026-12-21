@@ -10,6 +10,7 @@ import {
 import type { EditorSession } from '../../../bridge'
 import { renderElementInspector } from '../element-editor-test-support'
 import { bayEditor } from './bay-editor'
+import { chooseBayMeasureFace } from './bay-measure-face-store'
 
 export const BAY_REF = { kind: BAY_KIND_ID, id: 'bay-1' }
 
@@ -20,6 +21,14 @@ export function renderBayInspector(bay: Bay = southBay()): { session: EditorSess
     element: BAY_REF,
     activeFloorId: HOUSE_FLOOR_ID,
   })
+}
+
+/**
+ * Puts the shared "Measure at" choice back on the outer face, so a test that picks the inner face
+ * leaves nothing behind for the next test, whatever the runner does about file isolation.
+ */
+export function resetBayMeasureFace(): void {
+  chooseBayMeasureFace('outer')
 }
 
 /** The one bay of the session, as it is stored now. */

@@ -5,9 +5,12 @@ import { DEFAULT_METRIC_PREFERENCES } from '../../../core'
 import { bayNodesOfHouse } from '../../../core/scene/bay-scene-node-test-support'
 import { southBay } from '../../../core/bay/bay-house-test-support'
 import { bayEditor } from './bay-editor'
-import { renderBayInspector } from './bay-inspector-test-support'
+import { renderBayInspector, resetBayMeasureFace } from './bay-inspector-test-support'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  resetBayMeasureFace()
+})
 
 // At the inner face the sample bay is 2338 mm wide with a front of 1138 mm and sides of 849 mm; the
 // depth stays 600 mm because its walls are as thick as the host wall. The choice is the one shared
