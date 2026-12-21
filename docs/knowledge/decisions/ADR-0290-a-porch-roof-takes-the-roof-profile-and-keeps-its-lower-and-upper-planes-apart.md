@@ -33,8 +33,10 @@ updated: 2026-12-21
 ## Status
 
 Proposed on 21 December 2026 with the plan `docs/plans/2026-12-21-put-a-mansard-roof-on-a-porch.md`,
-for issue #1649. Decisions 1 to 6 are settled. Decisions 7 and 8 are the proposals put to the owner,
-and they change if the owner rules otherwise.
+for issue #1649. Decisions 1 to 6 are settled. On the same day the owner ruled on decision 7:
+"#1 but these values should be editable". Option 1 was the porch-sized starting values, so
+decision 7 takes them and decision 6 makes each of them editable. Decision 8 is still the proposal
+put to the owner, and it changes if the owner rules otherwise.
 
 The record builds on
 [[ADR-0284-a-roof-profile-gives-each-eave-a-lower-and-an-upper-plane]], whose consequences say that
@@ -104,18 +106,27 @@ and the porch overhang of 300 mm that is 900 mm, well below the 200 mm beam of t
    inspector sends it. A command for the outline followed by a command for the parameters would be
    two undo steps, because the session has no transactions yet.
 
-6. **The inspector offers Mansard and edits the break.** The Roof form group offers Mansard after
-   Hip wherever it offers Hip, which includes a porch with inside corners. Break height and Upper
-   pitch follow Pitch and work as they do in the roof inspector, from one shared component.
+6. **The inspector offers Mansard, and every value of a mansard porch is editable.** The Roof form
+   group offers Mansard after Hip wherever it offers Hip, which includes a porch with inside
+   corners. On a porch with a profile the roof group shows Pitch (the lower pitch), Break height,
+   Upper pitch, and Overhang, in that order. Break height and Upper pitch come from the component
+   the roof inspector uses. Each edit is a `floor/set-porch-parameters` command, the command the
+   porch fields already send, and the roof rules check it through the bodies. The field shows the
+   rule sentence and keeps the entry, as a house mansard field does. Pitch and Upper pitch each
+   limit the other, so Enter in a refused field stores the entry once the other field has made it
+   valid. An edit is one undo step, and consecutive edits of one porch merge into one step, as the
+   porch Pitch field and the house roof fields already do.
 
-7. **A porch mansard starts at porch size (proposed).** A press on Mansard takes the lower pitch
+7. **A porch mansard starts at porch size (ruled 21 December 2026).** A press on Mansard takes the lower pitch
    and the upper pitch of the mansard preset of the period of the floor, a break height of 600 mm,
    and an overhang no larger than the 200 mm beam depth divided by the lower pitch, rounded down
    to 10 mm. That overhang is 60 mm at a pitch of 3, so the eave stays within the depth of the
    beam. An overhang that is already smaller stays. A press on a plain form while the porch has a
    profile drops the profile and takes the pitch and overhang of the starting porch roof of the
    period, or the default porch roof when the period has none. A press on a plain form while the
-   porch has no profile changes only the edge kinds, as before.
+   porch has no profile changes only the edge kinds, as before. These are starting values only:
+   the user can change each of them afterwards (decision 6), and a later edit of the pitch does not
+   cap the overhang again.
 
 8. **No gambrel on a porch for now (proposed).** The Roof form group does not offer Gambrel. A
    porch with a profile whose side is set to a gable keeps the profile and reads as mixed. A gambrel
@@ -146,8 +157,8 @@ This record explains four edits. Each one lands with the code that makes it true
 - **Two commands for a change of form.** That gives two undo steps, against the issue, which asks
   for one undo to reverse the change.
 - **The house presets unchanged.** On most porches the break sits above the point where the slopes
-  meet, and the eave hangs far below the beam. The plan puts this to the owner as one of the
-  options.
+  meet, and the eave hangs far below the beam. The owner chose the porch-sized values
+  over this.
 - **Keep the overhang on a press on Mansard.** The roof inspector does this for a house roof. A porch
   has a beam under its eave and a house roof does not, and on a porch the same overhang drops the
   eave into the opening between the columns.

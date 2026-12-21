@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. In this repository each cycle runs as red-green-blue: `/test-first` (test-author), `/implement` (implementer), `/clean-code-review` with `pnpm green:proof --commit HEAD` in the background, then `/refactor` or an empty marker commit.
 
-**Goal:** A user gives a porch a mansard roof from the porch inspector, edits its break height and upper pitch, and sees the lower planes, the break line, and the upper planes or deck in the plan and in 3D; one undo reverses the change and save and reload keep it (issue #1649).
+**Goal:** A user gives a porch a mansard roof from the porch inspector, edits its pitch, break height, upper pitch, and overhang, and sees the lower planes, the break line, and the upper planes or deck in the plan and in 3D; one undo reverses the change and save and reload keep it (issue #1649).
 
 **Architecture:** `PorchRoof` gains the optional `profile` of ADR-0284, and `porchRoofOn` copies it onto every roof body of the porch, so the joined roof pass and the roof rules do the geometry. Three porch-side gaps that a probe found are fixed: the porch node merges planes by edge id and tier, run-on bodies give their break lines, and the upper planes and the deck get porch paint keys. One new command sets the edge kinds and the porch roof values in one undo step, and the inspector offers Mansard after Hip with the Break height and Upper pitch fields of the roof inspector.
 
@@ -35,7 +35,7 @@ A scratch build copied `profile` onto the porch bodies (not committed). With low
 2. A mansard porch beside a mansard house roof (two two-plane bodies joined): no plan point on two faces, finite numbers. Test in Task 2.
 3. A porch stored clockwise in a file: the shape reading and the form change give the same result as the counterclockwise porch. Test in Task 6 (`BOTH_WINDINGS`).
 4. Undo after a Mansard press restores the edge kinds, the pitch, the overhang, and the absence of a profile exactly. Test in Task 7.
-5. An Upper pitch at or above Pitch typed in the porch inspector: the field shows "Upper pitch must be at least 0 and below Pitch" and nothing is stored. Test in Task 9.
+5. An Upper pitch at or above Pitch typed in the porch inspector: the field shows "Upper pitch must be at least 0 and below Pitch" and nothing is stored. Test in Task 10.
 
 ---
 
@@ -173,7 +173,7 @@ The probe case, built in the test with `createRoof` and `createPorch`:
   - `export interface PorchRoofFormChange { outline: PorchEdge[]; roof: PorchRoof }`
   - `export function porchRoofFormChange(porch: Porch, shape: PorchRoofShape, period: PeriodId): PorchRoofFormChange`: outline from `porchOutlineForForm(porch, shape === 'mansard' ? 'hip' : shape)`; roof from `porchMansardRoof` for mansard, `porchPlainRoof` for a plain shape on a porch with a profile, else `porch.roof` unchanged. Throws for a porch with no roof.
 
-These values follow the recommended answer to owner decision 1. If the owner picks another option, change only `porchMansardRoof` and `porchPlainRoof` and their test values.
+These values follow the owner's ruling on decision 1 (porch-sized values, which stay editable: Tasks 9 and 10).
 
 - [ ] **RED**, with `victorian` (mansard preset 3, 2400, 0) and the inspector tests' unknown period (2, 1800, 0.25):
   - `porchRoofShapes(samplePorch())` is `['hip', 'mansard', 'gable', 'shed']`; `porchRoofShapes(insideCornerPorch())` is `['hip', 'mansard']`; a porch with no roof gives `[]`.
@@ -238,32 +238,59 @@ These values follow the recommended answer to owner decision 1. If the owner pic
 - [ ] Run `pnpm exec vitest run editor/elements/porch editor/elements/roof` and `pnpm storybook:test` for the porch stories. Expected: PASS. Commit `feat: offer a mansard roof among the roof forms of the porch inspector`.
 - [ ] **BLUE.** Opus review; refactor or marker. Remove `porchRoofForms`/`porchRoofFormOf` from the public surface only if nothing uses them.
 
-### Task 9: Break height and Upper pitch for a porch
+### Task 9: Break height for a mansard porch, with Pitch and Overhang kept editable
+
+The owner ruled that the starting values of a porch mansard stay editable (decision 1). Pitch and Overhang are already fields of the porch roof group; this cycle adds Break height and pins that the existing two keep the profile. Every edit goes through `setPorchParameters`, the command the porch fields already use, and is checked by the same roof rules as a house mansard. An edit is one undo step; consecutive edits of one porch merge into one step, as the existing porch Pitch field (`undoes two pitch commits in a row in one step` in `porch-inspector-railing-roof.test.tsx`) and the house roof fields do.
 
 **Files:**
 
-- Test: `editor/elements/porch/porch-roof-profile-fields.test.tsx` (new)
-- Create: `editor/elements/roof/roof-profile-fields.tsx` (moved from `roof-parameter-fields.tsx`)
-- Modify: `editor/elements/roof/roof-parameter-fields.tsx`, `editor/elements/porch/porch-roof-group.tsx`, `docs/specs/2026-12-11-porch-views.md` (section 3.4)
+- Test: `editor/elements/porch/porch-roof-break-height.test.tsx` (new)
+- Modify: `editor/elements/porch/porch-roof-group.tsx`
 
 **Interfaces:**
 
-- Produces: `export function RoofProfileFields(props: { inputIds: { breakHeight: string; upperPitch: string }; profile: RoofProfile | undefined; units: UnitSystem; onChangeProfile: (profile: RoofProfile) => void }): ReactElement | null`. The roof inspector passes its current ids (`roof-break-height-${roof.id}`, `roof-upper-pitch-${roof.id}`); the porch passes `porch-roof-break-height-${porch.id}` and `porch-roof-upper-pitch-${porch.id}`.
+- Produces: a `LengthField` labeled `Break height`, input id `porch-roof-break-height-${porch.id}`, rendered after the Pitch field only when `porch.roof.profile` is defined; its commit sends `commitRoof({ profile: { breaks: [{ ...firstBreak, height }] } })`.
 
-- [ ] **RED** (`enterLength` and `metersText` from the inspector test support):
-  - `samplePorch()` shows no field labeled `Break height` or `Upper pitch`.
-  - A porch with `{ pitch: 3, overhang: 60, profile: DECK_PROFILE }` shows both, after `Pitch` and before `Overhang` in document order.
-  - Entering 0.8 m in Break height stores `breaks[0].height === 800`.
-  - Entering 0 in Upper pitch on a porch with upper pitch 0.25 stores `pitchAbove === 0`.
-  - Review Focus 5: entering an Upper pitch above Pitch shows "Upper pitch must be at least 0 and below Pitch" in the field and stores nothing.
-- [ ] Run the file. Expected: FAIL. Commit `test: pin the break height and upper pitch fields of a porch with a mansard roof`.
-- [ ] **GREEN.** Move `RoofProfileFields` to its own file with the props above; the roof inspector uses it unchanged in behavior; `PorchRoofGroup` renders it after the Pitch field with `onChangeProfile={(profile) => commitRoof({ profile })}`. Update porch views 3.4 (roof: on or off, form, pitch, break height and upper pitch on a mansard, overhang; humanizer).
-- [ ] Run `pnpm exec vitest run editor/elements/porch editor/elements/roof`. Expected: PASS, roof inspector profile tests unchanged. Commit `feat: edit the break height and upper pitch of a porch roof in the porch inspector`.
-- [ ] **BLUE.** Opus review; refactor or marker.
+Test porch: `MANSARD_PORCH = samplePorch({ roof: { pitch: 3, overhang: 60, profile: { breaks: [{ height: 600, pitchAbove: 0.25 }] } } })`.
+
+- [ ] **RED** (`enterLength`, `metersText`, `storedPorch` from the inspector test support):
+  - `samplePorch()` shows no field labeled `Break height`.
+  - `MANSARD_PORCH` shows `Break height` with `metersText(600)`, after `Pitch` and before `Overhang` in document order.
+  - Entering 0.8 m stores `roof` `toStrictEqual({ pitch: 3, overhang: 60, profile: { breaks: [{ height: 800, pitchAbove: 0.25 }] } })`; one `session.undo()` gives back 600 and `canUndo()` is false.
+  - Entering 0 shows "The break height must be above 0" in the field (`aria-invalid="true"`) and stores nothing.
+  - Pins for the existing fields on a mansard porch: entering a new Pitch (2.5 as degrees through the field, as `enterPitch` does) stores the new pitch and keeps `profile` unchanged; entering 0.1 m in Overhang stores 100 and keeps `profile`; each is undone in one step.
+- [ ] Run the file. Expected: FAIL (no Break height field). Commit `test: pin the break height field of a mansard porch and the pitch and overhang edits that keep its profile`.
+- [ ] **GREEN.** Render the Break height `LengthField` in `RoofFields` of `porch-roof-group.tsx` as described. Nothing else.
+- [ ] Run the file and `pnpm exec vitest run editor/elements/porch`. Expected: PASS. Commit `feat: edit the break height of a mansard porch roof in the porch inspector`.
+- [ ] **BLUE.** Sonnet review (under 25 lines); marker or refactor.
+
+### Task 10: Upper pitch for a mansard porch, and one shared profile field component
+
+**Files:**
+
+- Test: `editor/elements/porch/porch-roof-upper-pitch.test.tsx` (new)
+- Modify: `editor/elements/porch/porch-roof-group.tsx`, `docs/specs/2026-12-11-porch-views.md` (section 3.4)
+- BLUE creates: `editor/elements/roof/roof-profile-fields.tsx` (shared by both inspectors), and trims `editor/elements/roof/roof-parameter-fields.tsx` and `porch-roof-group.tsx`
+
+**Interfaces:**
+
+- Produces (GREEN): a `PitchField` labeled `Upper pitch`, `acceptsLevel`, input id `porch-roof-upper-pitch-${porch.id}`, after Break height.
+- Produces (BLUE): `export function RoofProfileFields(props: { inputIds: { breakHeight: string; upperPitch: string }; profile: RoofProfile | undefined; units: UnitSystem; onChangeProfile: (profile: RoofProfile) => void }): ReactElement | null`. The roof inspector passes its current ids (`roof-break-height-${roof.id}`, `roof-upper-pitch-${roof.id}`); the porch passes the two ids above.
+
+- [ ] **RED** (follow `editor/elements/roof/roof-profile-fields.test.tsx` and `roof-profile-field-retry.test.tsx`, with `MANSARD_PORCH`):
+  - `samplePorch()` shows no `Upper pitch`; `MANSARD_PORCH` shows it after `Break height` and before `Overhang`.
+  - Entering 0 stores `pitchAbove === 0` (a deck); in an imperial project (`renderPorch(porch, { units: 'imperial', ... })`) a rise of 0 in 12 stores 0 too.
+  - Review Focus 5: entering an Upper pitch above Pitch shows "Upper pitch must be at least 0 and below Pitch" (`aria-invalid="true"`) and stores nothing.
+  - Pitch and Upper pitch limit each other, as on a house mansard: a Pitch typed below the upper pitch is refused with the same sentence; after Upper pitch is lowered below it, Enter in Pitch stores it. The mirror case for a refused Upper pitch after Pitch is raised. Enter in a refused Pitch with no change elsewhere sends nothing.
+  - An Upper pitch edit is one undo step.
+- [ ] Run the file. Expected: FAIL (no Upper pitch field). Commit `test: pin the upper pitch field of a mansard porch and how it and Pitch limit each other`.
+- [ ] **GREEN.** Render the Upper pitch `PitchField` after Break height in `porch-roof-group.tsx`, committing `commitRoof({ profile: { breaks: [{ ...firstBreak, pitchAbove }] } })`. The refusal and the retry come from `PitchField` and the thrown commit, as in the roof inspector. Update porch views 3.4 (the roof: on or off, form, pitch, break height and upper pitch on a mansard, overhang; all editable; humanizer).
+- [ ] Run the file and `pnpm exec vitest run editor/elements/porch editor/elements/roof`. Expected: PASS. Commit `feat: edit the upper pitch of a mansard porch roof in the porch inspector`.
+- [ ] **BLUE.** Opus review. The refactor moves the two profile fields of the roof inspector and of the porch roof group into `RoofProfileFields` with the props above, keeping every input id, label, and order; roof and porch tests stay unchanged and green. Run `pnpm green:proof --commit HEAD` beforehand as usual.
 
 ## Part C: scenes, stories, journey, docs
 
-### Task 10: Scene fixtures, baselines, and stories
+### Task 11: Scene fixtures, baselines, and stories
 
 **Files:**
 
@@ -277,29 +304,29 @@ Scenes (export `roofedSouthWallPorch` and `roomHipRoof` are already public; expo
 - `porch-mansard-wrap-around`: the wrap-around outline of `porch-wrap-around`, plate 2000, roof `{ pitch: 3, overhang: 60, profile: { breaks: [{ height: 450, pitchAbove: 0.25 }] } }`, under `roomHipRoof()`. Upper planes that turn the corner and run on.
 
 - [ ] Write the fixtures and `porch-mansard-harness-fixtures.test.ts`: the `porch-mansard` porch node has one deck plane and three break lines; the wrap-around node has four planes with `tier: 1` and four without, and the scene places at least one run-on body (if not, raise the plate in 100 mm steps until it does and record the value in the fixture comment).
-- [ ] Add the two captures to `scene-visual-regression.spec.ts` after the inside-corner one, with comments in the style of their neighbors; add the scene ids to `app/harness-environment.ts`; add plan stories `MansardWithADeck` and `WrapAroundMansard` to `porch-plan-symbol.stories.tsx` and a `MansardRoof` story to `porch-roof-group.stories.tsx` (form buttons and both profile fields visible).
+- [ ] Add the two captures to `scene-visual-regression.spec.ts` after the inside-corner one, with comments in the style of their neighbors; add the scene ids to `app/harness-environment.ts`; add plan stories `MansardWithADeck` and `WrapAroundMansard` to `porch-plan-symbol.stories.tsx` and a `MansardRoof` story to `porch-roof-group.stories.tsx` (form buttons, Pitch, Break height, Upper pitch, and Overhang visible).
 - [ ] Capture the darwin baselines (sandbox off): `pnpm build && pnpm exec playwright test e2e/tests/scene-visual-regression.spec.ts --project scene-webgl -g "mansard" --update-snapshots`. Look at both images: lower planes, break line, deck or upper planes, the join with the room roof. Then run the same command without `--update-snapshots` twice. Expected: PASS both times.
 - [ ] Commit `test(e2e): render a decked mansard porch and a wrap-around mansard porch beside the harness room`.
 - [ ] Linux scene baselines and all story baselines (the two plan stories, the roof group story, and every existing porch inspector or roof form story that now shows a Mansard button) come from the CI workflows after the push. Note this in the PR description.
 
-### Task 11: Journey
+### Task 12: Journey
 
 **Files:**
 
 - Create: `e2e/tests/journeys/put-a-mansard-roof-on-a-porch.spec.ts`
 - Modify: `e2e/journey-coverage.json` (entry `put-a-mansard-roof-on-a-porch`, status `required`, the title below)
 
-- [ ] Write `test('puts a mansard roof on a porch, edits its break, and keeps it after a reload', ...)`, skipped on WebKit like its neighbors: `gotoEditor`, `drawClosedRoom`, arm `Porch`, place a porch with two clicks as `draw-a-porch.spec.ts` does, then in the `Roof form` group click `Mansard`; expect it pressed and `Break height` and `Upper pitch` visible; fill Break height `0.8` and press Enter; click Undo once and expect Break height back at its preset value; click Undo again and expect `Mansard` not pressed and no Break height field; Redo twice; `editAndWaitForTheSave` around the last redo, `reloadByScript`, select `Porch 1`, expect `Mansard` pressed and Break height `0.8`.
+- [ ] Write `test('puts a mansard roof on a porch, edits its values, and keeps them after a reload', ...)`, skipped on WebKit like its neighbors: `gotoEditor`, `drawClosedRoom`, arm `Porch`, place a porch with two clicks as `draw-a-porch.spec.ts` does, then in the `Roof form` group click `Mansard`; expect it pressed and `Break height` and `Upper pitch` visible; fill Break height `0.8` and press Enter; fill Upper pitch `0` and press Enter (if the period of a new project already gives 0, use 10 degrees instead); fill Overhang `0.1` and press Enter (the three edits of one porch merge into one undo step); click Undo once and expect Break height, Upper pitch, and Overhang back at their preset values; click Undo again and expect `Mansard` not pressed and no Break height field; Redo twice; `editAndWaitForTheSave` around the last redo, `reloadByScript`, select `Porch 1`, expect `Mansard` pressed, Break height `0.8`, Overhang `0.1`, and the edited Upper pitch.
 - [ ] `pnpm build`, then run the journey on chromium (sandbox off, own port per the e2e rules). Expected: PASS twice. Run `node scripts/integration-audit/integration-audit.mjs`. Expected: no missing capability.
-- [ ] Commit `test(e2e): put a mansard roof on a porch in the inspector and keep it across a reload`.
+- [ ] Commit `test(e2e): put a mansard roof on a porch, edit its values, and keep them across a reload`.
 
-### Task 12: Records
+### Task 13: Records
 
 **Files:**
 
-- Modify: `docs/knowledge/decisions/ADR-0290-...md` (status Accepted, rulings quoted, decisions 7 and 8 as ruled), `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md` (section 8 names `porch-roof-deck:<porchId>` and points to ADR-0290), ADR-0284 `related` gains ADR-0290
+- Modify: `docs/knowledge/decisions/ADR-0290-...md` (status Accepted once decision 2 is ruled; decision 8 as ruled), `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md` (section 8 names `porch-roof-deck:<porchId>` and points to ADR-0290), ADR-0284 `related` gains ADR-0290
 
-- [ ] Apply the owner's rulings to ADR-0290 and to Tasks 6 and 8 if they differ from the recommendations. Humanizer pass on the changed prose. `pnpm knowledge:index` must not abort.
+- [ ] Apply the owner's ruling on decision 2 to ADR-0290 (and run Task 6b if the ruling asks for Gambrel). Humanizer pass on the changed prose. `pnpm knowledge:index` must not abort.
 - [ ] Commit `docs: accept the record of the mansard porch roof and name the porch deck key in the mansard spec`.
 
 ### Conditional Task 6b: Gambrel on a porch (only if the owner picks it in decision 2)
@@ -310,11 +337,11 @@ Add `'gambrel'` to `PorchRoofShape` after `'gable'`, a `porchGambrelRoof(period,
 
 ## Decisions for the owner
 
-1. **What a press on Mansard sets on a porch.** A house mansard is sized for a story: the presets put the break 1800 to 2400 mm above the plate. A porch is about 2400 mm deep, so with those values most porches would show only a steep hip and no deck. The eave also drops by the pitch times the overhang: at the Victorian lower pitch of 3 and the porch overhang of 300 mm, the eave would hang 900 mm below the plate, well below the 200 mm porch beam and into the opening between the columns.
+1. **What a press on Mansard sets on a porch.** Ruled on 21 December 2026. The owner's answer, verbatim: "#1 but these values should be editable". The plan takes the porch-sized values below, and Tasks 9 and 10 make all four of them (pitch, break height, upper pitch, overhang) editable in the porch inspector under the house mansard rules. The question as it was put: A house mansard is sized for a story: the presets put the break 1800 to 2400 mm above the plate. A porch is about 2400 mm deep, so with those values most porches would show only a steep hip and no deck. The eave also drops by the pitch times the overhang: at the Victorian lower pitch of 3 and the porch overhang of 300 mm, the eave would hang 900 mm below the plate, well below the 200 mm porch beam and into the opening between the columns.
    - **(Recommended) Porch-sized values.** The period's mansard lower and upper pitch, a break 600 mm above the plate, and the overhang cut to at most the beam depth divided by the pitch (60 mm at a pitch of 3), so the steep skirt starts at the beam. Pressing Hip, Gable, or Shed later restores the period's normal porch pitch and overhang.
    - **The house mansard values unchanged.** Same numbers as a house roof, overhang kept. Simple and consistent with the roof inspector, but most porches look like a steep hip and the eave hangs below the beam until the user edits three fields.
    - **Porch-sized break, overhang kept.** The 600 mm break and the period pitches, but the overhang stays as it is (eave 900 mm below the plate at the defaults). Consistent with how a change of form keeps the overhang on a house roof.
 
-2. **Offer Gambrel on porches too.** The issue asks for a mansard. A gambrel porch (a gable-front porch whose slopes break in two) is less common and needs its own starting values.
+2. **Offer Gambrel on porches too.** Still open; Conditional Task 6b covers it. The issue asks for a mansard. A gambrel porch (a gable-front porch whose slopes break in two) is less common and needs its own starting values.
    - **(Recommended) Mansard only now, with a follow-up issue for a gambrel porch roof.** Nothing built now has to change later; the follow-up adds one button, one preset, and one fixture.
    - **Mansard and Gambrel now.** About one more cycle and one more scene baseline in this work; Gambrel appears after Gable on a porch whose outline takes a gable.
