@@ -1,12 +1,13 @@
 import type { ReactElement } from 'react'
-import { setWallThickness, type Command, type UnitPreferences } from '../../core'
+import { setWallThickness, type ProjectCommand, type UnitPreferences } from '../../core'
 import { LengthField } from './length-field'
+import type { CommitOutcome } from './rejection-message'
 
 export interface WallThicknessEditorProps {
   floorId: string
   wallId: string
   thickness: number
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
   preferences: UnitPreferences
 }
 

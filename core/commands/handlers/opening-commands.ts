@@ -3,8 +3,8 @@ import { builtinElementTypes } from '../../registries/element-types'
 import { openingKindOfType } from '../../registries/opening-kind'
 import { getEntry } from '../../registries/registry'
 import { assertNonNegativeLength, assertPositiveLength } from '../../units/length-bounds'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
 import { mapTargetFloor } from './map-target-floor'
 
@@ -38,7 +38,10 @@ export interface PlaceOpeningParams {
   opening: Opening
 }
 
-export function placeOpening(floorId: string, opening: Opening): Command<PlaceOpeningParams> {
+export function placeOpening(
+  floorId: string,
+  opening: Opening,
+): CommandOf<OpeningCommands, typeof PLACE_OPENING> {
   return {
     type: PLACE_OPENING,
     params: { floorId, opening },
@@ -67,7 +70,7 @@ export function moveOpening(
   floorId: string,
   openingId: string,
   position: number,
-): Command<MoveOpeningParams> {
+): CommandOf<OpeningCommands, typeof MOVE_OPENING> {
   return {
     type: MOVE_OPENING,
     params: { floorId, openingId, position },
@@ -98,7 +101,7 @@ export function resizeOpening(
   floorId: string,
   openingId: string,
   dimensions: OpeningDimensions,
-): Command<ResizeOpeningParams> {
+): CommandOf<OpeningCommands, typeof RESIZE_OPENING> {
   return {
     type: RESIZE_OPENING,
     params: { floorId, openingId, dimensions },
@@ -137,7 +140,7 @@ export function resizeOpeningEdge(
   openingId: string,
   width: number,
   position: number,
-): Command<ResizeOpeningEdgeParams> {
+): CommandOf<OpeningCommands, typeof RESIZE_OPENING_EDGE> {
   return {
     type: RESIZE_OPENING_EDGE,
     params: { floorId, openingId, width, position },
@@ -170,7 +173,7 @@ export function flipOpening(
   floorId: string,
   openingId: string,
   axis: OpeningOrientationAxis,
-): Command<FlipOpeningParams> {
+): CommandOf<OpeningCommands, typeof FLIP_OPENING> {
   return {
     type: FLIP_OPENING,
     params: { floorId, openingId, axis },
@@ -220,7 +223,7 @@ export function setOpeningType(
   floorId: string,
   openingId: string,
   type: string,
-): Command<SetOpeningTypeParams> {
+): CommandOf<OpeningCommands, typeof SET_OPENING_TYPE> {
   return {
     type: SET_OPENING_TYPE,
     params: { floorId, openingId, type },
@@ -262,7 +265,10 @@ export interface RemoveOpeningParams {
   openingId: string
 }
 
-export function removeOpening(floorId: string, openingId: string): Command<RemoveOpeningParams> {
+export function removeOpening(
+  floorId: string,
+  openingId: string,
+): CommandOf<OpeningCommands, typeof REMOVE_OPENING> {
   return {
     type: REMOVE_OPENING,
     params: { floorId, openingId },
@@ -279,15 +285,24 @@ const removeOpeningHandler: CommandHandler<Project, RemoveOpeningParams> = {
   },
 }
 
+export interface OpeningCommands {
+  [PLACE_OPENING]: PlaceOpeningParams
+  [MOVE_OPENING]: MoveOpeningParams
+  [RESIZE_OPENING]: ResizeOpeningParams
+  [RESIZE_OPENING_EDGE]: ResizeOpeningEdgeParams
+  [FLIP_OPENING]: FlipOpeningParams
+  [SET_OPENING_TYPE]: SetOpeningTypeParams
+  [REMOVE_OPENING]: RemoveOpeningParams
+}
+
 export function registerOpeningCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(PLACE_OPENING, placeOpeningHandler)
-    .register(MOVE_OPENING, moveOpeningHandler)
-    .register(RESIZE_OPENING, resizeOpeningHandler)
-    .register(RESIZE_OPENING_EDGE, resizeOpeningEdgeHandler)
-    .register(FLIP_OPENING, flipOpeningHandler)
-    .register(SET_OPENING_TYPE, setOpeningTypeHandler)
-    .register(REMOVE_OPENING, removeOpeningHandler)
+  registry: CommandRegistrar<Project, OpeningCommands>,
+): void {
+  registry.register(PLACE_OPENING, placeOpeningHandler)
+  registry.register(MOVE_OPENING, moveOpeningHandler)
+  registry.register(RESIZE_OPENING, resizeOpeningHandler)
+  registry.register(RESIZE_OPENING_EDGE, resizeOpeningEdgeHandler)
+  registry.register(FLIP_OPENING, flipOpeningHandler)
+  registry.register(SET_OPENING_TYPE, setOpeningTypeHandler)
+  registry.register(REMOVE_OPENING, removeOpeningHandler)
 }

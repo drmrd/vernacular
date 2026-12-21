@@ -64,7 +64,11 @@ export function useChimneyTool(): ToolPointerHandlers {
       if (placement.refusal === 'occupied') ghost.showAt(pose, { notice: OCCUPIED_SENTENCE })
       return
     }
-    session.dispatch(addChimney(placement.chimney))
+    const outcome = session.dispatch(addChimney(placement.chimney))
+    if (outcome.status === 'rejected') {
+      ghost.showAt(pose, { notice: outcome.rejection.message })
+      return
+    }
     selection.setSelection([{ kind: CHIMNEY_KIND_ID, id: placement.chimney.id }])
     ghost.showAt(pose, { announcement: CHIMNEY_PLACED_SENTENCE, transient: true })
   }

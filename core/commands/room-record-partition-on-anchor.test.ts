@@ -8,6 +8,7 @@ import { removeElements } from './handlers/element-commands'
 import { roomTarget, setRoomName } from './handlers/room-commands'
 import { addWall } from './handlers/wall-commands'
 import type { Dispatcher } from './dispatcher'
+import type { ProjectCommandMap } from './project-command-map'
 import {
   GROUND_FLOOR_ID,
   dispatcherFor,
@@ -27,7 +28,7 @@ const HALF_TURN_DEGREES = 180
 
 interface NamedLoop {
   readonly project: Project
-  readonly dispatcher: Dispatcher<Project>
+  readonly dispatcher: Dispatcher<Project, ProjectCommandMap>
 }
 
 /** Names the only room of a floor through the dispatcher, so the record carries the app's anchor. */
@@ -265,7 +266,10 @@ describe('a named room that loses its end wall', () => {
     return { ...base, floors: [floor] }
   }
 
-  function namedEndRoomOf(project: Project, dispatcher: Dispatcher<Project>): void {
+  function namedEndRoomOf(
+    project: Project,
+    dispatcher: Dispatcher<Project, ProjectCommandMap>,
+  ): void {
     const endRoom = deriveFloorPlanGeometry(project.floors[0]!).rooms.find((room) =>
       pointInPolygon(END_ROOM_POINT, room.clearPolygon),
     )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Command } from './command'
+import type { CommandOf } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
 import { assignSurfaceTreatment } from './handlers/paint-commands'
@@ -11,21 +11,25 @@ import { colorFromHex } from '../color/color'
 import { surfaceKey, tiledImageTreatment } from '../model/paint'
 import type { Project } from '../model/types'
 
-const MIXED_PAINT_COMMAND = 'test.mix-paint-entry'
+const MIX_PAINT_ENTRY = 'test.mix-paint-entry'
+
+interface MixedPaintCommands {
+  [MIX_PAINT_ENTRY]: undefined
+}
 
 /** Dispatches a command to a fresh copy of the fixture and returns the changed copy. */
-function applyToFixture(
-  registry: CommandRegistry<Project>,
-  command: (project: Project) => Command,
+function applyToFixture<Map>(
+  registry: CommandRegistry<Project, Map>,
+  command: (project: Project) => CommandOf<Map>,
 ): Project {
   const project = structuredClone(schemaFixture())
-  new Dispatcher<Project>(project, registry).dispatch(command(project))
+  new Dispatcher(project, registry).dispatch(command(project))
   return project
 }
 
 /** A handler that gives a solid paint entry the field that only a pattern entry defines. */
-function registryWithMixedPaintHandler(): CommandRegistry<Project> {
-  return fullRegistry().register(MIXED_PAINT_COMMAND, {
+function registryWithMixedPaintHandler(): CommandRegistry<Project, MixedPaintCommands> {
+  return new CommandRegistry<Project, MixedPaintCommands>().register(MIX_PAINT_ENTRY, {
     apply: (project: Project) => {
       const key = surfaceKey(PAINTED_SURFACE)
       const solid = project.paint?.[key]
@@ -44,7 +48,7 @@ describe('the schema fixture', () => {
 describe('the check after a command', () => {
   it('names a paint entry that carries a field of the other variant', () => {
     const result = applyToFixture(registryWithMixedPaintHandler(), () => ({
-      type: MIXED_PAINT_COMMAND,
+      type: MIX_PAINT_ENTRY,
       params: undefined,
       description: 'mix a paint entry',
     }))

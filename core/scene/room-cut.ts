@@ -51,6 +51,20 @@ function risesThroughCeiling(shape: RoomCutShape, room: RoomSceneNode): boolean 
 }
 
 /**
+ * What the cut of these rooms reads from the shapes: each footprint, and for each room whether the
+ * shape rises through its ceiling. A shape whose top moves and stays on the same side of every
+ * ceiling gives the same key.
+ */
+export function roomCutKey(
+  rooms: readonly RoomSceneNode[],
+  shapes: readonly RoomCutShape[],
+): string {
+  return JSON.stringify(
+    shapes.map((shape) => [shape.footprint, rooms.map((room) => risesThroughCeiling(shape, room))]),
+  )
+}
+
+/**
  * The room with each shape whose footprint overlaps it taken out: the regions left over, and their
  * clear area. The outlines the walls give the room stay as they are. A room that no footprint
  * overlaps comes back as the same object.

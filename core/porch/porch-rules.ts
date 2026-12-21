@@ -25,6 +25,7 @@ function checkIdsHaveNoColon(porch: Porch): void {
   ]
   requireRule(
     !ids.some((id) => id.includes(SURFACE_KEY_SEPARATOR)),
+    'porch/id-separator',
     'Porch, edge, and steps ids must not contain a colon (:)',
   )
 }
@@ -38,27 +39,57 @@ function zeroOrMore(value: number): boolean {
 }
 
 function checkSupports(supports: PorchSupports): void {
-  checkNumber(supports.columnWidth, aboveZero, 'The column width must be above 0')
-  checkNumber(supports.maximumSpacing, aboveZero, 'The maximum spacing must be above 0')
-  checkNumber(supports.pierHeight, zeroOrMore, 'The pier height must be 0 or more')
-  checkNumber(supports.pierWidth, aboveZero, 'The pier width must be above 0')
+  checkNumber(supports.columnWidth, aboveZero, {
+    rule: 'porch/column-width',
+    message: 'The column width must be above 0',
+  })
+  checkNumber(supports.maximumSpacing, aboveZero, {
+    rule: 'porch/maximum-spacing',
+    message: 'The maximum spacing must be above 0',
+  })
+  checkNumber(supports.pierHeight, zeroOrMore, {
+    rule: 'porch/pier-height',
+    message: 'The pier height must be 0 or more',
+  })
+  checkNumber(supports.pierWidth, aboveZero, {
+    rule: 'porch/pier-width',
+    message: 'The pier width must be above 0',
+  })
 }
 
 function checkParameters(porch: Porch): void {
-  checkNumber(porch.deckDrop, zeroOrMore, 'The deck drop must be 0 or more')
+  checkNumber(porch.deckDrop, zeroOrMore, {
+    rule: 'porch/deck-drop',
+    message: 'The deck drop must be 0 or more',
+  })
   if (porch.plateHeight !== undefined) {
-    checkNumber(porch.plateHeight, aboveZero, 'The plate height must be above 0')
+    checkNumber(porch.plateHeight, aboveZero, {
+      rule: 'porch/plate-height',
+      message: 'The plate height must be above 0',
+    })
   }
   if (porch.supports !== undefined) checkSupports(porch.supports)
   if (porch.railing !== undefined) {
-    checkNumber(porch.railing.height, aboveZero, 'The railing height must be above 0')
+    checkNumber(porch.railing.height, aboveZero, {
+      rule: 'porch/railing-height',
+      message: 'The railing height must be above 0',
+    })
   }
 }
 
 function checkFlightSizes(flight: PorchSteps): void {
-  checkNumber(flight.width, aboveZero, `The width of steps ${flight.id} must be above 0`)
-  checkNumber(flight.treadDepth, aboveZero, `The tread depth of steps ${flight.id} must be above 0`)
-  checkNumber(flight.position, () => true, `The position of steps ${flight.id} must be finite`)
+  checkNumber(flight.width, aboveZero, {
+    rule: 'porch/steps-width',
+    message: `The width of steps ${flight.id} must be above 0`,
+  })
+  checkNumber(flight.treadDepth, aboveZero, {
+    rule: 'porch/steps-tread-depth',
+    message: `The tread depth of steps ${flight.id} must be above 0`,
+  })
+  checkNumber(flight.position, () => true, {
+    rule: 'porch/steps-position',
+    message: `The position of steps ${flight.id} must be finite`,
+  })
 }
 
 function flightEdge(flight: PorchSteps, outline: readonly PorchEdge[]): PorchEdge {
@@ -76,10 +107,12 @@ function checkFlight(flight: PorchSteps, outline: readonly PorchEdge[]): void {
   const edge = flightEdge(flight, outline)
   requireRule(
     edge.kind === 'open',
+    'porch/steps-open-edge',
     `Steps ${flight.id} must stand on an open edge, not the attached edge ${edge.id}`,
   )
   requireRule(
     flightLiesWithin(flight, edgeLength(outline, edge)),
+    'porch/steps-within-edge',
     `Steps ${flight.id} must lie within edge ${edge.id}`,
   )
 }
@@ -87,6 +120,7 @@ function checkFlight(flight: PorchSteps, outline: readonly PorchEdge[]): void {
 function checkSteps(steps: readonly PorchSteps[], outline: readonly PorchEdge[]): void {
   requireRule(
     new Set(steps.map((flight) => flight.id)).size === steps.length,
+    'porch/steps-unique-ids',
     'Steps ids must be unique within a porch',
   )
   steps.forEach((flight) => checkFlight(flight, outline))
@@ -94,6 +128,7 @@ function checkSteps(steps: readonly PorchSteps[], outline: readonly PorchEdge[])
     steps.every((flight, index) =>
       steps.slice(index + 1).every((other) => !flightsOverlap(flight, other)),
     ),
+    'porch/steps-overlap',
     'Two flights of steps on one edge must not overlap',
   )
 }
@@ -120,10 +155,15 @@ function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports)
     const direction = unit(subtract(nextOf(corners, index, corner), corner))
     return dot(subtract(end, start), direction) >= supports.pierWidth
   })
-  requireRule(holds, 'The column line must keep every porch edge at least one pier width long')
+  requireRule(
+    holds,
+    'porch/column-line',
+    'The column line must keep every porch edge at least one pier width long',
+  )
   requireRule(
     !hasInsideCorner(corners) ||
       rightAngleLoopFault(columnCorners.filter((corner) => corner !== null)) !== 'crosses-itself',
+    'porch/column-line-crossing',
     'The column line of a porch must not cross or touch itself',
   )
 }
@@ -131,6 +171,7 @@ function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports)
 function checkSupportedExtent(porch: Porch): void {
   requireRule(
     cornersOf(porch.outline).every(withinSupportedExtent),
+    'porch/supported-extent',
     `Porch ${porch.id} leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
   )
 }
@@ -139,6 +180,7 @@ function checkRoofSides(porch: Porch, sides: readonly PorchRoofSide[]): void {
   const kindsById = new Map(porch.outline.map((edge) => [edge.id, porchRoofEdge(edge).kind]))
   requireRule(
     sides.every(({ edgeIds, kind }) => edgeIds.every((edgeId) => kindsById.get(edgeId) === kind)),
+    'porch/roof-side-kind',
     'Porch edges under one roof slope must have the same roof edge kind',
   )
 }
@@ -146,6 +188,7 @@ function checkRoofSides(porch: Porch, sides: readonly PorchRoofSide[]): void {
 function checkRoofCover(porch: Porch, bodies: readonly Roof[]): void {
   requireRule(
     porch.roof === undefined || roofCoversEveryEdge(porch, bodies),
+    'porch/roof-cover',
     `Porch ${porch.id} has an edge with no roof body: the outline is too thin there to give a roof`,
   )
 }
@@ -157,6 +200,7 @@ export function checkedPorch(porch: Porch): Porch {
   const outline = wound.edges
   requireRule(
     outline.some((edge) => edge.kind === 'open'),
+    'porch/needs-open-edge',
     'A porch needs at least one open edge',
   )
   checkParameters(porch)

@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { Color, Command, SurfaceRef, SurfaceTreatment } from '../../core'
+import type { Color, ProjectCommand, SurfaceRef, SurfaceTreatment } from '../../core'
 import { useActiveSurface, useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
@@ -14,7 +14,7 @@ interface WallFinishSectionProps {
   wallId: string
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // A wall has two paintable faces; the inspector labels them A and B rather than the

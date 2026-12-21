@@ -67,11 +67,13 @@ export function projectWithPorches(
 export function renderPorch(
   porch: Porch,
   options: PorchProjectOptions = { gradeElevation: GRADE_WITH_RISERS_MM },
+  dispatch?: EditorSession['dispatch'],
 ): { session: EditorSession } {
   return renderElementInspector(porchEditor, {
     project: projectWithPorches([porch], options),
     element: PORCH_REF,
     activeFloorId: PORCH_FLOOR_ID,
+    ...(dispatch !== undefined && { dispatch }),
   })
 }
 

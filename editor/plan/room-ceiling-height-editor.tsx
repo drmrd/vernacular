@@ -1,16 +1,17 @@
 import type { ReactElement } from 'react'
 import {
   setRoomCeilingHeight,
-  type Command,
+  type ProjectCommand,
   type RoomTarget,
   type UnitPreferences,
 } from '../../core'
 import { LengthField } from './length-field'
+import type { CommitOutcome } from './rejection-message'
 
 export interface RoomCeilingHeightEditorProps {
   target: RoomTarget
   ceilingHeight: number
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
   preferences: UnitPreferences
 }
 

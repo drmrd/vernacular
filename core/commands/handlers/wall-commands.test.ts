@@ -8,6 +8,7 @@ import {
 } from './wall-commands'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import {
   createEmptyProject,
   createFloor,
@@ -18,7 +19,8 @@ import {
 import { colorFromHex } from '../../color/color'
 import { solidTreatment, surfaceKey } from '../../model/paint'
 import type { Project } from '../../model/types'
-import { MAX_LENGTH_MM, InvalidLengthError } from '../../index'
+import { MAX_LENGTH_MM } from '../../index'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 
 function projectWithFloor(): Project {
   const project = createEmptyProject({
@@ -31,10 +33,10 @@ function projectWithFloor(): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerWallCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 function wallSegment(fromX: number, toX: number, y = 0) {
@@ -136,10 +138,10 @@ describe('addWall with existing walls', () => {
       expect.soft(new Set(wallIds).size, label).toBe(wallIds.length)
 
       const after = structuredClone(project)
-      expect.soft(dispatcher.undo(), label).toBe(true)
+      expect.soft(dispatcher.undo().status, label).toBe('applied')
       expect.soft(project, label).toEqual(before)
       expect.soft(dispatcher.canUndo(), label).toBe(false)
-      expect.soft(dispatcher.redo(), label).toBe(true)
+      expect.soft(dispatcher.redo().status, label).toBe('applied')
       expect.soft(project, label).toEqual(after)
 
       const replay = structuredClone(before)
@@ -177,9 +179,9 @@ describe('addWall with existing walls', () => {
     expect(new Set(ids).size).toBe(ids.length)
 
     const after = structuredClone(project)
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(project).toEqual(before)
-    expect(dispatcher.redo()).toBe(true)
+    expect(dispatcher.redo().status).toBe('applied')
     expect(project).toEqual(after)
   })
 })
@@ -329,16 +331,11 @@ describe('setWallThickness', () => {
       const project = projectWithTwoWalls()
       const dispatcher = dispatcherFor(project)
 
-      let thrown: unknown
-      expect(() => {
-        try {
-          dispatcher.dispatch(setWallThickness('g', 'target', rejected))
-        } catch (error) {
-          thrown = error
-          throw error
-        }
-      }).toThrow(/rolled back/)
-      expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+      const outcome = dispatcher.dispatch(setWallThickness('g', 'target', rejected))
+      expect(rejectionOfOutcome(outcome)).toMatchObject({
+        rule: 'length/positive',
+        detail: { valueMm: rejected },
+      })
 
       expect(project.floors[0]!.walls[0]!.thickness).toBe(TARGET_THICKNESS)
     }

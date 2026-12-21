@@ -1,10 +1,10 @@
 import { useState, type ReactElement } from 'react'
 import {
-  asNewUndoStep,
+  asNewStep,
   formatArea,
   porchArea,
   porchPlateHeight,
-  type Command,
+  type ProjectCommand,
   type Floor,
   type Porch,
   type PorchEdge,
@@ -17,7 +17,7 @@ import {
 } from '../../../core'
 import { Stack } from '../../design-system'
 import { focusSelectedProxy } from '../../plan/focus-selected-proxy'
-import { lengthRejectionMessage } from '../../plan/length-rejection-message'
+import { commitRefusal, rejectionMessage, type CommitOutcome } from '../../plan/rejection-message'
 import { usePlanShown } from '../../viewport/view-mode'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
@@ -43,12 +43,10 @@ function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspecto
   return { floor, porch }
 }
 
-const UNAPPLIED_PRESS_MESSAGE = 'That change could not be applied.'
-
 interface PressRefusal {
   refusal: string | null
-  commit: (command: Command) => void
-  press: (command: Command, onApplied?: () => void) => void
+  commit: (command: ProjectCommand) => CommitOutcome
+  press: (command: ProjectCommand, onApplied?: () => void) => void
 }
 
 interface RefusedPress {
@@ -58,29 +56,26 @@ interface RefusedPress {
 }
 
 /**
- * A commit throws a refusal back to its field. A press keeps the rule's sentence instead, for the
+ * A commit hands its outcome back to its field. A press keeps the rule's sentence instead, for the
  * floor and porch records it was refused on: any change of either, undo and redo included, ends it.
  */
 function usePressRefusal(
-  dispatch: (command: Command) => void,
+  dispatch: ElementInspectorProps['dispatch'],
   floor: Floor,
   porch: Porch,
 ): PressRefusal {
   const [refused, setRefused] = useState<RefusedPress | null>(null)
   const stands = refused !== null && refused.floor === floor && refused.porch === porch
   if (refused !== null && !stands) setRefused(null)
-  const commit = (command: Command) => {
-    dispatch(command)
-    setRefused(null)
+  const commit = (command: ProjectCommand) => {
+    const outcome = dispatch(command)
+    if (rejectionMessage(outcome) === null) setRefused(null)
+    return outcome
   }
-  const press = (command: Command, onApplied?: () => void) => {
-    try {
-      commit(command)
-    } catch (error) {
-      setRefused({ message: lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE), floor, porch })
-      return
-    }
-    onApplied?.()
+  const press = (command: ProjectCommand, onApplied?: () => void) => {
+    const message = commitRefusal(() => commit(command))
+    if (message === null) onApplied?.()
+    else setRefused({ message, floor, porch })
   }
   return { refusal: stands ? refused.message : null, commit, press }
 }
@@ -128,7 +123,7 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
   }
   // Outline commands merge in a drag, but every press of a button is an undo step of its own.
   const pressOutline = (outline: PorchEdge[]) =>
-    press(asNewUndoStep(setPorchOutline(floor.id, porch.id, outline)))
+    press(asNewStep(setPorchOutline(floor.id, porch.id, outline)))
   return (
     <Stack gap="space-2">
       <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />

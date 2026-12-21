@@ -1,10 +1,10 @@
 import {
-  asNewUndoStep,
+  asNewStep,
   distance,
   LENGTH_TOLERANCE_MM,
-  type Command,
   type ElementRef,
   type Point,
+  type ProjectCommand,
   type SceneGraph,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
@@ -52,10 +52,19 @@ export function ownsNewestStep(session: EditorSession, move: HandleMove): boolea
 }
 
 /** The parameters of a command to the length tolerance, as text that can be compared. */
-function parametersOf(command: Command | undefined): string | undefined {
+function parametersOf(command: ProjectCommand | undefined): string | undefined {
   return JSON.stringify(command?.params, (_key, value: unknown) =>
     typeof value === 'number' ? Math.round(value / LENGTH_TOLERANCE_MM) : value,
   )
+}
+
+/**
+ * Dispatches one step of the move. Only a step that applied makes the newest undo step this move's,
+ * so the next step after a refused one starts its own undo step.
+ */
+function sendStep(session: EditorSession, move: HandleMove, command: ProjectCommand): void {
+  const outcome = session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
+  if (outcome.status === 'applied') move.graphAfterMove = session.getSceneGraph()
 }
 
 /**
@@ -76,6 +85,5 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   const undone = move.graphAfterMove !== undefined && !ownsNewestStep(session, move)
   if (parameters === move.shownParameters && !undone) return
   move.shownParameters = parameters
-  session.dispatch(ownsNewestStep(session, move) ? command : asNewUndoStep(command))
-  move.graphAfterMove = session.getSceneGraph()
+  sendStep(session, move, command)
 }

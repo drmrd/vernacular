@@ -4,7 +4,7 @@ import {
   assignSurfacePaint,
   builtinPalettes,
   colorFromHex,
-  type Command,
+  type ProjectCommand,
   type SurfaceRef,
 } from '../../core'
 import { ColorPicker } from './color-picker'
@@ -41,7 +41,7 @@ export const Default: Story = {
 
     const expected = assignSurfacePaint(SURFACE, FIRST_COLOR.color, 'matte')
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as Command
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

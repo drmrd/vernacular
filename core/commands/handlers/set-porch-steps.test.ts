@@ -10,7 +10,7 @@ import {
   groundPorches,
   porchDispatcher,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const EXTENSIONS = { houseNote: 'kept' }
@@ -186,15 +186,6 @@ describe('setPorchSteps as one undo step for a drag', () => {
       edit.coalesceWith?.(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', samplePorch().outline)),
     ).toBeNull()
   })
-
-  it.each([undefined, null])(
-    'does not merge with a command of another type whose params are %s',
-    (params) => {
-      const edit = setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(2000))
-
-      expect(edit.coalesceWith?.({ type: 'other/thing', params, description: 'Other' })).toBeNull()
-    },
-  )
 })
 
 describe('setPorchSteps when the steps do not fit', () => {
@@ -202,28 +193,32 @@ describe('setPorchSteps when the steps do not fit', () => {
     {
       label: 'a flight on the attached edge',
       steps: [flight({ edgeId: 'north' })],
-      cause: /attached/i,
+      rule: 'porch/steps-open-edge',
+      message: /attached/i,
     },
     {
       label: 'a flight that starts before its edge',
       steps: [flight({ edgeId: 'south', position: 500 })],
-      cause: /lie within edge/i,
+      rule: 'porch/steps-within-edge',
+      message: /lie within edge/i,
     },
     {
       label: 'a flight that runs past the end of its edge',
       steps: [flight({ edgeId: 'south', position: 5800 })],
-      cause: /lie within edge/i,
+      rule: 'porch/steps-within-edge',
+      message: /lie within edge/i,
     },
-  ])('throws and changes nothing for $label', ({ steps, cause }) => {
+  ])('rejects and changes nothing for $label', ({ steps, rule, message }) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', steps),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 
@@ -232,30 +227,34 @@ describe('setPorchSteps when the steps do not fit', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       porchId: 'porch-sample',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a porch id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       porchId: 'p9',
-      cause: /Porch p9 is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch p9 is not on floor/,
     },
     {
       label: 'a porch id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       porchId: 'porch-sample',
-      cause: /Porch porch-sample is not on floor/,
+      rule: 'porch/not-on-floor',
+      message: /Porch porch-sample is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, porchId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, porchId, rule, message }) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchSteps(floorId, porchId, [flight()]),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

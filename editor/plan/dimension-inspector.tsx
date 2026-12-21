@@ -4,7 +4,7 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   formatAdaptiveLength,
   removeDimension,
-  type Command,
+  type ProjectCommand,
   type UnitPreferences,
   type UnitSystem,
 } from '../../core'
@@ -22,7 +22,7 @@ export interface DimensionInspectorProps {
   dimensionId: string
   length: number
   units: UnitSystem
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 export function DimensionInspector({

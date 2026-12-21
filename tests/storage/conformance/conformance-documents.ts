@@ -6,6 +6,7 @@ import {
   encodeDocument,
   registerAllProjectCommands,
   setProjectStyle,
+  type ProjectCommandMap,
 } from '../../../core'
 import type { DecodedDocument, Project } from '../../../core'
 import type { SecondFileState, TwoDocumentFiles } from '../../../storage'
@@ -82,10 +83,13 @@ export function documentWithExtensions(): Uint8Array {
 
 const STYLE = { styleId: 'italianate' }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
   return new Dispatcher(
     project,
-    registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+    registerAllProjectCommands(
+      new CommandRegistry<Project, ProjectCommandMap>(),
+      BUILTIN_ELEMENT_KINDS,
+    ),
   )
 }
 

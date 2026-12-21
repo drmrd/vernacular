@@ -1,8 +1,8 @@
 import { requireRule } from '../../model/require-rule'
 import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Floor, Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf, LegacyCoalescing } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 export const ADD_CHIMNEY = 'project/add-chimney'
 export const REMOVE_CHIMNEY = 'project/remove-chimney'
@@ -12,7 +12,7 @@ export interface AddChimneyParams {
   chimney: Chimney
 }
 
-export function addChimney(chimney: Chimney): Command<AddChimneyParams> {
+export function addChimney(chimney: Chimney): CommandOf<ChimneyCommands, typeof ADD_CHIMNEY> {
   return {
     type: ADD_CHIMNEY,
     params: { chimney },
@@ -24,7 +24,9 @@ export interface RemoveChimneyParams {
   chimneyId: string
 }
 
-export function removeChimney(chimneyId: string): Command<RemoveChimneyParams> {
+export function removeChimney(
+  chimneyId: string,
+): CommandOf<ChimneyCommands, typeof REMOVE_CHIMNEY> {
   return {
     type: REMOVE_CHIMNEY,
     params: { chimneyId },
@@ -55,7 +57,7 @@ export function setChimney(
   chimneyId: string,
   changes: ChimneyChanges,
   gesture?: string,
-): Command<SetChimneyParams> {
+): CommandOf<ChimneyCommands, typeof SET_CHIMNEY> & LegacyCoalescing {
   return {
     type: SET_CHIMNEY,
     params: { chimneyId, changes, ...(gesture !== undefined && { gesture }) },
@@ -66,7 +68,7 @@ export function setChimney(
       if (previous.type !== SET_CHIMNEY) {
         return null
       }
-      const earlier = previous.params as SetChimneyParams
+      const earlier = previous.params
       const sameRun = earlier.chimneyId === chimneyId && earlier.gesture === gesture
       if (!sameRun || !sameKeySet(earlier.changes, changes)) {
         return null
@@ -93,9 +95,14 @@ export function assertValidChimney(chimney: Chimney, floors: readonly Floor[]): 
   }
   requireRule(
     chimney.width > 0 && chimney.depth > 0,
+    'chimney/footprint-measure',
     'Chimney width and depth must be greater than zero',
   )
-  requireRule(chimney.heightAboveRoof >= 0, 'Chimney height above the roof must not be negative')
+  requireRule(
+    chimney.heightAboveRoof >= 0,
+    'chimney/height-above-roof',
+    'Chimney height above the roof must not be negative',
+  )
 }
 
 // The inverse-capture proxy records only top-level `set` and `delete`, so both handlers
@@ -147,11 +154,16 @@ const setChimneyHandler: CommandHandler<Project, SetChimneyParams> = {
   },
 }
 
+export interface ChimneyCommands {
+  [ADD_CHIMNEY]: AddChimneyParams
+  [REMOVE_CHIMNEY]: RemoveChimneyParams
+  [SET_CHIMNEY]: SetChimneyParams
+}
+
 export function registerChimneyCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(ADD_CHIMNEY, addChimneyHandler)
-    .register(REMOVE_CHIMNEY, removeChimneyHandler)
-    .register(SET_CHIMNEY, setChimneyHandler)
+  registry: CommandRegistrar<Project, ChimneyCommands>,
+): void {
+  registry.register(ADD_CHIMNEY, addChimneyHandler)
+  registry.register(REMOVE_CHIMNEY, removeChimneyHandler)
+  registry.register(SET_CHIMNEY, setChimneyHandler)
 }

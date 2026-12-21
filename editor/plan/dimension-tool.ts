@@ -1,4 +1,4 @@
-import type { AddDimensionParams, Command, Point } from '../../core'
+import type { ADD_DIMENSION, Point, ProjectCommand } from '../../core'
 import { addDimension, createDimension } from '../../core'
 import type { PreviewSegment } from './draw-plan'
 
@@ -8,7 +8,7 @@ export const IDLE_DIMENSION_TOOL: DimensionToolState = { phase: 'idle' }
 
 export interface DimensionToolResult {
   state: DimensionToolState
-  command?: Command<AddDimensionParams>
+  command?: ProjectCommand<typeof ADD_DIMENSION>
 }
 
 // Exact equality is intentional: a zero-length measurement only arises from clicking the

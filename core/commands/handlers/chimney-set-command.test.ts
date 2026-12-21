@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { RuleName } from '../../model/rejection'
 import type { Chimney, Project } from '../../model/types'
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 import {
   SET_CHIMNEY,
   addChimney,
@@ -15,6 +16,7 @@ import {
   originChimney,
   UPPER_FLOOR_ID,
 } from '../testing/chimney-fixture'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 
 function findChimney(project: Project, id: string): Chimney {
   const found = project.chimneys?.find((chimney) => chimney.id === id)
@@ -62,11 +64,25 @@ describe('changing a chimney stack', () => {
   })
 
   it.each([
-    ['a width of 0', { width: 0 }],
-    ['a negative width', { width: -1 }],
-    ['a depth of 0', { depth: 0 }],
-    ['a negative depth', { depth: -610 }],
-    ['a negative height above the roof', { heightAboveRoof: -1 }],
+    ['a width of 0', { width: 0 }, 'chimney/footprint-measure'],
+    ['a negative width', { width: -1 }, 'chimney/footprint-measure'],
+    ['a depth of 0', { depth: 0 }, 'chimney/footprint-measure'],
+    ['a negative depth', { depth: -610 }, 'chimney/footprint-measure'],
+    ['a negative height above the roof', { heightAboveRoof: -1 }, 'chimney/height-above-roof'],
+  ] satisfies [string, ChimneyChanges, RuleName][])(
+    'rejects %s, names its rule, and changes nothing',
+    (_name, changes, rule) => {
+      const project = chimneyProject([originChimney('c1')])
+      const before = structuredClone(project)
+
+      const outcome = chimneyDispatcher(project).dispatch(setChimney('c1', changes))
+
+      expect(rejectionOfOutcome(outcome).rule).toBe(rule)
+      expect(project).toEqual(before)
+    },
+  )
+
+  it.each([
     ['a width that is not a number', { width: Number.NaN }],
     ['a depth that is infinite', { depth: Number.POSITIVE_INFINITY }],
     ['a rotation that is not finite', { rotation: Number.POSITIVE_INFINITY }],
@@ -130,7 +146,7 @@ describe('merging a run of changes to one chimney stack', () => {
   })
 
   it('does not merge with a command of another type', () => {
-    const other: Command = removeChimney('c1')
+    const other: ProjectCommand = removeChimney('c1')
 
     expect(setChimney('c1', { position: { x: 5, y: 5 } }).coalesceWith?.(other)).toBeNull()
     expect(
@@ -151,11 +167,11 @@ describe('dragging a chimney stack', () => {
     dispatcher.dispatch(setChimney('c1', { position: { x: 300, y: 300 } }))
     expect(findChimney(project, 'c1').position).toEqual({ x: 300, y: 300 })
 
-    expect(dispatcher.undo()).toBe(true)
+    expect(dispatcher.undo().status).toBe('applied')
     expect(findChimney(project, 'c1').position).toEqual({ x: 0, y: 0 })
-    expect(dispatcher.undo()).toBe(false)
+    expect(dispatcher.undo().status).toBe('unchanged')
 
-    expect(dispatcher.redo()).toBe(true)
+    expect(dispatcher.redo().status).toBe('applied')
     expect(findChimney(project, 'c1').position).toEqual({ x: 300, y: 300 })
   })
 

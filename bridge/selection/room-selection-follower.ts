@@ -1,8 +1,23 @@
-import { roomAfterChange, type ElementRef, type SceneGraph } from '../../core'
+import {
+  isEmptyChangeSet,
+  partChanged,
+  roomAfterChange,
+  type ChangeSet,
+  type ElementRef,
+  type SceneGraph,
+} from '../../core'
 import type { EditorSession } from '../../session'
 import type { SelectionStore } from './selection-store'
 
 const isRoom = (element: ElementRef): boolean => element.kind === 'room'
+
+/**
+ * Whether the change can give a room another id. Any element counts, so that a kind whose stored
+ * record makes walls needs no edit here.
+ */
+function canMoveARoom(changes: ChangeSet): boolean {
+  return partChanged(changes, 'roomRecords') || !isEmptyChangeSet({ ...changes, parts: [] })
+}
 
 /**
  * Keeps each selected room selected when its id changes: a room's id moves between its faces and
@@ -31,8 +46,8 @@ export function followSelectedRooms(session: EditorSession, selection: Selection
   }
   remember()
   const stopRemembering = selection.subscribe(remember)
-  const stopFollowing = session.subscribe(() => {
-    if (previous === undefined) return
+  const stopFollowing = session.subscribe(({ working }) => {
+    if (previous === undefined || !canMoveARoom(working)) return
     // A changed selection already refreshed `previous` through its own listener.
     if (!follow(previous)) remember()
   })

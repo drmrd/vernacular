@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../commands/command-registry'
 import { Dispatcher } from '../commands/dispatcher'
+import type { ProjectCommandMap } from '../commands/project-command-map'
 import {
   addChimney,
   registerChimneyCommands,
@@ -40,10 +41,10 @@ function stack() {
   })
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerChimneyCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 function roomOf(project: Project): RoomSceneNode {
@@ -62,7 +63,10 @@ function expectUncut(project: Project): void {
   expect(room.area).toBe(CLEAR_AREA_MM2)
 }
 
-function houseWithStack(): { project: Project; dispatcher: Dispatcher<Project> } {
+function houseWithStack(): {
+  project: Project
+  dispatcher: Dispatcher<Project, ProjectCommandMap>
+} {
   const project = emptyHouse()
   const dispatcher = dispatcherFor(project)
   dispatcher.dispatch(addChimney(stack()))

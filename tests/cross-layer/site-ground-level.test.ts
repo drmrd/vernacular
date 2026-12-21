@@ -19,6 +19,7 @@ import {
   type PorchSceneNode,
   type Project,
   type SceneGraph,
+  type ProjectCommandMap,
 } from '../../core'
 import { samplePorch } from '../../core/porch/porch-samples-test-support'
 import { sceneGraphForBuilding } from '../../bridge/react/view-scene-graph'
@@ -89,7 +90,10 @@ describe('the readers of the site ground level', () => {
     const project = house()
     const dispatcher = new Dispatcher(
       project,
-      registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+      registerAllProjectCommands(
+        new CommandRegistry<Project, ProjectCommandMap>(),
+        BUILTIN_ELEMENT_KINDS,
+      ),
     )
     const derive = createSceneGraphDeriver()
     const view = shownView(derive(project))
@@ -125,7 +129,10 @@ describe('the readers of the site ground level', () => {
     const project = houseWithCellar()
     const dispatcher = new Dispatcher(
       project,
-      registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+      registerAllProjectCommands(
+        new CommandRegistry<Project, ProjectCommandMap>(),
+        BUILTIN_ELEMENT_KINDS,
+      ),
     )
     const derive = createSceneGraphDeriver()
     const hiddenAtFloorZero = floorsInWholeBuildingView(derive(project))
@@ -145,7 +152,10 @@ describe('the readers of the site ground level', () => {
     const project = house()
     const dispatcher = new Dispatcher(
       project,
-      registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+      registerAllProjectCommands(
+        new CommandRegistry<Project, ProjectCommandMap>(),
+        BUILTIN_ELEMENT_KINDS,
+      ),
     )
     const derive = createSceneGraphDeriver()
     const firstGraph = derive(project)
@@ -163,7 +173,10 @@ describe('the readers of the site ground level', () => {
     const project = house()
     const dispatcher = new Dispatcher(
       project,
-      registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+      registerAllProjectCommands(
+        new CommandRegistry<Project, ProjectCommandMap>(),
+        BUILTIN_ELEMENT_KINDS,
+      ),
     )
 
     dispatcher.dispatch(setSiteGradeElevation(BELOW_FLOOR_ZERO_MM))

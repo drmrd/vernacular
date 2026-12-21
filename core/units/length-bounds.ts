@@ -17,12 +17,23 @@ export class InvalidLengthError extends Error {
   // TypeScript syntax (scripts/pack/plain-node-load.test.mjs guards it).
   readonly label: string
   readonly valueMm: number
+  /** The name that a rejected command gives this refusal. */
+  readonly rule: 'length/positive' | 'length/non-negative' = 'length/positive'
 
   constructor(label: string, valueMm: number, message?: string) {
     super(message ?? `${label} must be a positive length up to 100 m`)
     this.name = 'InvalidLengthError'
     this.label = label
     this.valueMm = valueMm
+  }
+}
+
+/** A dimension that may be 0 fell outside the accepted length range. */
+class InvalidNonNegativeLengthError extends InvalidLengthError {
+  override readonly rule = 'length/non-negative'
+
+  constructor(label: string, valueMm: number) {
+    super(label, valueMm, `${label} must be 0 or greater, up to 100 m`)
   }
 }
 
@@ -43,6 +54,6 @@ export function assertPositiveLength(valueMm: number, label: string): void {
  */
 export function assertNonNegativeLength(valueMm: number, label: string): void {
   if (!Number.isFinite(valueMm) || valueMm < 0 || valueMm > MAX_LENGTH_MM) {
-    throw new InvalidLengthError(label, valueMm, `${label} must be 0 or greater, up to 100 m`)
+    throw new InvalidNonNegativeLengthError(label, valueMm)
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../../color/color'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import type { Project } from '../../model/types'
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 import { removeDimension } from './dimension-commands'
 import { removeChimney } from './chimney-commands'
 import { removeElements } from './element-commands'
@@ -43,7 +43,7 @@ function paintKeysOf(project: Project, id: string): string[] {
   return Object.keys(project.paint ?? {}).filter((key) => key.split(':').includes(id))
 }
 
-const PARITY_CASES: readonly (readonly [string, string, Command])[] = [
+const PARITY_CASES: readonly (readonly [string, string, ProjectCommand])[] = [
   ['opening', ids.sideOpening, removeOpening(floor, ids.sideOpening)],
   ['dimension', ids.spareDimension, removeDimension(floor, ids.spareDimension)],
   ['furniture', ids.furniture, removeFurniture(floor, ids.furniture)],

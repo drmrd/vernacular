@@ -1,12 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import {
-  ROTATE_STAIR,
-  createStair,
-  type Command,
-  type RotateStairParams,
-  type Stair,
-} from '../../core'
+import { ROTATE_STAIR, createStair, type ProjectCommand, type Stair } from '../../core'
 import { DEG_TO_RAD } from './angles'
 import { StairInspector } from './stair-inspector'
 
@@ -47,8 +41,8 @@ export const Default: Story = {
     await userEvent.type(angleInput, `${ENTERED_DEGREES}{Enter}`)
 
     const command = (args.dispatch as ReturnType<typeof fn>).mock.calls.find(
-      (call) => (call[0] as Command).type === ROTATE_STAIR,
-    )?.[0] as Command<RotateStairParams>
+      (call) => (call[0] as ProjectCommand).type === ROTATE_STAIR,
+    )?.[0] as ProjectCommand<typeof ROTATE_STAIR>
     await expect(command).toBeDefined()
     await expect(command.params).toEqual({
       stairId: STAIR_ID,

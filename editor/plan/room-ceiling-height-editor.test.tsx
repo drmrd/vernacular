@@ -3,13 +3,13 @@ import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   DEFAULT_METRIC_PREFERENCES,
-  InvalidLengthError,
   roomTarget,
   setRoomCeilingHeight,
-  type Command,
-  type SetRoomCeilingHeightParams,
+  type ProjectCommand,
+  type SET_ROOM_CEILING_HEIGHT,
 } from '../../core'
 import { RoomCeilingHeightEditor } from './room-ceiling-height-editor'
+import { rejectedOutcome } from './rejected-outcome-test-support'
 
 // A single selected room, fixed so the displayed value and the parsed dispatch
 // payload are both deterministic.
@@ -25,6 +25,7 @@ const LABEL = 'Ceiling height'
 const METRE_ENTRY = '3'
 const EXPECTED_PARSED_MM = 3000
 const UNPARSEABLE_ENTRY = 'abc'
+const REFUSAL_SENTENCE = 'Ceiling height must be a positive length up to 100 m'
 const OUT_OF_RANGE_ENTRY = '0'
 
 function renderEditor(dispatch: (command: unknown) => void) {
@@ -75,7 +76,7 @@ describe('RoomCeilingHeightEditor', () => {
 
     const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.type).toBe(expected.type)
     expect(command.params).toEqual(expected.params)
   })
@@ -90,7 +91,7 @@ describe('RoomCeilingHeightEditor', () => {
     await user.clear(input)
     await user.type(input, '3000{Enter}')
 
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.params.height).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -104,7 +105,7 @@ describe('RoomCeilingHeightEditor', () => {
     await user.type(input, '300 cm{Enter}')
 
     // 300 cm is 3000 mm, even though the selected entry unit is metres.
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.params.height).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -122,7 +123,7 @@ describe('RoomCeilingHeightEditor', () => {
 
     const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_CEILING_HEIGHT>
     expect(command.type).toBe(expected.type)
     expect(command.params).toEqual(expected.params)
   })
@@ -141,13 +142,13 @@ describe('RoomCeilingHeightEditor', () => {
   })
 
   it('shows an inline error and keeps the typed text when a commit is rejected for being out of range', async () => {
-    const dispatch = vi.fn(() => {
-      // Mirror the dispatcher: a throwing handler is wrapped and rolled back,
-      // with the original domain rejection carried on `.cause`.
-      const rejection = new Error('Command "set-room-ceiling-height" failed and was rolled back')
-      rejection.cause = new InvalidLengthError('Ceiling height', 0)
-      throw rejection
-    })
+    const dispatch = vi.fn(() =>
+      rejectedOutcome({
+        rule: 'length/positive',
+        message: REFUSAL_SENTENCE,
+        detail: { label: 'Ceiling height', valueMm: 0 },
+      }),
+    )
     const user = userEvent.setup()
     renderEditor(dispatch)
 
@@ -160,8 +161,7 @@ describe('RoomCeilingHeightEditor', () => {
 
     // A visible, recoverable error surfaces through the Field hint slot.
     const hint = document.querySelector('.ds-field__hint')
-    expect(hint).not.toBeNull()
-    expect(hint).toHaveTextContent(/\S/)
+    expect(hint).toHaveTextContent(REFUSAL_SENTENCE)
 
     // The control is marked invalid and points at the error text.
     expect(input).toHaveAttribute('aria-invalid', 'true')

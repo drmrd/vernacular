@@ -15,8 +15,9 @@ import {
   setOpeningLight,
   setProjectStyle,
   clearOpeningLight,
+  type ProjectCommandMap,
 } from '../../core'
-import type { Command, Project } from '../../core'
+import type { Project, ProjectCommand } from '../../core'
 import { readProject } from '../../storage/documents/document-store-test-kit'
 import { InMemoryDirectory } from '../../storage/fs/in-memory-directory'
 import { DocumentStore, FolderFiles } from '../../storage'
@@ -26,10 +27,13 @@ const FURNITURE_ID = 'furniture-1'
 const PROJECT_ID = 'house'
 const OPENING_LIGHT = { observedAt: '2026-06-21T08:00' }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
   return new Dispatcher(
     project,
-    registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+    registerAllProjectCommands(
+      new CommandRegistry<Project, ProjectCommandMap>(),
+      BUILTIN_ELEMENT_KINDS,
+    ),
   )
 }
 
@@ -94,7 +98,7 @@ async function storeHoldingFullDocument(): Promise<{
   }
 }
 
-async function clearSaveAndReload(command: Command<unknown>): Promise<StoredDocument> {
+async function clearSaveAndReload(command: ProjectCommand): Promise<StoredDocument> {
   const { store, directory } = await storeHoldingFullDocument()
   const loaded = await readProject(store, PROJECT_ID)
   dispatcherFor(loaded).dispatch(command)

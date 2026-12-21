@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { REMOVE_DIMENSION, type Command, type RemoveDimensionParams } from '../../core'
+import { REMOVE_DIMENSION, type ProjectCommand, type ProjectCommandType } from '../../core'
 import { DimensionInspector } from './dimension-inspector'
 
 // A single selected dimension, fixed so the formatted length and the dispatched
@@ -32,8 +32,10 @@ function renderInspector(dispatch: (command: unknown) => void) {
   render(dimensionInspectorElement(DIMENSION_ID, dispatch))
 }
 
-function onlyCommand<P>(dispatch: ReturnType<typeof vi.fn>): Command<P> {
-  return dispatch.mock.calls[0]?.[0] as Command<P>
+function onlyCommand<Type extends ProjectCommandType>(
+  dispatch: ReturnType<typeof vi.fn>,
+): ProjectCommand<Type> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<Type>
 }
 
 afterEach(cleanup)
@@ -79,7 +81,7 @@ describe('DimensionInspector', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<RemoveDimensionParams>(dispatch)
+    const command = onlyCommand<typeof REMOVE_DIMENSION>(dispatch)
     expect(command.type).toBe(REMOVE_DIMENSION)
     expect(command.params.floorId).toBe(FLOOR_ID)
     expect(command.params.dimensionId).toBe(DIMENSION_ID)

@@ -23,9 +23,21 @@ function dispatchWindowKey(key: string): void {
 
 const FAKE_SCENE_GRAPH = {}
 
-function fakeSession(dispatch: ReturnType<typeof vi.fn>): EditorSession {
+const APPLIED_CHANGES = {
+  created: [],
+  changed: [],
+  removed: [],
+  floors: { created: [], changed: [], removed: [] },
+  parts: [],
+}
+
+// A session that applied every command, the way the wall run reads an outcome after a corner.
+function fakeSession(dispatch: (command: unknown) => void): EditorSession {
   return {
-    dispatch,
+    dispatch: (command: unknown) => {
+      dispatch(command)
+      return { status: 'applied', changes: APPLIED_CHANGES }
+    },
     getProject: () => ({ floors: [{ id: 'g' }] }),
     // The wall run records the graph it saw after each commit; one stable graph stands in.
     getSceneGraph: () => FAKE_SCENE_GRAPH,

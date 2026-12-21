@@ -1,21 +1,34 @@
-/**
- * Thrown when a change would break a rule of the document. Editor fields show its message
- * to the user, so write each message passed to `requireRule` as a full sentence.
- */
+import type { Rejection, RuleNameWithoutDetail } from './rejection'
+
+/** Thrown when a change would break a rule of the document. */
 export class RuleError extends Error {
   override name = 'RuleError'
+
+  constructor(readonly rejection: Rejection) {
+    super(rejection.message)
+  }
 }
 
-/** Throws a RuleError with `message` unless the rule holds. */
-export function requireRule(holds: boolean, message: string): void {
-  if (!holds) throw new RuleError(message)
+/**
+ * Throws a RuleError that names the rule unless the rule holds. Editor fields show the message to
+ * the user, so write it as a full sentence.
+ */
+export function requireRule(holds: boolean, rule: RuleNameWithoutDetail, message: string): void {
+  if (holds) return
+  throw new RuleError({ rule, message, detail: null } as Rejection)
+}
+
+/** The name of a rule and the sentence that says what it asks. */
+export interface NamedRule {
+  readonly rule: RuleNameWithoutDetail
+  readonly message: string
 }
 
 /** Requires a finite number that also passes `within`. */
 export function checkNumber(
   value: number,
   within: (value: number) => boolean,
-  message: string,
+  { rule, message }: NamedRule,
 ): void {
-  requireRule(Number.isFinite(value) && within(value), message)
+  requireRule(Number.isFinite(value) && within(value), rule, message)
 }

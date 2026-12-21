@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { REMOVE_DIMENSION, type Command } from '../../core'
+import { REMOVE_DIMENSION, type ProjectCommand } from '../../core'
 import { DimensionInspector } from './dimension-inspector'
 
 const meta: Meta<typeof DimensionInspector> = {
@@ -33,7 +33,7 @@ export const Default: Story = {
 
     await userEvent.click(screen.getByRole('button', { name: 'Confirm remove' }))
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as Command
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand
     await expect(command.type).toBe(REMOVE_DIMENSION)
   },
 }

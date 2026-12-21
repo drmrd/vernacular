@@ -14,6 +14,7 @@ import {
   registerAllProjectCommands,
   resolvePeriod,
   resolveStyle,
+  type ProjectCommandMap,
 } from '../../core'
 
 const projectsDir = resolve('tests/fixtures/projects')
@@ -68,7 +69,10 @@ const FREE_WALL_LENGTH_MM = 1000
 
 /** Draws one free wall beyond the east end of each floor: a wall edit that joins no room. */
 function editEveryFloorOnce(project: Project): Project {
-  const registry = registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
+  const registry = registerAllProjectCommands(
+    new CommandRegistry<Project, ProjectCommandMap>(),
+    BUILTIN_ELEMENT_KINDS,
+  )
   const dispatcher = new Dispatcher(project, registry)
   for (const floor of [...project.floors]) {
     const east = Math.max(0, ...floor.walls.flatMap((wall) => [wall.start.x, wall.end.x]))

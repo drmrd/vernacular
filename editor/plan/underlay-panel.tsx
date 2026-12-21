@@ -2,6 +2,7 @@ import {
   removeUnderlay,
   setUnderlayOpacity,
   setUnderlayVisibility,
+  type ProjectCommand,
   type Underlay,
 } from '../../core'
 import { Button, Field } from '../design-system'
@@ -14,7 +15,7 @@ const PERCENT = 100
 export interface UnderlayPanelProps {
   floorId: string
   underlays: readonly Underlay[]
-  dispatch: (command: unknown) => void
+  dispatch: (command: ProjectCommand) => void
   onLoadImage: () => void
   onCalibrate: (underlayId: string) => void
   armedUnderlayId?: string | null
@@ -26,7 +27,7 @@ export interface UnderlayRowProps {
   floorId: string
   underlay: Underlay
   label: string
-  dispatch: (command: unknown) => void
+  dispatch: (command: ProjectCommand) => void
   onCalibrate: (underlayId: string) => void
   calibrating?: boolean
   knownDistance?: string

@@ -1,0 +1,31 @@
+import { roomElementOf } from '../topology/rooms'
+import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import type { FloorFields } from './floor-fields'
+import type { RoomSceneNode } from './scene-graph'
+
+export function roomNodesFromPlanGeometry(
+  floor: FloorFields<'id' | 'defaultCeilingHeight'>,
+  geometry: FloorPlanGeometry,
+): RoomSceneNode[] {
+  return geometry.rooms.map((room) => ({
+    // room.id already carries the `room:` namespace prefix from the topology
+    // layer (see core/topology/rooms.ts), so it is used directly here rather
+    // than re-prefixed, unlike the locally namespaced floor and wall node ids.
+    id: room.id,
+    kind: 'room',
+    element: roomElementOf(room.id),
+    floorId: floor.id,
+    polygon: room.polygon,
+    clearPolygon: room.clearPolygon,
+    outerPolygon: room.outerPolygon,
+    area: room.area,
+    ceilingHeight: room.ceilingHeight ?? floor.defaultCeilingHeight,
+    // Omit the optional name when absent under exactOptionalPropertyTypes.
+    ...(room.name !== undefined && { name: room.name }),
+    ...(room.recordId !== undefined && { recordId: room.recordId }),
+    ...(room.openToSky === true && { openToSky: true }),
+    // Omit holes for a plain room so its projection stays identical under
+    // exactOptionalPropertyTypes; only a donut or courtyard room carries them.
+    ...(room.holes !== undefined && { holes: room.holes }),
+  }))
+}

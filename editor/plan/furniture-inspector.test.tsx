@@ -7,9 +7,6 @@ import {
   SET_FURNITURE_HEIGHT,
   SET_FURNITURE_NAME,
   parseLength,
-  type ResizeFurnitureParams,
-  type RotateFurnitureParams,
-  type SetFurnitureHeightParams,
 } from '../../core'
 import {
   DEPTH_MM,
@@ -56,10 +53,7 @@ describe('FurnitureInspector', () => {
     await user.clear(nameInput)
     await user.type(nameInput, `${NEW_NAME}{Enter}`)
 
-    const command = commandOfType<{ floorId: string; furnitureId: string; name: string }>(
-      dispatch,
-      SET_FURNITURE_NAME,
-    )
+    const command = commandOfType(dispatch, SET_FURNITURE_NAME)
     expect(command).toBeDefined()
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,
@@ -77,7 +71,7 @@ describe('FurnitureInspector', () => {
     await user.clear(angleInput)
     await user.type(angleInput, `${NEW_ANGLE}{Enter}`)
 
-    const command = commandOfType<RotateFurnitureParams>(dispatch, ROTATE_FURNITURE)
+    const command = commandOfType(dispatch, ROTATE_FURNITURE)
     expect(command).toBeDefined()
     expect(command?.params.floorId).toBe(FLOOR_ID)
     expect(command?.params.furnitureId).toBe(FURNITURE_ID)
@@ -94,10 +88,7 @@ describe('FurnitureInspector', () => {
     await user.type(nameInput, NEW_NAME)
     await user.tab()
 
-    const command = commandOfType<{ floorId: string; furnitureId: string; name: string }>(
-      dispatch,
-      SET_FURNITURE_NAME,
-    )
+    const command = commandOfType(dispatch, SET_FURNITURE_NAME)
     expect(command).toBeDefined()
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,
@@ -116,7 +107,7 @@ describe('FurnitureInspector', () => {
     await user.type(angleInput, NEW_ANGLE)
     await user.tab()
 
-    const command = commandOfType<RotateFurnitureParams>(dispatch, ROTATE_FURNITURE)
+    const command = commandOfType(dispatch, ROTATE_FURNITURE)
     expect(command).toBeDefined()
     expect(command?.params.floorId).toBe(FLOOR_ID)
     expect(command?.params.furnitureId).toBe(FURNITURE_ID)
@@ -141,7 +132,7 @@ describe('FurnitureInspector dimensions', () => {
     await user.clear(widthInput)
     await user.type(widthInput, `${NEW_WIDTH_ENTRY}{Enter}`)
 
-    const command = commandOfType<ResizeFurnitureParams>(dispatch, RESIZE_FURNITURE)
+    const command = commandOfType(dispatch, RESIZE_FURNITURE)
     expect(command).toBeDefined()
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,
@@ -159,7 +150,7 @@ describe('FurnitureInspector dimensions', () => {
     await user.clear(depthInput)
     await user.type(depthInput, `${NEW_DEPTH_ENTRY}{Enter}`)
 
-    const command = commandOfType<ResizeFurnitureParams>(dispatch, RESIZE_FURNITURE)
+    const command = commandOfType(dispatch, RESIZE_FURNITURE)
     expect(command).toBeDefined()
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,
@@ -184,7 +175,7 @@ describe('FurnitureInspector dimensions', () => {
     await user.clear(heightInput)
     await user.type(heightInput, `${NEW_HEIGHT_ENTRY}{Enter}`)
 
-    const command = commandOfType<SetFurnitureHeightParams>(dispatch, SET_FURNITURE_HEIGHT)
+    const command = commandOfType(dispatch, SET_FURNITURE_HEIGHT)
     expect(command).toBeDefined()
     expect(command?.params).toEqual({
       floorId: FLOOR_ID,

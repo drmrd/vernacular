@@ -54,7 +54,7 @@ describe('the editor core without React', () => {
     handle.session.dispatch(renameProject(SECOND_NAME))
     expect(nameOf(handle), 'the rename changed the name').toBe(SECOND_NAME)
 
-    expect(handle.session.undo(), 'undo reports a change').toBe(true)
+    expect(handle.session.undo().status, 'undo reports a change').toBe('applied')
     expect(nameOf(handle), 'undo restored the stored name').toBe(FIRST_NAME)
 
     handle.session.dispatch(renameProject(SECOND_NAME))

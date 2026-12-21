@@ -7,9 +7,9 @@ import {
   colorFromHex,
   solidTreatment,
   tiledImageTreatment,
-  type Command,
   type SurfaceRef,
   type SurfaceTreatment,
+  type ProjectCommand,
 } from '../../core'
 import { TexturePicker } from './texture-picker'
 import { BRICK, GRASS } from './texture-picker-test-support'
@@ -35,8 +35,8 @@ function choiceNames(radios: HTMLElement[]): (string | null | undefined)[] {
   return radios.map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent)
 }
 
-function expectDispatchedOnce(dispatch: ReturnType<typeof vi.fn>, expected: Command): void {
-  const sent = dispatch.mock.calls[0]?.[0] as Command
+function expectDispatchedOnce(dispatch: ReturnType<typeof vi.fn>, expected: ProjectCommand): void {
+  const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
   expect(dispatch).toHaveBeenCalledTimes(1)
   expect(sent.type).toBe(expected.type)
   expect(sent.params).toEqual(expected.params)

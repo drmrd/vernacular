@@ -128,7 +128,9 @@ describe('nudging a selection with the arrow keys', () => {
     ])
     editor.selection.setSelection([elementRefOf('weathervane:rooster')])
     mountSelectionKeyboard(editor, { kinds })
-    const dispatch = vi.spyOn(editor.session, 'dispatch').mockImplementation(() => {})
+    const dispatch = vi
+      .spyOn(editor.session, 'dispatch')
+      .mockImplementation(() => ({ status: 'unchanged' }))
 
     pressKey('ArrowRight')
 

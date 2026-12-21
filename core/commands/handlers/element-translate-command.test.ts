@@ -3,6 +3,7 @@ import type { ElementRef } from '../../elements/element-ref'
 import type { Point, Project } from '../../model/types'
 import { roomIdFromRecord } from '../../topology/room-ids'
 import { translateElements } from './element-commands'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import {
   elementDispatcher,
   elementDocument,
@@ -138,13 +139,15 @@ describe('the elements/translate command', () => {
     ['a NaN y', { x: 0, y: Number.NaN }],
     ['an infinite x', { x: Number.POSITIVE_INFINITY, y: 0 }],
     ['a negative infinite y', { x: 0, y: Number.NEGATIVE_INFINITY }],
-  ])('throws for a delta with %s and leaves the document unchanged', (_name, delta) => {
+  ])('rejects a delta with %s and leaves the document unchanged', (_name, delta) => {
     const project = elementDocument()
     const before = structuredClone(project)
     const command = translateElements(EIGHT_KINDS, delta)
 
-    expectCauseToMatch(() => elementDispatcher(project).dispatch(command), /finite/)
+    const rejection = rejectionOfOutcome(elementDispatcher(project).dispatch(command))
 
+    expect(rejection.rule).toBe('element/translation-finite')
+    expect(rejection.message).toMatch(/finite/)
     expect(project).toEqual(before)
   })
 

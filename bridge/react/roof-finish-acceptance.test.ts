@@ -18,6 +18,7 @@ import {
   planToWorld,
   registerPaintCommands,
   surfaceKey,
+  type ProjectCommandMap,
 } from '../../core'
 import type { Project, SurfaceRef, SurfaceTreatment } from '../../core'
 import { GABLE_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
@@ -79,9 +80,9 @@ function clickSouthSlope(project: Project, selection: ReturnType<typeof createSe
 }
 
 function finish(project: Project, ref: SurfaceRef, treatment: SurfaceTreatment) {
-  const registry = new CommandRegistry<Project>()
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerPaintCommands(registry)
-  new Dispatcher<Project>(project, registry).dispatch(assignSurfaceTreatment(ref, treatment))
+  new Dispatcher(project, registry).dispatch(assignSurfaceTreatment(ref, treatment))
 }
 
 function savedAndLoaded(project: Project): Project {

@@ -5,8 +5,8 @@ import { createSurfaceSelectionStore } from '../../../bridge'
 import {
   assignSurfaceTreatment,
   clearSurfacePaint,
-  type Command,
   type SurfaceRef,
+  type ProjectCommand,
 } from '../../../core'
 import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { gambrelRoof, mansardRoof } from '../../../core/roof/two-plane-roof-samples-test-support'
@@ -187,7 +187,7 @@ describe('RoofFinishSection finish of an upper plane', () => {
 
   it('assigns the finish to the upper plane alone when a roofing is chosen on it', async () => {
     const user = userEvent.setup()
-    const dispatch = vi.fn<(command: Command) => void>()
+    const dispatch = vi.fn<(command: ProjectCommand) => void>()
     const store = createSurfaceSelectionStore()
     store.select(UPPER_SOUTH)
 
@@ -202,7 +202,7 @@ describe('RoofFinishSection finish of an upper plane', () => {
 
   it('offers Same as the roof on an upper plane with its own finish and clears that plane alone', async () => {
     const user = userEvent.setup()
-    const dispatch = vi.fn<(command: Command) => void>()
+    const dispatch = vi.fn<(command: ProjectCommand) => void>()
     const store = createSurfaceSelectionStore()
     store.select(UPPER_SOUTH)
 

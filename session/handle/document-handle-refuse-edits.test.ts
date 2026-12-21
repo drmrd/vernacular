@@ -14,6 +14,12 @@ import {
 
 const PROJECT_ID = 'a'
 
+/** What a session returns for an edit that its closed handle refuses. */
+const CLOSED_REFUSAL = {
+  status: 'rejected',
+  rejection: { rule: 'session/closed', message: expect.stringMatching(/\S/), detail: null },
+}
+
 async function openStored(): Promise<{ handle: DocumentHandle; notices: HandleNotice[] }> {
   const ports = createTestPorts()
   await placeDocument(ports, PROJECT_ID, currentBytes())
@@ -59,6 +65,18 @@ describe('an edit sent to a document handle', () => {
     expect(notices).toEqual(['edit-refused-after-close'])
   })
 
+  it('after the close resolved returns the rejection session/closed and tells no subscriber of the session', async () => {
+    const { handle } = await openStored()
+    expect(await handle.close()).toEqual({ ok: true })
+    const changes: unknown[] = []
+    handle.session.subscribe((change) => changes.push(change))
+
+    const outcome = handle.session.dispatch(renameProject('After the close'))
+
+    expect(outcome).toEqual(CLOSED_REFUSAL)
+    expect(changes).toEqual([])
+  })
+
   it('after the last flush while the lock is not yet released is refused', async () => {
     const locks = createControlledLocks()
     const ports = createTestPorts()
@@ -87,7 +105,7 @@ describe('an undo or redo sent to a document handle', () => {
     const original = handle.session.getProject().meta.name
     rename(handle, 'Renamed')
 
-    expect(handle.session.undo()).toBe(true)
+    expect(handle.session.undo().status).toBe('applied')
 
     expect(handle.session.getProject().meta.name).toBe(original)
     expect(notices).toEqual([])
@@ -96,9 +114,9 @@ describe('an undo or redo sent to a document handle', () => {
   it('before the close redoes an undone rename and raises no refusal notice', async () => {
     const { handle, notices } = await openStored()
     rename(handle, 'Renamed')
-    expect(handle.session.undo()).toBe(true)
+    expect(handle.session.undo().status).toBe('applied')
 
-    expect(handle.session.redo()).toBe(true)
+    expect(handle.session.redo().status).toBe('applied')
 
     expect(handle.session.getProject().meta.name).toBe('Renamed')
     expect(notices).toEqual([])
@@ -110,7 +128,7 @@ describe('an undo or redo sent to a document handle', () => {
     expect(await handle.close()).toEqual({ ok: true })
     const nameBefore = handle.session.getProject().meta.name
 
-    expect(handle.session.undo()).toBe(false)
+    expect(handle.session.undo()).toEqual(CLOSED_REFUSAL)
 
     expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])
@@ -119,12 +137,12 @@ describe('an undo or redo sent to a document handle', () => {
   it('after the close resolved refuses the redo and raises one refusal notice', async () => {
     const { handle, notices } = await openStored()
     rename(handle, 'Renamed')
-    expect(handle.session.undo()).toBe(true)
+    expect(handle.session.undo().status).toBe('applied')
     expect(await handle.close()).toEqual({ ok: true })
     const nameBefore = handle.session.getProject().meta.name
 
-    expect(handle.session.redo()).toBe(false)
-    expect(handle.session.undo()).toBe(false)
+    expect(handle.session.redo()).toEqual(CLOSED_REFUSAL)
+    expect(handle.session.undo()).toEqual(CLOSED_REFUSAL)
 
     expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])

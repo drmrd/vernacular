@@ -2,8 +2,8 @@ import { createWall } from '../../model/factories'
 import type { Floor, Point, Project, Wall, WallEnd } from '../../model/types'
 import { uncoveredParts } from '../../topology/uncovered-parts'
 import { assertPositiveLength } from '../../units/length-bounds'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 
 export type { WallEnd } from '../../model/types'
@@ -30,9 +30,19 @@ export interface SetWallThicknessParams {
   thickness: number
 }
 
-export function addWall(floorId: string, start: Point, end: Point): Command<AddWallParams> {
-  // Build the wall eagerly at command-creation time so its id is fixed once and
-  // redo reapplies the same wall rather than minting a new id, mirroring addFloor.
+export interface WallCommands {
+  [ADD_WALL]: AddWallParams
+  [MOVE_WALL_ENDPOINT]: MoveWallEndpointParams
+  [SET_WALL_THICKNESS]: SetWallThicknessParams
+}
+
+export function addWall(
+  floorId: string,
+  start: Point,
+  end: Point,
+): CommandOf<WallCommands, typeof ADD_WALL> {
+  // The wall is built here and not in the handler, so that the command gives the same document, ids
+  // included, on every copy of a document it is applied to, as addFloor does.
   return {
     type: ADD_WALL,
     params: { floorId, wall: createWall(start, end) },
@@ -76,7 +86,7 @@ export function moveWallEndpoint(
   wallId: string,
   end: WallEnd,
   to: Point,
-): Command<MoveWallEndpointParams> {
+): CommandOf<WallCommands, typeof MOVE_WALL_ENDPOINT> {
   return {
     type: MOVE_WALL_ENDPOINT,
     params: { floorId, wallId, end, to },
@@ -115,7 +125,7 @@ export function setWallThickness(
   floorId: string,
   wallId: string,
   thickness: number,
-): Command<SetWallThicknessParams> {
+): CommandOf<WallCommands, typeof SET_WALL_THICKNESS> {
   return {
     type: SET_WALL_THICKNESS,
     params: { floorId, wallId, thickness },
@@ -133,9 +143,8 @@ const setWallThicknessHandler: CommandHandler<Project, SetWallThicknessParams> =
   },
 }
 
-export function registerWallCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
-  return registry
-    .register(ADD_WALL, addWallHandler)
-    .register(MOVE_WALL_ENDPOINT, moveWallEndpointHandler)
-    .register(SET_WALL_THICKNESS, setWallThicknessHandler)
+export function registerWallCommands(registry: CommandRegistrar<Project, WallCommands>): void {
+  registry.register(ADD_WALL, addWallHandler)
+  registry.register(MOVE_WALL_ENDPOINT, moveWallEndpointHandler)
+  registry.register(SET_WALL_THICKNESS, setWallThicknessHandler)
 }

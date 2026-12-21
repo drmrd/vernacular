@@ -1,7 +1,7 @@
 import { translatePoint } from '../../geometry/point'
 import type { Floor, Point, Project, Underlay, UnderlayPlacement } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 
 // Returns a new floor whose underlay matching `underlayId` is replaced by `update(underlay)`;
@@ -26,7 +26,10 @@ export interface PlaceUnderlayParams {
   underlay: Underlay
 }
 
-export function placeUnderlay(floorId: string, underlay: Underlay): Command<PlaceUnderlayParams> {
+export function placeUnderlay(
+  floorId: string,
+  underlay: Underlay,
+): CommandOf<UnderlayCommands, typeof PLACE_UNDERLAY> {
   return {
     type: PLACE_UNDERLAY,
     params: { floorId, underlay },
@@ -55,7 +58,7 @@ export function calibrateUnderlay(
   floorId: string,
   underlayId: string,
   placement: UnderlayPlacement,
-): Command<CalibrateUnderlayParams> {
+): CommandOf<UnderlayCommands, typeof CALIBRATE_UNDERLAY> {
   return {
     type: CALIBRATE_UNDERLAY,
     params: { floorId, underlayId, placement },
@@ -86,7 +89,7 @@ export function moveUnderlay(
   floorId: string,
   underlayId: string,
   delta: Point,
-): Command<MoveUnderlayParams> {
+): CommandOf<UnderlayCommands, typeof MOVE_UNDERLAY> {
   return {
     type: MOVE_UNDERLAY,
     params: { floorId, underlayId, delta },
@@ -120,7 +123,7 @@ export function setUnderlayOpacity(
   floorId: string,
   underlayId: string,
   opacity: number,
-): Command<SetUnderlayOpacityParams> {
+): CommandOf<UnderlayCommands, typeof SET_UNDERLAY_OPACITY> {
   return {
     type: SET_UNDERLAY_OPACITY,
     params: { floorId, underlayId, opacity },
@@ -151,7 +154,7 @@ export function setUnderlayVisibility(
   floorId: string,
   underlayId: string,
   visible: boolean,
-): Command<SetUnderlayVisibilityParams> {
+): CommandOf<UnderlayCommands, typeof SET_UNDERLAY_VISIBILITY> {
   return {
     type: SET_UNDERLAY_VISIBILITY,
     params: { floorId, underlayId, visible },
@@ -177,7 +180,10 @@ export interface RemoveUnderlayParams {
   underlayId: string
 }
 
-export function removeUnderlay(floorId: string, underlayId: string): Command<RemoveUnderlayParams> {
+export function removeUnderlay(
+  floorId: string,
+  underlayId: string,
+): CommandOf<UnderlayCommands, typeof REMOVE_UNDERLAY> {
   return {
     type: REMOVE_UNDERLAY,
     params: { floorId, underlayId },
@@ -194,14 +200,22 @@ const removeUnderlayHandler: CommandHandler<Project, RemoveUnderlayParams> = {
   },
 }
 
+export interface UnderlayCommands {
+  [PLACE_UNDERLAY]: PlaceUnderlayParams
+  [CALIBRATE_UNDERLAY]: CalibrateUnderlayParams
+  [MOVE_UNDERLAY]: MoveUnderlayParams
+  [SET_UNDERLAY_OPACITY]: SetUnderlayOpacityParams
+  [SET_UNDERLAY_VISIBILITY]: SetUnderlayVisibilityParams
+  [REMOVE_UNDERLAY]: RemoveUnderlayParams
+}
+
 export function registerUnderlayCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(PLACE_UNDERLAY, placeUnderlayHandler)
-    .register(CALIBRATE_UNDERLAY, calibrateUnderlayHandler)
-    .register(MOVE_UNDERLAY, moveUnderlayHandler)
-    .register(SET_UNDERLAY_OPACITY, setUnderlayOpacityHandler)
-    .register(SET_UNDERLAY_VISIBILITY, setUnderlayVisibilityHandler)
-    .register(REMOVE_UNDERLAY, removeUnderlayHandler)
+  registry: CommandRegistrar<Project, UnderlayCommands>,
+): void {
+  registry.register(PLACE_UNDERLAY, placeUnderlayHandler)
+  registry.register(CALIBRATE_UNDERLAY, calibrateUnderlayHandler)
+  registry.register(MOVE_UNDERLAY, moveUnderlayHandler)
+  registry.register(SET_UNDERLAY_OPACITY, setUnderlayOpacityHandler)
+  registry.register(SET_UNDERLAY_VISIBILITY, setUnderlayVisibilityHandler)
+  registry.register(REMOVE_UNDERLAY, removeUnderlayHandler)
 }

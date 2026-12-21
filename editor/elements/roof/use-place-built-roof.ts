@@ -21,7 +21,8 @@ export function usePlaceBuiltRoof(): PlaceBuiltRoof {
     if (placed.roofs.some((set) => isRoofCoveredOnFloor(project, targetFloorId, set))) {
       return { refusal: coveredNotice }
     }
-    session.dispatch(addRoofs(targetFloorId, placed.roofs))
+    const outcome = session.dispatch(addRoofs(targetFloorId, placed.roofs))
+    if (outcome.status === 'rejected') return { refusal: outcome.rejection.message }
     selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
     return { placed: roofPlacedSentence(placed.sideCount) }
   }

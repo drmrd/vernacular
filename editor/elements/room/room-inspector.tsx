@@ -5,7 +5,7 @@ import {
   preferencesForUnits,
   resolveSurfacePaint,
   roomTarget,
-  type Command,
+  type ProjectCommand,
   type Project,
   type RoomOverride,
   type RoomSceneNode,
@@ -48,7 +48,7 @@ export function PeriodTags({ periodName, styleName }: PeriodTagsProps) {
 interface RoomMetadataEditorsProps {
   target: RoomTarget
   fields: RoomOverride | undefined
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // The old-house vocabulary editors (purpose, sub-purpose, period) for a room,
@@ -86,7 +86,7 @@ interface RoomBasicsEditorsProps {
   roomNode: RoomSceneNode
   target: RoomTarget
   project: Readonly<Project>
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // The name and ceiling-height editors of a room.

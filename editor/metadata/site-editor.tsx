@@ -7,12 +7,13 @@ import {
   setSiteLocation,
   setSiteNorthBearing,
   setSiteTimezone,
-  type Command,
+  type ProjectCommand,
   type Site,
   type UnitSystem,
 } from '../../core'
 import { isComposingKey, Stack } from '../design-system'
 import { LengthField } from '../plan/length-field'
+import type { CommitOutcome } from '../plan/rejection-message'
 
 // Name the per-degree scalar so the no-magic-numbers lint rule stays quiet.
 const DEGREES_PER_HALF_TURN = 180
@@ -21,7 +22,7 @@ const RADIANS_PER_DEGREE = Math.PI / DEGREES_PER_HALF_TURN
 export interface SiteEditorProps {
   site: Site
   units: UnitSystem
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
 }
 
 interface PendingEditCommitOptions {
@@ -140,7 +141,7 @@ interface LocationControls {
 interface GroundLevelFieldProps {
   site: Site
   units: UnitSystem
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
 }
 
 function GroundLevelField({ site, units, dispatch }: GroundLevelFieldProps) {

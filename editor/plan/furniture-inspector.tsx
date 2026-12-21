@@ -10,7 +10,7 @@ import {
   setFurnitureFit,
   setFurnitureHeight,
   setFurnitureName,
-  type Command,
+  type ProjectCommand,
   type FurnitureFit,
   type FurnitureFootprint,
   type FurnitureInstance,
@@ -20,6 +20,7 @@ import {
 import { Field, isComposingKey, Segmented, Stack } from '../design-system'
 import { AngleField } from './angle-field'
 import { LengthField } from './length-field'
+import type { CommitOutcome } from './rejection-message'
 
 const PREFERENCES_BY_UNITS: Record<UnitSystem, UnitPreferences> = {
   metric: DEFAULT_METRIC_PREFERENCES,
@@ -59,13 +60,13 @@ export interface FurnitureInspectorProps {
   floorId: string
   furniture: FurnitureInstance
   units: UnitSystem
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
 }
 
 interface FootprintFieldsProps {
   furniture: FurnitureInstance
   preferences: UnitPreferences
-  onResize: (footprint: FurnitureFootprint) => void
+  onResize: (footprint: FurnitureFootprint) => CommitOutcome
 }
 
 function FootprintFields({ furniture, preferences, onResize }: FootprintFieldsProps): ReactElement {
@@ -92,8 +93,8 @@ function FootprintFields({ furniture, preferences, onResize }: FootprintFieldsPr
 interface VerticalFieldsProps {
   furniture: FurnitureInstance
   preferences: UnitPreferences
-  onSetHeight: (heightMm: number) => void
-  onSetElevation: (elevationMm: number) => void
+  onSetHeight: (heightMm: number) => CommitOutcome
+  onSetElevation: (elevationMm: number) => CommitOutcome
 }
 
 function VerticalFields({

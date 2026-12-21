@@ -21,6 +21,12 @@ import {
 } from './testing/room-record-fixtures'
 import { wallNetworkBuildCount } from '../index'
 
+const DRAW_AND_COPY_RECORDS = 'draw-partition-and-copy-records'
+
+interface CopyingCommands {
+  [DRAW_AND_COPY_RECORDS]: undefined
+}
+
 const VERSION_EIGHTEEN = 18
 const FLOOR_ID = 'row'
 const ROW_WIDTH_MM = 6000
@@ -215,9 +221,9 @@ describe('room records of a migrated document at its first edit, floor by floor'
     const project = migratedDocument([ground, loopFloor(UPPER_FLOOR_ID)], {
       [roomKeyAlong(ground, `${GROUND_FLOOR_ID}-west`)]: { name: 'Hall' },
     })
-    const registry = new CommandRegistry<Project>()
+    const registry = new CommandRegistry<Project, CopyingCommands>()
     registry.register(
-      'draw-partition-and-copy-records',
+      DRAW_AND_COPY_RECORDS,
       withRoomRecordBinding<undefined>({
         apply(state) {
           state.floors = state.floors.map((floor) =>
@@ -232,7 +238,7 @@ describe('room records of a migrated document at its first edit, floor by floor'
     const buildsBefore = wallNetworkBuildCount()
 
     new Dispatcher(project, registry).dispatch({
-      type: 'draw-partition-and-copy-records',
+      type: DRAW_AND_COPY_RECORDS,
       params: undefined,
       description: 'Draw a partition and copy the records',
     })

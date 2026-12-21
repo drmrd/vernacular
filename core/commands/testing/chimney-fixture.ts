@@ -5,6 +5,7 @@ import { createChimney, createEmptyProject, createFloor } from '../../model/fact
 import type { Chimney, Project } from '../../model/types'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { registerChimneyCommands } from '../handlers/chimney-commands'
 
 export const GROUND_FLOOR_ID = 'floor-ground'
@@ -37,12 +38,12 @@ export function chimneyProject(chimneys?: Chimney[]): Project {
 /** A dispatcher with the chimney commands plus any extra registrations. */
 export function chimneyDispatcher(
   project: Project,
-  registerMore: (registry: CommandRegistry<Project>) => void = () => undefined,
-): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+  registerMore: (registry: CommandRegistry<Project, ProjectCommandMap>) => void = () => undefined,
+): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerChimneyCommands(registry)
   registerMore(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 /** Runs a command that must fail and returns the error it threw. */

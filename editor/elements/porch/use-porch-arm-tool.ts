@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import {
-  asNewUndoStep,
+  asNewStep,
   middleOfLongestOpenEdge,
   porchArmPlacement,
   roofRectangleCorners,
@@ -59,7 +59,7 @@ export function usePorchArmTool(): ToolPointerHandlers {
     const placement = placementOn(rectangle, targetFloorId)
     if ('refusal' in placement) return { refusal: porchArmRefusalSentence(placement.refusal) }
     // Outline commands merge in a drag, but every arm is an undo step of its own.
-    session.dispatch(asNewUndoStep(setPorchOutlineAndSteps(targetFloorId, porchId, placement)))
+    session.dispatch(asNewStep(setPorchOutlineAndSteps(targetFloorId, porchId, placement)))
     returnToSelect({ announcement: PORCH_ARM_ADDED_SENTENCE, transient: true })
     return undefined
   }

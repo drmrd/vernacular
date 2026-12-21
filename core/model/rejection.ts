@@ -1,0 +1,91 @@
+/** The names of the rules that add nothing to their message. */
+export type RuleNameWithoutDetail =
+  | RoofRuleName
+  | LoopRuleName
+  | PorchRuleName
+  | ChimneyRuleName
+  | 'element/translation-finite'
+  | 'floor/missing'
+  | 'site/ground-level'
+  | 'session/closed'
+
+type RoofRuleName =
+  | 'roof/id-separator'
+  | 'roof/none-given'
+  | 'roof/id-taken'
+  | 'roof/not-on-floor'
+  | 'roof/needs-eave'
+  | 'roof/no-such-edge'
+  | 'roof/edge-kinds-empty'
+  | 'roof/pitch-range'
+  | 'roof/overhang-range'
+  | 'roof/plate-height'
+  | 'roof/profile-break-count'
+  | 'roof/break-height'
+  | 'roof/upper-pitch'
+  | 'roof/supported-extent'
+  | 'roof/has-face'
+
+type LoopRuleName =
+  | 'loop/minimum-edges'
+  | 'loop/finite-corners'
+  | 'loop/unique-edge-ids'
+  | 'loop/edge-length'
+  | 'loop/convex'
+
+type PorchRuleName =
+  | 'porch/id-separator'
+  | 'porch/id-taken'
+  | 'porch/not-on-floor'
+  | 'porch/needs-open-edge'
+  | 'porch/deck-drop'
+  | 'porch/plate-height'
+  | 'porch/column-width'
+  | 'porch/maximum-spacing'
+  | 'porch/pier-height'
+  | 'porch/pier-width'
+  | 'porch/pier-below-beam'
+  | 'porch/railing-height'
+  | 'porch/steps-width'
+  | 'porch/steps-tread-depth'
+  | 'porch/steps-position'
+  | 'porch/steps-open-edge'
+  | 'porch/steps-within-edge'
+  | 'porch/steps-unique-ids'
+  | 'porch/steps-overlap'
+  | 'porch/steps-id-taken'
+  | 'porch/no-such-steps'
+  | 'porch/column-line'
+  | 'porch/column-line-crossing'
+  | 'porch/outline-crossing'
+  | 'porch/outline-square-corners'
+  | 'porch/roof-side-kind'
+  | 'porch/roof-cover'
+  | 'porch/supported-extent'
+
+type ChimneyRuleName = 'chimney/footprint-measure' | 'chimney/height-above-roof'
+
+type LengthRuleName = 'length/positive' | 'length/non-negative'
+
+/** What a length was called and the value it was given. */
+interface LengthRuleDetail {
+  readonly label: string
+  readonly valueMm: number
+}
+
+/** The detail that a rejection of each rule carries, under the name of the rule. */
+interface RuleDetails
+  extends Record<RuleNameWithoutDetail, null>, Record<LengthRuleName, LengthRuleDetail> {}
+
+/** The name of a rule, in the form `area/rule`. */
+export type RuleName = keyof RuleDetails
+
+/** Why a command was refused. A test of `rule` narrows the detail to the one of that rule. */
+export type Rejection<Name extends RuleName = RuleName> = {
+  [N in Name]: {
+    readonly rule: N
+    /** A full sentence that a field can show as it is. */
+    readonly message: string
+    readonly detail: RuleDetails[N]
+  }
+}[Name]

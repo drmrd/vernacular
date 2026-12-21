@@ -1,5 +1,5 @@
 import type { Porch, PorchEdge, PorchParameters, PorchSteps } from '../../model/porch'
-import type { Command } from '../command'
+import type { CommandOf, LegacyCoalescing } from '../command'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const ADD_PORCH = 'floor/add-porch'
@@ -9,7 +9,10 @@ export interface AddPorchParams {
   porch: Porch
 }
 
-export function addPorch(floorId: string, porch: Porch): Command<AddPorchParams> {
+export function addPorch(
+  floorId: string,
+  porch: Porch,
+): CommandOf<PorchCommands, typeof ADD_PORCH> {
   return {
     type: ADD_PORCH,
     params: { floorId, porch },
@@ -24,7 +27,10 @@ export interface RemovePorchParams {
   porchId: string
 }
 
-export function removePorch(floorId: string, porchId: string): Command<RemovePorchParams> {
+export function removePorch(
+  floorId: string,
+  porchId: string,
+): CommandOf<PorchCommands, typeof REMOVE_PORCH> {
   return {
     type: REMOVE_PORCH,
     params: { floorId, porchId },
@@ -46,7 +52,7 @@ function outlineCommand(
   floorId: string,
   porchId: string,
   payload: { outline: PorchEdge[]; steps?: PorchSteps[] },
-): Command<SetPorchOutlineParams> {
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
   const coalesceOntoMatching = coalesceMatchingParams({ floorId, porchId }, () =>
     outlineCommand(floorId, porchId, payload),
   )
@@ -56,7 +62,7 @@ function outlineCommand(
     description: 'Set porch outline',
     coalesceWith: (previous) => {
       const previousCarriesSteps =
-        (previous.params as Partial<SetPorchOutlineParams> | null | undefined)?.steps !== undefined
+        previous.type === SET_PORCH_OUTLINE && previous.params.steps !== undefined
       return payload.steps === undefined && previousCarriesSteps
         ? null
         : coalesceOntoMatching(previous)
@@ -68,7 +74,7 @@ export function setPorchOutline(
   floorId: string,
   porchId: string,
   outline: PorchEdge[],
-): Command<SetPorchOutlineParams> {
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
   return outlineCommand(floorId, porchId, { outline })
 }
 
@@ -76,7 +82,7 @@ export function setPorchOutlineAndSteps(
   floorId: string,
   porchId: string,
   payload: { outline: PorchEdge[]; steps: PorchSteps[] },
-): Command<SetPorchOutlineParams> {
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
   return outlineCommand(floorId, porchId, payload)
 }
 
@@ -94,7 +100,7 @@ export function setPorchParameters(
   floorId: string,
   porchId: string,
   parameters: PorchParameters,
-): Command<SetPorchParametersParams> {
+): CommandOf<PorchCommands, typeof SET_PORCH_PARAMETERS> & LegacyCoalescing {
   return {
     type: SET_PORCH_PARAMETERS,
     params: { floorId, porchId, parameters },
@@ -117,7 +123,7 @@ export function setPorchSteps(
   floorId: string,
   porchId: string,
   steps: PorchSteps[],
-): Command<SetPorchStepsParams> {
+): CommandOf<PorchCommands, typeof SET_PORCH_STEPS> & LegacyCoalescing {
   return {
     type: SET_PORCH_STEPS,
     params: { floorId, porchId, steps },
@@ -140,7 +146,7 @@ export function addPorchSteps(
   floorId: string,
   porchId: string,
   steps: PorchSteps,
-): Command<AddPorchStepsParams> {
+): CommandOf<PorchCommands, typeof ADD_PORCH_STEPS> {
   return {
     type: ADD_PORCH_STEPS,
     params: { floorId, porchId, steps },
@@ -160,10 +166,20 @@ export function removePorchSteps(
   floorId: string,
   porchId: string,
   stepsId: string,
-): Command<RemovePorchStepsParams> {
+): CommandOf<PorchCommands, typeof REMOVE_PORCH_STEPS> {
   return {
     type: REMOVE_PORCH_STEPS,
     params: { floorId, porchId, stepsId },
     description: 'Remove porch steps',
   }
+}
+
+export interface PorchCommands {
+  [ADD_PORCH]: AddPorchParams
+  [REMOVE_PORCH]: RemovePorchParams
+  [SET_PORCH_PARAMETERS]: SetPorchParametersParams
+  [SET_PORCH_STEPS]: SetPorchStepsParams
+  [ADD_PORCH_STEPS]: AddPorchStepsParams
+  [REMOVE_PORCH_STEPS]: RemovePorchStepsParams
+  [SET_PORCH_OUTLINE]: SetPorchOutlineParams
 }

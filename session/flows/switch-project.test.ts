@@ -127,7 +127,7 @@ describe('a switch that does not happen', () => {
     expect(result).toEqual({ ok: false, failure: { kind: 'not-found' } })
     expect(await storedName(ports, CURRENT_ID)).toBe('Edited before the refused switch')
     expect(await ports.locks.heldIds()).toEqual(new Set([CURRENT_ID]))
-    expect(current.session.undo()).toBe(true)
+    expect(current.session.undo().status).toBe('applied')
     await vi.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_DELAY_MS)
     expect(await storedName(ports, CURRENT_ID)).toBe(originalName)
   })

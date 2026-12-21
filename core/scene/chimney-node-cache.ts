@@ -1,4 +1,5 @@
 import { roofHeightQueryFor } from '../chimney/roof-height-query'
+import type { NodeDeriver } from '../elements/element-kind'
 import { resolveGradeElevation } from '../model/site'
 import type { Chimney, Floor, Project } from '../model/types'
 import { deriveChimneyNodes, type ChimneySceneNode } from './chimney-scene-node'
@@ -10,7 +11,7 @@ interface CachedChimneyNodes {
   roofLists: readonly Floor['roofs'][]
   porchLists: readonly Floor['porches'][]
   gradeElevation: number
-  nodes: ChimneySceneNode[]
+  nodes: readonly ChimneySceneNode[]
 }
 
 /** The floor values a node reads: each floor's id, elevation, and ceiling height. */
@@ -20,9 +21,37 @@ function floorsKeyOf(project: Project): string {
   )
 }
 
-/** The cached nodes when the new ones say the same, so an edit that moves no stack keeps the array. */
-function keptWhenEqual(cached: ChimneySceneNode[] | undefined, nodes: ChimneySceneNode[]) {
-  return cached !== undefined && JSON.stringify(cached) === JSON.stringify(nodes) ? cached : nodes
+/** The nodes of each stack, under the chimney id. */
+function nodesByStack(
+  nodes: readonly ChimneySceneNode[],
+): ReadonlyMap<string, readonly ChimneySceneNode[]> {
+  const stacks = new Map<string, ChimneySceneNode[]>()
+  for (const node of nodes) {
+    const stack = stacks.get(node.chimneyId)
+    if (stack === undefined) stacks.set(node.chimneyId, [node])
+    else stack.push(node)
+  }
+  return stacks
+}
+
+/**
+ * The new nodes, with the cached nodes in place of each stack that says the same. The cached array
+ * stays when that holds for all, so an edit that moves no stack keeps it.
+ */
+function keptWhenEqual(
+  cached: CachedChimneyNodes | undefined,
+  nodes: readonly ChimneySceneNode[],
+): readonly ChimneySceneNode[] {
+  if (cached === undefined) return nodes
+  const before = nodesByStack(cached.nodes)
+  const reused = new Map<ChimneySceneNode, ChimneySceneNode>()
+  for (const [chimneyId, stack] of nodesByStack(nodes)) {
+    const stackBefore = before.get(chimneyId) ?? []
+    if (JSON.stringify(stackBefore) !== JSON.stringify(stack)) continue
+    stack.forEach((node, index) => reused.set(node, stackBefore[index] ?? node))
+  }
+  const kept = nodes.map((node) => reused.get(node) ?? node)
+  return sameItems(cached.nodes, kept) ? cached.nodes : kept
 }
 
 /**
@@ -31,7 +60,7 @@ function keptWhenEqual(cached: ChimneySceneNode[] | undefined, nodes: ChimneySce
  * so does an edit of these that leaves every node as it was, such as a new railing on a porch. A
  * porch counts because its roof can stand under a stack.
  */
-export function createChimneyNodeCache(): (project: Project) => ChimneySceneNode[] {
+export function createChimneyNodeCache(): NodeDeriver<ChimneySceneNode> {
   let cached: CachedChimneyNodes | undefined
   return (project) => {
     const floorsKey = floorsKeyOf(project)
@@ -48,10 +77,8 @@ export function createChimneyNodeCache(): (project: Project) => ChimneySceneNode
     ) {
       return cached.nodes
     }
-    const nodes = keptWhenEqual(
-      cached?.nodes,
-      deriveChimneyNodes(project, roofHeightQueryFor(project)),
-    )
+    const derived = deriveChimneyNodes(project, roofHeightQueryFor(project))
+    const nodes = keptWhenEqual(cached, derived)
     cached = { chimneys: project.chimneys, floorsKey, roofLists, porchLists, gradeElevation, nodes }
     return nodes
   }

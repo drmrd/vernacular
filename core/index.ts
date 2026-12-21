@@ -71,7 +71,7 @@ export {
 } from './model/factories'
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
-export { RuleError } from './model/require-rule'
+export type { Rejection } from './model/rejection'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
   DEFAULT_FLOOR_TO_FLOOR_MM,
@@ -218,9 +218,19 @@ export {
   categoriesOfDomain,
   defaultCategoryName,
 } from './registries/asset-categories'
-export type { Command, CommandHandler } from './commands/command'
-export { asNewUndoStep } from './commands/as-new-undo-step'
+export type { CommandHandler, CommandOf, LegacyCoalescing } from './commands/command'
+export { asNewStep } from './commands/command'
+export type { ChangeSet } from './commands/change-set'
+export { isEmptyChangeSet, partChanged } from './commands/change-set'
+export { projectChangeReader } from './commands/changes-between'
+export type { DispatchOutcome } from './commands/dispatch-outcome'
 export { CommandRegistry } from './commands/command-registry'
+export type { CommandRegistrar } from './commands/command-registry'
+export type {
+  ProjectCommand,
+  ProjectCommandMap,
+  ProjectCommandType,
+} from './commands/project-command-map'
 export type { DispatcherOptions } from './commands/dispatcher'
 export { DEFAULT_MAX_HISTORY, Dispatcher } from './commands/dispatcher'
 export type {
@@ -518,8 +528,6 @@ export {
   setRoomStyle,
   setRoomSubPurpose,
 } from './commands/handlers/room-commands'
-export type { CapturedInverse } from './commands/inverse-capture'
-export { captureInverse } from './commands/inverse-capture'
 export type {
   DimensionSceneNode,
   FurnitureSceneNode,
@@ -548,7 +556,6 @@ export {
   deriveOpeningNodesForFloor,
   deriveRoomNodesForFloor,
   deriveSceneGraph,
-  deriveStairNodes,
   deriveUnderlayNode,
   deriveUnderlayNodesForFloor,
   deriveWallNode,
@@ -718,13 +725,7 @@ export {
   roundToDecimalPlaces,
   roundToNearestFraction,
 } from './units'
-export {
-  MAX_LENGTH_MM,
-  MIN_POSITIVE_LENGTH_MM,
-  InvalidLengthError,
-  assertNonNegativeLength,
-  assertPositiveLength,
-} from './units/length-bounds'
+export { MAX_LENGTH_MM, MIN_POSITIVE_LENGTH_MM } from './units/length-bounds'
 export type { MigrateOptions, ProjectShape, RegistryMigration, SchemaMigration } from './migrations'
 export {
   MalformedProjectError,

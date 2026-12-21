@@ -1,7 +1,7 @@
 import type { EnvironmentScene } from '../../model/environment-scene'
 import type { Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 export const ADD_ENVIRONMENT_SCENE = 'environment-scene/add'
 
@@ -9,7 +9,9 @@ export interface AddEnvironmentSceneParams {
   scene: EnvironmentScene
 }
 
-export function addEnvironmentScene(scene: EnvironmentScene): Command<AddEnvironmentSceneParams> {
+export function addEnvironmentScene(
+  scene: EnvironmentScene,
+): CommandOf<EnvironmentSceneCommands, typeof ADD_ENVIRONMENT_SCENE> {
   return { type: ADD_ENVIRONMENT_SCENE, params: { scene }, description: 'Add environment scene' }
 }
 
@@ -27,7 +29,9 @@ export interface RemoveEnvironmentSceneParams {
   id: string
 }
 
-export function removeEnvironmentScene(id: string): Command<RemoveEnvironmentSceneParams> {
+export function removeEnvironmentScene(
+  id: string,
+): CommandOf<EnvironmentSceneCommands, typeof REMOVE_ENVIRONMENT_SCENE> {
   return { type: REMOVE_ENVIRONMENT_SCENE, params: { id }, description: 'Remove environment scene' }
 }
 
@@ -50,7 +54,7 @@ export interface RenameEnvironmentSceneParams {
 export function renameEnvironmentScene(
   id: string,
   name: string,
-): Command<RenameEnvironmentSceneParams> {
+): CommandOf<EnvironmentSceneCommands, typeof RENAME_ENVIRONMENT_SCENE> {
   return {
     type: RENAME_ENVIRONMENT_SCENE,
     params: { id, name },
@@ -66,11 +70,16 @@ const renameEnvironmentSceneHandler: CommandHandler<Project, RenameEnvironmentSc
   },
 }
 
+export interface EnvironmentSceneCommands {
+  [ADD_ENVIRONMENT_SCENE]: AddEnvironmentSceneParams
+  [REMOVE_ENVIRONMENT_SCENE]: RemoveEnvironmentSceneParams
+  [RENAME_ENVIRONMENT_SCENE]: RenameEnvironmentSceneParams
+}
+
 export function registerEnvironmentSceneCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(ADD_ENVIRONMENT_SCENE, addEnvironmentSceneHandler)
-    .register(REMOVE_ENVIRONMENT_SCENE, removeEnvironmentSceneHandler)
-    .register(RENAME_ENVIRONMENT_SCENE, renameEnvironmentSceneHandler)
+  registry: CommandRegistrar<Project, EnvironmentSceneCommands>,
+): void {
+  registry.register(ADD_ENVIRONMENT_SCENE, addEnvironmentSceneHandler)
+  registry.register(REMOVE_ENVIRONMENT_SCENE, removeEnvironmentSceneHandler)
+  registry.register(RENAME_ENVIRONMENT_SCENE, renameEnvironmentSceneHandler)
 }

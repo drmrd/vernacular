@@ -1,8 +1,8 @@
 import type { LatLong, Obstruction, Site } from '../../model/site'
 import type { Project } from '../../model/types'
 import { checkNumber } from '../../model/require-rule'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { MAX_LENGTH_MM } from '../../units/length-bounds'
 
 export const SET_SITE_LOCATION = 'site/set-location'
@@ -11,7 +11,9 @@ export interface SetSiteLocationParams {
   latLong: LatLong
 }
 
-export function setSiteLocation(latLong: LatLong): Command<SetSiteLocationParams> {
+export function setSiteLocation(
+  latLong: LatLong,
+): CommandOf<SiteCommands, typeof SET_SITE_LOCATION> {
   return { type: SET_SITE_LOCATION, params: { latLong }, description: 'Set site location' }
 }
 
@@ -30,7 +32,9 @@ export interface SetSiteNorthBearingParams {
   northBearing: number
 }
 
-export function setSiteNorthBearing(northBearing: number): Command<SetSiteNorthBearingParams> {
+export function setSiteNorthBearing(
+  northBearing: number,
+): CommandOf<SiteCommands, typeof SET_SITE_NORTH_BEARING> {
   return {
     type: SET_SITE_NORTH_BEARING,
     params: { northBearing },
@@ -50,7 +54,9 @@ export interface SetSiteTimezoneParams {
   timezone: string
 }
 
-export function setSiteTimezone(timezone: string): Command<SetSiteTimezoneParams> {
+export function setSiteTimezone(
+  timezone: string,
+): CommandOf<SiteCommands, typeof SET_SITE_TIMEZONE> {
   return { type: SET_SITE_TIMEZONE, params: { timezone }, description: 'Set site timezone' }
 }
 
@@ -68,7 +74,7 @@ export interface SetSiteGradeElevationParams {
 
 export function setSiteGradeElevation(
   gradeElevation: number,
-): Command<SetSiteGradeElevationParams> {
+): CommandOf<SiteCommands, typeof SET_SITE_GRADE_ELEVATION> {
   return {
     type: SET_SITE_GRADE_ELEVATION,
     params: { gradeElevation },
@@ -78,18 +84,20 @@ export function setSiteGradeElevation(
 
 const setSiteGradeElevationHandler: CommandHandler<Project, SetSiteGradeElevationParams> = {
   apply(state, params) {
-    checkNumber(
-      params.gradeElevation,
-      (value) => Math.abs(value) <= MAX_LENGTH_MM,
-      'The ground level must be a number within 100 m of floor zero.',
-    )
+    checkNumber(params.gradeElevation, (value) => Math.abs(value) <= MAX_LENGTH_MM, {
+      rule: 'site/ground-level',
+      message: 'The ground level must be a number within 100 m of floor zero.',
+    })
     state.site = { ...state.site, gradeElevation: params.gradeElevation }
   },
 }
 
 export const CLEAR_SITE_GRADE_ELEVATION = 'site/clear-grade-elevation'
 
-export function clearSiteGradeElevation(): Command<Record<string, never>> {
+export function clearSiteGradeElevation(): CommandOf<
+  SiteCommands,
+  typeof CLEAR_SITE_GRADE_ELEVATION
+> {
   return {
     type: CLEAR_SITE_GRADE_ELEVATION,
     params: {},
@@ -112,7 +120,9 @@ export interface AddObstructionParams {
   obstruction: Obstruction
 }
 
-export function addObstruction(obstruction: Obstruction): Command<AddObstructionParams> {
+export function addObstruction(
+  obstruction: Obstruction,
+): CommandOf<SiteCommands, typeof ADD_OBSTRUCTION> {
   return { type: ADD_OBSTRUCTION, params: { obstruction }, description: 'Add obstruction' }
 }
 
@@ -131,7 +141,7 @@ export interface RemoveObstructionParams {
   id: string
 }
 
-export function removeObstruction(id: string): Command<RemoveObstructionParams> {
+export function removeObstruction(id: string): CommandOf<SiteCommands, typeof REMOVE_OBSTRUCTION> {
   return { type: REMOVE_OBSTRUCTION, params: { id }, description: 'Remove obstruction' }
 }
 
@@ -153,13 +163,22 @@ const removeObstructionHandler: CommandHandler<Project, RemoveObstructionParams>
   },
 }
 
-export function registerSiteCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
-  return registry
-    .register(SET_SITE_LOCATION, setSiteLocationHandler)
-    .register(SET_SITE_NORTH_BEARING, setSiteNorthBearingHandler)
-    .register(SET_SITE_TIMEZONE, setSiteTimezoneHandler)
-    .register(SET_SITE_GRADE_ELEVATION, setSiteGradeElevationHandler)
-    .register(CLEAR_SITE_GRADE_ELEVATION, clearSiteGradeElevationHandler)
-    .register(ADD_OBSTRUCTION, addObstructionHandler)
-    .register(REMOVE_OBSTRUCTION, removeObstructionHandler)
+export interface SiteCommands {
+  [SET_SITE_LOCATION]: SetSiteLocationParams
+  [SET_SITE_NORTH_BEARING]: SetSiteNorthBearingParams
+  [SET_SITE_TIMEZONE]: SetSiteTimezoneParams
+  [SET_SITE_GRADE_ELEVATION]: SetSiteGradeElevationParams
+  [CLEAR_SITE_GRADE_ELEVATION]: Record<string, never>
+  [ADD_OBSTRUCTION]: AddObstructionParams
+  [REMOVE_OBSTRUCTION]: RemoveObstructionParams
+}
+
+export function registerSiteCommands(registry: CommandRegistrar<Project, SiteCommands>): void {
+  registry.register(SET_SITE_LOCATION, setSiteLocationHandler)
+  registry.register(SET_SITE_NORTH_BEARING, setSiteNorthBearingHandler)
+  registry.register(SET_SITE_TIMEZONE, setSiteTimezoneHandler)
+  registry.register(SET_SITE_GRADE_ELEVATION, setSiteGradeElevationHandler)
+  registry.register(CLEAR_SITE_GRADE_ELEVATION, clearSiteGradeElevationHandler)
+  registry.register(ADD_OBSTRUCTION, addObstructionHandler)
+  registry.register(REMOVE_OBSTRUCTION, removeObstructionHandler)
 }

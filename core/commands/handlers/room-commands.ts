@@ -10,8 +10,8 @@ import type {
 import { bindingOfRoom } from '../../topology/room-records-rebind'
 import { derivePlanRooms } from '../../topology/wall-network'
 import { wallNetworkFor } from '../../topology/wall-network-memo'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { newRoomRecordId } from '../room-record-binding'
 import { assertPositiveLength } from '../../units/length-bounds'
 
@@ -22,7 +22,10 @@ export interface RoomTarget {
   readonly recordId: string
 }
 
-/** The target of a room; the new record id it may carry travels in the command, so redo reuses it. */
+/**
+ * The target of a room. The new record id it may carry travels in the command, so that the command
+ * gives the same document on every copy of a document it is applied to.
+ */
 export function roomTarget(room: { readonly id: string; readonly recordId?: string }): RoomTarget {
   return { roomId: room.id, recordId: room.recordId ?? newRoomRecordId() }
 }
@@ -34,7 +37,10 @@ export interface SetRoomNameParams {
   name: string
 }
 
-export function setRoomName(target: RoomTarget, name: string): Command<SetRoomNameParams> {
+export function setRoomName(
+  target: RoomTarget,
+  name: string,
+): CommandOf<RoomCommands, typeof SET_ROOM_NAME> {
   return {
     type: SET_ROOM_NAME,
     params: { target, name },
@@ -52,7 +58,7 @@ export interface SetRoomCustomPolygonParams {
 export function setRoomCustomPolygon(
   target: RoomTarget,
   polygon: Point[],
-): Command<SetRoomCustomPolygonParams> {
+): CommandOf<RoomCommands, typeof SET_ROOM_CUSTOM_POLYGON> {
   return {
     type: SET_ROOM_CUSTOM_POLYGON,
     params: { target, polygon },
@@ -132,7 +138,7 @@ export interface SetRoomPurposeParams {
 export function setRoomPurpose(
   target: RoomTarget,
   purpose: RoomPurposeId | undefined,
-): Command<SetRoomPurposeParams> {
+): CommandOf<RoomCommands, typeof SET_ROOM_PURPOSE> {
   return { type: SET_ROOM_PURPOSE, params: { target, purpose }, description: 'Set room purpose' }
 }
 
@@ -152,7 +158,7 @@ export interface SetRoomSubPurposeParams {
 export function setRoomSubPurpose(
   target: RoomTarget,
   subPurpose: string | undefined,
-): Command<SetRoomSubPurposeParams> {
+): CommandOf<RoomCommands, typeof SET_ROOM_SUB_PURPOSE> {
   return {
     type: SET_ROOM_SUB_PURPOSE,
     params: { target, subPurpose },
@@ -176,7 +182,7 @@ export interface SetRoomPeriodParams {
 export function setRoomPeriod(
   target: RoomTarget,
   period: PeriodId | undefined,
-): Command<SetRoomPeriodParams> {
+): CommandOf<RoomCommands, typeof SET_ROOM_PERIOD> {
   return { type: SET_ROOM_PERIOD, params: { target, period }, description: 'Set room period' }
 }
 
@@ -196,7 +202,7 @@ export interface SetRoomStyleParams {
 export function setRoomStyle(
   target: RoomTarget,
   style: StyleTag | undefined,
-): Command<SetRoomStyleParams> {
+): CommandOf<RoomCommands, typeof SET_ROOM_STYLE> {
   return { type: SET_ROOM_STYLE, params: { target, style }, description: 'Set room style' }
 }
 
@@ -216,7 +222,7 @@ export interface SetRoomCeilingHeightParams {
 export function setRoomCeilingHeight(
   target: RoomTarget,
   height: number | undefined,
-): Command<SetRoomCeilingHeightParams> {
+): CommandOf<RoomCommands, typeof SET_ROOM_CEILING_HEIGHT> {
   return {
     type: SET_ROOM_CEILING_HEIGHT,
     params: { target, height },
@@ -233,13 +239,22 @@ const setRoomCeilingHeightHandler: CommandHandler<Project, SetRoomCeilingHeightP
   },
 }
 
-export function registerRoomCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
-  return registry
-    .register(SET_ROOM_NAME, setRoomNameHandler)
-    .register(SET_ROOM_CUSTOM_POLYGON, setRoomCustomPolygonHandler)
-    .register(SET_ROOM_PURPOSE, setRoomPurposeHandler)
-    .register(SET_ROOM_SUB_PURPOSE, setRoomSubPurposeHandler)
-    .register(SET_ROOM_PERIOD, setRoomPeriodHandler)
-    .register(SET_ROOM_STYLE, setRoomStyleHandler)
-    .register(SET_ROOM_CEILING_HEIGHT, setRoomCeilingHeightHandler)
+export interface RoomCommands {
+  [SET_ROOM_NAME]: SetRoomNameParams
+  [SET_ROOM_CUSTOM_POLYGON]: SetRoomCustomPolygonParams
+  [SET_ROOM_PURPOSE]: SetRoomPurposeParams
+  [SET_ROOM_SUB_PURPOSE]: SetRoomSubPurposeParams
+  [SET_ROOM_PERIOD]: SetRoomPeriodParams
+  [SET_ROOM_STYLE]: SetRoomStyleParams
+  [SET_ROOM_CEILING_HEIGHT]: SetRoomCeilingHeightParams
+}
+
+export function registerRoomCommands(registry: CommandRegistrar<Project, RoomCommands>): void {
+  registry.register(SET_ROOM_NAME, setRoomNameHandler)
+  registry.register(SET_ROOM_CUSTOM_POLYGON, setRoomCustomPolygonHandler)
+  registry.register(SET_ROOM_PURPOSE, setRoomPurposeHandler)
+  registry.register(SET_ROOM_SUB_PURPOSE, setRoomSubPurposeHandler)
+  registry.register(SET_ROOM_PERIOD, setRoomPeriodHandler)
+  registry.register(SET_ROOM_STYLE, setRoomStyleHandler)
+  registry.register(SET_ROOM_CEILING_HEIGHT, setRoomCeilingHeightHandler)
 }

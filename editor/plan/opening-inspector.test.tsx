@@ -8,13 +8,11 @@ import {
   SET_OPENING_TYPE,
   createOpening,
   parseLength,
-  type Command,
-  type FlipOpeningParams,
   type Opening,
   type OpeningDimensions,
-  type RemoveOpeningParams,
-  type ResizeOpeningParams,
   type SetOpeningTypeParams,
+  type ProjectCommand,
+  type ProjectCommandType,
 } from '../../core'
 import { OpeningInspector } from './opening-inspector'
 import {
@@ -60,8 +58,10 @@ function renderInspectorForOpening(opening: Opening, siblingOpenings: readonly O
   )
 }
 
-function onlyCommand<P>(dispatch: ReturnType<typeof vi.fn>): Command<P> {
-  return dispatch.mock.calls[0]?.[0] as Command<P>
+function onlyCommand<Type extends ProjectCommandType>(
+  dispatch: ReturnType<typeof vi.fn>,
+): ProjectCommand<Type> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<Type>
 }
 
 afterEach(cleanup)
@@ -92,7 +92,7 @@ describe('OpeningInspector', () => {
     await user.type(widthInput, `${NEW_WIDTH_ENTRY}{Enter}`)
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<ResizeOpeningParams>(dispatch)
+    const command = onlyCommand<typeof RESIZE_OPENING>(dispatch)
     expect(command.type).toBe(RESIZE_OPENING)
     expect(command.params.floorId).toBe(FLOOR_ID)
     expect(command.params.openingId).toBe(OPENING_ID)
@@ -126,7 +126,7 @@ describe('OpeningInspector', () => {
     await user.type(widthInput, `1.2{Enter}`)
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<ResizeOpeningParams>(dispatch)
+    const command = onlyCommand<typeof RESIZE_OPENING>(dispatch)
     expect(command.type).toBe(RESIZE_OPENING)
     expect(command.params.dimensions).toEqual<OpeningDimensions>({
       width: 800,
@@ -155,7 +155,7 @@ describe('OpeningInspector', () => {
     await user.click(screen.getByRole('button', { name: /flip hinge/i }))
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<FlipOpeningParams>(dispatch)
+    const command = onlyCommand<typeof FLIP_OPENING>(dispatch)
     expect(command.type).toBe(FLIP_OPENING)
     expect(command.params.axis).toBe('hinge')
   })
@@ -168,7 +168,7 @@ describe('OpeningInspector', () => {
     await user.click(screen.getByRole('button', { name: /flip (swing|facing)/i }))
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<FlipOpeningParams>(dispatch)
+    const command = onlyCommand<typeof FLIP_OPENING>(dispatch)
     expect(command.type).toBe(FLIP_OPENING)
     expect(command.params.axis).toBe('facing')
   })
@@ -238,7 +238,7 @@ describe('OpeningInspector remove and options', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm remove' }))
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<RemoveOpeningParams>(dispatch)
+    const command = onlyCommand<typeof REMOVE_OPENING>(dispatch)
     expect(command.type).toBe(REMOVE_OPENING)
     expect(command.params.floorId).toBe(FLOOR_ID)
     expect(command.params.openingId).toBe(OPENING_ID)
@@ -303,7 +303,7 @@ describe('OpeningInspector remove and options', () => {
     await user.selectOptions(typeSelect, 'double-swing-door')
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<SetOpeningTypeParams>(dispatch)
+    const command = onlyCommand<typeof SET_OPENING_TYPE>(dispatch)
     expect(command.type).toBe(SET_OPENING_TYPE)
     expect(command.params).toEqual<SetOpeningTypeParams>({
       floorId: FLOOR_ID,

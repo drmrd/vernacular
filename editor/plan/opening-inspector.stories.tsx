@@ -4,9 +4,8 @@ import {
   RESIZE_OPENING,
   createOpening,
   parseLength,
-  type Command,
+  type ProjectCommand,
   type Opening,
-  type ResizeOpeningParams,
 } from '../../core'
 import { OpeningInspector } from './opening-inspector'
 
@@ -61,8 +60,9 @@ export const Default: Story = {
     await userEvent.type(widthInput, `${NEW_WIDTH_ENTRY}{Enter}`)
 
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<ResizeOpeningParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof RESIZE_OPENING
+    >
     await expect(command.type).toBe(RESIZE_OPENING)
     await expect(command.params.dimensions).toEqual({
       width: EXPECTED_NEW_WIDTH_MM,

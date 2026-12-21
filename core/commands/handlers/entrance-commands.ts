@@ -1,7 +1,7 @@
 import type { Project } from '../../model/types'
 import { openingKindOfType } from '../../registries/opening-kind'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
 
 export const MARK_MAIN_ENTRANCE = 'project/mark-main-entrance'
@@ -14,7 +14,7 @@ export interface MarkMainEntranceParams {
 export function markMainEntrance(
   floorId: string,
   openingId: string,
-): Command<MarkMainEntranceParams> {
+): CommandOf<EntranceCommands, typeof MARK_MAIN_ENTRANCE> {
   return {
     type: MARK_MAIN_ENTRANCE,
     params: { floorId, openingId },
@@ -45,7 +45,7 @@ const markMainEntranceHandler: CommandHandler<Project, MarkMainEntranceParams> =
 
 export const CLEAR_MAIN_ENTRANCE = 'project/clear-main-entrance'
 
-export function clearMainEntrance(): Command<Record<string, never>> {
+export function clearMainEntrance(): CommandOf<EntranceCommands, typeof CLEAR_MAIN_ENTRANCE> {
   return { type: CLEAR_MAIN_ENTRANCE, params: {}, description: 'Clear main entrance' }
 }
 
@@ -58,10 +58,14 @@ const clearMainEntranceHandler: CommandHandler<Project, Record<string, never>> =
   },
 }
 
+export interface EntranceCommands {
+  [MARK_MAIN_ENTRANCE]: MarkMainEntranceParams
+  [CLEAR_MAIN_ENTRANCE]: Record<string, never>
+}
+
 export function registerEntranceCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(MARK_MAIN_ENTRANCE, markMainEntranceHandler)
-    .register(CLEAR_MAIN_ENTRANCE, clearMainEntranceHandler)
+  registry: CommandRegistrar<Project, EntranceCommands>,
+): void {
+  registry.register(MARK_MAIN_ENTRANCE, markMainEntranceHandler)
+  registry.register(CLEAR_MAIN_ENTRANCE, clearMainEntranceHandler)
 }

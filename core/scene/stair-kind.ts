@@ -13,6 +13,7 @@ export const STAIR_KIND_ID = 'stair'
  */
 export const stairKind: ElementKind<StairSceneNode> = {
   id: STAIR_KIND_ID,
+  store: { projectList: 'stairs' },
   createNodeDeriver: derivedByTheSceneGraph,
   planPrimitives: () => [],
   ...stairHit,

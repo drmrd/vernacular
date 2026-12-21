@@ -3,21 +3,28 @@ import {
   CommandRegistry,
   Dispatcher,
   createSceneGraphDeriver,
+  projectChangeReader,
   registerAllProjectCommands,
-  type Command,
+  type DispatchOutcome,
+  type ProjectCommand,
+  type ProjectCommandMap,
   type Project,
   type SceneGraph,
 } from '../../core'
+import type { SessionChange } from './session-change'
 
 /**
  * The dispatch boundary: the only session-layer entry point through which the
  * model changes. Consumers dispatch commands; they do not mutate the project
- * directly. Subscribers are notified after each state-changing operation.
+ * directly. Subscribers are told what changed after each operation that changes the project.
  */
 export interface EditorSession {
-  dispatch(command: Command): void
-  undo(): boolean
-  redo(): boolean
+  /** Runs the command and returns what it changed. A command that changes nothing is `unchanged`. */
+  dispatch(command: ProjectCommand): DispatchOutcome
+  /** Takes back the newest step and returns what that changed, or `unchanged` with no step. */
+  undo(): DispatchOutcome
+  /** Puts back the step that was undone last and returns what that changed. */
+  redo(): DispatchOutcome
   /** Reports whether there is a dispatched command available to undo. */
   canUndo(): boolean
   /** Reports whether there is an undone command available to redo. */
@@ -35,38 +42,28 @@ export interface EditorSession {
    */
   getSceneGraph(): SceneGraph
   /** Registers a change listener. Returns an unsubscribe function. */
-  subscribe(listener: () => void): () => void
+  subscribe(listener: ChangeListener): () => void
 }
 
 export function createEditorSession(project: Project): EditorSession {
-  const dispatcher = new Dispatcher<Project>(project, createCommandRegistry())
+  const dispatcher = new Dispatcher<Project, ProjectCommandMap>(project, createCommandRegistry(), {
+    readChanges: projectChangeReader(BUILTIN_ELEMENT_KINDS),
+  })
   const notifier = createChangeNotifier()
   const sceneGraph = createMemoizedSceneGraph(project)
 
-  const onChange = (): void => {
-    sceneGraph.invalidate()
-    notifier.notify()
+  const announced = (outcome: DispatchOutcome): DispatchOutcome => {
+    if (outcome.status === 'applied') {
+      sceneGraph.invalidate()
+      notifier.notify({ working: outcome.changes, committed: outcome.changes })
+    }
+    return outcome
   }
 
   return {
-    dispatch(command) {
-      dispatcher.dispatch(command)
-      onChange()
-    },
-    undo() {
-      const changed = dispatcher.undo()
-      if (changed) {
-        onChange()
-      }
-      return changed
-    },
-    redo() {
-      const changed = dispatcher.redo()
-      if (changed) {
-        onChange()
-      }
-      return changed
-    },
+    dispatch: (command) => announced(dispatcher.dispatch(command)),
+    undo: () => announced(dispatcher.undo()),
+    redo: () => announced(dispatcher.redo()),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
     getProject: () => project,
@@ -75,25 +72,30 @@ export function createEditorSession(project: Project): EditorSession {
   }
 }
 
-function createCommandRegistry(): CommandRegistry<Project> {
-  return registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
+function createCommandRegistry(): CommandRegistry<Project, ProjectCommandMap> {
+  return registerAllProjectCommands(
+    new CommandRegistry<Project, ProjectCommandMap>(),
+    BUILTIN_ELEMENT_KINDS,
+  )
 }
 
+type ChangeListener = (change: SessionChange) => void
+
 interface ChangeNotifier {
-  subscribe(listener: () => void): () => void
-  notify(): void
+  subscribe(listener: ChangeListener): () => void
+  notify(change: SessionChange): void
 }
 
 function createChangeNotifier(): ChangeNotifier {
-  const listeners = new Set<() => void>()
+  const listeners = new Set<ChangeListener>()
   return {
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    notify() {
+    notify(change) {
       for (const listener of listeners) {
-        listener()
+        listener(change)
       }
     },
   }

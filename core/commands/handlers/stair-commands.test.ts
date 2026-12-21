@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject, createStair } from '../../model/factories'
 import type { Project } from '../../model/types'
 import {
@@ -24,8 +25,10 @@ function newProject(): Project {
   })
 }
 
-function stairDispatcher(state: Project): Dispatcher<Project> {
-  return new Dispatcher(state, registerStairCommands(new CommandRegistry<Project>()))
+function stairDispatcher(state: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
+  registerStairCommands(registry)
+  return new Dispatcher(state, registry)
 }
 
 describe('stair commands', () => {

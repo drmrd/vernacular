@@ -2,13 +2,14 @@ import { preferencesForUnits, type Roof, type RoofParameters, type UnitSystem } 
 import { LengthField } from '../../plan/length-field'
 import { PitchField } from '../pitch-field'
 import { RoofPlateHeight } from './roof-plate-height'
+import type { CommitOutcome } from '../../plan/rejection-message'
 
 interface RoofParameterFieldsProps {
   roof: Roof
   units: UnitSystem
   plateHeight: number
   plateBelowWalls: boolean
-  onChange: (changes: Partial<RoofParameters>) => void
+  onChange: (changes: Partial<RoofParameters>) => CommitOutcome
   onUseWallHeight: () => void
 }
 

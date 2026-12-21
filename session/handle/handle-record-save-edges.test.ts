@@ -172,7 +172,7 @@ describe('the record of a save after the session changed', () => {
     rename(handle, 'Second')
     await handle.save()
 
-    expect(handle.session.undo()).toBe(true)
+    expect(handle.session.undo().status).toBe('applied')
     puts.endOldestPut()
     await settle()
     expect(startedNames(puts)).toEqual(['First'])

@@ -10,6 +10,7 @@ import {
   preferencesForUnits,
 } from '../../../core'
 import { SAMPLE_PLATE_HEIGHT_MM, samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { rejectedOutcome } from '../../plan/rejected-outcome-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { porchEditor } from './porch-editor'
 import {
@@ -127,6 +128,30 @@ describe('Porch inspector plate height', () => {
     expect(screen.getByLabelText('Plate height')).toHaveAttribute('aria-invalid', 'true')
     expect(storedPorch(session)?.plateHeight).toBe(SAMPLE_PLATE_HEIGHT_MM)
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+describe('Porch inspector given a dispatch that returns a rejected outcome', () => {
+  const REFUSAL_SENTENCE = 'The porch roof must be steeper than the eave.'
+  const refusing = () =>
+    rejectedOutcome({ rule: 'roof/pitch-range', message: REFUSAL_SENTENCE, detail: null })
+
+  it('marks "Plate height" invalid and shows the sentence of the rejection that the commit returned', async () => {
+    renderPorch(samplePorch(), undefined, refusing)
+
+    await enterLength('Plate height', NEW_PLATE_HEIGHT_MM)
+
+    expect(screen.getByText(REFUSAL_SENTENCE)).toBeInTheDocument()
+    expect(screen.getByLabelText('Plate height')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('shows the sentence of the rejection that a press returned, in an alert', async () => {
+    const user = userEvent.setup()
+    renderPorch(samplePorch(), undefined, refusing)
+
+    await user.click(screen.getByRole('button', { name: 'Use wall height' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(REFUSAL_SENTENCE)
   })
 })
 

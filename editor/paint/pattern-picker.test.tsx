@@ -8,8 +8,8 @@ import {
   getEntry,
   motifUnitSize,
   patternTreatment,
-  type Command,
   type SurfaceRef,
+  type ProjectCommand,
 } from '../../core'
 import { PatternPicker } from './pattern-picker'
 
@@ -83,7 +83,7 @@ describe('PatternPicker', () => {
       FLOOR_REF,
       patternTreatment('parquet', 100, parquet?.colors ?? []),
     )
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe(expected.type)
     expect(sent.params).toEqual(expected.params)
@@ -103,7 +103,7 @@ describe('PatternPicker', () => {
       ROOF_REF,
       patternTreatment('slate', 200, slate?.colors ?? []),
     )
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe(expected.type)
     expect(sent.params).toEqual(expected.params)

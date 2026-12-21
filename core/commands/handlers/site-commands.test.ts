@@ -9,6 +9,7 @@ import {
 } from './site-commands'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { createEmptyProject } from '../../model/factories'
 import type { Obstruction } from '../../model/site'
 import type { Project } from '../../model/types'
@@ -32,10 +33,10 @@ function newProject(): Project {
   })
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerSiteCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 describe('setSiteLocation', () => {

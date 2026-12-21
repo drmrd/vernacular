@@ -9,7 +9,7 @@ import {
   groundPorches,
   porchDispatcher,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const EAST_MM = 6000
@@ -91,13 +91,14 @@ describe('setPorchOutlineAndSteps', () => {
     const outline = outlineBetween(0, SHORT_SOUTH_MM)
     const refused = projectWithPorches({ ground: [porch] })
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(refused),
       setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outline),
     )
     const project = dispatchOutlineAndSteps(porch, outline)
 
-    expect(thrown.message).toMatch(/lie within edge/i)
+    expect(rejection.rule).toBe('porch/steps-within-edge')
+    expect(rejection.message).toMatch(/lie within edge/i)
     expect(porchOnGround(project)?.outline).toEqual(outline)
     expect(porchOnGround(project)?.steps).toEqual([
       { ...porch.steps[0], position: SHORT_SOUTH_FLIGHT_MM },
@@ -114,13 +115,13 @@ describe('setPorchOutlineAndSteps', () => {
 })
 
 describe('setPorchOutlineAndSteps when the steps do not fit the outline', () => {
-  it('throws and changes nothing for steps that still lie beyond the shortened edge', () => {
+  it('rejects and changes nothing for steps that still lie beyond the shortened edge', () => {
     const porch = samplePorch()
     const project = projectWithPorches({ ground: [porch] })
     const before = structuredClone(project)
     const staleSteps = [{ ...porch.steps[0]!, position: FLIGHT_BEYOND_SHORT_EDGE_MM }]
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       porchDispatcher(project),
       setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
         outline: outlineBetween(0, SHORT_SOUTH_MM),
@@ -128,7 +129,8 @@ describe('setPorchOutlineAndSteps when the steps do not fit the outline', () => 
       }),
     )
 
-    expect(thrown.message).toMatch(/lie within edge/i)
+    expect(rejection.rule).toBe('porch/steps-within-edge')
+    expect(rejection.message).toMatch(/lie within edge/i)
     expect(project).toStrictEqual(before)
   })
 })
@@ -213,7 +215,8 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     const seen = structuredClone(porchOnGround(project))
 
     let undone = 0
-    while (!equalsPorch(porchOnGround(project), porch) && dispatcher.undo()) undone += 1
+    while (!equalsPorch(porchOnGround(project), porch) && dispatcher.undo().status === 'applied')
+      undone += 1
     for (let redone = 0; redone < undone; redone += 1) dispatcher.redo()
 
     expect(porchOnGround(project)).toEqual(seen)

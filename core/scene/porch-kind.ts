@@ -104,6 +104,7 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
 /** Porches as an element kind: one node for each porch the rules accept, in floor order. */
 export const porchKind: ElementKind<PorchSceneNode> = {
   id: PORCH_KIND_ID,
+  store: { floorList: 'porches' },
   createNodeDeriver: createPorchNodeDeriver,
   planPrimitives: porchPlanPrimitives,
   ...porchHit,

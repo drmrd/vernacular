@@ -1,7 +1,7 @@
 import type { NamedColor } from '../../color/color'
 import type { Project, ProjectPalette } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 export const CREATE_PROJECT_PALETTE = 'palette/create'
 
@@ -13,7 +13,7 @@ export function createProjectPalette(init: {
   id: string
   name: string
   description?: string
-}): Command<CreateProjectPaletteParams> {
+}): CommandOf<PaletteCommands, typeof CREATE_PROJECT_PALETTE> {
   const palette: ProjectPalette = {
     id: init.id,
     name: init.name,
@@ -38,7 +38,9 @@ export interface RemoveProjectPaletteParams {
   paletteId: string
 }
 
-export function removeProjectPalette(paletteId: string): Command<RemoveProjectPaletteParams> {
+export function removeProjectPalette(
+  paletteId: string,
+): CommandOf<PaletteCommands, typeof REMOVE_PROJECT_PALETTE> {
   return { type: REMOVE_PROJECT_PALETTE, params: { paletteId }, description: 'Remove palette' }
 }
 
@@ -61,7 +63,7 @@ export interface RenameProjectPaletteParams {
 export function renameProjectPalette(
   paletteId: string,
   name: string,
-): Command<RenameProjectPaletteParams> {
+): CommandOf<PaletteCommands, typeof RENAME_PROJECT_PALETTE> {
   return {
     type: RENAME_PROJECT_PALETTE,
     params: { paletteId, name },
@@ -87,7 +89,7 @@ export interface AddPaletteColorParams {
 export function addPaletteColor(
   paletteId: string,
   color: NamedColor,
-): Command<AddPaletteColorParams> {
+): CommandOf<PaletteCommands, typeof ADD_PALETTE_COLOR> {
   return { type: ADD_PALETTE_COLOR, params: { paletteId, color }, description: 'Add palette color' }
 }
 
@@ -111,7 +113,7 @@ export interface RemovePaletteColorParams {
 export function removePaletteColor(
   paletteId: string,
   index: number,
-): Command<RemovePaletteColorParams> {
+): CommandOf<PaletteCommands, typeof REMOVE_PALETTE_COLOR> {
   return {
     type: REMOVE_PALETTE_COLOR,
     params: { paletteId, index },
@@ -132,13 +134,20 @@ const removePaletteColorHandler: CommandHandler<Project, RemovePaletteColorParam
   },
 }
 
+export interface PaletteCommands {
+  [CREATE_PROJECT_PALETTE]: CreateProjectPaletteParams
+  [REMOVE_PROJECT_PALETTE]: RemoveProjectPaletteParams
+  [RENAME_PROJECT_PALETTE]: RenameProjectPaletteParams
+  [ADD_PALETTE_COLOR]: AddPaletteColorParams
+  [REMOVE_PALETTE_COLOR]: RemovePaletteColorParams
+}
+
 export function registerPaletteCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(CREATE_PROJECT_PALETTE, createProjectPaletteHandler)
-    .register(REMOVE_PROJECT_PALETTE, removeProjectPaletteHandler)
-    .register(RENAME_PROJECT_PALETTE, renameProjectPaletteHandler)
-    .register(ADD_PALETTE_COLOR, addPaletteColorHandler)
-    .register(REMOVE_PALETTE_COLOR, removePaletteColorHandler)
+  registry: CommandRegistrar<Project, PaletteCommands>,
+): void {
+  registry.register(CREATE_PROJECT_PALETTE, createProjectPaletteHandler)
+  registry.register(REMOVE_PROJECT_PALETTE, removeProjectPaletteHandler)
+  registry.register(RENAME_PROJECT_PALETTE, renameProjectPaletteHandler)
+  registry.register(ADD_PALETTE_COLOR, addPaletteColorHandler)
+  registry.register(REMOVE_PALETTE_COLOR, removePaletteColorHandler)
 }

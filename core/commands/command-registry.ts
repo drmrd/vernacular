@@ -1,22 +1,44 @@
 import type { CommandHandler } from './command'
 
-export class CommandRegistry<S> {
-  private readonly handlers = new Map<string, CommandHandler<S, unknown>>()
+/**
+ * A handler as `register` takes it. `apply` is a function property, because TypeScript compares the
+ * parameters of a method in both directions and would take a handler that needs more parameters than
+ * the command carries.
+ */
+export interface RegisteredHandler<S, P> {
+  readonly apply: (state: S, params: P) => void
+}
 
-  register<P>(type: string, handler: CommandHandler<S, P>): this {
-    // `apply` is a method, so its parameters are checked bivariantly; a
-    // CommandHandler<S, P> is therefore assignable to CommandHandler<S, unknown>
-    // without a cast.
+/** What a handler file needs of a registry: to register a handler under a type of its map. */
+export interface CommandRegistrar<S, Commands> {
+  register<Type extends keyof Commands & string>(
+    type: Type,
+    handler: RegisteredHandler<S, Commands[Type]>,
+  ): unknown
+}
+
+export class CommandRegistry<S, Commands> implements CommandRegistrar<S, Commands> {
+  private readonly handlers = new Map<
+    keyof Commands & string,
+    CommandHandler<S, Commands[keyof Commands & string]>
+  >()
+
+  register<Type extends keyof Commands & string>(
+    type: Type,
+    handler: RegisteredHandler<S, Commands[Type]>,
+  ): this {
     this.handlers.set(type, handler)
     return this
   }
 
-  handlerFor(type: string): CommandHandler<S, unknown> | undefined {
+  handlerFor<Type extends keyof Commands & string>(
+    type: Type,
+  ): CommandHandler<S, Commands[Type]> | undefined {
     return this.handlers.get(type)
   }
 
   /** Every registered type in registration order, each once. */
-  types(): readonly string[] {
+  types(): (keyof Commands & string)[] {
     return [...this.handlers.keys()]
   }
 }

@@ -9,6 +9,7 @@ import {
 } from './transform-commands'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import { buildClipboardSnapshot, instantiateClipboard } from '../../clipboard/clipboard'
 import {
   createEmptyProject,
@@ -45,10 +46,10 @@ function projectWithMixedEntities(): Project {
   return project
 }
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerTransformCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 function floorOf(project: Project): Floor {

@@ -8,10 +8,11 @@ import {
   wallPreviewSegment,
   IDLE_WALL_TOOL,
 } from './wall-tool'
-import { ADD_WALL, type AddWallParams, type Command } from '../../core'
+import { ADD_WALL, type ProjectCommand } from '../../core'
 
 const p = (x: number, y: number) => ({ x, y })
-const wallOf = (command: Command | undefined) => (command as Command<AddWallParams>).params.wall
+const wallOf = (command: ProjectCommand | undefined) =>
+  (command as ProjectCommand<typeof ADD_WALL>).params.wall
 
 describe('advanceWallTool', () => {
   it('anchors the first corner without emitting a command', () => {

@@ -3,7 +3,7 @@ import {
   surfaceKey,
   surfaceTintHex,
   type Color,
-  type Command,
+  type ProjectCommand,
   type PaintableSurface,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -20,7 +20,7 @@ export interface PaintPanelProps {
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
   onSelectSurface: (ref: SurfaceRef) => void
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 const UNPAINTED = 'none'
@@ -82,7 +82,7 @@ interface ActiveSurfaceEditorProps {
   activeSurface: SurfaceRef
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 function ActiveSurfaceEditor(props: ActiveSurfaceEditorProps): ReactElement {

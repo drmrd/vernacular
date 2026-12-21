@@ -8,7 +8,7 @@ import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
   projectWithRoofs,
-  refusalCause,
+  refusalOf,
   roofDispatcher,
 } from './roof-commands-test-support'
 
@@ -169,13 +169,15 @@ describe('setRoofForm when the form does not fit', () => {
       label: 'an edge id that is not in the outline, with parameters that fit',
       kinds: { [MISSING]: 'gable' } as Record<string, RoofEdgeKind>,
       parameters: parametersWithBreak(),
-      cause: new RegExp(MISSING),
+      rule: 'roof/no-such-edge',
+      message: new RegExp(MISSING),
     },
     {
       label: 'an empty kinds record',
       kinds: {} as Record<string, RoofEdgeKind>,
       parameters: parametersWithBreak(),
-      cause: /needs an edge/,
+      rule: 'roof/edge-kinds-empty',
+      message: /needs an edge/,
     },
     {
       label: 'kinds that leave no eave, with parameters that fit',
@@ -184,30 +186,34 @@ describe('setRoofForm when the form does not fit', () => {
         RoofEdgeKind
       >,
       parameters: parametersWithBreak(),
-      cause: /at least one eave edge/,
+      rule: 'roof/needs-eave',
+      message: /at least one eave edge/,
     },
     {
       label: 'a pitch above equal to the pitch, with kinds that fit',
       kinds: GABLE_ENDS,
       parameters: parametersWithBreak(STEEP_PITCH),
-      cause: /upper pitch/i,
+      rule: 'roof/upper-pitch',
+      message: /upper pitch/i,
     },
     {
       label: 'a break height of 0, with kinds that fit',
       kinds: GABLE_ENDS,
       parameters: { ...PARAMETERS, profile: { breaks: [{ ...BREAK, height: 0 }] } },
-      cause: /break height/i,
+      rule: 'roof/break-height',
+      message: /break height/i,
     },
-  ])('throws and changes nothing for $label', ({ kinds, parameters, cause }) => {
+  ])('rejects and changes nothing for $label', ({ kinds, parameters, rule, message }) => {
     const project = projectWithRoofs([hipRoof()])
     const before = structuredClone(project)
 
-    const thrown = refusalCause(
+    const rejection = refusalOf(
       roofDispatcher(project),
       setRoofForm(GROUND_FLOOR_ID, 'r1', { kinds, parameters }),
     )
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 
@@ -216,28 +222,32 @@ describe('setRoofForm when the form does not fit', () => {
       label: 'a floor id that does not exist',
       floorId: 'floor-missing',
       roofId: 'r1',
-      cause: /Floor floor-missing does not exist/,
+      rule: 'floor/missing',
+      message: /Floor floor-missing does not exist/,
     },
     {
       label: 'a roof id that is not on the floor',
       floorId: GROUND_FLOOR_ID,
       roofId: 'r9',
-      cause: /Roof r9 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r9 is not on floor/,
     },
     {
       label: 'a roof id that is on another floor',
       floorId: UPPER_FLOOR_ID,
       roofId: 'r1',
-      cause: /Roof r1 is not on floor/,
+      rule: 'roof/not-on-floor',
+      message: /Roof r1 is not on floor/,
     },
-  ])('throws and changes nothing for $label', ({ floorId, roofId, cause }) => {
+  ])('rejects and changes nothing for $label', ({ floorId, roofId, rule, message }) => {
     const project = projectWithRoofs([hipRoof()])
     const before = structuredClone(project)
     const form = { kinds: GABLE_ENDS, parameters: parametersWithBreak() }
 
-    const thrown = refusalCause(roofDispatcher(project), setRoofForm(floorId, roofId, form))
+    const rejection = refusalOf(roofDispatcher(project), setRoofForm(floorId, roofId, form))
 
-    expect(thrown.message).toMatch(cause)
+    expect(rejection.rule).toBe(rule)
+    expect(rejection.message).toMatch(message)
     expect(project).toStrictEqual(before)
   })
 })

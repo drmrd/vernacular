@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { InvalidLengthError } from '../../index'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 import type { Project, RoomRecord } from '../../model/types'
-import type { Command } from '../command'
+import type { ProjectCommand } from '../project-command-map'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import {
   GROUND_FLOOR_ID,
   NEW_RECORD_ID,
@@ -25,10 +26,10 @@ import {
 
 const CEILING_HEIGHT_MM = 2700
 
-function roomCommandDispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function roomCommandDispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerRoomCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 function onlyRecord(project: Project): RoomRecord | undefined {
@@ -38,7 +39,7 @@ function onlyRecord(project: Project): RoomRecord | undefined {
 const FIELD_COMMANDS: readonly {
   readonly field: keyof RoomRecord
   readonly value: unknown
-  readonly command: (target: RoomTarget) => Command
+  readonly command: (target: RoomTarget) => ProjectCommand
 }[] = [
   { field: 'purpose', value: 'kitchen', command: (target) => setRoomPurpose(target, 'kitchen') },
   {
@@ -98,18 +99,15 @@ describe('setRoomCeilingHeight', () => {
     for (const rejected of [0, -100]) {
       const project = twoLoopsWithRecordHolding({ ceilingHeight: CEILING_HEIGHT_MM })
       const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
-      let thrown: unknown
 
-      expect(() => {
-        try {
-          roomCommandDispatcherFor(project).dispatch(setRoomCeilingHeight(target, rejected))
-        } catch (error) {
-          thrown = error
-          throw error
-        }
-      }).toThrow(/rolled back/)
+      const outcome = roomCommandDispatcherFor(project).dispatch(
+        setRoomCeilingHeight(target, rejected),
+      )
 
-      expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+      expect(rejectionOfOutcome(outcome)).toMatchObject({
+        rule: 'length/positive',
+        detail: { valueMm: rejected },
+      })
       expect(onlyRecord(project)?.ceilingHeight).toBe(CEILING_HEIGHT_MM)
     }
   })

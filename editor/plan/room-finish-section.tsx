@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { Color, Command, SurfaceRef, SurfaceTreatment } from '../../core'
+import type { Color, ProjectCommand, SurfaceRef, SurfaceTreatment } from '../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { ColorPicker } from '../paint/color-picker'
@@ -14,7 +14,7 @@ interface RoomFinishSectionProps {
   floorId: string
   treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
   recent: Color[]
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
   // Floor and ceiling finishes are floor-scoped, not room-scoped (see surfaceRef
   // below), so the section needs to know how many rooms share that scope to warn
   // before a "room" edit silently repaints every room on the floor. Defaults to a
@@ -114,7 +114,7 @@ interface RoomFinishControlsProps {
   onSelectKind: (kind: 'floor' | 'ceiling') => void
   treatment: SurfaceTreatment | undefined
   recent: Color[]
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 // The surface switch and paint controls, only meaningful while the selected

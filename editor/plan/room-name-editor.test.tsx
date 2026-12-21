@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { roomTarget, setRoomName, type Command, type SetRoomNameParams } from '../../core'
+import { roomTarget, setRoomName, type ProjectCommand, type SET_ROOM_NAME } from '../../core'
 import { RoomNameEditor } from './room-name-editor'
 
 // A single selected room, fixed so the displayed value and the dispatched
@@ -14,8 +14,8 @@ function renderEditor(name: string, dispatch: (command: unknown) => void) {
   render(<RoomNameEditor target={TARGET} name={name} dispatch={dispatch} />)
 }
 
-function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomNameParams> {
-  return dispatch.mock.calls[0]?.[0] as Command<SetRoomNameParams>
+function lastCommand(dispatch: ReturnType<typeof vi.fn>): ProjectCommand<typeof SET_ROOM_NAME> {
+  return dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_ROOM_NAME>
 }
 
 afterEach(cleanup)

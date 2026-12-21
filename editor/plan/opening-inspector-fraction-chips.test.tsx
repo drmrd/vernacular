@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { screen, within, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RESIZE_OPENING, parseLength, type Command, type ResizeOpeningParams } from '../../core'
+import { RESIZE_OPENING, parseLength, type ProjectCommand } from '../../core'
 import {
   HEIGHT_MM,
   SILL_HEIGHT_MM,
@@ -19,7 +19,7 @@ const WIDTH_WITH_NO_FRACTIONAL_REMAINDER_MM = parseLength(`30"`)
 
 function expectDispatchedWidth(dispatch: ReturnType<typeof vi.fn>, calls: number, width: number) {
   expect(dispatch).toHaveBeenCalledTimes(calls)
-  const command = dispatch.mock.calls[calls - 1]?.[0] as Command<ResizeOpeningParams>
+  const command = dispatch.mock.calls[calls - 1]?.[0] as ProjectCommand<typeof RESIZE_OPENING>
   expect(command).toMatchObject({
     type: RESIZE_OPENING,
     params: { dimensions: { width, height: HEIGHT_MM, sillHeight: SILL_HEIGHT_MM } },

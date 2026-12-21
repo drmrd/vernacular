@@ -4,6 +4,7 @@ import type { Point } from '../../index'
 import type { Project, RoomRecord } from '../../model/types'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import {
   GROUND_FLOOR_ID,
   NEW_RECORD_ID,
@@ -34,10 +35,10 @@ const CUSTOM_POLYGON: Point[] = [
   { x: POLYGON_MIN, y: POLYGON_MAX },
 ]
 
-function roomCommandDispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
+function roomCommandDispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerRoomCommands(registry)
-  return new Dispatcher<Project>(project, registry)
+  return new Dispatcher(project, registry)
 }
 
 function recordNamed(project: Project, id: string): RoomRecord | undefined {

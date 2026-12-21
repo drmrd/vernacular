@@ -53,7 +53,9 @@ export function withRoomRecordBinding<P>(
  * Wraps every handler already in the registry with withRoomRecordBinding. Call it last: a handler
  * registered afterwards skips the rebind step.
  */
-export function bindRoomRecordsInEveryHandler(registry: CommandRegistry<Project>): void {
+export function bindRoomRecordsInEveryHandler<Commands>(
+  registry: CommandRegistry<Project, Commands>,
+): void {
   for (const type of registry.types()) {
     const handler = registry.handlerFor(type)
     if (handler !== undefined) registry.register(type, withRoomRecordBinding(handler))

@@ -1,14 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  DEFAULT_METRIC_PREFERENCES,
-  InvalidLengthError,
-  SET_WALL_THICKNESS,
-  type Command,
-  type SetWallThicknessParams,
-} from '../../core'
+import { DEFAULT_METRIC_PREFERENCES, SET_WALL_THICKNESS, type ProjectCommand } from '../../core'
 import { WallThicknessEditor } from './wall-thickness-editor'
+import { rejectedOutcome } from './rejected-outcome-test-support'
 
 // A single selected wall, fixed so the displayed value and the parsed dispatch
 // payload are both deterministic.
@@ -26,6 +21,7 @@ const METRE_ENTRY = '0.15'
 const EXPECTED_PARSED_MM = 150
 const UNPARSEABLE_ENTRY = 'abc'
 const OUT_OF_RANGE_ENTRY = '-5'
+const REFUSAL_SENTENCE = 'Thickness must be a positive length up to 100 m'
 
 function renderEditor(dispatch: (command: unknown) => void) {
   render(
@@ -74,7 +70,7 @@ describe('WallThicknessEditor', () => {
     await user.type(input, `${METRE_ENTRY}{Enter}`)
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.type).toBe(SET_WALL_THICKNESS)
     expect(command.params).toEqual({
       floorId: FLOOR_ID,
@@ -93,7 +89,7 @@ describe('WallThicknessEditor', () => {
     await user.clear(input)
     await user.type(input, '150{Enter}')
 
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.params.thickness).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -107,7 +103,7 @@ describe('WallThicknessEditor', () => {
     await user.type(input, '15 cm{Enter}')
 
     // 15 cm is 150 mm, even though the selected entry unit is metres.
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.params.thickness).toBe(EXPECTED_PARSED_MM)
   })
 
@@ -122,7 +118,7 @@ describe('WallThicknessEditor', () => {
     await user.tab()
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0] as Command<SetWallThicknessParams>
+    const command = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof SET_WALL_THICKNESS>
     expect(command.type).toBe(SET_WALL_THICKNESS)
     expect(command.params.thickness).toBe(EXPECTED_PARSED_MM)
   })
@@ -153,13 +149,13 @@ describe('WallThicknessEditor', () => {
   })
 
   it('shows an inline error and keeps the typed text when a commit is rejected for being out of range', async () => {
-    const dispatch = vi.fn(() => {
-      // Mirror the dispatcher: a throwing handler is wrapped and rolled back,
-      // with the original domain rejection carried on `.cause`.
-      const rejection = new Error('Command "set-wall-thickness" failed and was rolled back')
-      rejection.cause = new InvalidLengthError('Thickness', -5)
-      throw rejection
-    })
+    const dispatch = vi.fn(() =>
+      rejectedOutcome({
+        rule: 'length/positive',
+        message: REFUSAL_SENTENCE,
+        detail: { label: 'Thickness', valueMm: -5 },
+      }),
+    )
     const user = userEvent.setup()
     renderEditor(dispatch)
 
@@ -172,8 +168,7 @@ describe('WallThicknessEditor', () => {
 
     // A visible, recoverable error surfaces through the Field hint slot.
     const hint = document.querySelector('.ds-field__hint')
-    expect(hint).not.toBeNull()
-    expect(hint).toHaveTextContent(/\S/)
+    expect(hint).toHaveTextContent(REFUSAL_SENTENCE)
 
     // The control is marked invalid and points at the error text.
     expect(input).toHaveAttribute('aria-invalid', 'true')

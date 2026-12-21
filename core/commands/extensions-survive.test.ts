@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import type { CommandRegistry } from './command-registry'
-import { COMMAND_SAMPLES } from './testing/command-samples'
 import { REMOVED_OBJECTS } from './testing/command-removals'
 import { UNKNOWN_PROBE_KEY, createExtensionsFixture } from './testing/extensions-fixture'
 import { dispatchSample, fullRegistry } from './testing/sample-results'
@@ -87,11 +85,6 @@ function typesMissingFrom(project: Project): string[] {
   return typesWithExtensions().filter((typeName) => !present.has(typeName))
 }
 
-/** The registered command types that have no sample parameters. */
-function typesWithoutSamples(registry: CommandRegistry<Project>): string[] {
-  return registry.types().filter((type) => COMMAND_SAMPLES[type] === undefined)
-}
-
 /** The `extensions` value and the unknown probe key of each named object. */
 function keptData(carriers: Map<string, Carrier>, identities: string[]): JsonObject {
   const entries = identities.map((identity) => {
@@ -111,22 +104,12 @@ function missingFrom(before: Map<string, Carrier>, after: Map<string, Carrier>):
     .sort()
 }
 
-describe('the extensions fixture and the command samples', () => {
-  it('give sample parameters to every registered command', () => {
-    expect(typesWithoutSamples(fullRegistry())).toEqual([])
-  })
-
-  it('name a registered command that has no sample parameters', () => {
-    const registry = fullRegistry().register('test.unsampled', { apply: () => undefined })
-
-    expect(typesWithoutSamples(registry)).toEqual(['test.unsampled'])
-  })
-
-  it('carry extensions and the unknown key on every type the schema gives extensions', () => {
+describe('the extensions fixture', () => {
+  it('carries extensions and the unknown key on every type the schema gives extensions', () => {
     expect(typesMissingFrom(createExtensionsFixture())).toEqual([])
   })
 
-  it('name a type with extensions that the fixture lacks', () => {
+  it('lacks the stair type when it has no stair', () => {
     const withoutStairs: Project = { ...createExtensionsFixture(), stairs: [] }
 
     expect(typesMissingFrom(withoutStairs)).toEqual(['Stair'])

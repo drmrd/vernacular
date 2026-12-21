@@ -1,12 +1,13 @@
 import type { Roof, UnitSystem } from '../../../core'
 import { PlateHeightField } from '../plate-height-field'
+import type { CommitOutcome } from '../../plan/rejection-message'
 
 interface RoofPlateHeightProps {
   roof: Roof
   units: UnitSystem
   plateHeight: number
   belowWalls: boolean
-  onCommit: (plateHeight: number) => void
+  onCommit: (plateHeight: number) => CommitOutcome
   onUseWallHeight: () => void
 }
 

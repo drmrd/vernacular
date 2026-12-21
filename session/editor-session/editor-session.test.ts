@@ -9,6 +9,7 @@ import {
   createEmptyProject,
   removeElements,
   resolveSurfacePaint,
+  RENAME_PROJECT,
   setSiteTimezone,
   solidTreatment,
   type EnvironmentScene,
@@ -37,6 +38,16 @@ describe('createEditorSession', () => {
     expect(session.getProject().floors).toHaveLength(1)
   })
 
+  it('starts with nothing to undo or redo, also when the project has floors', () => {
+    const first = createEditorSession(emptyProject())
+    first.dispatch(addFloor('Ground'))
+
+    const session = createEditorSession(first.getProject())
+
+    expect(session.canUndo()).toBe(false)
+    expect(session.canRedo()).toBe(false)
+  })
+
   it('reports undo and redo availability across a dispatch and an undo', () => {
     const session = createEditorSession(emptyProject())
 
@@ -60,12 +71,30 @@ describe('createEditorSession', () => {
     const session = createEditorSession(emptyProject())
     session.dispatch(addFloor('Ground'))
 
-    expect(session.undo()).toBe(true)
+    expect(session.undo().status).toBe('applied')
     expect(session.getSceneGraph().nodes).toHaveLength(0)
-    expect(session.redo()).toBe(true)
+    expect(session.redo().status).toBe('applied')
     expect(session.getSceneGraph().nodes).toHaveLength(1)
-    expect(session.undo()).toBe(true)
-    expect(session.undo()).toBe(false)
+    expect(session.undo().status).toBe('applied')
+    expect(session.undo().status).toBe('unchanged')
+  })
+})
+
+describe('the history of a session on a loaded project', () => {
+  it('goes back to the loaded project after one edit and no further', () => {
+    const first = createEditorSession(emptyProject())
+    first.dispatch(addFloor('Ground'))
+    const loaded = structuredClone(first.getProject()) as Project
+    const slices = { ...loaded }
+    const session = createEditorSession(loaded)
+    session.dispatch(addFloor('Upper'))
+
+    session.undo()
+    session.undo()
+
+    expect(session.canUndo()).toBe(false)
+    expect(session.getProject().floors).toBe(slices.floors)
+    expect(session.getProject()).toEqual(slices)
   })
 })
 
@@ -104,8 +133,8 @@ describe('createEditorSession subscription', () => {
       notifications += 1
     })
 
-    expect(session.undo()).toBe(false)
-    expect(session.redo()).toBe(false)
+    expect(session.undo().status).toBe('unchanged')
+    expect(session.redo().status).toBe('unchanged')
     expect(notifications).toBe(0)
   })
 
@@ -164,5 +193,22 @@ describe('createEditorSession command wiring', () => {
 
     session.undo()
     expect(session.getProject().floors[0]!.walls.map((wall) => wall.id)).toEqual([wallId])
+  })
+})
+
+describe('the commands a session takes', () => {
+  it('do not compile with a wrong parameter', () => {
+    const session = createEditorSession(emptyProject())
+
+    // @ts-expect-error the name is a text
+    session.dispatch({ type: RENAME_PROJECT, params: { name: 7 }, description: 'Rename' })
+  })
+
+  it('do not compile when the type is any text', () => {
+    const session = createEditorSession(emptyProject())
+    const untyped = { type: 'project/missing', params: { name: 'House' }, description: 'Rename' }
+
+    // @ts-expect-error the type is not one of the project map
+    expect(() => session.dispatch(untyped)).toThrow('No handler')
   })
 })

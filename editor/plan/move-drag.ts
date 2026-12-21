@@ -1,10 +1,10 @@
 import {
   translateElements,
   translatePoint,
-  type Command,
   type ElementRef,
   type Point,
-  type TranslateElementsParams,
+  type ProjectCommand,
+  type TRANSLATE_ELEMENTS,
   type UnitPreferences,
 } from '../../core'
 import type { PreviewSegment } from './draw-plan'
@@ -20,7 +20,7 @@ type DraggingMoveDrag = Extract<MoveDragState, { phase: 'dragging' }>
 
 export interface MoveDragResult {
   state: MoveDragState
-  command?: Command<TranslateElementsParams>
+  command?: ProjectCommand<typeof TRANSLATE_ELEMENTS>
 }
 
 /** What a committed move needs: the moved element references and the optional snap resolver. */

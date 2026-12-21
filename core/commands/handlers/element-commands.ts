@@ -2,8 +2,8 @@ import type { ElementKind, ElementKindRegistry } from '../../elements/element-ki
 import type { ElementRef } from '../../elements/element-ref'
 import { requireRule } from '../../model/require-rule'
 import type { Point, Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 
 export const REMOVE_ELEMENTS = 'elements/remove'
 
@@ -12,7 +12,9 @@ export interface RemoveElementsParams {
 }
 
 /** One command that removes every named element. */
-export function removeElements(elements: readonly ElementRef[]): Command<RemoveElementsParams> {
+export function removeElements(
+  elements: readonly ElementRef[],
+): CommandOf<ElementCommands, typeof REMOVE_ELEMENTS> {
   return {
     type: REMOVE_ELEMENTS,
     params: { elements: [...elements] },
@@ -31,7 +33,7 @@ export interface TranslateElementsParams {
 export function translateElements(
   elements: readonly ElementRef[],
   delta: Point,
-): Command<TranslateElementsParams> {
+): CommandOf<ElementCommands, typeof TRANSLATE_ELEMENTS> {
   return {
     type: TRANSLATE_ELEMENTS,
     params: { elements: [...elements], delta },
@@ -117,6 +119,7 @@ function translateElementsHandler(
       const { delta } = params
       requireRule(
         Number.isFinite(delta.x) && Number.isFinite(delta.y),
+        'element/translation-finite',
         'Translation delta must be finite',
       )
       const walk = walkKinds(kinds, params.elements)
@@ -130,11 +133,15 @@ function translateElementsHandler(
   }
 }
 
+export interface ElementCommands {
+  [REMOVE_ELEMENTS]: RemoveElementsParams
+  [TRANSLATE_ELEMENTS]: TranslateElementsParams
+}
+
 export function registerElementCommands(
-  registry: CommandRegistry<Project>,
+  registry: CommandRegistrar<Project, ElementCommands>,
   kinds: ElementKindRegistry,
-): CommandRegistry<Project> {
-  return registry
-    .register(REMOVE_ELEMENTS, removeElementsHandler(kinds))
-    .register(TRANSLATE_ELEMENTS, translateElementsHandler(kinds))
+): void {
+  registry.register(REMOVE_ELEMENTS, removeElementsHandler(kinds))
+  registry.register(TRANSLATE_ELEMENTS, translateElementsHandler(kinds))
 }

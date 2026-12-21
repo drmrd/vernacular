@@ -12,7 +12,7 @@ import {
   porchWithSteps,
 } from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 import {
   ADD_PORCH,
@@ -29,6 +29,7 @@ import {
   type SetPorchOutlineParams,
   type SetPorchParametersParams,
   type SetPorchStepsParams,
+  type PorchCommands,
 } from './porch-commands'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
@@ -38,10 +39,12 @@ function requireNoPorchIdTaken(state: Project, porchId: string): void {
   for (const floor of state.floors) {
     requireRule(
       !floor.porches?.some((existing) => existing.id === porchId),
+      'porch/id-taken',
       `Porch id ${porchId} is already on floor ${floor.id}`,
     )
     requireRule(
       !floor.roofs?.some((roof) => roof.id === porchId),
+      'porch/id-taken',
       `Porch id ${porchId} is already a roof on floor ${floor.id}`,
     )
   }
@@ -53,6 +56,7 @@ function requirePierBelowBeam(floor: Floor, porch: Porch): void {
   const pierTop = porchPierTop(porch.supports.pierHeight, porch)
   requireRule(
     pierTop < porchBeamBottom(porch, floor),
+    'porch/pier-below-beam',
     'Porch pier top is at or above the bottom of the porch beam',
   )
 }
@@ -75,6 +79,7 @@ function requirePorchOnFloor(state: Project, floorId: string, porchId: string): 
   const floor = requireFloor(state, floorId)
   requireRule(
     floor.porches?.some((porch) => porch.id === porchId) === true,
+    'porch/not-on-floor',
     `Porch ${porchId} is not on floor ${floorId}`,
   )
 }
@@ -146,6 +151,7 @@ const addPorchStepsHandler: CommandHandler<Project, AddPorchStepsParams> = {
     replacePorchOnFloor(state, params, (porch) => {
       requireRule(
         !hasFlight(porch, params.steps.id),
+        'porch/steps-id-taken',
         `Porch ${porch.id} already has steps ${params.steps.id}`,
       )
       return porchWithSteps(porch, [...woundStoredPorch(porch).steps, params.steps])
@@ -158,6 +164,7 @@ const removePorchStepsHandler: CommandHandler<Project, RemovePorchStepsParams> =
     replacePorchOnFloor(state, params, (porch) => {
       requireRule(
         hasFlight(porch, params.stepsId),
+        'porch/no-such-steps',
         `Porch ${porch.id} has no steps ${params.stepsId}`,
       )
       return porchWithSteps(
@@ -168,15 +175,12 @@ const removePorchStepsHandler: CommandHandler<Project, RemovePorchStepsParams> =
   },
 }
 
-export function registerPorchCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(ADD_PORCH, addPorchHandler)
-    .register(REMOVE_PORCH, removePorchHandler)
-    .register(ADD_PORCH_STEPS, addPorchStepsHandler)
-    .register(REMOVE_PORCH_STEPS, removePorchStepsHandler)
-    .register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
-    .register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
-    .register(SET_PORCH_STEPS, setPorchStepsHandler)
+export function registerPorchCommands(registry: CommandRegistrar<Project, PorchCommands>): void {
+  registry.register(ADD_PORCH, addPorchHandler)
+  registry.register(REMOVE_PORCH, removePorchHandler)
+  registry.register(ADD_PORCH_STEPS, addPorchStepsHandler)
+  registry.register(REMOVE_PORCH_STEPS, removePorchStepsHandler)
+  registry.register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
+  registry.register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
+  registry.register(SET_PORCH_STEPS, setPorchStepsHandler)
 }

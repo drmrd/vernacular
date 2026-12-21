@@ -1,4 +1,4 @@
-import type { Command, ElementRef, Point, Project } from '../../core'
+import type { ProjectCommand, ElementRef, Point, Project } from '../../core'
 
 export interface ElementHandle {
   readonly id: string
@@ -22,7 +22,7 @@ export interface ElementHandles {
    * The plan compares the command's numbers to the length tolerance to tell whether a move changed
    * anything, so a kind whose numbers are not lengths, such as a pitch in radians, must settle that first.
    */
-  readonly moveHandle: (gesture: HandleGesture, point: Point) => Command | undefined
+  readonly moveHandle: (gesture: HandleGesture, point: Point) => ProjectCommand | undefined
   /**
    * Why `moveHandle` gives no command for the point, for example "A porch cannot stand inside the
    * house". Absent, or undefined for the point: the plan says nothing.

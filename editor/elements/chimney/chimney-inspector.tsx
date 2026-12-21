@@ -12,11 +12,12 @@ import { AngleField } from '../../plan/angle-field'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
 import { ChimneyFinishSection } from './chimney-finish-section'
+import type { CommitOutcome } from '../../plan/rejection-message'
 
 interface ChimneyMeasureFieldsProps {
   chimney: Chimney
   preferences: UnitPreferences
-  onChange: (changes: ChimneyChanges) => void
+  onChange: (changes: ChimneyChanges) => CommitOutcome
 }
 
 function ChimneyMeasureFields({ chimney, preferences, onChange }: ChimneyMeasureFieldsProps) {
@@ -55,7 +56,7 @@ function ChimneyMeasureFields({ chimney, preferences, onChange }: ChimneyMeasure
 interface BaseFloorFieldProps {
   chimney: Chimney
   floors: readonly Floor[]
-  onChange: (changes: ChimneyChanges) => void
+  onChange: (changes: ChimneyChanges) => CommitOutcome
 }
 
 function BaseFloorField({ chimney, floors, onChange }: BaseFloorFieldProps) {

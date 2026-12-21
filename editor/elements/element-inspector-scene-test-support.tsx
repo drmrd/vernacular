@@ -10,6 +10,8 @@ interface ElementInspectorSceneProps {
   session: EditorSession
   element: ElementRef
   activeFloorId: string | null
+  /** Stands in for the session's dispatch, so a test can return the outcome it needs. */
+  dispatch?: EditorSession['dispatch']
 }
 
 /** The entry's section over a live session: it reads the nodes again after each change. */
@@ -18,6 +20,7 @@ export function ElementInspectorScene({
   session,
   element,
   activeFloorId,
+  dispatch,
 }: ElementInspectorSceneProps) {
   const graph = useSyncExternalStore(session.subscribe, session.getSceneGraph)
   const selected = singleSelectedElement([element], graph, BUILTIN_ELEMENT_KINDS)
@@ -29,7 +32,7 @@ export function ElementInspectorScene({
       project={session.getProject()}
       graph={graph}
       activeFloorId={activeFloorId}
-      dispatch={session.dispatch}
+      dispatch={dispatch ?? session.dispatch}
     />
   )
 }

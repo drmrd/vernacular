@@ -9,7 +9,10 @@ import {
 } from '../../core'
 import { Field, isComposingKey, Segmented, type SegmentedOption } from '../design-system'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
-import { lengthRejectionMessage } from './length-rejection-message'
+import { commitRefusal, rejectionMessage, type CommitOutcome } from './rejection-message'
+
+// parseLength throws for unparseable text, so the field says what it accepts.
+const UNREADABLE_ENTRY_MESSAGE = 'Enter a number, or a length such as 2.4 m or 8 ft 6 in.'
 
 // The selectable entry units per system, in display order. The value and label
 // are both the unit string so the picker reads as plain "m / cm / mm".
@@ -57,13 +60,13 @@ export interface LengthFieldProps {
   label: string
   valueMm: number
   preferences: UnitPreferences
-  onCommitMm: (mm: number) => void
+  onCommitMm: (mm: number) => CommitOutcome
   /**
    * Offered when emptying the field is meaningful, such as removing an optional value.
    * An empty commit (empty or spaces only, on Enter or blur) then calls it once and never
    * `onCommitMm`; without it, an empty commit is a rejected entry.
    */
-  onClear?: (() => void) | undefined
+  onClear?: (() => CommitOutcome) | undefined
   /**
    * An explanation of the accepted value from the field's owner, such as a limit
    * the owner applies. It is not a validation failure, so it never marks the
@@ -104,27 +107,36 @@ function useUnitChoice(system: UnitSystem) {
 }
 
 interface LengthActions {
-  onCommitMm: (mm: number) => void
-  onClear?: (() => void) | undefined
+  onCommitMm: (mm: number) => CommitOutcome
+  onClear?: (() => CommitOutcome) | undefined
 }
 
 interface CommitSinks extends LengthActions {
   setError: (message: string | null) => void
 }
 
-// Parses the text in the selected unit and dispatches it, recording a rejection
-// message instead when the command or the entry is refused. An empty entry clears the
-// value when the owner offers a clear action.
+// A refused or failed commit keeps the text, and the field says why so the user isn't left
+// guessing.
+function showOutcome(commit: () => CommitOutcome, setError: CommitSinks['setError']): void {
+  setError(commitRefusal(commit))
+}
+
+// Parses the text in the selected unit and dispatches it. An empty entry clears the value when the
+// owner offers a clear action, and an entry that cannot be read dispatches nothing.
 function commitText(text: string, entryUnit: AssumedUnit, sinks: CommitSinks): void {
-  try {
-    if (sinks.onClear && text.trim() === '') sinks.onClear()
-    else sinks.onCommitMm(parseLength(text, { assumeUnit: entryUnit }))
-    sinks.setError(null)
-  } catch (err) {
-    // A rejected command or unparseable entry keeps the text without dispatching,
-    // but the field still surfaces why so the user isn't left guessing.
-    sinks.setError(lengthRejectionMessage(err))
+  const { onClear, onCommitMm, setError } = sinks
+  if (onClear && text.trim() === '') {
+    showOutcome(onClear, setError)
+    return
   }
+  let mm: number
+  try {
+    mm = parseLength(text, { assumeUnit: entryUnit })
+  } catch {
+    setError(UNREADABLE_ENTRY_MESSAGE)
+    return
+  }
+  showOutcome(() => onCommitMm(mm), setError)
 }
 
 // Re-express the current text in millimetres, falling back to the committed value
@@ -135,6 +147,12 @@ function currentMm(text: string, entryUnit: AssumedUnit, fallbackMm: number): nu
   } catch {
     return fallbackMm
   }
+}
+
+// A refused commit leaves the entry as typed, so the text stays until the user changes it.
+function settledUnlessRefused(outcome: CommitOutcome, settle: () => void): CommitOutcome {
+  if (rejectionMessage(outcome) === null) settle()
+  return outcome
 }
 
 // Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
@@ -168,16 +186,9 @@ function useEntryText(
       setText(typed)
       setEdited(true)
     },
-    commitMm: (mm: number) => {
-      onCommitMm(mm)
-      setEdited(false)
-    },
+    commitMm: (mm: number) => settledUnlessRefused(onCommitMm(mm), () => setEdited(false)),
     clearValue:
-      onClear &&
-      (() => {
-        onClear()
-        showValue(valueMm, entryUnit)
-      }),
+      onClear && (() => settledUnlessRefused(onClear(), () => showValue(valueMm, entryUnit))),
   }
 }
 

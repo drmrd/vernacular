@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { ADD_DIMENSION } from '../../core'
+import { describe, it, expect, expectTypeOf } from 'vitest'
+import { ADD_DIMENSION, type ProjectCommand } from '../../core'
 import {
   advanceDimensionTool,
   cancelDimensionTool,
   dimensionPreview,
   IDLE_DIMENSION_TOOL,
+  type DimensionToolResult,
 } from './dimension-tool'
 
 describe('advanceDimensionTool', () => {
@@ -26,6 +27,12 @@ describe('advanceDimensionTool', () => {
       start: { x: 100, y: 100 },
       end: { x: 400, y: 100 },
     })
+  })
+
+  it('emits a command whose type and parameters belong together', () => {
+    expectTypeOf<NonNullable<DimensionToolResult['command']>>().toEqualTypeOf<
+      ProjectCommand<typeof ADD_DIMENSION>
+    >()
   })
 
   it('cancels a zero-length measurement back to idle without emitting a command', () => {

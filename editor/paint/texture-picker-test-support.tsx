@@ -18,6 +18,7 @@ import {
   WALL_KIND_ID,
   type Project,
   type SurfaceRef,
+  type ProjectCommandMap,
 } from '../../core'
 import type { TextureItem } from '../../session'
 import { AssetRegistry, createEditorSession } from '../../session/testing'
@@ -73,11 +74,14 @@ export function newHouseProject(): Project {
 }
 
 /** An empty project with the paint commands wired to a dispatcher that edits it in place. */
-export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher<Project> } {
+export function newPaintDispatcher(): {
+  project: Project
+  dispatcher: Dispatcher<Project, ProjectCommandMap>
+} {
   const project = newHouseProject()
-  const registry = new CommandRegistry<Project>()
+  const registry = new CommandRegistry<Project, ProjectCommandMap>()
   registerPaintCommands(registry)
-  return { project, dispatcher: new Dispatcher<Project>(project, registry) }
+  return { project, dispatcher: new Dispatcher(project, registry) }
 }
 
 /**

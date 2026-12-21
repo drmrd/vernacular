@@ -309,13 +309,13 @@ export const lintExceptions = [
     file: 'core/commands/handlers/furniture-commands.test.ts',
     rule: 'max-lines',
     issue: 686,
-    max: 335,
+    max: 330,
   },
   {
     file: 'core/commands/handlers/opening-commands.test.ts',
     rule: 'max-lines',
     issue: 686,
-    max: 371,
+    max: 369,
   },
   {
     file: 'core/commands/handlers/opening-commands.test.ts',

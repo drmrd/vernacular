@@ -1,113 +1,97 @@
-import { captureInverse } from './inverse-capture'
-import type { CapturedInverse } from './inverse-capture'
+import { isEmptyChangeSet, reverseChangeSet } from './change-set'
+import type { ChangeSet } from './change-set'
+import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
-import type { Command } from './command'
+import type { DispatchOutcome } from './dispatch-outcome'
+import { restoreAfter, restoreBefore } from './document-patch'
+import type { DocumentPatch } from './document-patch'
+import { History } from './history'
+import type { HistoryEntry } from './history-entry'
+import { recordAssignments } from './inverse-capture'
+import { partChanges } from './part-changes'
+import { rejectionOf } from './rejection-of'
 
 export interface DispatcherOptions {
   maxHistory?: number
+  /** What a patch changed. Without it, each changed top-level key is listed as a part. */
+  readChanges?: (patch: DocumentPatch) => ChangeSet
 }
 
-// History is persisted with the project and bounded so autosave snapshots stay
-// small; design spec 7.1 caps it at roughly the 200 most recent commands.
+/** The most undo steps a document keeps; an older step is dropped. */
 export const DEFAULT_MAX_HISTORY = 200
 
-interface HistoryEntry {
-  command: Command
-  inverse: CapturedInverse
-}
-
-export class Dispatcher<S extends object> {
-  private readonly maxHistory: number
-  private readonly undoStack: HistoryEntry[] = []
-  private readonly redoStack: Command[] = []
+export class Dispatcher<S extends object, Commands> {
+  private readonly steps: History<Commands>
+  private readonly readChanges: (patch: DocumentPatch) => ChangeSet
 
   constructor(
     private readonly state: S,
-    private readonly registry: CommandRegistry<S>,
+    private readonly registry: CommandRegistry<S, Commands>,
     options: DispatcherOptions = {},
   ) {
-    this.maxHistory = options.maxHistory ?? DEFAULT_MAX_HISTORY
+    this.readChanges = options.readChanges ?? partChanges
+    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY, this.readChanges)
   }
 
-  dispatch(command: Command): void {
-    const inverse = this.run(command)
-    // Linear history: committing a new edit abandons any redo branch.
-    this.redoStack.length = 0
-    this.record({ command, inverse })
-  }
-
-  undo(): boolean {
-    const entry = this.undoStack.pop()
-    if (entry === undefined) {
-      return false
-    }
-    entry.inverse.revert()
-    this.redoStack.push(entry.command)
-    return true
-  }
-
-  redo(): boolean {
-    const command = this.redoStack.pop()
-    if (command === undefined) {
-      return false
-    }
-    // Re-running captures a fresh inverse for the replayed mutation.
-    const inverse = this.run(command)
-    this.undoStack.push({ command, inverse })
-    return true
-  }
-
-  canUndo(): boolean {
-    return this.undoStack.length > 0
-  }
-
-  canRedo(): boolean {
-    return this.redoStack.length > 0
-  }
-
-  private record(entry: HistoryEntry): void {
-    // A coalescing gesture replaces the top entry with the merged command and a
-    // combined inverse that reverts the newer effect before the older one, so a
-    // single undo unwinds the whole gesture.
-    const previous = this.undoStack.at(-1)
-    const merged = previous ? entry.command.coalesceWith?.(previous.command) : undefined
-    if (previous && merged) {
-      this.undoStack[this.undoStack.length - 1] = {
-        command: merged,
-        inverse: combineInverses(entry.inverse, previous.inverse),
-      }
-      return
-    }
-    this.undoStack.push(entry)
-    if (this.undoStack.length > this.maxHistory) {
-      this.undoStack.shift()
-    }
-  }
-
-  private run(command: Command): CapturedInverse {
+  /**
+   * Atomic: a command that breaks a rule is rejected, one that fails for any other reason, or whose
+   * changes cannot be read, is thrown, and neither leaves a trace.
+   */
+  dispatch(command: CommandOf<Commands>): DispatchOutcome {
     const handler = this.registry.handlerFor(command.type)
     if (handler === undefined) {
       throw new Error(`No handler registered for command "${command.type}"`)
     }
-    const { state, inverse } = captureInverse(this.state)
+    const { state, patch } = recordAssignments(this.state)
     try {
       handler.apply(state, command.params)
+      return this.record(command, patch())
     } catch (cause) {
-      // Atomic on error: replay the inverse so a failed command leaves no trace.
-      inverse.revert()
+      restoreBefore(this.state, patch())
+      const rejection = rejectionOf(cause)
+      if (rejection !== null) return { status: 'rejected', rejection }
       throw new Error(`Command "${command.type}" failed and was rolled back`, {
         cause,
       })
     }
-    return inverse
   }
-}
 
-function combineInverses(newer: CapturedInverse, older: CapturedInverse): CapturedInverse {
-  return {
-    revert() {
-      newer.revert()
-      older.revert()
-    },
+  undo(): DispatchOutcome {
+    const entry = this.steps.stepBack()
+    if (entry === undefined) return { status: 'unchanged' }
+    restoreBefore(this.state, entry.patch)
+    return { status: 'applied', changes: reverseChangeSet(entry.changes) }
+  }
+
+  /** Puts back the slices as the step left them. No handler runs again. */
+  redo(): DispatchOutcome {
+    const entry = this.steps.stepForward()
+    if (entry === undefined) return { status: 'unchanged' }
+    restoreAfter(this.state, entry.patch)
+    return { status: 'applied', changes: entry.changes }
+  }
+
+  canUndo(): boolean {
+    return this.steps.canUndo()
+  }
+
+  canRedo(): boolean {
+    return this.steps.canRedo()
+  }
+
+  /** The steps that can be undone, the oldest first. */
+  history(): readonly HistoryEntry<Commands>[] {
+    return this.steps.entries()
+  }
+
+  /** A command that leaves the content as it was is undone at once and leaves no step. */
+  private record(command: CommandOf<Commands>, patch: DocumentPatch): DispatchOutcome {
+    const changes = this.readChanges(patch)
+    if (isEmptyChangeSet(changes)) {
+      restoreBefore(this.state, patch)
+      return { status: 'unchanged' }
+    }
+    this.steps.record(command, patch, changes)
+    return { status: 'applied', changes }
   }
 }

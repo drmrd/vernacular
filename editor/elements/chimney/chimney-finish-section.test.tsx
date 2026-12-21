@@ -5,8 +5,8 @@ import {
   assignSurfacePaint,
   solidTreatment,
   type Chimney,
-  type Command,
   type SurfaceTreatment,
+  type ProjectCommand,
 } from '../../../core'
 import { chosenSwatches, distinctSwatches, stack } from './chimney-inspector-test-support'
 import { ChimneyFinishSection } from './chimney-finish-section'
@@ -18,7 +18,7 @@ const [FIRST, SECOND] = distinctSwatches()
 interface SectionOptions {
   chimney?: Chimney
   treatment?: SurfaceTreatment
-  dispatch?: (command: Command) => void
+  dispatch?: (command: ProjectCommand) => void
 }
 
 function renderSection({ chimney = stack(), treatment, dispatch = vi.fn() }: SectionOptions = {}) {
@@ -42,7 +42,7 @@ describe('ChimneyFinishSection', () => {
     await user.click(screen.getByRole('button', { name: SECOND.name }))
 
     const expected = assignSurfacePaint({ kind: 'chimney', chimneyId: 'c7' }, SECOND.color, 'matte')
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe(expected.type)
     expect(sent.params).toEqual(expected.params)
@@ -60,7 +60,7 @@ describe('ChimneyFinishSection', () => {
     await user.click(screen.getByRole('button', { name: SECOND.name }))
 
     const expected = assignSurfacePaint({ kind: 'chimney', chimneyId: 'c7' }, SECOND.color, 'satin')
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.params).toEqual(expected.params)
   })

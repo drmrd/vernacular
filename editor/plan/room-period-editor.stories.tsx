@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { setRoomPeriod, type Command, type RoomTarget, type SetRoomPeriodParams } from '../../core'
+import {
+  setRoomPeriod,
+  type ProjectCommand,
+  type RoomTarget,
+  type SET_ROOM_PERIOD,
+} from '../../core'
 import { RoomPeriodEditor } from './room-period-editor'
 
 const meta: Meta<typeof RoomPeriodEditor> = {
@@ -29,8 +34,9 @@ export const Default: Story = {
 
     const expected = setRoomPeriod(TARGET, CHOSEN_PERIOD)
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<SetRoomPeriodParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof SET_ROOM_PERIOD
+    >
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

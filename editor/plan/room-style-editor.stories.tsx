@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import {
   setRoomStyle,
-  type Command,
+  type ProjectCommand,
   type RoomTarget,
-  type SetRoomStyleParams,
   type StyleTag,
+  type SET_ROOM_STYLE,
 } from '../../core'
 import { RoomStyleEditor } from './room-style-editor'
 
@@ -35,8 +35,9 @@ export const Default: Story = {
 
     const expected = setRoomStyle(TARGET, { styleId: CHOSEN_STYLE_ID })
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
-    const command = (args.dispatch as ReturnType<typeof fn>).mock
-      .calls[0]?.[0] as Command<SetRoomStyleParams>
+    const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand<
+      typeof SET_ROOM_STYLE
+    >
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },

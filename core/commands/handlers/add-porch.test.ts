@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Porch } from '../../model/porch'
+import type { RuleName } from '../../model/rejection'
 import { checkedPorch } from '../../porch/porch-rules'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { boxRoof } from '../testing/box-roof'
@@ -14,7 +15,7 @@ import {
   porchOnWallHeight,
   porchWithPier,
   projectWithPorches,
-  refusalCause,
+  refusalOf,
 } from './porch-commands-test-support'
 
 const PIER_ABOVE_WALL_HEIGHT_MM = 3000
@@ -101,7 +102,8 @@ const REFUSED_COMMANDS: {
   ground: Porch[]
   upper: Porch[]
   groundRoofIds: string[]
-  cause: RegExp
+  rule: RuleName
+  message: RegExp
 }[] = [
   {
     label: 'a floor id that does not exist',
@@ -110,7 +112,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: [],
-    cause: /Floor floor-missing does not exist/,
+    rule: 'floor/missing',
+    message: /Floor floor-missing does not exist/,
   },
   {
     label: 'a porch with no open edge',
@@ -119,7 +122,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: [],
-    cause: /at least one open edge/,
+    rule: 'porch/needs-open-edge',
+    message: /at least one open edge/,
   },
   {
     label: 'a porch id that is already a porch on the floor',
@@ -128,7 +132,8 @@ const REFUSED_COMMANDS: {
     ground: [samplePorch()],
     upper: [],
     groundRoofIds: [],
-    cause: /Porch id porch-sample is already on floor floor-ground/,
+    rule: 'porch/id-taken',
+    message: /Porch id porch-sample is already on floor floor-ground/,
   },
   {
     label: 'a porch id that is already a porch on another floor',
@@ -137,7 +142,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [samplePorch()],
     groundRoofIds: [],
-    cause: /Porch id porch-sample is already on floor floor-upper/,
+    rule: 'porch/id-taken',
+    message: /Porch id porch-sample is already on floor floor-upper/,
   },
   {
     label: 'a porch id that is one of two porches on the floor',
@@ -146,7 +152,8 @@ const REFUSED_COMMANDS: {
     ground: [samplePorch({ id: 'porch-other' }), samplePorch()],
     upper: [],
     groundRoofIds: [],
-    cause: /Porch id porch-sample is already on floor floor-ground/,
+    rule: 'porch/id-taken',
+    message: /Porch id porch-sample is already on floor floor-ground/,
   },
   {
     label: 'a porch id that is one of two roof ids on the floor',
@@ -155,7 +162,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: ['roof-other', 'porch-sample'],
-    cause: /Porch id porch-sample is already a roof on floor floor-ground/,
+    rule: 'porch/id-taken',
+    message: /Porch id porch-sample is already a roof on floor floor-ground/,
   },
   {
     label: 'a porch id that is a roof id on the floor',
@@ -164,7 +172,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: ['porch-sample'],
-    cause: /Porch id porch-sample is already a roof on floor floor-ground/,
+    rule: 'porch/id-taken',
+    message: /Porch id porch-sample is already a roof on floor floor-ground/,
   },
   {
     label: 'a porch id that is a roof id on another floor',
@@ -173,7 +182,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: ['porch-sample'],
-    cause: /Porch id porch-sample is already a roof on floor floor-ground/,
+    rule: 'porch/id-taken',
+    message: /Porch id porch-sample is already a roof on floor floor-ground/,
   },
   {
     label: 'a pier that rises above the beam on the wall height of the floor',
@@ -184,7 +194,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: [],
-    cause: PIER_ERROR,
+    rule: 'porch/pier-below-beam',
+    message: PIER_ERROR,
   },
   {
     label: 'a pier that rises above the beam on a low plate height',
@@ -193,7 +204,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: [],
-    cause: PIER_ERROR,
+    rule: 'porch/pier-below-beam',
+    message: PIER_ERROR,
   },
   {
     label: 'a pier top that is level with the bottom of the beam',
@@ -202,7 +214,8 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: [],
-    cause: PIER_ERROR,
+    rule: 'porch/pier-below-beam',
+    message: PIER_ERROR,
   },
   {
     label: 'a pier top that is level with the beam bottom over a dropped deck',
@@ -215,12 +228,13 @@ const REFUSED_COMMANDS: {
     ground: [],
     upper: [],
     groundRoofIds: [],
-    cause: PIER_ERROR,
+    rule: 'porch/pier-below-beam',
+    message: PIER_ERROR,
   },
 ]
 
 describe('addPorch when the porch does not fit the document', () => {
-  it.each(REFUSED_COMMANDS)('throws and changes nothing for $label', (refused) => {
+  it.each(REFUSED_COMMANDS)('rejects and changes nothing for $label', (refused) => {
     const project = projectWithPorches({
       ground: refused.ground,
       upper: refused.upper,
@@ -228,9 +242,10 @@ describe('addPorch when the porch does not fit the document', () => {
     })
     const before = structuredClone(project)
 
-    const cause = refusalCause(porchDispatcher(project), addPorch(refused.floorId, refused.porch))
+    const rejection = refusalOf(porchDispatcher(project), addPorch(refused.floorId, refused.porch))
 
-    expect(cause.message).toMatch(refused.cause)
+    expect(rejection.rule).toBe(refused.rule)
+    expect(rejection.message).toMatch(refused.message)
     expect(project).toEqual(before)
   })
 

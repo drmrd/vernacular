@@ -1,28 +1,42 @@
 import { createFloor, type NewFloorOptions } from '../../model/factories'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag, UnitSystem } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
+import type { CommandHandler, CommandOf, LegacyCoalescing } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
 import { coalesceMatchingParams } from './coalesce-matching-params'
+import {
+  RENAME_PROJECT,
+  SET_UNITS,
+  ADD_FLOOR,
+  REMOVE_FLOOR,
+  RENAME_FLOOR,
+  REORDER_FLOOR,
+  SET_FLOOR_CEILING_HEIGHT,
+  SET_FLOOR_ELEVATION,
+  SET_FLOOR_PERIOD,
+  SET_FLOOR_STYLE,
+  SET_PROJECT_PERIOD,
+  SET_PROJECT_STYLE,
+  type FloorAndProjectCommands,
+  type RenameProjectParams,
+  type SetUnitsParams,
+  type AddFloorParams,
+  type RemoveFloorParams,
+  type RenameFloorParams,
+  type ReorderFloorParams,
+  type SetFloorCeilingHeightParams,
+  type SetFloorElevationParams,
+  type SetFloorPeriodParams,
+  type SetFloorStyleParams,
+  type SetProjectPeriodParams,
+  type SetProjectStyleParams,
+} from './floor-and-project-command-types'
 
-export const RENAME_PROJECT = 'project/rename'
-export const SET_UNITS = 'project/set-units'
-export const ADD_FLOOR = 'project/add-floor'
-export const REMOVE_FLOOR = 'project/remove-floor'
-export const RENAME_FLOOR = 'project/rename-floor'
-export const REORDER_FLOOR = 'project/reorder-floor'
-export const SET_FLOOR_CEILING_HEIGHT = 'project/set-floor-ceiling-height'
-export const SET_FLOOR_ELEVATION = 'project/set-floor-elevation'
-export const SET_FLOOR_PERIOD = 'project/set-floor-period'
-export const SET_FLOOR_STYLE = 'project/set-floor-style'
-export const SET_PROJECT_PERIOD = 'project/set-period'
-export const SET_PROJECT_STYLE = 'project/set-style'
+export * from './floor-and-project-command-types'
 
-export interface RenameProjectParams {
-  name: string
-}
-
-export function renameProject(name: string): Command<RenameProjectParams> {
+export function renameProject(
+  name: string,
+): CommandOf<FloorAndProjectCommands, typeof RENAME_PROJECT> {
   return {
     type: RENAME_PROJECT,
     params: { name },
@@ -30,11 +44,7 @@ export function renameProject(name: string): Command<RenameProjectParams> {
   }
 }
 
-export interface SetUnitsParams {
-  units: UnitSystem
-}
-
-export function setUnits(units: UnitSystem): Command<SetUnitsParams> {
+export function setUnits(units: UnitSystem): CommandOf<FloorAndProjectCommands, typeof SET_UNITS> {
   return {
     type: SET_UNITS,
     params: { units },
@@ -42,13 +52,12 @@ export function setUnits(units: UnitSystem): Command<SetUnitsParams> {
   }
 }
 
-export interface AddFloorParams {
-  floor: Floor
-}
-
-export function addFloor(name: string, options: NewFloorOptions = {}): Command<AddFloorParams> {
-  // Build the floor eagerly at command-creation time so the floor's id is fixed
-  // once and redo reapplies the exact same floor rather than minting a new id.
+export function addFloor(
+  name: string,
+  options: NewFloorOptions = {},
+): CommandOf<FloorAndProjectCommands, typeof ADD_FLOOR> {
+  // The floor is built here and not in the handler, so that the command gives the same document, ids
+  // included, on every copy of a document it is applied to.
   // Options seed placement such as a basement's negative elevation.
   return {
     type: ADD_FLOOR,
@@ -57,11 +66,9 @@ export function addFloor(name: string, options: NewFloorOptions = {}): Command<A
   }
 }
 
-export interface RemoveFloorParams {
-  floorId: string
-}
-
-export function removeFloor(floorId: string): Command<RemoveFloorParams> {
+export function removeFloor(
+  floorId: string,
+): CommandOf<FloorAndProjectCommands, typeof REMOVE_FLOOR> {
   return {
     type: REMOVE_FLOOR,
     params: { floorId },
@@ -69,12 +76,10 @@ export function removeFloor(floorId: string): Command<RemoveFloorParams> {
   }
 }
 
-export interface RenameFloorParams {
-  floorId: string
-  name: string
-}
-
-export function renameFloor(floorId: string, name: string): Command<RenameFloorParams> {
+export function renameFloor(
+  floorId: string,
+  name: string,
+): CommandOf<FloorAndProjectCommands, typeof RENAME_FLOOR> & LegacyCoalescing {
   return {
     type: RENAME_FLOOR,
     params: { floorId, name },
@@ -83,12 +88,10 @@ export function renameFloor(floorId: string, name: string): Command<RenameFloorP
   }
 }
 
-export interface ReorderFloorParams {
-  floorId: string
-  toIndex: number
-}
-
-export function reorderFloor(floorId: string, toIndex: number): Command<ReorderFloorParams> {
+export function reorderFloor(
+  floorId: string,
+  toIndex: number,
+): CommandOf<FloorAndProjectCommands, typeof REORDER_FLOOR> {
   return {
     type: REORDER_FLOOR,
     params: { floorId, toIndex },
@@ -96,15 +99,10 @@ export function reorderFloor(floorId: string, toIndex: number): Command<ReorderF
   }
 }
 
-export interface SetFloorCeilingHeightParams {
-  floorId: string
-  height: number
-}
-
 export function setFloorCeilingHeight(
   floorId: string,
   height: number,
-): Command<SetFloorCeilingHeightParams> {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_CEILING_HEIGHT> & LegacyCoalescing {
   return {
     type: SET_FLOOR_CEILING_HEIGHT,
     params: { floorId, height },
@@ -113,15 +111,10 @@ export function setFloorCeilingHeight(
   }
 }
 
-export interface SetFloorElevationParams {
-  floorId: string
-  elevation: number
-}
-
 export function setFloorElevation(
   floorId: string,
   elevation: number,
-): Command<SetFloorElevationParams> {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_ELEVATION> & LegacyCoalescing {
   return {
     type: SET_FLOOR_ELEVATION,
     params: { floorId, elevation },
@@ -130,18 +123,10 @@ export function setFloorElevation(
   }
 }
 
-export interface SetFloorPeriodParams {
-  floorId: string
-  // A floor override is clearable: `undefined` removes the override so the floor
-  // falls back to the inherited project period. (Contrast setProjectPeriod, which
-  // always carries a default and so has no clear path.)
-  period: PeriodId | undefined
-}
-
 export function setFloorPeriod(
   floorId: string,
   period: PeriodId | undefined,
-): Command<SetFloorPeriodParams> {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_PERIOD> {
   return {
     type: SET_FLOOR_PERIOD,
     params: { floorId, period },
@@ -149,17 +134,10 @@ export function setFloorPeriod(
   }
 }
 
-export interface SetFloorStyleParams {
-  floorId: string
-  // Clearable like the floor period: `undefined` removes the override so the
-  // floor inherits the project style rather than pinning its own.
-  style: StyleTag | undefined
-}
-
 export function setFloorStyle(
   floorId: string,
   style: StyleTag | undefined,
-): Command<SetFloorStyleParams> {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_STYLE> {
   return {
     type: SET_FLOOR_STYLE,
     params: { floorId, style },
@@ -167,14 +145,9 @@ export function setFloorStyle(
   }
 }
 
-export interface SetProjectPeriodParams {
-  // Non-clearable: a project always has a default period, so there is no
-  // "inherit" state to fall back to. (Contrast setFloorPeriod, whose override
-  // is clearable to undefined.)
-  period: PeriodId
-}
-
-export function setProjectPeriod(period: PeriodId): Command<SetProjectPeriodParams> {
+export function setProjectPeriod(
+  period: PeriodId,
+): CommandOf<FloorAndProjectCommands, typeof SET_PROJECT_PERIOD> {
   return {
     type: SET_PROJECT_PERIOD,
     params: { period },
@@ -182,14 +155,9 @@ export function setProjectPeriod(period: PeriodId): Command<SetProjectPeriodPara
   }
 }
 
-export interface SetProjectStyleParams {
-  // Clearable: the project style is optional, so `undefined` removes it and
-  // leaves the project with no default style. (Contrast setProjectPeriod, whose
-  // period is always present.)
-  style: StyleTag | undefined
-}
-
-export function setProjectStyle(style: StyleTag | undefined): Command<SetProjectStyleParams> {
+export function setProjectStyle(
+  style: StyleTag | undefined,
+): CommandOf<FloorAndProjectCommands, typeof SET_PROJECT_STYLE> {
   return {
     type: SET_PROJECT_STYLE,
     params: { style },
@@ -340,19 +308,18 @@ const setProjectStyleHandler: CommandHandler<Project, SetProjectStyleParams> = {
 }
 
 export function registerProjectCommands(
-  registry: CommandRegistry<Project>,
-): CommandRegistry<Project> {
-  return registry
-    .register(RENAME_PROJECT, renameProjectHandler)
-    .register(SET_UNITS, setUnitsHandler)
-    .register(ADD_FLOOR, addFloorHandler)
-    .register(REMOVE_FLOOR, removeFloorHandler)
-    .register(RENAME_FLOOR, renameFloorHandler)
-    .register(REORDER_FLOOR, reorderFloorHandler)
-    .register(SET_FLOOR_CEILING_HEIGHT, setFloorCeilingHeightHandler)
-    .register(SET_FLOOR_ELEVATION, setFloorElevationHandler)
-    .register(SET_FLOOR_PERIOD, setFloorPeriodHandler)
-    .register(SET_FLOOR_STYLE, setFloorStyleHandler)
-    .register(SET_PROJECT_PERIOD, setProjectPeriodHandler)
-    .register(SET_PROJECT_STYLE, setProjectStyleHandler)
+  registry: CommandRegistrar<Project, FloorAndProjectCommands>,
+): void {
+  registry.register(RENAME_PROJECT, renameProjectHandler)
+  registry.register(SET_UNITS, setUnitsHandler)
+  registry.register(ADD_FLOOR, addFloorHandler)
+  registry.register(REMOVE_FLOOR, removeFloorHandler)
+  registry.register(RENAME_FLOOR, renameFloorHandler)
+  registry.register(REORDER_FLOOR, reorderFloorHandler)
+  registry.register(SET_FLOOR_CEILING_HEIGHT, setFloorCeilingHeightHandler)
+  registry.register(SET_FLOOR_ELEVATION, setFloorElevationHandler)
+  registry.register(SET_FLOOR_PERIOD, setFloorPeriodHandler)
+  registry.register(SET_FLOOR_STYLE, setFloorStyleHandler)
+  registry.register(SET_PROJECT_PERIOD, setProjectPeriodHandler)
+  registry.register(SET_PROJECT_STYLE, setProjectStyleHandler)
 }

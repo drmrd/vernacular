@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { EditorSession } from '../../bridge'
 import { createSelectionStore } from '../../bridge'
-import type { Command, LibraryItem, PlaceFurnitureParams, PlaceOpeningParams } from '../../core'
+import type { LibraryItem, ProjectCommand, PLACE_FURNITURE, PLACE_OPENING } from '../../core'
 import { createOpening, OPENING_NODE_PREFIX } from '../../core'
 import {
   handleDimensionKey,
@@ -129,7 +129,7 @@ describe('handleOpeningKey selects what it drops', () => {
     })
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const [command] = dispatch.mock.calls[0] as [Command<PlaceOpeningParams>]
+    const [command] = dispatch.mock.calls[0] as [ProjectCommand<typeof PLACE_OPENING>]
     expect(run.selection.getSelectedIds()).toEqual(
       new Set([`${OPENING_NODE_PREFIX}${command.params.opening.id}`]),
     )
@@ -197,7 +197,7 @@ describe('handleFurnitureKey selects what it drops', () => {
     })
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    const [command] = dispatch.mock.calls[0] as [Command<PlaceFurnitureParams>]
+    const [command] = dispatch.mock.calls[0] as [ProjectCommand<typeof PLACE_FURNITURE>]
     expect(run.selection.getSelectedIds()).toEqual(
       new Set([`furniture:${command.params.furniture.id}`]),
     )

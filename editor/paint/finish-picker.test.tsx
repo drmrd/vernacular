@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { assignSurfacePaint, colorFromHex, type Command, type SurfaceRef } from '../../core'
+import { assignSurfacePaint, colorFromHex, type SurfaceRef, type ProjectCommand } from '../../core'
 import { FinishPicker } from './finish-picker'
 
 const REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
@@ -31,7 +31,7 @@ describe('FinishPicker', () => {
     await user.click(screen.getByRole('radio', { name: /satin/i }))
 
     const expected = assignSurfacePaint(REF, COLOR, 'satin')
-    const sent = dispatch.mock.calls[0]?.[0] as Command
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe(expected.type)
     expect(sent.params).toEqual(expected.params)

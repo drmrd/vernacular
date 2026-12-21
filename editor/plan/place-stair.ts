@@ -1,10 +1,10 @@
 import {
   addStair,
   createStair,
-  type AddStairParams,
-  type Command,
+  type ADD_STAIR,
   type Floor,
   type Point,
+  type ProjectCommand,
   type StairConnection,
 } from '../../core'
 
@@ -18,7 +18,7 @@ export function stairPlacementCommand(
   floors: readonly Floor[],
   activeFloorId: string | null,
   world: Point,
-): Command<AddStairParams> | null {
+): ProjectCommand<typeof ADD_STAIR> | null {
   const connection = stairConnectionAbove(floors, activeFloorId)
   if (connection === null) {
     return null

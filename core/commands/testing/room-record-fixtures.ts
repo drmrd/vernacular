@@ -5,6 +5,7 @@ import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
 import type { PlanRoom } from '../../topology/wall-face-records'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { ProjectCommandMap } from '../project-command-map'
 import type { RoomTarget } from '../handlers/room-commands'
 import { addWall } from '../handlers/wall-commands'
 import { registerAllProjectCommands } from '../handlers/register-all-project-commands'
@@ -58,8 +59,11 @@ export function twoLoopsWithOneRecord(): Project {
 }
 
 /** A dispatcher over every project command, the way the application wires it. */
-export function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
+export function dispatcherFor(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  const registry = registerAllProjectCommands(
+    new CommandRegistry<Project, ProjectCommandMap>(),
+    BUILTIN_ELEMENT_KINDS,
+  )
   return new Dispatcher(project, registry)
 }
 

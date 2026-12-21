@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react'
-import { rotateStair, type Command, type Stair } from '../../core'
+import { rotateStair, type ProjectCommand, type Stair } from '../../core'
 import { Stack } from '../design-system'
 import { AngleField } from './angle-field'
 
 export interface StairInspectorProps {
   stair: Stair
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 /**

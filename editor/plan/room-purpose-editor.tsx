@@ -1,7 +1,7 @@
 import {
   builtinRoomPurposes,
   setRoomPurpose,
-  type Command,
+  type ProjectCommand,
   type RoomPurposeId,
   type RoomTarget,
 } from '../../core'
@@ -10,7 +10,7 @@ import { Field } from '../design-system'
 export interface RoomPurposeEditorProps {
   target: RoomTarget
   purpose: RoomPurposeId | undefined
-  dispatch: (command: Command) => void
+  dispatch: (command: ProjectCommand) => void
 }
 
 /**

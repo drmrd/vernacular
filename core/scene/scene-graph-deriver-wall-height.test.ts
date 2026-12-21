@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CommandRegistry } from '../commands/command-registry'
-import { Dispatcher } from '../commands/dispatcher'
-import {
-  registerProjectCommands,
-  setFloorCeilingHeight,
-} from '../commands/handlers/project-commands'
+import { setFloorCeilingHeight } from '../commands/handlers/project-commands'
+import { projectDispatcher } from '../commands/testing/sample-results'
 import { createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Floor, Project } from '../model/types'
 import { deriveSceneGraph } from './scene-graph'
@@ -63,10 +59,7 @@ describe('a wall node from a warm createSceneGraphDeriver after the ceiling heig
 
   it('has the new ceiling height when the change goes through the set ceiling height command', () => {
     const project = projectWith(closedRoomFloor('a', OLD_CEILING_HEIGHT))
-    const dispatcher = new Dispatcher(
-      project,
-      registerProjectCommands(new CommandRegistry<Project>()),
-    )
+    const dispatcher = projectDispatcher(project)
     const derive = createSceneGraphDeriver()
     derive(project)
 

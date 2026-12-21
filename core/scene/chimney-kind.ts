@@ -12,6 +12,7 @@ export const CHIMNEY_KIND_ID = 'chimney'
 /** Chimney stacks as an element kind; each stack ends above the roof over it. */
 export const chimneyKind: ElementKind<ChimneySceneNode> = {
   id: CHIMNEY_KIND_ID,
+  store: { projectList: 'chimneys' },
   createNodeDeriver: createChimneyNodeCache,
   planPrimitives: chimneyPlanPrimitives,
   ...chimneyHit,

@@ -3,8 +3,9 @@ import { render, screen, within } from '@testing-library/react'
 import { expect } from 'vitest'
 import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
 import type { EditorSession } from '../../../bridge'
-import { BUILTIN_ELEMENT_KINDS, RuleError, type Porch } from '../../../core'
+import { BUILTIN_ELEMENT_KINDS, type Porch } from '../../../core'
 import { createEditorSession } from '../../../session/testing'
+import { rejectedOutcome } from '../../plan/rejected-outcome-test-support'
 import { singleSelectedElement } from '../selected-element'
 import { PorchInspector } from './porch-inspector'
 import { PORCH_REF, projectWithPorches, storedPorch } from './porch-inspector-test-support'
@@ -84,9 +85,8 @@ export function renderPorchRefusingEveryChange(porch: Porch, sentence: string): 
   const graph = session.getSceneGraph()
   const nodes = singleSelectedElement([PORCH_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
   expect(nodes).not.toHaveLength(0)
-  const refuse = (): never => {
-    throw new Error('The command failed and was rolled back', { cause: new RuleError(sentence) })
-  }
+  const refuse = () =>
+    rejectedOutcome({ rule: 'porch/roof-side-kind', message: sentence, detail: null })
   render(
     <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
       <PorchInspector

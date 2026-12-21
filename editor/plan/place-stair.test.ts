@@ -1,5 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { ADD_STAIR, createFloor, type AddStairParams, type Command, type Floor } from '../../core'
+import { describe, it, expect, expectTypeOf } from 'vitest'
+import {
+  ADD_STAIR,
+  createFloor,
+  type AddStairParams,
+  type Floor,
+  type ProjectCommand,
+} from '../../core'
 import { hasFloorAbove, stairPlacementCommand } from './place-stair'
 
 const GROUND_ELEVATION_MM = 0
@@ -11,11 +17,17 @@ function floor(id: string, elevation: number): Floor {
   return createFloor(id, { id, elevation })
 }
 
-function paramsOf(command: Command | null): AddStairParams {
+function paramsOf(command: ProjectCommand | null): AddStairParams {
   return command?.params as AddStairParams
 }
 
 describe('stairPlacementCommand', () => {
+  it('gives a command whose type and parameters belong together', () => {
+    expectTypeOf(stairPlacementCommand).returns.toEqualTypeOf<ProjectCommand<
+      typeof ADD_STAIR
+    > | null>()
+  })
+
   it('adds a stair connecting the active floor to the floor directly above it', () => {
     const floors = [floor('ground', GROUND_ELEVATION_MM), floor('upper', UPPER_ELEVATION_MM)]
 

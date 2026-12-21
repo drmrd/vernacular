@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { Chimney, Command, SurfaceTreatment } from '../../../core'
+import type { Chimney, ProjectCommand, SurfaceTreatment } from '../../../core'
 import { SectionLabel } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
 import { finishIdOf } from '../../paint/finish-id'
@@ -8,7 +8,7 @@ import '../../plan/finish-section.css'
 export interface ChimneyFinishSectionProps {
   readonly chimney: Chimney
   readonly treatment: SurfaceTreatment | undefined
-  readonly dispatch: (command: Command) => void
+  readonly dispatch: (command: ProjectCommand) => void
 }
 
 /** The finish of a stack. A stack has one surface, so there is no choice of what the finish covers. */

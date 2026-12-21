@@ -4,17 +4,18 @@ import userEvent from '@testing-library/user-event'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
-  InvalidLengthError,
+  type DispatchOutcome,
   type UnitPreferences,
 } from '../../core'
 import { LengthField } from './length-field'
+import { rejectedOutcome } from './rejected-outcome-test-support'
 
 const INPUT_ID = 'opening-width-o1'
 const LABEL = 'Width'
 const CURRENT_MM = 900
 
 function renderField(
-  onCommitMm: (mm: number) => void,
+  onCommitMm: (mm: number) => DispatchOutcome | void,
   preferences: UnitPreferences = DEFAULT_METRIC_PREFERENCES,
   valueMm: number = CURRENT_MM,
 ) {
@@ -174,16 +175,17 @@ describe('LengthField committing values', () => {
   })
 })
 
+const REFUSAL_SENTENCE = 'Width must be a positive length up to 100 m'
+
 describe('LengthField rejection handling', () => {
   it('shows an inline error and keeps the typed text when a commit is rejected for being out of range', async () => {
-    const onCommitMm = vi.fn(() => {
-      // Mirror the real path: onCommitMm -> parent dispatch -> the dispatcher
-      // rolls back a throwing handler and rethrows a wrapper carrying the
-      // original domain rejection on `.cause`.
-      const rejection = new Error('Command "resize-opening" failed and was rolled back')
-      rejection.cause = new InvalidLengthError('Width', -5)
-      throw rejection
-    })
+    const onCommitMm = vi.fn(() =>
+      rejectedOutcome({
+        rule: 'length/positive',
+        message: REFUSAL_SENTENCE,
+        detail: { label: 'Width', valueMm: -5 },
+      }),
+    )
     const user = userEvent.setup()
     renderField(onCommitMm)
 
@@ -196,8 +198,7 @@ describe('LengthField rejection handling', () => {
 
     // A visible, recoverable error surfaces through the Field hint slot.
     const hint = document.querySelector('.ds-field__hint')
-    expect(hint).not.toBeNull()
-    expect(hint).toHaveTextContent(/\S/)
+    expect(hint).toHaveTextContent(REFUSAL_SENTENCE)
 
     // The control is marked invalid and points at the error text.
     expect(input).toHaveAttribute('aria-invalid', 'true')
@@ -332,9 +333,12 @@ describe('LengthField following its value', () => {
   })
 
   it('shows the new value and drops the invalid mark when it changes after a rejected entry was left behind', async () => {
-    const reject = () => {
-      throw new InvalidLengthError(LABEL, -1)
-    }
+    const reject = () =>
+      rejectedOutcome({
+        rule: 'length/positive',
+        message: REFUSAL_SENTENCE,
+        detail: { label: LABEL, valueMm: -1 },
+      })
     const user = userEvent.setup()
     const { changeValueTo } = renderFollowingField(CURRENT_MM, reject)
     const input = screen.getByLabelText(LABEL)
