@@ -13,6 +13,9 @@ const INSIDE_DOWN_PX = 90
 const ARM_LEFT_PX = 40
 const ARM_RIGHT_PX = 100
 const ARM_HEIGHT_PX = 50
+// A right-angle porch has a handle at each corner and on each edge: a rectangle has eight, and the
+// L that wraps the corner has twelve.
+const L_HANDLE_COUNT = 12
 
 const porchNamed = (page: Page, name: string | RegExp) => page.getByRole('option', { name })
 
@@ -43,6 +46,7 @@ test('draws a porch across the corner of a house and adds an arm to it', async (
   await expect(porchNamed(page, 'Porch 1')).toBeVisible()
 
   await selectors.selectTool(page).click()
+  await expect(page.getByRole('button', { name: / of Porch 1$/ })).toHaveCount(L_HANDLE_COUNT)
   await page.getByRole('button', { name: 'Add arm' }).click()
   const armTop = top - OUTSIDE_PX - ARM_HEIGHT_PX
   await canvas.click({ position: { x: left - OUTSIDE_PX + ARM_LEFT_PX, y: armTop } })
