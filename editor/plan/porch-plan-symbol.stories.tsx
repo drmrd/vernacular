@@ -80,6 +80,12 @@ const L_SHAPED: PorchPlan = {
   label: 'Floor plan of an L-shaped porch round the corner of a room',
   scale: CORNER_PORCH_SCALE,
 }
+const WRAP_AROUND: PorchPlan = {
+  scene: PORCH_HARNESS_FIXTURES['porch-wrap-around'],
+  offset: { x: 158, y: 310 },
+  label: 'Floor plan of a wrap-around porch with a hip roof round the corner of a room',
+  scale: CORNER_PORCH_SCALE,
+}
 
 interface PorchPlanCanvasProps {
   plan: PorchPlan
@@ -157,3 +163,7 @@ export const StoopInTheDarkTheme: Story = shownStory(STOOP, 'dark')
 // One deck round the corner of the room, with no line across it where the arms meet, and columns
 // and railings on the open edges only.
 export const LShaped: Story = shownStory(L_SHAPED)
+
+// The hip roof turns the corner: a hip line runs from the outer corner toward the corner of the
+// room, and a hip closes each arm's end.
+export const WrapAroundWithAHipRoof: Story = shownStory(WRAP_AROUND)

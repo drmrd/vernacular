@@ -42,6 +42,8 @@ const STOOP_DEPTH_MM = 1200
 const JOINED_PORCH_LEFT_MM = 1000
 const JOINED_PORCH_WIDTH_MM = 4000
 const WRAP_DEPTH_MM = 2000
+/** Low enough that the porch roof meets the wall below the eave of the hip roof over the room. */
+const WRAP_PLATE_HEIGHT_MM = 2000
 const ROUND_COLUMNS_ON_PIERS: PorchSupports = {
   shape: 'round',
   columnWidth: COLUMN_WIDTH_MM,
@@ -219,6 +221,18 @@ function lShapedPorch(): Porch {
   })
 }
 
+/**
+ * The L-shaped porch under a hip roof that turns the corner, with its plate low enough that the
+ * porch roof meets both walls below the eave of the hip roof over the room.
+ */
+function roofedWrapAroundPorch(): Porch {
+  return {
+    ...lShapedPorch(),
+    plateHeight: WRAP_PLATE_HEIGHT_MM,
+    roof: { pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM },
+  }
+}
+
 /** The porch harness fixtures, spread into `HARNESS_FIXTURES`. */
 export const PORCH_HARNESS_FIXTURES = {
   porch: sceneOf(widePorch()),
@@ -228,4 +242,6 @@ export const PORCH_HARNESS_FIXTURES = {
   'porch-roof-join': sceneOf(joinedPorch(), [roomHipRoof()]),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'porch-l-shaped': sceneOf(lShapedPorch()),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'porch-wrap-around': sceneOf(roofedWrapAroundPorch(), [roomHipRoof()]),
 } as const

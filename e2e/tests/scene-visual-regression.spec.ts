@@ -182,6 +182,14 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=porch-l-shaped', 'scene-porch-l-shaped-webgl.png')
   })
 
+  // The same porch under a hip roof that turns the corner below the eave of the hip roof over the
+  // room: one fascia runs round the corner, and a hip rises toward the corner of the house.
+  test('renders a wrap-around porch roof with a hip at the corner to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=porch-wrap-around', 'scene-porch-wrap-around-webgl.png')
+  })
+
   // The invented building that combines every roof shape: a two-story house with a hip roof and
   // a cross gable, a canted bay roof, a one-story wing roof against the main wall, a porch roof
   // joined to the wing roof along valleys, and an open walled court with no roof.
