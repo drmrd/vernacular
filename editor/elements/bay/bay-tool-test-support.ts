@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BAY_KIND_ID, elementKey, type Bay, type Point } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
@@ -21,6 +21,10 @@ export function mountBayTool(options: MountRoofToolOptions = {}) {
     ghostCorners: (): Point[] | null => {
       const corners = mounted.outlineCorners()
       return corners === null ? null : inMillimeters(corners)
+    },
+    /** The pointer leaves the plan canvas. */
+    leavePlan: (): void => {
+      fireEvent.pointerLeave(screen.getByLabelText('Floor plan'))
     },
     /** The bays of the ground floor, in the order they were added. */
     bays: (): readonly Bay[] =>
