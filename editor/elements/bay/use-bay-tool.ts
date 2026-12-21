@@ -22,7 +22,7 @@ import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { BAY_GOES_ON_A_WALL_SENTENCE } from './bay-tool-messages'
+import { BAY_GOES_ON_A_WALL_SENTENCE, BAY_PLACED_SENTENCE } from './bay-tool-messages'
 import { useBayToolChoice } from './bay-tool-choice'
 import { useBayToolKeys } from './use-bay-tool-keys'
 
@@ -85,7 +85,7 @@ interface BayGhost {
  * changes. It follows whichever of the pointer and the candidate moved last.
  */
 function useBayGhost(bayAt: BayAt): BayGhost {
-  const { show, moveOutline, clear } = useToolFeedback()
+  const { feedback, show, moveOutline, clear } = useToolFeedback()
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
   const followedRef = useRef<Point | null>(null)
 
@@ -108,6 +108,7 @@ function useBayGhost(bayAt: BayAt): BayGhost {
 
   function followPointer(point: Point): void {
     followedRef.current = point
+    if (feedback.transient) show({})
     redraw()
   }
 
@@ -142,7 +143,7 @@ export function useBayTool(): ToolPointerHandlers {
     const outcome = session.dispatch(addBay(found.floor.id, bay))
     if (outcome.status === 'rejected') return show({ notice: outcome.rejection.message })
     selection.setSelection([{ kind: BAY_KIND_ID, id: bay.id }])
-    show({})
+    show({ announcement: BAY_PLACED_SENTENCE, transient: true })
   }
 
   useBayToolKeys({ candidateRef, moveCandidate, placeAt, canPlace: floorId !== null })
