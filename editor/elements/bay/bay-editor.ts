@@ -2,6 +2,7 @@ import { BAY_KIND_ID, bayFaceMeasures, formatAdaptiveLength, midpoint } from '..
 import type { BaySceneNode, Point } from '../../../core'
 import type { PreviewSegment } from '../../plan/draw-plan'
 import type { ElementEditor } from '../element-editor'
+import { BayInspector } from './bay-inspector'
 
 /** The middle of the front, or of the stretch on the wall for a bay that is set aside. */
 function middleOf(outline: readonly Point[]): Point {
@@ -18,9 +19,8 @@ function closedLoop(corners: readonly Point[]): PreviewSegment[] {
 
 export const bayEditor: ElementEditor<BaySceneNode> = {
   kind: BAY_KIND_ID,
-  // The panel names the bay above the entry, and there is no field to edit yet.
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
-  Inspector: () => null,
+  Inspector: BayInspector,
   measure: ({ values, hostThickness }, preferences) => {
     const { width, depth } = bayFaceMeasures(values, hostThickness, 'outer')
     const [wide, deep] = [width, depth].map((length) => formatAdaptiveLength(length, preferences))
