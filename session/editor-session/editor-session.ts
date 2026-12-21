@@ -2,6 +2,7 @@ import {
   BUILTIN_ELEMENT_KINDS,
   CommandRegistry,
   Dispatcher,
+  NO_CHANGES,
   createSceneGraphDeriver,
   projectChangeReader,
   registerAllProjectCommands,
@@ -12,6 +13,8 @@ import {
   type SceneGraph,
 } from '../../core'
 import type { SessionChange } from './session-change'
+import { sessionTransaction } from './transaction'
+import type { Transaction } from './transaction'
 
 /**
  * The dispatch boundary: the only session-layer entry point through which the
@@ -21,6 +24,8 @@ import type { SessionChange } from './session-change'
 export interface EditorSession {
   /** Runs the command and returns what it changed. A command that changes nothing is `unchanged`. */
   dispatch(command: ProjectCommand): DispatchOutcome
+  /** Opens a transaction: its steps show at once and its commit is one undo step. */
+  beginTransaction(description: string): Transaction
   /** Takes back the newest step and returns what that changed, or `unchanged` with no step. */
   undo(): DispatchOutcome
   /** Puts back the step that was undone last and returns what that changed. */
@@ -62,6 +67,14 @@ export function createEditorSession(project: Project): EditorSession {
 
   return {
     dispatch: (command) => announced(dispatcher.dispatch(command)),
+    beginTransaction: (description) =>
+      sessionTransaction(dispatcher.begin(description), {
+        stepped(changes) {
+          sceneGraph.invalidate()
+          notifier.notify({ working: changes, committed: null })
+        },
+        committed: (changes) => notifier.notify({ working: NO_CHANGES, committed: changes }),
+      }),
     undo: () => announced(dispatcher.undo()),
     redo: () => announced(dispatcher.redo()),
     canUndo: () => dispatcher.canUndo(),

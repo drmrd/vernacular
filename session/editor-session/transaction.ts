@@ -1,0 +1,44 @@
+import type {
+  ChangeSet,
+  DispatchOutcome,
+  OpenTransaction,
+  ProjectCommand,
+  ProjectCommandMap,
+} from '../../core'
+
+/** Commands applied to the project one by one that end as one undo step. */
+export interface Transaction {
+  /** Adds one command to the transaction. */
+  dispatch(command: ProjectCommand): DispatchOutcome
+  /** Ends the transaction as one history entry. `unchanged` when it changed nothing in the end. */
+  commit(): DispatchOutcome
+  isOpen(): boolean
+}
+
+/** What a transaction tells the session that opened it. */
+export interface TransactionListener {
+  /** A step changed the project that the views show. */
+  stepped(changes: ChangeSet): void
+  /** The commit changed the project as it is saved. */
+  committed(changes: ChangeSet): void
+}
+
+/** The transaction of a session over the one that its dispatcher opened. */
+export function sessionTransaction(
+  open: OpenTransaction<ProjectCommandMap>,
+  listener: TransactionListener,
+): Transaction {
+  return {
+    dispatch(command) {
+      const outcome = open.dispatch(command)
+      if (outcome.status === 'applied') listener.stepped(outcome.changes)
+      return outcome
+    },
+    commit() {
+      const outcome = open.commit()
+      if (outcome.status === 'applied') listener.committed(outcome.changes)
+      return outcome
+    },
+    isOpen: () => open.isOpen(),
+  }
+}
