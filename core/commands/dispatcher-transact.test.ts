@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { listed, listing } from './testing/listed-changes'
-import { append, set, shelf, shelfDispatcher } from './testing/shelf-fixture'
+import { rejectionOfOutcome } from './testing/outcome-of'
+import { append, limit, set, shelf, shelfDispatcher } from './testing/shelf-fixture'
 
 describe('a group of commands applied with transact', () => {
   it('is one history entry with its own description and every command in order', () => {
@@ -49,5 +50,37 @@ describe('a group of commands applied with transact', () => {
 
     expect(outcome).toEqual({ status: 'unchanged' })
     expect(dispatcher.history()).toEqual([])
+  })
+})
+
+describe('a group of commands with one that breaks a rule', () => {
+  function rejectedGroup() {
+    const state = shelf()
+    const dispatcher = shelfDispatcher(state)
+    dispatcher.dispatch(set(1))
+    dispatcher.undo()
+    const itemsBefore = state.items
+    const outcome = dispatcher.transact('Arrange the shelf', [set(5), append(4), limit(11)])
+    return { state, dispatcher, itemsBefore, outcome }
+  }
+
+  it('returns the rejection of the rule', () => {
+    const { outcome } = rejectedGroup()
+
+    expect(rejectionOfOutcome(outcome).rule).toBe('roof/pitch-range')
+  })
+
+  it('restores the document, slice for slice, and adds no entry', () => {
+    const { state, dispatcher, itemsBefore } = rejectedGroup()
+
+    expect(state).toEqual({ count: 0, items: [1, 2] })
+    expect(state.items).toBe(itemsBefore)
+    expect(dispatcher.history()).toHaveLength(0)
+  })
+
+  it('keeps the redo stack', () => {
+    const { dispatcher } = rejectedGroup()
+
+    expect(dispatcher.canRedo()).toBe(true)
   })
 })

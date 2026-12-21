@@ -3,9 +3,11 @@ import {
   addFloor,
   addWall,
   createEmptyProject,
+  setWallThickness,
   type ChangeSet,
   type DispatchOutcome,
   type Project,
+  type Rejection,
 } from '../../core'
 import { createEditorSession, type EditorSession } from './editor-session'
 import type { SessionChange } from './session-change'
@@ -100,5 +102,37 @@ describe('a group of commands that a session applies with transact', () => {
     expect(outcome).toEqual({ status: 'unchanged' })
     expect(changes).toEqual([])
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+function rejectionOfOutcome(outcome: DispatchOutcome): Rejection {
+  if (outcome.status !== 'rejected') throw new Error(`expected rejected, got ${outcome.status}`)
+  return outcome.rejection
+}
+
+describe('a group of commands with one that breaks a rule, applied by a session', () => {
+  function rejectedGroup() {
+    const { session, floorId } = sessionOnProjectWithFloor()
+    const [wall] = threeWalls(floorId)
+    const changes = listen(session)
+    const outcome = session.transact('Draw a thin wall', [
+      wall!,
+      setWallThickness(floorId, wall!.params.wall.id, 0),
+    ])
+    return { session, changes, outcome }
+  }
+
+  it('returns the rejection of the rule', () => {
+    const { outcome } = rejectedGroup()
+
+    expect(rejectionOfOutcome(outcome).rule).toBe('length/positive')
+  })
+
+  it('restores the project, adds no undo step, and tells no subscriber', () => {
+    const { session, changes } = rejectedGroup()
+
+    expect(wallCount(session)).toBe(0)
+    expect(session.canUndo()).toBe(false)
+    expect(changes).toEqual([])
   })
 })
