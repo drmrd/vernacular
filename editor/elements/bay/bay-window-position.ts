@@ -2,6 +2,7 @@ import {
   facetFaceSpans,
   facetLengths,
   jambOf,
+  windowWidthOnFacet,
   type Bay,
   type BayFace,
   type BayFacetWindow,
@@ -23,7 +24,7 @@ export interface FacetAtFace {
 function facetFrame({ bay, hostThickness, face, facet }: FacetAtFace, window: BayFacetWindow) {
   const length = facetLengths(bay)[facet] as number
   const span = facetFaceSpans(bay, hostThickness, face)[facet] as FacetFaceSpan
-  const width = window.width ?? length - 2 * jambOf(bay)
+  const width = windowWidthOnFacet(window, length, jambOf(bay))
   return { length, span, width }
 }
 

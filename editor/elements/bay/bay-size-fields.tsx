@@ -12,7 +12,7 @@ import {
 import { AngleField } from '../../plan/angle-field'
 import { DEG_TO_RAD, RAD_TO_DEG } from '../../plan/angles'
 import { LengthField } from '../../plan/length-field'
-import { commitRefusal, type CommitOutcome } from '../../plan/rejection-message'
+import type { CommitOutcome } from '../../plan/rejection-message'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 
 export interface BaySizeFieldsProps {
@@ -47,16 +47,7 @@ function angleOf(bay: Bay, end: BaySideEnd): number {
   return (end === 'start' ? bay.sideAngle : (bay.endSideAngle ?? bay.sideAngle)) as number
 }
 
-type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onChange' | 'onPress'>
-
-/** An angle that a rule refuses leaves the bay as it was, and the message of the rule shows. */
-function useRefusableChange(onChange: (changes: BayChanges) => CommitOutcome) {
-  const [refusal, setRefusal] = useState<string | null>(null)
-  const attempt = (changes: BayChanges) => {
-    setRefusal(commitRefusal(() => onChange(changes)))
-  }
-  return { refusal, attempt }
-}
+type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onPress'>
 
 interface AngleLinkProps {
   linked: boolean
@@ -79,15 +70,14 @@ function AngleLink({ linked, onToggle }: AngleLinkProps): ReactElement {
 // The link starts on for a bay with one stored angle. Switching it off stores nothing; switching
 // it on again gives both sides the angle of the left side. A bay that comes to store two angles,
 // from a typed side length or an undo, shows the link off.
-function BaySideAngleFields({ bay, onChange, onPress }: AngleFieldsProps): ReactElement {
+function BaySideAngleFields({ bay, onPress }: AngleFieldsProps): ReactElement {
   const [linkChosen, setLinked] = useState(bay.endSideAngle === undefined)
   const linked = linkChosen && bay.endSideAngle === undefined
-  const { refusal, attempt } = useRefusableChange(onChange)
   const left = leftSideEnd(bay)
   const stored = { sideAngle: angleOf(bay, 'start'), endSideAngle: angleOf(bay, 'end') }
   const typeAngle = (end: BaySideEnd) => (radians: number) => {
     const degrees = Number((radians * RAD_TO_DEG).toFixed(STORED_DEGREE_PLACES))
-    attempt(linked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
+    onPress(linked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
   }
   const toggleLink = (isLinked: boolean) => {
     if (!isLinked) return setLinked(false)
@@ -106,7 +96,6 @@ function BaySideAngleFields({ bay, onChange, onPress }: AngleFieldsProps): React
       {angleField('Left side angle', left)}
       {angleField('Right side angle', rightSideEnd(bay))}
       <AngleLink linked={linked} onToggle={toggleLink} />
-      {refusal === null ? null : <p role="alert">{refusal}</p>}
     </>
   )
 }
@@ -139,7 +128,7 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
       {field('Front', measures.facetLengths[1] as number, 'front')}
       {sideField('Right side', rightSideEnd(bay))}
       {field('Width', measures.width, 'width')}
-      {isCanted ? <BaySideAngleFields bay={bay} onChange={onChange} onPress={onPress} /> : null}
+      {isCanted ? <BaySideAngleFields bay={bay} onPress={onPress} /> : null}
     </>
   )
 }
