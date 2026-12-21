@@ -12,12 +12,14 @@ export interface Transaction {
   dispatch(command: ProjectCommand): DispatchOutcome
   /** Ends the transaction as one history entry. `unchanged` when it changed nothing in the end. */
   commit(): DispatchOutcome
+  /** Ends the transaction and restores the committed project. */
+  discard(): void
   isOpen(): boolean
 }
 
 /** What a transaction tells the session that opened it. */
 export interface TransactionListener {
-  /** A step changed the project that the views show. */
+  /** A step or a discard changed the project that the views show. */
   stepped(changes: ChangeSet): void
   /** The commit changed the project as it is saved. */
   committed(changes: ChangeSet): void
@@ -38,6 +40,10 @@ export function sessionTransaction(
       const outcome = open.commit()
       if (outcome.status === 'applied') listener.committed(outcome.changes)
       return outcome
+    },
+    discard() {
+      const outcome = open.discard()
+      if (outcome.status === 'applied') listener.stepped(outcome.changes)
     },
     isOpen: () => open.isOpen(),
   }

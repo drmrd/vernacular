@@ -40,6 +40,8 @@ export interface EditorSession {
    * must not mutate it; all changes flow through dispatch.
    */
   getProject(): Readonly<Project>
+  /** The project without the open transaction: what a save, an export, and a record read. */
+  getCommittedProject(): Readonly<Project>
   /**
    * Returns the derived scene graph, memoized by an internal version so the
    * reference is stable between mutations. This makes it safe to use directly
@@ -80,6 +82,7 @@ export function createEditorSession(project: Project): EditorSession {
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
     getProject: () => project,
+    getCommittedProject: () => dispatcher.committed(),
     getSceneGraph: sceneGraph.get,
     subscribe: notifier.subscribe,
   }
