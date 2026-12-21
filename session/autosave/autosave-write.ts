@@ -119,7 +119,7 @@ export function createStatusReporter(config: AutosaveConfig): (status: AutosaveS
  * read at the start.
  */
 async function startAndStore(config: AutosaveConfig, progress: WriteProgress): Promise<number> {
-  const project = config.session.getProject()
+  const project = config.session.getCommittedProject()
   const startedFrom = progress.changes
   progress.runningFrom = startedFrom
   try {

@@ -18,15 +18,15 @@ export interface SessionMark {
 /** The count of the changes of each session that a record was asked for. */
 const changeCounts = new WeakMap<EditorSession, { value: number }>()
 
-/** The count of the changes of the session since its first record request. */
+/** The count of the changes to the committed project of the session since its first record request. */
 function changeCountOf(session: EditorSession): { value: number } {
   const known = changeCounts.get(session)
   if (known !== undefined) {
     return known
   }
   const count = { value: 0 }
-  session.subscribe(() => {
-    count.value += 1
+  session.subscribe((change) => {
+    if (change.committed !== null) count.value += 1
   })
   changeCounts.set(session, count)
   return count

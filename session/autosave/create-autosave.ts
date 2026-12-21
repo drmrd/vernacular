@@ -62,6 +62,13 @@ export interface Autosave {
   dispose(): void
 }
 
+/** Calls the listener after each change to the committed project: a step of a transaction is not saved. */
+function subscribeToCommitted(session: EditorSession, listener: () => void): () => void {
+  return session.subscribe((change) => {
+    if (change.committed !== null) listener()
+  })
+}
+
 /**
  * Stores the project of the session a moment after each change. Every write, of the timer, of
  * `save()`, or of `flush()`, goes through one queue, so two saves never run together and the last
@@ -87,7 +94,7 @@ export function createAutosave(config: AutosaveConfig): Autosave {
     }
   }
 
-  const unsubscribe = config.session.subscribe(() => {
+  const unsubscribe = subscribeToCommitted(config.session, () => {
     progress.changes += 1
     report('pending')
     cancelWait()
