@@ -1,11 +1,7 @@
 import type { KeyboardEvent, ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
-import {
-  COMMIT_FAULT_MESSAGE,
-  rejectionMessage,
-  type CommitOutcome,
-} from '../plan/rejection-message'
+import { commitRefusal, type CommitOutcome } from '../plan/rejection-message'
 import {
   formatPitch,
   parsePitch,
@@ -67,12 +63,7 @@ function usePitchEntry({ pitch, units, onCommitPitch, rules }: PitchEntryProps) 
       settle()
       return
     }
-    let refusal: string | null
-    try {
-      refusal = rejectionMessage(onCommitPitch(parsed))
-    } catch {
-      refusal = COMMIT_FAULT_MESSAGE
-    }
+    const refusal = commitRefusal(() => onCommitPitch(parsed))
     setError(refusal)
     if (refusal === null) settle()
   }

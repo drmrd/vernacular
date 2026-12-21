@@ -9,7 +9,7 @@ import {
 } from '../../core'
 import { Field, isComposingKey, Segmented, type SegmentedOption } from '../design-system'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
-import { COMMIT_FAULT_MESSAGE, rejectionMessage, type CommitOutcome } from './rejection-message'
+import { commitRefusal, rejectionMessage, type CommitOutcome } from './rejection-message'
 
 // parseLength throws for unparseable text, so the field says what it accepts.
 const UNREADABLE_ENTRY_MESSAGE = 'Enter a number, or a length such as 2.4 m or 8 ft 6 in.'
@@ -118,11 +118,7 @@ interface CommitSinks extends LengthActions {
 // A refused or failed commit keeps the text, and the field says why so the user isn't left
 // guessing.
 function showOutcome(commit: () => CommitOutcome, setError: CommitSinks['setError']): void {
-  try {
-    setError(rejectionMessage(commit()))
-  } catch {
-    setError(COMMIT_FAULT_MESSAGE)
-  }
+  setError(commitRefusal(commit))
 }
 
 // Parses the text in the selected unit and dispatches it. An empty entry clears the value when the

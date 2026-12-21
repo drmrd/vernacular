@@ -17,11 +17,7 @@ import {
 } from '../../../core'
 import { Stack } from '../../design-system'
 import { focusSelectedProxy } from '../../plan/focus-selected-proxy'
-import {
-  COMMIT_FAULT_MESSAGE,
-  rejectionMessage,
-  type CommitOutcome,
-} from '../../plan/rejection-message'
+import { commitRefusal, rejectionMessage, type CommitOutcome } from '../../plan/rejection-message'
 import { usePlanShown } from '../../viewport/view-mode'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
@@ -77,12 +73,7 @@ function usePressRefusal(
     return outcome
   }
   const press = (command: ProjectCommand, onApplied?: () => void) => {
-    let message: string | null
-    try {
-      message = rejectionMessage(commit(command))
-    } catch {
-      message = COMMIT_FAULT_MESSAGE
-    }
+    const message = commitRefusal(() => commit(command))
     if (message === null) onApplied?.()
     else setRefused({ message, floor, porch })
   }

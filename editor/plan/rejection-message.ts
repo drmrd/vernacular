@@ -13,3 +13,12 @@ export type CommitOutcome = DispatchOutcome | void
 export function rejectionMessage(outcome: CommitOutcome): string | null {
   return outcome?.status === 'rejected' ? outcome.rejection.message : null
 }
+
+/** Runs the commit and gives what its field shows: the rule's sentence, the fault sentence, or null. */
+export function commitRefusal(commit: () => CommitOutcome): string | null {
+  try {
+    return rejectionMessage(commit())
+  } catch {
+    return COMMIT_FAULT_MESSAGE
+  }
+}
