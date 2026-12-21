@@ -22,7 +22,12 @@ import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { BAY_GOES_ON_A_WALL_SENTENCE, BAY_PLACED_SENTENCE } from './bay-tool-messages'
+import {
+  BAY_FLIPPED_BACK_SENTENCE,
+  BAY_FLIPPED_SENTENCE,
+  BAY_GOES_ON_A_WALL_SENTENCE,
+  BAY_PLACED_SENTENCE,
+} from './bay-tool-messages'
 import { useBayToolChoice } from './bay-tool-choice'
 import { useBayToolKeys } from './use-bay-tool-keys'
 
@@ -151,7 +156,9 @@ export function useBayTool(): ToolPointerHandlers {
   }
 
   function flip(): void {
-    setFlipped(!flipped)
+    const isFlipped = !flipped
+    setFlipped(isFlipped)
+    show({ announcement: isFlipped ? BAY_FLIPPED_SENTENCE : BAY_FLIPPED_BACK_SENTENCE })
   }
 
   useBayToolKeys({ candidateRef, moveCandidate, placeAt, flip, canPlace: floorId !== null })
