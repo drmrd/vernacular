@@ -10,7 +10,7 @@ describe('the Chimney chip', () => {
   it('sits in the Period group between Fireplace and Stairs', () => {
     renderEditorWithBuiltInTools()
 
-    expect(chipNamesInSection('Period')).toEqual(['Fireplace', 'Chimney', 'Stairs'])
+    expect(chipNamesInSection('Period')).toEqual(['Fireplace', 'Chimney', 'Stairs', 'Bay window'])
   })
 
   it('is the only radio named Chimney', () => {

@@ -18,15 +18,15 @@ const READER_FILES: readonly string[] = [
 ]
 
 const BUILTIN_TOOL_IDS = BUILTIN_TOOLS.tools.map((entry) => entry.id)
-const TWELVE_BUILTIN_TOOLS = 12
+const THIRTEEN_BUILTIN_TOOLS = 13
 
 function quotedLiteralPattern(id: string): RegExp {
   return new RegExp(`(['"\`])${id}\\1`)
 }
 
 describe('the readers of the tool registry', () => {
-  it('finds the twelve built-in tool ids and the four reader files', () => {
-    expect(BUILTIN_TOOL_IDS).toHaveLength(TWELVE_BUILTIN_TOOLS)
+  it('finds the thirteen built-in tool ids and the four reader files', () => {
+    expect(BUILTIN_TOOL_IDS).toHaveLength(THIRTEEN_BUILTIN_TOOLS)
     expect(READER_FILES.filter((path) => !sources.has(path))).toEqual([])
   })
 
