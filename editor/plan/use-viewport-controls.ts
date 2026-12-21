@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { ElementKindRegistry, SceneGraph } from '../../core'
 import { computeFitViewport, planFitBounds } from './fit'
+import { wasKeystrokeClaimed } from './keyboard-guard'
 import { eventToCanvas, PRIMARY_BUTTON } from './plan-pointer'
 import {
   panBy,
@@ -168,25 +169,41 @@ export interface FitTarget {
   size: ViewportSize
 }
 
-/** Pressing the fit key (snap-to-fit) frames every element of the floor within the canvas. */
+/**
+ * Pressing the fit key (snap-to-fit) frames every element of the floor within the canvas.
+ *
+ * An armed tool may take the same key for a verb of its own and claim the press, so
+ * the fit decides only once the key press task has ended, as the second Escape rung
+ * does in `use-escape-to-select.ts`, and stands down for a claimed press. A decision
+ * still pending when the hook unmounts is dropped.
+ */
 export function useFitToContent(
   target: FitTarget,
   setViewport: Dispatch<SetStateAction<Viewport>>,
 ): void {
   const { graph, kinds, size } = target
   useEffect(() => {
+    const pendingTimers = new Set<ReturnType<typeof setTimeout>>()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== FIT_TO_CONTENT_KEY || isEditableTarget(event.target)) {
         return
       }
-      const bounds = planFitBounds(graph, kinds)
-      if (bounds) {
-        setViewport(computeFitViewport(bounds, size))
-      }
+      const timer = setTimeout(() => {
+        pendingTimers.delete(timer)
+        if (wasKeystrokeClaimed(event)) {
+          return
+        }
+        const bounds = planFitBounds(graph, kinds)
+        if (bounds) {
+          setViewport(computeFitViewport(bounds, size))
+        }
+      }, 0)
+      pendingTimers.add(timer)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
+      pendingTimers.forEach(clearTimeout)
     }
   }, [graph, kinds, size, setViewport])
 }
