@@ -165,10 +165,7 @@ function isRoofSurface(ref: SurfaceRef): ref is RoofSurfaceRef {
 function roofSurfaceKeyParts(ref: RoofSurfaceRef): string[] {
   switch (ref.kind) {
     case 'roof-plane':
-      return withOptionalPart(
-        withOptionalPart([ref.kind, ref.roofId], ref.edgeId),
-        ref.tier === undefined ? undefined : `upper-${ref.tier}`,
-      )
+      return withEdgeAndTier([ref.kind, ref.roofId], ref.edgeId, ref.tier)
     case 'gable-wall':
       return [ref.kind, ref.roofId, ref.edgeId, ref.side]
     case 'roof-deck':
@@ -191,13 +188,22 @@ function porchSurfaceKeyParts(ref: PorchSurfaceRef): string[] {
     case 'porch-roof-deck':
       return [ref.kind, ref.porchId]
     case 'porch-roof':
-      return withOptionalPart(
-        withOptionalPart([ref.kind, ref.porchId], ref.edgeId),
-        ref.tier === undefined ? undefined : `upper-${ref.tier}`,
-      )
+      return withEdgeAndTier([ref.kind, ref.porchId], ref.edgeId, ref.tier)
     case 'porch-part':
       return [ref.kind, ref.porchId, ref.part]
   }
+}
+
+/** The edge of a roof plane, then its `upper-<tier>` part: the one place a tier is encoded in a key. */
+function withEdgeAndTier(
+  parts: string[],
+  edgeId: string | undefined,
+  tier: number | undefined,
+): string[] {
+  return withOptionalPart(
+    withOptionalPart(parts, edgeId),
+    tier === undefined ? undefined : `upper-${tier}`,
+  )
 }
 
 function withOptionalPart(parts: string[], optionalPart: string | undefined): string[] {
