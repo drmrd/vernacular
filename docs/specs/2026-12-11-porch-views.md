@@ -128,8 +128,9 @@ A selected porch shows:
 - the supports: on or off, round or square, column width, largest spacing, pier height, pier
   width;
 - the railing: on or off, and its height;
-- the roof: on or off, its form, pitch, break height and upper pitch on a mansard, and overhang.
-  Every one of these values can be edited, and the pitch fields read as the roof inspector's do;
+- the roof: on or off, its form, pitch (the lower pitch when the roof has a profile), break height
+  and upper pitch when it has one, and overhang. A mansard has a profile, and so does a mixed roof
+  that kept it after a side was set to gable. The pitch fields read as the roof inspector's do;
 - the list of steps, each with its position along its edge, its width, and its tread depth, a
   "Remove" button on each flight, and an "Add steps" button (section 8);
 - the porch area, read only.
