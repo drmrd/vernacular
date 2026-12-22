@@ -1,17 +1,20 @@
 import { useLayoutEffect, useState } from 'react'
 import { useScenePlacementStore } from '../../bridge'
+import { useResolvedTheme } from '../design-system'
 import { DEFAULT_GHOST_COLOR, resolveGhostColor } from '../plan/ghost-color'
 import { useArmedToolSession } from '../tools/armed-tool-session'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 
-// The ghost color, read once at mount from the theme wrapper, where data-theme puts the tokens.
+// The ghost color, read from the theme wrapper, where data-theme puts the tokens: at mount, and
+// again when the theme changes, since the shell that holds the link never remounts.
 function useGhostColor(): string {
+  const theme = useResolvedTheme()
   const [color, setColor] = useState(DEFAULT_GHOST_COLOR)
   useLayoutEffect(() => {
     const themed = document.querySelector('[data-theme]') ?? document.documentElement
     const themedStyle = getComputedStyle(themed)
     setColor(resolveGhostColor((name) => themedStyle.getPropertyValue(name)))
-  }, [])
+  }, [theme])
   return color
 }
 

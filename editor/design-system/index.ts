@@ -12,7 +12,7 @@ export { Stack } from './stack'
 export type { StackProps, StackDirection, SpacingStep } from './stack'
 export { EmptyState, LoadingState } from './status'
 export type { EmptyStateProps, LoadingStateProps } from './status'
-export { ThemeProvider, useTheme } from './theme-provider'
+export { ThemeProvider, useResolvedTheme, useTheme } from './theme-provider'
 export type { ThemeProviderProps } from './theme-provider'
 export {
   resolveTheme,
