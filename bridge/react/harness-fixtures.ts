@@ -17,6 +17,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
+import { BAY_AND_BOW_HARNESS_FIXTURES } from './bay-and-bow-harness-fixtures'
 import { CHIMNEY_BREAST_HARNESS_FIXTURES } from './chimney-breast-harness-fixtures'
 import { CANTED_BAY_HARNESS_FIXTURES } from './canted-bay-harness-fixtures'
 import { EDGE_COURTYARD_HARNESS_FIXTURES } from './edge-courtyard-harness-fixtures'
@@ -337,6 +338,7 @@ export const HARNESS_FIXTURES = {
   ...INSIDE_CORNER_PORCH_HARNESS_FIXTURES,
   ...PORCH_MANSARD_HARNESS_FIXTURES,
   ...CANTED_BAY_HARNESS_FIXTURES,
+  ...BAY_AND_BOW_HARNESS_FIXTURES,
   ...EVERY_ROOF_HARNESS_FIXTURES,
   ...CHIMNEY_BREAST_HARNESS_FIXTURES,
   ...TWO_PLANE_ROOF_HARNESS_FIXTURES,

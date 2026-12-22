@@ -371,7 +371,9 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * roof whose upper planes turn the corner and run on. The
  * `joined-roofs` scene is a two-story test house whose hip roof meets a cross gable and whose
  * one-story wing roof meets the main walls. The `canted-bay-roof` scene is a two-story test house
- * whose ground-floor canted bay has its own hip roof against the main wall. The
+ * whose ground-floor canted bay has its own hip roof against the main wall. The `bay-and-bow` scene
+ * is a one-story test house with a canted bay under a head of wall on its front and a bow window on
+ * its east wall. The
  * `every-roof-building` scene is a two-story test house that holds every roof case together: the
  * hip roof with a cross gable, the canted bay roof, a one-story wing whose roof meets the main
  * wall, a porch roof joining the wing roof, and a walled courtyard with no roof. The
@@ -399,6 +401,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'porch-mansard-wrap-around',
   'joined-roofs',
   'canted-bay-roof',
+  'bay-and-bow',
   'every-roof-building',
   'chimney-breasts',
   'two-plane-roof-house',
