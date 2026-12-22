@@ -64,10 +64,13 @@ export function parametersOf(command: ProjectCommand | undefined): string | unde
  * step after a refused one starts its own undo step.
  */
 function sendStep(session: EditorSession, move: HandleMove, command: ProjectCommand): void {
-  if (ownsNewestStep(session, move)) session.undo()
+  const undid = ownsNewestStep(session, move)
+  if (undid) session.undo()
   const transaction = createDragTransaction(session, command.description)
   transaction.update([command])
-  if (transaction.commit().status === 'applied') move.graphAfterMove = session.getSceneGraph()
+  const applied = transaction.commit().status === 'applied'
+  if (!applied && undid) session.redo()
+  if (applied || undid) move.graphAfterMove = session.getSceneGraph()
 }
 
 /**
