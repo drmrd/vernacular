@@ -37,7 +37,7 @@ import {
   planProbeElement,
   type Probed,
 } from './plan-pointer-test-support'
-import { GROUND_FLOOR_ID } from '../elements/roof/roof-tool-test-support'
+import { GROUND_FLOOR_ID, UPPER_FLOOR_ID } from '../elements/roof/roof-tool-test-support'
 import { ShellProviders } from '../shell/shell-providers'
 import { ToolRail } from '../shell/tool-rail'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
@@ -106,7 +106,7 @@ function secondRoof(): Roof {
   }
 }
 
-function projectWithTwoRoofs(): Project {
+function projectWithTwoRoofs(upperFloor: boolean): Project {
   const project = createEmptyProject({
     name: 'House',
     period: 'victorian',
@@ -114,7 +114,12 @@ function projectWithTwoRoofs(): Project {
     appVersion: '0.0.0',
   })
   const roofs = [sampleRoof({}, { id: FIRST_ROOF_ID }), secondRoof()]
-  project.floors = [{ ...createFloor('Ground', { id: GROUND_FLOOR_ID }), roofs }]
+  const ground = { ...createFloor('Ground', { id: GROUND_FLOOR_ID }), roofs }
+  project.floors = [ground]
+  if (upperFloor) {
+    const elevation = ground.defaultCeilingHeight
+    project.floors.push(createFloor('Upper', { id: UPPER_FLOOR_ID, elevation }))
+  }
   return project
 }
 
@@ -170,8 +175,9 @@ function renderPlan({ registry, session, selection, activeFloor, probed }: PlanP
  * The plan and the tool rail over a floor with two roofs, whose element editor is the test editor of
  * `cornerHandles` in place of the built-in one, and the first roof selected. The plan paints on a
  * recording canvas, and snapping is off, so a pointer move reaches the editor at the point it names.
+ * `upperFloor` adds an empty floor above, for a test that changes the active floor.
  */
-export function mountRoofsWithTestHandles() {
+export function mountRoofsWithTestHandles({ upperFloor = false } = {}) {
   const recorder = recordingContext()
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
   const calls: EditorCalls = { southStartSeen: [] }
@@ -180,7 +186,7 @@ export function mountRoofsWithTestHandles() {
     ...BUILTIN_ELEMENT_EDITORS.editors.filter((editor) => editor.kind !== ROOF_KIND_ID),
     testElementEditor({ ...roofEditor, kind: ROOF_KIND_ID, handles: cornerHandles(calls) }),
   ])
-  const session = createEditorSession(projectWithTwoRoofs())
+  const session = createEditorSession(projectWithTwoRoofs(upperFloor))
   const sent = recordSentCommands(session)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)

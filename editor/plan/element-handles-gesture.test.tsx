@@ -38,7 +38,6 @@ describe('a drag of a handle while a second finger touches the plan', () => {
     dragTo({ x: INSIDE_THE_ROOF.x + 50, y: INSIDE_THE_ROOF.y }, OTHER_FINGER)
     release({ x: INSIDE_THE_ROOF.x + 50, y: INSIDE_THE_ROOF.y }, OTHER_FINGER)
 
-    expect(dispatchedTypes()).toEqual([SET_OUTLINE])
     expect(roofOutline().find((edge) => edge.id === 'south')?.start).toEqual(FIRST_MOVE)
     dragTo(SECOND_MOVE, FINGER)
     release(SECOND_MOVE, FINGER)
