@@ -72,7 +72,10 @@ export interface ToolEntry {
   readonly usePointerHandlers?: () => ToolPointerHandlers
   /**
    * Runs once in the shell, above both panes, from the arming of the tool to its end, so the session
-   * outlives a hidden plan and a change of view mode.
+   * outlives a hidden plan and a change of view mode. The session keeps its identity across
+   * renders, so a render of the hook (a pointer move that redraws a ghost, say) hands the panes no
+   * new session: a hook that renders often keeps its handlers in a ref and returns a memoized
+   * session that calls them.
    */
   readonly useSession?: () => ToolSession
 }
