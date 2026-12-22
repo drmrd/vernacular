@@ -71,6 +71,18 @@ describe('the end of a drag of the selected underlay', () => {
     expect(plan.paintedDx()).toBe(UNDERLAY_LEFT_PX)
   })
 
+  it('keeps the underlay selected when Escape ends it, so the next press drags it again', async () => {
+    const { plan, start } = await draggedUnderlay()
+    await pressEscape()
+    plan.fire('pointerup', DRAG, RELEASED)
+
+    plan.fire('pointerdown', ORIGIN)
+    plan.fire('pointermove', DRAG)
+    plan.fire('pointerup', DRAG, RELEASED)
+
+    expect(plan.offset()).toEqual(movedBy(start, WORLD_OF(DRAG)))
+  })
+
   it('leaves no history entry when the browser cancels the pointer', async () => {
     const { plan, start } = await draggedUnderlay()
 

@@ -1,7 +1,18 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { addFloor } from '../../core'
-import { mountDragPlan, UPPER, WALL_END, WALL_START } from './plan-drag-test-support'
+import { addFloor, type Point } from '../../core'
+import { pressEscape } from './plan-keyboard-test-support'
+import {
+  CHAIR_CENTER,
+  DOOR_CENTER,
+  DOOR_WIDTH_MM,
+  type DraggableKind,
+  mountDragPlan,
+  STAIR_CENTER,
+  UPPER,
+  WALL_END,
+  WALL_START,
+} from './plan-drag-test-support'
 
 afterEach(() => {
   cleanup()
@@ -110,6 +121,40 @@ describe('a drag in progress when the plan unmounts', () => {
     expect(wallStart(plan)).toEqual(WALL_START)
     writeAndUndoAnUnrelatedEdit(plan)
     expect(wallStart(plan)).toEqual(WALL_START)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+})
+
+const ONE_METER = 1000
+const HALF = 2
+const RIGHT_JAMB = { x: DOOR_CENTER.x + DOOR_WIDTH_MM / HALF, y: 0 }
+
+function eastOf(point: Point, mm: number): Point {
+  return { x: point.x + mm, y: point.y }
+}
+
+/** A drag of each kind on the plan: what is selected, where the press lands, and where it goes. */
+const DRAGS: readonly { drag: string; kind: DraggableKind; press: Point; to: Point }[] = [
+  { drag: 'a wall end', kind: 'wall', press: WALL_END, to: NORTH_OF_END },
+  { drag: 'a move of the selected wall', kind: 'wall', press: ON_THE_WALL, to: ONE_METER_NORTH },
+  { drag: 'a door', kind: 'opening', press: DOOR_CENTER, to: eastOf(DOOR_CENTER, ONE_METER) },
+  { drag: 'a jamb of a door', kind: 'opening', press: RIGHT_JAMB, to: eastOf(RIGHT_JAMB, 150) },
+  { drag: 'a chair', kind: 'furniture', press: CHAIR_CENTER, to: eastOf(CHAIR_CENTER, ONE_METER) },
+  { drag: 'a stair', kind: 'stair', press: STAIR_CENTER, to: eastOf(STAIR_CENTER, ONE_METER) },
+]
+
+describe('Escape during a drag', () => {
+  it.each(DRAGS)('ends $drag and keeps the element selected', async ({ kind, press, to }) => {
+    const plan = mountDragPlan(kind)
+    const selected = plan.selection.getSelectedElements()
+    plan.pressDown(press)
+    plan.dragTo(to)
+
+    await pressEscape()
+    plan.release(to)
+
+    expect(plan.selection.getSelectedElements()).toEqual(selected)
+    expect(selected).toHaveLength(1)
     expect(plan.session.canUndo()).toBe(false)
   })
 })
