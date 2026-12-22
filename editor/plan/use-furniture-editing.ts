@@ -26,8 +26,8 @@ interface FurnitureDrag {
   grab: Point
 }
 
-// The instance's new center after the drag, or null when the cursor did not move
-// (a bare click on the selected piece must not dispatch a no-op move command).
+// The instance's new center at this step, or null when the cursor is back at the grab
+// point, so a drag out and back records no undo step.
 function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
   const delta = { x: world.x - drag.grab.x, y: world.y - drag.grab.y }
   if (delta.x === 0 && delta.y === 0) {
