@@ -97,19 +97,32 @@ export default meta
 
 type Story = StoryObj<typeof ScenePlacement>
 
-async function clickTheCanvas(canvasElement: HTMLElement) {
-  const canvas = await waitFor(() => {
+async function mountedCanvas(canvasElement: HTMLElement): Promise<Element> {
+  return waitFor(() => {
     const drawn = canvasElement.querySelector('[data-mounted="true"] canvas')
     if (drawn === null) throw new Error('The placement is not mounted yet')
     return drawn
   })
-  await userEvent.click(canvas)
+}
+
+// A headless browser does not always grant the pointer lock, so the story reports it as held.
+async function whilePointerIsCaptured(element: Element, act: () => Promise<void>): Promise<void> {
+  const announce = () => document.dispatchEvent(new Event('pointerlockchange'))
+  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => element })
+  announce()
+  try {
+    await act()
+  } finally {
+    Reflect.deleteProperty(document, 'pointerLockElement')
+    announce()
+  }
 }
 
 export const SnappedGhostPlacesInWalk: Story = {
   render: () => <PlacementStage mode="walk" ghost={STEPS_GHOST} />,
   play: async ({ canvasElement }) => {
-    await clickTheCanvas(canvasElement)
+    const canvas = await mountedCanvas(canvasElement)
+    await whilePointerIsCaptured(canvas, () => userEvent.click(canvas))
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent('Steps placed: 1')
   },
 }
@@ -117,7 +130,7 @@ export const SnappedGhostPlacesInWalk: Story = {
 export const OrbitTakesNoClickWhileHeld: Story = {
   render: () => <PlacementStage mode="orbit" ghost={STEPS_GHOST} />,
   play: async ({ canvasElement }) => {
-    await clickTheCanvas(canvasElement)
+    await userEvent.click(await mountedCanvas(canvasElement))
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent('Steps placed: 0')
   },
 }

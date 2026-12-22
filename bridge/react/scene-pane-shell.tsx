@@ -6,6 +6,7 @@ import { useSceneChromeHidden } from './scene-chrome-context'
 import type { NavMode } from './scene-nav-toolbar'
 import { useHeldScenePlacement } from './scene-placement-context'
 import { placementTakesPointer } from './scene-placement-gate'
+import { usePointerLockedWithin } from './use-pointer-locked-within'
 
 // Tracks whether a pointer drag is underway on the preview pane so the cursor can switch
 // between grab and grabbing. Native canvas pointer events bubble to the pane wrapper, so
@@ -59,9 +60,13 @@ export function ScenePaneShell({
 }) {
   const { dragging, paneHandlers } = useDragging()
   const chromeHidden = useSceneChromeHidden()
-  const placing = placementTakesPointer({ held: useHeldScenePlacement() !== null, mode })
+  const [pane, setPane] = useState<HTMLDivElement | null>(null)
+  const held = useHeldScenePlacement() !== null
+  const locked = usePointerLockedWithin(pane)
+  const placing = placementTakesPointer({ held, mode, locked })
   return (
     <div
+      ref={setPane}
       className="scene-camera-pane"
       style={{
         position: 'relative',

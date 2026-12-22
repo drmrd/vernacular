@@ -1,9 +1,13 @@
 import type { NavMode } from './scene-nav-toolbar'
 
-/** True only while a placement is held and the camera mode is walk (ruling 7). */
-export function placementTakesPointer(state: {
+interface PlacementPointerState {
   readonly held: boolean
   readonly mode: NavMode
-}): boolean {
-  return state.held && state.mode === 'walk'
+  /** Whether the 3D pane holds the pointer lock. */
+  readonly locked: boolean
+}
+
+/** True only while a placement is held in walk mode and the 3D pane has the pointer captured. */
+export function placementTakesPointer({ held, mode, locked }: PlacementPointerState): boolean {
+  return held && mode === 'walk' && locked
 }

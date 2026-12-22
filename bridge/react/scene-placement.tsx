@@ -9,10 +9,12 @@ import type { NavMode } from './scene-nav-toolbar'
 import { useHeldScenePlacement, useScenePlacementStore } from './scene-placement-context'
 import { placementTakesPointer } from './scene-placement-gate'
 import { usePlacementGhostGroup } from './use-placement-ghost-group'
+import { usePointerLockedWithin } from './use-pointer-locked-within'
 
 // The placement the editor asks of the 3D pane: the held ghost is drawn in every camera mode, on
-// the persistent scene beside the root so a pick or an aim never hits it, and in walk mode only a
-// pointer move aims, a leave reports it, and a click within the tolerance places (ruling 7).
+// the persistent scene beside the root so a pick or an aim never hits it. In walk mode only, while
+// the pointer is captured, a pointer move aims, a leave reports it, and a click within the
+// tolerance places.
 
 type AimRequest = Parameters<SceneView['aim']>[0]
 type PointerPosition = Pick<PointerEvent, 'clientX' | 'clientY'>
@@ -173,7 +175,9 @@ export function ScenePlacement({ aim, mode }: ScenePlacementProps) {
   const aimAt = usePointerAim(aim)
   const resting = useRef<RestingPointer | null>(null)
   const placementPointer = { store, aimAt, resting }
-  usePlacementPointer(placementPointer, placementTakesPointer({ held: placement !== null, mode }))
+  const locked = usePointerLockedWithin(useThree((state) => state.gl.domElement))
+  const takesPointer = placementTakesPointer({ held: placement !== null, mode, locked })
+  usePlacementPointer(placementPointer, takesPointer)
   useAimAgainWhenTheEyeMoves(placementPointer)
   useReportViewForward(store, placement !== null)
   return null
