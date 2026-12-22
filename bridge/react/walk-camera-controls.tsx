@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 import {
   accumulatePointerLook,
   furnitureSegmentsForWalk,
@@ -12,6 +12,8 @@ import type { SceneRoot } from '../../engine'
 import { useActiveFloorId } from './active-floor-context'
 import { MAX_FRAME_STEP_S } from './frame-step'
 import { tickOpeningMotion, useOpeningMotion, type OpeningMotionRefs } from './use-opening-motion'
+import type { ScenePlacementStore } from '../scene-placement/scene-placement-store'
+import { useScenePlacementStore } from './scene-placement-context'
 import { useRequestFrame } from './use-request-frame'
 import { useSceneGraph } from './use-scene-graph'
 import { stepWalkAimOutline, useWalkAimOutlineGroup } from './use-walk-aim-outline'
@@ -37,6 +39,38 @@ const LOOK_SENSITIVITY_RAD_PER_PX = 0.0025
 // camera off the wall surface yet narrow enough to step through a doorway.
 const WALK_RADIUS_MM = 250
 
+function placementHeld(placement: ScenePlacementStore | null): boolean {
+  return (placement?.get() ?? null) !== null
+}
+
+// While a placement is held a click places, so it leaves the pointer free to aim.
+function captureUnlessPlacing({ domElement, placing }: WalkSession): () => void {
+  return () => {
+    if (placing?.() !== true) void domElement.requestPointerLock()
+  }
+}
+
+// Whether the editor holds a placement at the moment of asking; the same function every render.
+function usePlacing(): () => boolean {
+  const placement = useScenePlacementStore()
+  const placementRef = useRef(placement)
+  placementRef.current = placement
+  return useCallback(() => placementHeld(placementRef.current), [])
+}
+
+// A placement that starts while the pointer is captured frees it, so the pointer can aim.
+function useReleasePointerWhenPlacing(domElement: HTMLElement): void {
+  const placement = useScenePlacementStore()
+  useEffect(() => {
+    if (placement === null) return
+    return placement.subscribe(() => {
+      if (placementHeld(placement) && document.pointerLockElement === domElement) {
+        document.exitPointerLock()
+      }
+    })
+  }, [placement, domElement])
+}
+
 // Resumes the walk state (or seeds it from the camera the first time), takes control of the
 // camera, and wires the keyboard, click-to-capture, and pointer-look listeners. A walk
 // poses no door: the opening motion hook poses the shown openings on each new scene root and
@@ -59,7 +93,7 @@ function startWalk(session: WalkSession): () => void {
     keyHandlers.onKeyDown(event)
     requestFrame()
   }
-  const onClick = () => void domElement.requestPointerLock()
+  const onClick = captureUnlessPlacing(session)
   const onPointerMove = (event: PointerEvent) => {
     if (document.pointerLockElement !== domElement) return
     input.current = accumulatePointerLook(
@@ -163,6 +197,7 @@ function useWalkSession(
   const { savedWalkPoseRef, onWalkPoseRef } = useWalkPoseHandoff(savedWalkPose, onWalkPose)
   const onOpenDoorsRef = useRef(onOpenDoors)
   onOpenDoorsRef.current = onOpenDoors
+  const placing = usePlacing()
 
   useEffect(() => {
     if (!enabled) return
@@ -180,13 +215,14 @@ function useWalkSession(
       onWalkPose: (pose) => onWalkPoseRef.current(pose),
       onOpenDoors: (openParts) => onOpenDoorsRef.current(openParts),
       requestFrame,
+      placing,
     })
-    // Four values are deliberately left out of the dependencies below. floorElevationMm is
+    // Five values are deliberately left out of the dependencies below. floorElevationMm is
     // read only as the session starts, and a mid-walk change to it must not restart the walk
     // and drop pointer capture; the frame step seats the eye on the active floor at every
     // step, so a change of floor or elevation needs no restart. savedWalkPoseRef,
     // onWalkPoseRef, and onOpenDoorsRef are refs refreshed on every render, so reading them
-    // here cannot go stale.
+    // here cannot go stale, and placing reads such a ref and is the same function every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, camera, domElement, onUserControl, openingsRef, interactionRef, opennessRef])
 
@@ -226,6 +262,7 @@ export function WalkCameraControls(props: WalkCameraControlsProps) {
   const collisionInputs = useWalkCollisionInputs()
   const openingRefs = useOpeningMotion(root, storedOpenDoorIds)
   const requestFrame = useRequestFrame()
+  useReleasePointerWhenPlacing(domElement)
   const walkRefs = useWalkSession(
     props,
     { camera, domElement, floorElevationMm: collisionInputs.floorElevationMm, requestFrame },

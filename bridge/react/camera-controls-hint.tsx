@@ -6,6 +6,9 @@ const HINT_LINES_BY_MODE: Record<NavMode, readonly string[]> = {
   walk: ['Drag to look', 'W A S D to move', 'E to open or close', 'R to shut every opening'],
 }
 
+// While a placement takes the walk pointer, a click places in place of capturing it to look.
+const PLACING_FIRST_LINE = 'Click to place'
+
 // A subtle caption anchored in the bottom-left corner of the pane, out of the canvas
 // layout flow (absolute) so it does not shrink the height-measuring canvas, and inert to
 // pointer events so it never blocks a drag. It reads the design tokens that cascade from
@@ -37,8 +40,9 @@ const HINT_STYLE: CSSProperties = {
  * selection off, so only orbit mode names the click.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the pure hint data ships beside the component that renders it and this slice's test imports cameraControlsHint from ./camera-controls-hint.
-export function cameraControlsHint(mode: NavMode): readonly string[] {
-  return HINT_LINES_BY_MODE[mode]
+export function cameraControlsHint(mode: NavMode, placing = false): readonly string[] {
+  const lines = HINT_LINES_BY_MODE[mode]
+  return placing ? [PLACING_FIRST_LINE, ...lines.slice(1)] : lines
 }
 
 /**
@@ -46,7 +50,13 @@ export function cameraControlsHint(mode: NavMode): readonly string[] {
  * scene canvas. It is inert to pointer events so it never blocks an orbit or look drag.
  * Orbit mode also names clicking to select an object, since walk mode gates selection off.
  */
-export function CameraControlsHint({ mode }: { mode: NavMode }) {
+export function CameraControlsHint({
+  mode,
+  placing = false,
+}: {
+  mode: NavMode
+  placing?: boolean
+}) {
   return (
     <ul
       role="group"
@@ -54,7 +64,7 @@ export function CameraControlsHint({ mode }: { mode: NavMode }) {
       className="camera-controls-hint"
       style={HINT_STYLE}
     >
-      {cameraControlsHint(mode).map((line) => (
+      {cameraControlsHint(mode, placing).map((line) => (
         <li key={line}>{line}</li>
       ))}
     </ul>

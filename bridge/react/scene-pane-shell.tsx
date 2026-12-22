@@ -4,6 +4,8 @@ import { CameraControlsHint } from './camera-controls-hint'
 import { SceneChrome } from './scene-chrome'
 import { useSceneChromeHidden } from './scene-chrome-context'
 import type { NavMode } from './scene-nav-toolbar'
+import { useHeldScenePlacement } from './scene-placement-context'
+import { placementTakesPointer } from './scene-placement-gate'
 
 // Tracks whether a pointer drag is underway on the preview pane so the cursor can switch
 // between grab and grabbing. Native canvas pointer events bubble to the pane wrapper, so
@@ -25,8 +27,13 @@ function useDragging() {
 // internally instead of pushing the canvas below a usable size.
 export const CAMERA_PANE_MIN_HEIGHT_SHARE = '55%'
 
-function paneCursor(chromeHidden: boolean, dragging: boolean): string | undefined {
+function paneCursor(
+  chromeHidden: boolean,
+  dragging: boolean,
+  placing: boolean,
+): string | undefined {
   if (chromeHidden) return undefined
+  if (placing) return 'crosshair'
   return dragging ? 'grabbing' : 'grab'
 }
 
@@ -50,6 +57,7 @@ export function ScenePaneShell({
 }) {
   const { dragging, paneHandlers } = useDragging()
   const chromeHidden = useSceneChromeHidden()
+  const placing = placementTakesPointer({ held: useHeldScenePlacement() !== null, mode })
   return (
     <div
       className="scene-camera-pane"
@@ -57,14 +65,14 @@ export function ScenePaneShell({
         position: 'relative',
         flex: 1,
         minHeight: CAMERA_PANE_MIN_HEIGHT_SHARE,
-        cursor: paneCursor(chromeHidden, dragging),
+        cursor: paneCursor(chromeHidden, dragging, placing),
       }}
       {...paneHandlers}
     >
       {children}
       <SceneChrome>
         {mode === 'walk' && aimGuide ? <AimReticle /> : null}
-        <CameraControlsHint mode={mode} />
+        <CameraControlsHint mode={mode} placing={placing} />
       </SceneChrome>
     </div>
   )

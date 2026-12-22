@@ -23,6 +23,7 @@ import { SceneProxyOverlay } from './scene-proxy-overlay'
 import { SceneProxyProjector } from './scene-proxies'
 import { SceneReadinessBoundary } from './scene-readiness-boundary'
 import { useSceneRevision } from './scene-revision'
+import { ScenePlacement } from './scene-placement'
 import { SceneSelection } from './scene-selection'
 import { selectionAllowed } from './scene-selection-gate'
 import { SceneViewToolbar } from './scene-view-toolbar'
@@ -48,7 +49,8 @@ interface LiveSceneCanvasProps {
   onProxyPositions: (positions: EntityScreenPosition[]) => void
   doorway: DoorwayStand | null
   onSceneAttached: (scene: FramedScene) => () => void
-  pick: SceneView['pick']
+  /** The view's pick and aim, which work in its latest root. */
+  pointer: Pick<SceneView, 'pick' | 'aim'>
   groundTexture: TextureStatus
   backdrop: string | undefined
 }
@@ -106,6 +108,29 @@ function SceneAmbientOcclusion({
   )
 }
 
+// What a click or a pointer does on the canvas: select, gated by the toggle and the mode, and
+// aim and place a held placement, gated inside by the mode.
+function ScenePointerInputs({
+  root,
+  pointer,
+  nav,
+}: {
+  root: FramedScene['root']
+  pointer: LiveSceneCanvasProps['pointer']
+  nav: SceneNavigationState
+}) {
+  return (
+    <>
+      <SceneSelection
+        root={root}
+        pick={pointer.pick}
+        enabled={selectionAllowed({ enabled: nav.selectionEnabled, mode: nav.mode })}
+      />
+      <ScenePlacement aim={pointer.aim} mode={nav.mode} />
+    </>
+  )
+}
+
 // The scene-graph elements that render inside the Canvas: the scene root, the
 // lighting, the selection and proxy wiring, the camera rig, and the ambient-occlusion
 // takeover. Grouped apart from LiveSceneCanvas so that function keeps to the Canvas's
@@ -129,11 +154,7 @@ function LiveSceneContents(props: LiveSceneContentsProps) {
         backdrop={props.backdrop}
         qualitySettings={props.qualitySettings}
       />
-      <SceneSelection
-        root={framed.root}
-        pick={props.pick}
-        enabled={selectionAllowed({ enabled: nav.selectionEnabled, mode: nav.mode })}
-      />
+      <ScenePointerInputs root={framed.root} pointer={props.pointer} nav={nav} />
       <SceneProxyProjector root={framed.root} onPositions={onProxyPositions} />
       <NearWallFade
         targets={framed.nearWallTargets}
@@ -266,7 +287,7 @@ export function LiveSceneView({ backdrop, frameloop = 'demand' }: LiveSceneViewP
           onProxyPositions={setPositions}
           doorway={doorway}
           onSceneAttached={framedScene.onSceneAttached}
-          pick={framedScene.pick}
+          pointer={framedScene}
           groundTexture={framedScene.groundTexture}
           backdrop={backdrop}
         />
