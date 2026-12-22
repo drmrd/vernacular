@@ -62,10 +62,8 @@ describe('a porch roof profile in a document', () => {
     const decoded = valueOf(decodeDocument(encodeDocument(project, undefined).bytes))
 
     expect(decoded.project.floors[0]?.porches?.[0]?.roof).toStrictEqual(porch.roof)
-    expect(CURRENT_SCHEMA_REVISION).toBe(REVISION_WITH_THE_PORCH_ROOF_PROFILE)
-    expect((writtenDocument(project).meta as Json).schemaRevision).toBe(
-      REVISION_WITH_THE_PORCH_ROOF_PROFILE,
-    )
+    expect(CURRENT_SCHEMA_REVISION).toBeGreaterThanOrEqual(REVISION_WITH_THE_PORCH_ROOF_PROFILE)
+    expect((writtenDocument(project).meta as Json).schemaRevision).toBe(CURRENT_SCHEMA_REVISION)
   })
 
   it('writes no profile key for a porch roof without one, and reads it back without one', () => {
