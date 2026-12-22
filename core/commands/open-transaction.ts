@@ -67,7 +67,7 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
     if (rejected !== undefined) return rejected
     this.commands = [...commands]
     const changes = this.host.readChanges(patchBetween(before, this.host.state))
-    return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }
+    return outcomeOf(changes)
   }
 
   commit(): DispatchOutcome {
@@ -90,7 +90,7 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
     const back = patchBetween(this.host.state, this.start)
     restoreAfter(this.host.state, back)
     const changes = this.host.readChanges(back)
-    return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }
+    return outcomeOf(changes)
   }
 
   /** The document as it was when the transaction opened. */
@@ -131,4 +131,9 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   private restoreTo(document: S): void {
     restoreAfter(this.host.state, patchBetween(this.host.state, document))
   }
+}
+
+/** `applied` with the changes, or `unchanged` when there are none. */
+function outcomeOf(changes: ChangeSet): DispatchOutcome {
+  return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }
 }
