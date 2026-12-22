@@ -20,6 +20,7 @@ import { createHarnessAssetRegistry } from './create-asset-library-registry'
 import { portsAreDurable, type BuiltSessionPorts } from './create-session-ports'
 import { NotificationProvider, ThemeProvider } from '../editor/design-system'
 import { DEFAULT_DRAFTING_BACKDROP } from '../editor/plan/drafting-backdrop'
+import { DEFAULT_GHOST_COLOR } from '../editor/plan/ghost-color'
 import { probeStorageCapabilities, type AssetCache, type StorageCapabilities } from '../storage'
 import type { DocumentHandle, SessionPorts } from '../session'
 import { type SurfaceTreatment } from '../core'
@@ -90,10 +91,6 @@ export function App(props: AppProps) {
   )
 }
 
-// The placement ghost color of the harness baselines: the light theme's canvas ghost token made
-// opaque, since the ghost material carries its own see-through opacity.
-const HARNESS_GHOST_COLOR = '#8b692a'
-
 function SceneHarnessApp() {
   // Made once: a registry made on each render would start the texture load again.
   const registry = useMemo(() => createHarnessAssetRegistry(globalThis.fetch.bind(globalThis)), [])
@@ -110,7 +107,7 @@ function SceneHarnessApp() {
         scene={resolveHarnessScene(sceneParam ?? undefined)}
         environment={environment}
         backdrop={DEFAULT_DRAFTING_BACKDROP}
-        ghostColor={HARNESS_GHOST_COLOR}
+        ghostColor={DEFAULT_GHOST_COLOR}
         revisit={revisit}
         quality={harnessQualityLevel(searchParam('quality'))}
       />
