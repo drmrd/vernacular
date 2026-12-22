@@ -238,6 +238,7 @@ export function mountSelectionMove(scene: PressScene, options: SelectionMoveOpti
     viewport: VIEWPORT,
     preferences: DEFAULT_METRIC_PREFERENCES,
     hiddenNodeIds: scene.hiddenNodeIds ?? new Set(),
+    activeFloorId: null,
   }
   const hook = renderHook(() => useSelectionMove(deps), { wrapper })
   const send = (handler: 'onPointerDown' | 'onPointerMove' | 'onPointerUp', event: unknown) => {

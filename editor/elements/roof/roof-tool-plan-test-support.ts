@@ -208,6 +208,12 @@ function liveViewport(probed: Probed): Viewport {
   return probed.viewport.viewport
 }
 
+/** The active tool of the plan, which only a plan in an active tool provider has. */
+function activeTools(probed: Probed): ActiveToolValue {
+  if (probed.tools === undefined) throw new Error('changeTool needs an ActiveToolProvider')
+  return probed.tools
+}
+
 /**
  * Pointer input on the plan canvas, mapped through a fixed viewport so a pointer event lands on a
  * known plan point. jsdom has no layout, so the canvas gets a bounding box the size of its pixels.
@@ -247,7 +253,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
     /** Makes the tool of that id the active one, which puts the tool in use away. */
-    changeTool: (toolId: string) => act(() => probed.tools?.setTool(toolId)),
+    changeTool: (toolId: string) => act(() => activeTools(probed).setTool(toolId)),
     turnSnappingOff: () => act(() => probed.snap?.setEnabled(false)),
     /** Zooms the plan to `scale` pixels per millimeter, which sets the catch radius in millimeters. */
     zoomTo: (scale: number) =>
