@@ -68,6 +68,17 @@ describe('the end of a drag of a handle', () => {
     expect(dispatchedTypes()).toEqual([])
   })
 
+  it('leaves no history entry when the drag comes back to the press before release', () => {
+    const { dragTo, release, session, dispatchedTypes, roofOutline, before } = draggedSouthCorner()
+
+    dragTo(SOUTH_CORNER)
+    release(SOUTH_CORNER)
+
+    expect(roofOutline()).toEqual(before)
+    expect(session.canUndo()).toBe(false)
+    expect(dispatchedTypes()).toEqual([])
+  })
+
   it('leaves no history entry when another tool becomes the active one', () => {
     const { changeTool, release, session, roofOutline, before } = draggedSouthCorner()
 

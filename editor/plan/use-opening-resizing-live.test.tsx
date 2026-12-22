@@ -118,6 +118,17 @@ describe('the end of a drag of a jamb of the selected door', () => {
     expect(plan.session.canUndo()).toBe(false)
   })
 
+  it('leaves no history entry when the drag comes back to the press before release', () => {
+    const plan = draggedJamb()
+
+    plan.dragTo(RIGHT_JAMB)
+    plan.release(RIGHT_JAMB)
+
+    expect(plan.door().width).toBe(DOOR_WIDTH_MM)
+    expect(plan.session.canUndo()).toBe(false)
+    expect(plan.dispatchedTypes()).toEqual([])
+  })
+
   it('leaves no history entry when another tool becomes the active one', () => {
     const plan = draggedJamb()
 

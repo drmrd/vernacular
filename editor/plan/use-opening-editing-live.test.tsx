@@ -99,6 +99,17 @@ describe('the end of a drag of the selected door', () => {
     expect(plan.session.canUndo()).toBe(false)
   })
 
+  it('leaves no history entry when the drag comes back to the press before release', () => {
+    const plan = draggedDoor()
+
+    plan.dragTo(DOOR_CENTER)
+    plan.release(DOOR_CENTER)
+
+    expect(plan.door().position).toBe(DOOR_CENTER.x)
+    expect(plan.session.canUndo()).toBe(false)
+    expect(plan.dispatchedTypes()).toEqual([])
+  })
+
   it('leaves no history entry when another tool becomes the active one', () => {
     const plan = draggedDoor()
 
