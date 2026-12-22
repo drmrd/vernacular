@@ -37,11 +37,10 @@ export function windowWidthOnFacet(
 export function checkFacetWindow(
   window: BayFacetWindow,
   facetLength: number,
-  jamb: number | FacetJambs,
+  jambs: FacetJambs,
 ): string | undefined {
   const refusal = checkWindowHeights(window)
   if (refusal !== undefined) return refusal
-  const jambs: FacetJambs = typeof jamb === 'number' ? [jamb, jamb] : jamb
   const widest = clearSpan(facetLength, jambs)
   const width = window.width ?? widest
   const isWideEnough = window.width === undefined || window.width >= MIN_OPENING_WIDTH_MM
