@@ -41,7 +41,7 @@ export function withDefaultFacetWindows(bay: Bay): Bay {
 /**
  * The changed bay with one facet entry for each of its facets after its facet count changed. The
  * facets that remain keep their entries by number, and added facets take the default window. A bay
- * that stored no entries stores none while its count falls.
+ * that stored no entries stores none while its count stays or falls.
  */
 export function withFacetsForCount(before: Bay, after: Bay): Bay {
   const [was, now] = [facetLengths(before).length, facetLengths(after).length]
