@@ -18,7 +18,6 @@ const NEW_PLATE_HEIGHT_MM = 3000
 const BREAK_HEIGHT_MM = 1000
 const HIGHER_BREAK_HEIGHT_MM = 1500
 const GENTLE_PITCH_ABOVE = 0.25
-const SCRUB_BREAK_HEIGHTS = [1400, 1300, 1200, 1100, 1000]
 const EXTENSIONS = { houseNote: 'kept' }
 
 const BREAK: RoofBreak = { height: BREAK_HEIGHT_MM, pitchAbove: GENTLE_PITCH_ABOVE }
@@ -107,21 +106,6 @@ describe('setRoofParameters with a profile', () => {
 
     dispatcher.undo()
 
-    expect(groundRoof(project)).toStrictEqual(roof)
-  })
-
-  it('undoes a scrub of the break height in a row back to the first break', () => {
-    const roof = profiledRoof()
-    const project = projectWithRoofs([roof])
-    const dispatcher = roofDispatcher(project)
-
-    for (const height of SCRUB_BREAK_HEIGHTS) {
-      const scrubbed = withBreaks({ ...BREAK, height })
-      dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', scrubbed))
-    }
-    expect(groundRoof(project)?.profile?.breaks[0]?.height).toBe(SCRUB_BREAK_HEIGHTS.at(-1))
-
-    dispatcher.undo()
     expect(groundRoof(project)).toStrictEqual(roof)
   })
 })

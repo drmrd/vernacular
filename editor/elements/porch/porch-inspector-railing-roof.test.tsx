@@ -165,12 +165,14 @@ describe('Porch inspector roof group', () => {
     )
   })
 
-  it('undoes two pitch commits in a row in one step', async () => {
+  it('undoes two pitch commits in a row in two steps, the first giving back the first commit', async () => {
     const { session } = renderPorch(samplePorch())
 
     await enterPitch(NEW_PITCH_DEGREES)
     await enterPitch(SECOND_PITCH_DEGREES)
     expect(storedPorch(session)?.roof?.pitch).toBeCloseTo(SECOND_PITCH, 10)
+    act(() => session.undo())
+    expect(storedPorch(session)?.roof?.pitch).toBeCloseTo(NEW_PITCH, 10)
     act(() => session.undo())
 
     expect(storedPorch(session)?.roof?.pitch).toBe(sampleRoof().pitch)

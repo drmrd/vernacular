@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { PorchEdge } from '../model/porch'
 import type { Project } from '../model/types'
-import type { LegacyCoalescing } from './command'
 import { Dispatcher } from './dispatcher'
+import { MOVE_BAY, moveBay } from './handlers/bay-commands'
 import { SET_CHIMNEY, setChimney } from './handlers/chimney-commands'
 import * as porches from './handlers/porch-commands'
 import * as projects from './handlers/project-commands'
@@ -12,8 +13,6 @@ import type { OpenTransaction } from './open-transaction'
 import type { ProjectCommand, ProjectCommandMap } from './project-command-map'
 import { createExtensionsFixture } from './testing/extensions-fixture'
 import { fullRegistry, sampleOf } from './testing/sample-results'
-
-type MergingCommand = ProjectCommand & LegacyCoalescing
 
 /** The history after the commands are dispatched to one document, in order. */
 function historyOf(commands: (project: Project) => readonly ProjectCommand[]) {
@@ -29,52 +28,81 @@ function expectOnlyData(entry: HistoryEntry | undefined): void {
   expect(structuredClone(entry)).toStrictEqual(entry)
 }
 
-/** One command of each creator whose commands merge with the one before them. */
-const MERGING_COMMANDS: Readonly<Record<string, (project: Project) => MergingCommand>> = {
-  renameFloor(project) {
+/** How far the second command of a pair moves its value from the first one's. */
+const SECOND_VALUE_OFFSET_MM = 100
+
+/**
+ * One command of each creator that a field or a drag sends again and again as it changes. An
+ * offset gives a command on the same target with another value.
+ */
+const REPEATED_COMMANDS: Readonly<
+  Record<string, (project: Project, offset?: number) => ProjectCommand>
+> = {
+  renameFloor(project, offset = 0) {
     const { floorId, name } = sampleOf(projects.RENAME_FLOOR, project).params
-    return projects.renameFloor(floorId, name)
+    return projects.renameFloor(floorId, `${name} ${offset}`)
   },
-  setFloorCeilingHeight(project) {
+  setFloorCeilingHeight(project, offset = 0) {
     const { floorId, height } = sampleOf(projects.SET_FLOOR_CEILING_HEIGHT, project).params
-    return projects.setFloorCeilingHeight(floorId, height)
+    return projects.setFloorCeilingHeight(floorId, height + offset)
   },
-  setFloorElevation(project) {
+  setFloorElevation(project, offset = 0) {
     const { floorId, elevation } = sampleOf(projects.SET_FLOOR_ELEVATION, project).params
-    return projects.setFloorElevation(floorId, elevation)
+    return projects.setFloorElevation(floorId, elevation + offset)
   },
-  moveStair(project) {
+  moveStair(project, offset = 0) {
     const { stairId, position } = sampleOf(MOVE_STAIR, project).params
-    return moveStair(stairId, position)
+    return moveStair(stairId, { x: position.x + offset, y: position.y })
   },
-  setChimney(project) {
+  moveBay(project, offset = 0) {
+    const { floorId, bayId, position } = sampleOf(MOVE_BAY, project).params
+    // Back toward the opening of the wall: past the bay the wall has no room for the offset.
+    return moveBay(floorId, bayId, position - offset)
+  },
+  setChimney(project, offset = 0) {
     const { chimneyId, changes } = sampleOf(SET_CHIMNEY, project).params
-    return setChimney(chimneyId, changes)
+    const heightAboveRoof = (changes.heightAboveRoof ?? 0) + offset
+    return setChimney(chimneyId, { ...changes, heightAboveRoof })
   },
-  setRoofOutline(project) {
+  setRoofOutline(project, offset = 0) {
     const { floorId, roofId, outline } = sampleOf(roofs.SET_ROOF_OUTLINE, project).params
-    return roofs.setRoofOutline(floorId, roofId, outline)
+    const moved = outline.map((edge) => ({
+      ...edge,
+      start: { x: edge.start.x, y: edge.start.y + offset },
+    }))
+    return roofs.setRoofOutline(floorId, roofId, moved)
   },
-  setRoofParameters(project) {
+  setRoofParameters(project, offset = 0) {
     const { floorId, roofId, parameters } = sampleOf(roofs.SET_ROOF_PARAMETERS, project).params
-    return roofs.setRoofParameters(floorId, roofId, parameters)
+    const overhang = parameters.overhang + offset
+    return roofs.setRoofParameters(floorId, roofId, { ...parameters, overhang })
   },
-  setPorchOutline(project) {
+  setPorchOutline(project, offset = 0) {
     const { floorId, porchId, outline } = sampleOf(porches.SET_PORCH_OUTLINE, project).params
-    return porches.setPorchOutline(floorId, porchId, outline)
+    return porches.setPorchOutline(floorId, porchId, widened(outline, offset))
   },
-  setPorchOutlineAndSteps(project) {
+  setPorchOutlineAndSteps(project, offset = 0) {
     const { floorId, porchId, outline } = sampleOf(porches.SET_PORCH_OUTLINE, project).params
-    return porches.setPorchOutlineAndSteps(floorId, porchId, { outline, steps: [] })
+    const payload = { outline: widened(outline, offset), steps: [] }
+    return porches.setPorchOutlineAndSteps(floorId, porchId, payload)
   },
-  setPorchParameters(project) {
+  setPorchParameters(project, offset = 0) {
     const { floorId, porchId, parameters } = sampleOf(porches.SET_PORCH_PARAMETERS, project).params
-    return porches.setPorchParameters(floorId, porchId, parameters)
+    const deckDrop = parameters.deckDrop + offset
+    return porches.setPorchParameters(floorId, porchId, { ...parameters, deckDrop })
   },
-  setPorchSteps(project) {
+  setPorchSteps(project, offset = 0) {
     const { floorId, porchId, steps } = sampleOf(porches.SET_PORCH_STEPS, project).params
-    return porches.setPorchSteps(floorId, porchId, steps)
+    const moved = steps.map((flight) => ({ ...flight, position: flight.position + offset }))
+    return porches.setPorchSteps(floorId, porchId, moved)
   },
+}
+
+/** The outline with its far side moved out, so the porch is wider and stays a rectangle. */
+function widened(outline: readonly PorchEdge[], offset: number): PorchEdge[] {
+  return outline.map((edge) =>
+    edge.start.x > 0 ? { ...edge, start: { x: edge.start.x + offset, y: edge.start.y } } : edge,
+  )
 }
 
 describe('the history entry of every registered command', () => {
@@ -89,15 +117,18 @@ describe('the history entry of every registered command', () => {
   })
 })
 
-describe('the history entry of a command that can merge', () => {
-  it.each(Object.entries(MERGING_COMMANDS))(
-    'of %s holds only data, after one command and after two',
+describe('the history entries of a command sent twice with two values', () => {
+  it.each(Object.entries(REPEATED_COMMANDS))(
+    'of %s are one step each, and hold only data',
     (_creator, build) => {
       const [afterOne] = historyOf((project) => [build(project)])
-      const afterTwo = historyOf((project) => [build(project), build(project)])
+      const afterTwo = historyOf((project) => [
+        build(project),
+        build(project, SECOND_VALUE_OFFSET_MM),
+      ])
 
-      expect(afterTwo).toHaveLength(1)
-      for (const entry of [afterOne, afterTwo[0]]) {
+      expect(afterTwo).toHaveLength(2)
+      for (const entry of [afterOne, ...afterTwo]) {
         expectOnlyData(entry)
         expect(Object.keys(entry?.commands[0] ?? {}).sort()).toEqual([
           'description',
@@ -109,12 +140,12 @@ describe('the history entry of a command that can merge', () => {
   )
 })
 
-describe('the history entry of a transaction that holds a command that can merge', () => {
+describe('the history entry of a transaction that holds one of those commands', () => {
   const COMMAND_KEYS = ['description', 'params', 'type']
 
   function committedEntry(
-    build: (project: Project) => MergingCommand,
-    fill: (transaction: OpenTransaction<ProjectCommandMap>, command: MergingCommand) => void,
+    build: (project: Project) => ProjectCommand,
+    fill: (transaction: OpenTransaction<ProjectCommandMap>, command: ProjectCommand) => void,
   ) {
     const project = createExtensionsFixture()
     const dispatcher = new Dispatcher(project, fullRegistry())
@@ -124,7 +155,7 @@ describe('the history entry of a transaction that holds a command that can merge
     return dispatcher.history()[0]
   }
 
-  it.each(Object.entries(MERGING_COMMANDS))(
+  it.each(Object.entries(REPEATED_COMMANDS))(
     'of %s holds only data, whether it was stepped or replaced in',
     (_creator, build) => {
       const stepped = committedEntry(build, (transaction, command) => transaction.dispatch(command))

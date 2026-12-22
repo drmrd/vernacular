@@ -5,13 +5,7 @@ import type { Project } from '../../model/types'
 import { roofBody } from '../../roof/roof-body'
 import { MAXIMUM_ROOF_OVERHANG_MM, MAXIMUM_ROOF_PITCH } from '../../roof/roof-rules'
 import { BOX_ROOF_OVERHANG_MM, BOX_ROOF_WIDTH_MM, boxRoof } from '../testing/box-roof'
-import {
-  SET_ROOF_PARAMETERS,
-  removeRoof,
-  setRoofOutline,
-  setRoofParameters,
-  type RoofParameters,
-} from './roof-commands'
+import { SET_ROOF_PARAMETERS, setRoofParameters, type RoofParameters } from './roof-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -33,7 +27,6 @@ const CLEARANCE_MM = 100
 const LARGER_OVERHANG_MM = BOX_ROOF_OVERHANG_MM + 2 * CLEARANCE_MM
 /** Far enough south of the first roof that the two never overlap. */
 const SECOND_ROOF_SOUTH_MM = 20_000
-const SCRUB_PITCHES = [0.55, 0.6, 0.65, 0.7, 0.75]
 const EXTENSIONS = { houseNote: 'kept' }
 
 const PARAMETERS: RoofParameters = {
@@ -193,71 +186,6 @@ describe('setRoofParameters', () => {
       dispatcher.redo()
       expect(groundRoof(project)).toStrictEqual({ ...roof, ...PARAMETERS })
     })
-  })
-})
-
-describe('setRoofParameters as one undo step for a scrub', () => {
-  it('undoes five commands in a row for one roof back to the first values', () => {
-    const roof = boxRoof('r1')
-    const project = projectWithRoofs([roof])
-    const dispatcher = roofDispatcher(project)
-
-    for (const pitch of SCRUB_PITCHES) {
-      dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', withPitch(pitch)))
-    }
-    expect(groundRoof(project)?.pitch).toBe(SCRUB_PITCHES.at(-1))
-
-    dispatcher.undo()
-    expect(groundRoof(project)).toStrictEqual(roof)
-
-    dispatcher.redo()
-    expect(groundRoof(project)).toStrictEqual({ ...roof, ...withPitch(SCRUB_PITCHES.at(-1) ?? 0) })
-  })
-
-  it('starts a new step for a command on another roof', () => {
-    const project = projectWithRoofs([boxRoof('r1'), secondRoof()])
-    const dispatcher = roofDispatcher(project)
-    dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS))
-    dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r2', PARAMETERS))
-
-    dispatcher.undo()
-
-    expect(groundRoof(project, 'r1')).toEqual({ ...boxRoof('r1'), ...PARAMETERS })
-    expect(groundRoof(project, 'r2')).toEqual(secondRoof())
-  })
-
-  it('starts a new step for a roof with the same id on another floor', () => {
-    const project = projectWithRoofs([boxRoof('r1')])
-    const upper = project.floors[1]
-    if (!upper) throw new Error('The project has an upper floor')
-    project.floors[1] = { ...upper, roofs: [boxRoof('r1')] }
-    const dispatcher = roofDispatcher(project)
-    dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS))
-    dispatcher.dispatch(setRoofParameters(UPPER_FLOOR_ID, 'r1', PARAMETERS))
-
-    dispatcher.undo()
-
-    expect(groundRoof(project)).toEqual({ ...boxRoof('r1'), ...PARAMETERS })
-    expect(project.floors[1]?.roofs?.[0]).toEqual(boxRoof('r1'))
-  })
-
-  it('starts a new step after a command of another type in between', () => {
-    const project = projectWithRoofs([boxRoof('r1'), secondRoof()])
-    const dispatcher = roofDispatcher(project)
-    dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', withPitch(SCRUB_PITCHES[0] ?? 1)))
-    dispatcher.dispatch(removeRoof(GROUND_FLOOR_ID, 'r2'))
-    dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS))
-
-    dispatcher.undo()
-
-    expect(groundRoof(project)?.pitch).toBe(SCRUB_PITCHES[0])
-  })
-
-  it('does not merge with a command of another type that names the same floor and roof', () => {
-    const edit = setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS)
-
-    expect(edit.coalesceWith?.(removeRoof(GROUND_FLOOR_ID, 'r1'))).toBeNull()
-    expect(edit.coalesceWith?.(setRoofOutline(GROUND_FLOOR_ID, 'r1', []))).toBeNull()
   })
 })
 

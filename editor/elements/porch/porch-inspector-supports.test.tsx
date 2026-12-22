@@ -140,12 +140,14 @@ describe('Porch inspector supports fields', () => {
     )
   })
 
-  it('undoes two pier height commits in a row in one step', async () => {
+  it('undoes two pier height commits in a row in two steps, the first giving back the first commit', async () => {
     const { session } = renderPorch(samplePorch())
 
     await enterLength('Pier height', NEW_PIER_HEIGHT_MM)
     await enterLength('Pier height', SECOND_PIER_HEIGHT_MM)
     expect(storedPorch(session)?.supports?.pierHeight).toBe(SECOND_PIER_HEIGHT_MM)
+    act(() => session.undo())
+    expect(storedPorch(session)?.supports?.pierHeight).toBe(NEW_PIER_HEIGHT_MM)
     act(() => session.undo())
 
     expect(storedPorch(session)?.supports?.pierHeight).toBe(sampleSupports().pierHeight)

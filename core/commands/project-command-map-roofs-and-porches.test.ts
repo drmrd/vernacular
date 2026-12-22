@@ -1,5 +1,4 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import type { LegacyCoalescing } from './command'
 import * as roofs from './handlers/roof-commands'
 import * as porches from './handlers/porch-commands'
 import { registerRoofCommands } from './handlers/roof-command-handlers'
@@ -49,9 +48,9 @@ describe('the roof commands', () => {
     >()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('hold no merge of repeated edits beside the command of their type', () => {
     expectTypeOf(roofs.setRoofParameters).returns.toEqualTypeOf<
-      ProjectCommand<typeof roofs.SET_ROOF_PARAMETERS> & LegacyCoalescing
+      ProjectCommand<typeof roofs.SET_ROOF_PARAMETERS>
     >()
   })
 
@@ -104,12 +103,12 @@ describe('the porch commands', () => {
     >()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('hold no merge of repeated edits beside the command of their type', () => {
     expectTypeOf(porches.setPorchParameters).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_PARAMETERS> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_PARAMETERS>
     >()
     expectTypeOf(porches.setPorchSteps).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_STEPS> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_STEPS>
     >()
   })
 

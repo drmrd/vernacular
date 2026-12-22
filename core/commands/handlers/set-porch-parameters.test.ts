@@ -2,13 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Porch, PorchSupports } from '../../model/porch'
 import type { Project } from '../../model/types'
 import { samplePorch } from '../../porch/porch-samples-test-support'
-import {
-  SET_PORCH_PARAMETERS,
-  removePorch,
-  setPorchOutline,
-  setPorchParameters,
-  type PorchParameters,
-} from './porch-commands'
+import { SET_PORCH_PARAMETERS, setPorchParameters, type PorchParameters } from './porch-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -23,7 +17,6 @@ const NEW_PLATE_HEIGHT_MM = 2600
 const NEW_PITCH = 0.5
 const NEW_OVERHANG_MM = 200
 const NEW_RAILING_HEIGHT_MM = 1000
-const SCRUB_PITCHES = [0.3, 0.35, 0.4, 0.45, 0.5]
 const EXTENSIONS = { houseNote: 'kept' }
 /** Just past the largest pitch the porch rules allow. */
 const TOO_STEEP_PITCH = 5.01
@@ -163,81 +156,6 @@ describe('setPorchParameters', () => {
     dispatcher.undo()
 
     expect(porchOnGround(project)).toStrictEqual(porch)
-  })
-})
-
-describe('setPorchParameters as one undo step for a scrub', () => {
-  it('undoes five commands in a row for one porch back to the first values', () => {
-    const porch = samplePorch()
-    const project = projectWithPorches({ ground: [porch] })
-    const dispatcher = porchDispatcher(project)
-
-    for (const pitch of SCRUB_PITCHES) {
-      dispatcher.dispatch(setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', withPitch(pitch)))
-    }
-    expect(porchOnGround(project)?.roof?.pitch).toBe(SCRUB_PITCHES.at(-1))
-
-    dispatcher.undo()
-    expect(porchOnGround(project)).toStrictEqual(porch)
-
-    dispatcher.redo()
-    expect(porchOnGround(project)).toStrictEqual({
-      ...porch,
-      ...withPitch(SCRUB_PITCHES.at(-1) ?? 0),
-    })
-  })
-
-  it('starts a new step for a command on another porch', () => {
-    const project = projectWithPorches({
-      ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
-    })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', PARAMETERS))
-    dispatcher.dispatch(setPorchParameters(GROUND_FLOOR_ID, 'porch-other', PARAMETERS))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)).toEqual({ ...samplePorch(), ...PARAMETERS })
-    expect(porchOnGround(project, 'porch-other')).toEqual(samplePorch({ id: 'porch-other' }))
-  })
-
-  // Dispatch cannot build this document, because porch ids share one namespace across the
-  // building. A loaded file can, and only this test catches a coalescer that drops the floor id.
-  it('starts a new step for a porch with the same id on another floor', () => {
-    const project = projectWithPorches({ ground: [samplePorch()], upper: [samplePorch()] })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', PARAMETERS))
-    dispatcher.dispatch(setPorchParameters(UPPER_FLOOR_ID, 'porch-sample', PARAMETERS))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)).toEqual({ ...samplePorch(), ...PARAMETERS })
-    expect(project.floors[1]?.porches).toEqual([samplePorch()])
-  })
-
-  it('starts a new step after a command of another type in between', () => {
-    const project = projectWithPorches({
-      ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
-    })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(
-      setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', withPitch(SCRUB_PITCHES[0] ?? 1)),
-    )
-    dispatcher.dispatch(removePorch(GROUND_FLOOR_ID, 'porch-other'))
-    dispatcher.dispatch(setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', PARAMETERS))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)?.roof?.pitch).toBe(SCRUB_PITCHES[0])
-  })
-
-  it('does not merge with a command of another type that names the same floor and porch', () => {
-    const edit = setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', PARAMETERS)
-
-    expect(edit.coalesceWith?.(removePorch(GROUND_FLOOR_ID, 'porch-sample'))).toBeNull()
-    expect(
-      edit.coalesceWith?.(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', samplePorch().outline)),
-    ).toBeNull()
   })
 })
 

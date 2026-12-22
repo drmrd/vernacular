@@ -12,9 +12,14 @@ import type { Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
 import { moveBay } from './handlers/bay-commands'
 import { setChimney } from './handlers/chimney-commands'
-import { setPorchOutline, setPorchOutlineAndSteps } from './handlers/porch-commands'
-import { setFloorCeilingHeight, setFloorElevation } from './handlers/project-commands'
-import { setRoofOutline } from './handlers/roof-commands'
+import {
+  setPorchOutline,
+  setPorchOutlineAndSteps,
+  setPorchParameters,
+  setPorchSteps,
+} from './handlers/porch-commands'
+import { renameFloor, setFloorCeilingHeight, setFloorElevation } from './handlers/project-commands'
+import { setRoofOutline, setRoofParameters } from './handlers/roof-commands'
 import { moveStair } from './handlers/stair-commands'
 import { boxRoof } from './testing/box-roof'
 import { projectDispatcher } from './testing/sample-results'
@@ -90,6 +95,29 @@ const SCRUBS: { creator: string; command: (run: number) => ProjectCommand }[] = 
     creator: 'setFloorCeilingHeight',
     command: (run) => setFloorCeilingHeight(GROUND, 2600 + 100 * run),
   },
+  {
+    creator: 'setRoofParameters',
+    command: (run) =>
+      setRoofParameters(GROUND, 'r1', { ...boxRoof('r1'), pitch: 0.3 + 0.1 * (run + 1) }),
+  },
+  {
+    creator: 'setPorchParameters',
+    command: (run) =>
+      setPorchParameters(GROUND, 'porch-sample', {
+        ...samplePorch(),
+        deckDrop: samplePorch().deckDrop + 10 * (run + 1),
+      }),
+  },
+  {
+    creator: 'setPorchSteps',
+    command: (run) =>
+      setPorchSteps(
+        GROUND,
+        'porch-sample',
+        samplePorch().steps.map((flight) => ({ ...flight, position: flight.position + 50 * run })),
+      ),
+  },
+  { creator: 'renameFloor', command: (run) => renameFloor(GROUND, `Ground ${String(run)}`) },
   {
     creator: 'setChimney',
     command: (run) => setChimney('c1', { position: { x: 100 * (run + 1), y: 0 } }),

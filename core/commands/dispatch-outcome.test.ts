@@ -132,7 +132,7 @@ describe('a command that merges into the previous step', () => {
 describe('a floor renamed and renamed back on a project', () => {
   const FLOOR = FIXTURE_IDS.groundFloor
 
-  it('is applied twice, each time with the floor as changed, and leaves no step behind', () => {
+  it('is applied twice, each time with the floor as changed, and leaves two steps behind', () => {
     const project = schemaFixture()
     const firstName = project.floors[0]!.name
     const dispatcher = projectDispatcher(project)
@@ -147,8 +147,13 @@ describe('a floor renamed and renamed back on a project', () => {
         listing({ floorsChanged: [FLOOR] }),
       )
     }
-    expect(dispatcher.history()).toHaveLength(stepsBefore)
+    expect(dispatcher.history()).toHaveLength(stepsBefore + 2)
     expect(dispatcher.canRedo()).toBe(false)
+    expect(project.floors[0]!.name).toBe(firstName)
+
+    dispatcher.undo()
+    expect(project.floors[0]!.name).toBe('Back parlor')
+    dispatcher.undo()
     expect(project.floors[0]!.name).toBe(firstName)
   })
 })

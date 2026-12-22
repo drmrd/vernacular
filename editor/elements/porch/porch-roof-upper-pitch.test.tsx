@@ -60,12 +60,15 @@ describe('the Upper pitch field of the porch inspector', () => {
     expect(session.canUndo()).toBe(false)
   })
 
-  it('undoes an upper pitch edit and a break height edit in a row in one step', async () => {
+  it('undoes an upper pitch edit and a break height edit in a row in two steps, the newest first', async () => {
     const { session } = renderPorch(mansardPorch())
 
     await typeInto('Upper pitch', String(NEW_UPPER_PITCH_DEGREES))
     await enterLength('Break height', NEW_BREAK_HEIGHT_MM)
     expect(storedBreak(session)?.height).toBe(NEW_BREAK_HEIGHT_MM)
+    act(() => session.undo())
+    expect(storedBreak(session)?.height).toBe(MANSARD_BREAK_HEIGHT_MM)
+    expectDegrees(storedBreak(session)?.pitchAbove, NEW_UPPER_PITCH_DEGREES)
     act(() => session.undo())
 
     expect(storedPorch(session)).toStrictEqual(mansardPorch())

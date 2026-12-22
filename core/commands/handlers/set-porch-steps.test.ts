@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Porch, PorchSteps } from '../../model/porch'
 import type { Project } from '../../model/types'
 import { samplePorch } from '../../porch/porch-samples-test-support'
-import { SET_PORCH_STEPS, removePorch, setPorchOutline, setPorchSteps } from './porch-commands'
+import { SET_PORCH_STEPS, setPorchSteps } from './porch-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -14,7 +14,6 @@ import {
 } from './porch-commands-test-support'
 
 const EXTENSIONS = { houseNote: 'kept' }
-const DRAG_POSITIONS = [2000, 2500, 3000, 3500, 4000]
 const FLIGHT_WIDTH_MM = 1200
 const TREAD_DEPTH_MM = 280
 
@@ -115,76 +114,6 @@ describe('setPorchSteps on a porch stored clockwise', () => {
     porchDispatcher(project).dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', steps))
 
     expect(porchOnGround(project)).toEqual({ ...porch, outline: samplePorch().outline, steps })
-  })
-})
-
-describe('setPorchSteps as one undo step for a drag', () => {
-  it('undoes five commands in a row for one porch back to the first steps', () => {
-    const porch = samplePorch()
-    const project = projectWithPorches({ ground: [porch] })
-    const dispatcher = porchDispatcher(project)
-
-    for (const position of DRAG_POSITIONS) {
-      dispatcher.dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(position)))
-    }
-    expect(porchOnGround(project)?.steps).toEqual(draggedTo(DRAG_POSITIONS.at(-1) ?? 0))
-
-    dispatcher.undo()
-    expect(porchOnGround(project)).toStrictEqual(porch)
-
-    dispatcher.redo()
-    expect(porchOnGround(project)?.steps).toEqual(draggedTo(DRAG_POSITIONS.at(-1) ?? 0))
-  })
-
-  it('starts a new step for a command on another porch', () => {
-    const project = projectWithPorches({
-      ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
-    })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(2000)))
-    dispatcher.dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-other', draggedTo(2000)))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)?.steps).toEqual(draggedTo(2000))
-    expect(porchOnGround(project, 'porch-other')).toEqual(samplePorch({ id: 'porch-other' }))
-  })
-
-  // Dispatch cannot build this document, because porch ids share one namespace across the
-  // building. A loaded file can, and only this test catches a coalescer that drops the floor id.
-  it('starts a new step for a porch with the same id on another floor', () => {
-    const project = projectWithPorches({ ground: [samplePorch()], upper: [samplePorch()] })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(2000)))
-    dispatcher.dispatch(setPorchSteps(UPPER_FLOOR_ID, 'porch-sample', draggedTo(2000)))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)?.steps).toEqual(draggedTo(2000))
-    expect(project.floors[1]?.porches).toEqual([samplePorch()])
-  })
-
-  it('starts a new step after a command of another type in between', () => {
-    const project = projectWithPorches({
-      ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
-    })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(2000)))
-    dispatcher.dispatch(removePorch(GROUND_FLOOR_ID, 'porch-other'))
-    dispatcher.dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(3000)))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)?.steps).toEqual(draggedTo(2000))
-  })
-
-  it('does not merge with a command of another type that names the same floor and porch', () => {
-    const edit = setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', draggedTo(2000))
-
-    expect(edit.coalesceWith?.(removePorch(GROUND_FLOOR_ID, 'porch-sample'))).toBeNull()
-    expect(
-      edit.coalesceWith?.(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', samplePorch().outline)),
-    ).toBeNull()
   })
 })
 
