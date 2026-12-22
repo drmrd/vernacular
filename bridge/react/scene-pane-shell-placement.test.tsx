@@ -1,0 +1,86 @@
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { createScenePlacementStore } from '../scene-placement/scene-placement-store'
+import { aPlacement } from '../scene-placement/scene-placement-test-support'
+import { cameraControlsHint } from './camera-controls-hint'
+import { ScenePlacementProvider } from './scene-placement-context'
+import { ScenePaneShell } from './scene-pane-shell'
+import type { NavMode } from './scene-nav-toolbar'
+
+afterEach(cleanup)
+
+function mount(mode: NavMode, store = createScenePlacementStore()) {
+  const view = render(
+    <ScenePlacementProvider store={store}>
+      <ScenePaneShell mode={mode} aimGuide={false}>
+        <div>canvas stand-in</div>
+      </ScenePaneShell>
+    </ScenePlacementProvider>,
+  )
+  const pane = view.container.querySelector<HTMLElement>('.scene-camera-pane')
+  if (pane === null) throw new Error('the camera pane is not rendered')
+  return { ...view, pane, store }
+}
+
+function hintLines(): string[] {
+  const group = screen.getByRole('group', { name: 'Camera controls' })
+  return Array.from(group.querySelectorAll('li'), (item) => item.textContent ?? '')
+}
+
+describe('ScenePaneShell while a placement takes the pointer', () => {
+  it('shows a crosshair cursor and the click-to-place hint in walk mode with a placement held', () => {
+    const store = createScenePlacementStore()
+    store.set(aPlacement())
+
+    const { pane } = mount('walk', store)
+
+    expect(pane.style.cursor).toBe('crosshair')
+    expect(hintLines()).toContain('Click to place')
+  })
+
+  it('keeps the rest of the walk hint beside the click-to-place line', () => {
+    const store = createScenePlacementStore()
+    store.set(aPlacement())
+
+    mount('walk', store)
+
+    expect(hintLines()).toEqual(
+      expect.arrayContaining(cameraControlsHint('walk').filter((line) => line.includes('move'))),
+    )
+  })
+
+  it('follows the placement: crosshair when it starts, the usual cursor and hint when it ends', () => {
+    const { pane, store } = mount('walk')
+    expect(pane.style.cursor).toBe('grab')
+    expect(hintLines()).toEqual(cameraControlsHint('walk'))
+
+    act(() => store.set(aPlacement()))
+    expect(pane.style.cursor).toBe('crosshair')
+
+    act(() => store.set(null))
+    expect(pane.style.cursor).toBe('grab')
+    expect(hintLines()).toEqual(cameraControlsHint('walk'))
+  })
+
+  it('keeps the orbit cursor and hint in orbit mode with a placement held, where a click selects', () => {
+    const store = createScenePlacementStore()
+    store.set(aPlacement())
+
+    const { pane } = mount('orbit', store)
+
+    expect(pane.style.cursor).toBe('grab')
+    expect(hintLines()).toEqual(cameraControlsHint('orbit'))
+  })
+
+  it('works with no provider, as in the scene harness', () => {
+    const { container } = render(
+      <ScenePaneShell mode="walk" aimGuide={false}>
+        <div>canvas stand-in</div>
+      </ScenePaneShell>,
+    )
+
+    const pane = container.querySelector<HTMLElement>('.scene-camera-pane')
+    expect(pane?.style.cursor).toBe('grab')
+  })
+})

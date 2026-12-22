@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react'
+import { useEffect } from 'react'
 import { vi } from 'vitest'
 
 import type { SceneAim } from '../../core'
@@ -8,7 +9,18 @@ import { STRAIGHT_DOWN_AIM } from '../scene-placement/scene-placement-test-suppo
 /** The side of the square canvas the stand-in has, in CSS pixels; a power of two, so device coordinates are exact. */
 export const PLACEMENT_CANVAS_SIZE = 256
 
-const camera = { isCamera: true }
+const IDENTITY_MATRIX = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+
+/** The eye of the stand-in: every way a component could read where the camera is and faces. */
+const camera = {
+  isCamera: true,
+  position: { x: 0, y: 0, z: 0 },
+  quaternion: { x: 0, y: 0, z: 0, w: 1 },
+  matrixWorld: { elements: [...IDENTITY_MATRIX] },
+  matrixWorldInverse: { elements: [...IDENTITY_MATRIX] },
+  updateMatrixWorld: vi.fn(),
+  updateWorldMatrix: vi.fn(),
+}
 const raycaster = { isRaycaster: true }
 
 /** The canvas the placement listens on; its rect starts at the page origin. */
@@ -34,18 +46,67 @@ export const placementThree = {
   invalidate: vi.fn(),
 }
 
-/** The stand-in for the 3D library, with the one hook the placement reads state through. */
+type FrameCallback = (state: never, delta: number) => void
+
+const frameSubscribers = new Set<{ current: FrameCallback }>()
+
+/** The stand-in for the 3D library: the state hook, and a frame hook that holds its subscriber while mounted. */
 export function placementFiberStandIn() {
   return {
     useThree: (select: (state: typeof placementThree) => unknown) => select(placementThree),
+    useFrame: (callback: FrameCallback) => {
+      useEffect(() => {
+        const subscriber = { current: callback }
+        frameSubscribers.add(subscriber)
+        return () => {
+          frameSubscribers.delete(subscriber)
+        }
+      })
+    },
   }
 }
 
-/** Forgets what earlier tests asked of the scene and of the frame loop. */
+/** Runs every mounted frame callback the way one drawn frame does. */
+export function drawPlacementFrame(): void {
+  act(() => {
+    for (const subscriber of frameSubscribers) subscriber.current(undefined as never, 0)
+  })
+}
+
+/** Puts the eye back where it starts and forgets what earlier tests asked of the scene and the frame loop. */
 export function resetPlacementThree(): void {
   placementScene.add.mockReset()
   placementScene.remove.mockReset()
   placementThree.invalidate.mockReset()
+  camera.position = { x: 0, y: 0, z: 0 }
+  camera.quaternion = { x: 0, y: 0, z: 0, w: 1 }
+  camera.matrixWorld = { elements: [...IDENTITY_MATRIX] }
+  camera.matrixWorldInverse = { elements: [...IDENTITY_MATRIX] }
+  frameSubscribers.clear()
+}
+
+const COLUMN_X = 12
+const EYE_STEP_MM = 500
+const TURN_STEP = 0.1
+
+/** Walks the eye sideways, as a key held down moves the camera between two frames. */
+export function moveEye(): void {
+  camera.position = { ...camera.position, x: camera.position.x + EYE_STEP_MM }
+  const elements = [...camera.matrixWorld.elements]
+  elements[COLUMN_X] = (elements[COLUMN_X] ?? 0) + EYE_STEP_MM
+  camera.matrixWorld = { elements }
+  camera.matrixWorldInverse = { elements: elements.map((value) => 0 - value) }
+}
+
+/** Turns the eye in place, as a look drag does between two frames. */
+export function turnEye(): void {
+  const { x, y, z, w } = camera.quaternion
+  camera.quaternion = { x, y: y + TURN_STEP, z, w: w - TURN_STEP }
+  const elements = [...camera.matrixWorld.elements]
+  elements[0] = (elements[0] ?? 1) - TURN_STEP
+  elements[2] = (elements[2] ?? 0) + TURN_STEP
+  camera.matrixWorld = { elements }
+  camera.matrixWorldInverse = { elements: elements.map((value) => 0 - value) }
 }
 
 /**

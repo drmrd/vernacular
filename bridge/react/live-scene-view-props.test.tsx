@@ -118,6 +118,7 @@ vi.mock('./scene-lighting', () => ({
   },
 }))
 vi.mock('./scene-selection', () => ({ SceneSelection: inert }))
+vi.mock('./scene-placement', () => ({ ScenePlacement: inert }))
 vi.mock('./scene-proxies', () => ({ SceneProxyProjector: inert }))
 vi.mock('./near-wall-fade', () => ({ NearWallFade: inert, nearWallFadeMode: () => 'off' }))
 vi.mock('./scene-camera-rig', () => ({ SceneCameraRig: inert }))
