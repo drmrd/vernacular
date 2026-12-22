@@ -58,7 +58,10 @@ function anchorEndpoint(wall: WallSceneNode, dragged: WallEnd): Point {
   return dragged === 'start' ? pathEnd(path) : pathStart(path)
 }
 
-/** The wall's current position for the dragged endpoint, so a no-move release dispatches nothing. */
+/**
+ * The wall's current position for the dragged endpoint: where the press draws it, and the point a
+ * drag that ends back on it records no undo step for.
+ */
 function draggedEndpoint(wall: WallSceneNode, dragged: WallEnd): Point {
   const path = wall.path
   return dragged === 'start' ? pathStart(path) : pathEnd(path)
