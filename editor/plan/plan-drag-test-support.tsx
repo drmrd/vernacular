@@ -19,6 +19,7 @@ import {
   createWall,
   type Point,
   type Project,
+  type ProjectCommand,
 } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import type { EditorSession } from '../../session'
@@ -133,6 +134,52 @@ function mouseHeldPointer(probed: Probed) {
   }
 }
 
+/**
+ * Lists the types of the commands that reached the history: each `dispatch`, and the commands that
+ * a transaction held when it committed. A write that comes while a transaction is open commits it
+ * first, so the transaction is listed before that write.
+ */
+function recordSentCommands(session: EditorSession): { types: () => string[] } {
+  const types: string[] = []
+  const realDispatch = session.dispatch.bind(session)
+  const realBegin = session.beginTransaction.bind(session)
+  let heldBy: { isOpen(): boolean; held: readonly ProjectCommand[] } | undefined
+  const listHeld = (): void => {
+    if (heldBy?.isOpen()) types.push(...heldBy.held.map((command) => command.type))
+  }
+  vi.spyOn(session, 'dispatch').mockImplementation((command) => {
+    listHeld()
+    types.push(command.type)
+    return realDispatch(command)
+  })
+  vi.spyOn(session, 'beginTransaction').mockImplementation((description) => {
+    listHeld()
+    const transaction = realBegin(description)
+    const record = { isOpen: () => transaction.isOpen(), held: [] as readonly ProjectCommand[] }
+    heldBy = record
+    return {
+      ...transaction,
+      dispatch(command) {
+        record.held = [...record.held, command]
+        return transaction.dispatch(command)
+      },
+      replace(commands) {
+        record.held = [...commands]
+        return transaction.replace(commands)
+      },
+      commit() {
+        listHeld()
+        return transaction.commit()
+      },
+      discard() {
+        record.held = []
+        transaction.discard()
+      },
+    }
+  })
+  return { types: () => [...types] }
+}
+
 export type DraggableKind = 'wall' | 'opening' | 'furniture' | 'stair'
 
 const SELECTED_ID: Record<DraggableKind, string> = {
@@ -172,14 +219,15 @@ function withDragPlanProviders({ session, selection, activeFloor, children }: Pr
 /**
  * The whole plan under the Select tool over the invented plan above, with the one element of
  * `kind` selected, snapping off, and a fixed zoom of 0.08 pixels to the millimeter, so a pointer
- * event lands on a known plan point. `dispatchedTypes` lists the commands sent since the mount.
+ * event lands on a known plan point. `dispatchedTypes` lists the commands sent since the mount,
+ * whether by `dispatch` or in a transaction that committed (a discarded one sends none).
  */
 export function mountDragPlan(kind: DraggableKind) {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
     recordingContext().ctx as never,
   )
   const session = createEditorSession(projectWithOneOfEach())
-  const dispatch = vi.spyOn(session, 'dispatch')
+  const sent = recordSentCommands(session)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND)
   const probed: Probed = {}
@@ -207,7 +255,7 @@ export function mountDragPlan(kind: DraggableKind) {
     /** One pointer event of a kind of pointer (touch, pen, mouse) and a pointer id, with its button held. */
     fire: (type: string, point: Point, who: Who) =>
       fireEvent(canvasOfPlan(), pointerEventAt(pointer.clientOf(point), type, who)),
-    dispatchedTypes: () => dispatch.mock.calls.map(([command]) => command.type),
+    dispatchedTypes: sent.types,
     project: () => session.getProject(),
     wallEnd: () => session.getProject().floors[0]!.walls[0]!.end,
     door: () => session.getProject().floors[0]!.openings[0]!,
