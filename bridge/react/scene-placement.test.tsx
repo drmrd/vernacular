@@ -41,6 +41,7 @@ afterEach(() => {
 
 const TOLERANCE_PX = 6
 const PAST_TOLERANCE_PX = TOLERANCE_PX + 20
+const CENTER_PX = PLACEMENT_CANVAS_SIZE / 2
 
 function mount(mode: NavMode, store = createScenePlacementStore()) {
   const aim = aimByPointer()
@@ -172,33 +173,51 @@ describe('ScenePlacement in walk mode while the pointer is free', () => {
 describe('ScenePlacement in walk mode while the pointer is captured', () => {
   beforeEach(() => holdPointerLock(placementCanvas))
 
-  it('aims at the pointer position of a move, as the view aims at it', () => {
+  it('aims at the center of the view when the pointer is captured, whatever position a pointer event carries', () => {
     const { store, aim } = mount('walk')
     const placement = aPlacement()
     act(() => store.set(placement))
-    const quarterAcross = PLACEMENT_CANVAS_SIZE / 4
 
-    pointer('pointermove', 3 * quarterAcross, quarterAcross)
+    pointer('pointermove', PLACEMENT_CANVAS_SIZE / 4, PLACEMENT_CANVAS_SIZE / 4)
 
     expect(aim).toHaveBeenCalledTimes(1)
     expect(aim.mock.calls[0]![0]).toMatchObject({
-      ndc: { x: 0.5, y: 0.5 },
+      ndc: { x: 0, y: 0 },
       viewportHeightPx: PLACEMENT_CANVAS_SIZE,
     })
     expect(placement.onAim).toHaveBeenCalledTimes(1)
-    expect(placement.onAim).toHaveBeenCalledWith(aimAtPixel(3 * quarterAcross, quarterAcross))
+    expect(placement.onAim).toHaveBeenCalledWith(aimAtPixel(CENTER_PX, CENTER_PX))
     expect(placement.onPlace).not.toHaveBeenCalled()
   })
 
-  it('tells the placement the pointer left the pane', () => {
+  it('does not aim again for a ghost move through the store, which passes through no placement', () => {
+    const { store, aim } = mount('walk')
+    act(() => store.set(aPlacement()))
+    const moved = aPlacement({ ghost: FLOATING_GHOST })
+
+    act(() => {
+      store.set(null)
+      store.set(moved)
+    })
+
+    expect(aim).toHaveBeenCalledTimes(1)
+    expect(moved.onAim).not.toHaveBeenCalled()
+  })
+
+  it('calls no handler and keeps the ghost when the pointer is freed', () => {
     const { store } = mount('walk')
     const placement = aPlacement()
     act(() => store.set(placement))
+    const drawn = ghostObjectsDrawn()
+    vi.mocked(placement.onAim).mockClear()
 
     pointer('pointerleave', 10, 10)
+    releasePointerLock()
 
-    expect(placement.onLeave).toHaveBeenCalledTimes(1)
     expect(placement.onAim).not.toHaveBeenCalled()
+    expect(placement.onLeave).not.toHaveBeenCalled()
+    expect(placement.onPlace).not.toHaveBeenCalled()
+    expect(ghostObjectsDrawn()).toBe(drawn)
   })
 
   it('places once, with the aim at the release, after a press and release within the tolerance', () => {
@@ -217,6 +236,7 @@ describe('ScenePlacement in walk mode while the pointer is captured', () => {
     const { store } = mount('walk')
     const placement = aPlacement()
     act(() => store.set(placement))
+    vi.mocked(placement.onAim).mockClear()
 
     clickPixel(30, 170)
 
@@ -251,6 +271,7 @@ describe('ScenePlacement in walk mode while the pointer is captured', () => {
     const first = aPlacement()
     act(() => store.set(first))
     act(() => store.set(null))
+    vi.mocked(first.onAim).mockClear()
 
     pointer('pointermove', 50, 50)
     clickPixel(50, 50)

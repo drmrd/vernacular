@@ -20,8 +20,8 @@ const SKY_EYE_HEIGHT_MM = 1600
 const SKY_EYE_DISTANCE_MM = 8000
 
 /**
- * The aim of a pointer ray that hits the ground at `planPoint`, from an eye straight above it, so
- * the plan point of the hit is the point asked for.
+ * The aim of a ray into the 3D pane that hits the ground at `planPoint`, from an eye straight above
+ * it, so the plan point of the hit is the point asked for.
  */
 export function aimAtGround(planPoint: Point, gradeElevationMm: number): SceneAim {
   const hit = planToWorld(planPoint, gradeElevationMm)
@@ -34,7 +34,7 @@ export function aimAtGround(planPoint: Point, gradeElevationMm: number): SceneAi
 }
 
 /**
- * The aim of a pointer ray that hits nothing, from an eye at standing height east of `over`, which
+ * The aim of a ray into the 3D pane that hits nothing, from an eye at standing height east of `over`, which
  * looks west along `direction` (its x is kept negative, so the ray runs toward the porch). A level
  * or rising direction floats the aim above the grade.
  */
@@ -58,7 +58,7 @@ interface PorchReaders {
   readonly scenePlacement: () => ScenePlacementStore
 }
 
-/** The aim of a pointer ray that hits the ground of the mounted porch at `point`. */
+/** The aim of a ray into the 3D pane that hits the ground of the mounted porch at `point`. */
 export function groundAimAt(mounted: Pick<PorchReaders, 'context'>, point: Point): SceneAim {
   return aimAtGround(point, mounted.context().gradeElevation)
 }
@@ -83,7 +83,7 @@ export function heldPlacement(mounted: Pick<PorchReaders, 'scenePlacement'>): Sc
   return held
 }
 
-/** The pointer aims in the 3D pane, as the pane reports it. */
+/** The 3D pane reports an aim to the placement it holds. */
 export function aimInScene(mounted: Pick<PorchReaders, 'scenePlacement'>, aim: SceneAim): void {
   act(() => heldPlacement(mounted).onAim(aim))
 }

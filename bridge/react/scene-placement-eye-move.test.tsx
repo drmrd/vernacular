@@ -14,7 +14,6 @@ import {
   moveEye,
   placementCanvas,
   placementThree,
-  pointer,
   releasePointerLock,
   resetPlacementThree,
   turnEye,
@@ -25,21 +24,15 @@ vi.mock('@react-three/fiber', async () =>
   (await import('./scene-placement-test-support')).placementFiberStandIn(),
 )
 
-beforeEach(() => {
-  resetPlacementThree()
-  holdPointerLock(placementCanvas)
-})
+beforeEach(resetPlacementThree)
 afterEach(() => {
   cleanup()
   releasePointerLock()
 })
 
-const POINTER_X = 192
-const POINTER_Y = 64
+const CENTER_PX = PLACEMENT_CANVAS_SIZE / 2
 
-// The pointer rests on the canvas while the eye walks or turns: what is under it changes with
-// no pointer event, so the preview has to follow the eye (ADR-0292).
-function mountWithPointerAt(mode: NavMode) {
+function mountWithPlacement(mode: NavMode) {
   const store = createScenePlacementStore()
   const placement = aPlacement()
   store.set(placement)
@@ -50,10 +43,6 @@ function mountWithPointerAt(mode: NavMode) {
     </ScenePlacementProvider>
   )
   const view = render(tree())
-  pointer('pointermove', POINTER_X, POINTER_Y)
-  aim.mockClear()
-  vi.mocked(placement.onAim).mockClear()
-  placementThree.invalidate.mockClear()
   const resizePane = (heightPx: number) => {
     placementThree.size = { ...placementThree.size, height: heightPx }
     view.rerender(tree())
@@ -61,21 +50,42 @@ function mountWithPointerAt(mode: NavMode) {
   return { aim, placement, resizePane }
 }
 
-describe('ScenePlacement while the eye moves under a pointer that rests', () => {
-  it('aims again at the same pointer position when the eye has walked, and reports it', () => {
-    const { aim, placement } = mountWithPointerAt('walk')
+// The crosshair stays at the center of the view while the eye walks or turns: what is under it
+// changes with no pointer event, so the preview has to follow the eye (ADR-0292).
+function mountCaptured(mode: NavMode) {
+  const mounted = mountWithPlacement(mode)
+  holdPointerLock(placementCanvas)
+  mounted.aim.mockClear()
+  vi.mocked(mounted.placement.onAim).mockClear()
+  placementThree.invalidate.mockClear()
+  return mounted
+}
+
+describe('ScenePlacement while the eye moves under a captured pointer', () => {
+  it('aims once when the pointer is captured, with no pointer move', () => {
+    const { aim, placement } = mountWithPlacement('walk')
+
+    holdPointerLock(placementCanvas)
+
+    expect(aim).toHaveBeenCalledTimes(1)
+    expect(aim.mock.calls[0]?.[0].ndc).toEqual({ x: 0, y: 0 })
+    expect(placement.onAim).toHaveBeenCalledWith(aimAtPixel(CENTER_PX, CENTER_PX))
+  })
+
+  it('aims again through the center of the view when the eye has walked, and reports it', () => {
+    const { aim, placement } = mountCaptured('walk')
 
     moveEye()
     drawPlacementFrame()
 
     expect(aim).toHaveBeenCalledTimes(1)
-    expect(aim.mock.calls[0]?.[0].ndc).toEqual({ x: 0.5, y: 0.5 })
+    expect(aim.mock.calls[0]?.[0].ndc).toEqual({ x: 0, y: 0 })
     expect(placement.onAim).toHaveBeenCalledTimes(1)
-    expect(placement.onAim).toHaveBeenCalledWith(aimAtPixel(POINTER_X, POINTER_Y))
+    expect(placement.onAim).toHaveBeenCalledWith(aimAtPixel(CENTER_PX, CENTER_PX))
   })
 
   it('aims again when the eye has turned in place', () => {
-    const { aim, placement } = mountWithPointerAt('walk')
+    const { aim, placement } = mountCaptured('walk')
 
     turnEye()
     drawPlacementFrame()
@@ -85,7 +95,7 @@ describe('ScenePlacement while the eye moves under a pointer that rests', () => 
   })
 
   it('aims once for a move and not again on the frames after it, while the eye stays', () => {
-    const { aim } = mountWithPointerAt('walk')
+    const { aim } = mountCaptured('walk')
 
     moveEye()
     drawPlacementFrame()
@@ -95,8 +105,8 @@ describe('ScenePlacement while the eye moves under a pointer that rests', () => 
     expect(aim).toHaveBeenCalledTimes(1)
   })
 
-  it('aims again with the height the pane has now when it resized while the pointer rested', () => {
-    const { aim, resizePane } = mountWithPointerAt('walk')
+  it('aims again with the height the pane has now when it resized while the eye stayed', () => {
+    const { aim, resizePane } = mountCaptured('walk')
     const taller = PLACEMENT_CANVAS_SIZE * 2
 
     resizePane(taller)
@@ -108,35 +118,17 @@ describe('ScenePlacement while the eye moves under a pointer that rests', () => 
   })
 
   it('does not aim on a frame that the eye did not move for', () => {
-    const { aim, placement } = mountWithPointerAt('walk')
+    const { aim } = mountWithPlacement('walk')
+    holdPointerLock(placementCanvas)
 
     drawPlacementFrame()
-
-    expect(aim).not.toHaveBeenCalled()
-    expect(placement.onAim).not.toHaveBeenCalled()
-  })
-
-  it('does not aim before the pointer has been over the canvas', () => {
-    const store = createScenePlacementStore()
-    const placement = aPlacement()
-    store.set(placement)
-    const aim = aimByPointer()
-    render(
-      <ScenePlacementProvider store={store}>
-        <ScenePlacement aim={aim} mode="walk" />
-      </ScenePlacementProvider>,
-    )
-
-    moveEye()
     drawPlacementFrame()
 
-    expect(aim).not.toHaveBeenCalled()
-    expect(placement.onAim).not.toHaveBeenCalled()
+    expect(aim).toHaveBeenCalledTimes(1)
   })
 
-  it('does not aim after the pointer has left the canvas', () => {
-    const { aim, placement } = mountWithPointerAt('walk')
-    pointer('pointerleave', POINTER_X, POINTER_Y)
+  it('does not aim on eye moves while the pointer is free', () => {
+    const { aim, placement } = mountWithPlacement('walk')
 
     moveEye()
     drawPlacementFrame()
@@ -146,7 +138,7 @@ describe('ScenePlacement while the eye moves under a pointer that rests', () => 
   })
 
   it('does not aim in orbit mode, where the pointer is not aiming', () => {
-    const { aim, placement } = mountWithPointerAt('orbit')
+    const { aim, placement } = mountCaptured('orbit')
 
     moveEye()
     drawPlacementFrame()
