@@ -16,6 +16,7 @@ import { BOTH_WINDINGS, porchWithoutRoof, samplePorch } from './porch-samples-te
 const BREAK_HEIGHT_MM = 600
 const DECK_PROFILE: RoofProfile = { breaks: [{ height: BREAK_HEIGHT_MM, pitchAbove: 0 }] }
 const SMALL_OVERHANG_MM = 40
+const EDITED_BREAK_HEIGHT_MM = 900
 
 function mansardSample(overrides: Partial<Porch> = {}): Porch {
   return samplePorch({ roof: { pitch: 3, overhang: 60, profile: DECK_PROFILE }, ...overrides })
@@ -83,6 +84,19 @@ describe('porchRoofFormChange to Mansard', () => {
     const porch = samplePorch({ roof: { pitch: 0.25, overhang: SMALL_OVERHANG_MM } })
 
     expect(porchRoofFormChange(porch, 'mansard', 'victorian').roof.overhang).toBe(SMALL_OVERHANG_MM)
+  })
+
+  it('resets the edited pitch, break height, and upper pitch of a mixed roof to the starting mansard', () => {
+    const edited: RoofProfile = { breaks: [{ height: EDITED_BREAK_HEIGHT_MM, pitchAbove: 0.1 }] }
+    const porch = withSouthGable(
+      mansardSample({ roof: { pitch: 2.8, overhang: SMALL_OVERHANG_MM, profile: edited } }),
+    )
+    expect(porchRoofShapeOf(porch)).toBe('mixed')
+
+    const { outline, roof } = porchRoofFormChange(porch, 'mansard', 'victorian')
+
+    expect(roof).toStrictEqual({ pitch: 3, overhang: SMALL_OVERHANG_MM, profile: DECK_PROFILE })
+    expect(porchRoofShapeOf({ ...porch, outline, roof })).toBe('mansard')
   })
 
   it('makes every open edge an eave and leaves the attached edge as it is', () => {
