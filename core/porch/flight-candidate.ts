@@ -59,6 +59,19 @@ function footOf({ derived, span }: NewFlightPreview): Point {
   return flightFoot(derived) ?? midpoint(span[0], span[1])
 }
 
+/** The derived flight and span of the preview, every point moved by the offset. */
+function movedBy(preview: NewFlightPreview, offset: Point): Omit<DrawnFlight, 'lift'> {
+  const moved = (point: Point): Point => translatePoint(point, offset)
+  const treads = preview.derived.treads.map((tread) => ({
+    ...tread,
+    corners: tread.corners.map(moved),
+  }))
+  return {
+    derived: { ...preview.derived, treads },
+    span: [moved(preview.span[0]), moved(preview.span[1])],
+  }
+}
+
 /** The preview at the nearest open edge with room, moved so its foot is at the aim point. */
 function floatingCandidate(
   porch: Porch,
@@ -70,17 +83,7 @@ function floatingCandidate(
   const preview = place && newFlightPreview(porch, place, context)
   if (preview === undefined) return undefined
   const offset = subtract(aim.point, footOf(preview))
-  const moved = (point: Point): Point => translatePoint(point, offset)
-  const treads = preview.derived.treads.map((tread) => ({
-    ...tread,
-    corners: tread.corners.map(moved),
-  }))
-  return {
-    kind: 'floating',
-    derived: { ...preview.derived, treads },
-    span: [moved(preview.span[0]), moved(preview.span[1])],
-    lift: aim.lift,
-  }
+  return { kind: 'floating', ...movedBy(preview, offset), lift: aim.lift }
 }
 
 /**
