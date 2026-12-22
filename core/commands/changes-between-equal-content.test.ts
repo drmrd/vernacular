@@ -42,6 +42,14 @@ describe('changesBetween on documents with equal content', () => {
     ).toEqual(NO_CHANGES)
   })
 
+  it('lists nothing for an element that is a new object with the same fields, points included', () => {
+    const copy = { ...SOUTH, start: { ...SOUTH.start }, end: { ...SOUTH.end } }
+
+    expect(
+      between({ floors: [GROUND] }, { floors: [{ ...GROUND, walls: [copy, NORTH] }] }),
+    ).toEqual(listing())
+  })
+
   it('lists nothing for a new extensions record with the same keys and identical values', () => {
     const shared = { note: 'kept' }
     const before: Floor = { ...GROUND, extensions: { probe: shared } }
