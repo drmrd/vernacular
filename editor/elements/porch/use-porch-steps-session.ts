@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -7,7 +8,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react'
-import { freeOpenEdgeSegments, startingFlightPoint, type SceneAim } from '../../../core'
+import { freeOpenEdgeSegments, startingFlightPoint, type Porch, type SceneAim } from '../../../core'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolSceneHandlers, ToolSession } from '../../tools/tool-entry'
@@ -95,9 +96,53 @@ function asSceneNotice({ announcement, ...rest }: ToolFeedback): ToolFeedback {
 }
 
 /**
+ * The ghost and the candidate of the feedback, without its sentence or notice, and the marks of the
+ * porch as it is: what a switch back to a view with the plan keeps from the 3D-only view.
+ */
+function keptOnThePlan({ ghost, candidate }: ToolFeedback, porch: Porch | undefined): ToolFeedback {
+  return {
+    ...(ghost && { ghost }),
+    ...(candidate && { candidate }),
+    ...(porch && { marks: freeOpenEdgeSegments(porch) }),
+  }
+}
+
+type KeyboardGhostFeedback = ReturnType<typeof useKeyboardGhostFeedback>
+
+/** The parts of a porch on a floor, each of which may be missing. */
+type PartsOfPorchOnFloor = { readonly [Part in keyof PorchOnFloor]: PorchOnFloor[Part] | undefined }
+
+/**
+ * The ghost at the starting place with the notice that says how to move it, which the 3D-only view
+ * shows on arming, or undefined without a porch on a floor or an open side with room.
+ */
+function startingInScene(
+  readyAt: KeyboardGhostFeedback,
+  { floorId, floor, porch }: PartsOfPorchOnFloor,
+): ToolFeedback | undefined {
+  const start = porch && startingFlightPoint(porch)
+  if (!floorId || !floor || !porch || !start) return undefined
+  return asSceneNotice(readyAt({ floorId, floor, porch }, start, porchStepsReadyInSceneSentence))
+}
+
+/**
+ * Whether the plan came back from the 3D-only view since the last call, over the same porch. Called
+ * once in each run of the effect of the armed feedback.
+ */
+function usePlanBack(): (planShown: boolean, porch: Porch | undefined) => boolean {
+  const before = useRef<{ readonly planShown: boolean; readonly porch?: Porch } | null>(null)
+  return useCallback((planShown, porch) => {
+    const last = before.current
+    before.current = { planShown, ...(porch && { porch }) }
+    return planShown && last?.planShown === false && last.porch === porch
+  }, [])
+}
+
+/**
  * What the armed tool shows, again whenever the porch or the view changes. With the plan hidden the
- * ghost stands at the starting place and the notice says how to move it. Otherwise a keyboard arm
- * says that the flight at its ghost is ready, and a pointer arm asks for a click on an open side.
+ * ghost stands at the starting place and the notice says how to move it. A switch back to the plan
+ * keeps the ghost where it stood. Otherwise a keyboard arm says that the flight at its ghost is
+ * ready, and a pointer arm asks for a click on an open side.
  */
 function useArmedFeedback(selected: PorchOnFloor | undefined): void {
   const { show, feedback } = useToolFeedback()
@@ -114,25 +159,31 @@ function useArmedFeedback(selected: PorchOnFloor | undefined): void {
   }))
   const floorId = selected?.floorId
   const floor = selected?.floor
-  // Read through a ref: it changes with every zoom of the plan, which must not show the arm again.
-  const readyAtNow = useRef(readyAtThisRender)
-  useLayoutEffect(() => {
-    readyAtNow.current = readyAtThisRender
-  })
+  // Read through refs: the keyboard ghost function changes with every zoom of the plan, and the
+  // feedback with every move of the ghost, neither of which must show the arm again.
+  const readyAtNow = useLatestOf(readyAtThisRender)
+  const feedbackNow = useLatestOf(feedback)
+  const planBack = usePlanBack()
   useEffect(() => {
-    const readyAt = readyAtNow.current
-    const start = porch && startingFlightPoint(porch)
-    if (!planShown && floorId && floor && porch && start) {
-      const ready = readyAt({ floorId, floor, porch }, start, porchStepsReadyInSceneSentence)
-      return show(asSceneNotice(ready))
-    }
+    if (planBack(planShown, porch)) return show(keptOnThePlan(feedbackNow.current, porch))
+    const inScene = !planShown && startingInScene(readyAtNow.current, { floorId, floor, porch })
+    if (inScene) return show(inScene)
     if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
     // The marks come from the porch as it is, so an undo that changes the porch marks it again.
     show({
       announcement: PORCH_STEPS_ARMED_SENTENCE,
       ...(porch && { marks: freeOpenEdgeSegments(porch) }),
     })
-  }, [show, floorId, floor, porch, planShown, keyboardArm])
+  }, [show, floorId, floor, porch, planShown, keyboardArm, planBack, readyAtNow, feedbackNow])
+}
+
+/** A ref to the value of the latest commit, for an effect that must not run again when it changes. */
+function useLatestOf<Value>(value: Value): RefObject<Value> {
+  const latest = useRef(value)
+  useLayoutEffect(() => {
+    latest.current = value
+  })
+  return latest
 }
 
 interface PorchStepsHandlers {
