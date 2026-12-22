@@ -13,6 +13,7 @@ import { PitchField } from '../pitch-field'
 import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRoofForm } from './porch-roof-form'
+import { PorchRoofProfileFields } from './porch-roof-profile-fields'
 import { PorchRoofSides } from './porch-roof-sides'
 
 interface PorchRoofGroupProps extends PorchPartProps {
@@ -50,6 +51,12 @@ function RoofFields({
         pitch={roof.pitch}
         units={units}
         onCommitPitch={(pitch) => commitRoof({ pitch })}
+      />
+      <PorchRoofProfileFields
+        porchId={porch.id}
+        roof={roof}
+        units={units}
+        onCommitRoof={commitRoof}
       />
       <LengthField
         inputId={`porch-roof-overhang-${porch.id}`}
