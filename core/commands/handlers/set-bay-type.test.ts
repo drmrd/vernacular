@@ -12,16 +12,7 @@ import {
   projectWithBays,
   refusalOf,
 } from './bay-commands-test-support'
-
-/** The error that `run` throws. Fails the test when it throws nothing. */
-function faultOf(run: () => unknown): Error {
-  try {
-    run()
-  } catch (error) {
-    return error as Error
-  }
-  throw new Error('expected a fault')
-}
+import { expectCauseToMatch } from './element-commands-test-support'
 
 const CASEMENT = { type: 'casement-window', width: 400, height: 1200, sillHeight: 700 }
 
@@ -164,13 +155,9 @@ describe('setBayType refusals', () => {
     const project = projectWithBays({ ground: [sampleBay()] })
     const before = structuredClone(project)
 
-    const fault = faultOf(() =>
-      bayDispatcher(project).dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', 'hexagon-bay')),
-    )
-
-    expect(fault.message).toMatch(/rolled back/)
-    expect(fault.cause).toEqual(
-      expect.objectContaining({ message: expect.stringMatching(/hexagon-bay/) }),
+    expectCauseToMatch(
+      () => bayDispatcher(project).dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', 'hexagon-bay')),
+      /hexagon-bay/,
     )
     expect(project).toEqual(before)
   })
