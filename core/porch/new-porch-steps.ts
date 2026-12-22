@@ -92,12 +92,20 @@ function placementsOn(wound: Porch, edge: PorchEdge, position: number): Placemen
   return gaps.flatMap((gap) => placementWithinGap({ width, position }, gap))
 }
 
+/** A gap on an open edge that holds a new flight. */
+interface FreeStretch {
+  readonly edge: PorchEdge
+  readonly gap: Gap
+}
+
+function freeStretchesOn(wound: Porch, edge: PorchEdge): FreeStretch[] {
+  const { width, gaps } = roomOn(wound, edge)
+  return gaps.filter((gap) => gapHolds(gap, width)).map((gap) => ({ edge, gap }))
+}
+
 /** Whether a gap on the open edge of the wound porch holds one more flight. */
 export function hasRoomForNewFlight(wound: Porch, edge: PorchEdge): boolean {
-  return (
-    edge.kind === 'open' &&
-    placementsOn(wound, edge, edgeLength(wound.outline, edge) / 2).length > 0
-  )
+  return edge.kind === 'open' && freeStretchesOn(wound, edge).length > 0
 }
 
 /** The steps with one more flight at the place, in the nearest gap that holds it. */
@@ -144,17 +152,6 @@ export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps
   const length = edgeLength(wound.outline, edge)
   const placement = { width: newFlightWidth(length), position: length / 2 }
   return [...wound.steps, newFlightOn(edge, placement, globalThis.crypto.randomUUID())]
-}
-
-/** A gap on an open edge that holds a new flight. */
-interface FreeStretch {
-  readonly edge: PorchEdge
-  readonly gap: Gap
-}
-
-function freeStretchesOn(wound: Porch, edge: PorchEdge): FreeStretch[] {
-  const { width, gaps } = roomOn(wound, edge)
-  return gaps.filter((gap) => gapHolds(gap, width)).map((gap) => ({ edge, gap }))
 }
 
 function stretchLength({ gap }: FreeStretch): number {
