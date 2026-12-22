@@ -12,6 +12,7 @@ import { convertedToBayType } from '../../bay/convert-bay-type'
 import { requireRule, RuleError } from '../../model/require-rule'
 import type { Bay } from '../../model/bay'
 import type { Floor, Project } from '../../model/types'
+import { effectiveWallThickness } from '../../scene/construction-profile'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import {
@@ -39,7 +40,7 @@ function requireNoRefusal(refusal: string | undefined): void {
 /** A host wall that is gone draws no facet wall, so its thickness asks for no jamb. */
 function hostedOn(bay: Bay, floor: Floor): HostedBay {
   const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
-  return { bay, hostThickness: hostWall?.thickness ?? 0 }
+  return { bay, hostThickness: hostWall === undefined ? 0 : effectiveWallThickness(hostWall) }
 }
 
 function requireNoBayIdTaken(state: Project, bayId: string): void {

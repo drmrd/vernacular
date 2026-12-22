@@ -1,5 +1,6 @@
 import { pathLength, subPath, wallPath } from '../geometry/wall-path'
 import type { Opening } from '../model/types'
+import { effectiveWallThickness } from '../scene/construction-profile'
 import { overlappingEndpoints } from '../topology/overlapping-endpoints'
 import { type BayFacetLine, bayFacets } from './bay-facets'
 import type { PlacedBay } from './bay-placement'
@@ -16,7 +17,7 @@ function glazedFacets({ bay, hostWall }: PlacedBay): GlazedFacet[] {
     const setting = bay.facets?.[facet.index]?.window
     if (setting === undefined) return []
     const length = pathLength(wallPath(facet))
-    const hosted = { bay, hostThickness: hostWall.thickness }
+    const hosted = { bay, hostThickness: effectiveWallThickness(hostWall) }
     const fitted = fittedWindow(setting, facetClearSpan(hosted, facet.index, length))
     if (fitted === undefined) return []
     const window: Opening = {
