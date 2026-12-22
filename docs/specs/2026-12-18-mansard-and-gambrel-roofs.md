@@ -291,8 +291,8 @@ Issue #1649 puts a mansard on a porch. The body of a porch roof is a `Roof` that
 builds from the porch, so the geometry of this spec carries over. That work needs:
 
 - an optional `profile` on the porch roof, copied onto the body by `porchRoof`;
-- the upper plane key for a porch roof, `porch-roof:<porchId>:<edgeId>:upper-1`, and a deck key,
-  which that issue names;
+- the upper plane key for a porch roof, `porch-roof:<porchId>:<edgeId>:upper-1`, and the deck
+  key, `porch-roof-deck:<porchId>`; ADR-0290 gives both;
 - a Mansard button in the porch inspector.
 
 `RoofProfile` and `RoofBreak` are exported from `core/` for that use.

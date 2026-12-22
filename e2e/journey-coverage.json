@@ -154,6 +154,11 @@
       "id": "draw-a-wrap-around-porch",
       "title": "draws a porch across the corner of a house and adds an arm to it",
       "status": "required"
+    },
+    {
+      "id": "put-a-mansard-roof-on-a-porch",
+      "title": "puts a mansard roof on a porch, edits its values, and keeps them after a reload",
+      "status": "required"
     }
   ]
 }

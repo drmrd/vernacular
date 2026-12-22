@@ -51,7 +51,8 @@ faces that bound it and an optional anchor point. Revision 1 adds no field: it r
 description of the surface treatment to cover roofing patterns and the meaning of `scale`.
 Revision 2 adds the optional `profile` of a roof, a list of breaks where the
 slope changes with height. Revision 3 adds no field: it rewords the description of the outline of a
-porch, which may have inside corners when its corners are square.
+porch, which may have inside corners when its corners are square. Revision 4 adds the optional
+`profile` of a porch roof, with the shape and the rules of the `profile` of a roof.
 
 ## `$id`
 

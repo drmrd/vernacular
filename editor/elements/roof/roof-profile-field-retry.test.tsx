@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, cleanup } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { mansardRoof } from '../../../core/roof/two-plane-roof-samples-test-support'
+import { pressEnterIn, typeInto } from '../field-entry-test-support'
 import { renderRoofInspector, storedRoof } from './roof-inspector-two-plane-test-support'
 
 afterEach(cleanup)
@@ -14,19 +14,6 @@ const DIGITS = 2
 
 function tanOfDegrees(degrees: string): number {
   return Math.tan((Number(degrees) * Math.PI) / 180)
-}
-
-async function typeInto(label: string, text: string) {
-  const user = userEvent.setup()
-  const input = screen.getByLabelText(label)
-  await user.clear(input)
-  await user.type(input, `${text}{Enter}`)
-}
-
-async function pressEnterIn(label: string) {
-  const user = userEvent.setup()
-  await user.click(screen.getByLabelText(label))
-  await user.keyboard('{Enter}')
 }
 
 describe('Roof inspector Pitch and Upper pitch, which each limit the other', () => {

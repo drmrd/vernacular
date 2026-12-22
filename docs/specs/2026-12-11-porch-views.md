@@ -128,7 +128,9 @@ A selected porch shows:
 - the supports: on or off, round or square, column width, largest spacing, pier height, pier
   width;
 - the railing: on or off, and its height;
-- the roof: on or off, pitch, and overhang. The pitch field reads as the roof inspector's does;
+- the roof: on or off, its form, pitch (the lower pitch when the roof has a profile), break height
+  and upper pitch when it has one, and overhang. A mansard has a profile, and so does a mixed roof
+  that kept it after a side was set to gable. The pitch fields read as the roof inspector's do;
 - the list of steps, each with its position along its edge, its width, and its tread depth, a
   "Remove" button on each flight, and an "Add steps" button (section 8);
 - the porch area, read only.
@@ -233,7 +235,10 @@ first edge when none is attached.
 `node.roof` is a `RoofSceneNode` value. It is what `roofSceneNode(porchRoof(porch), floor)`
 gives, with the references of a porch:
 
-- each plane takes `porch-roof:<porchId>:<edgeId>` and falls back to `porch-roof:<porchId>`;
+- each lower plane takes `porch-roof:<porchId>:<edgeId>` and falls back to `porch-roof:<porchId>`;
+- on a porch roof with a profile, an upper plane takes `porch-roof:<porchId>:<edgeId>:upper-<tier>`
+  and the deck takes `porch-roof-deck:<porchId>`, and both fall back to `porch-roof:<porchId>`
+  (ADR-0290);
 - the soffits, the fascias, and both faces of each gable end take `porch-part:<porchId>:trim`
   (ADR-0259);
 - its `element` is the porch.

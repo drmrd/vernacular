@@ -21,6 +21,7 @@ import {
   REMOVE_PORCH_STEPS,
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
+  SET_PORCH_ROOF_FORM,
   SET_PORCH_STEPS,
   type AddPorchParams,
   type AddPorchStepsParams,
@@ -28,6 +29,7 @@ import {
   type RemovePorchStepsParams,
   type SetPorchOutlineParams,
   type SetPorchParametersParams,
+  type SetPorchRoofFormParams,
   type SetPorchStepsParams,
   type PorchCommands,
 } from './porch-commands'
@@ -136,6 +138,15 @@ const setPorchParametersHandler: CommandHandler<Project, SetPorchParametersParam
   },
 }
 
+// The roof and the outline change together, so the porch rules check the porch once with both.
+const setPorchRoofFormHandler: CommandHandler<Project, SetPorchRoofFormParams> = {
+  apply(state, params) {
+    replacePorchOnFloor(state, params, (porch) =>
+      porchWithOutline({ ...porch, roof: params.roof }, params.outline),
+    )
+  },
+}
+
 const setPorchStepsHandler: CommandHandler<Project, SetPorchStepsParams> = {
   apply(state, params) {
     replacePorchOnFloor(state, params, (porch) => porchWithSteps(porch, params.steps))
@@ -182,5 +193,6 @@ export function registerPorchCommands(registry: CommandRegistrar<Project, PorchC
   registry.register(REMOVE_PORCH_STEPS, removePorchStepsHandler)
   registry.register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
   registry.register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
+  registry.register(SET_PORCH_ROOF_FORM, setPorchRoofFormHandler)
   registry.register(SET_PORCH_STEPS, setPorchStepsHandler)
 }

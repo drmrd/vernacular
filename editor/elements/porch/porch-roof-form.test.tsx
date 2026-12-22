@@ -36,10 +36,10 @@ function sampleWithGableOn(edgeId: string): Porch {
 }
 
 describe('the roof form buttons of the porch inspector over a rectangle porch', () => {
-  it('names the group "Roof form" and offers Hip, Gable, and Shed in that order', () => {
+  it('names the group "Roof form" and offers Hip, Mansard, Gable, and Shed in that order', () => {
     renderPorch(samplePorch())
 
-    expect(roofFormButtonLabels()).toStrictEqual(['Hip', 'Gable', 'Shed'])
+    expect(roofFormButtonLabels()).toStrictEqual(['Hip', 'Mansard', 'Gable', 'Shed'])
   })
 
   it('presses the button of the current form and no other', () => {
@@ -130,6 +130,8 @@ describe('the roof form buttons of the porch inspector over a rectangle porch', 
 
     await userEvent.tab()
 
+    expect(roofFormButton('Mansard')).toHaveFocus()
+    await userEvent.tab()
     expect(roofFormButton('Gable')).toHaveFocus()
     await userEvent.tab()
     expect(roofFormButton('Shed')).toHaveFocus()
@@ -152,10 +154,10 @@ describe('the roof form buttons of the porch inspector over a porch with inside 
     ['the wrap-around porch', () => wrapAroundPorch(SELECTED)],
     ['the porch with an entry bay', () => entryBayPorch(SELECTED)],
     ['the porch with an inside corner', () => insideCornerPorch(SELECTED)],
-  ])('offers only Hip, pressed, for %s', (_name, porch) => {
+  ])('offers only Hip, pressed, and Mansard for %s', (_name, porch) => {
     renderPorch(porch())
 
-    expect(roofFormButtonLabels()).toStrictEqual(['Hip'])
+    expect(roofFormButtonLabels()).toStrictEqual(['Hip', 'Mansard'])
     expect(pressedRoofForms()).toStrictEqual(['Hip'])
   })
 

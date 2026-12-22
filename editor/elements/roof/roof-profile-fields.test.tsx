@@ -7,6 +7,7 @@ import {
   MANSARD_UPPER_PITCH,
   mansardRoof,
 } from '../../../core/roof/two-plane-roof-samples-test-support'
+import { typeInto } from '../field-entry-test-support'
 import { formatPitch, parsePitchOrLevel, pitchOrLevelRangeMessage } from '../pitch-entry'
 import {
   renderRoofInspector,
@@ -20,13 +21,6 @@ const NEW_PITCH_DEGREES = '70'
 const NEW_OVERHANG_METERS = '0.6'
 const NEW_PLATE_HEIGHT_METERS = '3.2'
 const NEW_PLATE_HEIGHT_MM = 3200
-
-async function typeInto(label: string, text: string) {
-  const user = userEvent.setup()
-  const input = screen.getByLabelText(label)
-  await user.clear(input)
-  await user.type(input, `${text}{Enter}`)
-}
 
 describe('Roof inspector fields of a roof with no profile', () => {
   it('shows neither Break height nor Upper pitch', () => {

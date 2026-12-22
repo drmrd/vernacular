@@ -323,6 +323,7 @@ export type {
   RemovePorchStepsParams,
   SetPorchOutlineParams,
   SetPorchParametersParams,
+  SetPorchRoofFormParams,
   SetPorchStepsParams,
 } from './commands/handlers/porch-commands'
 export {
@@ -332,6 +333,7 @@ export {
   REMOVE_PORCH_STEPS,
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
+  SET_PORCH_ROOF_FORM,
   SET_PORCH_STEPS,
   addPorch,
   addPorchSteps,
@@ -340,6 +342,7 @@ export {
   setPorchOutline,
   setPorchOutlineAndSteps,
   setPorchParameters,
+  setPorchRoofForm,
   setPorchSteps,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
@@ -1300,12 +1303,14 @@ export { porchRailing } from './porch/porch-railing'
 export { porchRoof } from './porch/porch-roof'
 export type { PorchRoofSide } from './porch/porch-roof-bodies'
 export { porchRoofBodies, porchRoofSides } from './porch/porch-roof-bodies'
+export type { PorchRoofFormChange, PorchRoofShape } from './porch/porch-roof-form'
 export {
-  porchOutlineForForm,
   porchOutlineWithSideKind,
-  porchRoofFormOf,
-  porchRoofForms,
+  porchRoofFormChange,
+  porchRoofShapeOf,
+  porchRoofShapes,
 } from './porch/porch-roof-form'
+export { PORCH_MANSARD_BREAK_HEIGHT_MM } from './porch/porch-mansard-roof'
 export { porchOutlineCarriedOver } from './porch/porch-outline-carried-over'
 export { porchHandleChangeRefusal } from './porch/porch-house-overlap'
 export type { PorchArmPlacement, PorchArmRefusal } from './porch/porch-arm'

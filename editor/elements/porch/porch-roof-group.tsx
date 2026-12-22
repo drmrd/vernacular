@@ -3,11 +3,14 @@ import {
   DEFAULT_PORCH_ROOF,
   porchParametersOf,
   preferencesForUnits,
+  type PeriodId,
   type PorchEdge,
   type PorchRoof,
+  type PorchRoofFormChange,
 } from '../../../core'
 import { LengthField } from '../../plan/length-field'
 import { PitchField } from '../pitch-field'
+import { RoofProfileFields } from '../roof/roof-profile-fields'
 import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRoofForm } from './porch-roof-form'
@@ -15,6 +18,9 @@ import { PorchRoofSides } from './porch-roof-sides'
 
 interface PorchRoofGroupProps extends PorchPartProps {
   northBearing?: number | undefined
+  period: PeriodId
+  /** A press on a roof form. A refused press shows the rule's sentence. */
+  onPressForm: (change: PorchRoofFormChange) => void
   /** A press that changes the roof edge kinds. A refused press shows the rule's sentence. */
   onPressOutline: (outline: PorchEdge[]) => void
 }
@@ -23,19 +29,29 @@ interface RoofFieldsProps extends PorchRoofGroupProps {
   roof: PorchRoof
 }
 
+/** The input ids of the Break height and Upper pitch fields of the porch roof. */
+function profileFieldIds(porchId: string) {
+  return {
+    breakHeight: `porch-roof-break-height-${porchId}`,
+    upperPitch: `porch-roof-upper-pitch-${porchId}`,
+  }
+}
+
 function RoofFields({
   porch,
   units,
   northBearing,
+  period,
   roof,
   onCommit,
   onPressOutline,
+  onPressForm,
 }: RoofFieldsProps) {
   const commitRoof = (changes: Partial<PorchRoof>) =>
     onCommit({ ...porchParametersOf(porch), roof: { ...roof, ...changes } })
   return (
     <>
-      <PorchRoofForm porch={porch} onPressOutline={onPressOutline} />
+      <PorchRoofForm porch={porch} period={period} onPressForm={onPressForm} />
       <PorchRoofSides porch={porch} northBearing={northBearing} onPressOutline={onPressOutline} />
       <PitchField
         inputId={`porch-roof-pitch-${porch.id}`}
@@ -43,6 +59,12 @@ function RoofFields({
         pitch={roof.pitch}
         units={units}
         onCommitPitch={(pitch) => commitRoof({ pitch })}
+      />
+      <RoofProfileFields
+        inputIds={profileFieldIds(porch.id)}
+        profile={roof.profile}
+        units={units}
+        onChangeProfile={(profile) => commitRoof({ profile })}
       />
       <LengthField
         inputId={`porch-roof-overhang-${porch.id}`}

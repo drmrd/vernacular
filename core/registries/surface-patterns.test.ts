@@ -48,6 +48,7 @@ describe('patternFamilyFor', () => {
     'porch-floor',
     'porch-ceiling',
     'porch-roof',
+    'porch-roof-deck',
     'porch-part',
   ]
   it.each(otherKinds)('has no pattern family for %s surfaces', (kind) => {

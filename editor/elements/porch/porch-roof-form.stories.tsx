@@ -10,7 +10,7 @@ const meta: Meta<typeof PorchRoofForm> = {
   component: PorchRoofForm,
   tags: ['autodocs'],
   decorators: [atInspectorPanelWidth],
-  args: { porch: samplePorch(), onPressOutline: fn() },
+  args: { porch: samplePorch(), period: 'victorian', onPressForm: fn() },
 }
 
 export default meta
@@ -30,6 +30,6 @@ export const PorchWithInsideCorners: Story = {
   args: { porch: wrapAroundPorch() },
   play: async ({ canvasElement }) => {
     const group = within(within(canvasElement).getByRole('group', { name: 'Roof form' }))
-    await expect(group.getAllByRole('button')).toHaveLength(1)
+    await expect(group.getAllByRole('button')).toHaveLength(2)
   },
 }

@@ -1,6 +1,8 @@
-import type { Porch, PorchEdge } from '../model/porch'
+import type { Porch, PorchEdge, PorchRoof } from '../model/porch'
 import type { RoofEdge, RoofEdgeKind } from '../model/roof'
+import type { PeriodId } from '../model/types'
 import { edgeKindsForForm, roofFormOf, roofFormsFor, type RoofForm } from '../roof/roof-form'
+import { porchMansardRoof, porchPlainRoof } from './porch-mansard-roof'
 import { defaultRoofEdgeKind, porchRoof, porchRoofEdge } from './porch-roof'
 import type { PorchRoofSide } from './porch-roof-bodies'
 import { woundStoredPorch } from './porch-winding'
@@ -61,4 +63,42 @@ export function porchOutlineWithSideKind(
   return porch.outline.map((edge) =>
     side.edgeIds.includes(edge.id) ? withRoofEdgeKind(edge, kind) : edge,
   )
+}
+
+/** A form a porch roof can take, or a mansard: a hip whose slopes break once. */
+export type PorchRoofShape = RoofForm | 'mansard'
+
+/** The shapes a porch roof can take: its forms, with Mansard right after Hip. */
+export function porchRoofShapes(porch: Porch): PorchRoofShape[] {
+  return porchRoofForms(porch).flatMap((form) => (form === 'hip' ? ['hip', 'mansard'] : [form]))
+}
+
+/** The shape the porch roof reads as: a profile on hip edges is a mansard, on any other edges mixed. */
+export function porchRoofShapeOf(porch: Porch): PorchRoofShape | 'mixed' {
+  const form = porchRoofFormOf(porch)
+  if (porch.roof?.profile === undefined) return form
+  return form === 'hip' ? 'mansard' : 'mixed'
+}
+
+/** What a press on a shape stores: the outline, which carries the roof edge kinds, and the roof. */
+export interface PorchRoofFormChange {
+  outline: PorchEdge[]
+  roof: PorchRoof
+}
+
+/**
+ * The outline and the roof a change to the shape gives (ADR-0290 decision 7). Mansard takes the
+ * porch mansard of the period; a plain shape drops a profile for the period's plain porch roof and
+ * otherwise keeps the roof. A porch with no roof throws.
+ */
+export function porchRoofFormChange(
+  porch: Porch,
+  shape: PorchRoofShape,
+  period: PeriodId,
+): PorchRoofFormChange {
+  const { roof } = porch
+  if (roof === undefined) throw new Error(`Porch ${porch.id} has no roof to change the shape of`)
+  const outline = porchOutlineForForm(porch, shape === 'mansard' ? 'hip' : shape)
+  if (shape === 'mansard') return { outline, roof: porchMansardRoof(period, roof) }
+  return { outline, roof: roof.profile === undefined ? roof : porchPlainRoof(period) }
 }

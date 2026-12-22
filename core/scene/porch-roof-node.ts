@@ -17,12 +17,20 @@ import {
 } from './roof-scene-node'
 
 function porchRoofPlane(plane: RoofPlaneNode, porchId: string): RoofPlaneNode {
-  const edgePart = plane.edgeId === undefined ? {} : { edgeId: plane.edgeId }
   return {
     ...plane,
-    surface: { kind: 'porch-roof', porchId, ...edgePart },
+    surface: porchRoofPlaneSurface(plane, porchId),
     fallbackSurface: { kind: 'porch-roof', porchId },
   }
+}
+
+function porchRoofPlaneSurface(plane: RoofPlaneNode, porchId: string): SurfaceRef {
+  if (plane.deck === true) {
+    return { kind: 'porch-roof-deck', porchId }
+  }
+  const edgePart = plane.edgeId === undefined ? {} : { edgeId: plane.edgeId }
+  const tierPart = plane.tier === undefined ? {} : { tier: plane.tier }
+  return { kind: 'porch-roof', porchId, ...edgePart, ...tierPart }
 }
 
 function porchGableWall(wall: GableWallNode, trim: SurfaceRef): GableWallNode {

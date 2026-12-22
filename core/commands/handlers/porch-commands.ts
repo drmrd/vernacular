@@ -1,4 +1,5 @@
-import type { Porch, PorchEdge, PorchParameters, PorchSteps } from '../../model/porch'
+import type { Porch, PorchEdge, PorchParameters, PorchRoof, PorchSteps } from '../../model/porch'
+import type { PorchRoofFormChange } from '../../porch/porch-roof-form'
 import type { CommandOf, LegacyCoalescing } from '../command'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
@@ -174,6 +175,27 @@ export function removePorchSteps(
   }
 }
 
+export const SET_PORCH_ROOF_FORM = 'floor/set-porch-roof-form'
+
+export interface SetPorchRoofFormParams {
+  floorId: string
+  porchId: string
+  outline: PorchEdge[]
+  roof: PorchRoof
+}
+
+export function setPorchRoofForm(
+  floorId: string,
+  porchId: string,
+  change: PorchRoofFormChange,
+): CommandOf<PorchCommands, typeof SET_PORCH_ROOF_FORM> {
+  return {
+    type: SET_PORCH_ROOF_FORM,
+    params: { floorId, porchId, outline: change.outline, roof: change.roof },
+    description: 'Set porch roof form',
+  }
+}
+
 export interface PorchCommands {
   [ADD_PORCH]: AddPorchParams
   [REMOVE_PORCH]: RemovePorchParams
@@ -182,4 +204,5 @@ export interface PorchCommands {
   [ADD_PORCH_STEPS]: AddPorchStepsParams
   [REMOVE_PORCH_STEPS]: RemovePorchStepsParams
   [SET_PORCH_OUTLINE]: SetPorchOutlineParams
+  [SET_PORCH_ROOF_FORM]: SetPorchRoofFormParams
 }

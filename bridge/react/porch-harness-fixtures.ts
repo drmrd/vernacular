@@ -101,7 +101,8 @@ function projectWith(porch: Porch, roofs: Roof[] = []): Project {
   }
 }
 
-function sceneOf(porch: Porch, roofs: Roof[] = []): SceneGraph {
+/** The scene of a porch on the south wall of the room, with the roofs of the room. */
+export function sceneOf(porch: Porch, roofs: Roof[] = []): SceneGraph {
   return deriveSceneGraph(projectWith(porch, roofs), BUILTIN_ELEMENT_KINDS)
 }
 
@@ -203,7 +204,7 @@ function southWestWrapEdges() {
  * railing, and one flight at the middle of the south wall. It has no roof, so the deck and the
  * corner show from above.
  */
-function lShapedPorch(): Porch {
+export function lShapedPorch(): Porch {
   return createPorch({
     id: 'porch',
     edges: southWestWrapEdges(),
