@@ -22,7 +22,7 @@ export interface NewFlightPreview {
 }
 
 /** The flight's two ends on its edge of the wound outline, the edge-start side first. */
-function flightSpan(
+function spanOnEdge(
   outline: readonly PorchEdge[],
   edge: PorchEdge,
   flight: PorchSteps,
@@ -42,7 +42,7 @@ export function newFlightPreview(
   const flight = withNewPorchSteps(wound, place)?.at(-1)
   if (edge === undefined || flight === undefined) return undefined
   const [derived] = porchFlights({ ...wound, steps: [flight] }, porchLevels(wound, context))
-  return derived && { flight, derived, span: flightSpan(wound.outline, edge, flight) }
+  return derived && { flight, derived, span: spanOnEdge(wound.outline, edge, flight) }
 }
 
 /** How far a new flight reaches out from the deck edge: its treads times their depth; 0 with none. */
