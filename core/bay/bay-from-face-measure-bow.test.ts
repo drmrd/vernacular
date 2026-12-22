@@ -87,3 +87,16 @@ describe('a measure typed at the value a face of a bow already shows', () => {
     },
   )
 })
+
+describe('a front or a side typed at a face of a bow, which has neither', () => {
+  it.each(['front', 'startSide', 'endSide'] as const)(
+    'leaves the bow as it was when %s is typed at either face',
+    (measure) => {
+      const bow = sampleBowBay({ side: 'negative' })
+
+      for (const face of ['outer', 'inner'] as const) {
+        expect(bayFromFaceMeasure(bow, HOST, { face, measure, value: 500 })).toEqual(bow)
+      }
+    },
+  )
+})
