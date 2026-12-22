@@ -1,25 +1,26 @@
-import { useEffect, useMemo, useRef, type PointerEvent, type RefObject } from 'react'
-import { distance, sameElement, subtract, translatePoint, type Point } from '../../core'
+import { useCallback, useMemo } from 'react'
+import { distance, subtract, translatePoint, type Point, type ProjectCommand } from '../../core'
 import { useSceneGraph, useSelectedElements, type EditorSession } from '../../bridge'
-import type { ElementHandle, HandleGesture } from '../elements/element-handles'
+import type { ElementHandle } from '../elements/element-handles'
 import { useElementEditors } from '../elements/element-editors-context'
 import { DEFAULT_TOOL, type ToolId } from '../tools/active-tool-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import {
-  ownsNewestStep,
-  sendMove,
+  commandTo,
+  parametersOf,
   startMove,
   type HandleMove,
   type HandleTarget,
 } from './handle-move'
-import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { useCornerSnap } from './use-outline-corners'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
 // Larger than the painted handle, as the grab radius of a wall endpoint is.
 const HANDLE_GRAB_PIXELS = 10
 
-const ESCAPE_KEY = 'Escape'
+const DESCRIPTION = 'Move handle'
 
 export interface ElementHandleDeps {
   session: EditorSession
@@ -28,13 +29,7 @@ export interface ElementHandleDeps {
   activeFloorId: string | null
 }
 
-export interface ElementHandleEditing {
-  /** True when the press took a handle, so nothing else may act on it. */
-  onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  /** True while a handle is dragged. */
-  onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
-  onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
-  onPointerCancel: (event: PointerEvent<HTMLCanvasElement>) => void
+export interface ElementHandleEditing extends PlanDragHandlers {
   /** The handles to paint, in plan millimeters. */
   readonly points: readonly Point[]
   /** The element whose handles they are. Absent when no handle is on the plan. */
@@ -42,9 +37,12 @@ export interface ElementHandleEditing {
 }
 
 interface HandleDrag extends HandleMove {
-  readonly pointerId: number
   /** From the press to the handle, so that a press a little way off does not make the handle jump. */
   readonly grabOffset: Point
+  /** The commands that the drag holds: those of the last point that changed the element. */
+  readonly commands: readonly ProjectCommand[]
+  /** The parameters that the element has with those commands, to the length tolerance. */
+  readonly sentParameters: string | undefined
 }
 
 /** The one selected element and its handles, under Select, when its editor gives it handles. */
@@ -71,126 +69,78 @@ function handleNear(
   return nearest && nearest.gap <= toleranceMm ? nearest.handle : undefined
 }
 
-/** The drag that a press starts, or nothing when the press is on no handle. */
+/** The drag that a press starts, or null when the press is on no handle. */
 function dragFrom(
-  event: PointerEvent<HTMLCanvasElement>,
+  pressed: Point,
   { session, viewport }: ElementHandleDeps,
-  target: HandleTarget,
-): HandleDrag | undefined {
-  const pressed = eventToWorld(event, viewport)
+  target: HandleTarget | undefined,
+): HandleDrag | null {
+  if (target === undefined) return null
   const handle = handleNear(target.handles, pressed, HANDLE_GRAB_PIXELS / viewport.scale)
-  if (handle === undefined) return undefined
+  if (handle === undefined) return null
+  const move = startMove(session, target, handle)
   return {
-    ...startMove(session, target, handle),
-    pointerId: event.pointerId,
+    ...move,
     grabOffset: subtract(handle.point, pressed),
+    commands: [],
+    sentParameters: parametersOf(move.editing.moveHandle(move.gesture, handle.point)),
   }
 }
 
-/** Whether the plan still shows the handle that the drag holds. */
-function showsHandle(target: HandleTarget | undefined, { ref, handleId }: HandleGesture): boolean {
-  return (
-    target !== undefined &&
-    sameElement(target.ref, ref) &&
-    target.handles.some((handle) => handle.id === handleId)
-  )
-}
-
 /**
- * Escape ends a drag and gives back the element as it was at the press. The listener runs in the
- * capture phase and stops the key there, so the same press does not clear the selection too.
+ * The drag with the handle at the point. A point that the rules refuse, or that leaves the element
+ * as the drag holds it, keeps the commands that the drag holds.
  */
-function useCancelOnEscape(dragRef: RefObject<HandleDrag | null>, cancel: () => void): void {
-  const cancelRef = useRef(cancel)
-  cancelRef.current = cancel
-  useEffect(() => {
-    const listener = (event: KeyboardEvent): void => {
-      if (event.key !== ESCAPE_KEY || dragRef.current === null) return
-      event.stopImmediatePropagation()
-      cancelRef.current()
-    }
-    window.addEventListener('keydown', listener, true)
-    return () => window.removeEventListener('keydown', listener, true)
-  }, [dragRef])
-}
-
-/** The drag in progress, if any, and how to take it back with any refusal that stands, which Escape does too. */
-function useDragInProgress(session: EditorSession) {
-  const dragRef = useRef<HandleDrag | null>(null)
-  const { feedback, show } = useToolFeedback()
-
-  function cancel(): void {
-    const drag = dragRef.current
-    if (drag && ownsNewestStep(session, drag)) session.undo()
-    if (drag && feedback.notice !== undefined) show({})
-    dragRef.current = null
-  }
-  useCancelOnEscape(dragRef, cancel)
-  return { dragRef, cancel }
+function dragTo(drag: HandleDrag, point: Point): HandleDrag {
+  const command = commandTo(drag, point)
+  const parameters = parametersOf(command)
+  if (command === undefined || parameters === drag.sentParameters) return { ...drag }
+  return { ...drag, commands: [command], sentParameters: parameters }
 }
 
 /**
- * Sends a move of a drag and shows why it was refused. A later move that is allowed takes the
- * refusal down. A sentence that already stands is not shown again, so a drag says it once.
+ * The drag of a handle to the snapped point, which says why a point was refused. A later point that
+ * is allowed takes the refusal down. A sentence that already stands is not shown again, so a drag
+ * says it once. The refusal is said again after the release, whose commit ends any sentence, and a
+ * drag that ends with no commit takes it down.
  */
-function useSendDragMove(session: EditorSession): (drag: HandleDrag, point: Point) => void {
+function useHandleDragSteps(activeFloorId: string | null) {
+  const snap = useCornerSnap(activeFloorId)
   const { feedback, show } = useToolFeedback()
-  return (drag, point) => {
-    sendMove(session, drag, point)
-    const notice = drag.refusal
-    if (notice !== feedback.notice) show(notice === undefined ? {} : { notice })
+  const showRefusal = (drag: HandleDrag): void => {
+    if (drag.refusal !== feedback.notice)
+      show(drag.refusal === undefined ? {} : { notice: drag.refusal })
   }
+  const discarded = useCallback(() => {
+    if (feedback.notice !== undefined) show({})
+  }, [feedback.notice, show])
+  const step = (drag: HandleDrag, at: Point): DragStep<HandleDrag> => {
+    const next = dragTo(drag, snap(translatePoint(at, drag.grabOffset)).point)
+    showRefusal(next)
+    return { held: next, commands: next.commands }
+  }
+  const dropped = (drag: HandleDrag): void => {
+    if (drag.refusal !== undefined) show({ notice: drag.refusal })
+  }
+  return { step, dropped, discarded }
 }
 
 /**
- * The handles of the one selected element, for any kind whose editor defines them. Each move of a
- * drag sends the editor's command, so the 3D view follows, and the whole drag is one undo step.
- * Escape and a pointer cancel take that step back.
+ * The handles of the one selected element, for any kind whose editor defines them. A drag of a
+ * handle shows in every view as it moves and is one undo step on release; Escape, a pointer cancel,
+ * and a change of the tool or the active floor discard it.
  */
 export function useElementHandles(deps: ElementHandleDeps): ElementHandleEditing {
-  const { session, viewport, activeFloorId } = deps
+  const { session, tool, viewport, activeFloorId } = deps
   const target = useHandleTarget(deps)
-  const snap = useCornerSnap(activeFloorId)
-  const { dragRef, cancel } = useDragInProgress(session)
-  const sendDragMove = useSendDragMove(session)
-
-  function onPointerDown(event: PointerEvent<HTMLCanvasElement>): boolean {
-    const held = dragRef.current
-    if (held !== null && held.pointerId !== event.pointerId && !event.isPrimary) return true
-    // A primary press means that the pointer of the drag is gone and its release never arrived.
-    dragRef.current = null
-    if (target === undefined || event.button !== PRIMARY_BUTTON) return false
-    const drag = dragFrom(event, deps, target)
-    if (drag === undefined) return false
-    event.currentTarget.setPointerCapture(event.pointerId)
-    dragRef.current = drag
-    return true
-  }
-
-  function onPointerMove(event: PointerEvent<HTMLCanvasElement>): boolean {
-    const drag = dragRef.current
-    if (drag === null) return false
-    if (drag.pointerId !== event.pointerId) return true
-    // A move with no button held means that the release never arrived.
-    if (event.buttons === 0 || !showsHandle(target, drag.gesture)) {
-      dragRef.current = null
-      return false
-    }
-    const point = translatePoint(eventToWorld(event, viewport), drag.grabOffset)
-    sendDragMove(drag, snap(point).point)
-    return true
-  }
-
-  function onPointerUp(event: PointerEvent<HTMLCanvasElement>): void {
-    if (dragRef.current === null || dragRef.current.pointerId !== event.pointerId) return
-    event.currentTarget.releasePointerCapture(event.pointerId)
-    dragRef.current = null
-  }
-
-  function onPointerCancel(event: PointerEvent<HTMLCanvasElement>): void {
-    if (dragRef.current?.pointerId === event.pointerId) cancel()
-  }
-
+  const { handlers } = useTransactionDrag<HandleDrag>({
+    session,
+    description: DESCRIPTION,
+    viewport,
+    scope: { tool, activeFloorId },
+    grab: (pressed) => dragFrom(pressed, deps, target),
+    ...useHandleDragSteps(activeFloorId),
+  })
   const points = useMemo(() => (target?.handles ?? []).map((handle) => handle.point), [target])
-  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, points, target }
+  return { ...handlers, points, target }
 }

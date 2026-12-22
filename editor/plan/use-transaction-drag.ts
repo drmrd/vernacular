@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { Point, ProjectCommand } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -30,6 +30,10 @@ export interface TransactionDragOptions<Held> {
   grab: (at: Point) => Held | null
   /** The drag with the pointer at this point. */
   step: (held: Held, at: Point) => DragStep<Held>
+  /** Runs after the release commits the drag, so what it shows outlasts the commit. */
+  dropped?: (held: Held) => void
+  /** Runs when the drag ends with no commit. */
+  discarded?: () => void
 }
 
 export interface TransactionDrag<Held> {
@@ -48,12 +52,16 @@ interface Holding<Held> {
   at?: Point
 }
 
-/** Escape ends the drag and gives back the document as it was at the press. */
+/**
+ * Escape ends the drag and gives back the document as it was at the press. The listener runs in the
+ * capture phase and stops the key there, so the same press does not clear the selection too.
+ */
 function useCancelOnEscape(transaction: DragTransaction | undefined, letGo: () => void): void {
   useEffect(() => {
     if (transaction === undefined) return undefined
     const listener = (event: KeyboardEvent): void => {
       if (event.key !== ESCAPE_KEY) return
+      event.stopImmediatePropagation()
       transaction.cancel()
       letGo()
     }
@@ -89,7 +97,7 @@ function useDiscardOutOfScope(
 export function useTransactionDrag<Held>(
   options: TransactionDragOptions<Held>,
 ): TransactionDrag<Held> {
-  const { session, description, viewport, scope, grab, step } = options
+  const { session, description, viewport, scope, grab, step, dropped, discarded } = options
   const sendStep = (holding: Holding<Held>, at: Point): Holding<Held> => {
     const next = step(holding.held, at)
     holding.transaction.update(next.commands)
@@ -104,12 +112,20 @@ export function useTransactionDrag<Held>(
     },
     move: sendStep,
     drop: (holding, at) => {
-      sendStep(holding, at)
+      const last = sendStep(holding, at)
       holding.transaction.commit()
+      dropped?.(last.held)
     },
-    cancel: ({ transaction }) => transaction.cancel(),
+    cancel: ({ transaction }) => {
+      transaction.cancel()
+      discarded?.()
+    },
   })
-  useCancelOnEscape(held?.transaction, letGo)
+  const letGoUnfinished = useCallback(() => {
+    letGo()
+    discarded?.()
+  }, [letGo, discarded])
+  useCancelOnEscape(held?.transaction, letGoUnfinished)
   useDiscardOutOfScope(held?.transaction, letGo, scope)
   return {
     held: held?.held ?? null,

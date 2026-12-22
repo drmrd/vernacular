@@ -1,5 +1,4 @@
 import {
-  asNewStep,
   distance,
   LENGTH_TOLERANCE_MM,
   type ElementRef,
@@ -9,6 +8,7 @@ import {
 } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ElementHandle, ElementHandles, HandleGesture } from '../elements/element-handles'
+import { createDragTransaction } from './drag-transaction'
 
 /** An element and its handles. */
 export interface HandleTarget {
@@ -52,33 +52,44 @@ export function ownsNewestStep(session: EditorSession, move: HandleMove): boolea
 }
 
 /** The parameters of a command to the length tolerance, as text that can be compared. */
-function parametersOf(command: ProjectCommand | undefined): string | undefined {
+export function parametersOf(command: ProjectCommand | undefined): string | undefined {
   return JSON.stringify(command?.params, (_key, value: unknown) =>
     typeof value === 'number' ? Math.round(value / LENGTH_TOLERANCE_MM) : value,
   )
 }
 
 /**
- * Dispatches one step of the move. Only a step that applied makes the newest undo step this move's,
- * so the next step after a refused one starts its own undo step.
+ * Sends one step of the move as an undo step that replaces the move's own newest one, so the move
+ * stays one undo step. Only a step that applied makes the newest undo step this move's, so the next
+ * step after a refused one starts its own undo step.
  */
 function sendStep(session: EditorSession, move: HandleMove, command: ProjectCommand): void {
-  const outcome = session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
-  if (outcome.status === 'applied') move.graphAfterMove = session.getSceneGraph()
+  if (ownsNewestStep(session, move)) session.undo()
+  const transaction = createDragTransaction(session, command.description)
+  transaction.update([command])
+  if (transaction.commit().status === 'applied') move.graphAfterMove = session.getSceneGraph()
+}
+
+/**
+ * The command that puts the handle at the point, or undefined when the rules refuse the point. The
+ * move keeps the sentence of a refusal for the caller to show.
+ */
+export function commandTo(move: HandleMove, point: Point): ProjectCommand | undefined {
+  move.handlePoint = point
+  const command = move.editing.moveHandle(move.gesture, point)
+  move.refusal = command ? undefined : move.editing.refusalSentence?.(move.gesture, point)
+  return command
 }
 
 /**
  * Sends the command that puts the handle at the point, if the point is new, the rules allow it, and
- * it changes the element. A step along an edge does not move the handle of that edge. The move
- * keeps the sentence of a refusal for the caller to show.
+ * it changes the element. A step along an edge does not move the handle of that edge.
  */
 export function sendMove(session: EditorSession, move: HandleMove, point: Point): void {
   // Saves building a command for a step that cannot change the element; the parameters would be equal.
   if (distance(point, move.handlePoint) <= LENGTH_TOLERANCE_MM) return
   move.shownParameters ??= parametersOf(move.editing.moveHandle(move.gesture, move.handlePoint))
-  move.handlePoint = point
-  const command = move.editing.moveHandle(move.gesture, point)
-  move.refusal = command ? undefined : move.editing.refusalSentence?.(move.gesture, point)
+  const command = commandTo(move, point)
   if (command === undefined) return
   const parameters = parametersOf(command)
   // An undo during the move takes the element back, so the last parameters no longer describe it.
