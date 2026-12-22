@@ -56,19 +56,6 @@ export function beginMoveDrag(origin: Point, segments: readonly PreviewSegment[]
   return { phase: 'dragging', origin, segments }
 }
 
-export function moveDragGhost(
-  state: MoveDragState,
-  pointer: Point,
-  snap?: (point: Point) => Point,
-): readonly PreviewSegment[] {
-  if (state.phase !== 'dragging') return []
-  const delta = snappedDragDelta(state, pointer, snap)
-  return state.segments.map((segment) => ({
-    start: translatePoint(segment.start, delta),
-    end: translatePoint(segment.end, delta),
-  }))
-}
-
 /** The live move drag's readout: the distance chip from the grab origin to the pointer. */
 export function moveDragReadout(
   state: MoveDragState,
