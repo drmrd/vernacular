@@ -1,15 +1,7 @@
 import { useEffect, type PointerEvent } from 'react'
-import {
-  addPorchSteps,
-  freeOpenEdgeSegments,
-  openEdgeAt,
-  withNewPorchSteps,
-  type Porch,
-  type PorchSteps,
-} from '../../../core'
+import { addPorchSteps, freeOpenEdgeSegments } from '../../../core'
 import { useEditorSession } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
-import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolSession } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
@@ -19,19 +11,6 @@ import { porchStepsGhost, usePorchStepsCandidate } from './use-porch-steps-ghost
 import { usePorchOfTool } from './use-selected-porch'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
-
-/**
- * The flight a press adds to the porch, if the press is on an open side with room. The snap radius
- * decides how near counts, also with snapping off, because it finds a side and moves no point.
- */
-function useFlightAtPress(): (porch: Porch, event: PlanPointerEvent) => PorchSteps | undefined {
-  const { viewport } = useViewport()
-  const snapRadiusMm = useSnapRadiusMm()
-  return (porch, event) => {
-    const place = openEdgeAt(porch, eventToWorld(event, viewport), snapRadiusMm)
-    return place && withNewPorchSteps(porch, place)?.at(-1)
-  }
-}
 
 /**
  * A ghost flight follows the pointer over the plan, snapped to an open side within reach and
@@ -46,7 +25,6 @@ export function usePorchStepsSession(): ToolSession {
   const candidateAt = usePorchStepsCandidate()
   const finishPlacement = useFinishStepsPlacement()
   const selected = usePorchOfTool()
-  const flightAtPress = useFlightAtPress()
 
   const porch = selected?.porch
   useEffect(() => {
@@ -59,15 +37,15 @@ export function usePorchStepsSession(): ToolSession {
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || selected === undefined) return
-    const flight = flightAtPress(selected.porch, event)
-    if (flight === undefined) {
-      const candidate = candidateAt(selected, eventToWorld(event, viewport))
+    const candidate = candidateAt(selected, eventToWorld(event, viewport))
+    if (candidate?.kind !== 'snapped') {
       return show({
         notice: PORCH_STEPS_REFUSED_SENTENCE,
         marks: freeOpenEdgeSegments(selected.porch),
         ...(candidate && { ghost: porchStepsGhost(candidate) }),
       })
     }
+    const { flight } = candidate.preview
     const outcome = session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
     if (outcome.status === 'rejected') {
       return show({
