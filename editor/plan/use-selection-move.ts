@@ -16,7 +16,6 @@ import { useElementKinds } from './element-kinds-context'
 import {
   beginMoveDrag,
   endMoveDrag,
-  moveDragGhost,
   moveDragReadout,
   moveDragReadoutPoint,
   type MoveDragCommit,
@@ -39,7 +38,8 @@ interface SelectionMoveDeps {
 }
 
 export interface SelectionMove extends PlanDragHandlers {
-  // The translated ghost of the dragged selection, or empty when no drag is active.
+  // The outline of the selection where the press took it, until the pointer moves it, or empty
+  // when no drag is active. A moved selection shows in the session's document instead.
   ghost: readonly PreviewSegment[]
   // The displacement readout pill anchored at the pointer during a move-drag, or
   // undefined when no drag is active.
@@ -144,13 +144,13 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
     viewport,
     grab: useGrabSelection(deps),
     // The readout measures from the grab origin to the snapped point, so the chip shows
-    // the snapped displacement the ghost and the commit use, not the raw cursor distance.
+    // the snapped displacement the move uses, not the raw cursor distance.
     move: ({ state, transaction }, at) => {
       transaction.update(movedTo(state, at))
       return {
         state,
         transaction,
-        ghost: moveDragGhost(state, at, snap),
+        ghost: NO_GHOST,
         readout: moveDragReadout(state, moveDragReadoutPoint(state, at, snap), preferences),
       }
     },
