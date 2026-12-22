@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PORCH_KIND_ID, type Point, type PorchSteps } from '../../../core'
 import type { ViewMode } from '../../viewport/view-mode'
@@ -140,6 +140,20 @@ describe('Enter or Space on the armed "Add steps" with no snapped ghost', () => 
       expect(activeToolName()).toBe('Add steps')
     },
   )
+})
+
+describe('a held Space on the armed "Add steps"', () => {
+  it('adds nothing at its first key repeat, which belongs to a press that began before the arming', async () => {
+    const mounted = mountPorchWithGround()
+    await pressOnAddSteps(' ')
+    expect(activeToolName()).toBe('Add steps')
+
+    fireEvent.keyDown(addStepsButton(), { key: ' ', code: 'Space', repeat: true })
+
+    expect(mounted.dispatched()).toEqual([])
+    expect(mounted.current()).toStrictEqual(mounted.porch)
+    expect(activeToolName()).toBe('Add steps')
+  })
 })
 
 describe('Escape while "Add steps" is armed', () => {
