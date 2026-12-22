@@ -170,16 +170,17 @@ Each facet has its own window setting, and a facet can have none. `facets` lists
 each facet. An entry holds an optional `window` and optional `extensions`. An entry with no
 `window` is a blank facet. A `window` holds:
 
-| Field        | Meaning                                                                                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`       | A window type from the element type registry, such as `double-hung-window`.                                                                                                  |
-| `width`      | Optional. The width of the window. Absent means the window fills the facet less the jamb at each end, and follows the facet when the bay is resized.                         |
-| `height`     | The height of the window.                                                                                                                                                    |
-| `sillHeight` | The height of the sill above the floor.                                                                                                                                      |
-| `offset`     | Optional. Millimeters from the middle of the facet to the middle of the window, along the facet centerline, positive toward the end of the host wall. Absent means centered. |
+| Field        | Meaning                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | A window type from the element type registry, such as `double-hung-window`.                                                                                                                                                                                                   |
+| `width`      | Optional. The width of the window. Absent means the window fills the facet less the jamb at each end, and follows the facet when the bay is resized.                                                                                                                          |
+| `height`     | The height of the window.                                                                                                                                                                                                                                                     |
+| `sillHeight` | The height of the sill above the floor.                                                                                                                                                                                                                                       |
+| `offset`     | Optional. Millimeters from the middle of the clear span between the posts of the facet to the middle of the window, along the facet centerline, positive toward the end of the host wall. Where both posts are equal, that is the middle of the facet. Absent means centered. |
 
 `glazing` is the default window of the bay. It holds a `type`, a `height`, a `sillHeight`, and a
-`jamb`, which is the least solid wall kept at each end of a facet. New facets take the default:
+`jamb`, which is the least solid wall kept at each end of a facet of a canted or box bay. A bow
+sizes its posts by sash type instead (section 11). New facets take the default:
 every facet when a bay is placed, the added facets when the facet count of a bow rises, and every
 facet after a change to or from a bow. The default is copied into the facet. A later change of the
 default leaves the existing facets as they are, and the inspector has an action that applies the
@@ -535,23 +536,38 @@ is a bay like any other: the host relation, the open stretch, rooms and area, th
 export, selection, the inspector, and the tool are the same. The inspector shows the facet count
 where a canted bay shows the side angles.
 
-The post between two facets of a bow follows the sash type, not a single figure. The jamb at each
-end of a facet (section 4.4) is the post, and it is:
+The width of the post between two facets of a bow depends on the sash type. The post is one
+member, centered on the corner where the two facets meet, and each facet gives half of it. The
+jamb of a facet (section 4.4) is therefore half a post at a shared end and a whole jamb at the
+host wall:
 
-- 100 mm beside a double-hung facet, where the post is a box mullion that hides the sash weights.
-- 50 mm between fixed or casement facets, which use a slim solid mullion.
-- 50 mm instead of 100 mm when 100 mm would leave a facet with less than 100 mm of glass. The glass of
-  a facet is its length on the centerline less the jamb at each end. A bow of 8 or 9 facets takes
-  this guard.
+- A post is 100 mm where either facet beside it has a hung sash, double-hung or single-hung. It is
+  a box mullion that hides the sash weights, and each facet keeps 50 mm of it.
+- A post is 50 mm where neither facet has a hung sash (fixed, casement, sliding, or blank). It is a
+  slim solid mullion, and each facet keeps 25 mm of it.
+- At the host wall the end facet keeps the whole jamb of its own sash: 100 mm for a hung sash and
+  50 mm otherwise. Nothing shares that member, and the miter of the facet wall at the host wall
+  sets the void back from the face corner, so half a post there would be too thin.
+- A 100 mm post becomes a 50 mm post, both halves, where either facet beside it would have less
+  than 100 mm of glass with the box post. The glass of a facet is its length on the centerline less
+  its two jambs. An end facet that would have less than 100 mm also drops its jamb at the host wall
+  from 100 to 50 mm. The check reads the posts before any drop, so one drop never causes another.
+  Only small bows, with facets under about 200 mm, take this guard.
 
-The owner chose this rule on 2026-12-21. Period joinery texts support it but give no figure for a
-bow in particular. A cyclopedia of carpentry and building of about 1907 calls a casement mullion
-"much narrower" than a double-hung one, and a construction treatise of the same era puts the
-space between pulley stiles at 4 to 5 inches (100 to 125 mm). Modern conservation joinery sheets
-show solid casement mullions of 70 to 95 mm. Confidence is low to moderate. The 150 mm of the
-first draft is defensible only as the distance from glass to glass across a box mullion, and at
-that width the sample bow has 222 mm of glass per light and an 8 or 9 facet bow has none. The 150 mm
-jamb stays for the canted and box bays. A bow does not read the `jamb` of its `glazing`.
+The owner chose this rule on 2026-12-21. A ruling of 2026-12-22 settled that the figure is the
+whole post and not one jamb at each facet end. Period joinery texts support the rule but give no
+figure for a bow in particular. A cyclopedia of carpentry and building of about 1907 calls a
+casement mullion "much narrower" than a double-hung one, and a construction treatise of the same
+era puts the space between pulley stiles at 4 to 5 inches (100 to 125 mm). Solid casement
+mullions run from 50 to 95 mm in the sources, and 50 mm is the slim end of that range.
+Confidence is low to moderate.
+
+The width of a window here is the void in the wall, and its sash stiles, 60 mm each, stand inside
+that width. Glass to glass across a post is the post plus two stiles: 220 mm across a box post and
+170 mm across a solid one. The first draft kept 150 mm at each facet end, 300 mm of solid wall
+between two windows. At that width the sample bow has 222 mm of clear span per light and an 8 or
+9 facet bow has none. The 150 mm jamb stays for the canted and box bays. A bow does not read the
+`jamb` of its `glazing`.
 
 Most real bow windows are built from flat sashes set at small angles, so the faceted form matches
 how they are made. A bow with curved glass waits for
@@ -599,12 +615,12 @@ face of walls 150 mm thick.
 | Bow window, 6 lights   | 2800  | 650   | 6 facets        | `casement-window`    | 750  | 1350   | Wide bows of larger town houses and Colonial Revival houses          |
 | Garden window          | 900   | 350   | box             | `garden-window`      | 1050 | 900    | Postwar kitchens, above the counter                                  |
 
-The jamb default is 150 mm for the canted and box bays. A bow does not take it; its jamb follows the
-post rule of section 11. The three bow presets keep the width of one light, about 520 to 530 mm on the
-centerline, so a bow of more lights is wider and deeper: a period bow keeps one light size and one
-curve. Every bay default puts the window head at 2100 mm. Every facet of a
-new bay takes the window of its preset, and the user can then change or remove the window of any
-facet.
+The jamb default is 150 mm for the canted and box bays. A bow does not take it; its jamb follows
+the post rule of section 11, half a post at a shared end. The three bow presets keep the width of
+one light, about 520 to 530 mm on the centerline, so a bow of more lights is wider and deeper: a
+period bow keeps one light size and one curve. Every bay default puts the window head at 2100 mm.
+Every facet of a new bay takes the window of its preset, and the user can then change or remove
+the window of any facet.
 
 The tool starts on the canted bay at 45 degrees whatever the period of the project. Choosing the
 first type from the period of the project is a follow-up.
@@ -702,6 +718,14 @@ Each item that is not already tracked gets an issue now that the design is appro
 - Room records written by the version 19 migration bind by exact wall sets. Section 6.4 covers
   them, and a test opens a migrated file, adds a bay, and checks that the room keeps its name.
 - The default values in section 14 are first guesses and need the owner's check.
+- The 3D wall build moves only the end columns of a wall face to the miter, and it assumes that the
+  corners of a void lie inside the miter. Where the jamb of a facet is smaller than the setback of
+  the miter, half the wall thickness times the tangent of half the turn at the corner, the void
+  passes the face corner on the room face and the strip between them folds over. Halved bow posts
+  bring this within reach on 150 mm walls: a 3 facet casement bow deeper than 0.26 of its width, a
+  4 facet one deeper than 0.375, and the sample casement bow once its facet walls pass 346 mm.
+  The three bow presets are clear, with setbacks of about 11 mm against 25 mm. A later cycle keeps
+  each facet end at least 12.5 mm past the miter setback of its corner.
 - A measure at a wall face depends on the wall thickness. When the facet walls and the host wall
   differ in thickness, a change of either thickness changes what the inspector shows and leaves
   the stored values alone. A test pins the sample numbers of section 9.2 at both faces.

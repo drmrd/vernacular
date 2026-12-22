@@ -30,7 +30,7 @@ sourceFiles:
     core/topology/room-records.ts,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # ADR-0280: A bay window is a hosted element kind whose facets are derived as walls and openings
@@ -142,9 +142,9 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 
 15. **Each facet has its own window setting.** `facets` lists one entry for each facet, and an
     entry holds an optional `window` with a type, an optional width, a height, a sill height, and
-    an optional offset from the middle of the facet. A facet with no `window` is blank. A window
-    with no width fills its facet. `glazing` is the default window of the bay, and a new facet
-    takes a copy of it. The command `floor/set-bay-facet-windows` sets or clears the window of one
+    an optional offset from the middle of the clear span between the posts of the facet. A facet
+    with no `window` is blank. A window with no width fills its facet. `glazing` is the default
+    window of the bay, and a new facet takes a copy of it. The command `floor/set-bay-facet-windows` sets or clears the window of one
     or more facets in one undo step. The owner wants three forms in time: one rule for the bay, a
     setting for each facet, and windows that the user places. The default with its apply-to-all
     action gives the first, and `facets` is the second. The third needs no change to the file
@@ -285,11 +285,18 @@ and none at 8 or 9 facets. The owner asked what is most accurate, and a search o
 texts gave this: a double-hung sash with hidden weights needs a box mullion of about 100 mm on the
 face, and fixed or casement lights use a solid mullion of 50 to 95 mm. No source gives 150 mm for
 the post between sashes, and none gives a figure for a bow in particular, so confidence is low to
-moderate. On 2026-12-21 the owner chose a rule by sash type. The jamb of a bow facet is 100 mm
-beside a double-hung facet and 50 mm between fixed or casement facets, and it drops to 50 mm where
-100 mm would leave a facet with less than 100 mm of glass. The canted and box bays keep 150 mm, and
-a bow no longer reads the `jamb` of its `glazing`. The stored record does not change, so no schema
-revision follows. Plan row 56a carries the work.
+moderate. On 2026-12-21 the owner chose a rule by sash type. The post between two bow facets is
+100 mm where either facet has a hung sash, double-hung or single-hung, and 50 mm otherwise. Each
+facet keeps half of the post at a shared end and the whole jamb of its own sash at the host wall.
+A 100 mm post drops to 50 mm where either facet beside it would have less than 100 mm of glass.
+The canted and box bays keep 150 mm, and a bow no longer reads the `jamb` of its `glazing`.
+
+On 2026-12-22 a ruling corrected a first reading that put the whole figure at each facet end and
+so doubled the post. The owner was shown a mullion, one member between two lights, and the width
+of a window already includes its 60 mm sash stiles, so the post is the solid wall between two
+voids. The stored record does not change, so no schema revision follows. A bow window offset is
+now measured from the middle of the clear span between the posts of its facet; where the two
+posts differ, that is not the middle of the facet. Plan row 56a carries the work.
 
 ## References
 
