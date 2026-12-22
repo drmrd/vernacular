@@ -1,16 +1,19 @@
 import type { CSSProperties } from 'react'
 import type { NavMode } from './scene-nav-toolbar'
 
-/** What the hint describes: a camera mode, or walk mode while a placement takes the pointer. */
-export type ControlsHintMode = NavMode | 'placing'
+/**
+ * What the hint describes: a camera mode, or walk mode with a placement held, while the pane has the
+ * pointer captured ('placing') or not ('capturing').
+ */
+export type ControlsHintMode = NavMode | 'placing' | 'capturing'
 
 const WALK_KEY_LINES = ['W A S D to move', 'E to open or close', 'R to shut every opening']
 
-// While a placement takes the walk pointer, a click places in place of capturing it to look.
 const HINT_LINES_BY_MODE: Record<ControlsHintMode, readonly string[]> = {
   orbit: ['Drag to orbit', 'Right-drag to pan', 'Scroll to zoom', 'Click to select'],
   walk: ['Drag to look', ...WALK_KEY_LINES],
   placing: ['Click to place', ...WALK_KEY_LINES],
+  capturing: ['Click to aim', ...WALK_KEY_LINES],
 }
 
 // A subtle caption anchored in the bottom-left corner of the pane, out of the canvas
@@ -41,8 +44,8 @@ const HINT_STYLE: CSSProperties = {
  * on a left drag, pans on a right drag, zooms on the wheel, and selects on a click; walk
  * mode looks on a drag, moves with the W, A, S, and D keys, uses E to open or close the
  * opening it faces, and uses R to shut every opening on the floor. Walk mode gates
- * selection off, so only orbit mode names the click. The placing mode is walk mode while a
- * placement takes the pointer, where a click places and no drag looks.
+ * selection off, so only orbit mode names the click. With a placement held in walk mode,
+ * the first click captures the pointer to aim and the next one places.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the pure hint data ships beside the component that renders it and this slice's test imports cameraControlsHint from ./camera-controls-hint.
 export function cameraControlsHint(mode: ControlsHintMode): readonly string[] {
