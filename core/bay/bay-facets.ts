@@ -5,6 +5,7 @@ import type { Bay } from '../model/bay'
 import type { Point, Wall } from '../model/types'
 import { builtinBayTypes, type BayForm } from '../registries/bay-types'
 import { getEntry } from '../registries/registry'
+import { facetWallId } from '../scene/bay-node-id'
 import { bowCorners } from './bow-arc'
 
 /** One facet of a bay as a stretch of wall centerline. */
@@ -84,7 +85,7 @@ export function bayFacets(bay: Bay, hostWall: Pick<Wall, 'start' | 'end'>): BayF
   )
   return corners.slice(1).map((end, index) => ({
     index,
-    id: `bay:${bay.id}:facet:${index}`,
+    id: facetWallId(bay.id, index),
     start: corners[index] as Point,
     end,
   }))

@@ -1,17 +1,13 @@
 import { withoutUnsetKeys } from '../elements/project-slices'
 import { SURFACE_KEY_SEPARATOR, surfaceKeyOwnerId, withoutPaintKeys } from '../model/paint'
 import type { Floor, Project } from '../model/types'
+import { facetOfWallId } from '../scene/bay-node-id'
 import { facetLengths } from './bay-facets'
-
-/** The wall id of a facet of a bay, `bay:<bayId>:facet:<index>`, read back into its parts. */
-const FACET_WALL_ID = /^bay:(.+):facet:(\d+)$/
 
 /** The bay and the index of the facet whose face `key` paints, or undefined for any other key. */
 function paintedFacet(key: string): { bayId: string; index: number } | undefined {
   if (key.split(SURFACE_KEY_SEPARATOR)[0] !== 'wall-face') return undefined
-  const match = FACET_WALL_ID.exec(surfaceKeyOwnerId(key))
-  if (match === null) return undefined
-  return { bayId: match[1] as string, index: Number(match[2]) }
+  return facetOfWallId(surfaceKeyOwnerId(key))
 }
 
 /** How many facets each bay on `floors` has, by bay id. */

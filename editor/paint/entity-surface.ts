@@ -4,6 +4,8 @@ import {
   ROOF_NODE_PREFIX,
   ROOM_ID_PREFIX,
   WALL_NODE_PREFIX,
+  facetWallId,
+  facetWallIdPrefix,
   type RoomSceneNode,
   type SceneGraph,
   type SurfaceRef,
@@ -51,7 +53,7 @@ export function paintTargetForSelection(
     return chimneyPaintTarget(entityId.slice(CHIMNEY_NODE_PREFIX.length), active)
   }
   if (entityId.startsWith(BAY_NODE_PREFIX)) {
-    return bayPaintTarget(entityId, active)
+    return bayPaintTarget(entityId.slice(BAY_NODE_PREFIX.length), active)
   }
   return { kind: 'clear' }
 }
@@ -74,22 +76,17 @@ function chimneyPaintTarget(chimneyId: string, active: SurfaceRef | null): Paint
 
 /** A selected bay keeps a face of any of its facets, as picked in 3D, or else targets the left face of
  *  its first facet. */
-function bayPaintTarget(bayNodeId: string, active: SurfaceRef | null): PaintTargetChange {
-  return keepOwnOrSelect(active !== null && isFacetFaceOfBay(active, bayNodeId), {
+function bayPaintTarget(bayId: string, active: SurfaceRef | null): PaintTargetChange {
+  return keepOwnOrSelect(active !== null && isFacetFaceOfBay(active, bayId), {
     kind: 'wall-face',
-    wallId: `${facetIdPrefix(bayNodeId)}0`,
+    wallId: facetWallId(bayId, 0),
     side: 'left',
   })
 }
 
-/** The start of the wall id of each facet of the bay whose node id is `bayNodeId`. */
-function facetIdPrefix(bayNodeId: string): string {
-  return `${bayNodeId}:facet:`
-}
-
-/** Whether a surface is a face of a facet of the bay whose node id is `bayNodeId`. */
-function isFacetFaceOfBay(surface: SurfaceRef, bayNodeId: string): boolean {
-  return surface.kind === 'wall-face' && surface.wallId.startsWith(facetIdPrefix(bayNodeId))
+/** Whether a surface is a face of a facet of the bay `bayId`. */
+function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
+  return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
 function wallPaintTarget(
@@ -139,7 +136,8 @@ export function isSurfaceOfSelection(
     return room !== undefined && isSurfaceOfRoom(surface, room)
   }
   if (entityId.startsWith(BAY_NODE_PREFIX)) {
-    return isFacetFaceOfBay(surface, entityId) && holdsWallOf(walls, surface)
+    const bayId = entityId.slice(BAY_NODE_PREFIX.length)
+    return isFacetFaceOfBay(surface, bayId) && holdsWallOf(walls, surface)
   }
   return walls.some((wall) => wall.id === entityId) && isSurfaceOfEntity(surface, entityId)
 }
