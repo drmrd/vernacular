@@ -48,7 +48,8 @@ interface RestingPointer {
   readonly eye: readonly number[]
 }
 
-function eyeOf(camera: SceneCamera): readonly number[] {
+// Brings the camera's world matrix up to date first, so the eye it reads is this frame's.
+function freshEyeMatrix(camera: SceneCamera): readonly number[] {
   camera.updateMatrixWorld()
   return Array.from(camera.matrixWorld.elements)
 }
@@ -69,7 +70,7 @@ function useAimAgainWhenTheEyeMoves({ store, aimAt, resting }: PlacementPointer)
   useFrame(() => {
     const last = resting.current
     if (last === null) return
-    const eye = eyeOf(camera)
+    const eye = freshEyeMatrix(camera)
     if (sameEye(eye, last.eye)) return
     resting.current = { pointer: last.pointer, eye }
     store?.get()?.onAim(aimAt(last.pointer))
@@ -87,7 +88,7 @@ function placementListeners(
     pointermove: (event) => {
       resting.current = {
         pointer: { clientX: event.clientX, clientY: event.clientY },
-        eye: eyeOf(camera),
+        eye: freshEyeMatrix(camera),
       }
       store.get()?.onAim(aimAt(event))
     },
