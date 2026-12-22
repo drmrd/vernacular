@@ -132,8 +132,19 @@ export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId
   return kinds.has(kind ?? '') && surfaceKeyOwnerId(key) === ownerId
 }
 
-/** The id of the element a surface key belongs to (its second part), or '' for a malformed key. */
+const WALL_FACE_SIDES: ReadonlySet<string> = new Set(['left', 'right'])
+
+/**
+ * The id of the element a surface key belongs to, or '' for a malformed key. That is its second
+ * part, except on a wall face, whose wall id runs up to the side: the id of a facet of a bay holds
+ * the separator.
+ */
 export function surfaceKeyOwnerId(key: string): string {
+  const parts = key.split(SURFACE_KEY_SEPARATOR)
+  const sideIndex = parts.findIndex((part, index) => index > 1 && WALL_FACE_SIDES.has(part))
+  if (parts[0] === 'wall-face' && sideIndex !== -1) {
+    return parts.slice(1, sideIndex).join(SURFACE_KEY_SEPARATOR)
+  }
   return key.split(SURFACE_KEY_SEPARATOR)[1] ?? ''
 }
 
