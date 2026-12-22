@@ -1305,11 +1305,8 @@ export type { PorchRoofSide } from './porch/porch-roof-bodies'
 export { porchRoofBodies, porchRoofSides } from './porch/porch-roof-bodies'
 export type { PorchRoofFormChange, PorchRoofShape } from './porch/porch-roof-form'
 export {
-  porchOutlineForForm,
   porchOutlineWithSideKind,
   porchRoofFormChange,
-  porchRoofFormOf,
-  porchRoofForms,
   porchRoofShapeOf,
   porchRoofShapes,
 } from './porch/porch-roof-form'
