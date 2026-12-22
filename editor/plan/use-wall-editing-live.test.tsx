@@ -54,4 +54,14 @@ describe('a drag of the end of the selected wall, before release', () => {
     expect(plan.wallEnd()).toEqual(WALL_END)
     expect(plan.session.canUndo()).toBe(false)
   })
+
+  it('leaves no history entry when the end is dragged out and back to where it stood', () => {
+    const plan = draggedWallEnd()
+
+    plan.dragTo(WALL_END)
+    plan.release(WALL_END)
+
+    expect(plan.wallEnd()).toEqual(WALL_END)
+    expect(plan.session.canUndo()).toBe(false)
+  })
 })
