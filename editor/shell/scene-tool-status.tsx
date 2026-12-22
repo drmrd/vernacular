@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { toolFeedbackSpeech } from '../plan/overlay-announce'
+import { toolFeedbackSpeech } from '../tools/tool-feedback-speech'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import { usePlanShown } from '../viewport/view-mode'
 

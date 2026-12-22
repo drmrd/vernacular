@@ -3,7 +3,7 @@ import { useEditorSession, useSelection } from '../../bridge'
 import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import { usePlanShown } from '../viewport/view-mode'
-import { toolFeedbackSpeech } from './overlay-announce'
+import { toolFeedbackSpeech } from '../tools/tool-feedback-speech'
 
 /**
  * Ends a tool sentence that stands under Select as soon as the selection or the project changes, so
