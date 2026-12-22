@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 
 import {
+  effectiveWallThickness,
   linePath,
   pathEnd,
   pathStart,
@@ -47,6 +48,7 @@ function headBand(
     ...wall,
     path: linePath(pointAlong(wall.path, from), pointAlong(wall.path, to)),
     height: wallHeight(wall) - headHeight,
+    thickness: effectiveWallThickness(wall),
   }
   const mesh = buildWallMesh(band, materials)
   mesh.geometry.translate(0, headHeight, 0)
