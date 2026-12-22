@@ -4,7 +4,7 @@ import type { ToolFeedback } from '../../tools/tool-feedback-context'
 import { newFlightName } from './porch-flight-names'
 import { porchStepsGhost } from './porch-steps-ghost'
 import { PORCH_STEPS_OUT_OF_REACH_SENTENCE } from './porch-tool-messages'
-import { usePorchStepsCandidate } from './use-porch-steps-candidate'
+import { usePorchContext, usePorchStepsCandidate } from './use-porch-steps-candidate'
 import type { PorchOnFloor } from './use-selected-porch'
 
 /** What the keyboard says of a snapped ghost, given the name of its flight. */
@@ -21,6 +21,7 @@ export function useKeyboardGhostFeedback(): (
 ) => ToolFeedback {
   const session = useEditorSession()
   const candidateAt = usePorchStepsCandidate()
+  const contextOf = usePorchContext()
   return (selected, point, sentence) => {
     const candidate = candidateAt(selected, point)
     const northBearing = session.getProject().site?.northBearing
@@ -31,7 +32,7 @@ export function useKeyboardGhostFeedback(): (
         : PORCH_STEPS_OUT_OF_REACH_SENTENCE,
       marks: freeOpenEdgeSegments(selected.porch),
       candidate: point,
-      ...(candidate && { ghost: porchStepsGhost(candidate) }),
+      ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
     }
   }
 }

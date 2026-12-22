@@ -1,14 +1,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { freeOpenEdgeSegments } from '../../../core'
+import { freeOpenEdgeSegments, type SceneAim } from '../../../core'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
-import type { ToolSession } from '../../tools/tool-entry'
+import type { ToolSceneHandlers, ToolSession } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { PORCH_STEPS_ARMED_SENTENCE, porchStepsReadySentence } from './porch-tool-messages'
 import { useKeyboardGhostFeedback } from './use-keyboard-ghost-feedback'
 import { porchStepsGhost } from './porch-steps-ghost'
-import { usePlacePorchSteps } from './use-place-porch-steps'
-import { usePorchStepsCandidate } from './use-porch-steps-candidate'
+import { usePlaceFlightCandidate, usePlacePorchSteps } from './use-place-porch-steps'
+import {
+  usePorchContext,
+  usePorchStepsCandidate,
+  usePorchStepsSceneCandidate,
+} from './use-porch-steps-candidate'
 import { usePorchStepsToolKeys } from './use-porch-steps-tool-keys'
 import { usePorchOfTool, type PorchOnFloor } from './use-selected-porch'
 
@@ -25,6 +29,7 @@ function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchSte
   const { moveGhost } = useToolFeedback()
   const { viewport } = useViewport()
   const candidateAt = usePorchStepsCandidate()
+  const contextOf = usePorchContext()
   const place = usePlacePorchSteps()
 
   function onPointerDown(event: PlanPointerEvent): void {
@@ -36,10 +41,47 @@ function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchSte
     if (selected === undefined) return
     const point = eventToWorld(event, viewport)
     const candidate = candidateAt(selected, point)
-    moveGhost(candidate && porchStepsGhost(candidate), point)
+    moveGhost(candidate && porchStepsGhost(candidate, contextOf(selected)), point)
   }
 
   return { onPointerDown, onPointerMove, onPointerLeave: () => moveGhost(undefined) }
+}
+
+/** The scene handlers of this render: an aim moves the ghost in silence, and a click places it. */
+function usePorchStepsSceneHandlers(selected: PorchOnFloor | undefined): ToolSceneHandlers {
+  const { moveGhost } = useToolFeedback()
+  const sceneCandidateAt = usePorchStepsSceneCandidate()
+  const contextOf = usePorchContext()
+  const placeCandidate = usePlaceFlightCandidate()
+
+  function onAim(aim: SceneAim): void {
+    if (selected === undefined) return
+    const { point, candidate } = sceneCandidateAt(selected, aim)
+    moveGhost(candidate && porchStepsGhost(candidate, contextOf(selected)), point)
+  }
+
+  function onPlace(aim: SceneAim): void {
+    if (selected === undefined) return
+    placeCandidate(selected, sceneCandidateAt(selected, aim).candidate)
+  }
+
+  return { onAim, onPlace, onLeave: () => moveGhost(undefined) }
+}
+
+/** Scene handlers of one identity that call those of the latest commit. */
+function useSceneOfLatest(handlers: ToolSceneHandlers): ToolSceneHandlers {
+  const latest = useRef(handlers)
+  useLayoutEffect(() => {
+    latest.current = handlers
+  })
+  return useMemo(
+    () => ({
+      onAim: (aim) => latest.current.onAim(aim),
+      onLeave: () => latest.current.onLeave(),
+      onPlace: (aim) => latest.current.onPlace(aim),
+    }),
+    [],
+  )
 }
 
 /**
@@ -79,6 +121,7 @@ export function usePorchStepsSession(): ToolSession {
   usePorchStepsToolKeys(selected)
 
   const handlers = usePorchStepsPlanHandlers(selected)
+  const scene = useSceneOfLatest(usePorchStepsSceneHandlers(selected))
   const latest = useRef(handlers)
   useLayoutEffect(() => {
     latest.current = handlers
@@ -90,7 +133,8 @@ export function usePorchStepsSession(): ToolSession {
         onPointerMove: (event) => latest.current.onPointerMove(event),
         onPointerLeave: () => latest.current.onPointerLeave(),
       },
+      scene,
     }),
-    [],
+    [scene],
   )
 }
