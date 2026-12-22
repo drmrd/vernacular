@@ -7,6 +7,7 @@ import {
   type RoomSceneNode,
   type SceneGraph,
   type SurfaceRef,
+  type WallSceneNode,
 } from '../../core'
 
 /** The start of the node id of a bay, `bay:<bayId>`. */
@@ -120,9 +121,9 @@ function isSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
 
 /**
  * Whether a surface belongs to the one selected wall, room, or bay (a bay owns both faces of each
- * of its facets). An empty or multiple
- * selection, any other entity, and a wall or room that the scene graph no longer
- * holds own no surface.
+ * of its facets). An empty or multiple selection, any other entity, a wall or room that the scene
+ * graph no longer holds, and a facet that the scene graph does not hold (as for a bay that does
+ * not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
@@ -138,9 +139,17 @@ export function isSurfaceOfSelection(
     return room !== undefined && isSurfaceOfRoom(surface, room)
   }
   if (entityId.startsWith(BAY_NODE_PREFIX)) {
-    return isFacetFaceOfBay(surface, entityId)
+    return isFacetFaceOfBay(surface, entityId) && holdsWallOf(walls, surface)
   }
   return walls.some((wall) => wall.id === entityId) && isSurfaceOfEntity(surface, entityId)
+}
+
+/** Whether `walls` holds the wall whose face `surface` is. */
+function holdsWallOf(walls: readonly WallSceneNode[], surface: SurfaceRef): boolean {
+  return (
+    surface.kind === 'wall-face' &&
+    walls.some((wall) => wall.id === `${WALL_NODE_PREFIX}${surface.wallId}`)
+  )
 }
 
 /**
