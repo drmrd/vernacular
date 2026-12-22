@@ -101,8 +101,7 @@ function reshapeBay(
 ): void {
   changeBay(state, ids, (bay, floor) => {
     const reshaped = reshape(bay, floor)
-    requireNoRefusal(checkBayChange(bay, reshaped, floor))
-    if (bay.support !== 'bracket') requireNoRefusal(checkBaySupport(reshaped, floor, state.floors))
+    requireNoRefusal(checkBayChange(bay, reshaped, { floor, floors: state.floors }))
     return reshaped
   })
 }
