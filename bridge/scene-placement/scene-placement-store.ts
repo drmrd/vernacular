@@ -1,4 +1,4 @@
-import type { PlacementGhost, SceneAim } from '../../core'
+import type { PlacementGhost, Point, SceneAim } from '../../core'
 
 export interface ScenePlacement {
   readonly ghost: PlacementGhost | null
@@ -12,10 +12,14 @@ export interface ScenePlacementStore {
   get(): ScenePlacement | null
   set(placement: ScenePlacement | null): void
   subscribe(listener: () => void): () => void
+  /** The unit plan direction the 3D pane's camera looks along while a placement is held, else null. */
+  getViewForward(): Point | null
+  setViewForward(forward: Point | null): void
 }
 
 export function createScenePlacementStore(): ScenePlacementStore {
   let current: ScenePlacement | null = null
+  let viewForward: Point | null = null
   const listeners = new Set<() => void>()
 
   return {
@@ -28,6 +32,10 @@ export function createScenePlacementStore(): ScenePlacementStore {
       for (const listener of listeners) {
         listener()
       }
+    },
+    getViewForward: () => viewForward,
+    setViewForward(forward) {
+      viewForward = forward
     },
     subscribe(listener) {
       listeners.add(listener)

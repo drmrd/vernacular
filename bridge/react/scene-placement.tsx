@@ -1,7 +1,7 @@
 import { useFrame, useThree, type RootState } from '@react-three/fiber'
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
-import type { SceneAim } from '../../core'
+import type { Point, SceneAim } from '../../core'
 import type { SceneView } from '../../engine'
 import type { ScenePlacementStore } from '../scene-placement/scene-placement-store'
 import { CLICK_TOLERANCE_PX, isClick, pointerNdc, type PointerPoint } from './pointer-click'
@@ -134,6 +134,28 @@ function usePlacementPointer(placementPointer: PlacementPointer, takesPointer: b
   }, [domElement, camera, store, takesPointer, aimAt, resting])
 }
 
+// The eye looks down the negated third column of its world matrix, and plan y is world -z.
+function planForwardOf(camera: SceneCamera): Point {
+  camera.updateMatrixWorld()
+  const { elements } = camera.matrixWorld
+  const x = -elements[8]
+  const y = elements[10]
+  const length = Math.hypot(x, y)
+  return { x: x / length, y: y / length }
+}
+
+// While a placement is held the store knows which way the camera looks in plan, from the hold on
+// and again each frame, so the arrow keys of the 3D-only view can follow the camera.
+function useReportViewForward(store: ScenePlacementStore | null, held: boolean): void {
+  const camera = useThree((state) => state.camera)
+  useEffect(() => {
+    if (held) store?.setViewForward(planForwardOf(camera))
+  }, [store, held, camera])
+  useFrame(() => {
+    if (held) store?.setViewForward(planForwardOf(camera))
+  })
+}
+
 interface ScenePlacementProps {
   /** The aim of the view's latest root, which `pick` shares. */
   aim: SceneView['aim']
@@ -149,5 +171,6 @@ export function ScenePlacement({ aim, mode }: ScenePlacementProps) {
   const placementPointer = { store, aimAt, resting }
   usePlacementPointer(placementPointer, placementTakesPointer({ held: placement !== null, mode }))
   useAimAgainWhenTheEyeMoves(placementPointer)
+  useReportViewForward(store, placement !== null)
   return null
 }

@@ -146,14 +146,16 @@ interface ProviderLayerProps extends ShellCommandHandlers {
   children: ReactNode
 }
 
-// The store of what the armed tool asks of the 3D pane, made once, with the layer that fills it from
-// the armed tool's session. It sits inside the session host, whose session it reads.
+// The store of what the armed tool asks of the 3D pane, made once, around the session host so the
+// armed tool's session reads it too. The layer that fills it from that session sits inside the host.
 function ScenePlacementLayer({ children }: { children: ReactNode }) {
   const scenePlacement = useMemo(() => createScenePlacementStore(), [])
   return (
     <ScenePlacementProvider store={scenePlacement}>
-      <ScenePlacementLink />
-      {children}
+      <ArmedToolSessionHost>
+        <ScenePlacementLink />
+        {children}
+      </ArmedToolSessionHost>
     </ScenePlacementProvider>
   )
 }
@@ -196,9 +198,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
             <CommandPalette />
             <SceneSessionProvider store={sceneSession}>
-              <ArmedToolSessionHost>
-                <ScenePlacementLayer>{children}</ScenePlacementLayer>
-              </ArmedToolSessionHost>
+              <ScenePlacementLayer>{children}</ScenePlacementLayer>
             </SceneSessionProvider>
           </EnvironmentSessionProvider>
         </PerceivedColorProvider>
