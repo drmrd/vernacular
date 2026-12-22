@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
+import { setBay } from '../commands/handlers/bay-commands'
+import {
+  GROUND_FLOOR_ID,
+  bayDispatcher,
+  expectCause,
+  projectWithBays,
+  refusalOf,
+} from '../commands/handlers/bay-commands-test-support'
 import type { Bay } from '../model/bay'
 import { bayFaceMeasures, type BayFace } from './bay-face-measures'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { HOUSE_WALL_THICKNESS_MM } from './bay-house-test-support'
+import { BAY_MESSAGES } from './bay-messages'
 import { sampleBowBay } from './bay-test-support'
 
 const HOST = HOUSE_WALL_THICKNESS_MM
@@ -99,4 +108,23 @@ describe('a front or a side typed at a face of a bow, which has neither', () => 
       }
     },
   )
+})
+
+describe('an outer width typed on a bow that no size of the bow reads at that face', () => {
+  it('stops after its last step and gives a size that a change of the bow is refused', () => {
+    const bow = sampleBowBay()
+    const { width, depth } = bayFromFaceMeasure(bow, HOST, {
+      face: 'outer',
+      measure: 'width',
+      value: 400,
+    })
+    const project = projectWithBays({ ground: [bow] })
+
+    const refusal = refusalOf(
+      bayDispatcher(project),
+      setBay(GROUND_FLOOR_ID, 'bay-1', { width, depth }),
+    )
+
+    expectCause(refusal, BAY_MESSAGES.widthTooSmall)
+  })
 })
