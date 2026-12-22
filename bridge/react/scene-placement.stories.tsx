@@ -105,8 +105,8 @@ export const SnappedGhostPlacesInWalk: Story = {
   },
 }
 
-export const FloatingGhostIgnoresTheClickInOrbit: Story = {
-  render: () => <PlacementStage mode="orbit" ghost={{ ...STEPS_GHOST, snapped: false }} />,
+export const OrbitTakesNoClickWhileHeld: Story = {
+  render: () => <PlacementStage mode="orbit" ghost={STEPS_GHOST} />,
   play: async ({ canvasElement }) => {
     await clickTheCanvas(canvasElement)
     await expect(within(canvasElement).getByRole('status')).toHaveTextContent('Steps placed: 0')
