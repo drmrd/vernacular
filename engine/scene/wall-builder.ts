@@ -93,7 +93,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
   for (const mesh of buildJunctionFills(input, thicknessByEdge, wallsByModelId)) {
     group.add(mesh)
   }
-  addHeadBands(group, input.walls, input.materials)
+  addHeadBands(group, { ...input, footprints })
   return group
 }
 
