@@ -30,6 +30,6 @@ export const PorchWithInsideCorners: Story = {
   args: { porch: wrapAroundPorch() },
   play: async ({ canvasElement }) => {
     const group = within(within(canvasElement).getByRole('group', { name: 'Roof form' }))
-    await expect(group.getAllByRole('button')).toHaveLength(1)
+    await expect(group.getAllByRole('button')).toHaveLength(2)
   },
 }

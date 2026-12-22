@@ -14,6 +14,9 @@ const meta: Meta<typeof PorchRoofGroup> = {
     units: 'imperial',
     onCommit: fn(),
     onPress: fn(),
+    period: 'victorian',
+    onPressForm: fn(),
+    onPressOutline: fn(),
   },
 }
 
