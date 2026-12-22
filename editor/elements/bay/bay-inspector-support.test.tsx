@@ -14,6 +14,8 @@ import { BAY_REF, renderBayInspector, storedBay } from './bay-inspector-test-sup
 afterEach(cleanup)
 
 // The sentence is pinned here, as the sentences of the other rules are.
+// A bay on an upper floor stands on the bay below it, so the label cannot say only the ground (spec 4).
+const STANDING_BELOW_OR_ON_THE_GROUND = 'On the ground or a bay below'
 const ORIEL_ON_THE_LOWEST_FLOOR = 'An oriel cannot stand on the lowest floor'
 
 function supportField(): HTMLElement {
@@ -34,15 +36,15 @@ function renderBayOnTheUpperFloor(overrides: Partial<Bay> = {}) {
 }
 
 describe('the support field of a bay inspector', () => {
-  it('offers the bay on the ground and on brackets, and starts on the ground for a bay with no support', () => {
+  it('offers a bay standing below or on the ground, and on brackets, and starts on the first for a bay with no support', () => {
     renderBayOnTheUpperFloor()
 
     expect(
       within(supportField())
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['On the ground', 'On brackets'])
-    expect(supportField()).toHaveDisplayValue('On the ground')
+    ).toEqual([STANDING_BELOW_OR_ON_THE_GROUND, 'On brackets'])
+    expect(supportField()).toHaveDisplayValue(STANDING_BELOW_OR_ON_THE_GROUND)
   })
 
   it('shows an oriel as on brackets', () => {
@@ -64,7 +66,7 @@ describe('the support field of a bay inspector', () => {
   it('removes the support of an oriel when the bay is put back on the ground', async () => {
     const { stored } = renderBayOnTheUpperFloor({ support: 'bracket' })
 
-    await userEvent.setup().selectOptions(supportField(), 'On the ground')
+    await userEvent.setup().selectOptions(supportField(), STANDING_BELOW_OR_ON_THE_GROUND)
 
     expect(stored()).toEqual(southBay({ hostWallId: 'upper-south' }))
   })
