@@ -508,9 +508,9 @@ Gated, as counts on the reference project of `tests/performance/` (4 floors, 108
 - A step in an open transaction rebuilds exactly the 3D groups that the same command rebuilds as a committed edit in `baseline-scene-rebuild.json`. For a wall endpoint that is 1 wall group, 2 rooms rebuilt and 1 removed, 2 openings, and the 4 floor groups. A `replace` with the same command for a new value counts the same.
 - A commit rebuilds nothing and draws nothing: its `working` change set is empty.
 - A discard rebuilds what the reverse of the last state rebuilds, and no more.
-- A step redraws the plan with the draw-call counts of `baseline-plan-draw.json`.
+- A step redraws the plan with the draw calls of the same command made as a committed edit. `baseline-plan-draw.json` counts the reference project before any edit, so an edit that changes what is drawn changes the count.
 
-A new count test runs the six reference edits as transaction steps and compares them with the existing baseline, so the transaction can add no rebuild of its own.
+A new count test runs the six reference edits as transaction steps. It compares their 3D groups with the existing baseline and their plan draw calls with the same edit made at once, so the transaction can add no rebuild and no draw of its own.
 
 Reported, as times from `pnpm perf:report`, never gated:
 

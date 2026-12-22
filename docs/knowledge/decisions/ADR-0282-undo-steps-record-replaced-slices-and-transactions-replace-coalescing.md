@@ -77,6 +77,14 @@ changed nothing. It now says that a held step that changed the document makes `c
 `canRedo()` false, and that otherwise both follow the history. No ruling changes: section 9.4
 already said that a close commits the open transaction and that a redo commits it first.
 
+Note of 22 December 2026: the fourth bullet of the gated counts in section 12 of the specification
+no longer says that a step redraws the plan with the draw-call counts of `baseline-plan-draw.json`.
+That file counts the reference project before any edit, and a wall endpoint or paint edit draws
+more than the unedited project does, so the counts could not match. A step now redraws the plan
+with the draw calls of the same command made as a committed edit, which still shows that the
+transaction adds no draw of its own. No ruling changes, and `plan-draw-counts.test.ts` still gates
+the count of the unedited project.
+
 ## Context
 
 The refactor round decided that commands and undo steps become data, that each command reports a
