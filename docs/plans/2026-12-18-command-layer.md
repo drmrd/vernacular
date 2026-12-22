@@ -306,6 +306,7 @@ export interface EditorSession {
   dispatch(command: ProjectCommand): DispatchOutcome
   transact(description: string, commands: readonly ProjectCommand[]): DispatchOutcome
   beginTransaction(description: string): Transaction
+  commitChangeInProgress(): void
   undo(): DispatchOutcome
   redo(): DispatchOutcome
   canUndo(): boolean

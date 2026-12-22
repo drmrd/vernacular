@@ -279,6 +279,8 @@ export interface EditorSession {
   transact(description: string, commands: readonly ProjectCommand[]): DispatchOutcome
   /** Opens a transaction. An open one is committed first (section 9.4). */
   beginTransaction(description: string): Transaction
+  /** Ends the open transaction as one undo step. With none open, it changes nothing. */
+  commitChangeInProgress(): void
   undo(): DispatchOutcome
   redo(): DispatchOutcome
   canUndo(): boolean
@@ -319,6 +321,8 @@ One transaction can be open at a time (ADR-0177). The `description` becomes the 
 `dispatch` on the transaction adds a step, which suits a compound action that is built up over several inputs. `replace` restarts the transaction from the committed document and applies the given commands, with one notification. It suits a drag: on each pointer move the tool says what the whole drag amounts to so far, for example one `elements/translate` by the total distance, and it never has to work out the difference from the previous move. ADR-0177 describes a drag that "dispatches as the pointer moves"; `replace` is that, stated from the start of the drag each time.
 
 `transact` is for a compound action with no change in progress to show, such as a paste or a placement. It tells subscribers once.
+
+`commitChangeInProgress` is for a caller that does not own the open transaction but has to end it. The handle calls it when it closes (section 9.4), so the last write holds the change in progress as one undo step. Subscribers hear of the commit as they would from the owner.
 
 ### 9.2 How it works
 

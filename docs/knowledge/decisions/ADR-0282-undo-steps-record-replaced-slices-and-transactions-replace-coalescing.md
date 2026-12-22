@@ -29,7 +29,7 @@ sourceFiles:
     core/scene/floor-fields.ts,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # ADR-0282: Undo steps record replaced slices, and transactions replace coalescing
@@ -67,6 +67,12 @@ set and derived again every node of a floor it named. That rebuilt unchanged nod
 each caller passing a true change set. A node now depends on exactly the floor fields that its
 derivation reads, through `cachedByFloorFields` in `core/scene/floor-fields.ts`. The goal of #676
 stands: no node goes stale when a floor field changes.
+
+Note of 22 December 2026: section 9.1 of the specification now lists `commitChangeInProgress` on
+the session. The handle calls it when it closes, to end a transaction it does not own. An empty
+group sent through `transact` would also commit the open transaction, but only as a side effect
+that a reader of the handle could not see. No ruling changes, since section 9.4 already said that a
+close commits the open transaction.
 
 ## Context
 
