@@ -44,7 +44,8 @@
 }
 
 /* The live regions are available to assistive technology but visually hidden. */
-.scene-pane__announcer {
+.scene-pane__announcer,
+.scene-pane__tool-status {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -55,4 +56,24 @@
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/*
+ * The armed tool's notice, over the top of the pane where the user looks while the plan that
+ * carries it is hidden. It ignores pointer input so a drag or a click reaches the canvas.
+ */
+.scene-pane__tool-notice {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 20;
+  max-width: calc(100% - var(--space-6));
+  padding: var(--space-1) var(--space-2);
+  transform: translateX(-50%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  pointer-events: none;
 }
