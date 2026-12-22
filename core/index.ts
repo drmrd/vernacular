@@ -228,8 +228,7 @@ export {
   categoriesOfDomain,
   defaultCategoryName,
 } from './registries/asset-categories'
-export type { CommandHandler, CommandOf, LegacyCoalescing } from './commands/command'
-export { asNewStep } from './commands/command'
+export type { CommandHandler, CommandOf } from './commands/command'
 export type { ChangeSet } from './commands/change-set'
 export { NO_CHANGES, isEmptyChangeSet, partChanged } from './commands/change-set'
 export { projectChangeReader } from './commands/changes-between'

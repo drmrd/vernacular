@@ -33,7 +33,7 @@ export class Dispatcher<S extends object, Commands> {
     options: DispatcherOptions = {},
   ) {
     this.readChanges = options.readChanges ?? partChanges
-    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY, this.readChanges)
+    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY)
   }
 
   /**
