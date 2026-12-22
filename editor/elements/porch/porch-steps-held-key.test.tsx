@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdOnAddSteps, type HeldKey } from './porch-steps-ghost-test-support'
+import { holdOnAddSteps, ON_THE_SOUTH_SIDE, type HeldKey } from './porch-steps-ghost-test-support'
 import {
   activeToolName,
   clickAddSteps,
@@ -32,10 +32,11 @@ describe('a held Enter or Space on "Add steps" while the placement is armed', ()
   it.each(EVERY_KEY)(
     '%s adds one flight and returns to Select, and no more',
     async (_name, key) => {
-      const { dispatched, storedPorch } = mountSelectedPorch()
+      const { dispatched, storedPorch, moveTo } = mountSelectedPorch()
       const flightsBefore = frontPorch().steps.length
       await clickAddSteps()
       expect(activeToolName()).toBe('Add steps')
+      moveTo(ON_THE_SOUTH_SIDE)
 
       holdOnAddSteps(key, HELD_PRESSES)
 

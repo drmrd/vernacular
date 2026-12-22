@@ -23,6 +23,7 @@ import {
   type MountSelectedPorchOptions,
   type Side,
 } from './porch-steps-test-support'
+import { ON_THE_SOUTH_SIDE } from './porch-steps-ghost-test-support'
 import { EAST_OUT, FRONT_FACE_MM, WEST_ON_FACE } from './porch-tool-test-support'
 
 const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
@@ -130,8 +131,9 @@ describe('the marks when the placement ends', () => {
   })
 
   it('go when Enter on the armed button adds the flight', async () => {
-    const { markedSides } = await mountArmed()
+    const { markedSides, moveTo } = await mountArmed()
     expect(markedSides()).toHaveLength(FRONT_PORCH_OPEN_SIDES.length)
+    moveTo(ON_THE_SOUTH_SIDE)
     act(() => addStepsButton().focus())
 
     await userEvent.keyboard('{Enter}')
