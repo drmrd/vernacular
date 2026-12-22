@@ -36,6 +36,16 @@ describe('replacing the content of a transaction', () => {
     expect(dispatcher.history()[0]?.description).toBe('Move the shelf')
   })
 
+  it('keeps in the entry only the commands of a replace that changed the document', () => {
+    const { dispatcher, transaction } = openTransaction()
+    const changing = append(9)
+
+    transaction.replace([set(0), changing])
+    transaction.commit()
+
+    expect(dispatcher.history()[0]?.commands).toEqual([changing])
+  })
+
   it('returns the changes from the document before the call to the document after it', () => {
     const { transaction } = openTransaction()
     transaction.dispatch(set(5))
