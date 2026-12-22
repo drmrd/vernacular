@@ -10,6 +10,8 @@ import type { HistoryEntry } from './history-entry'
 export class History<Commands> {
   private readonly done: HistoryEntry<Commands>[] = []
   private readonly undone: HistoryEntry<Commands>[] = []
+  /** The steps that a transaction added whole: no later command merges into them. */
+  private readonly wholeSteps = new WeakSet<HistoryEntry<Commands>>()
 
   constructor(
     private readonly limit: number,
@@ -41,9 +43,10 @@ export class History<Commands> {
   ): void {
     const newest = this.done.at(-1)
     const newestCommand = newest?.commands.at(-1)
-    const merged = newestCommand && command.coalesceWith?.(newestCommand)
+    const mergeable = newest !== undefined && !this.wholeSteps.has(newest)
+    const merged = mergeable && newestCommand && command.coalesceWith?.(newestCommand)
     if (newest && merged) this.replaceNewest(merged, mergedPatch(newest.patch, patch))
-    else this.add(entryOf(command, patch, changes))
+    else this.push(entryOf(command, patch, changes))
     this.undone.length = 0
   }
 
@@ -62,6 +65,11 @@ export class History<Commands> {
   }
 
   add(entry: HistoryEntry<Commands>): void {
+    this.wholeSteps.add(entry)
+    this.push(entry)
+  }
+
+  private push(entry: HistoryEntry<Commands>): void {
     this.done.push(entry)
     if (this.done.length > this.limit) this.done.shift()
     this.undone.length = 0
