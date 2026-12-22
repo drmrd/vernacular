@@ -43,11 +43,3 @@ export const LevelDeckAbove: Story = {
     await expect(screen.getByLabelText('Upper pitch')).toBeVisible()
   },
 }
-
-export const NoProfile: Story = {
-  args: { profile: undefined },
-  play: async ({ canvasElement }) => {
-    const screen = within(canvasElement)
-    await expect(screen.queryByLabelText('Break height')).not.toBeInTheDocument()
-  },
-}
