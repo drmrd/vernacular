@@ -1,17 +1,26 @@
-import { screen, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { PORCH_KIND_ID } from '../../../core'
 import type { ViewMode } from '../../viewport/view-mode'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
 import { EAST_OUT } from './porch-tool-test-support'
+import { porchStepsReadyInSceneSentence } from './porch-tool-messages'
+import { ghostAt, startingPoint } from './porch-steps-keyboard-test-support'
+import { mountPorchWithGround } from './porch-steps-ghost-test-support'
+import { sceneGhost } from './porch-steps-scene-aim-test-support'
+import { sceneNoticeText } from './porch-steps-scene-pane-test-support'
 import {
   activeToolName,
   addStepsButton,
   clickAddSteps,
-  frontPorch,
   mountSelectedPorch,
   switchToView,
 } from './porch-steps-test-support'
+
+vi.mock('../../../bridge', async (importOriginal) => {
+  const { withStubbedSceneCanvas } = await import('./porch-steps-scene-pane-test-support')
+  return withStubbedSceneCanvas(await importOriginal<typeof import('../../../bridge')>())
+})
 
 const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
 
@@ -57,17 +66,20 @@ describe('a press on an open side while the placement is armed and only the plan
 })
 
 describe('"Add steps" pressed with the pointer in the 3D-only view', () => {
-  it('adds the flight at once with one command, and arms no tool', async () => {
-    const { dispatched, storedPorch, session } = mountSelectedPorch()
-    const flightsBefore = frontPorch().steps.length
+  it('arms the placement with the starting ghost in the 3D pane, and adds nothing', async () => {
+    const mounted = mountPorchWithGround(undefined, { scenePane: true })
     await switchToView('preview')
 
     await clickAddSteps()
 
-    expect(dispatched().map((command) => command.type)).toEqual(['floor/add-porch-steps'])
-    expect(storedPorch()?.steps).toHaveLength(flightsBefore + 1)
-    expect(activeToolName()).toBe('Select')
-    expect(session.canUndo()).toBe(true)
+    expect(activeToolName()).toBe('Add steps')
+    expect(mounted.dispatched()).toEqual([])
+    expect(sceneGhost(mounted)).toMatchObject({ snapped: true })
+    expect(sceneNoticeText()).toBe(
+      porchStepsReadyInSceneSentence(ghostAt(mounted, startingPoint(mounted)).name),
+    )
+    act(() => mounted.session.undo())
+    expect(mounted.session.canUndo()).toBe(false)
   })
 
   it('keeps the porch selected, with its inspector', async () => {
@@ -82,28 +94,35 @@ describe('"Add steps" pressed with the pointer in the 3D-only view', () => {
 })
 
 describe('changing to the 3D-only view while the placement is armed', () => {
-  it('returns to Select, keeps the porch selected, and adds nothing', async () => {
-    const { dispatched, selection, storedPorch, porch } = mountSelectedPorch()
+  it('keeps the tool armed with the starting ghost in the 3D pane, the porch selected, and adds nothing', async () => {
+    const mounted = mountPorchWithGround(undefined, { scenePane: true })
     await clickAddSteps()
     expect(activeToolName()).toBe('Add steps')
 
     await switchToView('preview')
 
-    await waitFor(() => expect(activeToolName()).toBe('Select'))
-    expect(selection.getSelectedElements()).toEqual([{ kind: PORCH_KIND_ID, id: porch.id }])
+    expect(activeToolName()).toBe('Add steps')
+    expect(mounted.selection.getSelectedElements()).toEqual([
+      { kind: PORCH_KIND_ID, id: mounted.porch.id },
+    ])
     expect(screen.getByRole('button', { name: 'Add steps' })).toBeInTheDocument()
-    expect(dispatched()).toEqual([])
-    expect(storedPorch()).toStrictEqual(porch)
+    expect(sceneGhost(mounted)).toMatchObject({ snapped: true })
+    expect(sceneNoticeText()).toBe(
+      porchStepsReadyInSceneSentence(ghostAt(mounted, startingPoint(mounted)).name),
+    )
+    expect(mounted.dispatched()).toEqual([])
+    expect(mounted.storedPorch()).toStrictEqual(mounted.porch)
   })
 
-  it('leaves the tool on Select when the plan shows again', async () => {
-    mountSelectedPorch()
+  it('shows the ghost at the pointer on the plan again at the next pointer move, still armed', async () => {
+    const mounted = mountPorchWithGround(undefined, { scenePane: true })
     await clickAddSteps()
     await switchToView('preview')
-    await waitFor(() => expect(activeToolName()).toBe('Select'))
 
     await switchToView('plan')
 
-    expect(activeToolName()).toBe('Select')
+    expect(activeToolName()).toBe('Add steps')
+    mounted.moveTo({ x: 2000, y: EAST_OUT.y })
+    expect(mounted.ghostTreads().length).toBeGreaterThan(0)
   })
 })

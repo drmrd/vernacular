@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { WALL_KIND_ID } from '../../../core'
@@ -29,10 +29,10 @@ const wallCount = (project: { floors: { id: string; walls: unknown[] }[] }): num
   project.floors.find((floor) => floor.id === GROUND_FLOOR_ID)!.walls.length
 
 describe('the placement armed in the split view, then the inspector collapsed and the plan hidden', () => {
-  it('returns to Select, as it does when the inspector stays open', async () => {
+  it('stays armed, as it does when the inspector stays open', async () => {
     await armThenCollapseThenShowOnly3D()
 
-    await waitFor(() => expect(activeToolName()).toBe('Select'))
+    expect(activeToolName()).toBe('Add steps')
   })
 
   it('lets Delete remove the selected wall', async () => {

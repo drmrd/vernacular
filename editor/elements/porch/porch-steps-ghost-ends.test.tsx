@@ -82,15 +82,17 @@ describe('the ghost flight when the placement ends', () => {
     expectNoGhostAndNoMarks()
   })
 
-  it('goes with the marks when the 3D-only view hides the plan, and is not there when the plan shows again', async () => {
-    await armedWithTheGhostShown()
+  it('goes with the marks while the 3D-only view hides the plan, and is back at the next pointer move when the plan shows again, still armed', async () => {
+    const { moveTo } = await armedWithTheGhostShown()
 
     await switchToView('preview')
-    await waitFor(() => expect(activeToolName()).toBe('Select'))
+    expectNoGhostAndNoMarks()
     await switchToView('plan')
 
-    expect(activeToolName()).toBe('Select')
-    expectNoGhostAndNoMarks()
+    expect(activeToolName()).toBe('Add steps')
+    expect(marks().length).toBeGreaterThan(0)
+    moveTo(eastOf(JUST_OUTSIDE_MM))
+    expect(ghostShapes().length).toBeGreaterThan(0)
   })
 })
 

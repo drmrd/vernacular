@@ -36,6 +36,7 @@ import { NotificationProvider } from '../../design-system/notifications/use-noti
 import { PlanView } from '../../plan/plan-view'
 import { screenToWorld } from '../../plan/viewport'
 import { Inspector } from '../../shell/inspector'
+import { ScenePane } from '../../shell/scene-pane'
 import { ShellProviders } from '../../shell/shell-providers'
 import { ToolRail } from '../../shell/tool-rail'
 import { ViewModeViewport } from '../../viewport/view-mode-viewport'
@@ -161,8 +162,9 @@ interface Stores {
 }
 
 /** The rail, the inspector, and the viewport, in a frame whose inspector pane can collapse or not. */
-function panels(collapsibleInspector: boolean): ReactElement {
-  const viewport = <ViewModeViewport plan={<PlanView />} preview={<div />} />
+function panels(collapsibleInspector: boolean, scenePane: boolean): ReactElement {
+  const preview = scenePane ? <ScenePane /> : <div />
+  const viewport = <ViewModeViewport plan={<PlanView />} preview={preview} />
   if (!collapsibleInspector) {
     return (
       <>
@@ -188,7 +190,7 @@ function panels(collapsibleInspector: boolean): ReactElement {
 function shellOver(
   { session, selection, activeFloor }: Stores,
   probed: Probed,
-  collapsibleInspector: boolean,
+  options: Pick<MountSelectedPorchOptions, 'collapsibleInspector' | 'scenePane'>,
 ): ReactElement {
   return (
     <NotificationProvider>
@@ -201,7 +203,7 @@ function shellOver(
                   <EditLayerProvider>
                     <ShellProviders>
                       {planProbeElement(probed)}
-                      {panels(collapsibleInspector)}
+                      {panels(options.collapsibleInspector === true, options.scenePane === true)}
                       <ActiveToolStatus />
                     </ShellProviders>
                   </EditLayerProvider>
@@ -235,6 +237,11 @@ export interface MountSelectedPorchOptions {
   readonly addedByCommand?: boolean
   /** The inspector sits in a pane of the app frame that unmounts its children when it collapses. */
   readonly collapsibleInspector?: boolean
+  /**
+   * The 3D pane of the application takes the place of the empty stand-in, so its tool status and
+   * notice can be read. The test file stubs the renderer with `withStubbedSceneCanvas`.
+   */
+  readonly scenePane?: boolean
   /** The walls of the ground floor, by default those of the invented rectangular story. */
   readonly walls?: Wall[]
   /** The units of the project, by default metric. */
@@ -250,9 +257,9 @@ export function mountSelectedPorch(
   {
     upperFloor = false,
     addedByCommand = false,
-    collapsibleInspector = false,
     walls = rectangleWalls(),
     units = 'metric',
+    ...inShell
   }: MountSelectedPorchOptions = {},
 ) {
   const session = createEditorSession(
@@ -263,7 +270,7 @@ export function mountSelectedPorch(
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
   const probed: Probed = {}
-  render(shellOver({ session, selection, activeFloor }, probed, collapsibleInspector))
+  render(shellOver({ session, selection, activeFloor }, probed, inShell))
   act(() => selection.setSelection([{ kind: PORCH_KIND_ID, id: porch.id }]))
   return {
     session,

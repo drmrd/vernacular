@@ -1,20 +1,17 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-  candidateFlight,
-  flightAimFromScene,
-  flightCandidate,
-  flightGhostPrisms,
-  PORCH_KIND_ID,
-  type FlightCandidate,
-  type Point,
-  type SceneAim,
-} from '../../../core'
-import { SNAP_PIXEL_TOLERANCE } from '../../plan/snap'
+import { candidateFlight, flightGhostPrisms, PORCH_KIND_ID, type Point } from '../../../core'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
 import { planNotice } from '../roof/roof-tool-test-support'
 import { eastOf, mountArmedPorch, mountPorchWithGround } from './porch-steps-ghost-test-support'
-import { aimAtGround, aimAtSky } from './porch-steps-scene-aim-test-support'
+import {
+  aimAtSky,
+  aimInScene,
+  candidateForSceneAim,
+  groundAimAt,
+  heldPlacement,
+  sceneGhost,
+} from './porch-steps-scene-aim-test-support'
 import { activeToolName, clickAddSteps, switchToView } from './porch-steps-test-support'
 
 const STEPS_ADDED = 'Steps added'
@@ -38,40 +35,12 @@ async function mountArmedInSplit(): Promise<Mounted> {
   return mounted
 }
 
-/** The candidate the core makes for an aim in the 3D pane, with the snap radius the tool is to use. */
-function candidateOf(mounted: Mounted, aim: SceneAim): FlightCandidate {
-  const porch = mounted.current()
-  const context = mounted.context()
-  const flightAim = flightAimFromScene(aim, { porch, context, pixelRadius: SNAP_PIXEL_TOLERANCE })
-  const candidate = flightCandidate(porch, flightAim, context)
-  if (candidate === undefined) throw new Error('The porch has no open side with room')
-  return candidate
-}
-
-function groundAim(mounted: Mounted, point: Point): SceneAim {
-  return aimAtGround(point, mounted.context().gradeElevation)
-}
-
-function placement(mounted: Mounted) {
-  const held = mounted.scenePlacement().get()
-  if (held === null) throw new Error('the 3D pane holds no placement')
-  return held
-}
-
-function aimAt(mounted: Mounted, aim: SceneAim): void {
-  act(() => placement(mounted).onAim(aim))
-}
-
-function storeGhost(mounted: Mounted) {
-  return mounted.scenePlacement().get()?.ghost
-}
-
 describe('the 3D pane placement while "Add steps" is armed', () => {
   it('holds a placement, with no ghost before an aim', async () => {
     const mounted = await mountArmedInSplit()
 
     expect(mounted.scenePlacement().get()).not.toBeNull()
-    expect(storeGhost(mounted)).toBeNull()
+    expect(sceneGhost(mounted)).toBeNull()
   })
 
   it('holds none under Select', () => {
@@ -84,15 +53,15 @@ describe('the 3D pane placement while "Add steps" is armed', () => {
 describe('an aim in the 3D pane', () => {
   it('shows the snapped flight in both views when it meets the ground beside an open side', async () => {
     const mounted = await mountArmedInSplit()
-    const aim = groundAim(mounted, eastOf(JUST_OUTSIDE_MM))
-    const candidate = candidateOf(mounted, aim)
+    const aim = groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))
+    const candidate = candidateForSceneAim(mounted, aim)
     expect(candidate.kind).toBe('snapped')
 
-    aimAt(mounted, aim)
+    aimInScene(mounted, aim)
 
     mounted.expectGhostToShow(candidateFlight(candidate))
     expect(mounted.ghostFloats()).toBe(false)
-    expect(storeGhost(mounted)).toMatchObject({
+    expect(sceneGhost(mounted)).toMatchObject({
       prisms: flightGhostPrisms(candidate, mounted.context()),
       snapped: true,
     })
@@ -100,15 +69,15 @@ describe('an aim in the 3D pane', () => {
 
   it('shows the flight floating in both views when it meets the ground far from every open side', async () => {
     const mounted = await mountArmedInSplit()
-    const aim = groundAim(mounted, BEYOND_EVERY_SIDE)
-    const candidate = candidateOf(mounted, aim)
+    const aim = groundAimAt(mounted, BEYOND_EVERY_SIDE)
+    const candidate = candidateForSceneAim(mounted, aim)
     expect(candidate.kind).toBe('floating')
 
-    aimAt(mounted, aim)
+    aimInScene(mounted, aim)
 
     mounted.expectGhostToShow(candidateFlight(candidate))
     expect(mounted.ghostFloats()).toBe(true)
-    expect(storeGhost(mounted)).toMatchObject({
+    expect(sceneGhost(mounted)).toMatchObject({
       prisms: flightGhostPrisms(candidate, mounted.context()),
       snapped: false,
     })
@@ -117,13 +86,13 @@ describe('an aim in the 3D pane', () => {
   it('floats the flight above the ground when it meets nothing', async () => {
     const mounted = await mountArmedInSplit()
     const aim = aimAtSky(eastOf(0), LEVEL_AND_RISING)
-    const candidate = candidateOf(mounted, aim)
+    const candidate = candidateForSceneAim(mounted, aim)
     expect(candidateFlight(candidate).lift).toBeGreaterThan(0)
 
-    aimAt(mounted, aim)
+    aimInScene(mounted, aim)
 
     expect(mounted.ghostFloats()).toBe(true)
-    expect(storeGhost(mounted)).toMatchObject({
+    expect(sceneGhost(mounted)).toMatchObject({
       prisms: flightGhostPrisms(candidate, mounted.context()),
       snapped: false,
     })
@@ -134,7 +103,7 @@ describe('an aim in the 3D pane', () => {
     const before = liveRegionText()
     expect(before).toBe(ARMED_SENTENCE)
 
-    aimAt(mounted, groundAim(mounted, eastOf(JUST_OUTSIDE_MM)))
+    aimInScene(mounted, groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM)))
 
     expect(mounted.dispatched()).toEqual([])
     expect(liveRegionText()).toBe(before)
@@ -142,13 +111,13 @@ describe('an aim in the 3D pane', () => {
 
   it('takes the ghost from both views when the pointer leaves the 3D pane', async () => {
     const mounted = await mountArmedInSplit()
-    aimAt(mounted, groundAim(mounted, eastOf(JUST_OUTSIDE_MM)))
+    aimInScene(mounted, groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM)))
     expect(mounted.ghostTreads().length).toBeGreaterThan(0)
 
-    act(() => placement(mounted).onLeave())
+    act(() => heldPlacement(mounted).onLeave())
 
     expect(mounted.ghostTreads()).toEqual([])
-    expect(storeGhost(mounted)).toBeNull()
+    expect(sceneGhost(mounted)).toBeNull()
   })
 })
 
@@ -161,7 +130,7 @@ describe('a pointer move in the plan while the 3D pane is held', () => {
 
     mounted.moveTo(point)
 
-    expect(storeGhost(mounted)).toMatchObject({
+    expect(sceneGhost(mounted)).toMatchObject({
       prisms: flightGhostPrisms(candidate, mounted.context()),
       snapped: true,
     })
@@ -170,22 +139,22 @@ describe('a pointer move in the plan while the 3D pane is held', () => {
   it('takes the ghost from the 3D pane when the pointer leaves the plan', async () => {
     const mounted = await mountArmedInSplit()
     mounted.moveTo(eastOf(JUST_OUTSIDE_MM))
-    expect(storeGhost(mounted)).not.toBeNull()
+    expect(sceneGhost(mounted)).not.toBeNull()
 
     mounted.leavePlan()
 
-    expect(storeGhost(mounted)).toBeNull()
+    expect(sceneGhost(mounted)).toBeNull()
   })
 })
 
 describe('a click in the 3D pane while the aim snaps', () => {
   it('adds the flight of the candidate with one command, says so, and returns to Select with the porch selected', async () => {
     const mounted = await mountArmedInSplit()
-    const aim = groundAim(mounted, eastOf(JUST_OUTSIDE_MM))
-    const candidate = candidateOf(mounted, aim)
+    const aim = groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))
+    const candidate = candidateForSceneAim(mounted, aim)
     if (candidate.kind !== 'snapped') throw new Error('Expected the aim to snap')
 
-    act(() => placement(mounted).onPlace(aim))
+    act(() => heldPlacement(mounted).onPlace(aim))
 
     expect(mounted.dispatched().map((command) => command.type)).toEqual([ADD_STEPS_COMMAND])
     expect({ ...mounted.storedPorch()?.steps.at(-1), id: '' }).toEqual({
@@ -203,7 +172,7 @@ describe('a click in the 3D pane while the aim snaps', () => {
   it('is one undo step', async () => {
     const mounted = await mountArmedInSplit()
 
-    act(() => placement(mounted).onPlace(groundAim(mounted, eastOf(JUST_OUTSIDE_MM))))
+    act(() => heldPlacement(mounted).onPlace(groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))))
     expect(mounted.storedPorch()?.steps).toHaveLength(mounted.porch.steps.length + 1)
     act(() => mounted.session.undo())
 
@@ -213,12 +182,12 @@ describe('a click in the 3D pane while the aim snaps', () => {
   it('puts a second flight flush beside the first when armed and clicked again at the same point', async () => {
     const mounted = await mountArmedInSplit()
     const nearOneEnd = { ...eastOf(JUST_OUTSIDE_MM), y: NEAR_SOUTH_END_Y_MM }
-    const aim = groundAim(mounted, nearOneEnd)
-    act(() => placement(mounted).onPlace(aim))
+    const aim = groundAimAt(mounted, nearOneEnd)
+    act(() => heldPlacement(mounted).onPlace(aim))
     const first = mounted.storedPorch()!.steps.at(-1)!
     await clickAddSteps()
 
-    act(() => placement(mounted).onPlace(aim))
+    act(() => heldPlacement(mounted).onPlace(aim))
 
     const second = mounted.storedPorch()!.steps.at(-1)!
     expect(mounted.storedPorch()?.steps).toHaveLength(mounted.porch.steps.length + 2)
@@ -233,10 +202,10 @@ describe('a click in the 3D pane while the aim snaps', () => {
 describe('a click in the 3D pane while the aim floats', () => {
   it('adds nothing, says where steps go, and stays armed with the placement held', async () => {
     const mounted = await mountArmedInSplit()
-    const aim = groundAim(mounted, BEYOND_EVERY_SIDE)
-    aimAt(mounted, aim)
+    const aim = groundAimAt(mounted, BEYOND_EVERY_SIDE)
+    aimInScene(mounted, aim)
 
-    act(() => placement(mounted).onPlace(aim))
+    act(() => heldPlacement(mounted).onPlace(aim))
 
     expect(planNotice()).toBe(OPEN_SIDE)
     expect(mounted.dispatched()).toEqual([])

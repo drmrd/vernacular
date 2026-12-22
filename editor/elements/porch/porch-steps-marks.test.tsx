@@ -181,16 +181,16 @@ describe('the marks when the placement ends', () => {
     expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
   })
 
-  it('go when the view hides the plan, and are not there when the plan shows again', async () => {
+  it('go while the 3D-only view hides the plan, and come back with the plan, the tool still armed', async () => {
     const { markedSides } = await mountArmed()
     expect(markedSides()).toHaveLength(FRONT_PORCH_OPEN_SIDES.length)
 
     await switchToView('preview')
-    await waitFor(() => expect(activeToolName()).toBe('Select'))
+    expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
     await switchToView('plan')
 
-    expect(activeToolName()).toBe('Select')
-    expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
+    expect(activeToolName()).toBe('Add steps')
+    expect(markedSides()).toHaveLength(FRONT_PORCH_OPEN_SIDES.length)
   })
 })
 

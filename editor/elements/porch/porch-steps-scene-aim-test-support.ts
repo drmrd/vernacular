@@ -1,4 +1,17 @@
-import { planToWorld, type Point, type SceneAim, type Vector3 } from '../../../core'
+import { act } from '@testing-library/react'
+import {
+  flightAimFromScene,
+  flightCandidate,
+  planToWorld,
+  type FlightCandidate,
+  type Point,
+  type Porch,
+  type PorchContext,
+  type SceneAim,
+  type Vector3,
+} from '../../../core'
+import type { ScenePlacement, ScenePlacementStore } from '../../../bridge'
+import { SNAP_PIXEL_TOLERANCE } from '../../plan/snap'
 
 const EYE_ABOVE_GROUND_MM = 5000
 /** One pixel covers this many millimeters at one millimeter from the eye. */
@@ -36,4 +49,46 @@ export function aimAtSky(over: Point, direction: Vector3): SceneAim {
     },
     pixelSpread: PIXEL_SPREAD,
   }
+}
+
+/** What the readers below need of a mounted porch. */
+interface PorchReaders {
+  readonly current: () => Porch
+  readonly context: () => PorchContext
+  readonly scenePlacement: () => ScenePlacementStore
+}
+
+/** The aim of a pointer ray that hits the ground of the mounted porch at `point`. */
+export function groundAimAt(mounted: Pick<PorchReaders, 'context'>, point: Point): SceneAim {
+  return aimAtGround(point, mounted.context().gradeElevation)
+}
+
+/** The candidate the core makes for an aim in the 3D pane, with the snap radius the tool is to use. */
+export function candidateForSceneAim(
+  mounted: Pick<PorchReaders, 'current' | 'context'>,
+  aim: SceneAim,
+): FlightCandidate {
+  const porch = mounted.current()
+  const context = mounted.context()
+  const flightAim = flightAimFromScene(aim, { porch, context, pixelRadius: SNAP_PIXEL_TOLERANCE })
+  const candidate = flightCandidate(porch, flightAim, context)
+  if (candidate === undefined) throw new Error('The porch has no open side with room')
+  return candidate
+}
+
+/** The placement the shell hands the 3D pane now. */
+export function heldPlacement(mounted: Pick<PorchReaders, 'scenePlacement'>): ScenePlacement {
+  const held = mounted.scenePlacement().get()
+  if (held === null) throw new Error('the 3D pane holds no placement')
+  return held
+}
+
+/** The pointer aims in the 3D pane, as the pane reports it. */
+export function aimInScene(mounted: Pick<PorchReaders, 'scenePlacement'>, aim: SceneAim): void {
+  act(() => heldPlacement(mounted).onAim(aim))
+}
+
+/** The ghost the 3D pane draws now: null when the held placement draws none, undefined when none is held. */
+export function sceneGhost(mounted: Pick<PorchReaders, 'scenePlacement'>) {
+  return mounted.scenePlacement().get()?.ghost
 }
