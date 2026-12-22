@@ -10,10 +10,10 @@ import {
 } from '../../../core'
 import { LengthField } from '../../plan/length-field'
 import { PitchField } from '../pitch-field'
+import { RoofProfileFields } from '../roof/roof-profile-fields'
 import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRoofForm } from './porch-roof-form'
-import { PorchRoofProfileFields } from './porch-roof-profile-fields'
 import { PorchRoofSides } from './porch-roof-sides'
 
 interface PorchRoofGroupProps extends PorchPartProps {
@@ -27,6 +27,14 @@ interface PorchRoofGroupProps extends PorchPartProps {
 
 interface RoofFieldsProps extends PorchRoofGroupProps {
   roof: PorchRoof
+}
+
+/** The input ids of the Break height and Upper pitch fields of the porch roof. */
+function profileFieldIds(porchId: string) {
+  return {
+    breakHeight: `porch-roof-break-height-${porchId}`,
+    upperPitch: `porch-roof-upper-pitch-${porchId}`,
+  }
 }
 
 function RoofFields({
@@ -52,11 +60,11 @@ function RoofFields({
         units={units}
         onCommitPitch={(pitch) => commitRoof({ pitch })}
       />
-      <PorchRoofProfileFields
-        porchId={porch.id}
-        roof={roof}
+      <RoofProfileFields
+        inputIds={profileFieldIds(porch.id)}
+        profile={roof.profile}
         units={units}
-        onCommitRoof={commitRoof}
+        onChangeProfile={(profile) => commitRoof({ profile })}
       />
       <LengthField
         inputId={`porch-roof-overhang-${porch.id}`}
