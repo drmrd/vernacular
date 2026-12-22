@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  mergedPatch,
   patchBetween,
   restoreAfter,
   restoreBefore,
@@ -58,34 +57,6 @@ describe('restoring a document from a patch', () => {
     restoreAfter(plan, [{ key: 'paint', before: holding('sage'), after: ABSENT }])
 
     expect(Object.hasOwn(plan, 'paint')).toBe(false)
-  })
-})
-
-describe('mergedPatch', () => {
-  it('takes the value before from the older patch and the value after from the newer', () => {
-    const older: DocumentPatch = [{ key: 'name', before: holding('A'), after: holding('B') }]
-    const newer: DocumentPatch = [{ key: 'name', before: holding('B'), after: holding('C') }]
-
-    expect(mergedPatch(older, newer)).toEqual([
-      { key: 'name', before: holding('A'), after: holding('C') },
-    ])
-  })
-
-  it('keeps a key that only one of the patches changed', () => {
-    const older: DocumentPatch = [{ key: 'name', before: holding('A'), after: holding('B') }]
-    const newer: DocumentPatch = [{ key: 'paint', before: ABSENT, after: holding('sage') }]
-
-    expect([...mergedPatch(older, newer)].sort(byKey)).toEqual([...older, ...newer])
-  })
-
-  it('changes neither of the patches', () => {
-    const older: DocumentPatch = [{ key: 'name', before: holding('A'), after: holding('B') }]
-    const newer: DocumentPatch = [{ key: 'name', before: holding('B'), after: holding('C') }]
-    const copies = structuredClone([older, newer])
-
-    mergedPatch(older, newer)
-
-    expect([older, newer]).toEqual(copies)
   })
 })
 

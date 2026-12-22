@@ -2,7 +2,6 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 import type * as core from '../index'
 import type * as commands from './command'
 import type { CommandOf } from './command'
-import type { ProjectCommand } from './project-command-map'
 
 const DIM_LAMP = 'lamp/dim'
 const RENAME_LAMP = 'lamp/rename'
@@ -77,10 +76,14 @@ describe('a command without a map', () => {
   })
 })
 
-describe('the merge of repeated edits', () => {
-  it('reads and gives a command of the project map', () => {
-    expectTypeOf<commands.LegacyCoalescing['coalesceWith']>().toEqualTypeOf<
-      ((previous: ProjectCommand) => ProjectCommand | null) | undefined
-    >()
+describe('a command that merges into the one before it', () => {
+  it('has no type in the command layer', () => {
+    // @ts-expect-error a command is plain data, so no type carries a merge member
+    expectTypeOf<commands.LegacyCoalescing>()
+  })
+
+  it('has no type for the other layers', () => {
+    // @ts-expect-error a command is plain data, so no type carries a merge member
+    expectTypeOf<core.LegacyCoalescing>()
   })
 })
