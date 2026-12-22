@@ -46,9 +46,6 @@ describe('the roof commands', () => {
     expectTypeOf(roofs.setRoofOutline).returns.toEqualTypeOf<
       ProjectCommand<typeof roofs.SET_ROOF_OUTLINE>
     >()
-  })
-
-  it('hold no merge of repeated edits beside the command of their type', () => {
     expectTypeOf(roofs.setRoofParameters).returns.toEqualTypeOf<
       ProjectCommand<typeof roofs.SET_ROOF_PARAMETERS>
     >()
@@ -101,9 +98,6 @@ describe('the porch commands', () => {
     expectTypeOf(porches.setPorchOutlineAndSteps).returns.toEqualTypeOf<
       ProjectCommand<typeof porches.SET_PORCH_OUTLINE>
     >()
-  })
-
-  it('hold no merge of repeated edits beside the command of their type', () => {
     expectTypeOf(porches.setPorchParameters).returns.toEqualTypeOf<
       ProjectCommand<typeof porches.SET_PORCH_PARAMETERS>
     >()

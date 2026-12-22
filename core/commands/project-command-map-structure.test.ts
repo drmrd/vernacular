@@ -239,9 +239,6 @@ describe('the floor and project commands', () => {
     expectTypeOf(projects.setFloorElevation).returns.toEqualTypeOf<
       ProjectCommand<typeof projects.SET_FLOOR_ELEVATION>
     >()
-  })
-
-  it('hold no merge of repeated edits beside the command of their type', () => {
     expectTypeOf(projects.renameFloor).returns.toEqualTypeOf<
       ProjectCommand<typeof projects.RENAME_FLOOR>
     >()

@@ -6,7 +6,7 @@ import { checkedRoof } from '../../roof/roof-rules'
 import type { Roof, RoofEdge } from '../../model/roof'
 import type { Project } from '../../model/types'
 import { BOX_ROOF_OVERHANG_MM, BOX_ROOF_WIDTH_MM, boxRoof } from '../testing/box-roof'
-import { SET_ROOF_OUTLINE, removeRoof, setRoofOutline } from './roof-commands'
+import { SET_ROOF_OUTLINE, setRoofOutline } from './roof-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -21,7 +21,6 @@ const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 /** Smaller than the overhang, so a refused outline has every corner inside the extent. */
 const CLEARANCE_MM = 100
 const WIDE_MM = 12_000
-const WIDER_MM = 14_000
 const PLATE_HEIGHT_MM = 2700
 /** Far enough south of the first roof that the two never overlap. */
 const SECOND_ROOF_SOUTH_MM = 20_000
@@ -129,47 +128,6 @@ describe('setRoofOutline', () => {
 
     expect(project.paint).toBe(paintBefore)
     expect(Object.keys(project.paint)).toEqual([WEST_PLANE_KEY])
-  })
-})
-
-describe('setRoofOutline as one undo step for a drag', () => {
-  it('starts a new step for a command on another roof', () => {
-    const project = projectWithRoofs([boxRoof('r1'), secondRoof()])
-    const dispatcher = roofDispatcher(project)
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r2', secondRoof(WIDE_MM).outline))
-
-    dispatcher.undo()
-
-    expect(groundRoof(project, 'r1')?.outline).toEqual(outlineOf(WIDE_MM))
-    expect(groundRoof(project, 'r2')?.outline).toEqual(secondRoof().outline)
-  })
-
-  it('starts a new step for a roof with the same id on another floor', () => {
-    const project = projectWithRoofs([boxRoof('r1')])
-    const upper = project.floors[1]
-    if (!upper) throw new Error('The project has an upper floor')
-    project.floors[1] = { ...upper, roofs: [boxRoof('r1')] }
-    const dispatcher = roofDispatcher(project)
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
-    dispatcher.dispatch(setRoofOutline(UPPER_FLOOR_ID, 'r1', outlineOf(WIDER_MM)))
-
-    dispatcher.undo()
-
-    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDE_MM))
-    expect(project.floors[1]?.roofs?.[0]).toEqual(boxRoof('r1'))
-  })
-
-  it('starts a new step after a command of another type in between', () => {
-    const project = projectWithRoofs([boxRoof('r1'), secondRoof()])
-    const dispatcher = roofDispatcher(project)
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
-    dispatcher.dispatch(removeRoof(GROUND_FLOOR_ID, 'r2'))
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDER_MM)))
-
-    dispatcher.undo()
-
-    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDE_MM))
   })
 })
 

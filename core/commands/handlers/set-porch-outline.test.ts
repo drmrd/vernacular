@@ -4,7 +4,7 @@ import { solidTreatment, surfaceKey } from '../../model/paint'
 import type { Porch, PorchEdge } from '../../model/porch'
 import type { Project } from '../../model/types'
 import { samplePorch } from '../../porch/porch-samples-test-support'
-import { SET_PORCH_OUTLINE, removePorch, setPorchOutline } from './porch-commands'
+import { SET_PORCH_OUTLINE, setPorchOutline } from './porch-commands'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -20,7 +20,6 @@ const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const SAMPLE_LENGTH_MM = 6000
 const DEPTH_MM = 2400
 const LONGER_MM = 7000
-const LONGEST_MM = 8000
 /** Shorter than the 3000 mm at which the sample flight sits, so the flight falls off the edge. */
 const SHORT_SOUTH_MM = 2000
 
@@ -176,50 +175,6 @@ describe('setPorchOutline', () => {
 
     expect(project.paint).toBe(paintBefore)
     expect(Object.keys(project.paint)).toEqual([westRoofKey])
-  })
-})
-
-describe('setPorchOutline as one undo step for a drag', () => {
-  it('starts a new step for a command on another porch', () => {
-    const project = projectWithPorches({
-      ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
-    })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM)))
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-other', outlineOf(LONGER_MM)))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)?.outline).toEqual(outlineOf(LONGER_MM))
-    expect(porchOnGround(project, 'porch-other')).toEqual(samplePorch({ id: 'porch-other' }))
-  })
-
-  // Dispatch cannot build this document, because porch ids share one namespace across the
-  // building. A loaded file can, and only this test catches a coalescer that drops the floor id.
-  it('starts a new step for a porch with the same id on another floor', () => {
-    const project = projectWithPorches({ ground: [samplePorch()], upper: [samplePorch()] })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM)))
-    dispatcher.dispatch(setPorchOutline(UPPER_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM)))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)?.outline).toEqual(outlineOf(LONGER_MM))
-    expect(project.floors[1]?.porches).toEqual([samplePorch()])
-  })
-
-  it('starts a new step after a command of another type in between', () => {
-    const project = projectWithPorches({
-      ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
-    })
-    const dispatcher = porchDispatcher(project)
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM)))
-    dispatcher.dispatch(removePorch(GROUND_FLOOR_ID, 'porch-other'))
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGEST_MM)))
-
-    dispatcher.undo()
-
-    expect(porchOnGround(project)?.outline).toEqual(outlineOf(LONGER_MM))
   })
 })
 

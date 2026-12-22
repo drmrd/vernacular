@@ -71,7 +71,7 @@ function cottage(): Project {
   return project
 }
 
-const SCRUBS: { creator: string; command: (run: number) => ProjectCommand }[] = [
+const RUN_COMMANDS: { creator: string; command: (run: number) => ProjectCommand }[] = [
   { creator: 'moveStair', command: (run) => moveStair('s1', { x: 100 * (run + 1), y: 0 }) },
   { creator: 'moveBay', command: (run) => moveBay(GROUND, 'bay-1', 4100 + 100 * run) },
   {
@@ -125,8 +125,8 @@ const SCRUBS: { creator: string; command: (run: number) => ProjectCommand }[] = 
   { creator: 'setFloorElevation', command: (run) => setFloorElevation(GROUND, 1000 * (run + 1)) },
 ]
 
-describe('a command of a creator that merged into the one before it', () => {
-  it.each(SCRUBS)('$creator holds no function', ({ command }) => {
+describe('a run of commands of one creator', () => {
+  it.each(RUN_COMMANDS)('$creator holds no function', ({ command }) => {
     const members = Object.entries(command(0))
       .filter(([, member]) => typeof member === 'function')
       .map(([name]) => name)
@@ -134,7 +134,7 @@ describe('a command of a creator that merged into the one before it', () => {
     expect(members).toEqual([])
   })
 
-  it.each(SCRUBS)(
+  it.each(RUN_COMMANDS)(
     'is one undo step with the others of its run inside one transaction: $creator',
     ({ command }) => {
       const project = cottage()

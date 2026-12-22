@@ -76,7 +76,7 @@ describe('a command without a map', () => {
   })
 })
 
-describe('a command that merges into the one before it', () => {
+describe('the type of a command that carries a merge member', () => {
   it('has no type in the command layer', () => {
     // @ts-expect-error a command is plain data, so no type carries a merge member
     expectTypeOf<commands.LegacyCoalescing>()

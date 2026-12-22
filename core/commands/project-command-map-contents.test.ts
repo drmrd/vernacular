@@ -139,7 +139,7 @@ describe('the chimney commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('hold no merge of repeated edits beside the command of their type', () => {
+  it('return the plain command of their type, with no function member', () => {
     expectTypeOf(chimneys.setChimney).returns.toEqualTypeOf<
       ProjectCommand<typeof chimneys.SET_CHIMNEY>
     >()

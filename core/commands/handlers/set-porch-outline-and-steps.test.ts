@@ -41,10 +41,6 @@ function porchOnGround(project: ReturnType<typeof projectWithPorches>): Porch | 
   return groundPorches(project)?.find((porch) => porch.id === 'porch-sample')
 }
 
-function equalsPorch(actual: Porch | undefined, expected: Porch): boolean {
-  return JSON.stringify(actual) === JSON.stringify(expected)
-}
-
 function dispatchOutlineAndSteps(
   porch: Porch,
   outline: PorchEdge[],
@@ -134,7 +130,7 @@ describe('setPorchOutlineAndSteps when the steps do not fit the outline', () => 
   })
 })
 
-describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
+describe('undo of setPorchOutlineAndSteps', () => {
   it('takes back the outline and the steps together with one undo', () => {
     const porch = porchWithFlightAt(FLIGHT_MM)
     const project = projectWithPorches({ ground: [porch] })
@@ -150,27 +146,5 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     dispatcher.undo()
 
     expect(porchOnGround(project)).toEqual(porch)
-  })
-
-  it('redoes a plain outline edit after a drag to the porch the user saw', () => {
-    const porch = porchWithFlightAt(FLIGHT_MM)
-    const project = projectWithPorches({ ground: [porch] })
-    const dispatcher = porchDispatcher(project)
-    const outline = outlineBetween(-3000)
-    dispatcher.dispatch(
-      setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
-        outline,
-        steps: stepsFittedTo(porch, outline),
-      }),
-    )
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineBetween(-4000)))
-    const seen = structuredClone(porchOnGround(project))
-
-    let undone = 0
-    while (!equalsPorch(porchOnGround(project), porch) && dispatcher.undo().status === 'applied')
-      undone += 1
-    for (let redone = 0; redone < undone; redone += 1) dispatcher.redo()
-
-    expect(porchOnGround(project)).toEqual(seen)
   })
 })

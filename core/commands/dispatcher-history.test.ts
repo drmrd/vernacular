@@ -39,7 +39,7 @@ function bump(value: number): CommandOf<CounterCommands, 'bump'> {
     params: { value },
     description: `bump ${value}`,
   }
-  return Object.assign(command, { [['coalesce', 'With'].join('')]: () => bump(value) })
+  return Object.assign(command, { coalesceWith: () => bump(value) })
 }
 
 describe('Dispatcher with commands that repeat', () => {

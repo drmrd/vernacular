@@ -10,8 +10,8 @@ const sources = readLayerSources(repositoryRoot)
 const MERGE_VOCABULARY = /\b(coalesceWith|LegacyCoalescing|asNewStep|coalesceMatchingParams)\b/
 const TEST_FILE_PATTERN = /\.(test|spec)\.tsx?$/
 
-// A command is plain data, and a run of edits to one field or one drag is one undo step because it
-// runs in a transaction. No source holds the member that merged a command into the one before it,
+// A command is plain data. A drag is one undo step because it runs in a transaction, and a
+// committed field edit is one command. No source holds the member that merged a command into the one before it,
 // the type that carried it, or the helpers that built or stripped it. A test may name the member
 // to show that the dispatcher ignores it.
 function sourcesNamingTheMerge(): string[] {
