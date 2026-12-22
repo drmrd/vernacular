@@ -47,15 +47,18 @@ interface EndCorners {
 
 /**
  * Adds to `group` the bands of host wall over the open stretches of `input.walls` that have a
- * head: each stands across its stretch from the head height to the top of the wall, carries the
- * wall's id, and records its stretch as an open one so the near-wall fade gives it to a run
- * beside it. Each end of a band follows the miter of the host piece it meets, so the band and
+ * head below the top of the wall: each stands across its stretch from the head height to the
+ * top of the wall, carries the wall's id, and records its stretch as an open one so the
+ * near-wall fade gives it to a run beside it. Each end of a band follows the miter of the host piece it meets, so the band and
  * that piece share no face.
  */
 export function addHeadBands(group: THREE.Group, input: HeadBandInput): void {
   for (const wall of input.walls) {
     for (const { from, to, headHeight } of wall.openStretches ?? []) {
-      if (headHeight !== undefined) group.add(headBand(wall, { from, to, headHeight }, input))
+      // A head at or above the top of the wall leaves no band.
+      if (headHeight !== undefined && headHeight < wallHeight(wall)) {
+        group.add(headBand(wall, { from, to, headHeight }, input))
+      }
     }
   }
 }
