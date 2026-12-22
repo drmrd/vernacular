@@ -25,6 +25,7 @@ const DECK_AT_THE_GRADE_DROP_MM = 1200
 const PLATE_MAXIMUM_THICKNESS_MM = 100
 const TREAD_COUNT = 3
 const PRECISION = 3
+const OUTSIDE_SLACK_MM = 1
 
 function emptyPorch(overrides: Partial<Porch> = {}): Porch {
   return samplePorch({ steps: [], ...overrides })
@@ -116,6 +117,8 @@ function plateExtent(plate: GhostPrism, [from, to]: readonly [Point, Point]) {
     to: Math.max(...lengthwise),
     thickness: Math.max(...across) - Math.min(...across),
     farthest: Math.max(...across.map(Math.abs)),
+    outermost: Math.min(...across),
+    innermost: Math.max(...across),
   }
 }
 
@@ -139,6 +142,17 @@ describe('the 3D ghost of a flight with no tread', () => {
     expect(extent.thickness).toBeGreaterThan(0)
     expect(extent.thickness).toBeLessThanOrEqual(PLATE_MAXIMUM_THICKNESS_MM)
     expect(extent.farthest).toBeLessThanOrEqual(PLATE_MAXIMUM_THICKNESS_MM)
+  })
+
+  it('stands outside the deck, on the side of the span away from the porch', () => {
+    const candidate = candidateAt(oneRiser(), NEAR_THE_EAST_SIDE)
+    const plate = defined(flightGhostPrisms(candidate, SAMPLE_PORCH_CONTEXT)[0], 'a plate')
+    const span = candidate.kind === 'snapped' ? candidate.preview.span : candidate.span
+
+    const extent = plateExtent(plate, span)
+
+    expect(extent.innermost).toBeLessThanOrEqual(OUTSIDE_SLACK_MM)
+    expect(extent.outermost).toBeLessThan(-OUTSIDE_SLACK_MM)
   })
 
   it('winds its footprint counterclockwise, like the footprint of a tread', () => {
