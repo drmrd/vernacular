@@ -1,12 +1,7 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { undoByKey } from './porch-handle-keys-test-support'
-import {
-  CORNERS_3000_DEEP,
-  FAR_EDGE_600_OUT,
-  FAR_EDGE_HANDLE,
-  sortedCorners,
-} from './porch-handles-test-support'
+import { FAR_EDGE_600_OUT, FAR_EDGE_HANDLE } from './porch-handles-test-support'
 import { mountSelectedPorch } from './porch-steps-test-support'
 
 afterEach(cleanup)
@@ -14,7 +9,7 @@ afterEach(cleanup)
 const SIX_HUNDRED_MM_ALONG = 600
 
 describe('an undo by key during a drag of the far edge of a porch', () => {
-  it('lets the porch follow the pointer again at its next move, though that move is only along the edge', () => {
+  it('ends the drag with the undo, so the rest of the pointer moves leave the porch as it was', () => {
     const mounted = mountSelectedPorch()
     const before = structuredClone(mounted.storedPorch()!)
     mounted.turnSnappingOff()
@@ -27,6 +22,7 @@ describe('an undo by key during a drag of the far edge of a porch', () => {
     mounted.dragTo(alongTheEdge)
     mounted.release(alongTheEdge)
 
-    expect(sortedCorners(mounted.storedPorch()!)).toEqual(CORNERS_3000_DEEP)
+    expect(mounted.storedPorch()).toEqual(before)
+    expect(mounted.session.canUndo()).toBe(false)
   })
 })

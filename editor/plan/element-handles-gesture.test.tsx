@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Point } from '../../core'
 import { ROOF_KIND_ID } from '../../core'
 import {
+  FIRST_ROOF_ID,
   mountRoofsWithTestHandles,
-  SECOND_ROOF_ID,
   SOUTH_CORNER,
 } from './element-handles-test-support'
 
@@ -13,7 +13,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-const SET_OUTLINE = 'floor/set-roof-outline'
 const TRANSLATE = 'elements/translate'
 const FIRST_MOVE: Point = { x: -300, y: -200 }
 const SECOND_MOVE: Point = { x: -500, y: -100 }
@@ -24,7 +23,8 @@ const LATER_TAP = { pointerId: 3 }
 const SECOND_ROOF_CENTER: Point = { x: 25000, y: 3000 }
 /** Close enough to the corner handle to grab it, at the fixed zoom of the plan. */
 const NINETY_MM_OUT: Point = { x: 90, y: 0 }
-const TWO_MM_MORE: Point = { x: 92, y: 0 }
+/** Far enough from the press to count as a drag, which a pointer move of a few pixels does not. */
+const FIVE_HUNDRED_MM_MORE: Point = { x: 590, y: 0 }
 
 describe('a drag of a handle while a second finger touches the plan', () => {
   it('belongs to the first finger: the second moves nothing and does not end the drag', () => {
@@ -50,7 +50,7 @@ describe('a drag of a handle while a second finger touches the plan', () => {
 })
 
 describe('a drag of a handle whose release never came', () => {
-  it('ends with the primary press of another pointer, which selects what is under it', () => {
+  it('refuses the press of another pointer, which selects nothing and leaves the drag with its own pointer', () => {
     const { pressDown, dragTo, touchDown, release, selection, roofOutline, session } =
       mountRoofsWithTestHandles()
     pressDown(SOUTH_CORNER, FINGER)
@@ -59,22 +59,23 @@ describe('a drag of a handle whose release never came', () => {
     touchDown(SECOND_ROOF_CENTER, LATER_TAP)
     release(SECOND_ROOF_CENTER, LATER_TAP)
 
-    expect(selection.getSelectedElements()).toEqual([{ kind: ROOF_KIND_ID, id: SECOND_ROOF_ID }])
+    expect(selection.getSelectedElements()).toEqual([{ kind: ROOF_KIND_ID, id: FIRST_ROOF_ID }])
     expect(roofOutline().find((edge) => edge.id === 'south')?.start).toEqual(FIRST_MOVE)
+    release(FIRST_MOVE, FINGER)
     expect(session.canUndo()).toBe(true)
   })
 })
 
 describe('a drag of a handle that starts a little way off the handle', () => {
-  it('moves the handle by what the pointer moves, with no jump to the pointer', () => {
+  it('moves the handle by what the pointer moves once the drag has started, with no jump to the pointer', () => {
     const { pressDown, dragTo, release, roofOutline } = mountRoofsWithTestHandles()
 
     pressDown(NINETY_MM_OUT)
-    dragTo(TWO_MM_MORE)
-    release(TWO_MM_MORE)
+    dragTo(FIVE_HUNDRED_MM_MORE)
+    release(FIVE_HUNDRED_MM_MORE)
 
     const start = roofOutline().find((edge) => edge.id === 'south')!.start
-    expect(start.x).toBe(2)
+    expect(start.x).toBe(500)
     expect(start.y).toBe(0)
   })
 
@@ -107,14 +108,17 @@ describe('a drag of a handle that the system takes away', () => {
 })
 
 describe('a drag of a handle whose button is no longer held', () => {
-  it('ends with the first move that has no button down, as the release was lost', () => {
-    const { pressDown, dragTo, moveTo, dispatchedTypes, roofOutline } = mountRoofsWithTestHandles()
+  it('is taken back by the first move that has no button down, as the release was lost', () => {
+    const { pressDown, dragTo, moveTo, dispatchedTypes, roofOutline, session } =
+      mountRoofsWithTestHandles()
+    const before = roofOutline()
     pressDown(SOUTH_CORNER)
     dragTo(FIRST_MOVE)
 
     moveTo(SECOND_MOVE)
 
-    expect(dispatchedTypes()).toEqual([SET_OUTLINE])
-    expect(roofOutline().find((edge) => edge.id === 'south')?.start).toEqual(FIRST_MOVE)
+    expect(roofOutline()).toEqual(before)
+    expect(dispatchedTypes()).toEqual([])
+    expect(session.canUndo()).toBe(false)
   })
 })

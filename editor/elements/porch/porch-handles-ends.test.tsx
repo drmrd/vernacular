@@ -2,12 +2,7 @@ import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { removePorch } from '../../../core'
 import { GROUND_FLOOR_ID, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
-import {
-  CORNERS_3000_DEEP,
-  FAR_EDGE_600_OUT,
-  FAR_EDGE_HANDLE,
-  sortedCorners,
-} from './porch-handles-test-support'
+import { FAR_EDGE_600_OUT, FAR_EDGE_HANDLE, sortedCorners } from './porch-handles-test-support'
 import { mountSelectedPorch } from './porch-steps-test-support'
 import { armPorchTool } from './porch-tool-test-support'
 
@@ -41,8 +36,9 @@ function mountDraggingTheFarEdge(options?: Parameters<typeof mountSelectedPorch>
   const mounted = mountSelectedPorch(undefined, options)
   mounted.turnSnappingOff()
   mounted.pressDown(FAR_EDGE_HANDLE)
+  const before = sortedCorners(mounted.storedPorch()!)
   mounted.dragTo(FAR_EDGE_600_OUT)
-  return { ...mounted, sentSoFar: mounted.dispatched().length }
+  return { ...mounted, before, sentSoFar: mounted.dispatched().length }
 }
 
 describe('a drag of a porch handle that goes on after the porch is gone or no longer the target', () => {
@@ -70,7 +66,7 @@ describe('a drag of a porch handle that goes on after the porch is gone or no lo
     expect(mounted.dispatched()).toHaveLength(sent)
   })
 
-  it('stops at the last outline when the active floor changes during the drag', () => {
+  it('takes the drag back, with no undo step, when the active floor changes during it', () => {
     const mounted = mountDraggingTheFarEdge({ upperFloor: true })
     mounted.changeActiveFloor(UPPER_FLOOR_ID)
 
@@ -78,10 +74,11 @@ describe('a drag of a porch handle that goes on after the porch is gone or no lo
     mounted.release(FAR_EDGE_900_OUT)
 
     expect(mounted.dispatched()).toHaveLength(mounted.sentSoFar)
-    expect(sortedCorners(mounted.storedPorch()!)).toEqual(CORNERS_3000_DEEP)
+    expect(sortedCorners(mounted.storedPorch()!)).toEqual(mounted.before)
+    expect(mounted.session.canUndo()).toBe(false)
   })
 
-  it('stops at the last outline when another tool is armed during the drag', async () => {
+  it('takes the drag back, with no undo step, when another tool is armed during it', async () => {
     const mounted = mountDraggingTheFarEdge()
     await armPorchTool()
 
@@ -89,7 +86,8 @@ describe('a drag of a porch handle that goes on after the porch is gone or no lo
     mounted.release(FAR_EDGE_900_OUT)
 
     expect(mounted.dispatched()).toHaveLength(mounted.sentSoFar)
-    expect(sortedCorners(mounted.storedPorch()!)).toEqual(CORNERS_3000_DEEP)
+    expect(sortedCorners(mounted.storedPorch()!)).toEqual(mounted.before)
+    expect(mounted.session.canUndo()).toBe(false)
   })
 })
 
