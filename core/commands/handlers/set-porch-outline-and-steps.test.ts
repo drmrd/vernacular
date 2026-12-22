@@ -19,7 +19,6 @@ const FLIGHT_BEYOND_SHORT_EDGE_MM = 3000
 const SHORT_SOUTH_MM = 2000
 const SHORT_SOUTH_FLIGHT_MM = 1400
 const OFF_CENTER_MM = 1000
-const WEST_REACHES_MM = [-1000, -2000, -3000]
 const FLIGHT_AFTER_WEST_AT_MINUS_3000_MM = 8300
 
 /** The sample rectangle counterclockwise, with its west side at `westX` and its east side at `eastX`. */
@@ -153,53 +152,6 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     expect(porchOnGround(project)).toEqual(porch)
   })
 
-  it('undoes three commands in a row for one porch back to the porch before the first', () => {
-    const porch = porchWithFlightAt(FLIGHT_MM)
-    const project = projectWithPorches({ ground: [porch] })
-    const dispatcher = porchDispatcher(project)
-    for (const westX of WEST_REACHES_MM) {
-      const outline = outlineBetween(westX)
-      dispatcher.dispatch(
-        setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
-          outline,
-          steps: stepsFittedTo(porch, outline),
-        }),
-      )
-    }
-    expect(porchOnGround(project)?.steps[0]?.position).toBe(FLIGHT_AFTER_WEST_AT_MINUS_3000_MM)
-
-    dispatcher.undo()
-    expect(porchOnGround(project)).toEqual(porch)
-
-    dispatcher.redo()
-    expect(porchOnGround(project)?.outline).toEqual(outlineBetween(-3000))
-    expect(porchOnGround(project)?.steps[0]?.position).toBe(FLIGHT_AFTER_WEST_AT_MINUS_3000_MM)
-  })
-
-  describe('when a plain outline edit and one that carries steps meet', () => {
-    const porch = porchWithFlightAt(FLIGHT_MM)
-    const outline = outlineBetween(-3000)
-
-    function withSteps() {
-      return setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
-        outline,
-        steps: stepsFittedTo(porch, outline),
-      })
-    }
-
-    function plain() {
-      return setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineBetween(-4000))
-    }
-
-    it('does not merge a later plain edit onto an earlier one that carries steps', () => {
-      expect(plain().coalesceWith?.(withSteps())).toBeNull()
-    })
-
-    it('merges a later edit that carries steps onto an earlier plain one', () => {
-      expect(withSteps().coalesceWith?.(plain())).not.toBeNull()
-    })
-  })
-
   it('redoes a plain outline edit after a drag to the porch the user saw', () => {
     const porch = porchWithFlightAt(FLIGHT_MM)
     const project = projectWithPorches({ ground: [porch] })
@@ -220,26 +172,5 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     for (let redone = 0; redone < undone; redone += 1) dispatcher.redo()
 
     expect(porchOnGround(project)).toEqual(seen)
-  })
-
-  it('redoes a drag whose steps edit merged onto a plain outline edit with its fitted steps', () => {
-    const porch = porchWithFlightAt(FLIGHT_MM)
-    const project = projectWithPorches({ ground: [porch] })
-    const dispatcher = porchDispatcher(project)
-    const outline = outlineBetween(-3000)
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineBetween(-4000)))
-    dispatcher.dispatch(
-      setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
-        outline,
-        steps: stepsFittedTo(porch, outline),
-      }),
-    )
-
-    dispatcher.undo()
-    expect(porchOnGround(project)).toEqual(porch)
-    dispatcher.redo()
-
-    expect(porchOnGround(project)?.outline).toEqual(outline)
-    expect(porchOnGround(project)?.steps[0]?.position).toBe(FLIGHT_AFTER_WEST_AT_MINUS_3000_MM)
   })
 })

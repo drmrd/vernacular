@@ -108,10 +108,8 @@ describe('the stair commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
-    expectTypeOf(stairs.moveStair).returns.toEqualTypeOf<
-      ProjectCommand<typeof stairs.MOVE_STAIR> & LegacyCoalescing
-    >()
+  it('return the plain command of their type, with no function member', () => {
+    expectTypeOf(stairs.moveStair).returns.toEqualTypeOf<ProjectCommand<typeof stairs.MOVE_STAIR>>()
   })
 
   it('do not compile with a missing parameter', () => {

@@ -22,7 +22,6 @@ const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const CLEARANCE_MM = 100
 const WIDE_MM = 12_000
 const WIDER_MM = 14_000
-const WIDEST_MM = 16_000
 const PLATE_HEIGHT_MM = 2700
 /** Far enough south of the first roof that the two never overlap. */
 const SECOND_ROOF_SOUTH_MM = 20_000
@@ -134,23 +133,6 @@ describe('setRoofOutline', () => {
 })
 
 describe('setRoofOutline as one undo step for a drag', () => {
-  it('undoes three commands in a row for one roof back to the first outline', () => {
-    const roof = boxRoof('r1')
-    const project = projectWithRoofs([roof])
-    const dispatcher = roofDispatcher(project)
-
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDER_MM)))
-    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDEST_MM)))
-    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDEST_MM))
-
-    dispatcher.undo()
-    expect(groundRoof(project)).toEqual(roof)
-
-    dispatcher.redo()
-    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDEST_MM))
-  })
-
   it('starts a new step for a command on another roof', () => {
     const project = projectWithRoofs([boxRoof('r1'), secondRoof()])
     const dispatcher = roofDispatcher(project)
@@ -188,12 +170,6 @@ describe('setRoofOutline as one undo step for a drag', () => {
     dispatcher.undo()
 
     expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDE_MM))
-  })
-
-  it('does not merge with a command of another type that names the same floor and roof', () => {
-    const edit = setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM))
-
-    expect(edit.coalesceWith?.(removeRoof(GROUND_FLOOR_ID, 'r1'))).toBeNull()
   })
 })
 

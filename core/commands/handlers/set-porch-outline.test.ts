@@ -21,7 +21,6 @@ const SAMPLE_LENGTH_MM = 6000
 const DEPTH_MM = 2400
 const LONGER_MM = 7000
 const LONGEST_MM = 8000
-const LONGEST_OF_ALL_MM = 9000
 /** Shorter than the 3000 mm at which the sample flight sits, so the flight falls off the edge. */
 const SHORT_SOUTH_MM = 2000
 
@@ -181,25 +180,6 @@ describe('setPorchOutline', () => {
 })
 
 describe('setPorchOutline as one undo step for a drag', () => {
-  it('undoes three commands in a row for one porch back to the first outline', () => {
-    const porch = samplePorch()
-    const project = projectWithPorches({ ground: [porch] })
-    const dispatcher = porchDispatcher(project)
-
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM)))
-    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGEST_MM)))
-    dispatcher.dispatch(
-      setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGEST_OF_ALL_MM)),
-    )
-    expect(porchOnGround(project)?.outline).toEqual(outlineOf(LONGEST_OF_ALL_MM))
-
-    dispatcher.undo()
-    expect(porchOnGround(project)).toEqual(porch)
-
-    dispatcher.redo()
-    expect(porchOnGround(project)?.outline).toEqual(outlineOf(LONGEST_OF_ALL_MM))
-  })
-
   it('starts a new step for a command on another porch', () => {
     const project = projectWithPorches({
       ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
@@ -240,12 +220,6 @@ describe('setPorchOutline as one undo step for a drag', () => {
     dispatcher.undo()
 
     expect(porchOnGround(project)?.outline).toEqual(outlineOf(LONGER_MM))
-  })
-
-  it('does not merge with a command of another type that names the same floor and porch', () => {
-    const edit = setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM))
-
-    expect(edit.coalesceWith?.(removePorch(GROUND_FLOOR_ID, 'porch-sample'))).toBeNull()
   })
 })
 

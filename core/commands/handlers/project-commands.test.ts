@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
-import { DEFAULT_CEILING_HEIGHT_MM, createEmptyProject, createFloor } from '../../model/factories'
+import { createEmptyProject, createFloor } from '../../model/factories'
 import type { Project } from '../../model/types'
 import {
   SET_UNITS,
@@ -78,20 +78,6 @@ describe('project commands', () => {
 
     dispatcher.undo()
     expect(state.floors.map((floor) => floor.id)).toEqual([floorId])
-  })
-
-  it('coalesces successive ceiling-height adjustments on the same floor', () => {
-    const state = newProject()
-    const dispatcher = projectDispatcher(state)
-    dispatcher.dispatch(addFloor('Ground'))
-    const floorId = state.floors[0]!.id
-
-    dispatcher.dispatch(setFloorCeilingHeight(floorId, 2600))
-    dispatcher.dispatch(setFloorCeilingHeight(floorId, 2700))
-    expect(state.floors[0]!.defaultCeilingHeight).toBe(2700)
-
-    dispatcher.undo()
-    expect(state.floors[0]!.defaultCeilingHeight).toBe(DEFAULT_CEILING_HEIGHT_MM)
   })
 
   it('switches the project units and restores the prior system on undo', () => {
@@ -233,18 +219,6 @@ describe('setFloorElevation', () => {
 
     dispatcher.dispatch(setFloorElevation('f1', 3000))
     expect(project.floors[0]?.elevation).toBe(3000)
-
-    dispatcher.undo()
-    expect(project.floors[0]?.elevation).toBe(0)
-  })
-
-  it('coalesces successive elevation edits on the same floor into one undo step', () => {
-    const project = projectWithGroundFloor()
-    const dispatcher = dispatcherFor(project)
-
-    dispatcher.dispatch(setFloorElevation('f1', 1000))
-    dispatcher.dispatch(setFloorElevation('f1', 2000))
-    expect(project.floors[0]?.elevation).toBe(2000)
 
     dispatcher.undo()
     expect(project.floors[0]?.elevation).toBe(0)

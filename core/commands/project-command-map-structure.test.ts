@@ -233,15 +233,18 @@ describe('the floor and project commands', () => {
     >()
   })
 
+  it('return the plain command of their type, with no function member', () => {
+    expectTypeOf(projects.setFloorCeilingHeight).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_FLOOR_CEILING_HEIGHT>
+    >()
+    expectTypeOf(projects.setFloorElevation).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_FLOOR_ELEVATION>
+    >()
+  })
+
   it('keep the merge of repeated edits beside the command of their type', () => {
     expectTypeOf(projects.renameFloor).returns.toEqualTypeOf<
       ProjectCommand<typeof projects.RENAME_FLOOR> & LegacyCoalescing
-    >()
-    expectTypeOf(projects.setFloorCeilingHeight).returns.toEqualTypeOf<
-      ProjectCommand<typeof projects.SET_FLOOR_CEILING_HEIGHT> & LegacyCoalescing
-    >()
-    expectTypeOf(projects.setFloorElevation).returns.toEqualTypeOf<
-      ProjectCommand<typeof projects.SET_FLOOR_ELEVATION> & LegacyCoalescing
     >()
   })
 

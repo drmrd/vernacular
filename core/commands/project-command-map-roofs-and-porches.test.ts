@@ -43,10 +43,13 @@ describe('the roof commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('return the plain command of their type, with no function member', () => {
     expectTypeOf(roofs.setRoofOutline).returns.toEqualTypeOf<
-      ProjectCommand<typeof roofs.SET_ROOF_OUTLINE> & LegacyCoalescing
+      ProjectCommand<typeof roofs.SET_ROOF_OUTLINE>
     >()
+  })
+
+  it('keep the merge of repeated edits beside the command of their type', () => {
     expectTypeOf(roofs.setRoofParameters).returns.toEqualTypeOf<
       ProjectCommand<typeof roofs.SET_ROOF_PARAMETERS> & LegacyCoalescing
     >()
@@ -92,13 +95,16 @@ describe('the porch commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('return the plain command of their type, with no function member', () => {
     expectTypeOf(porches.setPorchOutline).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_OUTLINE> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_OUTLINE>
     >()
     expectTypeOf(porches.setPorchOutlineAndSteps).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_OUTLINE> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_OUTLINE>
     >()
+  })
+
+  it('keep the merge of repeated edits beside the command of their type', () => {
     expectTypeOf(porches.setPorchParameters).returns.toEqualTypeOf<
       ProjectCommand<typeof porches.SET_PORCH_PARAMETERS> & LegacyCoalescing
     >()
