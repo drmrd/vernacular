@@ -1,8 +1,16 @@
 import type * as THREE from 'three'
 
-import { linePath, pointAlong, wallHeight, type WallSceneNode } from '../../core'
+import {
+  linePath,
+  pathEnd,
+  pathStart,
+  pointAlong,
+  wallHeight,
+  type WallSceneNode,
+} from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
+import { markOpenStretchSpan } from './wall-span'
 import { buildWallMesh } from './wall-prism'
 
 /** A stretch of a wall in millimeters from its start, with the height of its head above the floor. */
@@ -14,8 +22,9 @@ interface HeadedStretch {
 
 /**
  * Adds to `group` the bands of host wall over the open stretches of `walls` that have a head:
- * each stands across its stretch from the head height to the top of the wall and carries the
- * wall's id.
+ * each stands across its stretch from the head height to the top of the wall, carries the
+ * wall's id, and records its stretch as an open one so the near-wall fade gives it to a run
+ * beside it.
  */
 export function addHeadBands(
   group: THREE.Group,
@@ -41,5 +50,9 @@ function headBand(
   }
   const mesh = buildWallMesh(band, materials)
   mesh.geometry.translate(0, headHeight, 0)
+  markOpenStretchSpan(mesh, pathStart(wall.path), {
+    start: pathStart(band.path),
+    end: pathEnd(band.path),
+  })
   return mesh
 }
