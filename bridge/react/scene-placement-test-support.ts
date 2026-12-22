@@ -9,6 +9,11 @@ import { STRAIGHT_DOWN_AIM } from '../scene-placement/scene-placement-test-suppo
 /** The side of the square canvas the stand-in has, in CSS pixels; a power of two, so device coordinates are exact. */
 export const PLACEMENT_CANVAS_SIZE = 256
 
+/** The vector a caller passes to read the eye's direction into. */
+interface DirectionTarget {
+  set(x: number, y: number, z: number): DirectionTarget
+}
+
 const IDENTITY_MATRIX = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
 /** The eye of the stand-in: every way a component could read where the camera is and faces. */
@@ -20,6 +25,11 @@ const camera = {
   matrixWorldInverse: { elements: [...IDENTITY_MATRIX] },
   updateMatrixWorld: vi.fn(),
   updateWorldMatrix: vi.fn(),
+  getWorldDirection: (target: DirectionTarget): DirectionTarget => {
+    const { elements } = camera.matrixWorld
+    // The eye looks along its own negative z axis, the third column of its world matrix.
+    return target.set(0 - (elements[8] ?? 0), 0 - (elements[9] ?? 0), 0 - (elements[10] ?? -1))
+  },
 }
 const raycaster = { isRaycaster: true }
 
@@ -183,4 +193,24 @@ export function watchPointerListeners(): { added(): string[] } {
 /** Puts the canvas back as it was before any {@link watchPointerListeners}; run it after each case, pass or fail. */
 export function restoreWatchedListeners(): void {
   for (const spy of watches.splice(0)) spy.mockRestore()
+}
+
+/**
+ * Turns the eye in place, level, so it looks along `forward` in plan (plan y runs to world -z, as
+ * `planToWorld` maps it): the quaternion, the world matrix, and `getWorldDirection` all agree.
+ */
+export function faceEye(forward: { readonly x: number; readonly y: number }): void {
+  const length = Math.hypot(forward.x, forward.y)
+  // The eye's own z axis points away from where it looks: world (-forward.x, 0, forward.y).
+  const sin = 0 - forward.x / length
+  const cos = forward.y / length
+  const half = Math.atan2(sin, cos) / 2
+  camera.quaternion = { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) }
+  const elements = [...IDENTITY_MATRIX]
+  elements[0] = cos
+  elements[2] = 0 - sin
+  elements[8] = sin
+  elements[10] = cos
+  camera.matrixWorld = { elements }
+  camera.matrixWorldInverse = { elements: [...elements] }
 }
