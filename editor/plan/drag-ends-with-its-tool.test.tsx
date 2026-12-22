@@ -1,6 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mountDragPlan, UPPER, WALL_END } from './plan-drag-test-support'
+import { mountDragPlan, UPPER, WALL_END, WALL_START } from './plan-drag-test-support'
 
 afterEach(() => {
   cleanup()
@@ -14,6 +14,20 @@ function draggedWallEnd() {
   plan.pressDown(WALL_END)
   plan.dragTo(NORTH_OF_END)
   return plan
+}
+
+const ON_THE_WALL = { x: 4000, y: 0 }
+const ONE_METER_NORTH = { x: 4000, y: 1000 }
+
+function movedWall() {
+  const plan = mountDragPlan('wall')
+  plan.pressDown(ON_THE_WALL)
+  plan.dragTo(ONE_METER_NORTH)
+  return plan
+}
+
+function wallStart(plan: ReturnType<typeof mountDragPlan>) {
+  return plan.project().floors[0]?.walls[0]?.start
 }
 
 describe('a drag in progress when its tool is put away or the active floor changes', () => {
@@ -41,5 +55,25 @@ describe('a drag in progress when its tool is put away or the active floor chang
     const plan = draggedWallEnd()
 
     expect(plan.session.getCommittedProject().floors[0]?.walls[0]?.end).toEqual(WALL_END)
+  })
+
+  it('discards a move of the selected wall when another tool becomes the active one', () => {
+    const plan = movedWall()
+
+    plan.changeTool('draw-wall')
+    plan.release(ONE_METER_NORTH)
+
+    expect(wallStart(plan)).toEqual(WALL_START)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+
+  it('discards a move of the selected wall when the active floor changes', () => {
+    const plan = movedWall()
+
+    plan.changeActiveFloor(UPPER)
+    plan.release(ONE_METER_NORTH)
+
+    expect(wallStart(plan)).toEqual(WALL_START)
+    expect(plan.session.canUndo()).toBe(false)
   })
 })
