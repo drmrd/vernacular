@@ -33,6 +33,23 @@ function offsetDrawable(drawable: DrawableUnderlay, delta: Point): DrawableUnder
   return { ...drawable, node: { ...drawable.node, placement } }
 }
 
+/** A rigid drag of one underlay: the press point and the grabbed underlay's model id. */
+export interface UnderlayMoveDrag {
+  origin: Point
+  underlayId: string
+}
+
+/** The move of the grabbed underlay with the pointer at this point: none when nothing moves. */
+export function underlayMoveCommand(
+  drag: UnderlayMoveDrag,
+  pointer: Point,
+  floorId: string,
+): ProjectCommand<typeof MOVE_UNDERLAY> | undefined {
+  const delta = dragDelta(drag.origin, pointer)
+  if (isZeroDelta(delta)) return undefined
+  return moveUnderlay(floorId, drag.underlayId, delta)
+}
+
 /** Begins a rigid drag of the underlay, carrying the grab origin and its model id. */
 export function beginUnderlayMoveDrag(origin: Point, underlayId: string): UnderlayMoveDragState {
   return { phase: 'dragging', origin, pointer: origin, underlayId }

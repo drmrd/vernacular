@@ -2,11 +2,7 @@ import { UNDERLAY_NODE_PREFIX, type Point, type SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { hitTestUnderlay } from './hit-test-underlay'
-import {
-  beginUnderlayMoveDrag,
-  endUnderlayMoveDrag,
-  type UnderlayMoveDragState,
-} from './underlay-move-drag'
+import { underlayMoveCommand, type UnderlayMoveDrag } from './underlay-move-drag'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -45,19 +41,19 @@ function grabbedUnderlayId(deps: UnderlayMoveDeps, world: Point): string | null 
  * the move as one undo step. Inert under any tool but `select`.
  */
 export function useUnderlayMove(deps: UnderlayMoveDeps): UnderlayMove {
-  const step = (drag: UnderlayMoveDragState, at: Point): DragStep<UnderlayMoveDragState> => {
+  const step = (drag: UnderlayMoveDrag, at: Point): DragStep<UnderlayMoveDrag> => {
     const floorId = moveFloorId(deps)
-    const command = floorId && endUnderlayMoveDrag(drag, at, floorId).command
+    const command = floorId && underlayMoveCommand(drag, at, floorId)
     return { held: drag, commands: command ? [command] : [] }
   }
-  return useTransactionDrag<UnderlayMoveDragState>({
+  return useTransactionDrag<UnderlayMoveDrag>({
     session: deps.session,
     description: 'Move underlay',
     viewport: deps.viewport,
     scope: { tool: deps.tool, activeFloorId: deps.activeFloorId },
     grab: (press) => {
       const underlayId = deps.tool === 'select' ? grabbedUnderlayId(deps, press) : null
-      return underlayId === null ? null : beginUnderlayMoveDrag(press, underlayId)
+      return underlayId === null ? null : { origin: press, underlayId }
     },
     step,
   }).handlers
