@@ -90,6 +90,13 @@ function bandFootprint(
   return { aPlus: start.plus, aMinus: start.minus, bPlus: end.plus, bMinus: end.minus }
 }
 
+/** The end of one host piece: its graph edge, its mitered footprint, and which end it is. */
+interface PieceEnd {
+  edge: GraphEdge
+  footprint: WallFootprint
+  end: 'a' | 'b'
+}
+
 /**
  * The corners of the host piece of `wall` that ends at `point`, sorted to the sides of the wall,
  * or the square corners at the construction-profile thickness when no piece of the wall ends
@@ -97,23 +104,30 @@ function bandFootprint(
  */
 function endCorners(wall: WallSceneNode, point: Point, input: HeadBandInput): EndCorners {
   const normal = leftNormal(pathStart(wall.path), pathEnd(wall.path))
-  const modelId = wall.id.slice(WALL_NODE_PREFIX.length)
-  const { graph, footprints } = input
-  const index = graph.edges.findIndex(
-    (edge) => edge.wallId === modelId && endAt(graph, edge, point) !== null,
-  )
-  const edge = graph.edges[index]
-  const footprint = footprints[index]
-  if (edge === undefined || footprint === undefined) {
+  const piece = hostPieceEndAt(wall, point, input)
+  if (piece === null) {
     const half = effectiveWallThickness(wall) / 2
     return { plus: shift(point, normal, half), minus: shift(point, normal, -half) }
   }
-  const atA = endAt(graph, edge, point) === 'a'
-  const corners = atA
-    ? { plus: footprint.aPlus, minus: footprint.aMinus }
-    : { plus: footprint.bPlus, minus: footprint.bMinus }
-  const edgeNormal = leftNormal(graph.vertices[edge.a] as Point, graph.vertices[edge.b] as Point)
+  const { edge, footprint, end } = piece
+  const corners =
+    end === 'a'
+      ? { plus: footprint.aPlus, minus: footprint.aMinus }
+      : { plus: footprint.bPlus, minus: footprint.bMinus }
+  const { vertices } = input.graph
+  const edgeNormal = leftNormal(vertices[edge.a] as Point, vertices[edge.b] as Point)
   return dot(edgeNormal, normal) > 0 ? corners : { plus: corners.minus, minus: corners.plus }
+}
+
+/** The end at `point` of a host piece of `wall`, or null when no piece of the wall ends there. */
+function hostPieceEndAt(wall: WallSceneNode, point: Point, input: HeadBandInput): PieceEnd | null {
+  const modelId = wall.id.slice(WALL_NODE_PREFIX.length)
+  for (const [index, edge] of input.graph.edges.entries()) {
+    const end = edge.wallId === modelId ? endAt(input.graph, edge, point) : null
+    const footprint = input.footprints[index]
+    if (end !== null && footprint !== undefined) return { edge, footprint, end }
+  }
+  return null
 }
 
 /** Which end of `edge` lies at `point`, or null for neither. */
