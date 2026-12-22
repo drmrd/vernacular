@@ -40,29 +40,29 @@ const LOOK_SENSITIVITY_RAD_PER_PX = 0.0025
 // camera off the wall surface yet narrow enough to step through a doorway.
 const WALK_RADIUS_MM = 250
 
-function placementHeld(placement: ScenePlacementStore | null): boolean {
-  return (placement?.get() ?? null) !== null
+function placementHeld(store: ScenePlacementStore | null): boolean {
+  return (store?.get() ?? null) !== null
 }
 
 // Whether the editor holds a placement at the moment of asking; the same function every render.
 function usePlacing(): () => boolean {
-  const placement = useScenePlacementStore()
-  const placementRef = useRef(placement)
-  placementRef.current = placement
-  return useCallback(() => placementHeld(placementRef.current), [])
+  const store = useScenePlacementStore()
+  const storeRef = useRef(store)
+  storeRef.current = store
+  return useCallback(() => placementHeld(storeRef.current), [])
 }
 
 // A placement that starts while the pointer is captured frees it, so the pointer can aim.
 function useReleasePointerWhenPlacing(domElement: HTMLElement): void {
-  const placement = useScenePlacementStore()
+  const store = useScenePlacementStore()
   useEffect(() => {
-    if (placement === null) return
-    return placement.subscribe(() => {
-      if (placementHeld(placement) && document.pointerLockElement === domElement) {
+    if (store === null) return
+    return store.subscribe(() => {
+      if (placementHeld(store) && document.pointerLockElement === domElement) {
         document.exitPointerLock()
       }
     })
-  }, [placement, domElement])
+  }, [store, domElement])
 }
 
 // Resumes the walk state (or seeds it from the camera the first time), takes control of the
