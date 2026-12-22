@@ -40,6 +40,7 @@ import {
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
 import { useEndOfToolSentence } from '../plan/use-end-of-tool-sentence'
+import { useEscapeToSelect } from '../plan/use-escape-to-select'
 import { useSelectionScopedToSelectTool } from '../tools/use-selection-scoped-to-select-tool'
 import { UnderlayProvider } from '../plan/use-underlay'
 import { useElementKinds } from '../plan/element-kinds-context'
@@ -123,6 +124,13 @@ function ToolSentenceEnder() {
   return null
 }
 
+// A render-nothing layer that returns an armed tool to Select on Escape. It sits in the shell so that
+// Escape ends the tool in every view, the 3D-only view included.
+function EscapeToSelect() {
+  useEscapeToSelect(useActiveTool())
+  return null
+}
+
 // The snap preferences store over the settings of the tree, made once for each settings service.
 function useSnapPreferencesStoreOfSettings(): SnapPreferencesStore {
   const settings = useSettingsService()
@@ -177,6 +185,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
         <HiddenPlanToolDisarmer />
         <SelectionScopeKeeper />
         <ToolSentenceEnder />
+        <EscapeToSelect />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
