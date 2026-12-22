@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renameProject } from '../../core'
 import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
+import { gateSaves, settle } from '../autosave/save-gate-test-kit'
 import type { DocumentHandle } from './handle-types'
+import { follow } from './handle-test-kit'
 import {
   createTestPorts,
   openOrThrow,
@@ -66,5 +68,28 @@ describe('closing a document handle while a transaction is open', () => {
     expect(await handle.close()).toEqual({ ok: true })
 
     expect(await storedName(ports)).toBe(original)
+  })
+})
+
+describe('a transaction begun while the close still flushes', () => {
+  it('is committed and written before the close completes', async () => {
+    const { ports, handle } = await openStored()
+    const gate = gateSaves(ports.workspace)
+    handle.session.dispatch(renameProject('Edit before the close'))
+
+    const closing = follow(handle.close())
+    await settle()
+    expect(gate.started()).toBe(1)
+    const transaction = handle.session.beginTransaction('Rename the project')
+    transaction.dispatch(renameProject('Drag during the close'))
+    gate.endOldestSave()
+    await settle()
+    expect(gate.started()).toBe(2)
+    gate.endOldestSave()
+    await settle()
+
+    expect(closing()).toEqual({ status: 'resolved', outcome: { ok: true } })
+    expect(transaction.isOpen()).toBe(false)
+    expect(await storedName(ports)).toBe('Drag during the close')
   })
 })
