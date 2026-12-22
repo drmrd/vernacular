@@ -25,6 +25,9 @@ type RoofRuleName =
   | 'roof/profile-break-count'
   | 'roof/break-height'
   | 'roof/upper-pitch'
+  | 'roof/gutter-width'
+  | 'roof/gutter-depth'
+  | 'roof/gutter-on-eave'
   | 'roof/supported-extent'
   | 'roof/has-face'
 

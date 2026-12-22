@@ -1261,6 +1261,7 @@ export { rectangleRoof, roofRectangleCorners } from './roof/rectangle-roof'
 export type { OutlineRoof, OutlineRoofRefusal } from './roof/outline-roof'
 export { outlineRoof } from './roof/outline-roof'
 export {
+  MAXIMUM_GUTTER_WIDTH_MM,
   MAXIMUM_ROOF_OVERHANG_MM,
   MAXIMUM_ROOF_PITCH,
   MINIMUM_ROOF_EDGES,
