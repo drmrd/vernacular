@@ -162,6 +162,12 @@ export {
   builtinRoofPresets,
   roofPresetFor,
 } from './registries/roof-presets'
+export type { BoxGutterPreset } from './registries/box-gutter-presets'
+export {
+  BOX_GUTTER_PRESET_REGISTRY_VERSION,
+  boxGutterPresetFor,
+  builtinBoxGutterPresets,
+} from './registries/box-gutter-presets'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
