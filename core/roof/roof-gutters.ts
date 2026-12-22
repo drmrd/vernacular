@@ -1,6 +1,6 @@
 import { clipConvexPolygon, type HalfPlane, signedDistance } from '../geometry/convex-clip'
 import { nextOf } from '../geometry/convex-loop-rules'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { negate } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
@@ -132,13 +132,6 @@ function sidesOf(body: RoofBody, trough: Trough): RoofGutterSide[] {
   ]
 }
 
-/** The outset lines of the rakes and of the edges against a wall, where every trough stops. */
-function stoppingLines({ roof }: RoofBody): HalfPlane[] {
-  return roof.outline.flatMap((edge, index) =>
-    edge.kind === 'eave' ? [] : [outsetHalfPlane(roof, edge, index)],
-  )
-}
-
 /** The face that closes the trough along the edge, from the floor up to the roof surface. */
 function endAlong(body: RoofBody, trough: Trough, { from, to }: TroughEdge): RoofGutterEnd {
   const { edgeId, eaveLine, floorHeight } = trough
@@ -157,10 +150,30 @@ function endAlong(body: RoofBody, trough: Trough, { from, to }: TroughEdge): Roo
   }
 }
 
-function endsOf(body: RoofBody, trough: Trough): RoofGutterEnd[] {
-  const lines = stoppingLines(body)
+/**
+ * Whether the trough runs on through the edge, a hip, into the trough of the next eave. The body has
+ * one pitch, so two troughs share the whole edge only where they are equally wide.
+ */
+function isOpenMiter(
+  trough: Trough,
+  { from, to }: TroughEdge,
+  troughs: readonly Trough[],
+): boolean {
+  return troughs.some(
+    ({ floorHeight, region }) =>
+      floorHeight === trough.floorHeight &&
+      troughEdges(region).some(
+        (edge) => pointsCoincide(edge.from, to) && pointsCoincide(edge.to, from),
+      ),
+  )
+}
+
+/** An end on each edge across the trough, at a rake, a wall, or a hip, that is no open miter. */
+function endsOf(body: RoofBody, trough: Trough, troughs: readonly Trough[]): RoofGutterEnd[] {
+  const isAlongTrough = (edge: TroughEdge): boolean =>
+    liesOn(edge, trough.eaveLine) || liesOn(edge, trough.backLine)
   return troughEdges(trough.region)
-    .filter((edge) => lines.some((line) => liesOn(edge, line)))
+    .filter((edge) => !isAlongTrough(edge) && !isOpenMiter(trough, edge, troughs))
     .map((edge) => endAlong(body, trough, edge))
 }
 
@@ -183,7 +196,7 @@ export function roofGutters(
       corners: region,
     })),
     sides: troughs.flatMap((trough) => sidesOf(body, trough)),
-    ends: troughs.flatMap((trough) => endsOf(body, trough)),
+    ends: troughs.flatMap((trough) => endsOf(body, trough, troughs)),
   }
 }
 
