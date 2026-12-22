@@ -1,5 +1,6 @@
 import {
   openingHeadArcs,
+  openingProjectionBox,
   type OpeningHeadArc,
   type OpeningSceneNode,
   type Point,
@@ -330,6 +331,14 @@ function drawHead(painter: OpeningPainter, opening: DrawableOpening): void {
   }
 }
 
+/** Stroke the box a projecting window stands out in, outside the outer face of its wall. */
+function drawProjectionBox(painter: OpeningPainter, node: OpeningSceneNode): void {
+  const outline = openingProjectionBox(node)
+  if (outline.length === 0) return
+  setInk(painter)
+  strokePolyline(painter, ...outline)
+}
+
 function drawSelectionHighlight(painter: OpeningPainter, node: OpeningSceneNode): void {
   painter.ctx.strokeStyle = painter.selection
   painter.ctx.lineWidth = OPENING_SELECTION_WIDTH
@@ -356,6 +365,7 @@ export function drawOpening(
     routine(painter, opening)
   }
   drawHead(painter, opening)
+  drawProjectionBox(painter, opening.node)
   if (opening.selected) {
     drawSelectionHighlight(painter, opening.node)
   }

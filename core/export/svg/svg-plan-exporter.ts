@@ -12,6 +12,7 @@ import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
 import { effectiveWallThickness } from '../../scene/construction-profile'
 import { deriveSceneGraph } from '../../scene/scene-graph'
+import { openingProjectionBox } from '../../scene/opening-projection'
 import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
 import { scopeSceneGraph } from '../../scene/scene-scope'
@@ -235,7 +236,7 @@ function renderOpenings(graph: SceneGraph, context: SvgPlanContext): string {
 }
 
 /**
- * Render one opening as its two jamb caps.
+ * Render one opening as its two jamb caps, and the box outside the wall of a window that projects.
  *
  * The wall stroke already breaks at the opening's jambs (see `wallOpeningGaps`),
  * so the opening itself paints nothing over the plan beneath it; it only caps the
@@ -245,8 +246,21 @@ function renderOpenings(graph: SceneGraph, context: SvgPlanContext): string {
  */
 function renderOpening(opening: OpeningSceneNode, context: SvgPlanContext): string {
   // opening.id already carries the `opening:` scene-node prefix (see scene-graph).
+  const parts = [...openingJambs(opening, context), ...openingBoxLines(opening, context)]
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgGroup(openingJambs(opening, context), { 'data-node-id': opening.id })
+  return svgGroup(parts, { 'data-node-id': opening.id })
+}
+
+/** One `<line>` for each side of the box an opening stands out in; none when it does not project. */
+function openingBoxLines(opening: OpeningSceneNode, context: SvgPlanContext): string[] {
+  const outline = openingProjectionBox(opening)
+  return outline.slice(1).map((to, index) =>
+    svgLineWorld(context, {
+      from: outline[index] as Point,
+      to,
+      attributes: { stroke: SVG_PLAN_PALETTE.wall },
+    }),
+  )
 }
 
 /** Emit an across-wall `<line>` jamb cap at each of the opening's two jambs. */

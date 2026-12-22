@@ -10,6 +10,7 @@ import { bayOfFacet } from './bay-parts'
 import { effectiveWallThickness } from './construction-profile'
 import type { FloorFields } from './floor-fields'
 import { openingsWithHosts, type OpeningWithHost } from './opening-hosts'
+import { openingProjection } from './opening-projection'
 import { withRoomSide } from './opening-room-side'
 import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { cutRoomNode, type RoomCut } from './room-cut'
@@ -153,6 +154,8 @@ export interface OpeningSceneNode extends ElementSceneNode {
   roomSide?: OpeningOrientation['facing']
   /** True on the one door that is the project's main entrance. Absent on every other opening. */
   entrance?: true
+  /** Millimeters the opening stands out from the outer face of its wall; see openingProjection. */
+  projection?: number
 }
 
 export interface DimensionSceneNode extends ElementSceneNode {
@@ -260,6 +263,7 @@ export function deriveOpeningNode(
   hostWall: Wall | FacetWall,
 ): OpeningSceneNode {
   const geometry = deriveOpeningGeometry(opening, hostWall)
+  const projection = openingProjection(opening)
   return {
     id: `${OPENING_NODE_PREFIX}${opening.id}`,
     kind: 'opening',
@@ -276,6 +280,7 @@ export function deriveOpeningNode(
     hostThickness: effectiveWallThickness(hostWall),
     orientation: opening.orientation,
     ...(opening.entrance === true ? { entrance: true } : {}),
+    ...(projection === undefined ? {} : { projection }),
   }
 }
 
