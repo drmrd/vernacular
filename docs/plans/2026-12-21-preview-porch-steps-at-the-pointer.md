@@ -4,29 +4,34 @@
 > `/test-first`, `/implement`, `/clean-code-review`, and `/refactor`. The test author never reads
 > implementation source and the implementer never reads test source. Every cycle ends with a
 > `refactor:` commit, empty when the review finds nothing. The cycles are grouped in nine parts.
-> The owner ruled on the first five decisions on 21 December 2026 (see "The owner's rulings"). Two
-> product questions remain (see "Decisions for the owner"). Each touches one cycle of Part 9 and
-> nothing before it, so Parts 1 to 8 run without a ruling. Do not start cycle 29 or 30 before the
-> owner has ruled on its decision.
+> The owner gave seven rulings on 21 December 2026 (see "The owner's rulings"). One product question
+> remains (see "Decisions for the owner"). It touches cycle 29, the last one, and nothing before it,
+> so Parts 1 to 8 run without a ruling. Do not start cycle 29 before the owner has ruled, or before
+> the orchestrator has recorded the recommended option as a default for the owner to confirm.
 
 Issue: #1714 (milestone 0.5.0). Written on branch `feat/preview-porch-steps-at-the-pointer`, from
-`main` at 9e9540047 (the wrap-around porches merged). Prior rulings: ADR-0287 (the Porch tool and
-the "Add steps" placement), ADR-0273 (one feedback context for a registered tool), ADR-0283 (the
+`main` at 9e9540047 (the wrap-around porches merged). Revised at 4328a101b for rulings 6 and 7
+(walk mode only): Part 1 (cycles 1 to 5) is built and refactored there, Parts 1 to 4 keep their
+text and their cycle numbers, and Parts 5 to 9 are reworked.
+
+Prior rulings: ADR-0287 (the Porch tool and the "Add steps" placement), ADR-0273 (one feedback context for a registered tool), ADR-0283 (the
 tool contract and the keyboard router), ADR-0115 (the keyboard candidate), ADR-0155 (the Escape
 ladder), ADR-0276 (the steps commands), ADR-0281 (outlines with inside corners), ADR-0170 (the scene
 session outlives the 3D pane), ADR-0111 (story coverage), ADR-0225 (the proof of a GREEN).
 
 ## Goal
 
-While "Add steps" is armed, a see-through flight of steps follows the pointer, in the plan and in
-the 3D pane. Near an open side of the selected porch that has room it snaps to that side and shows
-the whole flight, from the deck edge down to where its lowest step meets the ground. Away from every
-open side it floats at the pointer. A click, in the plan or in the 3D pane, sets the flight exactly
-where the snapped ghost shows it. A click while the ghost floats adds nothing and says where steps
-go. An open side can take several flights: over a side that already holds one, the ghost moves into
-the nearest free stretch beside it. The keyboard has an equal path: arm, move with the arrow keys,
-Enter. All of this works in the plan view, the split view, and the 3D-only view. The button no
-longer adds steps at a place of its own choosing.
+While "Add steps" is armed, a see-through flight of steps follows the pointer in the plan, and the
+3D pane shows the same flight. In walk mode the pointer aims the flight in the 3D pane too. Near an
+open side of the selected porch that has room it snaps to that side and shows the whole flight, from
+the deck edge down to where its lowest step meets the ground. Away from every open side it floats at
+the pointer. A click, in the plan or in the 3D pane in walk mode, sets the flight exactly where the
+snapped ghost shows it. A click while the ghost floats adds nothing and says where steps go. With
+the orbit camera the 3D pane shows the ghost that the plan pointer or the keyboard moves, and takes
+no aim and no placing click. An open side can take several flights: over a side that already holds
+one, the ghost moves into the nearest free stretch beside it. The keyboard has an equal path: arm,
+move with the arrow keys, Enter. "Add steps" works in the plan view, the split view, and the 3D-only
+view. The button no longer adds steps at a place of its own choosing.
 
 The owner's words of 20 December 2026: "Add steps" should add a semi-transparent set of steps to
 the cursor that snaps to the nearest open edge within a reasonable range (along with the ground
@@ -35,15 +40,17 @@ arbitrary location. Several flights on one edge must stay possible.
 
 ## The owner's rulings of 21 December 2026
 
-| Decision                    | Ruling                                                                                                                                | What this plan does with it                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| 1. Keyboard                 | "Arm, move, Enter"                                                                                                                    | Enter or Space on "Add steps" arms with the ghost at a starting place, the arrow keys move it, Enter adds it (Part 4).  |
-| 2. Ground beneath the porch | "Also place from 3D"                                                                                                                  | The 3D pane shows the ghost, and the user can aim and click there to place the flight, as in the plan (Parts 5 to 8).   |
-| 3. Reach                    | "Snap radius + flight run"                                                                                                            | A snap takes within the snap radius plus the run of the flight, in both views (cycles 5, 10, 15).                       |
-| 4. 3D-only view             | "Stay in 3D with semi-transparent, snapping-to-nearby steps floating in front of you until you're close enough to a wall for a snap." | "Add steps" arms in the 3D-only view and switches no view. The ghost floats at the pointer and snaps in reach (Part 8). |
-| 5. After placing            | "Back to Select"                                                                                                                      | A placement returns to Select with "Steps added" and keeps the porch selected (cycles 9, 26).                           |
+| Decision                    | Ruling                                                                                                                                                                                                                                                     | What this plan does with it                                                                                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Keyboard                 | "Arm, move, Enter"                                                                                                                                                                                                                                         | Enter or Space on "Add steps" arms with the ghost at a starting place, the arrow keys move it, Enter adds it (Part 4).                                                                                                |
+| 2. Ground beneath the porch | "Also place from 3D"                                                                                                                                                                                                                                       | The 3D pane shows the ghost in every camera mode. In walk mode the user can aim and click there to place the flight, as in the plan (Parts 5 to 8, as ruling 7 narrows it).                                           |
+| 3. Reach                    | "Snap radius + flight run"                                                                                                                                                                                                                                 | A snap takes within the snap radius plus the run of the flight, in both views (cycles 5, 10, 15).                                                                                                                     |
+| 4. 3D-only view             | "Stay in 3D with semi-transparent, snapping-to-nearby steps floating in front of you until you're close enough to a wall for a snap."                                                                                                                      | "Add steps" arms in the 3D-only view and switches no view. In walk mode the ghost floats at the pointer and snaps in reach. With the orbit camera it starts on the starting place and the keyboard moves it (Part 8). |
+| 5. After placing            | "Back to Select"                                                                                                                                                                                                                                           | A placement returns to Select with "Steps added" and keeps the porch selected (cycles 9, 26).                                                                                                                         |
+| 6. A click in walk mode     | "IIUC, I believe #1." Option 1 of the question was: while "Add steps" is armed, a click places and does not capture.                                                                                                                                       | In walk mode, while a placement is held, a click on the 3D pane places the flight where the pointer aims and does not capture the pointer (cycle 21).                                                                 |
+| 7. Camera modes             | "Also, this feels like something super awkward to include in Orbit mode. Feel free to push back if I'm being overly sensitive. Otherwise, I'd restrict it to walk mode." Asked again with a mild pushback, the owner chose: "Walk mode only (Recommended)" | Aiming and placing in the 3D pane work only in walk mode. With the orbit camera the 3D pane shows the ghost that the plan pointer or the keyboard moves, and takes no aim and no placing click (cycles 20, 21).       |
 
-Two readings of the rulings, recorded so a reviewer can check them:
+Three readings of the rulings, recorded so a reviewer can check them:
 
 - **"A wall" is read as an open porch edge.** Ruling 4 says "close enough to a wall for a snap".
   Steps attach to an open side of a porch, not to a wall, so the snap target is the nearest open
@@ -53,6 +60,11 @@ Two readings of the rulings, recorded so a reviewer can check them:
   ruling 4 has them float until a snap. The first version of this plan showed no ghost out of reach
   in the plan. This version floats the ghost at the pointer in both views, so one rule holds
   everywhere (decision 6 under "Decisions this plan makes").
+- **Rulings 2 and 4 are read through ruling 7.** "Also place from 3D" holds in walk mode, and
+  "floating in front of you" describes walk mode, where the pointer aims. With the orbit camera
+  the 3D pane only shows the ghost. In the 3D-only view with the orbit camera no pointer aims the
+  ghost, so it starts snapped at the starting place and the keyboard moves and places it (decision
+  12 under "Decisions this plan makes").
 
 ## Facts this plan rests on
 
@@ -160,6 +172,16 @@ The 3D pane:
   themed color (`resolveDraftingBackdrop`).
 - Camera modes are orbit and walk. In walk mode a canvas `click` calls `requestPointerLock()`, the
   keys W, A, S, D walk, E and R act on doors, and the arrow keys are free.
+- Read at 4328a101b for the revision: the camera mode is `cameraMode: 'orbit' | 'walk'` in the scene
+  session store (`bridge/scene-session/scene-session-store.ts`), `'orbit'` by default, and
+  `live-scene-view.tsx` reads it as `nav.mode`. The walk session (`startWalk` in
+  `bridge/react/walk-camera-controls.tsx`) adds the capturing `click` listener once per session and
+  turns the head only while `document.pointerLockElement` is the canvas; its effect avoids
+  restarts, so anything a click must know is read at the click. `usePorchOfTool`
+  (`editor/elements/porch/use-selected-porch.ts`) returns to Select when the porch is no longer the
+  whole selection, so a click-to-select in the 3D pane that picks something else ends the placement
+  today. The pane's cursor and its controls hint come from `bridge/react/scene-pane-shell.tsx` and
+  `camera-controls-hint.tsx` (the walk lines start with "Drag to look").
 - Scene baselines come from the harness `bridge/react/scene-harness-view.tsx` with
   `HARNESS_FIXTURES[scene]`, the porch fixtures of `bridge/react/porch-harness-fixtures.ts`, and
   `e2e/tests/scene-visual-regression.spec.ts`. Glass panes are the one translucent mesh the scene
@@ -193,13 +215,14 @@ The 3D pane:
 
 ## How the 3D path works
 
-One core model of the candidate flight serves both views. The plan and the 3D pane are two sources
-of an aim and two drawings of one candidate.
+One core model of the candidate flight serves both views. The plan and the 3D pane are two
+drawings of one candidate. The plan pointer and the keyboard are sources of an aim in every view,
+and the 3D pointer is one in walk mode only (ruling 7).
 
 ```text
 plan pointer  -> plan point, snap radius ---------------\
                                                          > FlightAim -> flightCandidate -> ghost
-3D pointer -> engine aim (ray, hit) -> flightAimFromScene/              (plan shapes + 3D prisms)
+3D pointer, walk mode -> engine aim -> flightAimFromScene/              (plan shapes + 3D prisms)
 keyboard candidate -> plan point, snap radius ----------/
 ```
 
@@ -207,10 +230,10 @@ keyboard candidate -> plan point, snap radius ----------/
 far above the ground the point floats, 0 in the plan). The plan makes it from the pointer and
 `useSnapRadiusMm()`. The keyboard makes it from the candidate point.
 
-**The pointer ray in 3D.** The bridge turns the pointer position into NDC, as the selection click
-does, and calls `SceneView.aim`. The engine's `aimSceneAt` casts the ray at the scene root with the
-filter and the tie rule of picking (`isPickable`, `decidingHit`), so a wall the near-wall fade has
-hidden and a drawing-aid line are passed through, and the ground loses a near tie. It returns plain
+**The pointer ray in 3D.** In walk mode the bridge turns the pointer position into NDC, as the
+selection click does, and calls `SceneView.aim`. The engine's `aimSceneAt` casts the ray at the
+scene root with the filter and the tie rule of picking (`isPickable`, `decidingHit`), so a wall the
+near-wall fade has hidden and a drawing-aid line are passed through, and the ground loses a near tie. It returns plain
 data, a `SceneAim`: the ray's origin and direction, the deciding hit's point and distance when
 there is one, and the pixel spread (how many millimeters one screen pixel covers at one millimeter
 from the eye, `2 * tan(fov / 2) / viewport height`). No Three.js type leaves the engine.
@@ -267,11 +290,25 @@ its span, from the ground to the deck top, so it still shows where it goes. The 
 
 **The channel.** A new bridge store, `ScenePlacementStore`, holds what the editor wants from the 3D
 pane while a tool is armed: the ghost to draw and the handlers `onAim`, `onLeave`, and `onPlace`.
-`ScenePlacement`, a component inside the canvas, listens on the canvas element only while the store
-holds a placement: a pointer move aims, a pointer leave calls `onLeave`, and a click within the 6
-pixel tolerance places with the aim at the click, so a drag still orbits and a touch tap places
-where it lands. It aims again when the camera moves under a still pointer. It reconciles the ghost
-group and requests a frame. While a placement is held, click-to-select is off.
+`ScenePlacement`, a component inside the canvas, reconciles the ghost group and requests a frame in
+every camera mode, so the ghost the plan pointer or the keyboard moves shows in the 3D pane with the
+orbit camera too. It listens on the canvas element only while the store holds a placement and the
+camera mode is walk (`placementTakesPointer`): a pointer move aims, a pointer leave calls `onLeave`,
+and a click within the 6 pixel tolerance places with the aim at the click, so a touch tap places
+where it lands. It aims again when the eye moves under a still pointer.
+
+**The two camera modes.** The walk-only rule is one gate in the bridge. The editor's session and
+the store's contract do not know the camera mode.
+
+- _Walk._ While a placement is held, the walk session's click does not capture the pointer (ruling
+  6), and a placement that starts while the pointer is captured frees it. The pointer is free, the
+  ghost follows it, and W, A, S, and D still walk. To turn the head the user presses Escape, looks,
+  and arms "Add steps" again. The pane shows the crosshair cursor, and the first line of the walk
+  controls hint reads "Click to place" in place of "Drag to look". When the placement ends,
+  click-to-capture is back.
+- _Orbit._ The pane takes no aim and no placing click. Every gesture works as it does today: a drag
+  orbits, and a click selects when the selection toggle allows it. A click that selects something
+  other than the porch ends the placement, as it does today (`usePorchOfTool`), and the ghost goes.
 
 **One session for the armed tool.** The tool's state must not depend on which panes are mounted. A
 `ToolEntry` can give `useSession`, a hook that an `ArmedToolSessionHost` runs in the shell, keyed
@@ -292,11 +329,21 @@ the armed sentence. A placement says "Steps added". A click or Enter while the g
 because the plan that carries them is not mounted. In the split view only the plan speaks, so
 nothing is said twice.
 
+**Arming with the plan hidden.** The 3D pane has no marks, and with the orbit camera no pointer aims
+there. So whenever the placement is armed while the plan is hidden, by a click or a key on "Add
+steps" there or by a switch to the 3D-only view while armed, the session puts the ghost on
+`startingFlightPlace(porch)` and shows `porchStepsReadyInSceneSentence(name)` as the notice, which
+the scene pane shows and speaks. The sentence names the keys and Walk and is the same in both camera
+modes. The armed sentence "Click an open side of the porch to add steps" is not used there: with the
+orbit camera a click on the 3D pane adds nothing.
+
 **Escape.** One press returns to Select with nothing added and the ghost gone from both views, in
 every view mode. The Escape rung moves from the plan to the shell for this.
 
-**View switches.** A switch of view mode keeps the placement armed and takes the ghost away until
-the next aim or arrow key. After a placement the tool is Select again in every view (ruling 5).
+**View switches.** A switch of view mode keeps the placement armed. A switch to the 3D-only view
+shows the starting ghost and the notice, as arming there does. A switch back to a view with the plan
+keeps the ghost where it is until the next aim or arrow key. After a placement the tool is Select
+again in every view (ruling 5).
 
 ## Decisions this plan makes
 
@@ -320,43 +367,41 @@ These are engineering choices inside the owner's rulings. The owner can overrule
    distance for the sky.
 8. **The house hides the 3D ghost where it stands in front of it.** The ghost is depth-tested, not
    drawn over everything as the selection outline is.
-9. **A drag orbits, a click places.** The 3D pane keeps its camera gestures while armed, and
-   click-to-select is off until the placement ends.
+9. **The walk-only rule is one gate in the bridge, and the orbit camera keeps every gesture.**
+   `ScenePlacement` takes pointer input only in walk mode and draws the ghost in every mode. With
+   the orbit camera a drag orbits and a click selects as today, so `selectionAllowed` does not
+   change, and a selection that leaves the porch ends the placement as it does today. The other
+   choice, a click that does nothing while armed, would keep the placement through a stray click
+   and would make the 3D pane ignore a click it takes today. In walk mode a click places and does
+   not capture (ruling 6), with a crosshair cursor and "Click to place" in the controls hint.
 10. **A switch of view keeps the placement armed.** It replaces the return to Select of ADR-0287,
     for a tool that places in the scene. Other tools that keep the selection still return to
     Select.
 11. **The armed tool has one session in the shell.** A tool with `useSession` is hosted by the
     shell, a tool with `usePointerHandlers` by the plan as today. No other tool moves in this plan.
+12. **With the plan hidden, arming shows the ghost at the starting place and a visible sentence.**
+    A pointer click and a key on "Add steps" do the same there, and so does a switch to the 3D-only
+    view while armed. The sentence is "South steps 2 ready. Arrow keys move them, Enter adds them.
+    In Walk, the pointer aims them" for the front porch. It is a notice, so a mouse user reads it:
+    with the orbit camera the keyboard is the one way to place in the 3D-only view, and the pane
+    shows no marks. It does not depend on the camera mode, so the editor reads no camera mode.
 
 ## Decisions for the owner
 
-Two questions remain. The recommendation is the first option of each.
+One question remains. The first option is the recommendation. The walk-mode question of the first
+version is ruled (rulings 6 and 7) and is gone from this list.
 
-### Decision 1: placing steps in walk mode (cycle 29)
-
-In walk mode a click on the 3D pane captures the pointer for looking around, and the same click
-cannot also place steps.
-
-- **A. While "Add steps" is armed, a click places and does not capture (recommended).** The ghost
-  follows the free pointer, as with the orbit camera. W, A, S, and D still walk. To turn your head
-  you press Escape, look, and click "Add steps" again. "Set by clicking" holds in every camera mode,
-  and the arming click on the button has already freed the pointer.
-- **B. The walk way: capture first, then place at the middle of the view.** The first click
-  captures the pointer as always. The ghost then rides the reticle at the middle of the view while
-  you look around, and the next click places. Escape frees the pointer, and a second Escape ends the
-  placement. More natural for walking, one click more, and a free pointer aims but cannot place.
-- **C. Orbit camera only.** In walk mode the 3D pane shows the ghost when the plan aims it, and a
-  click there does what it does today. Steps are placed in the plan or with the orbit camera.
-
-### Decision 2: which way the arrow keys move the ghost in the 3D-only view (cycle 30)
+### Decision 1: which way the arrow keys move the ghost in the 3D-only view (cycle 29)
 
 The arrow keys move the candidate 100 mm per press along the plan's axes. In the 3D-only view the
-camera can look from any side, so "right" on the plan can be left on screen.
+camera can look from any side, so "right" on the plan can be left on screen. Ruling 7 gives this
+more weight than it had: with the orbit camera the arrow keys are the one way to move the ghost in
+the 3D-only view.
 
 - **A. The arrow keys follow the camera in the 3D-only view (recommended).** Up moves the ghost
-  away from you and Right moves it to your right, along the plan axis nearest to each. In the plan
-  and split views the arrows follow the plan as in every other tool.
-- **B. The arrow keys follow the plan in every view.** One rule, and cycle 30 drops. In the 3D-only
+  away from you and Right moves it to your right, along the plan axis nearest to each, in both
+  camera modes. In the plan and split views the arrows follow the plan as in every other tool.
+- **B. The arrow keys follow the plan in every view.** One rule, and cycle 29 drops. In the 3D-only
   view the user finds the direction by trying a key.
 
 ## Contract
@@ -404,14 +449,15 @@ export interface FlightAim {
   /** How far above the grade the point floats, in millimeters. 0 in the plan and on the ground. */
   readonly lift: number
 }
+/** A flight as a view draws it: derived down to the grade, with its span and its lift. */
+export interface DrawnFlight {
+  readonly derived: PorchFlight
+  readonly span: readonly [Point, Point]
+  readonly lift: number
+}
 export type FlightCandidate =
   | { readonly kind: 'snapped'; readonly place: NewFlightPlace; readonly preview: NewFlightPreview }
-  | {
-      readonly kind: 'floating'
-      readonly derived: PorchFlight
-      readonly span: readonly [Point, Point]
-      readonly lift: number
-    }
+  | ({ readonly kind: 'floating' } & DrawnFlight)
 /** Undefined when no open edge of the porch has room for a flight. */
 export function flightCandidate(
   porch: Porch,
@@ -419,11 +465,7 @@ export function flightCandidate(
   context: PorchContext,
 ): FlightCandidate | undefined
 /** The flight a view draws for a candidate of either kind. The lift of a snapped one is 0. */
-export function candidateFlight(candidate: FlightCandidate): {
-  readonly derived: PorchFlight
-  readonly span: readonly [Point, Point]
-  readonly lift: number
-}
+export function candidateFlight(candidate: FlightCandidate): DrawnFlight
 
 // core/scene/scene-aim.ts (new; exported from core/index.ts)
 export interface SceneAim {
@@ -497,7 +539,13 @@ export function ScenePlacementProvider(props: {
 }): JSX.Element
 /** Null when no provider is mounted, as in the harness. */
 export function useScenePlacementStore(): ScenePlacementStore | null
-// bridge/react/scene-selection-gate.ts: selectionAllowed({ enabled, mode, placing })
+// bridge/react/scene-placement-gate.ts (new)
+/** True only while a placement is held and the camera mode is walk (ruling 7). */
+export function placementTakesPointer(state: {
+  readonly held: boolean
+  readonly mode: 'orbit' | 'walk'
+}): boolean
+// bridge/react/scene-selection-gate.ts: selectionAllowed is unchanged.
 
 // editor/tools/tool-entry.ts
 export interface ToolSceneHandlers {
@@ -540,6 +588,8 @@ export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open side within reach'
 export function porchStepsGhostSentence(name: string, position: string): string
 /** "South steps 2 ready. Arrow keys move them, Enter adds them, Escape cancels" */
 export function porchStepsReadySentence(name: string): string
+/** "South steps 2 ready. Arrow keys move them, Enter adds them. In Walk, the pointer aims them" */
+export function porchStepsReadyInSceneSentence(name: string): string
 ```
 
 The DOM the tests read. In the plan the ghost's polygons carry `data-testid="plan-tool-ghost"` and
@@ -549,25 +599,30 @@ class `plan-overlay__tool-ghost--floating` to each. Points are screen pixels; th
 turns them back into plan millimeters with the viewport, as `markedSides` does for the marks. In the
 scene pane the tool status is `data-testid="scene-tool-status"` (a `role="status"` region) and the
 notice `data-testid="scene-tool-notice"`. The 3D ghost is read in editor tests from
-`ScenePlacementStore.get().ghost`, never from a canvas.
+`ScenePlacementStore.get().ghost`, never from a canvas. Editor tests call the store's handlers
+directly and set no camera mode: the walk-only gate is tested in the bridge (cycles 20 and 21).
 
 ## Parts and cycles
 
-| Part | Cycles   | What                                                   | Layers         |
-| ---- | -------- | ------------------------------------------------------ | -------------- |
-| 1    | 1 to 5   | The flight a place gives, and the candidate of an aim  | core           |
-| 2    | 6 to 7   | The ghost channel and the session of the armed tool    | editor         |
-| 3    | 8 to 11  | The pointer ghost and the click, in the plan           | editor         |
-| 4    | 12 to 14 | The keyboard path                                      | editor         |
-| 5    | 15 to 16 | The aim from a 3D ray, and the ghost's prisms          | core           |
-| 6    | 17 to 18 | The engine's aim and its ghost group                   | engine         |
-| 7    | 19 to 22 | The placement channel of the 3D pane, and the harness  | bridge, app    |
-| 8    | 23 to 28 | The 3D pane places steps, and the 3D-only view         | editor, core   |
-| 9    | 29 to 30 | Walk mode and camera-relative arrows (owner decisions) | bridge, editor |
+| Part | Cycles   | What                                                             | Layers         |
+| ---- | -------- | ---------------------------------------------------------------- | -------------- |
+| 1    | 1 to 5   | The flight a place gives, and the candidate of an aim            | core           |
+| 2    | 6 to 7   | The ghost channel and the session of the armed tool              | editor         |
+| 3    | 8 to 11  | The pointer ghost and the click, in the plan                     | editor         |
+| 4    | 12 to 14 | The keyboard path                                                | editor         |
+| 5    | 15 to 16 | The aim from a 3D ray, and the ghost's prisms                    | core           |
+| 6    | 17 to 18 | The engine's aim and its ghost group                             | engine         |
+| 7    | 19 to 22 | The placement channel of the 3D pane, walk mode, and the harness | bridge, app    |
+| 8    | 23 to 28 | The 3D pane places steps in walk mode, and the 3D-only view      | editor, core   |
+| 9    | 29       | Camera-relative arrows (the owner's decision)                    | bridge, editor |
 
-Thirty cycles with the recommended options. Under decision 2 B, cycle 30 drops. The default is
-one pull request. If it must land in two, the clean cut is after Part 4: the plan and split views
-then have the ghost, the click, and the keyboard path, and the 3D-only view still behaves as today.
+Twenty-nine cycles with the recommended option. Under decision 1 B, cycle 29 drops. Cycles 1 to 28
+keep the numbers of the first version: the walk click, which was cycle 29 there, is now part of
+cycle 21, and the arrows moved from cycle 30 to cycle 29.
+
+The default is one pull request. If it must land in two, the clean cut is after Part 4: the plan
+and split views then have the ghost, the click, and the keyboard path, and the 3D-only view still
+behaves as today.
 
 ### Part 1: core
 
@@ -876,40 +931,57 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
 - **Implementer.** `bridge/scene-placement/scene-placement-store.ts` (new),
   `bridge/react/scene-placement-context.tsx` (new), `bridge/index.ts`.
 
-### Cycle 20: While a placement is held, the 3D pane aims on a move, places on a click, and draws the ghost
+### Cycle 20: The 3D pane draws the held ghost in every camera mode, and aims and places in walk mode only
 
-- **Tests.** `bridge/react/scene-placement.test.tsx` (new), on the pattern of
-  `scene-pick-test-support.ts` (a stub canvas, no WebGL), with a new
-  `bridge/react/scene-placement-test-support.ts`:
-  - With no store or a null placement, pointer events call nothing and no group is on the scene.
-  - A pointer move calls `onAim` with the view's aim at the pointer's NDC; a pointer leave calls
-    `onLeave`.
-  - A press and release within the click tolerance calls `onPlace` once with the aim at the release;
-    a press, a move past the tolerance, and a release calls no `onPlace`; a secondary button places
-    nothing.
-  - The ghost group is attached to the persistent scene, not the root, reconciled on each change of
-    the store's ghost, removed on unmount, and each change requests a frame.
+- **Tests.**
+  - `bridge/react/scene-placement-gate.test.ts` (new): `placementTakesPointer` is true only while a
+    placement is held and the mode is walk.
+  - `bridge/react/scene-placement.test.tsx` (new), on the pattern of `scene-pick-test-support.ts` (a
+    stub canvas, no WebGL), with a new `bridge/react/scene-placement-test-support.ts`:
+    - With no store or a null placement, pointer events call nothing and no group is on the scene,
+      in both modes.
+    - In walk mode a pointer move calls `onAim` with the view's aim at the pointer's NDC, and a
+      pointer leave calls `onLeave`.
+    - In walk mode a press and release within the click tolerance calls `onPlace` once with the aim
+      at the release; a press, a move past the tolerance, and a release calls no `onPlace`; a
+      secondary button places nothing.
+    - In orbit mode, with a placement held, a move, a leave, and a click call no handler.
+    - A change of the mode to walk while a placement is held starts the listening without a
+      remount, and a change back to orbit stops it.
+    - In both modes the ghost group is attached to the persistent scene, not the root, reconciled on
+      each change of the store's ghost, removed on unmount, and each change requests a frame.
   - The component needs a live canvas, so it gets no story. The test author adds it and the
     context module of cycle 19 to `scripts/story-coverage/uncovered-components.ts` with the reason
     their bridge siblings give.
-- **Implementer.** `bridge/react/scene-placement.tsx` (new). Reuse `isClick` and the NDC helper of
-  the selection click; no copy.
+- **Implementer.** `bridge/react/scene-placement-gate.ts` (new), `bridge/react/scene-placement.tsx`
+  (new; the camera mode is a prop). Reuse `isClick` and the NDC helper of the selection click; no
+  copy.
 
-### Cycle 21: The live 3D pane mounts the placement, and a held placement turns click-to-select off
+### Cycle 21: The live 3D pane mounts the placement, and in walk mode a click places and does not capture the pointer
 
 - **Tests.**
-  - `bridge/react/scene-selection-gate.test.ts`: `selectionAllowed` is false while `placing`, in
-    every mode, and unchanged otherwise.
-  - `bridge/react/live-scene-view-placement.test.tsx` (new): with a placement in the store a canvas
-    click places and selects nothing; with none a click selects as today; when the camera moves
-    under a still pointer the pane aims again with the last pointer position; a rebuilt root keeps
-    the ghost.
+  - `bridge/react/live-scene-view-placement.test.tsx` (new): with a placement in the store and the
+    walk mode, a canvas click places; with the orbit mode a canvas click calls no `onPlace` and
+    selects exactly as with no placement held; when the eye moves under a still pointer in walk mode
+    the pane aims again with the last pointer position; a rebuilt root keeps the ghost, in both
+    modes.
+  - `bridge/react/walk-placement-click.test.tsx` (new): in walk mode with a placement held, a canvas
+    click does not call `requestPointerLock`; with none held a click captures as today; a placement
+    that starts while the pointer is captured calls `document.exitPointerLock()`; W, A, S, and D
+    still walk while a placement is held; ending the placement restores click-to-capture without a
+    restart of the walk session (the walk pose is kept).
+  - `bridge/react/scene-pane-shell-placement.test.tsx` (new): while a placement takes the pointer
+    the pane's cursor is `crosshair` and the first line of the walk controls hint is "Click to
+    place"; with the orbit mode, and with no placement held, the cursor and the hint are today's.
   - `bridge/react/placement-ghost-matches-placed-flight.test.ts` (new, a pin expected to pass on
     arrival): for a porch fixture with one flight, the world box of the built steps meshes equals
     the world box of the ghost of a snapped candidate at the same place, within 1 mm. This guards
     the floor frame and the axis map.
-- **Implementer.** `bridge/react/live-scene-view.tsx`, `bridge/react/scene-selection-gate.ts`,
-  `bridge/react/scene-placement.tsx`.
+- **Pins expected to pass on arrival:** `scene-selection-gate.test.ts` and the existing walk tests,
+  unchanged.
+- **Implementer.** `bridge/react/live-scene-view.tsx`, `bridge/react/walk-camera-controls.tsx` (read
+  the store at the click; do not restart the walk session), `bridge/react/scene-placement.tsx`,
+  `bridge/react/scene-pane-shell.tsx`, `bridge/react/camera-controls-hint.tsx`.
 
 ### Cycle 22: The scene harness draws a placement ghost for two porch scenes
 
@@ -927,7 +999,7 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   fixed ghost color, passed as the drafting backdrop is). The baselines follow in a `test(e2e):`
   commit (see "Journey, stories, and baselines").
 
-### Part 8: the 3D pane places steps, and the 3D-only view
+### Part 8: the 3D pane places steps in walk mode, and the 3D-only view
 
 ### Cycle 23: The shell hands the armed tool's scene handlers and ghost to the 3D pane
 
@@ -982,29 +1054,41 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   - `onPlace` with a floating aim shows "Steps go on an open side", adds nothing, and stays armed.
   - Two rounds of `onPlace` at one point of a side give two flights side by side.
   - No aim dispatches a command or changes the announcement.
+  - When the selection leaves the porch while armed, as a click-to-select in the 3D pane with the
+    orbit camera does, the tool is Select and the store holds no placement.
+  - These tests set no camera mode. The bridge decides when the handlers are called (cycles 20 and
+    21), so the session works the same for either camera.
 - **Implementer.** `editor/elements/porch/use-porch-steps-session.ts` (the `scene` handlers through
   `flightAimFromScene` with `SNAP_PIXEL_TOLERANCE`), `use-porch-steps-ghost.ts` (the prisms),
   `porch-steps-tool.ts` (`placesInScene: true`).
 
-### Cycle 27: "Add steps" arms in the 3D-only view, and a switch of view keeps it armed
+### Cycle 27: "Add steps" arms in the 3D-only view with the ghost at the starting place, and a switch of view keeps it armed
 
 - **Tests.**
-  - `editor/elements/porch/porch-steps-in-the-3d-only-view.test.tsx` (new): a pointer click on "Add
-    steps" in the 3D-only view arms, dispatches nothing, switches no view, and the scene pane says
-    the armed sentence; Enter does the same, shows the store's ghost at the starting place, and says
-    the ready sentence; the arrow keys move the store's ghost and Enter adds the flight with "Steps
-    added" spoken in the scene pane; a floating `onPlace` shows the refusal notice in the scene
-    pane; Escape returns to Select with the store emptied; the button is unavailable with its reason
-    only when `startingFlightPlace` is undefined.
+  - `editor/elements/porch/porch-steps-in-the-3d-only-view.test.tsx` (new):
+    - A pointer click on "Add steps" in the 3D-only view arms, dispatches nothing, and switches no
+      view. The store's ghost is the snapped ghost at `startingFlightPlace(porch)`, and the scene
+      pane shows and says `porchStepsReadyInSceneSentence("South steps 2")` as the notice. Enter or
+      Space on "Add steps" does the same.
+    - After a pointer arm the arrow keys and Enter work without another click. The arrow keys move
+      the store's ghost, and each press says its sentence in the scene pane's status region, where
+      the notice gives way to it. Enter adds the flight with "Steps added" spoken in the scene pane.
+    - An `onAim` moves the store's ghost in silence and keeps the notice. A floating `onPlace` shows
+      the refusal notice in the scene pane and stays armed.
+    - Escape returns to Select with the store emptied.
+    - The button is unavailable with its reason only when `startingFlightPlace` is undefined.
   - Retrofit `porch-steps-view-modes.test.tsx` in the same RED: "adds the flight at once with one
     command" becomes the arm, and "a switch to the 3D-only view while armed returns to Select"
-    becomes "stays armed with the porch selected, and the ghost shows again at the next aim".
+    becomes "stays armed with the porch selected, with the starting ghost in the store and the
+    notice in the scene pane". A switch back to the split view keeps it armed, and the next plan
+    move shows the ghost at the pointer.
   - `editor/shell/hidden-plan-tool-disarmer.test.tsx` (new or the existing file): a tool that keeps
     the selection and does not place in the scene still returns to Select when the plan is hidden; a
     tool with `placesInScene` stays armed.
 - **Implementer.** `editor/elements/porch/use-steps-placement.ts`, `use-arm-porch-tool.ts`,
-  `editor/shell/shell-providers.tsx` (`HiddenPlanToolDisarmer`),
-  `editor/tools/use-armed-tool-keeps-selection.ts` or a sibling hook.
+  `use-porch-steps-session.ts` (one rule: armed with the plan hidden shows the starting ghost and
+  the notice), `porch-tool-messages.ts`, `editor/shell/shell-providers.tsx`
+  (`HiddenPlanToolDisarmer`), `editor/tools/use-armed-tool-keeps-selection.ts` or a sibling hook.
 
 ### Cycle 28: Nothing adds steps at a place the button chose
 
@@ -1019,20 +1103,9 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   `withNewPorchSteps` and removes `longestFreeOpenEdge` and `longestOpenEdgeWithRoom`, once no caller
   passes no place.
 
-### Part 9: the owner's two decisions
+### Part 9: the owner's decision
 
-### Cycle 29: In walk mode a click places and does not capture the pointer (decision 1 A)
-
-- **Tests.** `bridge/react/walk-placement-click.test.tsx` (new): in walk mode with a placement
-  held, a canvas click calls `onPlace` and `requestPointerLock` is not called; with none held a
-  click captures as today; W, A, S, and D still walk while a placement is held, and the pane aims
-  again as the eye moves; ending the placement restores click-to-capture without a remount.
-- **Implementer.** `bridge/react/walk-camera-controls.tsx`, `bridge/react/scene-placement.tsx`.
-- Under decision 1 B the cycle is instead: a free click captures and places nothing; while the
-  pointer is captured the aim is taken at the middle of the view on every frame the camera turns,
-  and a click places. Under 1 C: the component takes no pointer input in walk mode.
-
-### Cycle 30: In the 3D-only view the arrow keys move the ghost the way the camera sees it (decision 2 A)
+### Cycle 29: In the 3D-only view the arrow keys move the ghost the way the camera sees it (decision 1 A)
 
 - **Tests.**
   - `editor/plan/keyboard-candidate-view-relative.test.ts` (new): given the camera's forward
@@ -1040,13 +1113,15 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
     axis nearest to its right; a forward of plan north gives today's directions; a tie between two
     axes goes to a stated one.
   - `bridge/react/scene-placement-view-forward.test.tsx` (new): the store reports the camera's
-    forward direction in plan while a placement is held, and again after the camera turns.
+    forward direction in plan while a placement is held, in both camera modes, and again after the
+    camera turns.
   - `editor/elements/porch/porch-steps-keyboard-in-the-3d-only-view.test.tsx` (new): with the
     camera looking plan south, ArrowRight moves the ghost plan west in the 3D-only view and plan
     east in the split view.
 - **Implementer.** `editor/plan/keyboard-candidate.ts`, `bridge/scene-placement/scene-placement-store.ts`
   (a `viewForward` the canvas component sets), `bridge/react/scene-placement.tsx`,
   `editor/elements/porch/use-porch-steps-tool-keys.ts`.
+- Under decision 1 B this cycle drops and nothing else changes.
 
 ## Journey, stories, and baselines
 
@@ -1058,24 +1133,31 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   in the inspector ("East steps", "East steps 2"). Undo once and count one. Then from the keyboard:
   focus "Add steps", press Enter, press ArrowRight a few times, press Enter, hear "Steps added".
   Then arm again and press Escape: nothing added. After cycle 28 add the 3D-only leg, which needs no
-  GPU: switch to the 3D-only view, focus "Add steps", press Enter, hear the ready sentence from the
-  scene pane, press Enter, hear "Steps added", and count the flights. Add the journey to
+  GPU: switch to the 3D-only view, focus "Add steps", press Enter, read the notice of
+  `porchStepsReadyInSceneSentence` in the scene pane, press Enter, hear "Steps added", and count the
+  flights. Add the journey to
   `e2e/journey-coverage.json`. Run it on its own port after a fresh `pnpm build`, then the whole
   `e2e/tests` tree.
 - **Live 3D placement** (a `test(e2e):` commit after cycle 28):
   `e2e/tests/scene-place-porch-steps.spec.ts`, in the GPU project that takes `scene-*.spec.ts`, and
   self-skipping without WebGPU as `scene-selection.spec.ts` does. In the split view, draw a room and
-  a porch, select the porch, choose Drafting, and click "Add steps". Move the mouse beside an open
-  side in the plan and expect the settled 3D frame to differ from the frame before (the 3D ghost
-  shows). Then sweep the mouse over a grid of points on the 3D canvas until the plan's ghost is
-  snapped (the plan mirrors the 3D aim, which gives a DOM signal with no pixel baseline), click
-  there, and expect "Steps added", one flight in the inspector, and the selection status unchanged.
-  A drag across the canvas while armed adds nothing.
+  a porch, select the porch, choose Drafting, and click "Add steps".
+  - _Orbit._ Move the mouse beside an open side in the plan and expect the settled 3D frame to
+    differ from the frame before (the 3D ghost shows with the orbit camera). Sweep the mouse over a
+    grid of points on the 3D canvas and expect the plan's ghost not to move. Click the 3D canvas
+    on the ground away from the porch, and expect no "Steps added" and no new flight in the
+    inspector.
+  - _Walk._ Select the porch, press "Walk", and click "Add steps". Read `scene-navigation.spec.ts`
+    first for where the walk view starts, and draw the porch where that view sees it. Sweep the
+    mouse over a grid of points on the 3D canvas until the plan's ghost is snapped (the plan mirrors
+    the 3D aim, which gives a DOM signal with no pixel baseline), click there, and expect "Steps
+    added", one flight in the inspector, and `document.pointerLockElement` null. After the
+    placement a click on the canvas captures the pointer again.
 - **Stories.** `GhostOfAFlight` (cycle 6). `StepsGhostBesideAFlight` in
   `editor/plan/porch-plan-symbol.stories.tsx` (in the RED of cycle 8): the porch plan symbol with one
   placed east flight and the feedback layer with the snapped ghost beside it, so the faint look is
-  judged next to a placed flight. The session host's story (cycle 7) and `SceneToolStatus` (cycle
-  23). Story baselines are made on CI; take them from the CI run.
+  judged next to a placed flight. The session host's story (cycle 7), `ScenePlacementLink` (cycle 23), and
+  `SceneToolStatus` (cycle 24). Story baselines are made on CI; take them from the CI run.
 - **Scene baselines** (a `test(e2e):` commit after cycle 22): the two harness scenes of cycle 22,
   drawn by `SceneHarnessView` with a placement ghost group made from the core candidate of the
   fixture's porch at a fixed aim, in a fixed ghost color the app passes as it passes the drafting
@@ -1090,9 +1172,10 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
 
 ## Review focus
 
-1. **The click lands on the ghost.** The plan press, the 3D click, and Enter add the flight of the
-   candidate the session holds. Check that no path recomputes the place with a different tolerance
-   or a stale porch, and that a 3D click uses the aim at the click, not the last move.
+1. **The click lands on the ghost.** The plan press, the 3D click in walk mode, and Enter add the
+   flight of the candidate the session holds. Check that no path recomputes the place with a
+   different tolerance or a stale porch, and that a 3D click uses the aim at the click, not the
+   last move.
 2. **One snap function.** `openEdgeAt` with the snap radius plus the run is called in one place,
    `flightCandidate`. The plan, the 3D pane, and the keyboard differ only in how they make the aim.
 3. **Layers.** No Three.js type leaves the engine: `SceneAim` and `PlacementGhost` are plain core
@@ -1102,23 +1185,34 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
    casts no shadow, and does not move the camera framing. Its geometries are disposed.
 5. **Silence.** No `show()` on a pointer move or a 3D aim; `moveGhost` only. A refusal notice
    survives the moves after it. In the split view one region speaks.
-6. **The 3D pane's own gestures.** A drag orbits while armed. Click-to-select comes back when the
-   placement ends. No pointer listener does work while no placement is held.
+6. **Walk mode only (rulings 6 and 7).** `placementTakesPointer` is the one place that reads the
+   camera mode for a placement, and the editor reads none. With the orbit camera a held placement
+   changes no gesture of the pane: a drag orbits, a click selects as today, and no handler of the
+   store is called. In walk mode a click places and never captures while a placement is held, the
+   walk session is not restarted, and click-to-capture is back when the placement ends. No pointer
+   listener does work while no placement is held.
 7. **Escape and the shell moves.** `useEscapeToSelect` runs once, in the shell. The order of the
    Escape ladder is unchanged in the plan and split views.
 8. **Several flights on one edge.** Cycles 9 and 26 and the journey pin two and three flights on
-   one side, from both views.
+   one side, from the plan and from the scene handlers.
 9. **The keyboard guard.** The armed-control mark is generic, set only while the placement is
    armed, and the Enter of an unarmed "Add steps" still belongs to the button.
 10. **The fallback is gone.** `withNewPorchSteps` has one signature and no caller relies on a place
     the button picks.
+11. **The 3D-only view with the orbit camera.** Arming there shows the starting ghost and the
+    notice, the keyboard moves and places it, and no sentence there tells the user to click the
+    3D pane.
 
 ## Done when
 
-- The ghost follows the pointer in the plan and in the 3D pane, snaps to the free side a click
-  would use within the snap radius plus the run, and floats elsewhere.
-- A click in either pane and Enter add the flight exactly where the snapped ghost shows it, with
-  the run, rise, and width the added flight gets, in one undo step, and return to Select.
+- The ghost follows the pointer in the plan, and in the 3D pane in walk mode. It snaps to the free
+  side a click would use within the snap radius plus the run, and floats elsewhere. The 3D pane
+  shows it in both camera modes.
+- A click in the plan, a click in the 3D pane in walk mode, and Enter add the flight exactly where
+  the snapped ghost shows it, with the run, rise, and width the added flight gets, in one undo
+  step, and return to Select. In walk mode the click does not capture the pointer.
+- With the orbit camera the 3D pane takes no aim and no placing click, and every gesture it has
+  today works while "Add steps" is armed.
 - A side that holds a flight takes another beside it.
 - "Add steps" works in the plan, split, and 3D-only views, by pointer and by keyboard, and is
   announced in each. Escape ends it in each.
@@ -1129,31 +1223,39 @@ build`, `pnpm dup`, `pnpm rgb:audit`, and `pnpm green:proof` for each GREEN.
 
 ## ADR and spec needs
 
-Two new ADRs, numbers assigned by the orchestrator at dispatch. Proposed titles:
+Two new ADRs, with the numbers the orchestrator assigned: **ADR-0292** and **ADR-0293**. They are
+not written up front. They are written with the change, in the `docs:` commit named below, once
+Part 8 is built, so they record what was built. Use no other ADR number. Proposed titles:
 
-1. "A tool aims and places in the 3D pane through one scene aim, one placement ghost, and a session
-   hosted in the shell". It records `SceneAim` and `SceneView.aim` beside picking, the ghost group
-   on the persistent scene and why it is depth-tested and unlit, the `ScenePlacementStore`,
-   `ToolEntry.useSession` and `placesInScene`, the tool status in the scene pane, and the move of
-   the Escape rung to the shell. It relates to ADR-0283 (the host that absorbs the session, and the
-   scene aim as an input of its vocabulary), ADR-0273, and ADR-0155.
-2. "Add steps previews its flight at the pointer in the plan and the 3D pane, and the keyboard
-   places it too". It records the five rulings, the two readings, the candidate (snapped and
-   floating), the reach, the float distance, the keyboard path, and the end of the fallback. It
-   amends ADR-0287: the sections "\"Add steps\" arms a second porch tool" and "The plan marks the
-   open edges", and the paragraph "The tool needs the plan", which no longer holds. ADR-0287 gets a
-   note that points to it.
+1. **ADR-0292:** "A tool aims and places in the 3D pane through one scene aim, one placement ghost,
+   and a session hosted in the shell". It records `SceneAim` and `SceneView.aim` beside picking, the
+   ghost group on the persistent scene and why it is depth-tested and unlit, the
+   `ScenePlacementStore`, the rule that the pane takes the pointer for a placement only in walk mode
+   and draws the ghost in every mode (rulings 6 and 7, `placementTakesPointer`, the walk click that
+   does not capture), `ToolEntry.useSession` and `placesInScene`, the tool status in the scene pane,
+   and the move of the Escape rung to the shell. It relates to ADR-0283 (the host that absorbs the
+   session, and the scene aim as an input of its vocabulary), ADR-0273, and ADR-0155.
+2. **ADR-0293:** "Add steps previews its flight at the pointer, and the keyboard places it too". It
+   records the seven rulings in the owner's words, the three readings, the candidate (snapped and
+   floating), the reach, the float distance, the keyboard path, arming with the plan hidden, the
+   owner's answer on the arrow keys (decision 1), and the end of the fallback. It amends ADR-0287:
+   the sections "\"Add steps\" arms a second porch tool" and "The plan marks the open edges", and
+   the paragraph "The tool needs the plan", which no longer holds. ADR-0287 gets a note that points
+   to it.
 
 The same `docs:` commit edits section 8 and section 9.4 of `docs/specs/2026-12-11-porch-views.md`
-(the keyboard path, placing from the 3D pane, the 3D-only view, and the fallback), as the rule on
-spec edits asks. Run the `humanizer` skill on the ADRs and the spec edits. The body of #1714 still
+(the keyboard path, placing from the 3D pane in walk mode, the 3D-only view, and the fallback), as
+the rule on spec edits asks. Run the `humanizer` skill on the ADRs and the spec edits. The body of #1714 still
 says the keyboard adds steps at once and names no 3D placement; the orchestrator updates it to the
-rulings.
+seven rulings.
 
 ## Follow-ups
 
 - Marks of the free open sides in the 3D pane while armed. The plan has them; the 3D pane has only
   the snap. File an issue if the owner wants them.
+- Turning the head in walk mode while "Add steps" is armed. Under ruling 6 the pointer stays free,
+  so the user presses Escape, looks, and arms again. A look gesture that keeps the placement armed
+  (a drag, or a held key) is not planned. File an issue if the owner misses it.
 - A check that a flight does not run into another arm or flight at an inside corner (#1678) also
   applies to the ghost: today the ghost may show a flight that #1678 would refuse.
 - Other placing tools (Porch, Bay window, Chimney) can take the same scene aim once they have a
@@ -1161,6 +1263,7 @@ rulings.
 
 ## Not in this plan
 
-Moving a placed flight by a handle, changing a flight's width or tread depth from the ghost, stairs
-with landings, hover highlights in the 3D pane, and the tool contract migration of ADR-0283 (the
-steps tool moves with the other porch tools).
+Aiming or placing in the 3D pane with the orbit camera (ruling 7), moving a placed flight by a
+handle, changing a flight's width or tread depth from the ghost, stairs with landings, hover
+highlights in the 3D pane, and the tool contract migration of ADR-0283 (the steps tool moves with
+the other porch tools).
