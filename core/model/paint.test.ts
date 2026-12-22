@@ -90,6 +90,12 @@ describe('surfaceKey', () => {
       'porch-roof:p1:south',
     ],
     [
+      'an upper plane of a porch roof by its edge and its tier',
+      { kind: 'porch-roof', porchId: 'p1', edgeId: 'south', tier: 1 },
+      'porch-roof:p1:south:upper-1',
+    ],
+    ['the deck of a porch roof', { kind: 'porch-roof-deck', porchId: 'p1' }, 'porch-roof-deck:p1'],
+    [
       'the columns of a porch',
       { kind: 'porch-part', porchId: 'p1', part: 'columns' },
       'porch-part:p1:columns',
@@ -116,6 +122,12 @@ describe('surfaceKey', () => {
     ],
   ])('keys %s as its stable string', (_label, ref, key) => {
     expect(surfaceKey(ref)).toBe(key)
+  })
+
+  it('keeps the deck key of a porch roof apart from the key of a plane on an edge whose id is deck', () => {
+    expect(surfaceKey({ kind: 'porch-roof-deck', porchId: 'p1' })).not.toBe(
+      surfaceKey({ kind: 'porch-roof', porchId: 'p1', edgeId: 'deck' }),
+    )
   })
 
   it('keys a chimney stack by its id', () => {

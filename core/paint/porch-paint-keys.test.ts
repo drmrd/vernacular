@@ -9,6 +9,8 @@ const porchSurfaces = (porchId: string): SurfaceRef[] => [
   { kind: 'porch-ceiling', porchId },
   { kind: 'porch-roof', porchId },
   { kind: 'porch-roof', porchId, edgeId: 'south' },
+  { kind: 'porch-roof', porchId, edgeId: 'south', tier: 1 },
+  { kind: 'porch-roof-deck', porchId },
   ...PORCH_PARTS.map((part): SurfaceRef => ({ kind: 'porch-part', porchId, part })),
 ]
 
