@@ -291,6 +291,7 @@ function mountOpeningResizing() {
       graph,
       viewport: VIEWPORT,
       preferences: DEFAULT_METRIC_PREFERENCES,
+      scope: { tool: 'select', activeFloorId: null },
     })
   })
   const jambs = openingJambs(session.getSceneGraph().openings[0]!)

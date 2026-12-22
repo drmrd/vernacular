@@ -131,6 +131,7 @@ describe('resizing an opening toward a bay on its wall', () => {
         ...selectedDoor(session),
         viewport: VIEWPORT,
         preferences: DEFAULT_METRIC_PREFERENCES,
+        scope: SCOPE,
       }),
     )
     const endJamb = { x: DOOR_POSITION_MM + DOOR_WIDTH_MM / 2, y: 0 }
