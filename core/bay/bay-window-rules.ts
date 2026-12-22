@@ -6,7 +6,7 @@ import { builtinElementTypes, openingTypeProjects } from '../registries/element-
 import { getEntry } from '../registries/registry'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
 import { bayForm, facetLengths } from './bay-facets'
-import { BAY_MESSAGES } from './bay-messages'
+import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 import { checkWindowHeights } from './bay-value-rules'
 import { bowArc } from './bow-arc'
 
@@ -45,7 +45,7 @@ export function checkFacetWindow(
   window: BayFacetWindow,
   facetLength: number,
   jambs: FacetJambs,
-): string | undefined {
+): BayMessage | undefined {
   const windowType = getEntry(builtinElementTypes, window.type)
   if (windowType && openingTypeProjects(windowType)) return BAY_MESSAGES.projectingWindowOnAFacet
   const refusal = checkWindowHeights(window)
@@ -183,7 +183,7 @@ export function facetClearSpan(
 export function checkBayWindows(
   hosted: HostedBay,
   onlyFacets?: readonly number[],
-): string | undefined {
+): BayMessage | undefined {
   return facetLengths(hosted.bay)
     .map((length, index) => {
       const isChecked = onlyFacets?.includes(index) ?? true

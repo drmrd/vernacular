@@ -3,7 +3,7 @@ import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Floor, Wall } from '../model/types'
 import { bayForm, frontLength, sideAngles } from './bay-facets'
-import { BAY_MESSAGES } from './bay-messages'
+import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 import { checkBaySpan } from './bay-span'
 import { BAY_VALUE_RULES, isPositive, valueRule, type BayRule } from './bay-value-rules'
 
@@ -29,12 +29,12 @@ function sideAngleRule(side: 'start' | 'end'): BayRule {
 }
 
 /** A rule that only a bow can break. */
-function bowRule(message: string, shortfall: (bay: Bay) => number): BayRule {
+function bowRule(message: BayMessage, shortfall: (bay: Bay) => number): BayRule {
   return { message, shortfall: (bay) => (bayForm(bay) === 'bow' ? shortfall(bay) : 0) }
 }
 
 /** A rule that only a canted bay or a box can break. A bow has no front between two sides. */
-function sidedBayRule(message: string, shortfall: (bay: Bay) => number): BayRule {
+function sidedBayRule(message: BayMessage, shortfall: (bay: Bay) => number): BayRule {
   return { message, shortfall: (bay) => (bayForm(bay) === 'bow' ? 0 : shortfall(bay)) }
 }
 
@@ -74,19 +74,19 @@ function liesOnWall(bay: Bay, hostWall: HostWall): boolean {
 /** Every rule on the bay itself, whatever wall it stands on. Its facet windows are aside. */
 export const BAY_RULES: readonly BayRule[] = [...BAY_SIZE_RULES, ...BAY_VALUE_RULES]
 
-function firstBroken(rules: readonly BayRule[], bay: Bay): string | undefined {
+function firstBroken(rules: readonly BayRule[], bay: Bay): BayMessage | undefined {
   return rules.find(({ shortfall }) => !(shortfall(bay) <= 0))?.message
 }
 
 /** The message of the first size rule that the bay breaks on its wall, or undefined for none. */
-export function checkBaySize(bay: Bay, hostWall: HostWall): string | undefined {
+export function checkBaySize(bay: Bay, hostWall: HostWall): BayMessage | undefined {
   const broken = firstBroken(BAY_SIZE_RULES, bay)
   if (broken !== undefined) return broken
   return liesOnWall(bay, hostWall) ? undefined : BAY_MESSAGES.notOnTheWall
 }
 
 /** The message of the first rule that the bay breaks on its floor, its sizes and windows aside. */
-export function checkBayStretch(bay: Bay, floor: Floor): string | undefined {
+export function checkBayStretch(bay: Bay, floor: Floor): BayMessage | undefined {
   const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
   if (hostWall === undefined) return BAY_MESSAGES.hostWallMissing
   return liesOnWall(bay, hostWall) ? checkBaySpan(bay, floor) : BAY_MESSAGES.notOnTheWall
@@ -97,12 +97,12 @@ export function checkBaySupport(
   bay: Bay,
   floor: Floor,
   floors: readonly Floor[],
-): string | undefined {
+): BayMessage | undefined {
   const isLowest = floors.every((other) => other.elevation >= floor.elevation)
   return bay.support === 'bracket' && isLowest ? BAY_MESSAGES.orielOnTheLowestFloor : undefined
 }
 
 /** The message of the first rule that the bay breaks on its floor, its windows aside. */
-export function checkBayPlace(bay: Bay, floor: Floor): string | undefined {
+export function checkBayPlace(bay: Bay, floor: Floor): BayMessage | undefined {
   return firstBroken(BAY_RULES, bay) ?? checkBayStretch(bay, floor)
 }

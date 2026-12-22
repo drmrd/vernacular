@@ -4,7 +4,7 @@ import { pathEnd, pathStart, projectOntoPath, wallPath, type WallPath } from '..
 import type { Bay } from '../model/bay'
 import { overlapsAnySpan } from '../model/opening-overlap'
 import type { Floor, Point } from '../model/types'
-import { BAY_MESSAGES } from './bay-messages'
+import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 
 /** A stretch of the host wall, in millimeters from the start of the wall. */
 export interface BayStretch {
@@ -54,7 +54,7 @@ function crossesAJunction(bay: Bay, walls: Floor['walls']): boolean {
 export function checkBaySpan(
   bay: Bay,
   floor: Pick<Floor, 'walls' | 'openings' | 'bays'>,
-): string | undefined {
+): BayMessage | undefined {
   if (overlapsAnySpan(bay, floor.openings)) return BAY_MESSAGES.acrossAnOpening
   if (overlapsAnySpan(bay, floor.bays ?? [])) return BAY_MESSAGES.acrossAnotherBay
   if (crossesAJunction(bay, floor.walls)) return BAY_MESSAGES.acrossAJunction

@@ -7,6 +7,7 @@ import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
 import { checkBayWindows, type HostedBay } from '../../bay/bay-window-rules'
+import type { BayMessage } from '../../bay/bay-messages'
 import { bayRejection } from '../../bay/bay-rejection'
 import { convertedToBayType } from '../../bay/convert-bay-type'
 import { requireRule, RuleError } from '../../model/require-rule'
@@ -33,7 +34,7 @@ import { checkBayChange, slidBackIfItTakesNewWall } from './changed-bay-rules'
 import { mapTargetFloor } from './map-target-floor'
 import { requireFloor } from './require-floor'
 
-function requireNoRefusal(refusal: string | undefined): void {
+function requireNoRefusal(refusal: BayMessage | undefined): void {
   if (refusal !== undefined) throw new RuleError(bayRejection(refusal))
 }
 

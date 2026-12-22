@@ -22,3 +22,6 @@ export const BAY_MESSAGES = {
   windowTooWideForTheFacet: 'The window is too wide for its part of the bay',
   windowOffTheFacet: 'The window must stay clear of both ends of its part of the bay',
 } as const
+
+/** A message that a rule of a bay gives. Each one names one rule of a bay. */
+export type BayMessage = (typeof BAY_MESSAGES)[keyof typeof BAY_MESSAGES]
