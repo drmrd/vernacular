@@ -2,7 +2,7 @@ import type { Floor } from '../model/types'
 import type { IdChanges } from './change-set'
 import { idChanges } from './id-changes'
 import type { ListPair } from './id-changes'
-import { sameContent, sameFields } from './same-content'
+import { sameContentAtEveryDepth, sameFields } from './same-content'
 
 /** One floor as it is in the document before a change and in the document after it. */
 export interface FloorPair {
@@ -16,7 +16,8 @@ export function floorChanges(floors: ListPair<Floor>, lists: ReadonlySet<string>
     Object.fromEntries(Object.entries(floor).filter(([key]) => !lists.has(key)))
   return idChanges(
     [floors],
-    (one, other) => one === other || sameFields(ownFields(one), ownFields(other), sameContent),
+    (one, other) =>
+      one === other || sameFields(ownFields(one), ownFields(other), sameContentAtEveryDepth),
   )
 }
 
