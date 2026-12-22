@@ -107,8 +107,7 @@ export function decidingSceneHit(
  * passes through it.
  */
 export function pickScene(raycaster: THREE.Raycaster, root: THREE.Object3D): ScenePick {
-  const hits = raycaster.intersectObject(root, true).filter((each) => isPickable(each.object))
-  const hit = decidingHit(hits)
+  const hit = decidingSceneHit(raycaster, root)
   if (hit === undefined) {
     return NOTHING_PICKED
   }

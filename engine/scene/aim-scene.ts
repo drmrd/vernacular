@@ -4,7 +4,12 @@ import type { SceneAim, Vector3 } from '../../core'
 
 import { decidingSceneHit, type ScenePickAt } from './pick-scene'
 
+/** What the aim needs: a pick request whose camera is a perspective one, and the viewport height. */
 export interface SceneAimAt extends ScenePickAt {
+  /**
+   * Perspective only: the pixel spread and the eye at the ray origin hold for no other projection.
+   */
+  readonly camera: THREE.PerspectiveCamera
   /** The height of the viewport in screen pixels. */
   readonly viewportHeightPx: number
 }
@@ -16,9 +21,9 @@ function plainVector({ x, y, z }: THREE.Vector3): Vector3 {
 /**
  * Millimeters one screen pixel covers at one millimeter from the eye: the view's height at that
  * distance, `2 * tan(fov / 2)`, over the viewport height. The projection's vertical scale is
- * `1 / tan(fov / 2)`, so this holds for any perspective camera without naming its type.
+ * `1 / tan(fov / 2)` times the zoom, so this holds for a perspective camera only.
  */
-function pixelSpreadOf(camera: THREE.Camera, viewportHeightPx: number): number {
+function pixelSpreadOf(camera: THREE.PerspectiveCamera, viewportHeightPx: number): number {
   const verticalScale = camera.projectionMatrix.elements[5]!
   return 2 / (verticalScale * viewportHeightPx)
 }
