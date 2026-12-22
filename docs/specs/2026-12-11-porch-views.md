@@ -128,7 +128,8 @@ A selected porch shows:
 - the supports: on or off, round or square, column width, largest spacing, pier height, pier
   width;
 - the railing: on or off, and its height;
-- the roof: on or off, pitch, and overhang. The pitch field reads as the roof inspector's does;
+- the roof: on or off, its form, pitch, break height and upper pitch on a mansard, and overhang.
+  Every one of these values can be edited, and the pitch fields read as the roof inspector's do;
 - the list of steps, each with its position along its edge, its width, and its tread depth, a
   "Remove" button on each flight, and an "Add steps" button (section 8);
 - the porch area, read only.
