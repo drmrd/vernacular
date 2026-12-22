@@ -22,19 +22,11 @@ function failedWith(error: unknown): SaveOutcome {
 }
 
 /**
- * Ends a change in progress as one undo step, so that the last write keeps it. A group with no
- * command changes nothing, and the session commits an open transaction before any group.
- */
-function commitOpenTransaction(session: EditorSession): void {
-  session.transact('Commit the change in progress', [])
-}
-
-/**
  * Whether a close has work left once it committed the change in progress. The commit and the check
  * run with no wait between them, so a transaction begun while a flush ran is written too.
  */
 function hasWorkLeftOnceCommitted(parts: SavePathParts): boolean {
-  commitOpenTransaction(parts.session)
+  parts.session.commitChangeInProgress()
   return parts.autosave.hasWorkLeft()
 }
 
@@ -136,7 +128,7 @@ export function createSavePath(parts: SavePathParts): SavePath {
     state.closed ? Promise.resolve(CLOSED_OUTCOME) : autosave.flush().then(() => SAVED, failedWith)
 
   const endOnce = async (afterEnd: () => Promise<void>): Promise<SaveOutcome> => {
-    commitOpenTransaction(parts.session)
+    parts.session.commitChangeInProgress()
     let outcome = await flush()
     while (outcome.ok && hasWorkLeftOnceCommitted(parts)) {
       outcome = await flush()
