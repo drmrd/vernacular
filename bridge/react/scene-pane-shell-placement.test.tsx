@@ -39,15 +39,14 @@ describe('ScenePaneShell while a placement takes the pointer', () => {
     expect(hintLines()).toContain('Click to place')
   })
 
-  it('keeps the rest of the walk hint beside the click-to-place line', () => {
+  it('puts the click-to-place line in the place of the drag-to-look line and keeps the rest', () => {
     const store = createScenePlacementStore()
     store.set(aPlacement())
 
     mount('walk', store)
 
-    expect(hintLines()).toEqual(
-      expect.arrayContaining(cameraControlsHint('walk').filter((line) => line.includes('move'))),
-    )
+    expect(hintLines()).toEqual(['Click to place', ...cameraControlsHint('walk').slice(1)])
+    expect(hintLines()).not.toContain('Drag to look')
   })
 
   it('follows the placement: crosshair when it starts, the usual cursor and hint when it ends', () => {
