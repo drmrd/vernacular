@@ -1,7 +1,8 @@
 // The commands that break each bay rule on the schema fixture. The fixture's main wall is 4000
 // long, with its opening from 1050 to 1950 and the main bay from 2000 to 3800, so a bay from 300
 // to 900 fits. Each command adds a box bay there with one value gone wrong, because adding a bay
-// runs every rule on the whole bay.
+// runs every rule on the whole bay. The ground floor is the lowest one, so a bay on brackets
+// breaks the support rule there.
 
 import { SAMPLE_WINDOW, sampleBoxBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
@@ -53,4 +54,5 @@ export const BAY_RULE_SAMPLES = [
   entry('bay/size', () => addBay(FLOOR, freeBay({ width: NARROW_WIDTH_MM }))),
   entry('bay/clear-span', () => addBay(FLOOR, freeBay({ position: ACROSS_THE_OPENING_MM }))),
   entry('bay/facet-window', () => addBay(FLOOR, bayWithAWideWindow())),
+  entry('bay/support', () => addBay(FLOOR, freeBay({ support: 'bracket' }))),
 ]
