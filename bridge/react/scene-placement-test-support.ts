@@ -78,6 +78,7 @@ export function resetPlacementThree(): void {
   placementScene.add.mockReset()
   placementScene.remove.mockReset()
   placementThree.invalidate.mockReset()
+  placementThree.size = { width: PLACEMENT_CANVAS_SIZE, height: PLACEMENT_CANVAS_SIZE }
   camera.position = { x: 0, y: 0, z: 0 }
   camera.quaternion = { x: 0, y: 0, z: 0, w: 1 }
   camera.matrixWorld = { elements: [...IDENTITY_MATRIX] }

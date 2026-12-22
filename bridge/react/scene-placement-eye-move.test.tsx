@@ -6,6 +6,7 @@ import { aPlacement } from '../scene-placement/scene-placement-test-support'
 import { ScenePlacementProvider } from './scene-placement-context'
 import { ScenePlacement } from './scene-placement'
 import {
+  PLACEMENT_CANVAS_SIZE,
   aimAtPixel,
   aimByPointer,
   drawPlacementFrame,
@@ -34,16 +35,21 @@ function mountWithPointerAt(mode: NavMode) {
   const placement = aPlacement()
   store.set(placement)
   const aim = aimByPointer()
-  render(
+  const tree = () => (
     <ScenePlacementProvider store={store}>
       <ScenePlacement aim={aim} mode={mode} />
-    </ScenePlacementProvider>,
+    </ScenePlacementProvider>
   )
+  const view = render(tree())
   pointer('pointermove', POINTER_X, POINTER_Y)
   aim.mockClear()
   vi.mocked(placement.onAim).mockClear()
   placementThree.invalidate.mockClear()
-  return { aim, placement }
+  const resizePane = (heightPx: number) => {
+    placementThree.size = { ...placementThree.size, height: heightPx }
+    view.rerender(tree())
+  }
+  return { aim, placement, resizePane }
 }
 
 describe('ScenePlacement while the eye moves under a pointer that rests', () => {
@@ -78,6 +84,18 @@ describe('ScenePlacement while the eye moves under a pointer that rests', () => 
     drawPlacementFrame()
 
     expect(aim).toHaveBeenCalledTimes(1)
+  })
+
+  it('aims again with the height the pane has now when it resized while the pointer rested', () => {
+    const { aim, resizePane } = mountWithPointerAt('walk')
+    const taller = PLACEMENT_CANVAS_SIZE * 2
+
+    resizePane(taller)
+    moveEye()
+    drawPlacementFrame()
+
+    expect(aim).toHaveBeenCalledTimes(1)
+    expect(aim.mock.calls[0]?.[0]).toMatchObject({ viewportHeightPx: taller })
   })
 
   it('does not aim on a frame that the eye did not move for', () => {
