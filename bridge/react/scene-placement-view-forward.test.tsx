@@ -11,6 +11,7 @@ import {
   aimByPointer,
   drawPlacementFrame,
   faceEye,
+  faceStraightDown,
   resetPlacementThree,
 } from './scene-placement-test-support'
 
@@ -73,6 +74,25 @@ describe.each<NavMode>(['orbit', 'walk'])('the view forward of the 3D pane in %s
     drawPlacementFrame()
 
     expectForward(store.getViewForward(), PLAN_WEST)
+  })
+
+  it('reports no direction for a camera that looks straight down, so the arrow keys keep the plan directions', () => {
+    faceStraightDown()
+    const store = mount(mode)
+
+    act(() => store.set(aPlacement()))
+
+    expect(store.getViewForward()).toBeNull()
+  })
+
+  it('reports no direction once the camera turns to look straight down and a frame is drawn', () => {
+    const store = mount(mode)
+    act(() => store.set(aPlacement()))
+
+    faceStraightDown()
+    drawPlacementFrame()
+
+    expect(store.getViewForward()).toBeNull()
   })
 
   it('reports a direction of unit length for a camera that looks level at no plan axis', () => {

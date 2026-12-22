@@ -214,3 +214,23 @@ export function faceEye(forward: { readonly x: number; readonly y: number }): vo
   camera.matrixWorld = { elements }
   camera.matrixWorldInverse = { elements: [...elements] }
 }
+
+/**
+ * Turns the eye to look straight down at the plan, with plan north at the top of the view: its own
+ * z axis points up the world y axis, so it looks along no plan direction.
+ */
+export function faceStraightDown(): void {
+  // A quarter turn down about the x axis: the half angle of the quaternion is an eighth turn.
+  camera.quaternion = { x: 0 - Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }
+  const elements = [...IDENTITY_MATRIX]
+  elements[5] = 0
+  elements[6] = -1
+  elements[9] = 1
+  elements[10] = 0
+  camera.matrixWorld = { elements }
+  // A rotation's inverse is its transpose.
+  const inverse = [...elements]
+  inverse[6] = 1
+  inverse[9] = -1
+  camera.matrixWorldInverse = { elements: inverse }
+}
