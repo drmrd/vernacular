@@ -6,11 +6,10 @@ import type { PreviewSegment } from './draw-plan'
 import { dragReadout } from './drag-readout'
 import {
   beginMoveDrag,
-  endMoveDrag,
   IDLE_MOVE_DRAG,
+  moveDragCommand,
   moveDragReadout,
   moveDragReadoutPoint,
-  type MoveDragResult,
 } from './move-drag'
 
 const ORIGIN = { x: 100, y: 100 }
@@ -69,50 +68,49 @@ describe('moveDragReadout', () => {
   })
 })
 
-describe('endMoveDrag', () => {
+describe('moveDragCommand', () => {
   it('gives a command whose type and parameters belong together', () => {
-    expectTypeOf<NonNullable<MoveDragResult['command']>>().toEqualTypeOf<
+    expectTypeOf<NonNullable<ReturnType<typeof moveDragCommand>>>().toEqualTypeOf<
       ProjectCommand<typeof TRANSLATE_ELEMENTS>
     >()
   })
 
-  it('returns to idle and emits a translate command for the pointer delta', () => {
+  it('gives a translate command for the pointer delta', () => {
     const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
 
-    const result = endMoveDrag(dragging, { x: 130, y: 100 }, { elements: ELEMENTS })
+    const command = moveDragCommand(dragging, { x: 130, y: 100 }, { elements: ELEMENTS })
 
-    expect(result.state.phase).toBe('idle')
-    expect(result.command).toEqual(translateElements(ELEMENTS, { x: 30, y: 0 }))
+    expect(command).toEqual(translateElements(ELEMENTS, { x: 30, y: 0 }))
   })
 
-  it('returns to idle without a command when the drag has zero delta', () => {
+  it('gives no command while idle', () => {
+    expect(
+      moveDragCommand(IDLE_MOVE_DRAG, { x: 130, y: 100 }, { elements: ELEMENTS }),
+    ).toBeUndefined()
+  })
+
+  it('gives no command when the drag has zero delta', () => {
     const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
 
-    const result = endMoveDrag(dragging, ORIGIN, { elements: ELEMENTS })
-
-    expect(result.state.phase).toBe('idle')
-    expect(result.command).toBeUndefined()
+    expect(moveDragCommand(dragging, ORIGIN, { elements: ELEMENTS })).toBeUndefined()
   })
 
-  it('returns to idle without a command when no element moves', () => {
+  it('gives no command when no element moves', () => {
     const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
 
-    const result = endMoveDrag(dragging, { x: 130, y: 100 }, { elements: [] })
-
-    expect(result.state.phase).toBe('idle')
-    expect(result.command).toBeUndefined()
+    expect(moveDragCommand(dragging, { x: 130, y: 100 }, { elements: [] })).toBeUndefined()
   })
 
-  it('commits the snapped delta rather than the raw pointer delta', () => {
+  it('gives the snapped delta rather than the raw pointer delta', () => {
     const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
 
     // Raw delta {30,0} → proposed anchor {30,0} snaps to {50,0} → effective delta {50,0}.
-    const result = endMoveDrag(
+    const command = moveDragCommand(
       dragging,
       { x: 130, y: 100 },
       { elements: ELEMENTS, snap: snapToFifties },
     )
 
-    expect(result.command).toEqual(translateElements(ELEMENTS, { x: 50, y: 0 }))
+    expect(command).toEqual(translateElements(ELEMENTS, { x: 50, y: 0 }))
   })
 })
