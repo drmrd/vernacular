@@ -19,6 +19,8 @@ export interface OpeningLayerDeps {
   selectedIds: ReadonlySet<string>
   preferences: UnitPreferences
   selection: SelectionStore
+  /** A change of the active floor discards a drag in progress. */
+  activeFloorId: string | null
 }
 
 export interface OpeningLayer {
@@ -45,10 +47,16 @@ export function useOpeningLayer({
   selectedIds,
   preferences,
   selection,
+  activeFloorId,
 }: OpeningLayerDeps): OpeningLayer {
   const { placementType } = useOpeningTool()
   const selectedOpening = singleSelectedOpening(tool, selectedIds, graph)
-  const editing = useOpeningEditing({ session, selectedOpening, viewport })
+  const editing = useOpeningEditing({
+    session,
+    selectedOpening,
+    viewport,
+    scope: { tool, activeFloorId },
+  })
   const resizing = useOpeningResizing({ session, selectedOpening, graph, viewport, preferences })
   const placement = useOpeningPlacement({
     session,

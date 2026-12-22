@@ -13,17 +13,23 @@ import {
 import type { EditorSession } from '../../bridge'
 import { openingCorners, rawOpeningId } from './opening-geometry'
 import { openingDragPosition } from './opening-drag'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
+
+const DESCRIPTION = 'Move opening'
 
 interface OpeningEditingDeps {
   session: EditorSession
   // The single editable opening under the select tool, or null when none is.
   selectedOpening: OpeningSceneNode | null
   viewport: Viewport
+  /** A change of the tool or of the active floor discards a drag in progress. */
+  scope: DragScope
 }
 
 interface MoveTarget {
+  node: OpeningSceneNode
   opening: Opening
   hostWall: Wall
   // The openings and the drawn bays on the dragged opening's floor, used to clamp the move against
@@ -33,7 +39,7 @@ interface MoveTarget {
 }
 
 // Resolve the dragged opening, its host wall, and its floor's openings and bays from the
-// project so the release can project the cursor onto the wall and clamp the move;
+// project so each step can project the cursor onto the wall and clamp the move;
 // null when the floor, opening, or host wall is gone.
 function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): MoveTarget | null {
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
@@ -42,42 +48,43 @@ function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): 
   if (floor === undefined || opening === undefined || hostWall === undefined) {
     return null
   }
-  return { opening, hostWall, siblings: floor.openings, bays: drawnBays(floor) }
+  return { node, opening, hostWall, siblings: floor.openings, bays: drawnBays(floor) }
 }
 
-// Dispatch the undoable along-wall move for the dragged opening, clamped so it
-// cannot slide on top of a same-wall neighbor; a missing host wall no-ops so a
-// half-resolved project never dispatches a bad command.
-function dispatchMove(session: EditorSession, node: OpeningSceneNode, world: Point): void {
-  const target = resolveMoveTarget(session.getProject(), node)
-  if (target === null) {
-    return
-  }
+// The along-wall move of the dragged opening to the cursor, clamped so it cannot slide on top of
+// a same-wall neighbor.
+function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
   const position = clampOpeningMove(
     target.opening,
     openingDragPosition(target.hostWall, world),
     target.siblings,
     target.bays,
   )
-  session.dispatch(moveOpening(node.floorId, rawOpeningId(node), position))
+  const { node } = target
+  return { held: target, commands: [moveOpening(node.floorId, rawOpeningId(node), position)] }
 }
 
 /**
- * The footprint drag of the single selected opening under the select tool: a press inside
- * the opening footprint takes it, and release dispatches an undoable `moveOpening` to the
- * along-wall position under the cursor. No live preview this slice.
+ * The footprint drag of the single selected opening under the select tool: a press inside the
+ * opening footprint takes it, each step moves it along its wall in the session, and the release
+ * commits the move as one undo step.
  */
 export function useOpeningEditing({
   session,
   selectedOpening,
   viewport,
+  scope,
 }: OpeningEditingDeps): PlanDragHandlers {
-  return usePlanDrag<OpeningSceneNode>({
+  return useTransactionDrag<MoveTarget>({
+    session,
+    description: DESCRIPTION,
     viewport,
+    scope,
+    // The press finds the document as committed, so the clamp holds against it for the whole drag.
     grab: (press) =>
       selectedOpening && pointInPolygon(press, openingCorners(selectedOpening))
-        ? selectedOpening
+        ? resolveMoveTarget(session.getProject(), selectedOpening)
         : null,
-    drop: (opening, at) => dispatchMove(session, opening, at),
+    step: moveStep,
   }).handlers
 }

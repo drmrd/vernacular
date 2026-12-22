@@ -366,6 +366,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedIds,
     preferences,
     selection,
+    activeFloorId,
   })
   const furnitureLayer = useFurnitureLayer({
     session,
