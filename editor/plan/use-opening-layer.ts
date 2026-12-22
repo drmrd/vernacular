@@ -51,13 +51,16 @@ export function useOpeningLayer({
 }: OpeningLayerDeps): OpeningLayer {
   const { placementType } = useOpeningTool()
   const selectedOpening = singleSelectedOpening(tool, selectedIds, graph)
-  const editing = useOpeningEditing({
+  const scope = { tool, activeFloorId }
+  const editing = useOpeningEditing({ session, selectedOpening, viewport, scope })
+  const resizing = useOpeningResizing({
     session,
     selectedOpening,
+    graph,
     viewport,
-    scope: { tool, activeFloorId },
+    preferences,
+    scope,
   })
-  const resizing = useOpeningResizing({ session, selectedOpening, graph, viewport, preferences })
   const placement = useOpeningPlacement({
     session,
     graph,

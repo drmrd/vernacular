@@ -26,13 +26,16 @@ import {
   type OpeningResize,
   type OpeningResizeEdge,
 } from './opening-resize'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
 // A generous grab radius around a jamb handle, in screen pixels, converted to a world
 // tolerance so it stays a fixed on-screen target across zoom. It doubles as the
 // snap-to-wall-end tolerance, matching the wall-editing handle grab.
 const HANDLE_GRAB_PIXELS = 10
+
+const DESCRIPTION = 'Resize opening'
 
 interface OpeningResizingDeps {
   session: EditorSession
@@ -41,6 +44,8 @@ interface OpeningResizingDeps {
   graph: SceneGraph
   viewport: Viewport
   preferences: UnitPreferences
+  /** A change of the tool or of the active floor discards a drag in progress. */
+  scope: DragScope
 }
 
 export interface OpeningResizing extends PlanDragHandlers {
@@ -129,23 +134,26 @@ function grabJamb(
 
 /**
  * The jamb resize of the single selected opening under the select tool: a press on a jamb
- * handle takes that jamb, motion clamps and snaps it and reads the live width near the
- * cursor, and release dispatches an undoable `resizeOpeningEdge`.
+ * handle takes that jamb, each step clamps and snaps it, resizes the opening in the session, and
+ * reads the width near the cursor, and the release commits the resize as one undo step.
  */
 export function useOpeningResizing(deps: OpeningResizingDeps): OpeningResizing {
   const { session, viewport, preferences } = deps
-  const { held, handlers } = usePlanDrag<JambDrag>({
+  const step = (drag: JambDrag, at: Point): DragStep<JambDrag> => {
+    const { width, position } = resolveResize(drag, at, viewport)
+    const { floorId } = drag.opening
+    return {
+      held: { ...drag, readout: lengthReadout(at, width, preferences) },
+      commands: [resizeOpeningEdge(floorId, rawOpeningId(drag.opening), width, position)],
+    }
+  }
+  const { held, handlers } = useTransactionDrag<JambDrag>({
+    session,
+    description: DESCRIPTION,
     viewport,
+    scope: deps.scope,
     grab: (press) => grabJamb(deps, press),
-    move: (drag, at) => ({
-      ...drag,
-      readout: lengthReadout(at, resolveResize(drag, at, viewport).width, preferences),
-    }),
-    drop: (drag, at) => {
-      const { width, position } = resolveResize(drag, at, viewport)
-      const { floorId } = drag.opening
-      session.dispatch(resizeOpeningEdge(floorId, rawOpeningId(drag.opening), width, position))
-    },
+    step,
   })
   return { readout: held?.readout, ...handlers }
 }
