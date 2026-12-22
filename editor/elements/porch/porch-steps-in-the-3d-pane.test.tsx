@@ -194,6 +194,29 @@ describe('a click in the 3D pane while the aim snaps', () => {
   })
 })
 
+describe('a press and release in the 3D pane after an undo took the ghost away', () => {
+  it('shows the ghost again at the aim of the press, and the release adds that flight', async () => {
+    const mounted = await mountArmedInSplit()
+    act(() => heldPlacement(mounted).onPlace(groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))))
+    await clickAddSteps()
+    const aim = groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))
+    aimInScene(mounted, aim)
+    act(() => mounted.session.undo())
+    expect(sceneGhost(mounted)).toBeNull()
+    const candidate = candidateForSceneAim(mounted, aim)
+    if (candidate.kind !== 'snapped') throw new Error('Expected the aim to snap')
+
+    aimInScene(mounted, aim)
+    expect(sceneGhost(mounted)).toMatchObject({ snapped: true })
+    act(() => heldPlacement(mounted).onPlace(aim))
+
+    expect({ ...mounted.storedPorch()?.steps.at(-1), id: '' }).toEqual({
+      ...candidate.preview.flight,
+      id: '',
+    })
+  })
+})
+
 describe('a click in the 3D pane while the aim floats', () => {
   it('adds nothing, says where steps go, and stays armed with the placement held', async () => {
     const mounted = await mountArmedInSplit()
