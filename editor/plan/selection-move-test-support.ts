@@ -254,7 +254,9 @@ export function mountSelectionMove(scene: PressScene, options: SelectionMoveOpti
       send('onPointerDown', pointerEventAt(world, button)),
     move: (world: Point) => send('onPointerMove', pointerEventAt(world, PRIMARY_BUTTON)),
     release: (world: Point) => send('onPointerUp', pointerEventAt(world, PRIMARY_BUTTON)),
-    ghost: () => hook.result.current.ghost,
+    // Read loosely: a preview that is not drawn at all reads as none.
+    ghost: (): readonly PreviewSegment[] =>
+      (hook.result.current as { ghost?: readonly PreviewSegment[] }).ghost ?? [],
     readout: () => hook.result.current.readout,
   }
 }
