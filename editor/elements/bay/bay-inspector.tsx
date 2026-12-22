@@ -58,7 +58,7 @@ function BaySupportField({ bay, onChoose }: BaySupportFieldProps): ReactElement 
         value={bay.support ?? 'ground'}
         onChange={(event) => onChoose(event.target.value === 'bracket' ? 'bracket' : null)}
       >
-        <option value="ground">On the ground</option>
+        <option value="ground">On the ground or a bay below</option>
         <option value="bracket">On brackets</option>
       </select>
     </Field>
