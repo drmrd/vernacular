@@ -1,5 +1,4 @@
 import {
-  addPorchSteps,
   porchFlights,
   porchLevels,
   removePorchSteps,
@@ -8,11 +7,10 @@ import {
   type ProjectCommand,
   type Floor,
   type Porch,
-  type PorchSteps,
   type Project,
   type UnitSystem,
   acceptedPorch,
-  withNewPorchSteps,
+  startingFlightPlace,
   woundStoredPorch,
 } from '../../../core'
 import type { PorchStepsListProps } from './porch-steps-list'
@@ -50,19 +48,16 @@ export function porchStepsListProps({
   placement,
 }: PorchStepsWiring): PorchStepsListProps {
   const porch = acceptedPorch(storedPorch) ?? woundStoredPorch(storedPorch)
-  const newFlight = withNewPorchSteps(porch)?.at(-1)
-  // A hidden plan has no live region, so nothing is said there.
-  const addFlight = (flight: PorchSteps) =>
-    press(addPorchSteps(floor.id, porch.id, flight), placement?.arm ? placement.finish : undefined)
   return {
     porch,
     units,
     northBearing: site?.northBearing,
     noRisers: hasNoRisers(porch, floor, site),
-    canAdd: newFlight !== undefined,
+    canAdd: startingFlightPlace(porch) !== undefined,
     onCommitSteps: (steps) => commit(setPorchSteps(floor.id, porch.id, steps)),
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
-    onAdd: () => newFlight && addFlight(newFlight),
+    // Nothing adds steps at a place the button chose: a flight goes where the placement's ghost shows.
+    onAdd: () => {},
     onArmPlacement: placement?.arm,
     onArmFromKeyboard: placement?.armFromKeyboard,
     placementArmed: placement?.armed,
