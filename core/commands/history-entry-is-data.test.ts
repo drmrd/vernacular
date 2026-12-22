@@ -8,7 +8,8 @@ import * as projects from './handlers/project-commands'
 import * as roofs from './handlers/roof-commands'
 import { MOVE_STAIR, moveStair } from './handlers/stair-commands'
 import type { HistoryEntry } from './history-entry'
-import type { ProjectCommand } from './project-command-map'
+import type { OpenTransaction } from './open-transaction'
+import type { ProjectCommand, ProjectCommandMap } from './project-command-map'
 import { createExtensionsFixture } from './testing/extensions-fixture'
 import { fullRegistry, sampleOf } from './testing/sample-results'
 
@@ -103,6 +104,37 @@ describe('the history entry of a command that can merge', () => {
           'params',
           'type',
         ])
+      }
+    },
+  )
+})
+
+describe('the history entry of a transaction that holds a command that can merge', () => {
+  const COMMAND_KEYS = ['description', 'params', 'type']
+
+  function committedEntry(
+    build: (project: Project) => MergingCommand,
+    fill: (transaction: OpenTransaction<ProjectCommandMap>, command: MergingCommand) => void,
+  ) {
+    const project = createExtensionsFixture()
+    const dispatcher = new Dispatcher(project, fullRegistry())
+    const transaction = dispatcher.begin('Drag')
+    fill(transaction, build(project))
+    transaction.commit()
+    return dispatcher.history()[0]
+  }
+
+  it.each(Object.entries(MERGING_COMMANDS))(
+    'of %s holds only data, whether it was stepped or replaced in',
+    (_creator, build) => {
+      const stepped = committedEntry(build, (transaction, command) => transaction.dispatch(command))
+      const replaced = committedEntry(build, (transaction, command) =>
+        transaction.replace([command]),
+      )
+
+      for (const entry of [stepped, replaced]) {
+        expectOnlyData(entry)
+        expect(Object.keys(entry?.commands[0] ?? {}).sort()).toEqual(COMMAND_KEYS)
       }
     },
   )
