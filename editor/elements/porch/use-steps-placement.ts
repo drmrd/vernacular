@@ -12,7 +12,8 @@ export interface StepsPlacement {
   readonly arm?: (() => void) | undefined
   /**
    * Arms the placement with the ghost at the starting place, for a press from the keyboard. Absent
-   * where `arm` is, and while the placement is armed already.
+   * where `arm` is absent, where no open side has room for steps, and while the placement is armed
+   * already.
    */
   readonly armFromKeyboard?: (() => void) | undefined
   /** Whether the placement of steps is the armed tool. */

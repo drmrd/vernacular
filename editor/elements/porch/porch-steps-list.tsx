@@ -22,7 +22,10 @@ export interface PorchStepsListProps {
   onAdd: () => void
   /** Arms the placement of a flight on the plan, for a pointer click. Absent: the click adds at once. */
   onArmPlacement?: (() => void) | undefined
-  /** Arms the placement with a ghost at the starting place, for a press from the keyboard. Absent: the press adds at once. */
+  /**
+   * Arms the placement with a ghost at the starting place, for a press from the keyboard. Absent:
+   * the press adds at once, or does nothing while the placement is armed.
+   */
   onArmFromKeyboard?: (() => void) | undefined
   /** Whether the placement is armed, which presses "Add steps". Absent: the list has no placement. */
   placementArmed?: boolean | undefined
@@ -73,25 +76,32 @@ function PorchFlightGroup({
   )
 }
 
-function AddStepsButton({
-  canAdd,
-  onAdd,
-  onArmPlacement = onAdd,
-  onArmFromKeyboard = onAdd,
-  placementArmed,
-  buttonRef,
-}: Pick<
+const doNothing = (): void => {}
+
+type AddingProps = Pick<
   PorchStepsListProps,
   'canAdd' | 'onAdd' | 'onArmPlacement' | 'onArmFromKeyboard' | 'placementArmed'
-> & {
+>
+
+/** What a press from the keyboard does. While the placement is armed, Enter and Space belong to it. */
+function keyboardPress({ onAdd, onArmFromKeyboard, placementArmed }: AddingProps): () => void {
+  if (onArmFromKeyboard !== undefined) return onArmFromKeyboard
+  return placementArmed === true ? doNothing : onAdd
+}
+
+function AddStepsButton({
+  buttonRef,
+  ...adding
+}: AddingProps & {
   buttonRef: RefObject<HTMLButtonElement | null>
 }) {
+  const { canAdd, onAdd, onArmPlacement = onAdd, placementArmed } = adding
   return (
     <AddPorchPartButton
       label="Add steps"
       unavailableReason={canAdd ? undefined : 'No open side has room for steps'}
       onPointerPress={onArmPlacement}
-      onKeyboardPress={onArmFromKeyboard}
+      onKeyboardPress={keyboardPress(adding)}
       buttonRef={buttonRef}
       armed={placementArmed}
     />
