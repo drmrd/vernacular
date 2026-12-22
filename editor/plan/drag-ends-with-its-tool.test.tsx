@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { addFloor } from '../../core'
 import { mountDragPlan, UPPER, WALL_END, WALL_START } from './plan-drag-test-support'
 
 afterEach(() => {
@@ -73,6 +74,41 @@ describe('a drag in progress when its tool is put away or the active floor chang
     plan.changeActiveFloor(UPPER)
     plan.release(ONE_METER_NORTH)
 
+    expect(wallStart(plan)).toEqual(WALL_START)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+})
+
+/** Unmounts the plan with the pointer still held, as a switch of the view mode away from it does. */
+function unmountThePlan() {
+  cleanup()
+}
+
+/** One write that has nothing to do with the drag, then its undo. */
+function writeAndUndoAnUnrelatedEdit(plan: ReturnType<typeof mountDragPlan>) {
+  plan.session.dispatch(addFloor('Attic'))
+  plan.session.undo()
+}
+
+describe('a drag in progress when the plan unmounts', () => {
+  it('discards a wall end drag, so the next unrelated edit commits none of it', () => {
+    const plan = draggedWallEnd()
+
+    unmountThePlan()
+
+    expect(plan.wallEnd()).toEqual(WALL_END)
+    writeAndUndoAnUnrelatedEdit(plan)
+    expect(plan.wallEnd()).toEqual(WALL_END)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+
+  it('discards a move of the selected wall, so the next unrelated edit commits none of it', () => {
+    const plan = movedWall()
+
+    unmountThePlan()
+
+    expect(wallStart(plan)).toEqual(WALL_START)
+    writeAndUndoAnUnrelatedEdit(plan)
     expect(wallStart(plan)).toEqual(WALL_START)
     expect(plan.session.canUndo()).toBe(false)
   })
