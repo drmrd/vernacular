@@ -3,7 +3,13 @@ import type { Bay } from '../model/bay'
 import { expandBays } from './bay-expansion'
 import { houseFloor } from './bay-house-test-support'
 import { facetLengths } from './bay-facets'
-import { BOW_GLAZING, BOW_WINDOW, sampleBowBay } from './bay-test-support'
+import {
+  BOW_GLAZING,
+  BOW_WINDOW,
+  SAMPLE_GLAZING,
+  sampleBay,
+  sampleBowBay,
+} from './bay-test-support'
 
 const DOUBLE_HUNG = { ...BOW_WINDOW, type: 'double-hung-window' }
 const SINGLE_HUNG = { ...BOW_WINDOW, type: 'single-hung-window' }
@@ -14,6 +20,10 @@ const HALF_BOX_MM = BOX_POST_MM / 2
 const HALF_SOLID_MM = SOLID_POST_MM / 2
 const POSITION_DIGITS = 2
 const SMALL_BOW = { width: 1500, depth: 300 }
+const LEAST_CLEAR_SPAN_MM = 100
+const END_FACETS_CRAMPED_BOW = { width: 1800, depth: 337.5 }
+/** Seven facets, the second of exactly 200 mm: a double-hung sash there leaves 100 mm of clear span. */
+const SECOND_FACET_200_MM_BOW = { width: 1000, depth: 414.7295026820447 }
 
 type Jambs = readonly [start: number, end: number]
 
@@ -112,5 +122,58 @@ describe('the jamb of a bow window', () => {
     )
 
     expectJambs(bow, allSolidPosts(9))
+  })
+
+  it('drops the posts beside the end facets alone when only those are under 100 mm of clear span', () => {
+    const bow = bowOf(Array(9).fill(DOUBLE_HUNG), END_FACETS_CRAMPED_BOW)
+    const length = facetLengths(bow)[1]!
+
+    expect(length - HALF_BOX_MM - HALF_BOX_MM).toBeGreaterThanOrEqual(LEAST_CLEAR_SPAN_MM)
+    expect(length - BOX_POST_MM - HALF_BOX_MM).toBeLessThan(LEAST_CLEAR_SPAN_MM)
+    expectJambs(bow, [
+      [SOLID_POST_MM, HALF_SOLID_MM],
+      [HALF_SOLID_MM, HALF_BOX_MM],
+      ...Array.from({ length: 5 }, (): Jambs => [HALF_BOX_MM, HALF_BOX_MM]),
+      [HALF_BOX_MM, HALF_SOLID_MM],
+      [HALF_SOLID_MM, SOLID_POST_MM],
+    ])
+  })
+
+  it('keeps a box post beside a facet that has exactly 100 mm of clear span', () => {
+    const bow = bowOf(
+      [CASEMENT, DOUBLE_HUNG, ...Array<typeof CASEMENT>(5).fill(CASEMENT)],
+      SECOND_FACET_200_MM_BOW,
+    )
+    const length = facetLengths(bow)[1]!
+    const window = expandBays(houseFloor([bow])).windows[1]
+
+    expect(length - HALF_BOX_MM - HALF_BOX_MM).toBe(LEAST_CLEAR_SPAN_MM)
+    expect(window?.width).toBeCloseTo(length - HALF_SOLID_MM - HALF_BOX_MM, POSITION_DIGITS)
+  })
+
+  it('draws no window on a facet with none and gives its posts the solid width', () => {
+    const casements = Array.from({ length: 4 }, () => ({ window: { ...CASEMENT } }))
+    const bow = sampleBowBay({ side: 'negative', facets: [...casements, {}] })
+
+    expectJambs(bow, casementPosts.slice(0, 4))
+  })
+
+  it('moves a window along its facet by its offset from the middle of the clear span', () => {
+    const bow = bowOf(Array(5).fill(CASEMENT))
+    bow.facets![1] = { window: { ...CASEMENT, width: 200, offset: 40 } }
+    const window = expandBays(houseFloor([bow])).windows[1]
+    const length = facetLengths(bow)[1]!
+
+    expect(window?.position).toBeCloseTo(length / 2 + 40, POSITION_DIGITS)
+  })
+
+  it('keeps the jamb of the glazing at both ends of a facet of a bay that is not a bow', () => {
+    const jamb = 120
+    const bay = sampleBay({ glazing: { ...SAMPLE_GLAZING, jamb } })
+    const windows = expandBays(houseFloor([bay])).windows
+
+    facetLengths(bay).forEach((length, index) => {
+      expect(windows[index]?.width).toBeCloseTo(length - 2 * jamb, POSITION_DIGITS)
+    })
   })
 })
