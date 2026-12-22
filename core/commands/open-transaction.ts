@@ -1,5 +1,6 @@
 import { isEmptyChangeSet } from './change-set'
 import type { ChangeSet } from './change-set'
+import { asNewStep } from './command'
 import type { CommandOf } from './command'
 import type { DispatchOutcome } from './dispatch-outcome'
 import { patchBetween, restoreAfter, restoreBefore } from './document-patch'
@@ -83,7 +84,8 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
       restoreBefore(this.host.state, patch)
       return { status: 'unchanged' }
     }
-    this.host.record({ description: this.description, commands: this.commands, patch, changes })
+    const commands = this.commands.map((command) => asNewStep<Commands>(command))
+    this.host.record({ description: this.description, commands, patch, changes })
     return { status: 'applied', changes }
   }
 
