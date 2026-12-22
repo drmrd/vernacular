@@ -14,28 +14,35 @@ import type { PorchOnFloor } from './use-selected-porch'
 
 /**
  * Adds the flight of a snapped candidate, in one undo step, and returns to Select. A floating
- * candidate, or none, says where steps go and leaves the tool armed. Answers whether it added the
- * flight.
+ * candidate, or none, says where steps go and leaves the tool armed. A flight a rule refuses shows
+ * the rule's sentence and leaves the tool armed with its ghost. Answers whether it added the flight.
  */
 export function usePlaceFlightCandidate(): (
   selected: PorchOnFloor,
   candidate: FlightCandidate | undefined,
 ) => boolean {
   const session = useEditorSession()
-  const { show } = useToolFeedback()
+  const { show, feedback } = useToolFeedback()
   const contextOf = usePorchContext()
   const finishPlacement = useFinishStepsPlacement()
+  const keepArmed = (selected: PorchOnFloor, notice: string, candidate?: FlightCandidate) =>
+    show({
+      notice,
+      marks: freeOpenEdgeSegments(selected.porch),
+      ...(feedback.candidate && { candidate: feedback.candidate }),
+      ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
+    })
   return (selected, candidate) => {
     if (candidate?.kind !== 'snapped') {
-      show({
-        notice: PORCH_STEPS_REFUSED_SENTENCE,
-        marks: freeOpenEdgeSegments(selected.porch),
-        ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
-      })
+      keepArmed(selected, PORCH_STEPS_REFUSED_SENTENCE, candidate)
       return false
     }
     const { flight } = candidate.preview
-    session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
+    const outcome = session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
+    if (outcome.status === 'rejected') {
+      keepArmed(selected, outcome.rejection.message, candidate)
+      return false
+    }
     finishPlacement()
     return true
   }
