@@ -35,8 +35,8 @@ export interface TransactionDragOptions<Held> {
    * did. What it shows then comes after the change, which ends a sentence that stood before it.
    */
   shown?: (held: Held, outcome: DispatchOutcome) => void
-  /** Runs when the drag ends with no commit. */
-  discarded?: () => void
+  /** Runs when Escape or a pointer cancel ends the drag. */
+  cancelled?: () => void
 }
 
 export interface TransactionDrag<Held> {
@@ -100,7 +100,7 @@ function useDiscardOutOfScope(
 export function useTransactionDrag<Held>(
   options: TransactionDragOptions<Held>,
 ): TransactionDrag<Held> {
-  const { session, description, viewport, scope, grab, step, shown, discarded } = options
+  const { session, description, viewport, scope, grab, step, shown, cancelled } = options
   const sendStep = (holding: Holding<Held>, at: Point): Holding<Held> => {
     const next = step(holding.held, at)
     const outcome = holding.transaction.update(next.commands)
@@ -122,13 +122,13 @@ export function useTransactionDrag<Held>(
     },
     cancel: ({ transaction }) => {
       transaction.cancel()
-      discarded?.()
+      cancelled?.()
     },
   })
   const letGoUnfinished = useCallback(() => {
     letGo()
-    discarded?.()
-  }, [letGo, discarded])
+    cancelled?.()
+  }, [letGo, cancelled])
   useCancelOnEscape(held?.transaction, letGoUnfinished)
   useDiscardOutOfScope(held?.transaction, letGo, scope)
   return {
