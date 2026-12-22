@@ -7,7 +7,7 @@ import { SET_BAY_TYPE, setBayType } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -146,7 +146,7 @@ describe('setBayType refusals', () => {
       const rejection = refusalOf(bayDispatcher(project), setBayType(floorId, bayId, type))
 
       expect(rejection.rule).toBe(rule)
-      expectCause(rejection, cause)
+      expectMessage(rejection, cause)
       expect(project).toEqual(before)
     },
   )

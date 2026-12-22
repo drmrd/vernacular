@@ -6,7 +6,7 @@ import { setBayFacetWindows } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -89,7 +89,7 @@ describe('a window with a width of its own on a facet of a bow', () => {
 
       const rejection = refusalOf(bayDispatcher(project), command)
 
-      expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+      expectMessage(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
       expect(project).toEqual(before)
     },
   )

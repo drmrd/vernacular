@@ -3,7 +3,7 @@ import { setBay } from '../commands/handlers/bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   projectWithBays,
   refusalOf,
 } from '../commands/handlers/bay-commands-test-support'
@@ -125,6 +125,6 @@ describe('an outer width typed on a bow that no size of the bow reads at that fa
       setBay(GROUND_FLOOR_ID, 'bay-1', { width, depth }),
     )
 
-    expectCause(refusal, BAY_MESSAGES.widthTooSmall)
+    expectMessage(refusal, BAY_MESSAGES.widthTooSmall)
   })
 })

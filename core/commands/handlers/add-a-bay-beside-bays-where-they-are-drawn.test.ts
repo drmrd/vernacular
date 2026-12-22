@@ -5,7 +5,7 @@ import { addBay } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -25,7 +25,7 @@ describe('adding a bay beside a bay that is stored where it is not drawn', () =>
 
     const rejection = refusalOf(bayDispatcher(project), addBay(GROUND_FLOOR_ID, crossing))
 
-    expectCause(rejection, BAY_MESSAGES.acrossAnotherBay)
+    expectMessage(rejection, BAY_MESSAGES.acrossAnotherBay)
     expect(project).toEqual(before)
   })
 
@@ -47,6 +47,6 @@ describe('adding a bay beside a bay that is stored where it is not drawn', () =>
       addBay(GROUND_FLOOR_ID, sampleBay({ id: 'bay-a', position: 1500 })),
     )
 
-    expectCause(rejection, /Bay id bay-a is already on floor floor-ground/)
+    expectMessage(rejection, /Bay id bay-a is already on floor floor-ground/)
   })
 })

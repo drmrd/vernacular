@@ -10,7 +10,7 @@ import {
   HOST_WALL_ID,
   bayDispatcher,
   doorOnHostWall,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -45,7 +45,7 @@ function bayAfterWidening(project: Project, width: number): Bay | undefined {
 function expectRefused(project: Project, width: number, cause: string): void {
   const before = structuredClone(project)
 
-  expectCause(refusalOf(bayDispatcher(project), WIDEN(width)), cause)
+  expectMessage(refusalOf(bayDispatcher(project), WIDEN(width)), cause)
   expect(project).toEqual(before)
 }
 

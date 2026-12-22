@@ -9,7 +9,7 @@ import {
   GROUND_FLOOR_ID,
   bayDispatcher,
   doorOnHostWall,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -89,7 +89,7 @@ describe('addBay', () => {
       bayDispatcher(projectWithBays()),
       addBay(GROUND_FLOOR_ID, bayWithFrontWindow(1200 - 2 * 150 + 1)),
     )
-    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expectMessage(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
   })
 
   it('takes the bay back with one undo, leaving no bays key, and restores it with one redo', () => {
@@ -215,7 +215,7 @@ describe('addBay refusals', () => {
       const rejection = refusalOf(bayDispatcher(project), addBay(floorId, bay))
 
       expect(rejection.rule).toBe(rule)
-      expectCause(rejection, message)
+      expectMessage(rejection, message)
       expect(project).toEqual(before)
     },
   )

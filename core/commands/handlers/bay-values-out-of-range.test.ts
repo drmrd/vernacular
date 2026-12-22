@@ -9,7 +9,7 @@ import { addBay, moveBay, setBay, setBayFacetWindows } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -23,7 +23,7 @@ function expectRefused(project: Project, command: ProjectCommand, cause: RegExp)
   const rejection = refusalOf(bayDispatcher(project), command)
 
   expect(rejection.rule).toMatch(/^bay\//)
-  expectCause(rejection, cause)
+  expectMessage(rejection, cause)
   expect(project).toEqual(before)
 }
 

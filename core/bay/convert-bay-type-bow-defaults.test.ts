@@ -3,7 +3,7 @@ import { BAY_MESSAGES } from './bay-messages'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   projectWithBays,
   refusalOf,
 } from '../commands/handlers/bay-commands-test-support'
@@ -57,7 +57,7 @@ describe('converting a bay that is too deep to be a bow', () => {
       setBayType(GROUND_FLOOR_ID, 'bay-1', 'bow-window'),
     )
 
-    expectCause(rejection, BOW_TOO_DEEP)
+    expectMessage(rejection, BOW_TOO_DEEP)
     expect(Object.values(BAY_MESSAGES)).toContain(BOW_TOO_DEEP)
     expect(project).toEqual(before)
   })

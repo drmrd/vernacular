@@ -8,7 +8,7 @@ import { addBay, setBayFacetWindows } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -60,7 +60,7 @@ describe('a window with a width of its own on the first facet of a bow on a thic
 
     const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
 
-    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expectMessage(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
     expect(project).toEqual(before)
   })
 })
@@ -76,7 +76,7 @@ describe('a window with a width of its own on the first facet of a bow on a host
     expect(host.thickness).not.toBe(STONE_PROFILE_THICKNESS_MM)
     const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
 
-    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expectMessage(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
     expect(project).toEqual(before)
   })
 })
@@ -108,7 +108,7 @@ describe('adding a bow with a window of its own width on its first facet on a th
       addBay(GROUND_FLOOR_ID, bowWithFirstFacetWidth(width)),
     )
 
-    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expectMessage(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
     expect(project).toEqual(before)
   })
 })
@@ -141,7 +141,7 @@ describe('a window with a width of its own on the first facet of a bow whose hos
 
     const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
 
-    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expectMessage(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
     expect(project).toEqual(before)
   })
 })

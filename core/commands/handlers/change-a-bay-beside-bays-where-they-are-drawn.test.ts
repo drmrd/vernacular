@@ -11,7 +11,7 @@ import {
   HOST_WALL_ID,
   bayDispatcher,
   doorOnHostWall,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -35,7 +35,7 @@ function firstBayAfter(project: Project, command: ProjectCommand): Bay | undefin
 function expectRefused(project: Project, command: ProjectCommand, cause: string): void {
   const before = structuredClone(project)
 
-  expectCause(refusalOf(bayDispatcher(project), command), cause)
+  expectMessage(refusalOf(bayDispatcher(project), command), cause)
   expect(project).toEqual(before)
 }
 

@@ -7,7 +7,7 @@ import {
   GROUND_FLOOR_ID,
   bayDispatcher,
   doorOnHostWall,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -51,7 +51,7 @@ describe.each(BAYS_THAT_BREAK_A_SIZE_RULE)('moveBay for a bay %s', (_, bay) => {
 
     const rejection = refusalOf(bayDispatcher(project), moveBay(GROUND_FLOOR_ID, bay.id, position))
 
-    expectCause(rejection, cause)
+    expectMessage(rejection, cause)
     expect(project).toEqual(before)
   })
 })

@@ -62,8 +62,14 @@ export function doorOnHostWall(position: number, width: number): Opening {
   return createOpening({ id: 'door-1', type: 'door', hostWallId: HOST_WALL_ID, position, width })
 }
 
-/** Checks that a refusal names its rule: a message the rule owns, or a pattern for one that takes names. */
-export function expectCause(error: { readonly message: string }, cause: RegExp | string): void {
-  if (typeof cause === 'string') expect(error.message).toContain(cause)
-  else expect(error.message).toMatch(cause)
+/**
+ * Checks the message of a refusal: a message that a rule gives, or a pattern for one that takes
+ * names. The rule of a rejection is checked apart from it.
+ */
+export function expectMessage(
+  refusal: { readonly message: string },
+  message: RegExp | string,
+): void {
+  if (typeof message === 'string') expect(refusal.message).toContain(message)
+  else expect(refusal.message).toMatch(message)
 }

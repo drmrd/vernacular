@@ -10,7 +10,7 @@ import {
   GROUND_FLOOR_ID,
   bayDispatcher,
   doorOnHostWall,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -176,7 +176,7 @@ describe('setBay refusals', () => {
 
       const rejection = refusalOf(bayDispatcher(project), setBay(floorId, bayId, changes))
 
-      expectCause(rejection, cause)
+      expectMessage(rejection, cause)
       expect(project).toEqual(before)
     },
   )
@@ -224,7 +224,7 @@ describe('moveBay', () => {
 
     const rejection = refusalOf(bayDispatcher(project), moveBay(GROUND_FLOOR_ID, 'bay-1', position))
 
-    expectCause(rejection, cause)
+    expectMessage(rejection, cause)
     expect(project).toEqual(before)
   })
 
@@ -237,7 +237,7 @@ describe('moveBay', () => {
     )
 
     expect(rejection.rule).toBe('bay/not-on-floor')
-    expectCause(rejection, /Bay bay-missing does not exist on floor floor-ground/)
+    expectMessage(rejection, /Bay bay-missing does not exist on floor floor-ground/)
   })
 })
 

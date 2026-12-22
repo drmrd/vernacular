@@ -12,7 +12,7 @@ import {
   HOST_WALL_ID,
   bayDispatcher,
   doorOnHostWall,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -65,7 +65,7 @@ function expectRefused(place: BayPlace, command: ProjectCommand, cause: string):
   const project = projectOf(place)
   const before = structuredClone(project)
 
-  expectCause(refusalOf(bayDispatcher(project), command), cause)
+  expectMessage(refusalOf(bayDispatcher(project), command), cause)
   expect(project).toEqual(before)
 }
 
@@ -198,7 +198,7 @@ describe('a bay that is created', () => {
     project.floors = [{ ...ground, walls: walls ?? ground.walls }, ...others]
     const before = structuredClone(project)
 
-    expectCause(refusalOf(bayDispatcher(project), addBay(GROUND_FLOOR_ID, bay)), cause)
+    expectMessage(refusalOf(bayDispatcher(project), addBay(GROUND_FLOOR_ID, bay)), cause)
 
     expect(project).toEqual(before)
   })

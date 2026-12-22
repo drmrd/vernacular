@@ -7,7 +7,7 @@ import { SET_BAY_FACET_WINDOWS, setBayFacetWindows } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   groundBays,
   projectWithBays,
   refusalOf,
@@ -215,7 +215,7 @@ describe('setBayFacetWindows refusals', () => {
       )
 
       expect(rejection.rule).toBe(rule)
-      expectCause(rejection, cause)
+      expectMessage(rejection, cause)
       expect(project).toEqual(before)
     },
   )

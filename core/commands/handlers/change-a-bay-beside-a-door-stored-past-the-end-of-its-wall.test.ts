@@ -8,7 +8,7 @@ import {
   GROUND_FLOOR_ID,
   bayDispatcher,
   doorOnHostWall,
-  expectCause,
+  expectMessage,
   projectWithBays,
   refusalOf,
 } from './bay-commands-test-support'
@@ -26,7 +26,7 @@ function expectRefused(command: ProjectCommand, bay?: Bay): void {
   const project = projectWith(bay)
   const before = structuredClone(project)
 
-  expectCause(refusalOf(bayDispatcher(project), command), BAY_MESSAGES.acrossAnOpening)
+  expectMessage(refusalOf(bayDispatcher(project), command), BAY_MESSAGES.acrossAnOpening)
   expect(project).toEqual(before)
 }
 

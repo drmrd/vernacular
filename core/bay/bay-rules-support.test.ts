@@ -4,7 +4,7 @@ import {
   HOST_WALL_ID,
   UPPER_FLOOR_ID,
   bayDispatcher,
-  expectCause,
+  expectMessage,
   projectWithBays,
   refusalOf,
 } from '../commands/handlers/bay-commands-test-support'
@@ -49,7 +49,7 @@ describe('the rule that an oriel is not on the lowest floor', () => {
 
     const rejection = refusalOf(bayDispatcher(project), addBay(GROUND_FLOOR_ID, bay))
 
-    expectCause(rejection, ORIEL_ON_THE_LOWEST_FLOOR)
+    expectMessage(rejection, ORIEL_ON_THE_LOWEST_FLOOR)
     expect(rejection.rule).toBe('bay/support')
     expect(Object.values(BAY_MESSAGES)).toContain(ORIEL_ON_THE_LOWEST_FLOOR)
     expect(project).toEqual(before)
@@ -95,7 +95,7 @@ describe('the rule that an oriel is not on the lowest floor', () => {
       setBay(GROUND_FLOOR_ID, 'bay-1', { support: 'bracket' }),
     )
 
-    expectCause(rejection, ORIEL_ON_THE_LOWEST_FLOOR)
+    expectMessage(rejection, ORIEL_ON_THE_LOWEST_FLOOR)
     expect(project).toEqual(before)
   })
 
