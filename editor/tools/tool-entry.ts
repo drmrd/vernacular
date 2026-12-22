@@ -1,5 +1,6 @@
 import type { Icon } from '@phosphor-icons/react'
 import type { ComponentType, PointerEvent } from 'react'
+import type { SceneAim } from '../../core'
 import type { ToolId } from './tool-types'
 
 export type ToolSection = 'select' | 'draw' | 'period' | 'annotate'
@@ -17,6 +18,20 @@ export interface ToolPointerHandlers {
   readonly onPointerCancel?: (event: PointerEvent<HTMLCanvasElement>) => void
   readonly onPointerLeave?: () => void
   readonly onDoubleClick?: () => void
+}
+
+/** What the 3D pane hands an armed tool that places in the scene. */
+export interface ToolSceneHandlers {
+  readonly onAim: (aim: SceneAim) => void
+  readonly onLeave: () => void
+  /** A click in the 3D pane, with the aim at the click. */
+  readonly onPlace: (aim: SceneAim) => void
+}
+
+/** What an armed tool shares with the panes while it is armed. */
+export interface ToolSession {
+  readonly plan?: ToolPointerHandlers
+  readonly scene?: ToolSceneHandlers
 }
 
 export interface ToolChipProps {
@@ -55,6 +70,11 @@ export interface ToolEntry {
   readonly Options?: ComponentType
   /** Runs in a host keyed by the tool id, so its hook order is stable per mount. */
   readonly usePointerHandlers?: () => ToolPointerHandlers
+  /**
+   * Runs once in the shell, above both panes, from the arming of the tool to its end, so the session
+   * outlives a hidden plan and a change of view mode.
+   */
+  readonly useSession?: () => ToolSession
 }
 
 export interface ToolRegistry {

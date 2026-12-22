@@ -1458,6 +1458,7 @@ export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/po
 export { PORCH_NODE_PREFIX, porchSceneNode } from './scene/porch-scene-node'
 export { porchFlightPrimitives } from './scene/porch-plan-lines'
 export type { GhostPrism } from './scene/placement-ghost'
+export type { SceneAim } from './scene/scene-aim'
 export { PORCH_KIND_ID, porchKind } from './scene/porch-kind'
 export type {
   PlacedPlanPrimitive,
