@@ -109,7 +109,7 @@ function SceneAmbientOcclusion({
 }
 
 // What a click or a pointer does on the canvas: select, gated by the toggle and the mode, and
-// aim and place a held placement, gated inside by the mode.
+// aim and place a held placement, gated inside by the mode and the pointer capture.
 function ScenePointerInputs({
   root,
   pointer,
