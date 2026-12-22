@@ -122,8 +122,9 @@ export class Dispatcher<S extends object, Commands> {
     return this.open?.hasSteps() === true || this.steps.canUndo()
   }
 
+  /** False while the open transaction holds a step: a redo would commit it and clear the redo stack. */
   canRedo(): boolean {
-    return this.steps.canRedo()
+    return this.open?.hasSteps() !== true && this.steps.canRedo()
   }
 
   /** The steps that can be undone, the oldest first. */
