@@ -103,18 +103,24 @@ function useArmedFeedback(selected: PorchOnFloor | undefined): void {
   const { show, feedback } = useToolFeedback()
   const planShown = usePlanShown()
   const porch = selected?.porch
-  const readyAt = useKeyboardGhostFeedback()
+  const readyAtThisRender = useKeyboardGhostFeedback()
   // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
   const [keyboardArm] = useState(() => ({
     porch,
     ready:
       selected &&
       feedback.candidate &&
-      readyAt(selected, feedback.candidate, porchStepsReadySentence),
+      readyAtThisRender(selected, feedback.candidate, porchStepsReadySentence),
   }))
   const floorId = selected?.floorId
   const floor = selected?.floor
+  // Read through a ref: it changes with every zoom of the plan, which must not show the arm again.
+  const readyAtNow = useRef(readyAtThisRender)
+  useLayoutEffect(() => {
+    readyAtNow.current = readyAtThisRender
+  })
   useEffect(() => {
+    const readyAt = readyAtNow.current
     const start = porch && startingFlightPoint(porch)
     if (!planShown && floorId && floor && porch && start) {
       const ready = readyAt({ floorId, floor, porch }, start, porchStepsReadyInSceneSentence)
@@ -126,7 +132,7 @@ function useArmedFeedback(selected: PorchOnFloor | undefined): void {
       announcement: PORCH_STEPS_ARMED_SENTENCE,
       ...(porch && { marks: freeOpenEdgeSegments(porch) }),
     })
-  }, [show, floorId, floor, porch, planShown, readyAt, keyboardArm])
+  }, [show, floorId, floor, porch, planShown, keyboardArm])
 }
 
 interface PorchStepsHandlers {
