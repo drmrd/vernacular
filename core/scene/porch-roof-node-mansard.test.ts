@@ -3,7 +3,7 @@ import type { Porch } from '../model/porch'
 import type { Roof, RoofProfile } from '../model/roof'
 import type { Point } from '../model/types'
 import { wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
-import { samplePorch } from '../porch/porch-samples-test-support'
+import { SAMPLE_PLATE_HEIGHT_MM, samplePorch } from '../porch/porch-samples-test-support'
 import { createFloor } from '../model/factories'
 import { numbersIn } from '../roof/numbers-in-test-support'
 import { mainRoof } from '../roof/joined-roof-samples-test-support'
@@ -22,7 +22,6 @@ import type { RoofSceneNode } from './roof-scene-node'
 
 const LOWER_PITCH = 3
 const OVERHANG_MM = 60
-const PLATE_HEIGHT_MM = 2700
 const DECK_PROFILE: RoofProfile = { breaks: [{ height: 600, pitchAbove: 0 }] }
 const UPPER_PROFILE: RoofProfile = { breaks: [{ height: 450, pitchAbove: 0.25 }] }
 const TALL_BREAK_PROFILE: RoofProfile = { breaks: [{ height: 2400, pitchAbove: 0 }] }
@@ -88,7 +87,7 @@ describe('the roof node of a porch with a profile', () => {
     expect(lower).toHaveLength(3)
     expect(decks).toHaveLength(1)
     for (const piece of decks[0]?.pieces ?? []) {
-      for (const corner of piece) expect(corner.height).toBeCloseTo(PLATE_HEIGHT_MM + 600)
+      for (const corner of piece) expect(corner.height).toBeCloseTo(SAMPLE_PLATE_HEIGHT_MM + 600)
     }
     expect(roof.lines.filter((line) => line.kind === 'break')).toHaveLength(3)
   })

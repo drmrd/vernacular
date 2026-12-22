@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Porch } from '../model/porch'
 import type { RoofProfile } from '../model/roof'
 import {
+  INSIDE_CORNER_PLATE_HEIGHT_MM,
   insideCornerPorch,
   wrapAroundPorch,
 } from '../porch/porch-inside-corner-samples-test-support'
@@ -10,7 +11,6 @@ import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
 const LOWER_PITCH = 3
 const OVERHANG_MM = 60
-const PLATE_HEIGHT_MM = 2400
 const BREAK_HEIGHT_MM = 450
 const HEIGHT_TOLERANCE_MM = 1
 const SLOPES = 4
@@ -56,7 +56,7 @@ describe.each(SAMPLES)(
     })
 
     it('keeps every corner of a lower plane at or below the break and of an upper plane at or above it', () => {
-      const breakHeight = PLATE_HEIGHT_MM + BREAK_HEIGHT_MM
+      const breakHeight = INSIDE_CORNER_PLATE_HEIGHT_MM + BREAK_HEIGHT_MM
 
       for (const height of heightsOf(lowerPlanes(roof))) {
         expect(height).toBeLessThanOrEqual(breakHeight + HEIGHT_TOLERANCE_MM)

@@ -4,7 +4,8 @@ import type { Wall } from '../model/types'
 import { createPorch, type NewPorchEdge } from './create-porch'
 
 const DECK_DROP_MM = 450
-const PLATE_HEIGHT_MM = 2400
+/** The plate height of every inside-corner and wrap-around sample. */
+export const INSIDE_CORNER_PLATE_HEIGHT_MM = 2400
 const ROOF_PITCH = 0.25
 const ROOF_OVERHANG_MM = 300
 const WALL_THICKNESS_MM = 200
@@ -42,7 +43,7 @@ function sampleOf(id: string, edges: readonly SampleEdge[], overrides: Partial<P
       }),
     ),
     deckDrop: DECK_DROP_MM,
-    plateHeight: PLATE_HEIGHT_MM,
+    plateHeight: INSIDE_CORNER_PLATE_HEIGHT_MM,
     roof: { pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM },
   })
   return { ...porch, ...overrides }
