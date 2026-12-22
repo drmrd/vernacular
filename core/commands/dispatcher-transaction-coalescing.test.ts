@@ -43,3 +43,41 @@ describe('a command that can merge, dispatched right after a transaction committ
     expect(dispatcher.canUndo()).toBe(true)
   })
 })
+
+describe('a command that can merge, dispatched when a committed transaction is the newest step', () => {
+  const transactionCommands = ['set 5', 'append 4']
+
+  function committedTransaction() {
+    const dispatcher = shelfDispatcher()
+    dispatcher.transact('Arrange the shelf', [set(5), append(4)])
+    return dispatcher
+  }
+
+  function expectTransactionWhole(dispatcher: ReturnType<typeof committedTransaction>) {
+    const [transaction] = dispatcher.history()
+    expect(dispatcher.history()).toHaveLength(2)
+    expect(transaction?.description).toBe('Arrange the shelf')
+    expect(transaction?.commands.map((command) => command.description)).toEqual(transactionCommands)
+  }
+
+  it('pin: is an undo step of its own after the transaction was undone and redone', () => {
+    const dispatcher = committedTransaction()
+    dispatcher.undo()
+    dispatcher.redo()
+
+    dispatcher.dispatch(mergingAppend(9))
+
+    expectTransactionWhole(dispatcher)
+  })
+
+  it('pin: is an undo step of its own after an undo of a step after it left the transaction newest', () => {
+    const dispatcher = committedTransaction()
+    dispatcher.dispatch(mergingAppend(9))
+    dispatcher.undo()
+
+    dispatcher.dispatch(mergingAppend(7))
+
+    expectTransactionWhole(dispatcher)
+    expect(dispatcher.history()[1]?.description).toBe('append 7')
+  })
+})
