@@ -1,18 +1,3 @@
-import { sameItems } from '../scene/same-items'
-
-/**
- * Whether two values of a document hold the same content, one level deep: identical values, lists
- * with identical items in the same order, or records with the same keys and identical values.
- */
-export function sameContent(one: unknown, other: unknown): boolean {
-  if (Object.is(one, other)) return true
-  if (!isObject(one) || !isObject(other)) return false
-  if (Array.isArray(one) || Array.isArray(other)) {
-    return Array.isArray(one) && Array.isArray(other) && sameItems(one, other)
-  }
-  return sameFields(one, other, Object.is)
-}
-
 /**
  * Whether two values of a document hold the same content at every depth, lists and records alike.
  * A value that is neither a plain record nor a list, such as a date or a map, is the same only when
