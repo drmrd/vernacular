@@ -538,21 +538,46 @@ where a canted bay shows the side angles.
 
 The width of the post between two facets of a bow depends on the sash type. The post is one
 member, centered on the corner where the two facets meet, and each facet gives half of it. The
-jamb of a facet (section 4.4) is therefore half a post at a shared end and a whole jamb at the
-host wall:
+jamb of a facet (section 4.4) starts as half a post at a shared end and as a whole jamb at the
+host wall, and the miter floor below can raise it:
 
 - A post is 100 mm where either facet beside it has a hung sash, double-hung or single-hung. It is
-  a box mullion that hides the sash weights, and each facet keeps 50 mm of it.
+  a box mullion that hides the sash weights, and each facet starts with 50 mm of it.
 - A post is 50 mm where neither facet has a hung sash (fixed, casement, sliding, or blank). It is a
-  slim solid mullion, and each facet keeps 25 mm of it.
-- At the host wall the end facet keeps the whole jamb of its own sash: 100 mm for a hung sash and
-  50 mm otherwise. Nothing shares that member, and the miter of the facet wall at the host wall
-  sets the void back from the face corner, so half a post there would be too thin.
+  slim solid mullion, and each facet starts with 25 mm of it.
+- At the host wall the end facet starts with the whole jamb of its own sash: 100 mm for a hung
+  sash and 50 mm otherwise. Nothing shares that member.
+- No jamb is less than the miter floor of its corner, which is the miter setback plus 12.5 mm.
+  Where two walls meet at an angle, the shorter of their two faces stops short of the corner of
+  the centerlines, and the setback is that distance measured along the facet. A void that came
+  closer to the corner than that would fold the wall face over in the 3D view. The 12.5 mm is a
+  stout glazing bar of wall past the corner of the shorter face.
 - A 100 mm post becomes a 50 mm post, both halves, where either facet beside it would have less
   than 100 mm of glass with the box post. The glass of a facet is its length on the centerline less
-  its two jambs. An end facet that would have less than 100 mm also drops its jamb at the host wall
-  from 100 to 50 mm. The check reads the posts before any drop, so one drop never causes another.
-  Only small bows, with facets under about 200 mm, take this guard.
+  its two jambs, and the check reads each jamb after the miter floor. An end facet that would have
+  less than 100 mm also drops its jamb at the host wall from 100 to 50 mm. The check reads the
+  posts before any drop, so one drop never causes another, and a dropped post still keeps the
+  miter floor. Small bows, with facets under about 200 mm, reach this guard through the posts
+  alone. A deep bow or a thick wall can reach it through the floor as well.
+
+The setback depends on the corner. Take `t` as the thickness of the facet walls, which is the
+`wallThickness` of the bay or else that of the host wall, and `h` as the thickness of the host
+wall:
+
+- Between two facets both walls are `t` thick and the room face is the shorter one. The setback
+  is `(t / 2) * tan(turn / 2)`, where `turn` is the change of direction at the corner.
+- At the host wall the end facet leaves the line of the host wall at the angle `a`, half the angle
+  of the arc less half the turn between facets. The setback is
+  `|h - t * cos(a)| / (2 * sin(a))`. The shorter face is the exterior face when `h` is greater
+  than `t * cos(a)` and the room face otherwise. When `h` equals `t`, this comes to
+  `(t / 2) * tan(a / 2)`, the same form as between facets.
+- `h` is the effective thickness of the host wall: the total of its construction profile where it
+  has one, as the wall footprint and the inspector read it. The stored `thickness` can differ.
+
+On a 150 mm wall the three bow presets have setbacks of about 11 mm between facets and 17 to 28 mm
+at the host wall. Each floor stays under its post jamb (23.5 against 25 mm, and at most 41 against
+50 mm), so their windows are as the post rule gives them. A deep bow of few facets, a thick host
+wall, or facet walls of a thickness other than the host wall's can raise a jamb past its post.
 
 The owner chose this rule on 2026-12-21. A ruling of 2026-12-22 settled that the figure is the
 whole post and not one jamb at each facet end. Period joinery texts support the rule but give no
@@ -560,7 +585,8 @@ figure for a bow in particular. A cyclopedia of carpentry and building of about 
 casement mullion "much narrower" than a double-hung one, and a construction treatise of the same
 era puts the space between pulley stiles at 4 to 5 inches (100 to 125 mm). Solid casement
 mullions run from 50 to 95 mm in the sources, and 50 mm is the slim end of that range.
-Confidence is low to moderate.
+Confidence is low to moderate. The miter floor followed on 2026-12-22 (ADR-0280, note of that
+date).
 
 The width of a window here is the void in the wall, and its sash stiles, 60 mm each, stand inside
 that width. Glass to glass across a post is the post plus two stiles: 220 mm across a box post and
@@ -724,8 +750,9 @@ Each item that is not already tracked gets an issue now that the design is appro
   passes the face corner on the room face and the strip between them folds over. Halved bow posts
   bring this within reach on 150 mm walls: a 3 facet casement bow deeper than 0.26 of its width, a
   4 facet one deeper than 0.375, and the sample casement bow once its facet walls pass 346 mm.
-  The three bow presets are clear, with setbacks of about 11 mm against 25 mm. A later cycle keeps
-  each facet end at least 12.5 mm past the miter setback of its corner.
+  The three bow presets are clear, with setbacks of about 11 mm against 25 mm. The miter floor of
+  section 11 keeps each facet end at least 12.5 mm past the miter setback of its corner, at the
+  host wall as well as between facets.
 - A measure at a wall face depends on the wall thickness. When the facet walls and the host wall
   differ in thickness, a change of either thickness changes what the inspector shows and leaves
   the stored values alone. A test pins the sample numbers of section 9.2 at both faces.

@@ -298,6 +298,34 @@ voids. The stored record does not change, so no schema revision follows. A bow w
 now measured from the middle of the clear span between the posts of its facet; where the two
 posts differ, that is not the middle of the facet. Plan row 56a carries the work.
 
+## Note (2026-12-22): a bow jamb keeps clear of the miter of its corner
+
+The post rule of the note above gives fixed jambs: 25 or 50 mm at a shared end, and 50 or 100 mm at
+the host wall. That fails on a deep bow of few facets or on a thick wall. Where two walls meet at an
+angle, the shorter of their faces stops short of the corner of the centerlines. The 3D wall build
+moves only the end columns of a face to the miter, so a void that reaches past the end of the
+shorter face folds the wall face over. A 3 facet casement bow 2400 mm wide and 720 mm deep on a
+150 mm wall has a setback of 28 mm at each inner corner against a 25 mm half post.
+
+So each jamb of a bow now has a floor: the miter setback of its corner plus 12.5 mm, a stout
+glazing bar of wall past the corner of the shorter face. The jamb is the larger of the post jamb
+and the floor. Between two facets the setback is `(t / 2) * tan(turn / 2)` for facet walls `t`
+thick. At the host wall it is `|h - t * cos(a)| / (2 * sin(a))`, where `h` is the host
+thickness and `a` is the angle at which the end facet leaves the host wall. A first version read
+only `t` there, which is right only when the two thicknesses are equal. A timber bow on a
+masonry wall, or a bay with a `wallThickness` of its own, still folded. `h` is the effective
+thickness of the host wall, the total of its construction profile where it has one, as the wall
+footprint and the inspector already read it. The command checks and the drawn window read the same
+value.
+
+The floor sits in core, in the jambs of a facet, so the plan, the inspector, the command check,
+and the 3D build all agree on one window. Clamping only in the engine would draw a window that
+differs from the stored and measured one. The 100 mm glass guard reads the floored jambs, so a
+post drops wherever the floor would leave less than 100 mm of glass. The three presets keep their
+windows, since their floors stay under the post jambs. The canted and box bays keep their 150 mm
+jamb and take no floor yet; the same fold can reach a box bay on a very thick wall, which is left
+for a follow-up. The stored record does not change, so no schema revision follows.
+
 ## References
 
 - `docs/specs/2026-12-18-bay-and-bow-windows.md`
