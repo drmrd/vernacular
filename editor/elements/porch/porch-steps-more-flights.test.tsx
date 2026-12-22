@@ -1,7 +1,8 @@
-import { act, cleanup } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { NEW_PORCH_STEPS_WIDTH_MM } from '../../../core'
+import { mountPorchWithGround } from './porch-steps-ghost-test-support'
+import { ghostAt, pressOnAddSteps, startingPoint } from './porch-steps-keyboard-test-support'
 import {
   frontPorchWithAFlightOnEveryOpenSide,
   frontPorchWithNoRoomForAFlight,
@@ -18,20 +19,19 @@ describe('"Add steps" on a porch whose open sides all hold a flight, one of them
     expect(addStepsButton()).not.toHaveAccessibleDescription()
   })
 
-  it('adds a flight from the keyboard on the side with room, clear of the flight it holds', async () => {
+  it('arms from the keyboard with the ghost on the side with room, clear of the flight it holds', async () => {
     const porch = frontPorchWithAFlightOnEveryOpenSide()
-    const { dispatched, storedPorch } = mountSelectedPorch(porch)
-    act(() => addStepsButton().focus())
+    const mounted = mountPorchWithGround(porch)
 
-    await userEvent.keyboard('{Enter}')
+    await pressOnAddSteps('{Enter}')
 
-    expect(dispatched().map((command) => command.type)).toEqual(['floor/add-porch-steps'])
-    const steps = storedPorch()!.steps
-    expect(steps).toHaveLength(porch.steps.length + 1)
-    const added = steps.at(-1)!
-    const alongside = porch.steps.filter((flight) => flight.edgeId === added.edgeId)
+    expect(mounted.dispatched()).toEqual([])
+    const point = startingPoint(mounted)
+    mounted.expectGhostToShow(mounted.drawnAt(point))
+    const shown = ghostAt(mounted, point).flight
+    const alongside = porch.steps.filter((flight) => flight.edgeId === shown.edgeId)
     expect(alongside).toHaveLength(1)
-    expect(Math.abs(added.position - alongside[0]!.position)).toBeGreaterThanOrEqual(
+    expect(Math.abs(shown.position - alongside[0]!.position)).toBeGreaterThanOrEqual(
       NEW_PORCH_STEPS_WIDTH_MM,
     )
   })

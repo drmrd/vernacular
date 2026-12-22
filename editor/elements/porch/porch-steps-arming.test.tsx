@@ -111,17 +111,17 @@ describe('"Add steps" from the keyboard', () => {
   it.each([
     ['Enter', '{Enter}'],
     ['Space', ' '],
-  ])('adds a flight at once when %s presses it, and arms no tool', async (_key, keys) => {
+  ])('arms the placement and adds nothing when %s presses it', async (_key, keys) => {
     const { dispatched, storedPorch, session } = mountSelectedPorch()
     const flightsBefore = frontPorch().steps.length
     act(() => addStepsButton().focus())
 
     await userEvent.keyboard(keys)
 
-    expect(storedPorch()?.steps).toHaveLength(flightsBefore + 1)
-    expect(dispatched().map((command) => command.type)).toEqual(['floor/add-porch-steps'])
-    expect(activeToolName()).toBe('Select')
-    expect(session.canUndo()).toBe(true)
+    expect(storedPorch()?.steps).toHaveLength(flightsBefore)
+    expect(dispatched()).toEqual([])
+    expect(activeToolName()).toBe('Add steps')
+    expect(session.canUndo()).toBe(false)
   })
 })
 

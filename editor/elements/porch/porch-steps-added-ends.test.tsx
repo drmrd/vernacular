@@ -54,10 +54,11 @@ describe('"Steps added" under Select once the project changes after it', () => {
   })
 })
 
-describe('"Steps added" by Enter on the unarmed button, once the flight is undone', () => {
+describe('"Steps added" by Enter on the button, once the flight is undone', () => {
   it('gives way to the selection text as the pointer way does', async () => {
     const { session } = mountSelectedPorch()
     act(() => addStepsButton().focus())
+    await userEvent.keyboard('{Enter}')
     await userEvent.keyboard('{Enter}')
     expect(liveRegionText()).toBe('Steps added')
 

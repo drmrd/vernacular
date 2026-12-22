@@ -17,6 +17,7 @@ import { screenToWorld, type Viewport } from '../../plan/viewport'
 import { GROUND_FLOOR_ID } from '../roof/roof-tool-test-support'
 import {
   activeToolName,
+  addStepsButton,
   clickAddSteps,
   mountSelectedPorch,
   type MountSelectedPorchOptions,
@@ -35,7 +36,7 @@ export function eastOf(distanceMm: number): Point {
 }
 
 /** The point on the deck edge where `flight` is centered, in plan millimeters. */
-export function flightCenter(porch: Porch, flight: PorchSteps): Point {
+export function flightCenter(porch: Porch, flight: Pick<PorchSteps, 'edgeId' | 'position'>): Point {
   const index = porch.outline.findIndex((edge) => edge.id === flight.edgeId)
   const start = porch.outline[index]!.start
   const end = porch.outline[(index + 1) % porch.outline.length]!.start
@@ -156,10 +157,10 @@ const DEFAULT_GROUND_BELOW_FLOOR_MM = 600
 
 /**
  * The tool rail, the inspector, and the plan over the invented story, holding the porch with the
- * porch selected and "Add steps" armed, with the readers of `ghostReaders`. The commands of the
- * setup are left out of `dispatched()`.
+ * porch selected and nothing armed, with the readers of `ghostReaders`. The commands of the setup
+ * are left out of `dispatched()`.
  */
-export async function mountArmedPorch(
+export function mountPorchWithGround(
   porch?: Porch,
   { groundBelowFloorMm = DEFAULT_GROUND_BELOW_FLOOR_MM, ...options }: MountArmedPorchOptions = {},
 ) {
@@ -168,10 +169,38 @@ export async function mountArmedPorch(
     act(() => mounted.session.dispatch(setSiteGradeElevation(-groundBelowFloorMm)))
   }
   const setup = mounted.dispatched().length
-  await clickAddSteps()
-  expect(activeToolName()).toBe('Add steps')
   return {
     ...ghostReaders(mounted),
     dispatched: () => mounted.dispatched().slice(setup),
   }
+}
+
+/** The same mount with "Add steps" armed by a pointer click. */
+export async function mountArmedPorch(porch?: Porch, options: MountArmedPorchOptions = {}) {
+  const mounted = mountPorchWithGround(porch, options)
+  await clickAddSteps()
+  expect(activeToolName()).toBe('Add steps')
+  return mounted
+}
+
+export type HeldKey = 'Enter' | ' '
+
+/**
+ * Holds the key on the focused "Add steps" as a browser does: the first keydown and then
+ * `event.repeat` ones, with the click that Enter makes on each keydown that no handler prevented
+ * and the click that Space makes once, on release. The user-event library sets no `repeat`, so the
+ * events are dispatched here.
+ */
+export function holdOnAddSteps(key: HeldKey, presses: number): void {
+  const button = addStepsButton()
+  act(() => button.focus())
+  const init = { key, code: key === ' ' ? 'Space' : key }
+  let firstKeydownWentThrough = false
+  for (let press = 0; press < presses; press += 1) {
+    const unprevented = fireEvent.keyDown(button, { ...init, repeat: press > 0 })
+    if (press === 0) firstKeydownWentThrough = unprevented
+    if (key === 'Enter' && unprevented) fireEvent.click(button, { detail: 0 })
+  }
+  fireEvent.keyUp(button, init)
+  if (key === ' ' && firstKeydownWentThrough) fireEvent.click(button, { detail: 0 })
 }
