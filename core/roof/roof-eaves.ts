@@ -6,6 +6,7 @@ import type { RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
 import { nextEdge, outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import { type RoofFace, roofFaces } from './roof-faces'
+import { roofGutters, type RoofGutterParts } from './roof-gutters'
 import { eaveLineHeight, soffitHeight } from './soffit-height'
 
 /**
@@ -45,11 +46,15 @@ export interface RoofEaveEnd {
   corners: RoofEaveEndCorners
 }
 
-/** The boxed eave of a roof body: one soffit and fascia for each overhanging eave edge. */
+/**
+ * The boxed eave of a roof body: one soffit and fascia for each overhanging eave edge, and the
+ * troughs set into the top of the roof along the eave edges with a gutter.
+ */
 export interface RoofEaves {
   soffits: RoofSoffit[]
   fascias: RoofFascia[]
   eaveEnds: RoofEaveEnd[]
+  gutters: RoofGutterParts
 }
 
 /** The plan points of one corner where an eave edge meets a rake. */
@@ -189,5 +194,6 @@ export function roofEaves(body: RoofBody, faces: readonly RoofFace[] = roofFaces
     soffits: eaves.map((eave) => eave.soffit),
     fascias: eaves.flatMap((eave) => eave.fascias),
     eaveEnds: eaves.flatMap((eave) => eave.ends),
+    gutters: roofGutters(body, faces),
   }
 }
