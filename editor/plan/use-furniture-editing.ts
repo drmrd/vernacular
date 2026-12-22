@@ -1,8 +1,12 @@
 import { moveFurniture, pointInPolygon, type FurnitureInstance, type Point } from '../../core'
 import type { EditorSession } from '../../bridge'
 import { furnitureSymbol } from './draw-furniture'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { ToolId } from '../tools/active-tool-context'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
+
+const DESCRIPTION = 'Move furniture'
 
 interface FurnitureEditingDeps {
   session: EditorSession
@@ -10,11 +14,13 @@ interface FurnitureEditingDeps {
   selectedFurniture: FurnitureInstance | null
   // The floor the move targets (the active floor); null before any floor is selected.
   activeFloorId: string | null
+  /** A change of the tool, or of the active floor, discards a drag in progress. */
+  tool: ToolId
   viewport: Viewport
 }
 
-// The instance grabbed for the move and the world point the grab began at, so the
-// release can translate the instance by the cursor's displacement.
+// The instance grabbed for the move and the world point the grab began at, so each
+// step can translate the instance by the cursor's displacement.
 interface FurnitureDrag {
   instance: FurnitureInstance
   grab: Point
@@ -31,24 +37,29 @@ function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
 }
 
 /**
- * The footprint drag of the single selected furniture under the select tool: a press
- * inside the footprint takes it, and release dispatches an undoable `moveFurniture`
- * translating the instance by the cursor's displacement from the grab point. No live
- * preview this slice.
+ * The footprint drag of the single selected furniture under the select tool: a press inside the
+ * footprint takes it, each step moves the instance in the session by the cursor's displacement
+ * from the grab point, and the release commits the move as one undo step.
  */
 export function useFurnitureEditing(deps: FurnitureEditingDeps): PlanDragHandlers {
-  const { session, selectedFurniture, activeFloorId, viewport } = deps
-  return usePlanDrag<FurnitureDrag>({
+  const { session, selectedFurniture, activeFloorId, tool, viewport } = deps
+  const step = (drag: FurnitureDrag, at: Point): DragStep<FurnitureDrag> => {
+    const position = movedPosition(drag, at)
+    const moved = activeFloorId !== null && position !== null
+    return {
+      held: drag,
+      commands: moved ? [moveFurniture(activeFloorId, drag.instance.id, position)] : [],
+    }
+  }
+  return useTransactionDrag<FurnitureDrag>({
+    session,
+    description: DESCRIPTION,
     viewport,
+    scope: { tool, activeFloorId },
     grab: (press) =>
       selectedFurniture && pointInPolygon(press, furnitureSymbol(selectedFurniture).corners)
         ? { instance: selectedFurniture, grab: press }
         : null,
-    drop: (drag, at) => {
-      const position = movedPosition(drag, at)
-      if (activeFloorId !== null && position !== null) {
-        session.dispatch(moveFurniture(activeFloorId, drag.instance.id, position))
-      }
-    },
+    step,
   }).handlers
 }

@@ -93,7 +93,13 @@ export function useFurnitureLayer(deps: FurnitureLayerDeps): FurnitureLayer {
   })
   useFurnitureKeyboard({ tool, rotateArmed })
   const selectedFurniture = singleSelectedFurniture(tool, selectedIds, furniture)
-  const editing = useFurnitureEditing({ session, selectedFurniture, activeFloorId, viewport })
+  const editing = useFurnitureEditing({
+    session,
+    selectedFurniture,
+    activeFloorId,
+    tool,
+    viewport,
+  })
   const onPointerMove = useCallback(
     (event: PointerEvent<HTMLCanvasElement>) => {
       if (armedUnderTool(tool, armed) === null) {
