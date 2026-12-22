@@ -472,6 +472,7 @@ export {
   removeOpening,
   resizeOpening,
   resizeOpeningEdge,
+  setOpeningProjection,
   setOpeningType,
 } from './commands/handlers/opening-commands'
 export type {
@@ -598,7 +599,7 @@ export {
 export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
 export { openingRoomSide, withRoomSide } from './scene/opening-room-side'
-export { openingProjectionBox } from './scene/opening-projection'
+export { openingProjection, openingProjectionBox } from './scene/opening-projection'
 export type { Entrance, FrontDirectionInput, PlanDirection } from './scene/front-direction'
 export { PLAN_DOWN, entranceOf, frontDirection } from './scene/front-direction'
 export type { Side } from './scene/entry-pose'
