@@ -78,6 +78,9 @@ export function createEditorSession(project: Project): EditorSession {
     },
     committed: (changes) => notifier.notify({ working: NO_CHANGES, committed: changes }),
   })
+  // Every write path goes through afterCommit. The dispatcher also commits an open transaction
+  // before a write, but silently: a path that skipped this would leave subscribers, autosave, and
+  // the saved mark unaware of the commit.
   const afterCommit = (write: () => DispatchOutcome): DispatchOutcome => {
     transactions.commitOpen()
     return announced(write())
