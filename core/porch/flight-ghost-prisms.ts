@@ -13,7 +13,7 @@ function deckFacePlate({ derived, span }: DrawnFlight, raise: number): GhostPris
   const outward = negate(leftNormal(start, end))
   const out = (point: Point): Point => shift(point, outward, FLIGHT_GHOST_PLATE_THICKNESS_MM)
   return {
-    footprint: [start, end, out(end), out(start)],
+    footprint: [start, out(start), out(end), end],
     bottom: derived.bottom + raise,
     top: derived.bottom + derived.riserCount * derived.riserHeight + raise,
   }
