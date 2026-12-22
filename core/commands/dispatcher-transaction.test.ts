@@ -86,3 +86,15 @@ describe('a transaction of three commands', () => {
     ])
   })
 })
+
+describe('a step that changes nothing in a transaction', () => {
+  it('is unchanged, and leaves nothing to undo on an empty history', () => {
+    const dispatcher = shelfDispatcher()
+    const transaction = dispatcher.begin('Arrange the shelf')
+
+    const outcome = transaction.dispatch(set(0))
+
+    expect(outcome).toEqual({ status: 'unchanged' })
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+})

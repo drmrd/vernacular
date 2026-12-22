@@ -4,6 +4,7 @@ import {
   addWall,
   createEmptyProject,
   isEmptyChangeSet,
+  renameFloor,
   setWallThickness,
   type DispatchOutcome,
   type Project,
@@ -233,5 +234,33 @@ describe('another write while a transaction of a session is open', () => {
     expect(committedIds(changes[0])).toEqual(idsOf([first]))
     expect(transaction.isOpen()).toBe(false)
     expect(next.isOpen()).toBe(true)
+  })
+})
+
+describe('a step of a transaction that changes nothing', () => {
+  function sessionWithOpenTransaction() {
+    const { session, floorId } = sessionOnProjectWithFloor()
+    const transaction = session.beginTransaction('Rename the floor')
+    return { session, floorId, transaction }
+  }
+
+  it('is unchanged and tells no subscriber', () => {
+    const { session, floorId, transaction } = sessionWithOpenTransaction()
+    const changes = listen(session)
+
+    const outcome = transaction.dispatch(renameFloor(floorId, session.getProject().floors[0]!.name))
+
+    expect(outcome).toEqual({ status: 'unchanged' })
+    expect(changes).toEqual([])
+  })
+
+  it('keeps the scene graph that was derived, instead of deriving it again', () => {
+    const { session, floorId, transaction } = sessionWithOpenTransaction()
+    const graph = session.getSceneGraph()
+    expect(session.getSceneGraph()).toBe(graph)
+
+    transaction.dispatch(renameFloor(floorId, session.getProject().floors[0]!.name))
+
+    expect(session.getSceneGraph()).toBe(graph)
   })
 })
