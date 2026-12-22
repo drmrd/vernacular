@@ -55,7 +55,7 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
     if (!this.open) return TRANSACTION_ENDED
     const outcome = this.host.step(command)
-    if (outcome.status !== 'rejected') this.commands.push(command)
+    if (outcome.status === 'applied') this.commands.push(command)
     return outcome
   }
 

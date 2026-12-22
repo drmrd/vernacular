@@ -50,8 +50,7 @@ export class Dispatcher<S extends object, Commands> {
     this.open?.commit()
     this.open = new Transaction(description, {
       state: this.state,
-      step: (command) =>
-        this.run(command, (patch) => ({ status: 'applied', changes: this.readChanges(patch) })),
+      step: (command) => this.run(command, (patch) => this.settleStep(patch)),
       readChanges: this.readChanges,
       record: (entry) => this.steps.add(entry),
     })
@@ -130,6 +129,16 @@ export class Dispatcher<S extends object, Commands> {
   /** The steps that can be undone, the oldest first. */
   history(): readonly HistoryEntry<Commands>[] {
     return this.steps.entries()
+  }
+
+  /** A transaction step that leaves the content as it was is undone at once and is `unchanged`. */
+  private settleStep(patch: DocumentPatch): DispatchOutcome {
+    const changes = this.readChanges(patch)
+    if (isEmptyChangeSet(changes)) {
+      restoreBefore(this.state, patch)
+      return { status: 'unchanged' }
+    }
+    return { status: 'applied', changes }
   }
 
   /** A command that leaves the content as it was is undone at once and leaves no step. */
