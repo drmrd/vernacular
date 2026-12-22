@@ -29,6 +29,15 @@ function commitOpenTransaction(session: EditorSession): void {
   session.transact('Commit the change in progress', [])
 }
 
+/**
+ * Whether a close has work left once it committed the change in progress. The commit and the check
+ * run with no wait between them, so a transaction begun while a flush ran is written too.
+ */
+function hasWorkLeftOnceCommitted(parts: SavePathParts): boolean {
+  commitOpenTransaction(parts.session)
+  return parts.autosave.hasWorkLeft()
+}
+
 /** What a handle saves, flushes, and closes with. */
 export interface SavePathParts {
   readonly autosave: Autosave
@@ -129,7 +138,7 @@ export function createSavePath(parts: SavePathParts): SavePath {
   const endOnce = async (afterEnd: () => Promise<void>): Promise<SaveOutcome> => {
     commitOpenTransaction(parts.session)
     let outcome = await flush()
-    while (outcome.ok && autosave.hasWorkLeft()) {
+    while (outcome.ok && hasWorkLeftOnceCommitted(parts)) {
       outcome = await flush()
     }
     if (!outcome.ok) {
