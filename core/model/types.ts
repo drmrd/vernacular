@@ -121,6 +121,11 @@ export interface Opening {
   orientation: OpeningOrientation
   /** True on the one door that is the project's main entrance. Absent on every other opening. */
   entrance?: true
+  /**
+   * Millimeters the window stands out from the outer face of its host wall. Absent means the
+   * default of the type; a type that does not project ignores it.
+   */
+  projection?: number
   /** Third-party extension data; see {@link Extensions}. */
   extensions?: Extensions
 }

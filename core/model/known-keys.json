@@ -415,12 +415,16 @@
       "entrance": {
         "kind": "leaf"
       },
+      "projection": {
+        "kind": "leaf"
+      },
       "extensions": {
         "kind": "opaque"
       }
     },
     "optional": [
       "entrance",
+      "projection",
       "extensions"
     ]
   },

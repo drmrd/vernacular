@@ -7,6 +7,7 @@ export type RuleNameWithoutDetail =
   | ChimneyRuleName
   | 'element/translation-finite'
   | 'floor/missing'
+  | 'opening/not-on-floor'
   | 'site/ground-level'
   | 'session/closed'
 
