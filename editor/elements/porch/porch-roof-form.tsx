@@ -1,28 +1,31 @@
 import type { ReactElement } from 'react'
 import {
-  porchOutlineForForm,
-  porchRoofFormOf,
-  porchRoofForms,
+  porchRoofFormChange,
+  porchRoofShapeOf,
+  porchRoofShapes,
+  type PeriodId,
   type Porch,
-  type PorchEdge,
+  type PorchRoofFormChange,
 } from '../../../core'
 import { RoofFormButtons } from '../roof/roof-form-buttons'
 
 interface PorchRoofFormProps {
   porch: Porch
-  /** A press with the outline it gives. A refused press shows the rule's sentence. */
-  onPressOutline: (outline: PorchEdge[]) => void
+  /** The period whose starting values a press on a shape gives. */
+  period: PeriodId
+  /** A press with the edge kinds and the roof it gives. A refused press shows the rule's sentence. */
+  onPressForm: (change: PorchRoofFormChange) => void
 }
 
-export function PorchRoofForm({ porch, onPressOutline }: PorchRoofFormProps): ReactElement {
-  const currentForm = porchRoofFormOf(porch)
+export function PorchRoofForm({ porch, period, onPressForm }: PorchRoofFormProps): ReactElement {
+  const currentShape = porchRoofShapeOf(porch)
   return (
     <RoofFormButtons
       label="Roof form"
-      shapes={porchRoofForms(porch)}
-      currentShape={currentForm}
-      onChoose={(form) => {
-        if (form !== currentForm) onPressOutline(porchOutlineForForm(porch, form))
+      shapes={porchRoofShapes(porch)}
+      currentShape={currentShape}
+      onChoose={(shape) => {
+        if (shape !== currentShape) onPressForm(porchRoofFormChange(porch, shape, period))
       }}
     />
   )

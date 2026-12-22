@@ -3,8 +3,10 @@ import {
   DEFAULT_PORCH_ROOF,
   porchParametersOf,
   preferencesForUnits,
+  type PeriodId,
   type PorchEdge,
   type PorchRoof,
+  type PorchRoofFormChange,
 } from '../../../core'
 import { LengthField } from '../../plan/length-field'
 import { PitchField } from '../pitch-field'
@@ -15,6 +17,9 @@ import { PorchRoofSides } from './porch-roof-sides'
 
 interface PorchRoofGroupProps extends PorchPartProps {
   northBearing?: number | undefined
+  period: PeriodId
+  /** A press on a roof form. A refused press shows the rule's sentence. */
+  onPressForm: (change: PorchRoofFormChange) => void
   /** A press that changes the roof edge kinds. A refused press shows the rule's sentence. */
   onPressOutline: (outline: PorchEdge[]) => void
 }
@@ -27,15 +32,17 @@ function RoofFields({
   porch,
   units,
   northBearing,
+  period,
   roof,
   onCommit,
   onPressOutline,
+  onPressForm,
 }: RoofFieldsProps) {
   const commitRoof = (changes: Partial<PorchRoof>) =>
     onCommit({ ...porchParametersOf(porch), roof: { ...roof, ...changes } })
   return (
     <>
-      <PorchRoofForm porch={porch} onPressOutline={onPressOutline} />
+      <PorchRoofForm porch={porch} period={period} onPressForm={onPressForm} />
       <PorchRoofSides porch={porch} northBearing={northBearing} onPressOutline={onPressOutline} />
       <PitchField
         inputId={`porch-roof-pitch-${porch.id}`}

@@ -10,7 +10,7 @@ const meta: Meta<typeof PorchRoofForm> = {
   component: PorchRoofForm,
   tags: ['autodocs'],
   decorators: [atInspectorPanelWidth],
-  args: { porch: samplePorch(), onPressOutline: fn() },
+  args: { porch: samplePorch(), period: 'victorian', onPressForm: fn() },
 }
 
 export default meta

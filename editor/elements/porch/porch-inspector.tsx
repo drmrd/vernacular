@@ -6,13 +6,16 @@ import {
   porchPlateHeight,
   type ProjectCommand,
   type Floor,
+  type PeriodId,
   type Porch,
   type PorchEdge,
   type PorchParameters,
   type Project,
   preferencesForUnits,
+  resolvePeriod,
   setPorchOutline,
   setPorchParameters,
+  setPorchRoofForm,
   type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
@@ -104,13 +107,15 @@ function AddArmButton(): ReactElement {
 interface PorchInspectorBodyProps {
   floor: Floor
   porch: Porch
+  period: PeriodId
   units: UnitSystem
   site: Project['site']
   dispatch: ElementInspectorProps['dispatch']
 }
 
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
-function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
+function PorchInspectorBody(props: PorchInspectorBodyProps) {
+  const { floor, porch, period, units, site, dispatch } = props
   const { refusal, commit, press } = usePressRefusal(dispatch, floor, porch)
   const placement = useStepsPlacement()
   const parametersCommand = (parameters: PorchParameters) =>
@@ -132,7 +137,9 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchRoofGroup
         {...partProps}
         northBearing={site?.northBearing}
+        period={period}
         onPressOutline={pressOutline}
+        onPressForm={(change) => press(setPorchRoofForm(floor.id, porch.id, change))}
       />
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
@@ -153,6 +160,7 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
       key={porch.id}
       floor={floor}
       porch={porch}
+      period={resolvePeriod(props.project, floor.id)}
       units={props.project.meta.units}
       site={props.project.site}
       dispatch={props.dispatch}
