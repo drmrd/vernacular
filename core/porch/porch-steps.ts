@@ -1,4 +1,5 @@
 import { nextOf } from '../geometry/convex-loop-rules'
+import { midpoint } from '../geometry/point'
 import { countToCover, snapPointToDerivedGrid } from '../geometry/tolerance'
 import { leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
@@ -56,6 +57,12 @@ function treadCorners(
   const at = (side: number, depth: number): Point =>
     snapPointToDerivedGrid(shift(shift(center, along, (side * width) / 2), outward, depth))
   return [at(-1, depths.near), at(-1, depths.far), at(1, depths.far), at(1, depths.near)]
+}
+
+/** The middle of the outer edge of the lowest tread, or undefined for a flight with no tread. */
+export function flightFoot(flight: PorchFlight): Point | undefined {
+  const [, outerLeft, outerRight] = flight.treads.at(-1)?.corners ?? []
+  return outerLeft && outerRight ? midpoint(outerLeft, outerRight) : undefined
 }
 
 /** How many risers a flight needs from the grade up to the deck. */

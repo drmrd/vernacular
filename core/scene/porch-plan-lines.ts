@@ -2,7 +2,7 @@ import type { PlanContext, PlanPrimitive } from '../elements/plan-primitive'
 import { distance, midpoint } from '../geometry/point'
 import { leftPerp, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
-import type { PorchFlight } from '../porch/porch-steps'
+import { flightFoot, type PorchFlight } from '../porch/porch-steps'
 import type { PorchSceneNode } from './porch-scene-node'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 
@@ -41,10 +41,10 @@ interface FlightSpan {
 
 function flightSpan(flight: PorchFlight): FlightSpan | undefined {
   const [deckLeft, , , deckRight] = flight.treads[0]?.corners ?? []
-  const [, outerLeft, outerRight] = flight.treads[flight.treads.length - 1]?.corners ?? []
-  if (!deckLeft || !deckRight || !outerLeft || !outerRight) return undefined
+  const tail = flightFoot(flight)
+  if (!deckLeft || !deckRight || !tail) return undefined
   return {
-    tail: midpoint(outerLeft, outerRight),
+    tail,
     tip: midpoint(deckLeft, deckRight),
     width: distance(deckLeft, deckRight),
   }

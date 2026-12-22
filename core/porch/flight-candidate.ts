@@ -8,7 +8,7 @@ import { newFlightPreview, newFlightRun, type NewFlightPreview } from './new-fli
 import type { NewFlightPlace } from './new-porch-steps'
 import { freeOpenEdgeSegments, openEdgeAt } from './open-edge-at'
 import type { PorchContext } from './porch-levels'
-import type { PorchFlight } from './porch-steps'
+import { flightFoot, type PorchFlight } from './porch-steps'
 
 /** Where the user aims a new flight of porch steps. */
 export interface FlightAim {
@@ -56,8 +56,7 @@ function nearestFreeEdgePoint(porch: Porch, point: Point): Point | undefined {
 
 /** The middle of the outer edge of the lowest tread, or of the span for a flight with no tread. */
 function footOf({ derived, span }: NewFlightPreview): Point {
-  const [, outerLeft, outerRight] = derived.treads.at(-1)?.corners ?? []
-  return outerLeft && outerRight ? midpoint(outerLeft, outerRight) : midpoint(span[0], span[1])
+  return flightFoot(derived) ?? midpoint(span[0], span[1])
 }
 
 /** The preview at the nearest open edge with room, moved so its foot is at the aim point. */
