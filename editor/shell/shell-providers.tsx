@@ -3,10 +3,12 @@ import {
   ActiveFloorContext,
   createEnvironmentSessionStore,
   createPerceivedColorStore,
+  createScenePlacementStore,
   createSceneSessionStore,
   createSurfaceSelectionStore,
   EnvironmentSessionProvider,
   PerceivedColorProvider,
+  ScenePlacementProvider,
   SceneSessionProvider,
   SurfaceSelectionProvider,
   useActiveFloorStore,
@@ -51,6 +53,7 @@ import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
 import { ArmedToolSessionHost } from '../tools/armed-tool-session'
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
 import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
+import { ScenePlacementLink } from './scene-placement-link'
 
 interface ShellCommandHandlers {
   onSave?: (() => void) | undefined
@@ -130,6 +133,18 @@ interface ProviderLayerProps extends ShellCommandHandlers {
   children: ReactNode
 }
 
+// The store of what the armed tool asks of the 3D pane, made once, with the layer that fills it from
+// the armed tool's session. It sits inside the session host, whose session it reads.
+function ScenePlacementLayer({ children }: { children: ReactNode }) {
+  const scenePlacement = useMemo(() => createScenePlacementStore(), [])
+  return (
+    <ScenePlacementProvider store={scenePlacement}>
+      <ScenePlacementLink />
+      {children}
+    </ScenePlacementProvider>
+  )
+}
+
 /**
  * The stores the frame's panels share, and the render-nothing layers that ride them.
  * Each store is created once: the surface selection joins the paint inspector to the
@@ -167,7 +182,9 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
             <CommandPalette />
             <SceneSessionProvider store={sceneSession}>
-              <ArmedToolSessionHost>{children}</ArmedToolSessionHost>
+              <ArmedToolSessionHost>
+                <ScenePlacementLayer>{children}</ScenePlacementLayer>
+              </ArmedToolSessionHost>
             </SceneSessionProvider>
           </EnvironmentSessionProvider>
         </PerceivedColorProvider>

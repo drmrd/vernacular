@@ -442,6 +442,12 @@ export const UNCOVERED_COMPONENTS: {
       "the editor shell's provider pyramid and keybinding layer; they only have meaning wrapping the whole shell, so an isolated browser-mode story is not feasible and it is a permanent allowlist candidate (see ADR-0111).",
   },
   {
+    component: 'ShellHarness',
+    file: 'editor/shell/shell-tool-harness-test-support.tsx',
+    reason:
+      'a test harness that mounts the shell providers over test-made stores with a reader of what the shell holds, so the shell tool tests can mount it; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
     component: 'ToolRail',
     file: 'editor/shell/tool-rail.tsx',
     reason:
