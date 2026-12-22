@@ -248,16 +248,16 @@ every handler does.
 
 ### 4.7 Schema and file format
 
-`Floor.bays` is a new optional field, so it is published as revision 4 of schema version 19
-(ADR-0178). It needs no migration step, and a file saved before this change opens as before. The
+`Floor.bays` is a new optional field, so it is published as revision 5 of schema version 19
+(ADR-0178). Revision 4 holds the profile of a porch roof. The bays need no migration step, and a file saved before this change opens as before. The
 work on #1543 adds the bay, its facet entries, and its window settings to
 `core/model/known-keys.json`, publishes
-`schema/19/revision-4/vernacular.schema.json`, regenerates the validators, and adds the bay to
+`schema/19/revision-5/vernacular.schema.json`, regenerates the validators, and adds the bay to
 section 4.1 of the format specification with two invariants: `hostWallId` names a wall of the same
 floor, and `facets` has one entry for each facet. A reader treats a missing entry as a blank facet
 and keeps an entry beyond the facet count without using it.
 
-The garden window adds one more optional field, `projection` on an opening, as the next free revision
+The garden window adds one more optional field, `projection` on an opening, in the same revision
 (section 13).
 
 ## 5. The host relation
@@ -662,7 +662,7 @@ first type from the period of the project is a follow-up.
 | 5   | Do the room and the area grow?              | Yes. The facets are walls of the wall network, so the room walk and the thickness-aware area take them in unchanged.                                                                                     | A footprint polygon added to the room after derivation, which every reader of rooms would have to know about.                                                                                                   |
 | 6   | What does the plan show?                    | Facets as walls, a window symbol in each, the host wall open, and dashed head lines. Other floors show nothing.                                                                                          | One special bay symbol. A hidden-line outline on the floors above and below, which is a follow-up for the oriel.                                                                                                |
 | 7   | Are oriel and garden windows in?            | Yes, by the owner's decision. An oriel is a support setting of a bay. A garden window is a window type with a projection.                                                                                | Leaving both for 1.0.                                                                                                                                                                                           |
-| 8   | Schema and registry?                        | One optional field, `Floor.bays`, as revision 4 of version 19, with no migration. A new bay type registry. The garden window is an entry of the element type registry.                                   | A new schema version with a migration step. Bay types as a closed list in the schema.                                                                                                                           |
+| 8   | Schema and registry?                        | One optional field, `Floor.bays`, as revision 5 of version 19, with no migration. A new bay type registry. The garden window is an entry of the element type registry.                                   | A new schema version with a migration step. Bay types as a closed list in the schema.                                                                                                                           |
 | 9   | Floor slab, roof, and 3D wall?              | The slab and the ceiling follow the room. The walls are built by the wall builder from the facet nodes. The roof is a roof element that the user draws.                                                  | A bay builder in `engine/` that makes its own walls. A roof made by the bay.                                                                                                                                    |
 | 10  | Does it wait for #687 or #688?              | No. It uses the descriptors and registries that have landed, and it builds the host relation itself. It passes the open stretch through the three wall graph builders of today.                          | Waiting for the unified kernel.                                                                                                                                                                                 |
 
@@ -709,7 +709,7 @@ for the session only, and has no stored setting.
   does not wait for #80.
 - #1549 is the list in section 8, not a wall builder for bays.
 - #1550 is the support setting with its rule and preset, and the garden window as an opening type
-  with a projection. Its second schema revision is the `projection` field.
+  with a projection. The `projection` field goes into the same schema revision as the bays.
 
 ## 18. Out of scope
 

@@ -133,9 +133,9 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
     inside the span. Opening edits clamp against bays as they clamp against other openings
     (ADR-0122).
 
-13. **The schema change is a revision.** `Floor.bays` is published as revision 4 of schema
-    version 19 and `Opening.projection` as the next free revision (ADR-0178). Neither needs a
-    migration step.
+13. **The schema change is a revision.** `Floor.bays` and `Opening.projection` are both
+    published in revision 5 of schema version 19 (ADR-0178). Revision 4 holds the profile of a
+    porch roof, which landed first. Neither field needs a migration step.
 
 14. **A bay belongs to one floor.** A bay through two stories is one bay on each floor, with no
     link between them. Other floors draw nothing for a bay.
