@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { distance } from '../geometry/point'
+import { polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import type { GhostPrism } from '../scene/placement-ghost'
@@ -56,6 +57,16 @@ describe('the prisms of the 3D ghost of a candidate flight of porch steps', () =
     expect(prisms.map((prism) => prism.footprint)).toEqual(treads.map((tread) => tread.corners))
     expect(prisms.map((prism) => prism.bottom)).toEqual(treads.map(() => GRADE_MM))
     expect(prisms.map((prism) => prism.top)).toEqual(treads.map((tread) => tread.top))
+  })
+
+  it('winds the footprint of every tread counterclockwise', () => {
+    const prisms = flightGhostPrisms(
+      candidateAt(emptyPorch(), NEAR_THE_EAST_SIDE),
+      SAMPLE_PORCH_CONTEXT,
+    )
+
+    expect(prisms.length).toBeGreaterThan(0)
+    for (const prism of prisms) expect(polygonArea(prism.footprint)).toBeGreaterThan(0)
   })
 
   it('moves a floating flight with its tread corners and raises it by its lift', () => {
@@ -128,6 +139,14 @@ describe('the 3D ghost of a flight with no tread', () => {
     expect(extent.thickness).toBeGreaterThan(0)
     expect(extent.thickness).toBeLessThanOrEqual(PLATE_MAXIMUM_THICKNESS_MM)
     expect(extent.farthest).toBeLessThanOrEqual(PLATE_MAXIMUM_THICKNESS_MM)
+  })
+
+  it('winds its footprint counterclockwise, like the footprint of a tread', () => {
+    const candidate = candidateAt(oneRiser(), NEAR_THE_EAST_SIDE)
+
+    const plate = defined(flightGhostPrisms(candidate, SAMPLE_PORCH_CONTEXT)[0], 'a plate')
+
+    expect(polygonArea(plate.footprint)).toBeGreaterThan(0)
   })
 
   it('is a floating plate raised by the lift and moved to the span of the floating flight', () => {
