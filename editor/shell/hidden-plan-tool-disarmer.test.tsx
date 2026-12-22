@@ -6,7 +6,7 @@ import { mountShell } from './shell-tool-test-support'
 afterEach(cleanup)
 
 const SCENE_SESSION: ToolSession = {
-  scene: { onAim: () => {}, onLeave: () => {}, onPlace: () => {} },
+  scene: { onAim: () => {}, onPlace: () => {} },
 }
 
 const PLAN_TOOL_ON_THE_SELECTION: ToolEntry = {

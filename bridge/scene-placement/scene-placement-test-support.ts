@@ -36,7 +36,6 @@ export function aPlacement(overrides: Partial<ScenePlacement> = {}): ScenePlacem
   return {
     ghost: SNAPPED_GHOST,
     onAim: vi.fn(),
-    onLeave: vi.fn(),
     onPlace: vi.fn(),
     ...overrides,
   }

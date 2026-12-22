@@ -50,7 +50,7 @@ describe('ActiveToolPointerHost for a tool with a session', () => {
       id: 'steps',
       label: 'Steps',
       cursor: 'crosshair',
-      useSession: () => ({ scene: { onAim: vi.fn(), onLeave: vi.fn(), onPlace: vi.fn() } }),
+      useSession: () => ({ scene: { onAim: vi.fn(), onPlace: vi.fn() } }),
     }
     const handlersRef = emptyRef()
     handlersRef.current = { onPointerDown: vi.fn() }

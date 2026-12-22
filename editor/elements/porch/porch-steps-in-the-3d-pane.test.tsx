@@ -43,6 +43,12 @@ describe('the 3D pane placement while "Add steps" is armed', () => {
     expect(sceneGhost(mounted)).toBeNull()
   })
 
+  it('hands the 3D pane an aim handler and a place handler, and none for a pointer that leaves', async () => {
+    const mounted = await mountArmedInSplit()
+
+    expect(Object.keys(heldPlacement(mounted)).sort()).toEqual(['ghost', 'onAim', 'onPlace'])
+  })
+
   it('holds none under Select', () => {
     const mounted = mountPorchWithGround()
 
@@ -107,17 +113,6 @@ describe('an aim in the 3D pane', () => {
 
     expect(mounted.dispatched()).toEqual([])
     expect(liveRegionText()).toBe(before)
-  })
-
-  it('takes the ghost from both views when the pointer leaves the 3D pane', async () => {
-    const mounted = await mountArmedInSplit()
-    aimInScene(mounted, groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM)))
-    expect(mounted.ghostTreads().length).toBeGreaterThan(0)
-
-    act(() => heldPlacement(mounted).onLeave())
-
-    expect(mounted.ghostTreads()).toEqual([])
-    expect(sceneGhost(mounted)).toBeNull()
   })
 })
 

@@ -163,7 +163,6 @@ describe('ScenePlacement in walk mode while the pointer is free', () => {
 
     expect(aim).not.toHaveBeenCalled()
     expect(placement.onAim).not.toHaveBeenCalled()
-    expect(placement.onLeave).not.toHaveBeenCalled()
     expect(placement.onPlace).not.toHaveBeenCalled()
   })
 
@@ -227,7 +226,6 @@ describe('ScenePlacement in walk mode while the pointer is captured', () => {
     releasePointerLock()
 
     expect(placement.onAim).not.toHaveBeenCalled()
-    expect(placement.onLeave).not.toHaveBeenCalled()
     expect(placement.onPlace).not.toHaveBeenCalled()
     expect(ghostObjectsDrawn()).toBe(drawn)
   })
@@ -297,7 +295,6 @@ describe('ScenePlacement in orbit mode', () => {
 
     expect(aim).not.toHaveBeenCalled()
     expect(placement.onAim).not.toHaveBeenCalled()
-    expect(placement.onLeave).not.toHaveBeenCalled()
     expect(placement.onPlace).not.toHaveBeenCalled()
   })
 

@@ -17,7 +17,7 @@ afterEach(() => {
 const GHOST_COLOR = '#336699'
 const DARK_GHOST_COLOR = '#c8b78f'
 
-const SCENE_HANDLERS = { onAim: vi.fn(), onLeave: vi.fn(), onPlace: vi.fn() }
+const SCENE_HANDLERS = { onAim: vi.fn(), onPlace: vi.fn() }
 const SCENE_SESSION: ToolSession = { scene: SCENE_HANDLERS }
 const PLAN_ONLY_SESSION: ToolSession = { plan: { onPointerLeave: () => {} } }
 
@@ -59,12 +59,10 @@ describe('the placement the shell hands the 3D pane', () => {
 
     const placement = shell.store().get()
     placement?.onAim(AIM)
-    placement?.onLeave()
     placement?.onPlace(AIM)
 
     expect(placement).not.toBeNull()
     expect(SCENE_HANDLERS.onAim).toHaveBeenCalledWith(AIM)
-    expect(SCENE_HANDLERS.onLeave).toHaveBeenCalledTimes(1)
     expect(SCENE_HANDLERS.onPlace).toHaveBeenCalledWith(AIM)
   })
 
@@ -118,8 +116,8 @@ describe('the placement the shell hands the 3D pane', () => {
     act(() => shell.feedback().moveGhost(undefined))
 
     expect(shell.store().get()?.ghost).toBeNull()
-    shell.store().get()?.onLeave()
-    expect(SCENE_HANDLERS.onLeave).toHaveBeenCalled()
+    shell.store().get()?.onAim(AIM)
+    expect(SCENE_HANDLERS.onAim).toHaveBeenCalledWith(AIM)
   })
 
   it('holds nothing under Select', () => {
