@@ -4,6 +4,7 @@ import {
   type Bay,
   type BayFace,
   type BayFacetWindow,
+  type ElementType,
   type FacetWindowChange,
   type UnitPreferences,
 } from '../../../core'
@@ -48,6 +49,11 @@ function FacetPicker({ bay, picked, onPick }: FacetPickerProps): ReactElement {
   )
 }
 
+/** A window type that projects from its wall, such as a garden window, has no place on a facet. */
+function fitsInAFacet(windowType: ElementType): boolean {
+  return windowType.opening?.defaultProjection === undefined
+}
+
 export interface WindowTypeFieldProps {
   inputId: string
   label: string
@@ -64,11 +70,13 @@ export function WindowTypeField({
   return (
     <Field htmlFor={inputId} label={label}>
       <select id={inputId} value={type} onChange={(event) => onChoose(event.target.value)}>
-        {groupedOpeningTypes().windows.map((windowType) => (
-          <option key={windowType.id} value={windowType.id}>
-            {openingTypeLabel(windowType)}
-          </option>
-        ))}
+        {groupedOpeningTypes()
+          .windows.filter(fitsInAFacet)
+          .map((windowType) => (
+            <option key={windowType.id} value={windowType.id}>
+              {openingTypeLabel(windowType)}
+            </option>
+          ))}
       </select>
     </Field>
   )
