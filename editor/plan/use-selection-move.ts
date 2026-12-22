@@ -12,6 +12,7 @@ import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import { createDragTransaction, type DragTransaction } from './drag-transaction'
 import { useCancelDragOnEscape } from './use-cancel-drag-on-escape'
+import { useDiscardDragWithItsTool } from './use-discard-drag-with-its-tool'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
 import {
@@ -36,6 +37,8 @@ interface SelectionMoveDeps {
   /** Nodes that are not drawn and so cannot be hit. */
   hiddenNodeIds: ReadonlySet<string>
   preferences: UnitPreferences
+  /** A change of the active floor discards a move in progress. */
+  activeFloorId?: string | null
 }
 
 export interface SelectionMove extends PlanDragHandlers {
@@ -146,5 +149,6 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
     cancel: ({ transaction }) => transaction.cancel(),
   })
   useCancelDragOnEscape(held?.transaction, letGo)
+  useDiscardDragWithItsTool(held?.transaction, letGo, deps)
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }
 }

@@ -294,6 +294,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     hiddenNodeIds,
     preferences,
+    activeFloorId,
   })
   const underlayMove = useUnderlayMove({
     session,
@@ -341,6 +342,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     walls: graph.walls,
     viewport,
     preferences,
+    scope: { tool, activeFloorId },
   })
   const elementHandles = useElementHandles({ session, tool, viewport, activeFloorId })
   const controls = useViewportControls(canvasRef, setViewport)

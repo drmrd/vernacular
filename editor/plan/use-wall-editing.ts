@@ -16,6 +16,7 @@ import type { EditorSession } from '../../bridge'
 import { dragReadout, type DragReadout } from './drag-readout'
 import { createDragTransaction, type DragTransaction } from './drag-transaction'
 import { useCancelDragOnEscape } from './use-cancel-drag-on-escape'
+import { useDiscardDragWithItsTool, type DragScope } from './use-discard-drag-with-its-tool'
 import type { DrawPlanOptions, PreviewSegment } from './draw-plan'
 import { pickWallEndpoint } from './wall-editing'
 import { useHeldAltKey } from './use-held-alt-key'
@@ -39,6 +40,8 @@ interface WallEditingDeps {
   walls: DrawPlanOptions['walls']
   viewport: Viewport
   preferences: UnitPreferences
+  /** A change of the tool or of the active floor discards a drag in progress. */
+  scope?: DragScope
 }
 
 export interface WallEditing extends PlanDragHandlers {
@@ -130,6 +133,7 @@ export function useWallEditing({
   walls,
   viewport,
   preferences,
+  scope,
 }: WallEditingDeps): WallEditing {
   const follow = (drag: EndpointDrag, rawCursor: Point): EndpointDrag => {
     const end = snapping.resolve(rawCursor)
@@ -150,6 +154,7 @@ export function useWallEditing({
     cancel: (drag) => drag.transaction.cancel(),
   })
   useCancelDragOnEscape(held?.transaction, letGo)
+  useDiscardDragWithItsTool(held?.transaction, letGo, scope ?? {})
   const freeAngle = useHeldAltKey(selectedWall !== null)
   const origin = held?.preview.start
   const snapping = useSnapping({ walls: wallsAtPress(walls, held), viewport, origin, freeAngle })
