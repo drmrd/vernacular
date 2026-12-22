@@ -83,6 +83,17 @@ describe('the end of a drag of the selected chair', () => {
     expect(plan.session.canUndo()).toBe(false)
   })
 
+  it('leaves no history entry when the drag comes back to the press before release', () => {
+    const plan = draggedChair()
+
+    plan.dragTo(CHAIR_CENTER)
+    plan.release(CHAIR_CENTER)
+
+    expect(plan.chairPosition()).toEqual(CHAIR_CENTER)
+    expect(plan.session.canUndo()).toBe(false)
+    expect(plan.dispatchedTypes()).toEqual([])
+  })
+
   it('leaves no history entry when another tool becomes the active one', () => {
     const plan = draggedChair()
 

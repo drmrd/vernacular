@@ -91,6 +91,17 @@ describe('the end of a drag of the selected underlay', () => {
     expect(plan.session.canUndo()).toBe(false)
   })
 
+  it('leaves no history entry when the drag comes back to the press before release', async () => {
+    const { plan, start } = await draggedUnderlay()
+
+    plan.fire('pointermove', ORIGIN)
+    plan.fire('pointerup', ORIGIN, RELEASED)
+
+    expect(plan.offset()).toEqual(start)
+    expect(plan.session.canUndo()).toBe(false)
+    expect(plan.dispatchedTypes()).toEqual([])
+  })
+
   it('leaves no history entry when another tool becomes the active one', async () => {
     const { plan, start } = await draggedUnderlay()
 
