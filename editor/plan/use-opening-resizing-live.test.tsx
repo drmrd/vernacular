@@ -9,6 +9,7 @@ import {
   GROUND,
   mountDragPlan,
   readoutText,
+  UPPER,
 } from './plan-drag-test-support'
 
 afterEach(() => {
@@ -121,6 +122,17 @@ describe('the end of a drag of a jamb of the selected door', () => {
     const plan = draggedJamb()
 
     plan.changeTool('draw-wall')
+    plan.release(WIDER_BY_150)
+
+    expect(plan.door().width).toBe(DOOR_WIDTH_MM)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+
+  it('leaves no history entry when the active floor changes', () => {
+    const plan = draggedJamb()
+
+    plan.changeActiveFloor(UPPER)
+    expect(plan.door().width).toBe(DOOR_WIDTH_MM)
     plan.release(WIDER_BY_150)
 
     expect(plan.door().width).toBe(DOOR_WIDTH_MM)

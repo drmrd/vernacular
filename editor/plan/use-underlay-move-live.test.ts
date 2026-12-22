@@ -7,6 +7,7 @@ import {
   mountUnderlayPlan,
   ORIGIN,
   UNDERLAY_LEFT_PX,
+  UPPER,
 } from './plan-underlay-drag-test-support'
 
 afterEach(() => {
@@ -106,6 +107,17 @@ describe('the end of a drag of the selected underlay', () => {
     const { plan, start } = await draggedUnderlay()
 
     plan.changeTool('draw-wall')
+    plan.fire('pointerup', DRAG, RELEASED)
+
+    expect(plan.offset()).toEqual(start)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+
+  it('leaves no history entry when the active floor changes', async () => {
+    const { plan, start } = await draggedUnderlay()
+
+    plan.changeActiveFloor(UPPER)
+    expect(plan.offset()).toEqual(start)
     plan.fire('pointerup', DRAG, RELEASED)
 
     expect(plan.offset()).toEqual(start)

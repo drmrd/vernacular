@@ -2,7 +2,7 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addFloor, type Point } from '../../core'
 import { pressEscape } from '../elements/roof/roof-tool-plan-test-support'
-import { cancelPointer, CHAIR_CENTER, mountDragPlan } from './plan-drag-test-support'
+import { cancelPointer, CHAIR_CENTER, mountDragPlan, UPPER } from './plan-drag-test-support'
 
 afterEach(() => {
   cleanup()
@@ -98,6 +98,17 @@ describe('the end of a drag of the selected chair', () => {
     const plan = draggedChair()
 
     plan.changeTool('draw-wall')
+    plan.release(ONE_METER_EAST)
+
+    expect(plan.chairPosition()).toEqual(CHAIR_CENTER)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+
+  it('leaves no history entry when the active floor changes', () => {
+    const plan = draggedChair()
+
+    plan.changeActiveFloor(UPPER)
+    expect(plan.chairPosition()).toEqual(CHAIR_CENTER)
     plan.release(ONE_METER_EAST)
 
     expect(plan.chairPosition()).toEqual(CHAIR_CENTER)

@@ -1,7 +1,13 @@
 import { createElement } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, vi } from 'vitest'
-import { AssetCacheProvider, createActiveFloorStore, type AssetCache } from '../../bridge'
+import {
+  AssetCacheProvider,
+  createActiveFloorStore,
+  type ActiveFloorStore,
+  type AssetCache,
+  type EditorSession,
+} from '../../bridge'
 import { createEmptyProject, createFloor, createUnderlay, type Point } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
@@ -11,6 +17,8 @@ import { recordSentCommands } from './sent-commands-test-support'
 import type { ViewportValue } from './viewport-context'
 
 const FLOOR = 'ground'
+/** A second floor, with no underlay, that a test can make the active one. */
+export const UPPER = 'upper'
 const UNDERLAY_PIXELS = 400
 const PLAN_OFFSET = 200
 const INSIDE_PX = 100
@@ -38,7 +46,10 @@ function projectWithUnderlay() {
     width: UNDERLAY_PIXELS,
     height: UNDERLAY_PIXELS,
   })
-  project.floors = [{ ...createFloor('Ground', { id: FLOOR }), underlays: [underlay] }]
+  project.floors = [
+    { ...createFloor('Ground', { id: FLOOR }), underlays: [underlay] },
+    createFloor('Upper', { id: UPPER, elevation: 2700 }),
+  ]
   return project
 }
 
@@ -76,6 +87,28 @@ function pointerEventAt(type: string, at: Point, who: Who): MouseEvent {
   return event
 }
 
+interface Reported {
+  view?: ViewportValue
+  tools?: ActiveToolValue
+}
+
+// Renders the plan over the session, noting the viewport and the tool values that it reports.
+function renderPlan(session: EditorSession, activeFloor: ActiveFloorStore): Reported {
+  const reported: Reported = {}
+  render(
+    createElement(AssetCacheProvider, {
+      assets: decodingAssets(),
+      children: createElement(PlanHarness, {
+        session,
+        activeFloor,
+        report: (value: ViewportValue) => (reported.view = value),
+        reportTool: (value: ActiveToolValue) => (reported.tools = value),
+      }),
+    }),
+  )
+  return reported
+}
+
 /**
  * The plan under the Select tool over a floor holding one underlay of 400 px at 1 mm to the
  * pixel, selected by a click, at a fixed zoom of 1 so that one screen pixel is one millimeter.
@@ -85,21 +118,10 @@ export async function mountUnderlayPlan() {
   const recorder = recordingContext()
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
   const session = createEditorSession(projectWithUnderlay())
-  let view: ViewportValue | undefined
-  let tools: ActiveToolValue | undefined
-  render(
-    createElement(AssetCacheProvider, {
-      assets: decodingAssets(),
-      children: createElement(PlanHarness, {
-        session,
-        activeFloor: createActiveFloorStore(FLOOR),
-        report: (value: ViewportValue) => (view = value),
-        reportTool: (value: ActiveToolValue) => (tools = value),
-      }),
-    }),
-  )
-  act(() => view?.setViewport({ scale: 1, offset: { x: PLAN_OFFSET, y: PLAN_OFFSET } }))
-  act(() => tools?.setTool('select'))
+  const activeFloor = createActiveFloorStore(FLOOR)
+  const reported = renderPlan(session, activeFloor)
+  act(() => reported.view?.setViewport({ scale: 1, offset: { x: PLAN_OFFSET, y: PLAN_OFFSET } }))
+  act(() => reported.tools?.setTool('select'))
   await waitFor(() => expect(recorder.images.length).toBeGreaterThan(0))
   const canvas = screen.getByLabelText('Floor plan')
   stubCanvas(canvas)
@@ -117,7 +139,9 @@ export async function mountUnderlayPlan() {
     dispatchedTypes: sent.types,
     session,
     /** Puts another tool in hand, as a click on the toolbar does. */
-    changeTool: (tool: ToolId) => act(() => tools?.setTool(tool)),
+    changeTool: (tool: ToolId) => act(() => reported.tools?.setTool(tool)),
+    /** Makes the floor of that id the active one, as a click on the floor switcher does. */
+    changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
     offset: () => session.getProject().floors[0]?.underlays[0]?.placement.offset,
     paintedDx: () => recorder.images.at(-1)?.dx,
   }

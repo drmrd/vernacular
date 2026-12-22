@@ -2,7 +2,7 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createOpening, moveOpening, placeOpening } from '../../core'
 import { pressEscape } from '../elements/roof/roof-tool-plan-test-support'
-import { cancelPointer, DOOR_CENTER, GROUND, mountDragPlan } from './plan-drag-test-support'
+import { cancelPointer, DOOR_CENTER, GROUND, mountDragPlan, UPPER } from './plan-drag-test-support'
 
 afterEach(() => {
   cleanup()
@@ -103,6 +103,17 @@ describe('the end of a drag of the selected door', () => {
     const plan = draggedDoor()
 
     plan.changeTool('draw-wall')
+    plan.release(SLID_ONE_METER)
+
+    expect(plan.door().position).toBe(DOOR_CENTER.x)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+
+  it('leaves no history entry when the active floor changes', () => {
+    const plan = draggedDoor()
+
+    plan.changeActiveFloor(UPPER)
+    expect(plan.door().position).toBe(DOOR_CENTER.x)
     plan.release(SLID_ONE_METER)
 
     expect(plan.door().position).toBe(DOOR_CENTER.x)
