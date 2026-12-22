@@ -129,7 +129,10 @@ A plan press, a placing click in the 3D pane, and Enter all add the flight of th
 shown, and never compute another. Each is one `floor/add-porch-steps`, one undo step (ADR-0276).
 The live region says "Steps added", the tool returns to Select, and the porch stays selected. A
 press while the ghost floats adds nothing, shows "Steps go on an open side", leaves the ghost
-floating, and keeps the tool armed. Aims, ghost moves, and arrow keys dispatch nothing.
+floating, and keeps the tool armed. A flight that a rule refuses adds nothing either. The tool
+shows the rule's sentence as its notice and in the live region and stays armed with the ghost and
+its candidate point, so the arrow keys and Enter go on from there. Aims, ghost moves, and arrow keys
+dispatch nothing.
 
 ### The ghost
 
@@ -193,8 +196,9 @@ is armed while the plan is hidden, by a click or a key on "Add steps" in the 3D-
 switch to that view while armed, the ghost goes to the starting place, and the scene pane shows and
 speaks "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the pointer aims them".
 The armed sentence for a click is not used there, because with the orbit camera a click on the 3D
-pane adds nothing. A switch back to a view with the plan keeps the ghost where it is until the next
-aim or arrow key. Escape ends the placement in every view.
+pane adds nothing. A switch back to a view with the plan keeps the ghost and its candidate point
+where they stood, keeps the marks, and drops the notice of the 3D pane. The ghost stays there until
+the next aim, pointer move, or arrow key. Escape ends the placement in every view.
 
 ### The arrow keys in the 3D-only view
 

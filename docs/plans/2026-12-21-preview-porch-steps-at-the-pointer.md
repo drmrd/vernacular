@@ -1148,8 +1148,9 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   in the inspector ("East steps", "East steps 2"). Undo once and count one. Then from the keyboard:
   focus "Add steps", press Enter, press ArrowRight a few times, press Enter, hear "Steps added".
   Do the same with Space: focus "Add steps", press Space to arm, press ArrowRight, press Space to
-  add, and expect Select and one new flight, so the journey shows on Chromium, Firefox, and WebKit
-  that the release of Space does not arm the placement again. Then arm again and press Escape:
+  add, and expect Select and one new flight, so the journey shows on Chromium and Firefox that the
+  release of Space does not arm the placement again. Headless WebKit does not render the editor
+  shell, so the journey skips WebKit, as `draw-a-porch.spec.ts` does. Then arm again and press Escape:
   nothing added. After cycle 28 add the 3D-only leg, which needs no
   GPU: switch to the 3D-only view, focus "Add steps", press Enter, read the notice of
   `porchStepsReadyInSceneSentence` in the scene pane, press Enter, hear "Steps added", and count the
@@ -1176,6 +1177,9 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   placed east flight and the feedback layer with the snapped ghost beside it, so the faint look is
   judged next to a placed flight. The session host's story (cycle 7), `ScenePlacementLink` (cycle 23), and
   `SceneToolStatus` (cycle 24). Story baselines are made on CI; take them from the CI run.
+  `StepsGhostBesideAFlight` was not built. `GhostOfAFlight` judges the faint plan look of a snapped
+  and a floating ghost with the marks, and the `porch-steps-ghost` scene baseline judges the ghost
+  beside a placed flight in 3D, so the story was dropped.
 - **Scene baselines** (a `test(e2e):` commit after cycle 22): the two harness scenes of cycle 22,
   drawn by `SceneHarnessView` with a placement ghost group made from the core candidate of the
   fixture's porch at a fixed aim, in a fixed ghost color the app passes as it passes the drafting

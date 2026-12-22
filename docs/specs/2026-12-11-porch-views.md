@@ -431,11 +431,11 @@ starting place, the middle of the longest free stretch of any open edge. The arr
 The 3D pane shows the same flight in both camera modes. In walk mode the pointer aims it there too,
 and a click places it without capturing the pointer. With the orbit camera the 3D pane only shows
 it (ADR-0292). In the 3D-only view the placement stays armed: arming there, or switching there
-while armed, puts the flight at the starting place and shows a sentence that names the keys. There
-the arrow keys follow the camera, so Up moves the flight away from the viewer (a default the owner
-has yet to confirm, ADR-0293). The button never
-adds a flight at a place of its own choosing. When no open edge has room for a flight, the button is
-unavailable and says why.
+while armed, puts the flight at the starting place and shows a sentence that names the keys. A
+switch back to a view with the plan keeps the flight where it stood. In the 3D-only view the arrow
+keys follow the camera, so Up moves the flight away from the viewer (a default the owner has yet to
+confirm, ADR-0293). The button never adds a flight at a place of its own choosing. When no open edge
+has room for a flight, the button is unavailable and says why.
 
 The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
 its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges
@@ -513,7 +513,8 @@ which is when the button is unavailable.
 to the open edge within the aim's snap radius plus the run of a new flight, or the flight of the
 nearest open edge with room, floating with its foot at the aim. The plan pointer, the keyboard, and
 the 3D pane in walk mode each make an aim, and a placement adds the flight of the candidate that is
-shown (ADR-0293).
+shown (ADR-0293). When a rule refuses that flight, the placement adds nothing. The tool shows the
+rule's sentence as its notice and in the live region, and stays armed with the flight where it was.
 
 ## 10. Tests and baselines
 
