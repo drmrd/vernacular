@@ -59,9 +59,11 @@ export function parametersOf(command: ProjectCommand | undefined): string | unde
 }
 
 /**
- * Sends one step of the move as an undo step that replaces the move's own newest one, so the move
- * stays one undo step. Only a step that applied makes the newest undo step this move's, so the next
- * step after a refused one starts its own undo step.
+ * Records the whole move so far as its one undo step. The session cannot reopen a step it has
+ * committed, so the move takes back its own newest step and records the move again as a drag
+ * transaction of one command, until the session can join the steps of a run itself. When the
+ * project refuses the command, the move puts back the step it took back, so a refused step leaves
+ * the element where the move had taken it and the move still owns its undo step.
  */
 function sendStep(session: EditorSession, move: HandleMove, command: ProjectCommand): void {
   const undid = ownsNewestStep(session, move)
@@ -95,9 +97,7 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   const command = commandTo(move, point)
   if (command === undefined) return
   const parameters = parametersOf(command)
-  // An undo during the move takes the element back, so the last parameters no longer describe it.
-  const undone = move.graphAfterMove !== undefined && !ownsNewestStep(session, move)
-  if (parameters === move.shownParameters && !undone) return
+  if (parameters === move.shownParameters) return
   move.shownParameters = parameters
   sendStep(session, move, command)
 }
