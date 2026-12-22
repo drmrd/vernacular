@@ -5,7 +5,7 @@ import {
 } from '../../bay/bay-facet-windows'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
-import { checkBayPlace } from '../../bay/bay-rules'
+import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
 import { checkBayWindows, type HostedBay } from '../../bay/bay-window-rules'
 import { bayRejection } from '../../bay/bay-rejection'
 import { convertedToBayType } from '../../bay/convert-bay-type'
@@ -59,6 +59,7 @@ const addBayHandler: CommandHandler<Project, AddBayParams> = {
     const floor = requireFloor(state, floorId)
     requireNoBayIdTaken(state, bay.id)
     requireNoRefusal(checkBayPlace(bay, floorAsDrawn(floor)))
+    requireNoRefusal(checkBaySupport(bay, floor, state.floors))
     requireNoRefusal(checkBayWindows(hostedOn(bay, floor)))
     mapTargetFloor(state, floorId, (target) => ({ ...target, bays: [...(target.bays ?? []), bay] }))
   },
@@ -101,6 +102,7 @@ function reshapeBay(
   changeBay(state, ids, (bay, floor) => {
     const reshaped = reshape(bay, floor)
     requireNoRefusal(checkBayChange(bay, reshaped, floor))
+    if (bay.support !== 'bracket') requireNoRefusal(checkBaySupport(reshaped, floor, state.floors))
     return reshaped
   })
 }

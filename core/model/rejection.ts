@@ -75,6 +75,7 @@ export type BayRuleName =
   | 'bay/size'
   | 'bay/clear-span'
   | 'bay/facet-window'
+  | 'bay/support'
 
 type ChimneyRuleName = 'chimney/footprint-measure' | 'chimney/height-above-roof'
 

@@ -92,6 +92,16 @@ export function checkBayStretch(bay: Bay, floor: Floor): string | undefined {
   return liesOnWall(bay, hostWall) ? checkBaySpan(bay, floor) : BAY_MESSAGES.notOnTheWall
 }
 
+/** The message when an oriel stands on the lowest floor of the project, or undefined for none. */
+export function checkBaySupport(
+  bay: Bay,
+  floor: Floor,
+  floors: readonly Floor[],
+): string | undefined {
+  const isLowest = floors.every((other) => other.elevation >= floor.elevation)
+  return bay.support === 'bracket' && isLowest ? BAY_MESSAGES.orielOnTheLowestFloor : undefined
+}
+
 /** The message of the first rule that the bay breaks on its floor, its windows aside. */
 export function checkBayPlace(bay: Bay, floor: Floor): string | undefined {
   return firstBroken(BAY_RULES, bay) ?? checkBayStretch(bay, floor)

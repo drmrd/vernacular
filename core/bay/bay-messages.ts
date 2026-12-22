@@ -10,6 +10,7 @@ export const BAY_MESSAGES = {
   segmentsNotWhole: 'The number of facets of a bay must be a whole number',
   bowTooDeep: 'A bow window must be no deeper than half its width',
   segmentsOutOfRange: 'A bow window must have 3 to 9 facets',
+  orielOnTheLowestFloor: 'An oriel cannot stand on the lowest floor',
   acrossAnOpening: 'The bay would cross a door or a window on its wall',
   acrossAnotherBay: 'The bay would cross another bay on its wall',
   acrossAJunction: 'Another wall meets the wall inside the bay',
