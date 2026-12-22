@@ -14,7 +14,7 @@ import {
   aimByPointer,
   clickPixel,
   ghostObjectsDrawn,
-  groupsOnScene,
+  groupsAdded,
   placementScene,
   placementThree,
   PLACEMENT_CANVAS_SIZE,
@@ -124,7 +124,22 @@ describe.each<NavMode>(['orbit', 'walk'])('ScenePlacement in %s mode', (mode) =>
     unmount()
 
     expect(placementScene.remove).toHaveBeenCalledTimes(1)
-    expect(placementScene.remove).toHaveBeenCalledWith(groupsOnScene()[0])
+    expect(placementScene.remove).toHaveBeenCalledWith(groupsAdded()[0])
+    expect(drawnWhenRemoved).toBe(0)
+  })
+
+  it('empties the ghost and takes its group from the scene when the placement ends', () => {
+    const { store } = mount(mode)
+    act(() => store.set(aPlacement()))
+    let drawnWhenRemoved = -1
+    placementScene.remove.mockImplementation(() => {
+      drawnWhenRemoved = ghostObjectsDrawn()
+    })
+
+    act(() => store.set(null))
+
+    expect(placementScene.remove).toHaveBeenCalledTimes(1)
+    expect(placementScene.remove).toHaveBeenCalledWith(groupsAdded()[0])
     expect(drawnWhenRemoved).toBe(0)
   })
 })

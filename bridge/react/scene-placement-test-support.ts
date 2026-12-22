@@ -158,14 +158,14 @@ interface GhostGroup {
   readonly children: readonly unknown[]
 }
 
-/** The groups the placement has put on the persistent scene. */
-export function groupsOnScene(): GhostGroup[] {
+/** Every group the placement has added to the persistent scene, the ones it later took away included. */
+export function groupsAdded(): GhostGroup[] {
   return placementScene.add.mock.calls.map(([group]) => group as GhostGroup)
 }
 
 /** What the scene shows of the ghost: how many objects its groups hold between them. */
 export function ghostObjectsDrawn(): number {
-  return groupsOnScene().reduce((total, group) => total + group.children.length, 0)
+  return groupsAdded().reduce((total, group) => total + group.children.length, 0)
 }
 
 /** The pointer listeners the placement has put on the canvas, by event type. */
