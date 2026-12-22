@@ -145,7 +145,7 @@ export function surfaceKeyOwnerId(key: string): string {
   if (parts[0] === 'wall-face' && sideIndex !== -1) {
     return parts.slice(1, sideIndex).join(SURFACE_KEY_SEPARATOR)
   }
-  return key.split(SURFACE_KEY_SEPARATOR)[1] ?? ''
+  return parts[1] ?? ''
 }
 
 function surfaceKeyParts(ref: SurfaceRef): string[] {
