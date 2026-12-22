@@ -29,7 +29,7 @@ const SCENE_TOOL: ToolEntry = {
   id: 'place-example',
   label: 'Place example',
   cursor: 'crosshair',
-  useSession: () => ({ scene: { onAim: () => {}, onLeave: () => {}, onPlace: () => {} } }),
+  useSession: () => ({ scene: { onAim: () => {}, onPlace: () => {} } }),
 }
 
 const PRISM = {

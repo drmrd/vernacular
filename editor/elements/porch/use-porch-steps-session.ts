@@ -87,7 +87,7 @@ function usePorchStepsSceneHandlers(
     placeCandidate(selected, sceneCandidateAt(selected, aim).candidate)
   }
 
-  return { onAim, onPlace, onLeave: () => moveGhost(undefined) }
+  return { onAim, onPlace }
 }
 
 /** The feedback with its sentence as the notice, which the 3D pane shows while the plan is hidden. */
@@ -204,7 +204,6 @@ function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
       },
       scene: {
         onAim: (aim) => latest.current.scene.onAim(aim),
-        onLeave: () => latest.current.scene.onLeave(),
         onPlace: (aim) => latest.current.scene.onPlace(aim),
       },
     }),

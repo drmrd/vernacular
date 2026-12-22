@@ -13,7 +13,7 @@ function PlacementReadout() {
 
 function storeHoldingAPlacement() {
   const store = createScenePlacementStore()
-  store.set({ ghost: null, onAim: () => {}, onLeave: () => {}, onPlace: () => {} })
+  store.set({ ghost: null, onAim: () => {}, onPlace: () => {} })
   return store
 }
 

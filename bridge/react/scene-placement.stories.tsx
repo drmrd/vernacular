@@ -58,8 +58,7 @@ function MountedSignal({ onMounted }: { onMounted: () => void }) {
 // A store that already holds the placement, so the stage needs no effect to fill it.
 function storeHolding(ghost: PlacementGhost, onPlace: () => void): ScenePlacementStore {
   const store = createScenePlacementStore()
-  const ignore = () => {}
-  store.set({ ghost, onAim: ignore, onLeave: ignore, onPlace })
+  store.set({ ghost, onAim: () => {}, onPlace })
   return store
 }
 

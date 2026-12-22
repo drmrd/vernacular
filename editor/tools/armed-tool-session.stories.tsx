@@ -21,7 +21,7 @@ const SESSION_TOOL: ToolEntry = {
   cursor: 'crosshair',
   useSession: () => ({
     plan: { onPointerDown: () => {} },
-    scene: { onAim: () => {}, onLeave: () => {}, onPlace: () => {} },
+    scene: { onAim: () => {}, onPlace: () => {} },
   }),
 }
 
