@@ -5,6 +5,7 @@ import type { Bay } from '../model/bay'
 import type { Point, Wall } from '../model/types'
 import { builtinBayTypes, type BayForm } from '../registries/bay-types'
 import { getEntry } from '../registries/registry'
+import { bayTypeNamed } from './bay-type-named'
 import { bowCorners } from './bow-arc'
 
 /** One facet of a bay as a stretch of wall centerline. */
@@ -49,7 +50,10 @@ export function sideAngles(bay: Bay): BaySideAngles | undefined {
 }
 
 function bayCorners(bay: Bay): BayCorner[] {
-  if (bayForm(bay) === 'bow') return bowCorners(bay)
+  if (bayForm(bay) === 'bow') {
+    const segments = bay.segments ?? bayTypeNamed(bay.type).defaults.segments ?? 0
+    return bowCorners({ ...bay, segments })
+  }
   const angles = sideAngles(bay)
   const half = bay.width / 2
   return [
