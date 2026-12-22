@@ -1,5 +1,5 @@
 import { useFrame, useThree, type RootState } from '@react-three/fiber'
-import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
 import type { SceneAim } from '../../core'
 import type { SceneView } from '../../engine'
@@ -23,6 +23,12 @@ function usePointerAim(aim: SceneView['aim']): AimAtPointer {
   const raycaster = useThree((state) => state.raycaster)
   const domElement = useThree((state) => state.gl.domElement)
   const viewportHeightPx = useThree((state) => state.size.height)
+  // Read at the aim, not a dependency: a resize must not tear down the listeners and forget the
+  // pointer that rests on the canvas.
+  const viewportHeight = useRef(viewportHeightPx)
+  useLayoutEffect(() => {
+    viewportHeight.current = viewportHeightPx
+  }, [viewportHeightPx])
   return useCallback(
     (pointer) =>
       aim({
@@ -30,9 +36,9 @@ function usePointerAim(aim: SceneView['aim']): AimAtPointer {
         // The live pane's camera is a perspective one in both camera modes.
         camera: camera as AimRequest['camera'],
         ndc: pointerNdc(pointer, domElement),
-        viewportHeightPx,
+        viewportHeightPx: viewportHeight.current,
       }),
-    [aim, raycaster, camera, domElement, viewportHeightPx],
+    [aim, raycaster, camera, domElement],
   )
 }
 
