@@ -178,3 +178,21 @@ describe('changesBetween on documents with equal content', () => {
     },
   )
 })
+
+describe('changesBetween on the kind of a nested value', () => {
+  it('lists the extensions part when a list in it becomes a record with the same index keys', () => {
+    const list = [1]
+
+    expect(between({ extensions: { held: list } }, { extensions: { held: { ...list } } })).toEqual(
+      listing({ parts: ['extensions'] }),
+    )
+  })
+
+  it('lists nothing for the extensions part when it holds an equal record with no prototype', () => {
+    const bare = () => Object.assign(Object.create(null) as object, { value: 1 })
+
+    expect(between({ extensions: { held: bare() } }, { extensions: { held: bare() } })).toEqual(
+      listing(),
+    )
+  })
+})
