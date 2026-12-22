@@ -841,7 +841,7 @@ export {
   pointsCoincide,
 } from './geometry/tolerance'
 export type { LinePath, WallPath } from './geometry/wall-path'
-export { linePath, pathEnd, pathStart, wallPath } from './geometry/wall-path'
+export { linePath, pathEnd, pathStart, pointAlong, wallPath } from './geometry/wall-path'
 export type {
   WallFaceCorners,
   WallFaceGap,
