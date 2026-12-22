@@ -6,11 +6,15 @@ import {
   createBay,
   createEmptyProject,
   createFloor,
+  createOpening,
   createWall,
   deriveSceneGraph,
   elementKey,
   elementPlanPrimitives,
+  sceneGraphForFloor,
   type Bay,
+  type Floor,
+  type Opening,
   type SceneGraph,
 } from '../../core'
 import { drawPlan } from './draw-plan'
@@ -20,7 +24,8 @@ import { resolvePlanPalette } from './plan-palette'
 // The plan symbol of a bay window, drawn the way the plan canvas draws it: the palette is read
 // off the canvas element, so a theme wrapper around the canvas decides the inks. The host wall
 // is open across the bay, the facets and their windows stand in front of it, and a selected bay
-// shows its facets, windows, and open stretch in the selection color together.
+// shows its facets, windows, and open stretch in the selection color together. An oriel is drawn on
+// its own floor, and a garden window is a box in front of a wall that stays closed.
 
 const CANVAS_WIDTH = 560
 const CANVAS_HEIGHT = 420
@@ -32,21 +37,30 @@ const ROOM_DEPTH_MM = 5000
 const BAY_MIDDLE_MM = 4000
 const HEAD_HEIGHT_MM = 2100
 const BAY_ID = 'bay-1'
+const GROUND_FLOOR_ID = 'ground'
+const UPPER_FLOOR_ID = 'upper'
+const UPPER_FLOOR_ELEVATION_MM = 3000
+const ORIEL_WIDTH_MM = 1800
+const ORIEL_DEPTH_MM = 450
+const BAY_BESIDE_A_WINDOW_MM = 2600
+const GARDEN_WINDOW_MIDDLE_MM = 6000
 
-function roomScene(bay: Bay): SceneGraph {
+function roomWalls(idPrefix = ''): Floor['walls'] {
   const corners = [
     { x: 0, y: 0 },
     { x: ROOM_WIDTH_MM, y: 0 },
     { x: ROOM_WIDTH_MM, y: ROOM_DEPTH_MM },
     { x: 0, y: ROOM_DEPTH_MM },
   ]
-  const walls = corners.map((start, index) =>
+  return corners.map((start, index) =>
     createWall(start, corners[(index + 1) % corners.length]!, {
-      id: ['south', 'east', 'north', 'west'][index]!,
+      id: `${idPrefix}${['south', 'east', 'north', 'west'][index]!}`,
       thickness: WALL_THICKNESS_MM,
     }),
   )
-  const floor = { ...createFloor('Ground', { id: 'ground', walls }), bays: [bay] }
+}
+
+function sceneOf(floors: Floor[]): SceneGraph {
   const project = {
     ...createEmptyProject({
       name: 'Sample bay',
@@ -54,9 +68,27 @@ function roomScene(bay: Bay): SceneGraph {
       period: 'victorian',
       appVersion: 'stories',
     }),
-    floors: [floor],
+    floors,
   }
   return deriveSceneGraph(project, BUILTIN_ELEMENT_KINDS)
+}
+
+function groundFloor(changes: Partial<Floor> = {}): Floor {
+  return { ...createFloor('Ground', { id: GROUND_FLOOR_ID, walls: roomWalls() }), ...changes }
+}
+
+function roomScene(bay: Bay, openings: Opening[] = []): SceneGraph {
+  return sceneOf([groundFloor({ bays: [bay], openings })])
+}
+
+/** The upper floor of a house of two stories, with this bay on it and none on the ground floor. */
+function upperRoomScene(bay: Bay): SceneGraph {
+  const upper = createFloor('Upper', {
+    id: UPPER_FLOOR_ID,
+    elevation: UPPER_FLOOR_ELEVATION_MM,
+    walls: roomWalls('upper-'),
+  })
+  return sceneGraphForFloor(sceneOf([groundFloor(), { ...upper, bays: [bay] }]), UPPER_FLOOR_ID)
 }
 
 function bayOnTheSouthWall(type: string, changes: Partial<Bay> = {}): Bay {
@@ -76,6 +108,7 @@ interface BayPlan {
   scene: SceneGraph
   label: string
   selected?: boolean
+  floorId?: string
 }
 
 // The south wall runs along the bottom of the canvas, so a bay on its outside stands below it.
@@ -96,6 +129,29 @@ const BOX_SELECTED: BayPlan = { ...BOX, selected: true }
 const WITH_HEAD_HEIGHT: BayPlan = {
   scene: roomScene(bayOnTheSouthWall('canted-bay', { headHeight: HEAD_HEIGHT_MM })),
   label: 'Floor plan of a room with a canted bay window under dashed head lines',
+}
+const ORIEL: BayPlan = {
+  scene: upperRoomScene(
+    bayOnTheSouthWall('canted-bay', {
+      hostWallId: 'upper-south',
+      support: 'bracket',
+      width: ORIEL_WIDTH_MM,
+      depth: ORIEL_DEPTH_MM,
+    }),
+  ),
+  label: 'Floor plan of an upper room with an oriel window on its south wall',
+  floorId: UPPER_FLOOR_ID,
+}
+const GARDEN_WINDOW: BayPlan = {
+  scene: roomScene(bayOnTheSouthWall('canted-bay', { position: BAY_BESIDE_A_WINDOW_MM }), [
+    createOpening({
+      id: 'garden-window-1',
+      type: 'garden-window',
+      hostWallId: 'south',
+      position: GARDEN_WINDOW_MIDDLE_MM,
+    }),
+  ]),
+  label: 'Floor plan of a room with a canted bay window and a garden window on its south wall',
 }
 
 interface BayPlanCanvasProps {
@@ -123,7 +179,7 @@ function BayPlanCanvas({ plan, theme }: BayPlanCanvasProps) {
       selectedNodeIds: new Set(plan.selected ? [elementKey({ kind: 'bay', id: BAY_ID })] : []),
       palette,
       elementPrimitives: elementPlanPrimitives(plan.scene, BUILTIN_ELEMENT_KINDS, {
-        floorId: 'ground',
+        floorId: plan.floorId ?? GROUND_FLOOR_ID,
       }),
     })
   }, [plan])
@@ -184,3 +240,13 @@ export const BoxBaySelectedInTheDarkTheme: Story = shownStory(BOX_SELECTED, 'dar
 export const WithHeadHeight: Story = shownStory(WITH_HEAD_HEIGHT)
 
 export const WithHeadHeightInTheDarkTheme: Story = shownStory(WITH_HEAD_HEIGHT, 'dark')
+
+// An oriel stands on brackets on the upper floor, so the plan of that floor draws its facets.
+export const Oriel: Story = shownStory(ORIEL)
+
+export const OrielInTheDarkTheme: Story = shownStory(ORIEL, 'dark')
+
+// A garden window stands out from the outer face as a box, and the room does not grow into it.
+export const GardenWindowBesideABay: Story = shownStory(GARDEN_WINDOW)
+
+export const GardenWindowBesideABayInTheDarkTheme: Story = shownStory(GARDEN_WINDOW, 'dark')
