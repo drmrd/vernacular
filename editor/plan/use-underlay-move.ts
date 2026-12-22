@@ -1,17 +1,14 @@
 import { UNDERLAY_NODE_PREFIX, type Point, type SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import type { DrawableUnderlay } from './draw-underlay'
 import { hitTestUnderlay } from './hit-test-underlay'
 import {
   beginUnderlayMoveDrag,
   endUnderlayMoveDrag,
-  IDLE_UNDERLAY_MOVE_DRAG,
-  previewUnderlayMoveDrag,
-  updateUnderlayMoveDrag,
   type UnderlayMoveDragState,
 } from './underlay-move-drag'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
 interface UnderlayMoveDeps {
@@ -24,9 +21,7 @@ interface UnderlayMoveDeps {
   activeFloorId: string | null
 }
 
-export interface UnderlayMove extends PlanDragHandlers {
-  previewUnderlays: (underlays: readonly DrawableUnderlay[]) => readonly DrawableUnderlay[]
-}
+export type UnderlayMove = PlanDragHandlers
 
 // The floor a move commits to: the active floor, falling back to the first floor
 // when none is active yet (mirrors the selection move-drag).
@@ -45,28 +40,25 @@ function grabbedUnderlayId(deps: UnderlayMoveDeps, world: Point): string | null 
 }
 
 /**
- * The select-tool underlay move-drag: a press on an already-selected underlay
- * begins a rigid drag, and the release commits a single `moveUnderlay` (one
- * undoable command). Each pointer move updates a live preview that
- * `previewUnderlays` paints, and the end of the drag clears it. Inert under any
- * tool but `select`.
+ * The select-tool underlay move-drag: a press on an already-selected underlay begins a rigid drag,
+ * each step moves it in the session by the displacement from the press, and the release commits
+ * the move as one undo step. Inert under any tool but `select`.
  */
 export function useUnderlayMove(deps: UnderlayMoveDeps): UnderlayMove {
-  const { held, handlers } = usePlanDrag<UnderlayMoveDragState>({
+  const step = (drag: UnderlayMoveDragState, at: Point): DragStep<UnderlayMoveDragState> => {
+    const floorId = moveFloorId(deps)
+    const command = floorId && endUnderlayMoveDrag(drag, at, floorId).command
+    return { held: drag, commands: command ? [command] : [] }
+  }
+  return useTransactionDrag<UnderlayMoveDragState>({
+    session: deps.session,
+    description: 'Move underlay',
     viewport: deps.viewport,
+    scope: { tool: deps.tool, activeFloorId: deps.activeFloorId },
     grab: (press) => {
       const underlayId = deps.tool === 'select' ? grabbedUnderlayId(deps, press) : null
       return underlayId === null ? null : beginUnderlayMoveDrag(press, underlayId)
     },
-    move: updateUnderlayMoveDrag,
-    drop: (drag, at) => {
-      const floorId = moveFloorId(deps)
-      const command = floorId && endUnderlayMoveDrag(drag, at, floorId).command
-      if (command) {
-        deps.session.dispatch(command)
-      }
-    },
-  })
-  const drag = held ?? IDLE_UNDERLAY_MOVE_DRAG
-  return { previewUnderlays: (underlays) => previewUnderlayMoveDrag(underlays, drag), ...handlers }
+    step,
+  }).handlers
 }

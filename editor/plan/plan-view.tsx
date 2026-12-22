@@ -169,7 +169,7 @@ function buildPlanScene(
     viewport: inputs.viewport,
     size: inputs.stageSize,
     preferences: inputs.preferences,
-    underlays: inputs.underlayMove.previewUnderlays(underlayLayer.underlays),
+    underlays: underlayLayer.underlays,
     openings: openingLayer.drawables,
     furniture: furnitureLayer.drawables,
     dimensions: inputs.dimensions,
