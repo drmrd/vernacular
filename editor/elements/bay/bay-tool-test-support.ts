@@ -1,12 +1,22 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BAY_KIND_ID, createOpening, elementKey, type Bay, type Point } from '../../../core'
+import {
+  BAY_KIND_ID,
+  createEmptyProject,
+  createFloor,
+  createOpening,
+  elementKey,
+  type Bay,
+  type Point,
+  type Project,
+} from '../../../core'
 import { houseFloor, houseProject } from '../../../core/bay/bay-house-test-support'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
 import {
   GROUND_FLOOR_ID,
   mountRoofTool,
+  rectangleWalls,
   type MountRoofToolOptions,
 } from '../roof/roof-tool-test-support'
 
@@ -23,6 +33,26 @@ export function houseWithDoor() {
     width: 900,
   })
   return houseProject(houseFloor([], { openings: [door] }))
+}
+
+const BASEMENT_DEPTH_MM = 3000
+
+/**
+ * The invented story of the roof tool tests over a basement. A bay on brackets is refused on the
+ * lowest floor, so a test that places one needs a floor below the ground floor.
+ */
+export function houseOverABasement(): Project {
+  const project = createEmptyProject({
+    name: 'House',
+    period: 'victorian',
+    units: 'metric',
+    appVersion: '0.0.0',
+  })
+  project.floors = [
+    createFloor('Ground', { id: GROUND_FLOOR_ID, walls: rectangleWalls() }),
+    createFloor('Basement', { id: 'basement', elevation: -BASEMENT_DEPTH_MM }),
+  ]
+  return project
 }
 
 /** The tool rail and the plan over the invented story, with the Bay window tool not yet armed. */

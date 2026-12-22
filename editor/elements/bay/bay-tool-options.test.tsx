@@ -6,6 +6,7 @@ import {
   armBayTool,
   chooseType,
   choosePreset,
+  houseOverABasement,
   mountArmed,
   mountBayTool,
   presetField,
@@ -55,7 +56,7 @@ describe('the options of the Bay window tool', () => {
   })
 
   it('shape the next bay: a press places the chosen form and preset', async () => {
-    const { pressAt, bays } = await mountArmed()
+    const { pressAt, bays } = await mountArmed({ project: houseOverABasement() })
     await chooseType('Box bay')
     await choosePreset('On brackets')
 

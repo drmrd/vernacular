@@ -3,7 +3,7 @@ import { BAY_MESSAGES } from '../../bay/bay-messages'
 import { checkBaySize } from '../../bay/bay-rules'
 import { SAMPLE_GLAZING, sampleBay, sampleBoxBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
-import { createWall } from '../../model/factories'
+import { createFloor, createWall } from '../../model/factories'
 import type { Opening, Project, Wall } from '../../model/types'
 import type { ProjectCommand } from '../project-command-map'
 import { addBay, moveBay, setBay, setBayType, type BayChanges } from './bay-commands'
@@ -18,6 +18,8 @@ import {
   refusalOf,
 } from './bay-commands-test-support'
 
+const BASEMENT_DEPTH_MM = 3000
+
 interface BayPlace {
   bay?: Bay
   walls?: Wall[]
@@ -28,7 +30,10 @@ function projectOf({ bay = sampleBay(), walls, openings = [] }: BayPlace): Proje
   const project = projectWithBays({ ground: [bay], openings })
   const [ground, ...others] = project.floors
   if (ground === undefined) throw new Error('The project has a ground floor')
-  return { ...project, floors: [{ ...ground, walls: walls ?? ground.walls }, ...others] }
+  // A floor below the ground floor, kept last so the ground floor stays first, lets the ground
+  // floor take a bay on brackets: an oriel is refused on the lowest floor only.
+  const basement = createFloor('Basement', { id: 'floor-basement', elevation: -BASEMENT_DEPTH_MM })
+  return { ...project, floors: [{ ...ground, walls: walls ?? ground.walls }, ...others, basement] }
 }
 
 function hostWall(lengthMm: number): Wall {
