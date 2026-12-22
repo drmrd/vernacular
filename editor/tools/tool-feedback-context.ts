@@ -1,5 +1,20 @@
 import { createContext, useContext } from 'react'
-import type { Point } from '../../core'
+import type { GhostPrism, Point } from '../../core'
+import type { ToolId } from './tool-types'
+
+export interface GhostShape {
+  readonly points: readonly Point[]
+  /** A polygon when true, a polyline when false. */
+  readonly closed: boolean
+}
+
+/** What a placement would add, shown faintly: plan shapes for the plan, prisms for the 3D pane. */
+export interface ToolGhost {
+  readonly shapes: readonly GhostShape[]
+  readonly prisms: readonly GhostPrism[]
+  /** False while the ghost floats at the pointer, away from every place it could go. */
+  readonly snapped: boolean
+}
 
 export interface ToolFeedback {
   /** Closed outline of the shape in progress, in plan millimeters. */
@@ -14,6 +29,8 @@ export interface ToolFeedback {
   readonly announcement?: string
   /** An announcement that the next pointer move retires. */
   readonly transient?: boolean
+  /** What the armed placement would add at the pointer. */
+  readonly ghost?: ToolGhost
 }
 
 export interface ToolFeedbackValue {
@@ -34,6 +51,11 @@ export interface ToolFeedbackValue {
   readonly moveOutline: (outline: readonly Point[] | undefined, candidate?: Point) => void
   /** Takes the outline away and keeps the rest of the feedback, without speaking again. */
   readonly removeOutline: () => void
+  /**
+   * Replaces the ghost, removing it when given undefined, and moves the candidate when given one. It
+   * keeps the rest of the feedback and does not raise `attempt`, as `moveOutline` does not.
+   */
+  readonly moveGhost: (ghost: ToolGhost | undefined, candidate?: Point) => void
   /** Empties the feedback, outline and candidate included. */
   readonly clear: () => void
 }
@@ -46,6 +68,7 @@ const FALLBACK_VALUE: ToolFeedbackValue = {
   show: () => {},
   moveOutline: () => {},
   removeOutline: () => {},
+  moveGhost: () => {},
   clear: () => {},
 }
 
@@ -64,6 +87,18 @@ const STAY_ARMED: ReturnToSelect = () => {}
 /** Outside a provider the function does nothing, so the armed tool stays armed. */
 export function useReturnToSelect(): ReturnToSelect {
   return useContext(ReturnToSelectContext) ?? STAY_ARMED
+}
+
+/** Arms the tool and shows the feedback there, in one update, so the change of tool keeps it. */
+export type ArmTool = (tool: ToolId, feedback: ToolFeedback) => void
+
+export const ArmToolContext = createContext<ArmTool | null>(null)
+
+const ARM_NOTHING: ArmTool = () => {}
+
+/** Outside a provider the function does nothing. */
+export function useArmTool(): ArmTool {
+  return useContext(ArmToolContext) ?? ARM_NOTHING
 }
 
 /** Outside a provider: empty feedback and functions that do nothing. */

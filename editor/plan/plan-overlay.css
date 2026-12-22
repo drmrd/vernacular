@@ -143,6 +143,26 @@
   stroke-linecap: round;
 }
 
+/*
+ * The ghost of what a placement would add: faint, in the canvas ghost color, and fainter still
+ * while it floats at the pointer away from every place it could go.
+ */
+.plan-overlay__tool-ghost,
+.plan-overlay__tool-ghost-line {
+  fill: var(--color-canvas-ghost);
+  fill-opacity: 0.35;
+  stroke: var(--color-canvas-ghost);
+  stroke-width: 2px;
+}
+
+.plan-overlay__tool-ghost-line {
+  fill: none;
+}
+
+.plan-overlay__tool-ghost--floating {
+  fill-opacity: 0.12;
+}
+
 /* The live region is available to assistive technology but visually hidden. */
 .plan-overlay__live {
   position: absolute;

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import type { Point } from '../../core'
-import { useToolFeedback } from '../tools/tool-feedback-context'
+import { useToolFeedback, type ToolFeedback, type ToolGhost } from '../tools/tool-feedback-context'
 import { CandidateDot } from './candidate-marker'
 import { worldToScreen, type Viewport } from './viewport'
 
@@ -41,19 +41,59 @@ function Marks({
   )
 }
 
+function Ghost({
+  ghost,
+  viewport,
+}: {
+  readonly ghost: ToolGhost
+  readonly viewport: Viewport
+}): ReactElement {
+  const floating = ghost.snapped ? undefined : 'true'
+  const floatingClass = ghost.snapped ? '' : ' plan-overlay__tool-ghost--floating'
+  return (
+    <>
+      {ghost.shapes.map((shape, index) =>
+        shape.closed ? (
+          <polygon
+            key={index}
+            className={`plan-overlay__tool-ghost${floatingClass}`}
+            data-testid="plan-tool-ghost"
+            points={screenPoints(shape.points, viewport)}
+            data-floating={floating}
+          />
+        ) : (
+          <polyline
+            key={index}
+            className={`plan-overlay__tool-ghost-line${floatingClass}`}
+            data-testid="plan-tool-ghost-line"
+            points={screenPoints(shape.points, viewport)}
+            data-floating={floating}
+          />
+        ),
+      )}
+    </>
+  )
+}
+
+function drawsOnCanvas({ outline, marks = [], ghost }: ToolFeedback): boolean {
+  return outline !== undefined || marks.length > 0 || ghost !== undefined
+}
+
 /**
- * The outline, the marked segments, and the candidate point that a registered tool shows over the
- * plan. It is visual only, so it is hidden from assistive technology (the tool's announcement
- * carries the meaning) and takes no pointer events. It renders nothing when the tool shows none of
- * the three.
+ * The outline, the marked segments, the ghost, and the candidate point that a registered tool shows
+ * over the plan. It is visual only, so it is hidden from assistive technology (the tool's
+ * announcement carries the meaning) and takes no pointer events. It renders nothing when the tool
+ * shows none of the four.
  */
 export function ToolFeedbackLayer({
   viewport,
 }: {
   readonly viewport: Viewport
 }): ReactElement | null {
-  const { outline, marks = [], candidate } = useToolFeedback().feedback
-  if (outline === undefined && marks.length === 0 && candidate === undefined) {
+  const { feedback } = useToolFeedback()
+  const { outline, marks = [], candidate, ghost } = feedback
+  const onCanvas = drawsOnCanvas(feedback)
+  if (!onCanvas && candidate === undefined) {
     return null
   }
   const candidateScreen = candidate && worldToScreen(candidate, viewport)
@@ -63,7 +103,7 @@ export function ToolFeedbackLayer({
       aria-hidden="true"
       style={{ pointerEvents: 'none' }}
     >
-      {outline || marks.length > 0 ? (
+      {onCanvas ? (
         <svg className="plan-overlay__tool-feedback-canvas">
           {outline ? (
             <polygon
@@ -73,6 +113,7 @@ export function ToolFeedbackLayer({
             />
           ) : null}
           <Marks marks={marks} viewport={viewport} />
+          {ghost ? <Ghost ghost={ghost} viewport={viewport} /> : null}
         </svg>
       ) : null}
       {candidateScreen ? <CandidateDot screen={candidateScreen} /> : null}
