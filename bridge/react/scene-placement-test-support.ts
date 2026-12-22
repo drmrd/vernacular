@@ -168,11 +168,18 @@ export function ghostObjectsDrawn(): number {
   return groupsAdded().reduce((total, group) => total + group.children.length, 0)
 }
 
-/** The pointer listeners the placement has put on the canvas, by event type. */
-export function watchPointerListeners(): { added(): string[]; restore(): void } {
+const watches: { mockRestore(): void }[] = []
+
+/** The pointer listeners the placement has put on the canvas, by event type; undone by {@link restoreWatchedListeners}. */
+export function watchPointerListeners(): { added(): string[] } {
   const spy = vi.spyOn(placementCanvas, 'addEventListener')
+  watches.push(spy)
   return {
     added: () => spy.mock.calls.map(([type]) => type).filter((type) => type.startsWith('pointer')),
-    restore: () => spy.mockRestore(),
   }
+}
+
+/** Puts the canvas back as it was before any {@link watchPointerListeners}; run it after each case, pass or fail. */
+export function restoreWatchedListeners(): void {
+  for (const spy of watches.splice(0)) spy.mockRestore()
 }

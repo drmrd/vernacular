@@ -20,6 +20,7 @@ import {
   PLACEMENT_CANVAS_SIZE,
   pointer,
   resetPlacementThree,
+  restoreWatchedListeners,
   watchPointerListeners,
 } from './scene-placement-test-support'
 import type { NavMode } from './scene-nav-toolbar'
@@ -29,7 +30,10 @@ vi.mock('@react-three/fiber', async () =>
 )
 
 beforeEach(resetPlacementThree)
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  restoreWatchedListeners()
+})
 
 const TOLERANCE_PX = 6
 const PAST_TOLERANCE_PX = TOLERANCE_PX + 20
@@ -273,7 +277,6 @@ describe('ScenePlacement in orbit mode', () => {
     act(() => store.set(aPlacement()))
 
     expect(listeners.added()).toEqual([])
-    listeners.restore()
   })
 })
 
@@ -315,6 +318,5 @@ describe('ScenePlacement when the camera mode changes', () => {
     mount('walk')
 
     expect(listeners.added()).toEqual([])
-    listeners.restore()
   })
 })
