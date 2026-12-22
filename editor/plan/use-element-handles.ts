@@ -1,5 +1,12 @@
 import { useCallback, useMemo } from 'react'
-import { distance, subtract, translatePoint, type Point, type ProjectCommand } from '../../core'
+import {
+  distance,
+  subtract,
+  translatePoint,
+  type DispatchOutcome,
+  type Point,
+  type ProjectCommand,
+} from '../../core'
 import { useSceneGraph, useSelectedElements, type EditorSession } from '../../bridge'
 import type { ElementHandle } from '../elements/element-handles'
 import { useElementEditors } from '../elements/element-editors-context'
@@ -101,28 +108,24 @@ function dragTo(drag: HandleDrag, point: Point): HandleDrag {
 /**
  * The drag of a handle to the snapped point, which says why a point was refused. A later point that
  * is allowed takes the refusal down. A sentence that already stands is not shown again, so a drag
- * says it once. The refusal is said again after the release, whose commit ends any sentence, and a
- * drag that ends with no commit takes it down.
+ * says it once, but a change to the session ends any sentence, so after one the refusal is said
+ * again. A drag that ends with no commit takes it down.
  */
 function useHandleDragSteps(activeFloorId: string | null) {
   const snap = useCornerSnap(activeFloorId)
   const { feedback, show } = useToolFeedback()
-  const showRefusal = (drag: HandleDrag): void => {
-    if (drag.refusal !== feedback.notice)
-      show(drag.refusal === undefined ? {} : { notice: drag.refusal })
+  const shown = (drag: HandleDrag, { status }: DispatchOutcome): void => {
+    const standing = status === 'applied' ? undefined : feedback.notice
+    if (drag.refusal !== standing) show(drag.refusal === undefined ? {} : { notice: drag.refusal })
   }
   const discarded = useCallback(() => {
     if (feedback.notice !== undefined) show({})
   }, [feedback.notice, show])
   const step = (drag: HandleDrag, at: Point): DragStep<HandleDrag> => {
     const next = dragTo(drag, snap(translatePoint(at, drag.grabOffset)).point)
-    showRefusal(next)
     return { held: next, commands: next.commands }
   }
-  const dropped = (drag: HandleDrag): void => {
-    if (drag.refusal !== undefined) show({ notice: drag.refusal })
-  }
-  return { step, dropped, discarded }
+  return { step, shown, discarded }
 }
 
 /**

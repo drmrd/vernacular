@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import type { Point, ProjectCommand } from '../../core'
+import type { DispatchOutcome, Point, ProjectCommand } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { createDragTransaction, type DragTransaction } from './drag-transaction'
@@ -30,8 +30,11 @@ export interface TransactionDragOptions<Held> {
   grab: (at: Point) => Held | null
   /** The drag with the pointer at this point. */
   step: (held: Held, at: Point) => DragStep<Held>
-  /** Runs after the release commits the drag, so what it shows outlasts the commit. */
-  dropped?: (held: Held) => void
+  /**
+   * Runs after each send to the session, a step or the commit at the release, with what the send
+   * did. What it shows then comes after the change, which ends a sentence that stood before it.
+   */
+  shown?: (held: Held, outcome: DispatchOutcome) => void
   /** Runs when the drag ends with no commit. */
   discarded?: () => void
 }
@@ -97,10 +100,11 @@ function useDiscardOutOfScope(
 export function useTransactionDrag<Held>(
   options: TransactionDragOptions<Held>,
 ): TransactionDrag<Held> {
-  const { session, description, viewport, scope, grab, step, dropped, discarded } = options
+  const { session, description, viewport, scope, grab, step, shown, discarded } = options
   const sendStep = (holding: Holding<Held>, at: Point): Holding<Held> => {
     const next = step(holding.held, at)
-    holding.transaction.update(next.commands)
+    const outcome = holding.transaction.update(next.commands)
+    shown?.(next.held, outcome)
     return { ...holding, held: next.held, at }
   }
   const { held, update, letGo, handlers } = usePlanDrag<Holding<Held>>({
@@ -113,8 +117,8 @@ export function useTransactionDrag<Held>(
     move: sendStep,
     drop: (holding, at) => {
       const last = sendStep(holding, at)
-      holding.transaction.commit()
-      dropped?.(last.held)
+      const outcome = holding.transaction.commit()
+      shown?.(last.held, outcome)
     },
     cancel: ({ transaction }) => {
       transaction.cancel()
