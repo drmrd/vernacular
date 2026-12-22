@@ -13,6 +13,7 @@ import {
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { PORCH_HARNESS_FIXTURES } from '../../bridge/react/porch-harness-fixtures'
 import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from '../../bridge/react/inside-corner-porch-harness-fixtures'
+import { PORCH_MANSARD_HARNESS_FIXTURES } from '../../bridge/react/porch-mansard-harness-fixtures'
 import { drawPlan } from './draw-plan'
 import { resolvePlanPalette } from './plan-palette'
 
@@ -94,6 +95,18 @@ const INSIDE_CORNER: PorchPlan = {
   offset: { x: 200, y: 480 },
   label: 'Floor plan of a porch in the angle of an L-shaped house, with a valley in its roof',
   scale: INSIDE_CORNER_SCALE,
+}
+
+const MANSARD_WITH_A_DECK: PorchPlan = {
+  scene: PORCH_MANSARD_HARNESS_FIXTURES['porch-mansard'],
+  offset: { x: 50, y: 300 },
+  label: 'Floor plan of a porch with a mansard roof and a flat deck beside a room',
+}
+const WRAP_AROUND_MANSARD: PorchPlan = {
+  scene: PORCH_MANSARD_HARNESS_FIXTURES['porch-mansard-wrap-around'],
+  offset: { x: 158, y: 310 },
+  label: 'Floor plan of a wrap-around porch with a mansard roof round the corner of a room',
+  scale: CORNER_PORCH_SCALE,
 }
 
 interface PorchPlanCanvasProps {
@@ -180,3 +193,9 @@ export const WrapAroundWithAHipRoof: Story = shownStory(WRAP_AROUND)
 // The porch's own inside corner lies between two open edges, so a valley line runs from it to the
 // inside corner of the house.
 export const InsideCornerWithAValley: Story = shownStory(INSIDE_CORNER)
+
+// The break line runs round the flat deck, between the steep lower planes and the deck.
+export const MansardWithADeck: Story = shownStory(MANSARD_WITH_A_DECK)
+
+// The break line runs the whole way round the outline, and the upper planes meet at the corner.
+export const WrapAroundMansard: Story = shownStory(WRAP_AROUND_MANSARD)

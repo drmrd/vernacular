@@ -23,6 +23,7 @@ import { EDGE_COURTYARD_HARNESS_FIXTURES } from './edge-courtyard-harness-fixtur
 import { EVERY_ROOF_HARNESS_FIXTURES } from './every-roof-harness-fixtures'
 import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from './inside-corner-porch-harness-fixtures'
+import { PORCH_MANSARD_HARNESS_FIXTURES } from './porch-mansard-harness-fixtures'
 import { ROOF_HARNESS_FIXTURES } from './roof-harness-fixtures'
 import { TWO_PLANE_ROOF_HARNESS_FIXTURES } from './two-plane-roof-harness-fixtures'
 
@@ -334,6 +335,7 @@ export const HARNESS_FIXTURES = {
   ...ROOF_HARNESS_FIXTURES,
   ...PORCH_HARNESS_FIXTURES,
   ...INSIDE_CORNER_PORCH_HARNESS_FIXTURES,
+  ...PORCH_MANSARD_HARNESS_FIXTURES,
   ...CANTED_BAY_HARNESS_FIXTURES,
   ...EVERY_ROOF_HARNESS_FIXTURES,
   ...CHIMNEY_BREAST_HARNESS_FIXTURES,
