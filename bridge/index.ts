@@ -1,4 +1,4 @@
-export type { EditorSession } from '../session'
+export type { EditorSession, Transaction } from '../session'
 export type { GuardDestructiveOptions } from '../session'
 export { guardDestructive, needsDiscardConfirmation } from '../session'
 export type { SelectionStore } from './selection/selection-store'
