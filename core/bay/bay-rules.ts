@@ -33,6 +33,11 @@ function bowRule(message: string, shortfall: (bay: Bay) => number): BayRule {
   return { message, shortfall: (bay) => (bayForm(bay) === 'bow' ? shortfall(bay) : 0) }
 }
 
+/** A rule that only a canted bay or a box can break. A bow has no front between two sides. */
+function sidedBayRule(message: string, shortfall: (bay: Bay) => number): BayRule {
+  return { message, shortfall: (bay) => (bayForm(bay) === 'bow' ? 0 : shortfall(bay)) }
+}
+
 /** The rules on what shapes the facets, in the order in which a bay is told of them. */
 const BAY_SIZE_RULES: readonly BayRule[] = [
   { message: BAY_MESSAGES.widthTooSmall, shortfall: (bay) => MIN_WIDTH_MM - bay.width },
@@ -42,10 +47,10 @@ const BAY_SIZE_RULES: readonly BayRule[] = [
   },
   sideAngleRule('start'),
   sideAngleRule('end'),
-  {
-    message: BAY_MESSAGES.frontTooShort,
-    shortfall: (bay) => MIN_FRONT_MM - LENGTH_TOLERANCE_MM - frontLength(bay),
-  },
+  sidedBayRule(
+    BAY_MESSAGES.frontTooShort,
+    (bay) => MIN_FRONT_MM - LENGTH_TOLERANCE_MM - frontLength(bay),
+  ),
   bowRule(BAY_MESSAGES.segmentsOutOfRange, ({ segments }) =>
     segments === undefined
       ? Infinity
