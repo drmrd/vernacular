@@ -105,6 +105,15 @@ describe('the fields of the inspector of a bow', () => {
     ).toEqual(COUNT_OPTIONS)
   })
 
+  it('shows the default number of facets of the type in a bow that stores no count', () => {
+    const { segments, ...withoutCount } = NEGATIVE_SIDE_BOW
+    void segments
+
+    renderBayInspector(withoutCount)
+
+    expect(screen.getByLabelText('Number of facets')).toHaveDisplayValue('5')
+  })
+
   it('stores the number of facets that is chosen, as one undo step', async () => {
     const { session } = renderBayInspector(NEGATIVE_SIDE_BOW)
 
