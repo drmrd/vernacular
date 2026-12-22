@@ -29,7 +29,7 @@ sourceFiles:
     core/elements/builtin-kinds.ts,
   ]
 status: proposed
-updated: 2026-12-12
+updated: 2026-12-22
 ---
 
 # ADR-0260: A porch is one element kind and its node carries its roof
@@ -42,6 +42,10 @@ Proposed with the spec `docs/specs/2026-12-11-porch-views.md` and the plan
 The owner ruled on the seven decisions in section 12 of the spec on 2026-12-11. Those decisions
 were the owner's and stood outside this record. Five of the rulings add to a contract or bear on
 the shape of the kind, and "Rulings of 2026-12-11" below records them.
+
+Note of 22 December 2026, for issue #1459: no command merges any more, and a drag of the porch
+outline is one undo step through its drag transaction, so what this record says about coalescing
+describes the code as it was.
 
 ## Context
 

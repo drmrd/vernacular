@@ -111,7 +111,7 @@ A creator returns `ProjectCommand<typeof ADD_WALL>`. The session takes `ProjectC
 
 Three rules keep a command usable as data.
 
-1. A command holds no function. `coalesceWith` is the one exception until section 9.6 removes it.
+1. A command holds no function.
 2. Its parameters survive a structured clone.
 3. A creator makes every new id, and a handler makes none. `addWall`, `pasteEntities`, and `roomTarget` already work this way so that redo reuses the ids. A test now holds it for every command: applied to two copies of one document, a command gives two equal documents.
 
@@ -390,7 +390,9 @@ A drag therefore rests at its last valid position when a step is refused, even w
 
 A field that applies its value while the user scrubs or types opens a transaction on the first change, calls `replace` with the one command for the present value, commits on blur, Enter, or pointer release, and discards on Escape. A drag does the same from pointer down to release. The ten commands that coalesce today lose the member, `core/commands/handlers/coalesce-matching-params.ts` is deleted, and `Command` holds no function anywhere.
 
-This fixes the two faults of section 2.4: a scrub has an end, so two scrubs are two undo steps, and it can be canceled. Until #1459 lands the dispatcher keeps merging, and it merges patches where it merged closures: the merged entry takes each key's `before` from the older entry and its `after` from the newer. The command that merges is reported as `applied` with its own change set, and subscribers are told. The merged entry takes the change set that the reader gives for the merged patch. When that change set is empty, the run ended where it began: the entry is removed from the history, no slice is put back, and the redo stack stays empty. A coalescing command inside a transaction is not merged with anything; the transaction is already one entry.
+This fixes the two faults of section 2.4: a scrub has an end, so two scrubs are two undo steps, and it can be canceled.
+
+When #1459 was built, no inspector field applied a value before it was committed, so no field transaction was built. `coalesceWith` is removed, and each committed field edit is one undo step. A run of R turns on a chimney stack stays one undo step through the key-run helper that handle keys use. The transaction pattern above applies to a live field when one is built (#1723).
 
 ## 10. Rules and rejections
 
@@ -572,7 +574,7 @@ Each sub-issue is one pull request, built as test-first steps. No step leaves `m
 | 5c    | #1456     | Transactions, `getCommittedProject`, the readers of section 9.3                                                       | No drag uses a transaction yet, so behavior is unchanged for the user.                                                                  |
 | 6     | #1457     | The selection move and the wall drags on transactions                                                                 | One drag at a time. A drag not yet moved keeps dispatching on release.                                                                  |
 | 7     | #1458     | The opening, furniture, stair, and underlay drags on transactions                                                     | The same.                                                                                                                               |
-| 8     | #1459     | Fields open transactions; `coalesceWith` is deleted                                                                   | Each of the ten commands loses the member only after its field has a transaction and a test for one undo step.                          |
+| 8     | #1459     | `coalesceWith` is deleted; committed field edits are one undo step each                                               | Each of the twelve creators loses the member only after the tests that pinned its merge are retrofitted.                                |
 | 9     | #1461     | `opening/no-overlap` in the handlers                                                                                  | The editor keeps clamping with the same function, so the user sees no new refusal.                                                      |
 | 10    | #1462     | The other rules of section 10.3                                                                                       | One rule at a time, each with its editor caller moved to the shared function in the same step.                                          |
 | 11    | #1648     | `ruleBreaksOf` and the `breaks-rules` notice                                                                          | Reporting only. Nothing is repaired or refused.                                                                                         |
@@ -597,7 +599,7 @@ Each line is a test or a lint rule, and each belongs to the sub-issue named.
 - A write from elsewhere commits the open transaction first (#1456).
 - The count tests of section 12 hold (#1456).
 - During a drag the 3D view and the inspector show the value the plan shows; Escape leaves no history entry and release leaves one (#1457, #1458).
-- A scrub of one field is one undo step, for each command that coalesces today, and `coalesceWith` appears nowhere in `core/commands/` (#1459).
+- A committed edit of one field is one undo step and two in a row are two, for each command that coalesced, and `coalesceWith` appears nowhere in the sources (#1459).
 - For each existing rule, a dispatch that breaks it returns the rule's name; no editor file reads `err.cause` (#1460).
 - No path produces two overlapping openings on one wall: pointer placement, pointer move, pointer resize, keyboard move, paste, and a direct dispatch (#1461).
 - For each rule of section 10.3, a direct dispatch that breaks it is rejected with its name, and no rule there is enforced only in `editor/`. The test has no allow list, since no tool habit remains (#1462).

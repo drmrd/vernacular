@@ -50,7 +50,7 @@ sourceFiles:
     editor/elements/porch/porch-handle-names.ts,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # ADR-0281: A porch outline may have inside corners, and its roof is one body for each maximal rectangle
@@ -85,6 +85,10 @@ a porch outline to one strictly convex loop. It settles the point that
 porch views spec left open. It builds on
 [[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]]
 and changes none of its rulings.
+
+Note of 22 December 2026, for issue #1459: no command merges with the one before it, so the
+inspector sends the outline command as it is, and a drag of the outline is one undo step through its
+drag transaction.
 
 ## Context
 

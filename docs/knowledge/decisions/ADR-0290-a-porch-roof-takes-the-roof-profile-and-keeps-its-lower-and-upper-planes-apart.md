@@ -53,6 +53,12 @@ plane key and the deck key. It settles what that record left to #1649, and it fi
 when the profile was tried on the porches of
 [[ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle]].
 
+Note of 22 December 2026, for issue #1459: no command merges with the one before it, so each
+committed edit of a porch roof value is its own undo step. The session now has transactions (see
+[[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]). A press of a
+form button still sends the one command of decision 5, because that command checks the porch once,
+with both changes in place.
+
 ## Context
 
 A porch roof is made of `Roof` bodies that `porchRoofOn` builds from the porch: one body for a

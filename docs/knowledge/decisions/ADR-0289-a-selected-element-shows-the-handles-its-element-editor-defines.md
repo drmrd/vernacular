@@ -39,7 +39,7 @@ sourceFiles:
     core/commands/handlers/porch-commands.ts,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # ADR-0289: A selected element shows the handles its element editor defines
@@ -99,10 +99,8 @@ press that is not primary does nothing while the drag lasts.
 
 ### One undo step per drag
 
-The first command of a drag opens an undo step of its own, and each later command coalesces with it.
-So a drag is one undo step, and two drags in a row are two. The kind's command must coalesce with the
-previous one for the same element, as the porch's `floor/set-porch-outline` does on the floor and
-porch ids. A press without a move sends nothing and makes no undo step.
+Each drag runs in a drag transaction, so a drag is one undo step and two drags in a row are two.
+A press without a move sends nothing and makes no undo step.
 
 A move that changes nothing in the element sends nothing either. The drag of an edge handle along
 its own edge is one: the edge stays where it is. `sendMove` in `editor/plan/handle-move.ts` builds the

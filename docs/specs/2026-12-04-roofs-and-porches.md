@@ -72,7 +72,7 @@ one (#1035). Section 16 says how each can be added to this model later.
   model and revision 2 the `tiled-image` finish, so the roofs take revision 3. An additive
   optional field increments the revision and needs no migration step (ADR-0178). The format specification
   reserves the names `roof` and `room.coveredOutdoor` in its section 6.5.
-- **Commands.** A command is data with a `type`, `params`, and an optional `coalesceWith`. The
+- **Commands.** A command is data with a `type`, `params`, and a `description`. The
   inverse is captured by a proxy that records only the root's top-level keys, so a handler
   reassigns `state.floors` or `state.paint` whole (`core/commands/inverse-capture.ts`).
 - **Editor.** Stairs are the closest precedent for a new placed kind: a tool, a placement hook, a
@@ -874,15 +874,15 @@ Names follow the existing ones (`floor/place-opening`, `project/add-stair`, `pai
 | ----------------------------------------------- | ---------------------------------------------------------- |
 | `floor/add-roofs`                               | One or more bodies; "Cover this story" sends them together |
 | `floor/remove-roof`                             | Also removes the roof's paint keys                         |
-| `floor/set-roof-outline`                        | Coalesces during a drag; also used by "Refit to walls"     |
+| `floor/set-roof-outline`                        | One drag is one undo step; also used by "Refit to walls"   |
 | `floor/set-roof-edge-kind`                      | The form buttons send one command for all edges            |
-| `floor/set-roof-parameters`                     | Pitch, overhangs, plate height; coalesces while scrubbing  |
+| `floor/set-roof-parameters`                     | Pitch, overhangs, plate height; one command per field edit |
 | `floor/add-porch`, `floor/remove-porch`         | Removal clears paint keys                                  |
-| `floor/set-porch-outline`                       | Coalesces during a drag; can carry the fitted steps        |
+| `floor/set-porch-outline`                       | One drag is one undo step; can carry the fitted steps      |
 | `floor/set-porch-parameters`                    | Deck drop, supports, railing, roof                         |
 | `floor/set-porch-steps`                         | Replaces the list of steps                                 |
 | `project/add-chimney`, `project/remove-chimney` | Removal clears paint keys                                  |
-| `project/set-chimney`                           | Position, size, rotation, base floor, height; coalesces    |
+| `project/set-chimney`                           | Position, size, rotation, base floor, height               |
 
 "Cover this story" computes its bodies in a pure function in `core/` before the command is
 built, so the command holds the finished bodies with their ids and replays the same way every
@@ -890,8 +890,9 @@ time.
 
 ### 12.3 Undo
 
-Each command is one undo step. A drag coalesces into one step through `coalesceWith`, as stair
-and furniture drags do. Handlers reassign `state.floors`, `state.chimneys`, and `state.paint`
+A field edit is one command and one undo step. A drag is one undo step through a drag
+transaction, as stair and furniture drags are. Handlers reassign `state.floors`,
+`state.chimneys`, and `state.paint`
 whole, because the inverse capture records only the root's top-level keys. A removal that also
 clears paint writes two root keys in one command, and one undo restores both.
 
@@ -959,7 +960,7 @@ Acceptance:
 2. The form buttons turn it into a gable roof and a shed roof, and "Turn ridge" swaps the gable
    ends.
 3. Pitch, overhang, rake overhang, and plate height change the roof in the plan and in 3D, and a
-   scrubbed field is one undo step.
+   field edit is one undo step.
 4. A gable roof has two gable-end walls that close the gap to the roof.
 5. A roof plane and a gable-end wall each take a solid and a pattern finish by a click in 3D, and
    a plane can override the roof. A roof takes them from its inspector too: "Applies to" picks the
@@ -1023,7 +1024,8 @@ Acceptance:
   one body cover the footprint with no overlap; the surface is continuous across face edges; the
   visible pieces of several bodies match a point-by-point check against the solids of
   section 6.2; a translation or rotation of the input moves the output and changes nothing else.
-- **Command tests** for each handler's rules, for undo and redo, for coalescing, and for the
+- **Command tests** for each handler's rules, for undo and redo, for one undo step per edit or
+  drag, and for the
   paint cleanup on removal.
 - **Schema tests**: the drift check, a round trip, and a tolerant read of the new revision by the
   previous validators.
