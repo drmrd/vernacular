@@ -1,5 +1,6 @@
 import { useEditorSession } from '../../../bridge'
 import { isActivationKey } from '../../plan/activation-keys'
+import { pressedArmedToolControl } from '../../plan/focus-armed-tool-control'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
@@ -11,7 +12,7 @@ import type { PorchOnFloor } from './use-selected-porch'
 /**
  * The arrow keys move the candidate one step and the ghost with it, snapped to the open side in
  * reach or floating, and say where it stands. They dispatch nothing. Enter or Space adds the flight
- * of the ghost at the candidate.
+ * of the ghost at the candidate and gives the focus back to "Add steps".
  */
 export function usePorchStepsToolKeys(selected: PorchOnFloor | undefined): void {
   const session = useEditorSession()
@@ -23,7 +24,9 @@ export function usePorchStepsToolKeys(selected: PorchOnFloor | undefined): void 
     const { candidate } = feedback
     if (isActivationKey(event)) {
       event.preventDefault()
-      return place(selected, candidate)
+      const addSteps = pressedArmedToolControl()
+      if (place(selected, candidate)) addSteps?.focus()
+      return
     }
     const next = candidate && nudgeCandidate(candidate, event.key, CANDIDATE_STEP_MM)
     if (!next) return

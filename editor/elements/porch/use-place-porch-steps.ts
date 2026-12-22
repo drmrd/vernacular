@@ -9,9 +9,13 @@ import type { PorchOnFloor } from './use-selected-porch'
 
 /**
  * Adds the flight of the ghost a point snaps, in one undo step, and returns to Select. A point that
- * snaps no ghost, or no point, says where steps go and leaves the tool armed.
+ * snaps no ghost, or no point, says where steps go and leaves the tool armed. Answers whether it
+ * added the flight.
  */
-export function usePlacePorchSteps(): (selected: PorchOnFloor, point: Point | undefined) => void {
+export function usePlacePorchSteps(): (
+  selected: PorchOnFloor,
+  point: Point | undefined,
+) => boolean {
   const session = useEditorSession()
   const { show } = useToolFeedback()
   const candidateAt = usePorchStepsCandidate()
@@ -19,14 +23,16 @@ export function usePlacePorchSteps(): (selected: PorchOnFloor, point: Point | un
   return (selected, point) => {
     const candidate = point && candidateAt(selected, point)
     if (candidate?.kind !== 'snapped') {
-      return show({
+      show({
         notice: PORCH_STEPS_REFUSED_SENTENCE,
         marks: freeOpenEdgeSegments(selected.porch),
         ...(candidate && { ghost: porchStepsGhost(candidate) }),
       })
+      return false
     }
     const { flight } = candidate.preview
     session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
     finishPlacement()
+    return true
   }
 }
