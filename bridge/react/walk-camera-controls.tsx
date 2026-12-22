@@ -17,6 +17,7 @@ import { useScenePlacementStore } from './scene-placement-context'
 import { useRequestFrame } from './use-request-frame'
 import { useSceneGraph } from './use-scene-graph'
 import { stepWalkAimOutline, useWalkAimOutlineGroup } from './use-walk-aim-outline'
+import { listenForPointerCapture } from './walk-pointer-capture'
 import {
   emptyWalkInput,
   initialWalkState,
@@ -41,13 +42,6 @@ const WALK_RADIUS_MM = 250
 
 function placementHeld(placement: ScenePlacementStore | null): boolean {
   return (placement?.get() ?? null) !== null
-}
-
-// While a placement is held a click places, so it leaves the pointer free to aim.
-function captureUnlessPlacing({ domElement, placing }: WalkSession): () => void {
-  return () => {
-    if (placing?.() !== true) void domElement.requestPointerLock()
-  }
 }
 
 // Whether the editor holds a placement at the moment of asking; the same function every render.
@@ -93,7 +87,6 @@ function startWalk(session: WalkSession): () => void {
     keyHandlers.onKeyDown(event)
     requestFrame()
   }
-  const onClick = captureUnlessPlacing(session)
   const onPointerMove = (event: PointerEvent) => {
     if (document.pointerLockElement !== domElement) return
     input.current = accumulatePointerLook(
@@ -107,7 +100,7 @@ function startWalk(session: WalkSession): () => void {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
-  domElement.addEventListener('click', onClick)
+  const stopCapture = listenForPointerCapture(session)
   window.addEventListener('pointermove', onPointerMove)
   return () => {
     // Reported first, while the pose is still the one the walker was looking through: this
@@ -117,7 +110,7 @@ function startWalk(session: WalkSession): () => void {
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener('blur', onBlur)
-    domElement.removeEventListener('click', onClick)
+    stopCapture()
     window.removeEventListener('pointermove', onPointerMove)
     if (document.pointerLockElement === domElement) document.exitPointerLock()
     input.current = emptyWalkInput()
