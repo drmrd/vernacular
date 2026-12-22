@@ -102,7 +102,9 @@ command creators that merged have lost `coalesceWith`. Two committed edits in a 
 steps. A run of R turns on a chimney stack is still one undo step, through the same key-run helper
 that handle keys use. Fields that apply a value while the user scrubs or types are issue #1723, and
 such a field opens a transaction when it is built. The older specifications that described a merge
-are reworded to match.
+are reworded to match. A key run that comes back to where it began also leaves nothing to redo: it
+takes back its own step and then calls `forgetUndone`, which section 9.1 of the specification now
+lists on the session, while an ordinary undo keeps its redo.
 
 ## Context
 

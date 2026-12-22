@@ -285,6 +285,8 @@ export interface EditorSession {
   redo(): DispatchOutcome
   canUndo(): boolean
   canRedo(): boolean
+  /** Leaves nothing to redo, for a caller that took back its own step for good. */
+  forgetUndone(): void
   /** The document every view reads: the committed document with the open transaction applied. */
   getProject(): Readonly<Project>
   /** The document without the open transaction: what a save, an export, and a record read. */
@@ -323,6 +325,8 @@ One transaction can be open at a time (ADR-0177). The `description` becomes the 
 `transact` is for a compound action with no change in progress to show, such as a paste or a placement. It tells subscribers once.
 
 `commitChangeInProgress` is for a caller that does not own the open transaction but has to end it. The handle calls it when it closes (section 9.4), so the last write holds the change in progress as one undo step. Subscribers hear of the commit as they would if the owner had committed.
+
+`forgetUndone` is for a key run that comes back to where it began (section 9.6). The run takes back its own step with `undo` and has nothing to record in its place, so it also drops that step from the redo stack. The document stays as it is, so no subscriber is told.
 
 ### 9.2 How it works
 
