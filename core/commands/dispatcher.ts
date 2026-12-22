@@ -61,10 +61,15 @@ export class Dispatcher<S extends object, Commands> {
   /** Applies the commands as one undo step, or none of them. */
   transact(description: string, commands: readonly CommandOf<Commands>[]): DispatchOutcome {
     const transaction = this.begin(description)
-    const outcome = transaction.replace(commands)
-    if (outcome.status === 'rejected') {
+    try {
+      const outcome = transaction.replace(commands)
+      if (outcome.status === 'rejected') {
+        transaction.discard()
+        return outcome
+      }
+    } catch (fault) {
       transaction.discard()
-      return outcome
+      throw fault
     }
     return transaction.commit()
   }

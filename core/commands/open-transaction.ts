@@ -63,12 +63,17 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
     if (!this.open) return TRANSACTION_ENDED
     const before = { ...this.host.state }
     restoreAfter(this.host.state, patchBetween(this.host.state, this.start))
-    for (const command of commands) {
-      const outcome = this.host.step(command)
-      if (outcome.status === 'rejected') {
-        restoreAfter(this.host.state, patchBetween(this.host.state, before))
-        return outcome
+    try {
+      for (const command of commands) {
+        const outcome = this.host.step(command)
+        if (outcome.status === 'rejected') {
+          restoreAfter(this.host.state, patchBetween(this.host.state, before))
+          return outcome
+        }
       }
+    } catch (fault) {
+      restoreAfter(this.host.state, patchBetween(this.host.state, before))
+      throw fault
     }
     this.commands = [...commands]
     const changes = this.host.readChanges(patchBetween(before, this.host.state))
