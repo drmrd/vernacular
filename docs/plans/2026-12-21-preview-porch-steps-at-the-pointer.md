@@ -754,14 +754,16 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
     pointer, and one back in reach shows it snapped again.
   - A move over a side whose flights leave no room shows the ghost floating.
   - Leaving the plan takes the ghost away.
-  - A higher deck (a larger `deckDrop`, the same grade) shows more treads.
+  - A higher deck over the ground (a smaller `deckDrop`, or a lower grade) shows more treads. A
+    grade lowered while armed shows them at the next pointer move.
   - No pointer move dispatches a command, and the live region keeps the armed sentence.
   - These tests read the ghost's plan shapes only. Its prisms are an empty list until cycle 26.
 - **Implementer.** `editor/elements/porch/porch-steps-tool.ts` (`useSession` in place of
   `usePointerHandlers`), a new `editor/elements/porch/use-porch-steps-session.ts` (the armed
   sentence, the marks, the last candidate, the plan handlers through `usePlanGesture`), a new
-  `use-porch-steps-ghost.ts` (candidate to `ToolGhost`), and `use-porch-steps-tool.ts` reduced or
-  removed. The ghost is drawn again when the porch changes (an undo while armed).
+  `porch-steps-ghost.ts` (candidate to `ToolGhost`), a new `use-porch-steps-candidate.ts` (the
+  candidate at a plan point), and `use-porch-steps-tool.ts` reduced or removed. A porch change (an
+  undo while armed) takes the ghost away, and it is drawn again at the next pointer move.
 
 ### Cycle 9: A click adds the flight the ghost shows, and an open side takes several
 
@@ -1059,7 +1061,7 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   - These tests set no camera mode. The bridge decides when the handlers are called (cycles 20 and
     21), so the session works the same for either camera.
 - **Implementer.** `editor/elements/porch/use-porch-steps-session.ts` (the `scene` handlers through
-  `flightAimFromScene` with `SNAP_PIXEL_TOLERANCE`), `use-porch-steps-ghost.ts` (the prisms),
+  `flightAimFromScene` with `SNAP_PIXEL_TOLERANCE`), `porch-steps-ghost.ts` (the prisms),
   `porch-steps-tool.ts` (`placesInScene: true`).
 
 ### Cycle 27: "Add steps" arms in the 3D-only view with the ghost at the starting place, and a switch of view keeps it armed
