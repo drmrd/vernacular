@@ -234,8 +234,12 @@ surface of the format.
   and an entry with no `window` is a blank facet. A `window` has a `type` (a window of the
   `ElementTypeRegistry`), a `height`, and a `sillHeight`, with an optional `width`, `offset`, and
   `extensions`. A window with no `width` fills its facet less the jamb at each end. `offset` is the
-  distance from the middle of the facet to the middle of the window, positive toward the end of the
-  host wall. A reader treats a missing entry of `facets` as a blank facet, and keeps an entry beyond
+  distance from the middle of the clear span between the posts of the facet to the middle of the
+  window, positive toward the end of the host wall, and a window with no `offset` is centered in that
+  span. A post is the solid wall kept at an end of a facet. In a canted or box bay both posts of a
+  facet are the `jamb`, so the middle of the span is the middle of the facet. A bow ignores `jamb`
+  and sizes its posts by rule (ADR-0280), so where the two posts of a facet differ, the middle of the
+  span is not the middle of the facet. A reader treats a missing entry of `facets` as a blank facet, and keeps an entry beyond
   the facet count without using it. A reader that does not know the `type` lays the bay out as a
   canted bay from its stored numbers, or leaves the host wall whole and keeps the bay when there is
   no `sideAngle`. The Document holds no facet walls and no window openings for a bay: a reader
@@ -252,7 +256,10 @@ surface of the format.
 - **Opening**: `id`, `type` (an `ElementTypeRegistry` id), `hostWallId`, `position` along the
   host wall, `width`, `height`, `sillHeight`, and `orientation` (hinge end and facing). An
   optional `entrance` (`true` only) marks the main entrance. The schema accepts it on any opening; the commands keep it on one door, and a mark on a window is ignored (schema version 17, revision 2; ADR-0204). An opening is typed at the element level;
-  new opening kinds are registry additions, not schema changes.
+  new opening kinds are registry additions, not schema changes. An optional `projection` is the
+  distance in millimeters that a window stands out from the outer face of its host wall. A missing
+  `projection` means the default of the type, and a type that does not project ignores the field.
+  The commands keep it at zero or more (schema version 19, revision 5; ADR-0280).
 - **Underlay**: `id`, `image` (an asset reference), source `width` and `height` in pixels,
   `placement` (`offset`, `millimetersPerPixel`, `rotation`), `opacity`, `visible`.
 - **Dimension**: `id`, `start`, `end`, `offset`.

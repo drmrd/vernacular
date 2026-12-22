@@ -298,13 +298,13 @@ lands, and the relation would then be drawn from three cases with two of them to
 
 ### 5.3 What happens to a bay when its wall changes
 
-| Change to the host wall                         | What the bay does                                                                                                                                           |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The wall moves                                  | The bay moves with it.                                                                                                                                      |
-| An end of the wall moves                        | The bay keeps its distance from the start of the wall. If the wall is now too short at that place, derivation slides the bay back onto the wall.            |
-| The wall becomes shorter than the bay           | The bay is set aside: derivation leaves the host wall whole and makes no facets. The record stays, and the bay returns when the wall is long enough.        |
-| The wall is removed                             | The bay is removed in the same undo step.                                                                                                                   |
-| Another wall is drawn to meet it inside the bay | The new wall ends in the open stretch. Wall drawing has no rule that refuses this. Rule 7 stops a bay from being placed or moved onto an existing junction. |
+| Change to the host wall                         | What the bay does                                                                                                                                                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The wall moves                                  | The bay moves with it.                                                                                                                                                                                         |
+| An end of the wall moves                        | The bay keeps its distance from the start of the wall. If the wall is now too short at that place, derivation slides the bay back onto the wall.                                                               |
+| The wall becomes shorter than the bay           | The bay is set aside: derivation leaves the host wall whole and makes no facets. The record stays, and the bay returns when the wall is long enough.                                                           |
+| The wall is removed                             | The bay is removed in the same undo step.                                                                                                                                                                      |
+| Another wall is drawn to meet it inside the bay | The new wall ends in the open stretch and does not divide the room, which stays one room. Wall drawing has no rule that refuses this. Rule 7 stops a bay from being placed or moved onto an existing junction. |
 
 The plan marks a set-aside bay with a short dashed mark on its wall so that it can still be
 selected, changed, or deleted, and the plan geometry lists its id among the set-aside items.
@@ -413,7 +413,8 @@ bay shows nothing of the bay. Its roof, when the user draws one, belongs to the 
 draws by the roof rules. The floor below an oriel shows nothing in the first version. A dashed
 outline of an oriel overhead is a follow-up.
 
-Stories cover a canted bay and a box bay in each theme, and an export sample holds both.
+Stories cover a canted bay and a box bay in each theme, and the end-to-end export samples cover a
+canted bay and a bow.
 
 ## 8. The 3D view
 

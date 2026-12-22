@@ -223,7 +223,8 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
   parallel in this release, and a follow-up issue covers a skewed front), bow facets of unequal length, bays at a
   corner, and turrets are out of scope.
 - No link ties the bays of a bay that runs through several stories. Each is edited on its floor.
-- A wall drawn later to meet the host wall inside a bay is not refused.
+- A wall drawn later to meet the host wall inside a bay is not refused. It does not divide the
+  room: a partition drawn into the span of a bay leaves one room.
 - A wall that runs along the host wall and covers the whole bay is not found by the rules, because
   it ends outside the bay and never crosses the host wall.
 - No rule looks at the projection. A bay that crosses another wall, or the near wall at a sharp
