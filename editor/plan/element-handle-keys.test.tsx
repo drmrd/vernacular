@@ -55,4 +55,16 @@ describe('a held arrow key run that comes back to where it began', () => {
     expect(southStart(roofOutline())).toEqual(SOUTH_CORNER)
     expect(session.canUndo()).toBe(false)
   })
+
+  it('has nothing to redo, so a redo leaves the handle where it began', () => {
+    const { session, roofOutline } = mountRoofsWithTestHandles()
+    act(() => southCornerProxy().focus())
+
+    fireEvent.keyDown(southCornerProxy(), { key: 'ArrowRight' })
+    fireEvent.keyDown(southCornerProxy(), { key: 'ArrowLeft', repeat: true })
+
+    expect(session.canRedo()).toBe(false)
+    act(() => void session.redo())
+    expect(southStart(roofOutline())).toEqual(SOUTH_CORNER)
+  })
 })
