@@ -233,7 +233,7 @@ first edge when none is attached.
 `node.roof` is a `RoofSceneNode` value. It is what `roofSceneNode(porchRoof(porch), floor)`
 gives, with the references of a porch:
 
-- each plane takes `porch-roof:<porchId>:<edgeId>` and falls back to `porch-roof:<porchId>`;
+- each lower plane takes `porch-roof:<porchId>:<edgeId>` and falls back to `porch-roof:<porchId>`;
 - on a porch roof with a profile, an upper plane takes `porch-roof:<porchId>:<edgeId>:upper-<tier>`
   and the deck takes `porch-roof-deck:<porchId>`, and both fall back to `porch-roof:<porchId>`
   (ADR-0290);

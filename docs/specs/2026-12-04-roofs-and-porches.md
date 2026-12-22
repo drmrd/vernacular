@@ -689,9 +689,9 @@ Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gai
 
 `side` is `outside` or `inside`. `tier` counts the breaks below a plane of a roof with a profile,
 so it is 1 for the upper plane of a mansard or a gambrel, and it needs an `edgeId`. `roof-deck` is
-the level deck of a profile whose top pitch is 0 (ADR-0284). `tier` on a `porch-roof` and the
-`porch-roof-deck` mean the same for a porch roof with a profile (ADR-0290). `part` is `columns`,
-`piers`, `steps`, `railing`, or `trim`.
+the level deck of a profile whose top pitch is 0 (ADR-0284). On a porch roof with a profile,
+`tier` on a `porch-roof` and the `porch-roof-deck` kind work as `tier` on a `roof-plane` and
+`roof-deck` do (ADR-0290). `part` is `columns`, `piers`, `steps`, `railing`, or `trim`.
 
 Fallbacks, applied by the resolver:
 
