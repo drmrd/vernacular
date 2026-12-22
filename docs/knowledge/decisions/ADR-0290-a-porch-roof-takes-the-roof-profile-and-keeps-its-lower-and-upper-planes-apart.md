@@ -36,7 +36,7 @@ Accepted on 22 December 2026, for issue #1649. It was proposed on 21 December 20
 `docs/plans/2026-12-21-put-a-mansard-roof-on-a-porch.md`. On that day the owner ruled on the
 starting values: "#1 but these values should be editable". Option 1 was the porch-sized values,
 so decision 7 takes them and decision 6 makes each of them editable. Decision 8 holds for this
-release: the porch roof offers Mansard and no Gambrel.
+release: the porch roof offers Mansard and no Gambrel, and issue #1719 tracks a gambrel porch roof.
 
 What was built matches the decisions. `PorchRoof` has an optional `profile` that `porchRoofOn`
 copies onto every body. The porch node keeps the lower and upper planes apart and has one deck
@@ -138,7 +138,8 @@ and the porch overhang of 300 mm that is 900 mm, well below the 200 mm beam of t
 
 8. **No gambrel on a porch for this release.** The Roof form group does not offer Gambrel. A
    porch with a profile whose side is set to a gable keeps the profile and reads as mixed. A gambrel
-   porch roof needs presets of its own and can follow without changing a stored porch.
+   porch roof needs presets of its own. Issue #1719 tracks it, and it can land without changing a
+   stored porch.
 
 ## Changes to existing specs
 

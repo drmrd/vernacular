@@ -331,6 +331,8 @@ Scenes (export `roofedSouthWallPorch` and `roomHipRoof` are already public; expo
 
 ### Conditional Task 6b: Gambrel on a porch (only if the owner picks it in decision 2)
 
+Not taken: the owner ruled for Mansard only (decision 2), and issue #1719 tracks a gambrel porch roof.
+
 Add `'gambrel'` to `PorchRoofShape` after `'gable'`, a `porchGambrelRoof(period, current)` from the period's gambrel preset with the same 600 mm break and overhang cap, the button in Task 8, and a fixture. One more red-green-blue cycle in Part A and a retrofit of the label lists in Task 8.
 
 ---
@@ -342,6 +344,6 @@ Add `'gambrel'` to `PorchRoofShape` after `'gable'`, a `porchGambrelRoof(period,
    - **The house mansard values unchanged.** Same numbers as a house roof, overhang kept. Simple and consistent with the roof inspector, but most porches look like a steep hip and the eave hangs below the beam until the user edits three fields.
    - **Porch-sized break, overhang kept.** The 600 mm break and the period pitches, but the overhang stays as it is (eave 900 mm below the plate at the defaults). Consistent with how a change of form keeps the overhang on a house roof.
 
-2. **Offer Gambrel on porches too.** Still open; Conditional Task 6b covers it. The issue asks for a mansard. A gambrel porch (a gable-front porch whose slopes break in two) is less common and needs its own starting values.
+2. **Offer Gambrel on porches too.** Ruled: Mansard only now. Conditional Task 6b was not taken, and issue #1719 tracks a gambrel porch roof. The issue asks for a mansard. A gambrel porch (a gable-front porch whose slopes break in two) is less common and needs its own starting values.
    - **(Recommended) Mansard only now, with a follow-up issue for a gambrel porch roof.** Nothing built now has to change later; the follow-up adds one button, one preset, and one fixture.
    - **Mansard and Gambrel now.** About one more cycle and one more scene baseline in this work; Gambrel appears after Gable on a porch whose outline takes a gable.
