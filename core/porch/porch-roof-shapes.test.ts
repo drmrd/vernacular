@@ -117,8 +117,10 @@ describe('porchRoofFormChange to a plain form', () => {
   })
 
   it('refuses a porch with no roof', () => {
-    expect(() => porchRoofFormChange(porchWithoutRoof(), 'mansard', 'victorian')).toThrow(
-      expect.objectContaining({ name: 'Error' }),
+    const porch = porchWithoutRoof()
+
+    expect(() => porchRoofFormChange(porch, 'mansard', 'victorian')).toThrow(
+      `Porch ${porch.id} has no roof to change the shape of`,
     )
   })
 })
