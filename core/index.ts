@@ -1342,6 +1342,7 @@ export type { DrawnFlight, FlightAim, FlightCandidate } from './porch/flight-can
 export { candidateFlight, flightCandidate } from './porch/flight-candidate'
 export type { SceneAimSetting } from './porch/flight-aim-from-scene'
 export { FLOAT_MIN_DISTANCE_MM, flightAimFromScene } from './porch/flight-aim-from-scene'
+export { flightGhostPrisms } from './porch/flight-ghost-prisms'
 export { withAttachedEdges } from './porch/porch-attachment'
 export { withResizedEdgesMarked } from './scene/porch-edit'
 export { porchHandles, porchResized } from './porch/porch-handles'
