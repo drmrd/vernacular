@@ -50,7 +50,7 @@ export class Dispatcher<S extends object, Commands> {
     this.open?.commit()
     this.open = new Transaction(description, {
       state: this.state,
-      step: (command) => this.run(command, (patch) => this.settleStep(patch)),
+      step: (command) => this.run(command, (patch) => this.settle(patch)),
       readChanges: this.readChanges,
       record: (entry) => this.steps.add(entry),
     })
@@ -131,8 +131,8 @@ export class Dispatcher<S extends object, Commands> {
     return this.steps.entries()
   }
 
-  /** A transaction step that leaves the content as it was is undone at once and is `unchanged`. */
-  private settleStep(patch: DocumentPatch): DispatchOutcome {
+  /** A command that leaves the content as it was is undone at once and is `unchanged`. */
+  private settle(patch: DocumentPatch): DispatchOutcome {
     const changes = this.readChanges(patch)
     if (isEmptyChangeSet(changes)) {
       restoreBefore(this.state, patch)
@@ -141,14 +141,10 @@ export class Dispatcher<S extends object, Commands> {
     return { status: 'applied', changes }
   }
 
-  /** A command that leaves the content as it was is undone at once and leaves no step. */
+  /** Settles the patch and adds the command to the history when it changed the content. */
   private record(command: CommandOf<Commands>, patch: DocumentPatch): DispatchOutcome {
-    const changes = this.readChanges(patch)
-    if (isEmptyChangeSet(changes)) {
-      restoreBefore(this.state, patch)
-      return { status: 'unchanged' }
-    }
-    this.steps.record(command, patch, changes)
-    return { status: 'applied', changes }
+    const outcome = this.settle(patch)
+    if (outcome.status === 'applied') this.steps.record(command, patch, outcome.changes)
+    return outcome
   }
 }
