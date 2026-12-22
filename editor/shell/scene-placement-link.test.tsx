@@ -15,6 +15,7 @@ afterEach(() => {
 })
 
 const GHOST_COLOR = '#336699'
+const DARK_GHOST_COLOR = '#c8b78f'
 
 const SCENE_HANDLERS = { onAim: vi.fn(), onLeave: vi.fn(), onPlace: vi.fn() }
 const SCENE_SESSION: ToolSession = { scene: SCENE_HANDLERS }
@@ -84,6 +85,19 @@ describe('the placement the shell hands the 3D pane', () => {
       color: GHOST_COLOR,
       snapped: true,
     })
+  })
+
+  it('draws the ghost in the ghost color of the new theme after the theme changes', () => {
+    stubGhostColorToken(GHOST_COLOR)
+    const shell = mountShell({ tools: TOOLS, initialTool: SCENE_TOOL.id })
+    shell.setTheme('light')
+    act(() => shell.feedback().moveGhost(GHOST))
+
+    vi.restoreAllMocks()
+    stubGhostColorToken(DARK_GHOST_COLOR)
+    shell.setTheme('dark')
+
+    expect(shell.store().get()?.ghost?.color).toBe(DARK_GHOST_COLOR)
   })
 
   it('draws a ghost that floats as not snapped', () => {

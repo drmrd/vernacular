@@ -11,6 +11,7 @@ import { createEditorSession } from '../../session/testing'
 import { BUILTIN_TOOLS } from '../tools/builtin-tools'
 import { createToolRegistry, type ToolEntry } from '../tools/tool-entry'
 import type { ToolFeedbackValue } from '../tools/tool-feedback-context'
+import type { ThemeChoice } from '../design-system'
 import type { ViewMode } from '../viewport/view-mode'
 import { ShellHarness, type ShellRead } from './shell-tool-harness-test-support'
 
@@ -76,6 +77,8 @@ export function mountShell({ tools = [], initialTool, viewMode }: MountShellOpti
     activeTool: (): string => read().activeTool.tool,
     setTool: (tool: string): void => act(() => read().activeTool.setTool(tool)),
     setViewMode: (mode: ViewMode): void => act(() => read().view.setMode(mode)),
+    /** Chooses the theme, as the theme control of the settings does. */
+    setTheme: (choice: ThemeChoice): void => act(() => read().setTheme(choice)),
   }
 }
 

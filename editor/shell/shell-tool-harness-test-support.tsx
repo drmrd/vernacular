@@ -9,7 +9,7 @@ import {
   type ScenePlacementStore,
   type SelectionStore,
 } from '../../bridge'
-import { ThemeProvider } from '../design-system'
+import { ThemeProvider, useTheme, type ThemeChoice } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 import { useActiveTool, type ActiveToolValue } from '../tools/active-tool-context'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
@@ -25,6 +25,7 @@ export interface ShellRead {
   readonly feedback: ToolFeedbackValue
   readonly activeTool: ActiveToolValue
   readonly view: ViewControls
+  readonly setTheme: (choice: ThemeChoice) => void
 }
 
 export interface ShellHarnessProps {
@@ -42,6 +43,7 @@ function ShellReader({ report }: { readonly report: (read: ShellRead) => void })
     feedback: useToolFeedback(),
     activeTool: useActiveTool(),
     view: useViewMode(),
+    setTheme: useTheme().setChoice,
   })
   return null
 }
