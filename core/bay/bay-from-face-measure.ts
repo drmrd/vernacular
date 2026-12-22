@@ -26,9 +26,11 @@ const BOW_SOLVE_STEPS = 100
 /**
  * The bow that reads the typed value at that face and keeps the other of its width and depth as
  * shown. The face of a bow moves with both, so the stored size is found by steps that each correct
- * the stored values by what the face still misses.
+ * the stored values by what the face still misses. A bow has no front and no sides, so a front or a
+ * side typed on a bow leaves it as it was.
  */
 function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
+  if (typed.measure !== 'depth' && typed.measure !== 'width') return bay
   const shown = bayFaceMeasures(bay, hostThickness, typed.face)
   const target =
     typed.measure === 'depth'
