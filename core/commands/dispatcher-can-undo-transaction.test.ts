@@ -34,6 +34,20 @@ describe('canUndo with a transaction', () => {
   })
 })
 
+describe('canUndo after a replace of the content of a transaction', () => {
+  it('is false when every command of the replace changes nothing, on an empty history', () => {
+    const dispatcher = shelfDispatcher()
+    const transaction = dispatcher.begin('Scrub the count')
+    transaction.dispatch(set(5))
+
+    transaction.replace([set(0)])
+
+    expect(dispatcher.canUndo()).toBe(false)
+    expect(transaction.commit()).toEqual({ status: 'unchanged' })
+    expect(dispatcher.history()).toHaveLength(0)
+  })
+})
+
 describe('the committed document after a transact that a rule rejected', () => {
   it('is the document itself, since no transaction is left open', () => {
     const state = shelf()
