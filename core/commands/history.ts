@@ -47,7 +47,6 @@ export class History<Commands> {
     const merged = mergeable && newestCommand && command.coalesceWith?.(newestCommand)
     if (newest && merged) this.replaceNewest(merged, mergedPatch(newest.patch, patch))
     else this.push(entryOf(command, patch, changes))
-    this.undone.length = 0
   }
 
   /** Moves the newest step to the undone ones and returns it. */
@@ -64,6 +63,10 @@ export class History<Commands> {
     return entry
   }
 
+  /**
+   * Adds a whole step, as a transaction commits it: no later command merges into it, and the steps
+   * that were undone can no longer be redone.
+   */
   add(entry: HistoryEntry<Commands>): void {
     this.wholeSteps.add(entry)
     this.push(entry)
@@ -75,10 +78,14 @@ export class History<Commands> {
     this.undone.length = 0
   }
 
-  /** The newest step as one with the command merged in. A step that ends where it began goes away. */
+  /**
+   * The newest step as one with the command merged in. A step that ends where it began goes away.
+   * Either way the steps that were undone can no longer be redone.
+   */
   private replaceNewest(command: CommandOf<Commands>, patch: DocumentPatch): void {
     const changes = this.readChanges(patch)
     this.done.pop()
+    this.undone.length = 0
     if (!isEmptyChangeSet(changes)) this.done.push(entryOf(command, patch, changes))
   }
 }
