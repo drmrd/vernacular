@@ -1,4 +1,4 @@
-import type { Roof, RoofEdgeKind } from './roof'
+import type { Roof, RoofEdgeKind, RoofProfile } from './roof'
 import type { Extensions, Point } from './types'
 
 /** `attached` runs along the house. `open` faces the yard. */
@@ -44,6 +44,8 @@ export interface PorchRailing {
 export interface PorchRoof {
   pitch: number
   overhang: number
+  /** Where the slope changes with height, as on a roof (ADR-0284). Absent means one plane of `pitch` on each eave. */
+  profile?: RoofProfile
 }
 
 export interface Porch {

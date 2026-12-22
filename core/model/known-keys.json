@@ -716,9 +716,15 @@
       },
       "overhang": {
         "kind": "leaf"
+      },
+      "profile": {
+        "kind": "object",
+        "type": "RoofProfile"
       }
     },
-    "optional": []
+    "optional": [
+      "profile"
+    ]
   },
   "Stair": {
     "keys": {

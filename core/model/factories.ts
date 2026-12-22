@@ -58,8 +58,9 @@ export const CURRENT_SCHEMA_VERSION = 19
  * starts again at revision 0. Revision 1 of version 19 rewords the surface treatment
  * description and adds no field and no migration. Revision 2 adds the optional Roof.profile field.
  * Revision 3 rewords the description of Porch.outline and adds no field and no migration.
+ * Revision 4 adds the optional PorchRoof.profile field.
  */
-export const CURRENT_SCHEMA_REVISION = 3
+export const CURRENT_SCHEMA_REVISION = 4
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438

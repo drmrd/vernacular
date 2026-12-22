@@ -183,8 +183,9 @@ surface of the format.
   piers, or beam. `railing` has a `height`, and a porch with no `railing` has none. Each entry of
   `steps` has an `id`, an `edgeId`, a `position` along that edge to the center of the flight, a
   `width`, and a `treadDepth`. `roof` has a `pitch` and an `overhang`, and a porch with no `roof`
-  is an open deck. The roof of a porch with a convex `outline` is the one roof body that these
-  fields give. The roof of a porch with inside corners is one roof body for each maximal rectangle
+  is an open deck. `roof` may also have a `profile`, with the shape and the rules of the
+  `profile` of a Roof (schema version 19, revision 4; ADR-0290). The roof of a porch with a
+  convex `outline` is the one roof body that these fields give. The roof of a porch with inside corners is one roof body for each maximal rectangle
   of the `outline`, a rectangle inside it that cannot grow on any side. A rectangle with a side
   that lies along an `attached` edge and an `open` edge is divided where the wall ends, into a part
   along the wall and a part along the open edge, so that no side of a roof body lies along both. A
