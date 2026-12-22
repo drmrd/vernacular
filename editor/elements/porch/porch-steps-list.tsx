@@ -24,6 +24,8 @@ export interface PorchStepsListProps {
   onArmPlacement?: (() => void) | undefined
   /** Arms the placement with a ghost at the starting place, for a press from the keyboard. Absent: the press adds at once. */
   onArmFromKeyboard?: (() => void) | undefined
+  /** Whether the placement is armed, which presses "Add steps". Absent: the list has no placement. */
+  placementArmed?: boolean | undefined
 }
 
 type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
@@ -76,8 +78,12 @@ function AddStepsButton({
   onAdd,
   onArmPlacement = onAdd,
   onArmFromKeyboard = onAdd,
+  placementArmed,
   buttonRef,
-}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement' | 'onArmFromKeyboard'> & {
+}: Pick<
+  PorchStepsListProps,
+  'canAdd' | 'onAdd' | 'onArmPlacement' | 'onArmFromKeyboard' | 'placementArmed'
+> & {
   buttonRef: RefObject<HTMLButtonElement | null>
 }) {
   return (
@@ -87,6 +93,7 @@ function AddStepsButton({
       onPointerPress={onArmPlacement}
       onKeyboardPress={onArmFromKeyboard}
       buttonRef={buttonRef}
+      armed={placementArmed}
     />
   )
 }

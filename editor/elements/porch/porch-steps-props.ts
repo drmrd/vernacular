@@ -65,5 +65,6 @@ export function porchStepsListProps({
     onAdd: () => newFlight && addFlight(newFlight),
     onArmPlacement: placement?.arm,
     onArmFromKeyboard: placement?.armFromKeyboard,
+    placementArmed: placement?.armed,
   }
 }

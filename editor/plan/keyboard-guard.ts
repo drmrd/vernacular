@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { isActivationPressAlreadyHandled } from './activation-keys'
+import { isActivationKey, isActivationPressAlreadyHandled } from './activation-keys'
 
 // Fields that swallow whatever is typed into them: editing a name, a thickness,
 // or an angle, and choosing from a menu, all belong to the control rather than to
@@ -93,6 +93,28 @@ export function buttonOwnsEnter(target: EventTarget | null, key: string): boolea
   return !isArmedToolChip(target)
 }
 
+/** Marks a button that arms a tool, which keeps Enter and Space for the tool while it is pressed. */
+export const ARMED_TOOL_CONTROL_ATTRIBUTE = 'data-armed-tool-control'
+
+function isPressedArmedToolControl(button: HTMLElement): boolean {
+  return (
+    button.hasAttribute(ARMED_TOOL_CONTROL_ATTRIBUTE) &&
+    button.getAttribute('aria-pressed') === 'true'
+  )
+}
+
+/**
+ * True when Enter or Space landed on a focused button, which activates on both, except the chip of
+ * the armed tool and a pressed control that armed the tool: those keep the keys for the tool.
+ */
+function buttonOwnsActivation(event: KeyboardEvent): boolean {
+  const { target } = event
+  if (!isActivationKey(event) || !(target instanceof HTMLElement) || target.tagName !== 'BUTTON') {
+    return false
+  }
+  return !isArmedToolChip(target) && !isPressedArmedToolControl(target)
+}
+
 // The keystrokes a tool has already answered. Held weakly, so an event is
 // forgotten as soon as the browser is done with it.
 const claimedKeystrokes = new WeakSet<KeyboardEvent>()
@@ -146,15 +168,15 @@ function isArmedToolToggle(target: EventTarget | null): boolean {
 
 /**
  * Whether a key is not the armed tool's: a key the focused field owns, except Enter and
- * Backspace on a toggle of the tool's own options, a button's own Enter, or a press an entity
- * proxy already handled.
+ * Backspace on a toggle of the tool's own options, a button's own Enter or Space, or a press an
+ * entity proxy already handled.
  */
 export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   const { target, key } = event
   const toolKeepsKey = TOOL_KEYS_ON_OWN_TOGGLES.has(key) && isArmedToolToggle(target)
   return (
     (fieldOwnsKey(target, key) && !toolKeepsKey) ||
-    buttonOwnsEnter(target, key) ||
+    buttonOwnsActivation(event) ||
     isActivationPressAlreadyHandled(event)
   )
 }

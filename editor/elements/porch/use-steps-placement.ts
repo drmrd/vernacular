@@ -15,6 +15,8 @@ export interface StepsPlacement {
    * where `arm` is, and while the placement is armed already.
    */
   readonly armFromKeyboard?: (() => void) | undefined
+  /** Whether the placement of steps is the armed tool. */
+  readonly armed: boolean
   /** Says that steps were added. It ends the placement when that is armed, and no other tool. */
   readonly finish: () => void
 }
@@ -31,6 +33,7 @@ export function useStepsPlacement(porch: Porch): StepsPlacement {
 
   return {
     arm,
+    armed: placementArmed,
     armFromKeyboard:
       arm && !placementArmed && start
         ? () => armTool(PLACE_PORCH_STEPS_TOOL_ID, { candidate: start })
