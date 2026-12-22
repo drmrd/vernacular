@@ -5,11 +5,16 @@ import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolSession } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { PORCH_STEPS_ARMED_SENTENCE, PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
+import {
+  PORCH_STEPS_ARMED_SENTENCE,
+  PORCH_STEPS_REFUSED_SENTENCE,
+  porchStepsReadySentence,
+} from './porch-tool-messages'
 import { useFinishStepsPlacement } from './use-finish-steps-placement'
 import { useKeyboardGhostFeedback } from './use-keyboard-ghost-feedback'
 import { porchStepsGhost } from './porch-steps-ghost'
 import { usePorchStepsCandidate } from './use-porch-steps-candidate'
+import { usePorchStepsToolKeys } from './use-porch-steps-tool-keys'
 import { usePorchOfTool, type PorchOnFloor } from './use-selected-porch'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
@@ -51,8 +56,9 @@ function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchSte
 
   function onPointerMove(event: PlanPointerEvent): void {
     if (selected === undefined) return
-    const candidate = candidateAt(selected, eventToWorld(event, viewport))
-    moveGhost(candidate && porchStepsGhost(candidate))
+    const point = eventToWorld(event, viewport)
+    const candidate = candidateAt(selected, point)
+    moveGhost(candidate && porchStepsGhost(candidate), point)
   }
 
   return { onPointerDown, onPointerMove, onPointerLeave: () => moveGhost(undefined) }
@@ -75,7 +81,10 @@ export function usePorchStepsSession(): ToolSession {
   // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
   const [keyboardArm] = useState(() => ({
     porch,
-    ready: selected && feedback.candidate && readyAt(selected, feedback.candidate),
+    ready:
+      selected &&
+      feedback.candidate &&
+      readyAt(selected, feedback.candidate, (name) => porchStepsReadySentence(name)),
   }))
   useEffect(() => {
     if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
@@ -85,6 +94,8 @@ export function usePorchStepsSession(): ToolSession {
       ...(porch && { marks: freeOpenEdgeSegments(porch) }),
     })
   }, [show, porch, keyboardArm])
+
+  usePorchStepsToolKeys(selected)
 
   const handlers = usePorchStepsPlanHandlers(selected)
   const latest = useRef(handlers)

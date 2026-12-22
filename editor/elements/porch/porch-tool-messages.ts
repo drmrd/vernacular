@@ -54,6 +54,13 @@ export function porchStepsReadySentence(name: string): string {
   return `${name} ready. Arrow keys move them, Enter adds them, Escape cancels`
 }
 
+/** Where an arrow key put the ghost: its flight and the position along its side. */
+export function porchStepsGhostSentence(name: string, position: number, units: UnitSystem): string {
+  return `${name}, position ${formatAdaptiveLength(position, preferencesForUnits(units))}`
+}
+
+export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open side within reach'
+
 export const PORCH_ARM_ARMED_SENTENCE = 'Draw a rectangle that touches the porch'
 
 export const PORCH_ARM_ADDED_SENTENCE = 'Arm added'
