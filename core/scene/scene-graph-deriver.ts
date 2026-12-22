@@ -42,9 +42,9 @@ const WALL_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
  * keyed on `floor.walls`, not the floor, so an edit that yields a new `Floor`
  * but keeps the same walls array (such as an opening edit) reuses the rooms.
  * Two inputs are not captured by the walls key: the plan geometry's `rooms`
- * reference (a new records list binds new ids over the same walls, and a bay changes the room
- * behind it), and the floor's
- * id and ceiling height, which each room node copies.
+ * reference (a new records list binds new ids over the same walls, and a bay
+ * changes the room behind it), and the floor's id and ceiling height, which each
+ * room node copies.
  */
 interface CachedRoomNodes {
   floor: FloorFields<(typeof ROOM_FLOOR_FIELDS)[number]>
@@ -161,7 +161,9 @@ function cutRoomNodesFor(
 }
 
 /**
-/** A wall node, the fields of its floor that it was derived from, and the open stretches of its wall. */
+ * A wall node, the fields of its floor that it was derived from, and the open stretches of its
+ * wall.
+ */
 interface CachedWallNode {
   floor: FloorFields<(typeof WALL_FLOOR_FIELDS)[number]>
   openStretches: WallSceneNode['openStretches']
@@ -204,8 +206,8 @@ function cachedWallNodes(): WallNodeDeriver {
  * cache compares those fields by value. The derivation reads a copy of them, so it cannot read a
  * field that the cache does not compare: a node is never stale, and a node whose inputs did not
  * change keeps its identity, with no notice from whoever changed the project. The room entry also
- * compares the plan geometry's rooms, the wall entry the open stretches of its wall, and the opening entry its host wall, the owning wall's
- * thickness, and the room side.
+ * compares the plan geometry's rooms, the wall entry the open stretches of its wall, and the
+ * opening entry its host wall, the owning wall's thickness, and the room side.
  *
  * Each registered element kind's node deriver is made once here, so a kind that caches its
  * nodes, such as the chimney kind, keeps its cache from one project to the next.
