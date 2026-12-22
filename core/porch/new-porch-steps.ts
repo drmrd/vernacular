@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
-import { edgeEnd, edgeLength, endOf, longestEdge, startOf } from './porch-flight-span'
+import { edgeEnd, edgeLength, endOf, startOf } from './porch-flight-span'
 import { woundStoredPorch } from './porch-winding'
 
 export interface NewFlightPlace {
@@ -13,18 +13,6 @@ export interface NewFlightPlace {
 
 export const NEW_PORCH_STEPS_WIDTH_MM = 1200
 export const NEW_PORCH_STEPS_TREAD_DEPTH_MM = 280
-
-function longestFreeOpenEdge(porch: Porch): PorchEdge | undefined {
-  const free = porch.outline.filter(
-    (edge) => edge.kind === 'open' && !porch.steps.some((flight) => flight.edgeId === edge.id),
-  )
-  return longestEdge(porch.outline, free)
-}
-
-function longestOpenEdgeWithRoom(wound: Porch): PorchEdge | undefined {
-  const withRoom = wound.outline.filter((edge) => hasRoomForNewFlight(wound, edge))
-  return longestEdge(wound.outline, withRoom)
-}
 
 /** Where a new flight sits on its edge and how wide it is. */
 interface Placement {
@@ -128,32 +116,17 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
 }
 
 /**
- * The steps of the porch with one more flight, last in the list, at the middle of the longest
- * open edge that holds no flight. When every open edge holds a flight, the flight goes to the
- * longest open edge with room left, in the gap nearest its middle, as with `at`. Undefined when
- * no open edge has room. The porch is wound counterclockwise first, so the list is in the frame
- * `setPorchSteps` expects, whichever way the outline is stored. On a tie in length, the first edge in the wound outline order wins.
- * On an edge shorter than the default width, the flight is as wide as the edge. The new flight
- * gets a fresh random id; the function is otherwise pure.
- * With `at`, the flight is instead centered at that place on that edge, narrowed to a short
- * edge, and moved to the nearest gap between the flights already on the edge that holds it,
- * flush with a flight or an edge end when the place is too close. On a tie in distance, the gap
- * earlier along the counterclockwise edge wins. Flights already on the edge stay where they are.
- * Undefined when the edge is unknown or attached, or no gap holds the flight.
+ * The steps of the porch with one more flight, last in the list, centered at the place on its
+ * edge. The flight is narrowed to an edge shorter than the default width and moved to the nearest
+ * gap between the flights already on the edge that holds it, flush with a flight or an edge end
+ * when the place is too close. On a tie in distance, the gap earlier along the counterclockwise
+ * edge wins. Flights already on the edge stay where they are. The porch is wound counterclockwise
+ * first, so the list is in the frame `setPorchSteps` expects, whichever way the outline is stored.
+ * The new flight gets a fresh random id; the function is otherwise pure. Undefined when the edge
+ * is unknown or attached, or no gap holds the flight.
  */
-export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps[] | undefined {
-  const wound = woundStoredPorch(porch)
-  if (at !== undefined) return withNewPorchStepsAt(wound, at)
-  const edge = longestFreeOpenEdge(wound)
-  if (edge === undefined) {
-    const edgeWithRoom = longestOpenEdgeWithRoom(wound)
-    if (edgeWithRoom === undefined) return undefined
-    const middle = edgeLength(wound.outline, edgeWithRoom) / 2
-    return withNewPorchStepsAt(wound, { edgeId: edgeWithRoom.id, position: middle })
-  }
-  const length = edgeLength(wound.outline, edge)
-  const placement = { width: newFlightWidth(length), position: length / 2 }
-  return [...wound.steps, newFlightOn(edge, placement, globalThis.crypto.randomUUID())]
+export function withNewPorchSteps(porch: Porch, at: NewFlightPlace): PorchSteps[] | undefined {
+  return withNewPorchStepsAt(woundStoredPorch(porch), at)
 }
 
 function stretchLength({ gap }: FreeStretch): number {
