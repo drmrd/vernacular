@@ -173,3 +173,59 @@ describe('a step that breaks a rule in a transaction of a session', () => {
     expect(transaction.commit().status).toBe('applied')
   })
 })
+
+describe('another write while a transaction of a session is open', () => {
+  function sessionWithOneStepOpen() {
+    const { session, floorId } = sessionOnProjectWithFloor()
+    const [first, second] = threeWalls(floorId)
+    const transaction = session.beginTransaction('Draw walls')
+    transaction.dispatch(first!)
+    const changes = listen(session)
+    return { session, transaction, first: first!, second: second!, changes }
+  }
+
+  function committedIds(change: SessionChange | undefined): string[] {
+    return (change?.committed?.created ?? []).map((ref) => ref.id)
+  }
+
+  it('has a dispatch commit the transaction first, so a subscriber hears the commit', () => {
+    const { session, transaction, first, second, changes } = sessionWithOneStepOpen()
+
+    session.dispatch(second)
+
+    expect(committedIds(changes[0])).toEqual(idsOf([first]))
+    expect(changes[1]?.committed?.created.map((ref) => ref.id)).toEqual(idsOf([second]))
+    expect(transaction.isOpen()).toBe(false)
+  })
+
+  it('has an undo commit the transaction first, then take that step back', () => {
+    const { session, transaction, first, changes } = sessionWithOneStepOpen()
+
+    session.undo()
+
+    expect(committedIds(changes[0])).toEqual(idsOf([first]))
+    expect(changes[1]?.committed?.removed.map((ref) => ref.id)).toEqual(idsOf([first]))
+    expect(transaction.isOpen()).toBe(false)
+    expect(wallIds(session)).toEqual([])
+  })
+
+  it('has a redo commit the transaction first and report that nothing changed', () => {
+    const { session, transaction, first, changes } = sessionWithOneStepOpen()
+
+    const outcome = session.redo()
+
+    expect(committedIds(changes[0])).toEqual(idsOf([first]))
+    expect(outcome.status).toBe('unchanged')
+    expect(transaction.isOpen()).toBe(false)
+  })
+
+  it('has a new transaction commit the open one first', () => {
+    const { session, transaction, first, changes } = sessionWithOneStepOpen()
+
+    const next = session.beginTransaction('Draw more walls')
+
+    expect(committedIds(changes[0])).toEqual(idsOf([first]))
+    expect(transaction.isOpen()).toBe(false)
+    expect(next.isOpen()).toBe(true)
+  })
+})
