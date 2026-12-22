@@ -12,6 +12,7 @@ import {
   SurfaceSelectionProvider,
   type ActiveFloorStore,
   type EditorSession,
+  type ScenePlacementStore,
   type SelectionStore,
 } from '../../../bridge'
 import {
@@ -275,6 +276,11 @@ export function mountSelectedPorch(
       session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.porches?.[0],
     /** The segments the plan marks right now, normalized as `normalizedSides` does. */
     markedSides: () => markedSidesOf(probed),
+    /** The store the 3D pane reads its placement from, which the shell makes. */
+    scenePlacement: (): ScenePlacementStore => {
+      if (probed.scenePlacement == null) throw new Error('the shell holds no placement store')
+      return probed.scenePlacement
+    },
     ...planPointer(probed, activeFloor),
     ...heldPointer(probed),
   }

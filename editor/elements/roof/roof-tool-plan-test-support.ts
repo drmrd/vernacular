@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { vi } from 'vitest'
 import {
+  useScenePlacementStore,
   useSceneSessionStore,
   type ActiveFloorStore,
+  type ScenePlacementStore,
   type SceneSessionStore,
 } from '../../../bridge'
 import type { Point, Roof } from '../../../core'
@@ -21,11 +23,12 @@ const PLAN_SCALE = 0.08
 const PLAN_OFFSET_PX = { x: 300, y: 400 }
 const PRIMARY_BUTTON = 0
 
-/** What the tests read from inside the shell: the viewport, the snap preferences, and the 3D session and view mode. */
+/** What the tests read from inside the shell: the viewport, the snap preferences, the 3D session and placement store, and the view mode. */
 export interface Probed {
   viewport?: ViewportValue
   snap?: SnapPreferencesStore
   scene?: SceneSessionStore
+  scenePlacement?: ScenePlacementStore | null
   view?: ViewControls
 }
 
@@ -38,6 +41,7 @@ export function PlanProbe({ report }: { report: (probed: Probed) => void }): nul
     viewport: useViewport(),
     snap: useSnapPreferencesStore(),
     scene: useSceneSessionStore(),
+    scenePlacement: useScenePlacementStore(),
     view: useViewMode(),
   })
   return null

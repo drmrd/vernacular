@@ -126,6 +126,8 @@ export function ghostReaders(mounted: MountedPorch) {
     ...mounted,
     /** The porch as the session stores it now. */
     current,
+    /** The levels the core measures a flight against, as the session has them now. */
+    context,
     candidateAt,
     drawnAt,
     /** How far from an open side the pointer still snaps: the snap radius plus the run of a flight. */
