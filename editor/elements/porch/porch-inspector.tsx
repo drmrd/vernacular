@@ -1,6 +1,5 @@
 import type { ReactElement } from 'react'
 import {
-  asNewStep,
   formatArea,
   porchArea,
   porchPlateHeight,
@@ -88,9 +87,7 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
     onCommit: (parameters) => commit(parametersCommand(parameters)),
     onPress: (parameters) => press(parametersCommand(parameters)),
   }
-  // Outline commands merge in a drag, but every press of a button is an undo step of its own.
-  const pressOutline = (outline: PorchEdge[]) =>
-    press(asNewStep(setPorchOutline(floor.id, porch.id, outline)))
+  const pressOutline = (outline: PorchEdge[]) => press(setPorchOutline(floor.id, porch.id, outline))
   return (
     <Stack gap="space-2">
       <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />
