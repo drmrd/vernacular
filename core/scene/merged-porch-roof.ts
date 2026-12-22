@@ -90,14 +90,15 @@ function linesBetweenPlanes({ lines }: RoofSceneNode): RoofLine[] {
 }
 
 /**
- * One plane for each outline edge, with the pieces that every body has of it. The last body with
- * the plane gives its frame, and so the place of its finish.
+ * One plane for each outline edge and tier, and one deck, with the pieces that every body has of
+ * it. The last body with the plane gives its frame, and so the place of its finish.
  */
-function planesMergedByEdge(planes: readonly RoofPlaneNode[]): RoofPlaneNode[] {
-  const merged = new Map<string | undefined, RoofPlaneNode>()
+function planesMergedByEdgeAndTier(planes: readonly RoofPlaneNode[]): RoofPlaneNode[] {
+  const merged = new Map<string, RoofPlaneNode>()
   for (const plane of planes) {
-    const pieces = [...(merged.get(plane.edgeId)?.pieces ?? []), ...plane.pieces]
-    merged.set(plane.edgeId, { ...plane, pieces })
+    const key = JSON.stringify([plane.edgeId, plane.tier])
+    const pieces = [...(merged.get(key)?.pieces ?? []), ...plane.pieces]
+    merged.set(key, { ...plane, pieces })
   }
   return [...merged.values()]
 }
@@ -117,7 +118,7 @@ export function mergedPorchRoof(bodies: readonly PorchBodyNode[]): RoofSceneNode
   const nodes = bases.map(({ node }) => node)
   return {
     ...first,
-    planes: planesMergedByEdge([...runOns, ...bases].flatMap(({ node }) => node.planes)),
+    planes: planesMergedByEdgeAndTier([...runOns, ...bases].flatMap(({ node }) => node.planes)),
     gableWalls: all.flatMap((node) => node.gableWalls),
     soffits: porchSoffits(nodes.flatMap((node) => node.soffits)),
     fascias: porchFascias(nodes.flatMap((node) => node.fascias)),
