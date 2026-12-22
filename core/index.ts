@@ -200,7 +200,11 @@ export type {
   Scene3DReference,
   VoidContourKind,
 } from './registries/element-types'
-export { ELEMENT_TYPE_REGISTRY_VERSION, builtinElementTypes } from './registries/element-types'
+export {
+  ELEMENT_TYPE_REGISTRY_VERSION,
+  builtinElementTypes,
+  openingTypeProjects,
+} from './registries/element-types'
 export type { OpeningKind } from './registries/opening-kind'
 export {
   isMarkedDoor,

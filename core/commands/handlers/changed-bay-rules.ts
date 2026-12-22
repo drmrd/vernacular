@@ -18,7 +18,10 @@ export function slidBackIfItTakesNewWall(before: Bay, after: Bay, floor: Floor):
   return takesNewWall(slidOntoHostWall(before, floor), slid) ? slid : after
 }
 
-/** The floor of a bay, and every floor of its project, which the support of the bay is judged by. */
+/**
+ * The floor of a bay, and every floor of its project. The stretch of the bay is judged on its floor,
+ * and its support on both.
+ */
 interface BayFloors {
   readonly floor: Floor
   readonly floors: readonly Floor[]
@@ -40,8 +43,8 @@ function checkSupportChange(
  * where they are drawn, and a bay that is set aside blocks none. A change that leaves the stored
  * place alone is judged by the place where the bay is drawn, before and after.
  */
-export function checkBayChange(before: Bay, after: Bay, floors: BayFloors): string | undefined {
-  const { floor } = floors
+export function checkBayChange(before: Bay, after: Bay, bayFloors: BayFloors): string | undefined {
+  const { floor } = bayFloors
   const broken = BAY_RULES.find(
     ({ shortfall }) => !(shortfall(after) <= Math.max(0, shortfall(before))),
   )
@@ -50,5 +53,5 @@ export function checkBayChange(before: Bay, after: Bay, floors: BayFloors): stri
   const stretchRefusal = takesNewWall(slidOntoHostWall(before, floor), taken)
     ? checkBayStretch(after, floorAsDrawn(floor))
     : undefined
-  return stretchRefusal ?? checkSupportChange(before, after, floors)
+  return stretchRefusal ?? checkSupportChange(before, after, bayFloors)
 }

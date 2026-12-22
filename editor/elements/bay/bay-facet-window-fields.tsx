@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react'
 import {
   defaultFacetWindow,
+  openingTypeProjects,
   type Bay,
   type BayFace,
   type BayFacetWindow,
@@ -51,7 +52,7 @@ function FacetPicker({ bay, picked, onPick }: FacetPickerProps): ReactElement {
 
 /** A window type that projects from its wall, such as a garden window, has no place on a facet. */
 function fitsInAFacet(windowType: ElementType): boolean {
-  return windowType.opening?.defaultProjection === undefined
+  return !openingTypeProjects(windowType)
 }
 
 export interface WindowTypeFieldProps {
