@@ -1,3 +1,4 @@
+import { expandBays } from '../bay/bay-expansion'
 import type { SurfaceRef } from '../model/paint'
 import type { Floor } from '../model/types'
 
@@ -9,7 +10,8 @@ export interface PaintableSurface {
 
 /**
  * Lists the paintable surfaces of a floor for the 2D Paint panel: each wall's
- * two faces (in wall order) followed by the floor and ceiling. The refs are
+ * two faces (in wall order, the facets of the bays after the drawn walls) followed
+ * by the floor and ceiling. The refs are
  * whole-face refs (no `region`).
  *
  * The neutral, position-based labels ("Wall 1 (side A)") are the baseline.
@@ -17,7 +19,8 @@ export interface PaintableSurface {
  */
 export function paintableSurfaces(floor: Floor): PaintableSurface[] {
   const surfaces: PaintableSurface[] = []
-  floor.walls.forEach((wall, index) => {
+  const walls = [...floor.walls, ...expandBays(floor).walls]
+  walls.forEach((wall, index) => {
     const n = index + 1
     surfaces.push({
       ref: { kind: 'wall-face', wallId: wall.id, side: 'left' },
