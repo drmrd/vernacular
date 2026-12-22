@@ -61,6 +61,18 @@ function drawnPoints(svg: string): Point[] {
   return points
 }
 
+/** The width and the height of the view box of the exported plan, in SVG units. */
+function viewBoxSize(svg: string): { width: number; height: number } {
+  const box = numbersOf(/<svg\s[^>]*viewBox="([^"]*)"/.exec(svg)?.[1])
+  return { width: box[2] ?? NaN, height: box[3] ?? NaN }
+}
+
+/** The drawn points that lie outside the view box, which starts at the origin of the SVG. */
+function pointsOutsideTheView(svg: string): Point[] {
+  const { width, height } = viewBoxSize(svg)
+  return drawnPoints(svg).filter(({ x, y }) => x < 0 || y < 0 || x > width || y > height)
+}
+
 /**
  * The drawn points in the millimeters of the house. The west wall runs along x = 0 and the north
  * wall along y = 6000, neither is touched by a window on the south wall, and y runs the other way
@@ -109,5 +121,17 @@ describe('SVG export of a garden window', () => {
     const svg = exportedPlan(windowOf('double-hung-window', DEEP_PROJECTION_MM))
 
     expect(pointsBeyondTheWall(svg)).toEqual([])
+  })
+
+  it('keeps the whole box of a garden window inside the view box of the export', () => {
+    const svg = exportedPlan(windowOf('garden-window', DEEP_PROJECTION_MM))
+
+    expect(pointsOutsideTheView(svg)).toEqual([])
+  })
+
+  it('keeps every point inside the view box for a window of a type that does not project', () => {
+    const svg = exportedPlan(windowOf('double-hung-window'))
+
+    expect(pointsOutsideTheView(svg)).toEqual([])
   })
 })
