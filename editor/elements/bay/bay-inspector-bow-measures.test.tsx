@@ -78,17 +78,18 @@ describe('the measures of the inspector of a bow', () => {
 })
 
 // A window that fills its facet has no width of its own, so it is as wide as the centerline of
-// the facet less a jamb of 150 mm at each end. It stands in the middle of the centerline, and the
-// face of a facet starts a little before or after that centerline does: where the end facet meets
-// the host wall, and where two facets meet. The first facet from the left is the one at the left
-// of the room, whichever side of its wall the bow projects to.
+// the facet less the jambs at its two ends: 50 mm at the host wall, and 25 mm at a post shared
+// with a casement facet. It stands between them, and the face of a facet starts a little before or
+// after the centerline does: where the end facet meets the host wall, and where two facets meet.
+// The first facet from the left is the one at the left of the room, whichever side of its wall the
+// bow projects to.
 describe('the window position of a facet of the inspector of a bow', () => {
   it.each([
-    { side: 'positive', face: 'Outer face', facet: 'Facet 1', position: '0.128' },
-    { side: 'negative', face: 'Outer face', facet: 'Facet 1', position: '0.128' },
-    { side: 'positive', face: 'Outer face', facet: 'Facet 2', position: '0.161' },
-    { side: 'positive', face: 'Inner face', facet: 'Facet 1', position: '0.172' },
-    { side: 'positive', face: 'Inner face', facet: 'Facet 3', position: '0.139' },
+    { side: 'positive', face: 'Outer face', facet: 'Facet 1', position: '0.028' },
+    { side: 'negative', face: 'Outer face', facet: 'Facet 1', position: '0.028' },
+    { side: 'positive', face: 'Outer face', facet: 'Facet 2', position: '0.036' },
+    { side: 'positive', face: 'Inner face', facet: 'Facet 1', position: '0.072' },
+    { side: 'positive', face: 'Inner face', facet: 'Facet 3', position: '0.014' },
   ] as const)(
     'reads $position from the left end of the $face of $facet for a bow on the $side side',
     async ({ side, face, facet, position }) => {

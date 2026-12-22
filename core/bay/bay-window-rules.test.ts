@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BayFacetWindow } from '../model/bay'
 import { BAY_MESSAGES } from './bay-messages'
-import { checkFacetWindow, windowWidthOnFacet } from './bay-window-rules'
+import { checkFacetWindow } from './bay-window-rules'
 import { SAMPLE_WINDOW } from './bay-test-support'
 
 const FRONT_LENGTH = 1200
@@ -12,18 +12,8 @@ function windowOf(fields: Partial<BayFacetWindow> = {}): BayFacetWindow {
 }
 
 function refusal(fields: Partial<BayFacetWindow>, facetLength = FRONT_LENGTH): string | undefined {
-  return checkFacetWindow(windowOf(fields), facetLength, JAMB)
+  return checkFacetWindow(windowOf(fields), facetLength, [JAMB, JAMB])
 }
-
-describe('the width of a window on a facet', () => {
-  it('is the width that the setting names', () => {
-    expect(windowWidthOnFacet(windowOf({ width: 600 }), FRONT_LENGTH, JAMB)).toBe(600)
-  })
-
-  it('fills the facet less the jamb at each end when the setting names none', () => {
-    expect(windowWidthOnFacet(windowOf(), FRONT_LENGTH, JAMB)).toBe(900)
-  })
-})
 
 describe('the fit of a window on a facet', () => {
   it('accepts a window with no width, which fills the facet', () => {
