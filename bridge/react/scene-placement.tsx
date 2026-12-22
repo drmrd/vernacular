@@ -1,17 +1,14 @@
 import { useFrame, useThree, type RootState } from '@react-three/fiber'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, type RefObject } from 'react'
 
 import type { SceneAim } from '../../core'
-import { createPlacementGhostGroup, reconcilePlacementGhost, type SceneView } from '../../engine'
-import type {
-  ScenePlacement as HeldPlacement,
-  ScenePlacementStore,
-} from '../scene-placement/scene-placement-store'
+import type { SceneView } from '../../engine'
+import type { ScenePlacementStore } from '../scene-placement/scene-placement-store'
 import { CLICK_TOLERANCE_PX, isClick, pointerNdc, type PointerPoint } from './pointer-click'
 import type { NavMode } from './scene-nav-toolbar'
 import { useHeldScenePlacement, useScenePlacementStore } from './scene-placement-context'
 import { placementTakesPointer } from './scene-placement-gate'
-import { useRequestFrame } from './use-request-frame'
+import { usePlacementGhostGroup } from './use-placement-ghost-group'
 
 // The placement the editor asks of the 3D pane: the held ghost is drawn in every camera mode, on
 // the persistent scene beside the root so a pick or an aim never hits it, and in walk mode only a
@@ -20,32 +17,6 @@ import { useRequestFrame } from './use-request-frame'
 type AimRequest = Parameters<SceneView['aim']>[0]
 type PointerPosition = Pick<PointerEvent, 'clientX' | 'clientY'>
 type AimAtPointer = (pointer: PointerPosition) => SceneAim
-
-// The ghost group joins the scene while a placement is held, and is emptied before it leaves.
-function usePlacementGhost(placement: HeldPlacement | null): void {
-  const scene = useThree((state) => state.scene)
-  const requestFrame = useRequestFrame()
-  const group = useMemo(() => createPlacementGhostGroup(), [])
-  const held = placement !== null
-  const ghost = placement?.ghost ?? null
-
-  useLayoutEffect(() => {
-    if (!held) return
-    scene.add(group)
-    return () => {
-      reconcilePlacementGhost(group, null)
-      scene.remove(group)
-    }
-  }, [scene, group, held])
-
-  useLayoutEffect(() => {
-    reconcilePlacementGhost(group, ghost)
-  }, [group, ghost])
-
-  useEffect(() => {
-    requestFrame()
-  }, [ghost, held, requestFrame])
-}
 
 function usePointerAim(aim: SceneView['aim']): AimAtPointer {
   const camera = useThree((state) => state.camera)
@@ -165,7 +136,7 @@ interface ScenePlacementProps {
 export function ScenePlacement({ aim, mode }: ScenePlacementProps) {
   const store = useScenePlacementStore()
   const placement = useHeldScenePlacement()
-  usePlacementGhost(placement)
+  usePlacementGhostGroup(placement?.ghost ?? null, placement !== null)
   const aimAt = usePointerAim(aim)
   const resting = useRef<RestingPointer | null>(null)
   const placementPointer = { store, aimAt, resting }

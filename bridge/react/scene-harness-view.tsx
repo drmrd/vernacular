@@ -20,7 +20,7 @@ import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
 import type { SceneView } from '../../engine'
 import { HARNESS_FIXTURES, type HarnessScene } from './harness-fixtures'
 import { useHarnessGround } from './harness-ground'
-import { useHarnessPlacementGhost, useHarnessPlacementGhostGroup } from './harness-placement-ghost'
+import { useHarnessPlacementGhost } from './harness-placement-ghost'
 import {
   drawHarnessFrame,
   harnessReadyProps,
@@ -41,6 +41,7 @@ import type { TextureStatus } from './texture-cache'
 import { ambientOcclusionActiveFor, useAmbientOcclusion } from './use-ambient-occlusion'
 import { useGroundGrass } from './use-ground-grass'
 import { useOwnedSceneView } from './use-owned-scene-view'
+import { usePlacementGhostGroup } from './use-placement-ghost-group'
 import { useSurfaceTextures } from './use-surface-textures'
 
 // Re-exported so the fixtures' own module owns the geometry while every existing
@@ -104,7 +105,7 @@ function StaticFrame({
   const { harnessReady, handleAmbientOcclusionSettled, handleReadyFrameDrawn } = readiness
   const { bounds, cameraOverride, ambientOcclusionActive } = framing
   const { gl, scene, camera } = useThree()
-  useHarnessPlacementGhostGroup(framing.ghost)
+  usePlacementGhostGroup(framing.ghost ?? null, framing.ghost !== undefined)
   const width = useThree((state) => state.size.width)
   const height = useThree((state) => state.size.height)
   // The same render seam the live view uses: when the ambient-occlusion pass is active the
