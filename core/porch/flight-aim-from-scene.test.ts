@@ -20,6 +20,7 @@ const SLACK_DIGITS = 1
 const EYE_HEIGHT_MM = 1500
 const EYE_CLEARANCE_MM = 10000
 const FLOOR_ELEVATION_MM = 3000
+const BELOW_THE_GRADE_MM = 500
 const ELEVATED_GRADE_MM = 1500
 const ELEVATED_CONTEXT: PorchContext = {
   floor: { ...SAMPLE_PORCH_CONTEXT.floor, elevation: FLOOR_ELEVATION_MM },
@@ -130,6 +131,32 @@ describe('the aim a pointer ray in the 3D pane gives a new flight of porch steps
     const aim = aimFor(sceneAim(ray, true))
 
     expectPlanPoint(aim.point, { x: 4000, y: -510 })
+    expect(aim.lift).toBeCloseTo(0, SLACK_DIGITS)
+  })
+
+  it('floats straight down to the grade for an eye below the grade looking level', () => {
+    const eye = eyeAt({ x: 3000, y: -EYE_CLEARANCE_MM }, GRADE_MM - BELOW_THE_GRADE_MM)
+    const ahead = eyeAt({ x: 3000, y: 1 - EYE_CLEARANCE_MM }, GRADE_MM - BELOW_THE_GRADE_MM)
+
+    const aim = aimFor(sceneAim({ origin: eye, through: ahead }, false))
+
+    expect(Number.isFinite(aim.point.x)).toBe(true)
+    expect(Number.isFinite(aim.point.y)).toBe(true)
+    expect(Number.isFinite(aim.snapRadiusMm)).toBe(true)
+    expect(aim.lift).toBeCloseTo(0, SLACK_DIGITS)
+  })
+
+  it('puts a hit below the grade for an eye below the grade at the plan point of the hit', () => {
+    const lowerHit = { x: 4000, y: 100 }
+    const ray = {
+      origin: eyeAt({ x: 4000, y: -6000 }, GRADE_MM - BELOW_THE_GRADE_MM),
+      through: planToWorld(lowerHit, GRADE_MM - 2 * BELOW_THE_GRADE_MM),
+    }
+
+    const aim = aimFor(sceneAim(ray, true))
+
+    expectPlanPoint(aim.point, lowerHit)
+    expect(Number.isFinite(aim.snapRadiusMm)).toBe(true)
     expect(aim.lift).toBeCloseTo(0, SLACK_DIGITS)
   })
 
