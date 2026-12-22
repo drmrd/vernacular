@@ -44,6 +44,27 @@ function BayTypeField({ bay, onChoose }: BayTypeFieldProps): ReactElement {
   )
 }
 
+interface BaySupportFieldProps {
+  bay: Bay
+  onChoose: (support: 'bracket' | null) => void
+}
+
+function BaySupportField({ bay, onChoose }: BaySupportFieldProps): ReactElement {
+  const selectId = `bay-support-${bay.id}`
+  return (
+    <Field htmlFor={selectId} label="Support">
+      <select
+        id={selectId}
+        value={bay.support ?? 'ground'}
+        onChange={(event) => onChoose(event.target.value === 'bracket' ? 'bracket' : null)}
+      >
+        <option value="ground">On the ground</option>
+        <option value="bracket">On brackets</option>
+      </select>
+    </Field>
+  )
+}
+
 function defaultWindowOnEveryFacet(bay: Bay): FacetWindowChange[] {
   return facetLengths(bay).map((_, facet) => ({ facet, window: defaultFacetWindow(bay) }))
 }
@@ -66,6 +87,7 @@ function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): Rea
   return (
     <Stack gap="space-2">
       <BayTypeField bay={bay} onChoose={(type) => press(setBayType(floorId, bay.id, type))} />
+      <BaySupportField bay={bay} onChoose={(support) => pressChange({ support })} />
       <BayMeasureFaceChoice />
       <BaySizeFields {...atFace} onChange={change} onPress={pressChange} />
       <BayFacetWindowFields
