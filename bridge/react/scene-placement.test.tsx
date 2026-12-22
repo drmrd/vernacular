@@ -39,8 +39,6 @@ afterEach(() => {
   restoreWatchedListeners()
 })
 
-const TOLERANCE_PX = 6
-const PAST_TOLERANCE_PX = TOLERANCE_PX + 20
 const CENTER_PX = PLACEMENT_CANVAS_SIZE / 2
 
 function mount(mode: NavMode, store = createScenePlacementStore()) {
@@ -168,6 +166,20 @@ describe('ScenePlacement in walk mode while the pointer is free', () => {
     expect(placement.onLeave).not.toHaveBeenCalled()
     expect(placement.onPlace).not.toHaveBeenCalled()
   })
+
+  it('places nothing with the click that captures the pointer, and places with the next one', () => {
+    const { store } = mount('walk')
+    const placement = aPlacement()
+    act(() => store.set(placement))
+
+    clickPixel(30, 170)
+    holdPointerLock(placementCanvas)
+    expect(placement.onPlace).not.toHaveBeenCalled()
+    clickPixel(30, 170)
+
+    expect(placement.onPlace).toHaveBeenCalledTimes(1)
+    expect(placement.onPlace).toHaveBeenCalledWith(aimAtPixel(CENTER_PX, CENTER_PX))
+  })
 })
 
 describe('ScenePlacement in walk mode while the pointer is captured', () => {
@@ -220,40 +232,16 @@ describe('ScenePlacement in walk mode while the pointer is captured', () => {
     expect(ghostObjectsDrawn()).toBe(drawn)
   })
 
-  it('places once, with the aim at the release, after a press and release within the tolerance', () => {
+  it('places once, with the aim at the center, after a primary press and release', () => {
     const { store } = mount('walk')
     const placement = aPlacement()
     act(() => store.set(placement))
 
-    pointer('pointerdown', 100, 100)
-    pointer('pointerup', 100 + TOLERANCE_PX - 1, 100)
+    pointer('pointerdown', 30, 170)
+    pointer('pointerup', 200, 170)
 
     expect(placement.onPlace).toHaveBeenCalledTimes(1)
-    expect(placement.onPlace).toHaveBeenCalledWith(aimAtPixel(100 + TOLERANCE_PX - 1, 100))
-  })
-
-  it('places where a touch tap lands, with no move before it', () => {
-    const { store } = mount('walk')
-    const placement = aPlacement()
-    act(() => store.set(placement))
-    vi.mocked(placement.onAim).mockClear()
-
-    clickPixel(30, 170)
-
-    expect(placement.onAim).not.toHaveBeenCalled()
-    expect(placement.onPlace).toHaveBeenCalledWith(aimAtPixel(30, 170))
-  })
-
-  it('places nothing after a press, a move past the tolerance, and a release, which is not a click', () => {
-    const { store } = mount('walk')
-    const placement = aPlacement()
-    act(() => store.set(placement))
-
-    pointer('pointerdown', 100, 100)
-    pointer('pointermove', 100 + PAST_TOLERANCE_PX, 100)
-    pointer('pointerup', 100 + PAST_TOLERANCE_PX, 100)
-
-    expect(placement.onPlace).not.toHaveBeenCalled()
+    expect(placement.onPlace).toHaveBeenCalledWith(aimAtPixel(CENTER_PX, CENTER_PX))
   })
 
   it('places nothing for a secondary button', () => {
@@ -280,7 +268,6 @@ describe('ScenePlacement in walk mode while the pointer is captured', () => {
 
     const second = aPlacement()
     act(() => store.set(second))
-    pointer('pointermove', 50, 50)
     expect(second.onAim).toHaveBeenCalledTimes(1)
   })
 
@@ -334,7 +321,6 @@ describe('ScenePlacement when the camera mode changes', () => {
     expect(placement.onAim).not.toHaveBeenCalled()
 
     showMode('walk')
-    pointer('pointermove', 50, 50)
     expect(placement.onAim).toHaveBeenCalledTimes(1)
 
     showMode('orbit')
