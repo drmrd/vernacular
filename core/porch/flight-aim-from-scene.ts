@@ -9,7 +9,7 @@ import type { PorchContext } from './porch-levels'
 /** The nearest a ray that hits nothing floats its anchor in front of the eye. */
 export const FLOAT_MIN_DISTANCE_MM = 2000
 
-/** What turns a pointer ray in the 3D pane into an aim at a new flight of porch steps. */
+/** What turns a ray into the 3D pane into an aim at a new flight of porch steps. */
 export interface SceneAimSetting {
   readonly porch: Porch
   readonly context: PorchContext
@@ -62,7 +62,7 @@ function anchorAboveGrade(aim: SceneAim, setting: SceneAimSetting): Vector3 {
 }
 
 /**
- * The aim of a pointer ray in the 3D pane: the plan point of what the ray hits, or of a point
+ * The aim of a ray into the 3D pane: the plan point of what the ray hits, or of a point
  * floating in front of the eye, never below the grade. Its lift is its height above the grade, and
  * its snap radius covers the pixel radius on screen at its distance from the eye.
  */

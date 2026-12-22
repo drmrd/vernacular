@@ -70,20 +70,20 @@ interface PlacementPointer {
 function useAimAtTheViewCenter({ store, aimThrough, takesPointer }: PlacementPointer): void {
   const camera = useThree((state) => state.camera)
   const lastAimedEye = useRef<readonly number[] | null>(null)
-  const aimAtTheCenter = useCallback(() => {
+  const reportCenterAim = useCallback(() => {
     lastAimedEye.current = freshEyeMatrix(camera)
     store?.get()?.onAim(aimThrough(VIEW_CENTER))
   }, [camera, store, aimThrough])
   useEffect(() => {
     if (!takesPointer) return
-    aimAtTheCenter()
+    reportCenterAim()
     return () => {
       lastAimedEye.current = null
     }
-  }, [takesPointer, aimAtTheCenter])
+  }, [takesPointer, reportCenterAim])
   useFrame(() => {
     const lastEye = lastAimedEye.current
-    if (lastEye !== null && !sameEye(freshEyeMatrix(camera), lastEye)) aimAtTheCenter()
+    if (lastEye !== null && !sameEye(freshEyeMatrix(camera), lastEye)) reportCenterAim()
   })
 }
 

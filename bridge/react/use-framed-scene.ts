@@ -207,7 +207,7 @@ export interface FramedSceneState {
   sceneVersion: number
   /** Picks what lies under a pointer in the scene the view shows; the same across every update. */
   pick: SceneView['pick']
-  /** Where a pointer ray lands in the scene the view shows; the same across every update. */
+  /** Where an aim ray lands in the scene the view shows; the same across every update. */
   aim: SceneView['aim']
   modelsVersion: number
   /** Load status of the ground grass texture; the ground draws flat until it is 'ready'. */

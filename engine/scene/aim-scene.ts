@@ -29,7 +29,7 @@ function pixelSpreadOf(camera: THREE.PerspectiveCamera, viewportHeightPx: number
 }
 
 /**
- * Where a pointer ray lands in the scene, as plain data: the ray through `ndc` and the hit a click
+ * Where an aim ray lands in the scene, as plain data: the ray through `ndc` and the hit a click
  * there would decide on, with the same filter and ground tie as `pickSceneAt`.
  */
 export function aimSceneAt({

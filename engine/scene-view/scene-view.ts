@@ -35,7 +35,7 @@ export interface SceneView {
   readonly extent: SceneExtent
   update(input: SceneViewInput): void
   pick(request: Omit<ScenePickAt, 'root'>): ScenePick
-  /** Where a pointer ray lands on the view's current `root`. */
+  /** Where an aim ray lands on the view's current `root`. */
   aim(request: Omit<SceneAimAt, 'root'>): SceneAim
   /**
    * Call only after a frame of the view's current `root` was drawn: this frees the
