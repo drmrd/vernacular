@@ -1,5 +1,6 @@
 import { useId, type ReactElement, type RefObject } from 'react'
 import { Button } from '../../design-system'
+import { isActivationKey } from '../../plan/activation-keys'
 import { ARMED_TOOL_CONTROL_ATTRIBUTE } from '../../plan/keyboard-guard'
 
 // Enter and Space click a button with no click count; a pointer click counts from one.
@@ -40,8 +41,9 @@ export function AddPorchPartButton({
         {...(armed !== undefined && { [ARMED_TOOL_CONTROL_ATTRIBUTE]: '' })}
         aria-disabled={isUnavailable ? true : undefined}
         aria-describedby={isUnavailable ? reasonId : undefined}
-        // A held Enter clicks once for each repeat; stopping the repeat keeps it from adding more.
-        onKeyDown={(event) => event.repeat && event.key === 'Enter' && event.preventDefault()}
+        // A held Enter clicks once for each repeat, and a held Space on an armed button reaches the
+        // tool at each repeat; stopping the repeat keeps either from adding more.
+        onKeyDown={(event) => event.repeat && isActivationKey(event) && event.preventDefault()}
         onClick={(event) => {
           if (isUnavailable) return
           if (event.detail === KEYBOARD_CLICK_COUNT) onKeyboardPress()
