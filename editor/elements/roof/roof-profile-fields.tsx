@@ -6,13 +6,14 @@ import {
   type UnitSystem,
 } from '../../../core'
 import { LengthField } from '../../plan/length-field'
+import type { CommitOutcome } from '../../plan/rejection-message'
 import { PitchField } from '../pitch-field'
 
 interface RoofProfileFieldsProps {
   inputIds: { breakHeight: string; upperPitch: string }
   profile: RoofProfile | undefined
   units: UnitSystem
-  onChangeProfile: (profile: RoofProfile) => void
+  onChangeProfile: (profile: RoofProfile) => CommitOutcome
 }
 
 // The break height and the pitch above it, from the profile of a house or porch roof, not from a
@@ -25,7 +26,7 @@ export function RoofProfileFields({
 }: RoofProfileFieldsProps): ReactElement | null {
   const [firstBreak] = profile?.breaks ?? []
   if (firstBreak === undefined) return null
-  const changeBreak = (changes: Partial<RoofBreak>) =>
+  const changeBreak = (changes: Partial<RoofBreak>): CommitOutcome =>
     onChangeProfile({ breaks: [{ ...firstBreak, ...changes }] })
   return (
     <>
