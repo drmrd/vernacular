@@ -144,8 +144,8 @@
 }
 
 /*
- * The ghost of what a placement would add: faint, in the canvas ghost color, and fainter still
- * while it floats at the pointer away from every place it could go.
+ * The ghost of what a placement would add: faint, in the canvas ghost color, and with its fill
+ * fainter still while it floats at the pointer away from every place it could go.
  */
 .plan-overlay__tool-ghost,
 .plan-overlay__tool-ghost-line {
