@@ -65,7 +65,7 @@ export function fittedWindow(
 }
 
 /** The least solid wall that the bay keeps at each end of a facet. */
-export function jambOf(bay: Bay): number {
+function jambOf(bay: Bay): number {
   return bay.glazing?.jamb ?? DEFAULT_BAY_JAMB_MM
 }
 
