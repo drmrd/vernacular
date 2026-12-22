@@ -18,11 +18,6 @@ export const IDLE_MOVE_DRAG: MoveDragState = { phase: 'idle' }
 
 type DraggingMoveDrag = Extract<MoveDragState, { phase: 'dragging' }>
 
-export interface MoveDragResult {
-  state: MoveDragState
-  command?: ProjectCommand<typeof TRANSLATE_ELEMENTS>
-}
-
 /** What a committed move needs: the moved element references and the optional snap resolver. */
 export interface MoveDragCommit {
   /** The references the release moves. Empty gives no command. */
@@ -90,13 +85,4 @@ export function moveDragCommand(
   const delta = snappedDragDelta(state, pointer, commit.snap)
   if (delta.x === 0 && delta.y === 0) return undefined
   return translateElements(commit.elements, delta)
-}
-
-export function endMoveDrag(
-  state: MoveDragState,
-  pointer: Point,
-  commit: MoveDragCommit,
-): MoveDragResult {
-  const command = moveDragCommand(state, pointer, commit)
-  return command ? { state: IDLE_MOVE_DRAG, command } : { state: IDLE_MOVE_DRAG }
 }
