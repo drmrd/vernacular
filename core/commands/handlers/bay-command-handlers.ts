@@ -3,6 +3,7 @@ import {
   withFacetWindows,
   type FacetWindowChange,
 } from '../../bay/bay-facet-windows'
+import { isPaintOfLostFacet } from '../../bay/bay-facet-paint'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
@@ -32,6 +33,7 @@ import {
 } from './bay-commands'
 import { checkBayChange, slidBackIfItTakesNewWall } from './changed-bay-rules'
 import { mapTargetFloor } from './map-target-floor'
+import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
 
 function requireNoRefusal(refusal: BayMessage | undefined): void {
@@ -93,18 +95,20 @@ function changeBay(
 
 /**
  * Changes the sizes, the place, or the type of a bay. A change that takes new wall is stored at the
- * place where the bay is drawn.
+ * place where the bay is drawn. A change to fewer facets drops the paint of the facets that go.
  */
 function reshapeBay(
   state: Project,
   ids: { floorId: string; bayId: string },
   reshape: (bay: Bay, floor: Floor) => Bay,
 ): void {
+  const before = state.floors
   changeBay(state, ids, (bay, floor) => {
     const reshaped = reshape(bay, floor)
     requireNoRefusal(checkBayChange(bay, reshaped, { floor, floors: state.floors }))
     return reshaped
   })
+  removePaintKeys(state, isPaintOfLostFacet(before, state.floors))
 }
 
 function withChanges(bay: Bay, changes: BayChanges): Bay {
