@@ -22,7 +22,8 @@ function deckFacePlate({ derived, span }: DrawnFlight, raise: number): GhostPris
 /**
  * The prisms of the 3D ghost of a candidate flight, in world heights: one per tread from the grade
  * to the tread top, or one thin plate on the deck face for a flight with risers and no tread. A
- * floating flight is raised by its lift.
+ * floating flight is raised by its lift. `context` must be the one the candidate was built with,
+ * since the candidate's heights already hold that context's grade.
  */
 export function flightGhostPrisms(candidate: FlightCandidate, context: PorchContext): GhostPrism[] {
   const flight = candidateFlight(candidate)
