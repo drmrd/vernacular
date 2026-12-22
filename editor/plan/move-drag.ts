@@ -79,17 +79,24 @@ export function moveDragReadoutPoint(
   return translatePoint(state.origin, snappedDragDelta(state, pointer, snap))
 }
 
+/** The move of the elements with the pointer at this point: none when nothing moves. */
+export function moveDragCommand(
+  state: MoveDragState,
+  pointer: Point,
+  commit: MoveDragCommit,
+): ProjectCommand<typeof TRANSLATE_ELEMENTS> | undefined {
+  if (state.phase !== 'dragging') return undefined
+  if (commit.elements.length === 0) return undefined
+  const delta = snappedDragDelta(state, pointer, commit.snap)
+  if (delta.x === 0 && delta.y === 0) return undefined
+  return translateElements(commit.elements, delta)
+}
+
 export function endMoveDrag(
   state: MoveDragState,
   pointer: Point,
   commit: MoveDragCommit,
 ): MoveDragResult {
-  if (state.phase !== 'dragging') return { state: IDLE_MOVE_DRAG }
-  if (commit.elements.length === 0) return { state: IDLE_MOVE_DRAG }
-  const delta = snappedDragDelta(state, pointer, commit.snap)
-  if (delta.x === 0 && delta.y === 0) return { state: IDLE_MOVE_DRAG }
-  return {
-    state: IDLE_MOVE_DRAG,
-    command: translateElements(commit.elements, delta),
-  }
+  const command = moveDragCommand(state, pointer, commit)
+  return command ? { state: IDLE_MOVE_DRAG, command } : { state: IDLE_MOVE_DRAG }
 }

@@ -17,7 +17,7 @@ import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
 import {
   beginMoveDrag,
-  endMoveDrag,
+  moveDragCommand,
   moveDragReadout,
   moveDragReadoutPoint,
   type MoveDragCommit,
@@ -109,7 +109,7 @@ function moveCommands(
   at: Point,
   commit: MoveDragCommit,
 ): readonly ProjectCommand[] {
-  const { command } = endMoveDrag(state, at, commit)
+  const command = moveDragCommand(state, at, commit)
   return command ? [command] : []
 }
 
