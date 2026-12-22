@@ -1,7 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode, type ReactElement } from 'react'
-import { vi } from 'vitest'
 import {
   ActiveFloorProvider,
   createActiveFloorStore,
@@ -33,6 +32,7 @@ import type { ViewMode } from '../../viewport/view-mode'
 import { ActiveToolProvider } from '../../tools/active-tool-provider'
 import { EditLayerProvider } from '../../tools/edit-layer-provider'
 import { planPointer, planProbeElement, type Probed } from './roof-tool-plan-test-support'
+import { recordSentCommands } from '../../plan/sent-commands-test-support'
 
 export const GROUND_FLOOR_ID = 'ground'
 export const UPPER_FLOOR_ID = 'upper'
@@ -197,7 +197,7 @@ export function mountRoofTool({
   withInspector = false,
 }: MountRoofToolOptions = {}) {
   const session = createEditorSession(project ?? victorianProject(walls, upperFloor))
-  const dispatch = vi.spyOn(session, 'dispatch')
+  const sent = recordSentCommands(session)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(activeFloorId)
   const probed: Probed = {}
@@ -217,7 +217,7 @@ export function mountRoofTool({
     setCameraMode: (mode: 'orbit' | 'walk'): void =>
       act(() => probed.scene!.updateSceneSession({ cameraMode: mode })),
     /** The commands the plan dispatched, in order. */
-    dispatched: () => dispatch.mock.calls.map(([command]) => command),
+    dispatched: sent.commands,
     ...planPointer(probed, activeFloor),
   }
 }

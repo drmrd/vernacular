@@ -43,6 +43,7 @@ import { ToolRail } from '../shell/tool-rail'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { recordingContext } from './draw-plan-test-fixtures'
+import { recordSentCommands } from './sent-commands-test-support'
 import { PlanView } from './plan-view'
 import { screenToWorld } from './viewport'
 
@@ -180,7 +181,7 @@ export function mountRoofsWithTestHandles() {
     testElementEditor({ ...roofEditor, kind: ROOF_KIND_ID, handles: cornerHandles(calls) }),
   ])
   const session = createEditorSession(projectWithTwoRoofs())
-  const dispatch = vi.spyOn(session, 'dispatch')
+  const sent = recordSentCommands(session)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
   const probed: Probed = {}
@@ -201,9 +202,9 @@ export function mountRoofsWithTestHandles() {
     ...pointer,
     ...held,
     /** The commands dispatched since the mount, in order. */
-    dispatched: () => dispatch.mock.calls.map(([command]) => command),
+    dispatched: sent.commands,
     /** The types of those commands. */
-    dispatchedTypes: () => dispatch.mock.calls.map(([command]) => command.type),
+    dispatchedTypes: sent.types,
     /** The start of every edge of a roof as the session stores it, in whole millimeters. */
     roofOutline,
     /** The dots of the last paint of the plan, in whole plan millimeters. */

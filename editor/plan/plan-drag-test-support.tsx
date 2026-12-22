@@ -19,7 +19,6 @@ import {
   createWall,
   type Point,
   type Project,
-  type ProjectCommand,
 } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import type { EditorSession } from '../../session'
@@ -38,6 +37,7 @@ import { ShellProviders } from '../shell/shell-providers'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { recordingContext } from './draw-plan-test-fixtures'
+import { recordSentCommands } from './sent-commands-test-support'
 import { PlanView } from './plan-view'
 
 export const GROUND = 'ground'
@@ -132,52 +132,6 @@ function mouseHeldPointer(probed: Probed) {
     dragTo: (point: Point, options?: PressOptions) => held.dragTo(point, asMouse(options)),
     release: (point: Point, options?: PressOptions) => held.release(point, asMouse(options)),
   }
-}
-
-/**
- * Lists the types of the commands that reached the history: each `dispatch`, and the commands that
- * a transaction held when it committed. A write that comes while a transaction is open commits it
- * first, so the transaction is listed before that write.
- */
-function recordSentCommands(session: EditorSession): { types: () => string[] } {
-  const types: string[] = []
-  const realDispatch = session.dispatch.bind(session)
-  const realBegin = session.beginTransaction.bind(session)
-  let heldBy: { isOpen(): boolean; held: readonly ProjectCommand[] } | undefined
-  const listHeld = (): void => {
-    if (heldBy?.isOpen()) types.push(...heldBy.held.map((command) => command.type))
-  }
-  vi.spyOn(session, 'dispatch').mockImplementation((command) => {
-    listHeld()
-    types.push(command.type)
-    return realDispatch(command)
-  })
-  vi.spyOn(session, 'beginTransaction').mockImplementation((description) => {
-    listHeld()
-    const transaction = realBegin(description)
-    const record = { isOpen: () => transaction.isOpen(), held: [] as readonly ProjectCommand[] }
-    heldBy = record
-    return {
-      ...transaction,
-      dispatch(command) {
-        record.held = [...record.held, command]
-        return transaction.dispatch(command)
-      },
-      replace(commands) {
-        record.held = [...commands]
-        return transaction.replace(commands)
-      },
-      commit() {
-        listHeld()
-        return transaction.commit()
-      },
-      discard() {
-        record.held = []
-        transaction.discard()
-      },
-    }
-  })
-  return { types: () => [...types] }
 }
 
 export type DraggableKind = 'wall' | 'opening' | 'furniture' | 'stair'
