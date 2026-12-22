@@ -45,12 +45,17 @@ function rawAnchor(aim: SceneAim, setting: SceneAimSetting): Vector3 {
   return pointOnRay(aim, floatDistance)
 }
 
-/** The anchor, moved back along the ray to the grade when it lies below the grade. */
+/**
+ * The anchor, moved up to the grade when it lies below the grade: along the ray when the ray meets
+ * the grade ahead of the eye, and straight down otherwise.
+ */
 function anchorAboveGrade(aim: SceneAim, setting: SceneAimSetting): Vector3 {
   const anchor = rawAnchor(aim, setting)
   const grade = setting.context.gradeElevation
   if (anchor.y >= grade) return anchor
-  return pointOnRay(aim, (grade - aim.origin.y) / aim.direction.y)
+  const gradeDistance = (grade - aim.origin.y) / aim.direction.y
+  if (!(gradeDistance > 0 && Number.isFinite(gradeDistance))) return { ...anchor, y: grade }
+  return pointOnRay(aim, gradeDistance)
 }
 
 /**
