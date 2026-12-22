@@ -3,6 +3,7 @@ import {
   bayFaceMeasures,
   bayForm,
   bayFromFaceMeasure,
+  bowSegmentCount,
   MAX_BOW_SEGMENTS,
   MIN_BOW_SEGMENTS,
   sideAngles,
@@ -137,7 +138,7 @@ function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElemen
     <Field htmlFor={selectId} label="Number of facets">
       <select
         id={selectId}
-        value={bay.segments}
+        value={bowSegmentCount(bay)}
         onChange={(event) => onPress({ segments: Number(event.target.value) })}
       >
         {BOW_FACET_COUNTS.map((count) => (
