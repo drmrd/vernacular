@@ -7,7 +7,7 @@ import {
 } from '../commands/handlers/bay-commands-test-support'
 import { setBay } from '../commands/handlers/bay-commands'
 import type { Bay, BayFacet } from '../model/bay'
-import { sampleBowBay } from './bay-test-support'
+import { sampleBay, sampleBowBay } from './bay-test-support'
 
 const DEFAULT_WINDOW = { type: 'casement-window', height: 1200, sillHeight: 700 }
 const GLAZING = { ...DEFAULT_WINDOW, jamb: 100 }
@@ -71,5 +71,23 @@ describe('a change of the facet count of a bow that has no list of facet windows
     const { changed } = changeCount(bowWithoutFacetList(), 7)
 
     expect(changed?.facets).toEqual([{}, {}, {}, {}, {}, ...defaultWindows(2)])
+  })
+})
+
+describe('a change that keeps the facet count of a bay with no list of facet windows', () => {
+  const { facets, ...cantedWithoutFacetList } = sampleBay()
+  void facets
+
+  it.each([
+    ['bow', bowWithoutFacetList()],
+    ['canted bay', cantedWithoutFacetList],
+  ])('leaves the list absent on a %s whose width changes', (_, bay) => {
+    const project = projectWithBays({ ground: [bay] })
+
+    bayDispatcher(project).dispatch(setBay(GROUND_FLOOR_ID, 'bay-1', { width: 2500 }))
+
+    const changed = groundBays(project)?.[0]
+    expect(changed?.width).toBe(2500)
+    expect(changed !== undefined && 'facets' in changed).toBe(false)
   })
 })
