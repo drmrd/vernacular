@@ -4,8 +4,8 @@ import type { DragTransaction } from './drag-transaction'
 
 /** What a drag belongs to: a change of either ends it. */
 export interface DragScope {
-  tool?: ToolId
-  activeFloorId?: string | null
+  tool: ToolId
+  activeFloorId: string | null
 }
 
 /**

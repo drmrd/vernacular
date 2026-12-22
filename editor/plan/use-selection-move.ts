@@ -38,7 +38,7 @@ interface SelectionMoveDeps {
   hiddenNodeIds: ReadonlySet<string>
   preferences: UnitPreferences
   /** A change of the active floor discards a move in progress. */
-  activeFloorId?: string | null
+  activeFloorId: string | null
 }
 
 export interface SelectionMove extends PlanDragHandlers {
@@ -149,6 +149,9 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
     cancel: ({ transaction }) => transaction.cancel(),
   })
   useCancelDragOnEscape(held?.transaction, letGo)
-  useDiscardDragWithItsTool(held?.transaction, letGo, deps)
+  useDiscardDragWithItsTool(held?.transaction, letGo, {
+    tool: deps.tool,
+    activeFloorId: deps.activeFloorId,
+  })
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }
 }

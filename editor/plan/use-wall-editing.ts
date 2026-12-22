@@ -41,7 +41,7 @@ interface WallEditingDeps {
   viewport: Viewport
   preferences: UnitPreferences
   /** A change of the tool or of the active floor discards a drag in progress. */
-  scope?: DragScope
+  scope: DragScope
 }
 
 export interface WallEditing extends PlanDragHandlers {
@@ -154,7 +154,7 @@ export function useWallEditing({
     cancel: (drag) => drag.transaction.cancel(),
   })
   useCancelDragOnEscape(held?.transaction, letGo)
-  useDiscardDragWithItsTool(held?.transaction, letGo, scope ?? {})
+  useDiscardDragWithItsTool(held?.transaction, letGo, scope)
   const freeAngle = useHeldAltKey(selectedWall !== null)
   const origin = held?.preview.start
   const snapping = useSnapping({ walls: wallsAtPress(walls, held), viewport, origin, freeAngle })
