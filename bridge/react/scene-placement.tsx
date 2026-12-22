@@ -72,27 +72,24 @@ function useAimAtTheViewCenter(
   aimThroughCenter: AimThroughCenter,
 ): CenterAimReports {
   const camera = useThree((state) => state.camera)
-  const lastAimedEye = useRef<readonly number[] | null>(null)
-  const lastAim = useRef<SceneAim | null>(null)
+  const lastReport = useRef<{ eye: readonly number[]; aim: SceneAim } | null>(null)
   const reportCenterAim = useCallback(() => {
-    lastAimedEye.current = freshEyeMatrix(camera)
-    const aim = aimThroughCenter()
-    lastAim.current = aim
-    store?.get()?.onAim(aim)
+    const report = { eye: freshEyeMatrix(camera), aim: aimThroughCenter() }
+    lastReport.current = report
+    store?.get()?.onAim(report.aim)
   }, [camera, store, aimThroughCenter])
   useEffect(() => {
     if (!takesPointer) return
     reportCenterAim()
     return () => {
-      lastAimedEye.current = null
-      lastAim.current = null
+      lastReport.current = null
     }
   }, [takesPointer, reportCenterAim])
   useFrame(() => {
-    const lastEye = lastAimedEye.current
-    if (lastEye !== null && !sameEye(freshEyeMatrix(camera), lastEye)) reportCenterAim()
+    const report = lastReport.current
+    if (report !== null && !sameEye(freshEyeMatrix(camera), report.eye)) reportCenterAim()
   })
-  const lastReportedAim = useCallback(() => lastAim.current, [])
+  const lastReportedAim = useCallback(() => lastReport.current?.aim ?? null, [])
   return { reportCenterAim, lastReportedAim }
 }
 
