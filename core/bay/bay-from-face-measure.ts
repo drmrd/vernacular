@@ -21,6 +21,10 @@ function angleOfSide(length: number, depth: number): number {
   return toDegrees(Math.asin(Math.max(-1, Math.min(1, depth / length))))
 }
 
+/**
+ * Sizes the bow can take settle within a few steps. A typed value that no size of the bow reads
+ * never settles, so the solve stops here and returns its last step for the bay rules to refuse.
+ */
 const BOW_SOLVE_STEPS = 100
 
 /**
