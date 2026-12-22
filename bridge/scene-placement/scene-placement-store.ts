@@ -12,7 +12,11 @@ export interface ScenePlacementStore {
   get(): ScenePlacement | null
   set(placement: ScenePlacement | null): void
   subscribe(listener: () => void): () => void
-  /** The unit plan direction the 3D pane's camera looks along while a placement is held, else null. */
+  /**
+   * The unit plan direction the 3D pane's camera looked along at the last frame with a placement
+   * held, or null before any such frame or for a camera that looks straight up or down. It is not
+   * cleared when the hold ends, so read it only while a placement is held.
+   */
   getViewForward(): Point | null
   setViewForward(forward: Point | null): void
 }
