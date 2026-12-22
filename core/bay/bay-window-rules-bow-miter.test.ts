@@ -11,9 +11,13 @@ import type { Floor } from '../model/types'
 const FACETS = 3
 /** Deeper than 0.26 of its width, where a post of 25 mm no longer clears the miter on a 150 mm wall. */
 const DEEP_BOW = { width: 2400, depth: 720 }
+const SOLID_POST_MM = 50
 const THIN_FACET_WALL_MM = 100
 const THICK_FACET_WALL_MM = 200
 const THIN_HOST_WALL_MM = 100
+/** Solid stone with plaster: 316 mm in all, where the thickness stored on the wall says 150. */
+const STONE_PROFILE = 'solid-masonry-stone'
+const STONE_PROFILE_THICKNESS_MM = 316
 
 /** The windows at the two host wall ends of the bow keep their floor from the miter of both walls. */
 function expectHostEndsPastTheMiter(bow: Bay, floor: Floor, hostThickness: number): void {
@@ -63,5 +67,21 @@ describe('the jamb of a bow window at a mitered corner', () => {
     const thinHouse = { ...floor, walls: [host, ...floor.walls.slice(1)] }
 
     expectHostEndsPastTheMiter(bow, thinHouse, THIN_HOST_WALL_MM)
+  })
+
+  it('keeps the first and last window past the miter of a host wall as thick as its construction profile', () => {
+    const bow = sampleBowBay({ side: 'negative' })
+    const floor = houseFloor([bow])
+    const host = { ...floor.walls[0]!, constructionProfile: STONE_PROFILE }
+    const profiledHouse = { ...floor, walls: [host, ...floor.walls.slice(1)] }
+    const [floorAtWall] = miterFloors(bow, STONE_PROFILE_THICKNESS_MM)
+    const windows = expandBays(profiledHouse).windows
+    const first = windows[0]!
+
+    expect(host.thickness).toBe(HOUSE_WALL_THICKNESS_MM)
+    expect(floorAtWall).toBeGreaterThan(SOLID_POST_MM)
+    expect(first.position - first.width / 2).toBeGreaterThanOrEqual(
+      floorAtWall! - LENGTH_TOLERANCE_MM,
+    )
   })
 })

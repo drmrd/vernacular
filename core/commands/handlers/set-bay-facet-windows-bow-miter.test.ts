@@ -17,6 +17,8 @@ import {
 const THICK_HOST_WALL_MM = 400
 const SOLID_WALL_JAMB_MM = 50
 const SOLID_HALF_POST_MM = 25
+const STONE_PROFILE = 'solid-masonry-stone'
+const STONE_PROFILE_THICKNESS_MM = 316
 const BOW = sampleBowBay()
 
 /**
@@ -24,8 +26,8 @@ const BOW = sampleBowBay()
  * of the host wall end and of the corner between facets, each with 12.5 mm past it, taken where
  * that exceeds the solid jamb and the half post.
  */
-function widestOnThickHostWall(): number {
-  const [wallEnd, between] = miterFloors(BOW, THICK_HOST_WALL_MM)
+function widestOnThickHostWall(thickness = THICK_HOST_WALL_MM): number {
+  const [wallEnd, between] = miterFloors(BOW, thickness)
   const jambs = Math.max(SOLID_WALL_JAMB_MM, wallEnd!) + Math.max(SOLID_HALF_POST_MM, between!)
   return facetLengths(BOW)[0]! - jambs
 }
@@ -56,6 +58,22 @@ describe('a window with a width of its own on the first facet of a bow on a thic
     const before = structuredClone(project)
     const width = Math.ceil(widestOnThickHostWall()) + 1
 
+    const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
+
+    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expect(project).toEqual(before)
+  })
+})
+
+describe('a window with a width of its own on the first facet of a bow on a host wall with a construction profile', () => {
+  it('is refused 1 mm past the widest that keeps the miter floor of the thickness of the profile', () => {
+    const project = projectWithBays({ ground: [BOW] })
+    const host = project.floors[0]!.walls[0]!
+    host.constructionProfile = STONE_PROFILE
+    const before = structuredClone(project)
+    const width = Math.ceil(widestOnThickHostWall(STONE_PROFILE_THICKNESS_MM)) + 1
+
+    expect(host.thickness).not.toBe(STONE_PROFILE_THICKNESS_MM)
     const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
 
     expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
