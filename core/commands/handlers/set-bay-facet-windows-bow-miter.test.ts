@@ -94,3 +94,36 @@ describe('adding a bow with a window of its own width on its first facet on a th
     expect(project).toEqual(before)
   })
 })
+
+describe('a window with a width of its own on the first facet of a bow whose host wall is gone', () => {
+  /** A host wall that is gone draws no facet wall, so only the solid jamb and the half post remain. */
+  function widestWithNoHostWall(): number {
+    return facetLengths(BOW)[0]! - SOLID_WALL_JAMB_MM - SOLID_HALF_POST_MM
+  }
+
+  function projectWithNoHostWall() {
+    const project = projectWithBays({ ground: [BOW] })
+    project.floors[0]!.walls = []
+    return project
+  }
+
+  it('is accepted at the widest between the solid jamb and the half post', () => {
+    const project = projectWithNoHostWall()
+    const width = Math.floor(widestWithNoHostWall())
+
+    bayDispatcher(project).dispatch(setFirstFacetWidth(width))
+
+    expect(groundBays(project)?.[0]?.facets?.[0]?.window?.width).toBe(width)
+  })
+
+  it('is refused 1 mm past the widest between the solid jamb and the half post', () => {
+    const project = projectWithNoHostWall()
+    const before = structuredClone(project)
+    const width = Math.ceil(widestWithNoHostWall()) + 1
+
+    const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
+
+    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expect(project).toEqual(before)
+  })
+})
