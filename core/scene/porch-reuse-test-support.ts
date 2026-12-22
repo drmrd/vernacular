@@ -57,3 +57,11 @@ export function roofNodeOfId(nodes: readonly RoofSceneNode[], roofId: string): R
   if (node === undefined) throw new Error(`no roof node ${roofId}`)
   return node
 }
+
+/** The roof node of a porch that stands alone in a project. */
+export function porchRoofNodeOf(porch: Porch): RoofSceneNode {
+  const project = projectOf([], [porch])
+  const roof = porchNodeOfId(porchNodesTwice(project, project).after, porch.id).roof
+  if (roof === undefined) throw new Error(`the porch ${porch.id} has no roof node`)
+  return roof
+}

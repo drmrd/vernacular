@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import type { Porch } from '../model/porch'
 import type { RoofProfile } from '../model/roof'
 import {
@@ -6,7 +6,7 @@ import {
   insideCornerPorch,
   wrapAroundPorch,
 } from '../porch/porch-inside-corner-samples-test-support'
-import { porchNodeOfId, porchNodesTwice, projectOf } from './porch-reuse-test-support'
+import { porchRoofNodeOf } from './porch-reuse-test-support'
 import type { RoofPlaneNode, RoofSceneNode } from './roof-scene-node'
 
 const LOWER_PITCH = 3
@@ -25,11 +25,7 @@ const SAMPLES: [string, (overrides: Partial<Porch>) => Porch][] = [
 ]
 
 function roofOf(sample: (overrides: Partial<Porch>) => Porch, profile: RoofProfile): RoofSceneNode {
-  const porch = sample({ roof: { pitch: LOWER_PITCH, overhang: OVERHANG_MM, profile } })
-  const project = projectOf([], [porch])
-  const roof = porchNodeOfId(porchNodesTwice(project, project).after, porch.id).roof
-  if (roof === undefined) throw new Error('the porch has no roof node')
-  return roof
+  return porchRoofNodeOf(sample({ roof: { pitch: LOWER_PITCH, overhang: OVERHANG_MM, profile } }))
 }
 
 function lowerPlanes(roof: RoofSceneNode): RoofPlaneNode[] {
@@ -47,7 +43,11 @@ function heightsOf(planes: readonly RoofPlaneNode[]): number[] {
 describe.each(SAMPLES)(
   'the roof node of %s with an upper plane above the break',
   (_name, sample) => {
-    const roof = roofOf(sample, UPPER_PROFILE)
+    let roof: RoofSceneNode
+
+    beforeAll(() => {
+      roof = roofOf(sample, UPPER_PROFILE)
+    })
 
     it('has one lower plane and one upper plane for each slope, and no others', () => {
       expect(lowerPlanes(roof)).toHaveLength(SLOPES)

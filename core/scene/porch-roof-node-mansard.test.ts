@@ -11,6 +11,7 @@ import { liesStrictlyInside } from '../roof/visible-roof-faces-test-support'
 import {
   porchNodeOfId,
   porchNodesTwice,
+  porchRoofNodeOf,
   projectOf,
   roofNodeOfId,
   roofNodesTwice,
@@ -22,7 +23,8 @@ import type { RoofSceneNode } from './roof-scene-node'
 
 const LOWER_PITCH = 3
 const OVERHANG_MM = 60
-const DECK_PROFILE: RoofProfile = { breaks: [{ height: 600, pitchAbove: 0 }] }
+const DECK_BREAK_HEIGHT_MM = 600
+const DECK_PROFILE: RoofProfile = { breaks: [{ height: DECK_BREAK_HEIGHT_MM, pitchAbove: 0 }] }
 const UPPER_PROFILE: RoofProfile = { breaks: [{ height: 450, pitchAbove: 0.25 }] }
 const TALL_BREAK_PROFILE: RoofProfile = { breaks: [{ height: 2400, pitchAbove: 0 }] }
 const HIGHER_BREAK_PROFILE: RoofProfile = { breaks: [{ height: 600, pitchAbove: 0.25 }] }
@@ -42,15 +44,6 @@ function mansardPorch(profile: RoofProfile, overrides: Partial<Porch> = {}): Por
     roof: { pitch: LOWER_PITCH, overhang: OVERHANG_MM, profile },
     ...overrides,
   })
-}
-
-function porchRoofNodeOf(porch: Porch): RoofSceneNode {
-  const roof = porchNodeOfId(
-    porchNodesTwice(projectOf([], [porch]), projectOf([], [porch])).after,
-    porch.id,
-  ).roof
-  if (roof === undefined) throw new Error('the porch has no roof node')
-  return roof
 }
 
 function narrowed(porch: Porch): Porch {
@@ -87,7 +80,8 @@ describe('the roof node of a porch with a profile', () => {
     expect(lower).toHaveLength(3)
     expect(decks).toHaveLength(1)
     for (const piece of decks[0]?.pieces ?? []) {
-      for (const corner of piece) expect(corner.height).toBeCloseTo(SAMPLE_PLATE_HEIGHT_MM + 600)
+      for (const corner of piece)
+        expect(corner.height).toBeCloseTo(SAMPLE_PLATE_HEIGHT_MM + DECK_BREAK_HEIGHT_MM)
     }
     expect(roof.lines.filter((line) => line.kind === 'break')).toHaveLength(3)
   })
