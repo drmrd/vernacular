@@ -25,6 +25,18 @@ describe('the window fields of a bay inspector', () => {
     expect(names).toEqual(['Left side', 'Front', 'Right side'])
   })
 
+  it('does not offer a window type that projects from the wall, such as a garden window', async () => {
+    renderBayInspector(bayWithWindowsOfEachKind())
+
+    await pickFacet('Front')
+
+    const labels = within(screen.getByLabelText('Window type'))
+      .getAllByRole('option')
+      .map((option) => option.textContent)
+    expect(labels).toContain('Double Hung Window')
+    expect(labels).not.toContain('Garden Window')
+  })
+
   it('shows the window of the picked facet with its position from the left end of the facet face', async () => {
     renderBayInspector(bayWithWindowsOfEachKind())
 
