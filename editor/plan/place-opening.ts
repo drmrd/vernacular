@@ -19,17 +19,21 @@ export interface OpeningPlacement {
   position: number
 }
 
-/** The nearest wall within tolerance and the along-wall position under `world`, or null. */
+/**
+ * The nearest drawn wall within tolerance and the along-wall position under `world`, or null. A
+ * facet of a bay hosts no placed opening, because its windows are settings of the bay.
+ */
 export function placeOpeningTarget(
   scene: SceneGraph,
   world: Point,
   tolerance: number,
 ): OpeningPlacement | null {
-  const hitId = hitTestWalls(scene.walls, world, tolerance)
+  const drawnWalls = scene.walls.filter((wall) => wall.hostWallId === undefined)
+  const hitId = hitTestWalls(drawnWalls, world, tolerance)
   if (hitId === null) {
     return null
   }
-  const wall = scene.walls.find((candidate) => candidate.id === hitId)
+  const wall = drawnWalls.find((candidate) => candidate.id === hitId)
   if (wall === undefined) {
     return null
   }
