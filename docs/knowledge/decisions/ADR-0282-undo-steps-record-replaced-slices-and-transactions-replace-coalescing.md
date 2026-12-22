@@ -144,8 +144,9 @@ stack. Ten commands merge into the previous history entry through `coalesceWith`
    means the command was valid and its change set is empty: the slices it replaced are put back, no
    history entry is added, the redo stack is kept, and no subscriber is told. Elements, floor
    fields, and parts are compared by content at every depth, so a command that writes the values a
-   thing already has is `unchanged`, whether or not its handler built new objects. `rejected` carries the broken rule. `undo` and `redo` return the same type. A program
-   fault is not an outcome; it is reverted and thrown as before.
+   thing already has is `unchanged`, whether or not its handler built new objects. `rejected`
+   carries the broken rule. `undo` and `redo` return the same type. A program fault is not an
+   outcome; it is reverted and thrown as before.
 
 4. **The command map is composed from the handler files.** Each handler file declares the part of
    the map it owns, one interface joins the parts, and a command is a union with one member for
