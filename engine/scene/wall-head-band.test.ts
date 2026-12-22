@@ -7,7 +7,7 @@ import {
   houseWalls,
   southBay,
 } from '../../core/bay/bay-house-test-support'
-import { sampleBoxBay } from '../../core/bay/bay-test-support'
+import { sampleBowBay, sampleBoxBay } from '../../core/bay/bay-test-support'
 import type { Bay } from '../../core/model/bay'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildFloorWalls } from './wall-builder'
@@ -119,6 +119,8 @@ describe('the band of host wall over the open stretch of a bay with a head', () 
   describe.each([
     ['a canted bay', southBay({ headHeight: HEAD_MM })],
     ['a box bay', sampleBoxBay({ side: 'negative', headHeight: HEAD_MM })],
+    ['a bow of 3 facets', sampleBowBay({ side: 'negative', segments: 3, headHeight: HEAD_MM })],
+    ['a bow of 9 facets', sampleBowBay({ side: 'negative', segments: 9, headHeight: HEAD_MM })],
   ])('beside the mitered pieces of the host wall at the ends of %s', (_, bay) => {
     it.each([
       { face: 'the room face', axis: 'z', value: -HALF_WALL_MM, axes: ['x', 'y'] },
