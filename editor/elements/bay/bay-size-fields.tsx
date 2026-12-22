@@ -152,7 +152,9 @@ function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElemen
 
 /**
  * The depth, the length of each facet from the left, the width, and the side angles of a bay, read
- * along one face of its walls. A box has no side lengths and no angles to type.
+ * along one face of its walls. A box has no side lengths and no angles to type. A bow has no sides
+ * and no angles either: it shows one read-only Facet length, of a facet between two facets, and a
+ * Number of facets select.
  */
 export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
   const { bay, hostThickness, face, preferences, onChange, onPress } = props
