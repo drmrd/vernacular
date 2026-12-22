@@ -32,3 +32,10 @@ export function comesAfter(label: string, earlierLabel: string): boolean {
   const later = screen.getByLabelText(label)
   return Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING)
 }
+
+const DEGREES_PER_HALF_TURN = 180
+
+/** The angle in degrees of a pitch given as rise over run, which is how a metric project types a pitch. */
+export function degreesOf(pitch: number | undefined): number {
+  return (Math.atan(pitch ?? Number.NaN) * DEGREES_PER_HALF_TURN) / Math.PI
+}
