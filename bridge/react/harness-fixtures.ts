@@ -22,6 +22,7 @@ import { CHIMNEY_BREAST_HARNESS_FIXTURES } from './chimney-breast-harness-fixtur
 import { CANTED_BAY_HARNESS_FIXTURES } from './canted-bay-harness-fixtures'
 import { EDGE_COURTYARD_HARNESS_FIXTURES } from './edge-courtyard-harness-fixtures'
 import { EVERY_ROOF_HARNESS_FIXTURES } from './every-roof-harness-fixtures'
+import { PORCH_GHOST_HARNESS_FIXTURES } from './porch-ghost-harness-fixtures'
 import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from './inside-corner-porch-harness-fixtures'
 import { PORCH_MANSARD_HARNESS_FIXTURES } from './porch-mansard-harness-fixtures'
@@ -335,6 +336,7 @@ export const HARNESS_FIXTURES = {
   'image-textures': buildImageTexturesFixture(),
   ...ROOF_HARNESS_FIXTURES,
   ...PORCH_HARNESS_FIXTURES,
+  ...PORCH_GHOST_HARNESS_FIXTURES,
   ...INSIDE_CORNER_PORCH_HARNESS_FIXTURES,
   ...PORCH_MANSARD_HARNESS_FIXTURES,
   ...CANTED_BAY_HARNESS_FIXTURES,
