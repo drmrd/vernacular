@@ -88,6 +88,22 @@ describe('a redo while a transaction is open', () => {
   })
 })
 
+describe('a redo while a transaction with no step is open', () => {
+  it('redoes the undone step, since the transaction has nothing to commit', () => {
+    const state = shelf()
+    const dispatcher = shelfDispatcher(state)
+    dispatcher.dispatch(append(9))
+    dispatcher.undo()
+    dispatcher.begin('Nothing yet')
+
+    const outcome = dispatcher.redo()
+
+    expect(outcome.status).toBe('applied')
+    expect(state).toEqual({ count: 0, items: [1, 2, 9] })
+    expect(dispatcher.canRedo()).toBe(false)
+  })
+})
+
 describe('the handle of a transaction that another write committed', () => {
   function endedHandle() {
     const { state, dispatcher, transaction } = openTransactionWithOneStep()
