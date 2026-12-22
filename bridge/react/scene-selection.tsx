@@ -10,7 +10,7 @@ import {
   type SceneView,
 } from '../../engine'
 import type { PerceivedColorStore } from '../perceived-color/perceived-color-store'
-import { isClick, type PointerPoint } from './pointer-click'
+import { CLICK_TOLERANCE_PX, isClick, pointerNdc, type PointerPoint } from './pointer-click'
 import { useRequestFrame } from './use-request-frame'
 import { usePerceivedColorStore } from './perceived-color-context'
 import { useSelection, useSelectionIds } from './selection-context'
@@ -27,9 +27,6 @@ import { useSurfaceSelection } from './surface-selection-context'
 // request is a no-op when no readout store is mounted. The scene-webgl tier proves the
 // glue; the pick, the click discriminator, and the outline logic are
 // unit-tested.
-
-// A drag of more than a few pixels is a camera move, not a selection click.
-const CLICK_TOLERANCE_PX = 6
 
 // pickSceneAt's argument carries the three camera and raycaster types, so reusing them
 // here keeps this bridge module free of a direct three import (engine owns three).
@@ -63,11 +60,7 @@ function paintTargetFor(
 // clears the perceived-color readout.
 export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDeps): void {
   const { domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor } = deps
-  const rect = domElement.getBoundingClientRect()
-  const ndc = {
-    x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
-    y: -((event.clientY - rect.top) / rect.height) * 2 + 1,
-  }
+  const ndc = pointerNdc(event, domElement)
   const { element, surface } = pick({ raycaster, camera, ndc })
   if (surface === null) {
     perceivedColor?.clear()
