@@ -1,6 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { pressEscape } from '../elements/roof/roof-tool-plan-test-support'
+import { press, pressEscape } from '../elements/roof/roof-tool-plan-test-support'
 import { cancelPointer, mountDragPlan } from './plan-drag-test-support'
 
 afterEach(() => {
@@ -55,6 +55,29 @@ describe('a move of the selected wall by its body, before release', () => {
     plan.release(ONE_METER_NORTH)
     plan.session.undo()
 
+    expect(wallStartY(plan)).toBe(0)
+    expect(plan.session.canUndo()).toBe(false)
+  })
+})
+
+describe('an arrow-key nudge during a move of the selected wall', () => {
+  const FURTHER_NORTH = { x: 4000, y: 2000 }
+  const NUDGE_RIGHT_MM = 100
+
+  it('ends the move where it stands as its own entry, and the rest of the gesture changes nothing', async () => {
+    const plan = draggedWall()
+
+    await press('ArrowRight')
+    plan.dragTo(FURTHER_NORTH)
+    plan.release(FURTHER_NORTH)
+
+    expect(plan.project().floors[0]?.walls[0]?.start).toEqual({
+      x: NUDGE_RIGHT_MM,
+      y: ONE_METER_NORTH.y,
+    })
+    plan.session.undo()
+    expect(plan.project().floors[0]?.walls[0]?.start).toEqual({ x: 0, y: ONE_METER_NORTH.y })
+    plan.session.undo()
     expect(wallStartY(plan)).toBe(0)
     expect(plan.session.canUndo()).toBe(false)
   })
