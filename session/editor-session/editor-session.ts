@@ -28,6 +28,8 @@ export interface EditorSession {
   transact(description: string, commands: readonly ProjectCommand[]): DispatchOutcome
   /** Opens a transaction: its steps show at once and its commit is one undo step. */
   beginTransaction(description: string): Transaction
+  /** Ends the open transaction as one undo step. With none open, it changes nothing. */
+  commitChangeInProgress(): void
   /** Takes back the newest step and returns what that changed, or `unchanged` with no step. */
   undo(): DispatchOutcome
   /** Puts back the step that was undone last and returns what that changed. */
@@ -86,6 +88,7 @@ export function createEditorSession(project: Project): EditorSession {
     transact: (description, commands) =>
       afterCommit(() => dispatcher.transact(description, commands)),
     beginTransaction: transactions.begin,
+    commitChangeInProgress: transactions.commitOpen,
     undo: () => afterCommit(() => dispatcher.undo()),
     redo: () => afterCommit(() => dispatcher.redo()),
     canUndo: () => dispatcher.canUndo(),
