@@ -381,8 +381,10 @@ These are engineering choices inside the owner's rulings. The owner can overrule
     shell, a tool with `usePointerHandlers` by the plan as today. No other tool moves in this plan.
 12. **With the plan hidden, arming shows the ghost at the starting place and a visible sentence.**
     A pointer click and a key on "Add steps" do the same there, and so does a switch to the 3D-only
-    view while armed. The sentence is "South steps 2 ready. Arrow keys move them, Enter adds them.
-    In Walk, the pointer aims them" for the front porch. It is a notice, so a mouse user reads it:
+    view while armed. The sentence is "South steps 1 ready. Arrow keys move them, Enter adds them.
+    In Walk, the pointer aims them" for the front porch. The name comes from `porchFlightNames`
+    through `newFlightName`: the starting place lies west of the front porch's south flight, so the
+    new flight is "South steps 1". It is a notice, so a mouse user reads it:
     with the orbit camera the keyboard is the one way to place in the 3D-only view, and the pane
     shows no marks. It does not depend on the camera mode, so the editor reads no camera mode.
 
@@ -584,11 +586,14 @@ export function useArmTool(): (tool: ToolId, feedback: ToolFeedback) => void
 
 // editor/elements/porch/porch-tool-messages.ts
 export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open side within reach'
-/** "South steps 2, position 3.40 m": the flight's name and its Position field value. */
-export function porchStepsGhostSentence(name: string, position: string): string
-/** "South steps 2 ready. Arrow keys move them, Enter adds them, Escape cancels" */
+/**
+ * "South steps 1, position " and the position as `formatAdaptiveLength` gives it in the project's
+ * units, not the text of the inspector's Position field (ruled during Part 4).
+ */
+export function porchStepsGhostSentence(name: string, position: number, units: UnitSystem): string
+/** "South steps 1 ready. Arrow keys move them, Enter adds them, Escape cancels" */
 export function porchStepsReadySentence(name: string): string
-/** "South steps 2 ready. Arrow keys move them, Enter adds them. In Walk, the pointer aims them" */
+/** "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the pointer aims them" */
 export function porchStepsReadyInSceneSentence(name: string): string
 ```
 
@@ -806,26 +811,28 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
 - **Tests.** `editor/elements/porch/porch-steps-keyboard-ghost.test.tsx` (new):
   - From Select, in the plan and the split view, Enter or Space on "Add steps" dispatches nothing,
     arms "Add steps", shows the snapped ghost at `startingFlightPlace(porch)`, and says
-    `porchStepsReadySentence("South steps 2")` for the front porch.
+    `porchStepsReadySentence("South steps 1")` for the front porch (the name from
+    `porchFlightNames` through `newFlightName`).
   - The focus stays on "Add steps".
   - A held Enter arms once and adds nothing.
 - **Retrofits in the same RED:** `porch-steps-added-by-keyboard.test.tsx`,
   `porch-steps-armed-keyboard.test.tsx`, the keyboard case of `porch-steps-more-flights.test.tsx`,
-  `porch-steps-held-key.test.tsx`, `porch-steps-arming.test.tsx`, `porch-steps-marks.test.tsx`, and
-  `porch-inspector-add-remove-steps.test.tsx`. Each expected "adds at once" becomes "arms with the
-  ghost", and the add moves to Enter in cycle 14. Delete no case without replacing it. The 3D-only
+  `porch-steps-held-key.test.tsx`, `porch-steps-arming.test.tsx`, and `porch-steps-marks.test.tsx`.
+  Each expected "adds at once" becomes "arms with the ghost", and the add moves to Enter in cycle 14. `porch-inspector-add-remove-steps.test.tsx` stays as it is: it renders the list with no
+  placement, where a press still adds at once through `onAdd` until cycle 28. Delete no case without replacing it. The 3D-only
   cases of `porch-steps-view-modes.test.tsx` stay as they are until cycle 27.
 - **Implementer.** `editor/elements/porch/porch-steps-list.tsx`, `porch-steps-props.ts`,
-  `use-steps-placement.ts`, `use-arm-porch-tool.ts`, `use-porch-steps-session.ts` (seed from
-  `feedback.candidate` on mount), `porch-tool-messages.ts`. The keyboard arm calls `useArmTool()`
-  with the candidate at the starting place's point on its edge.
+  `porch-flight-names.ts` (`newFlightName`), `use-steps-placement.ts`, `use-porch-steps-session.ts`
+  (seed from `feedback.candidate` on mount), `porch-tool-messages.ts`. The keyboard arm calls
+  `useArmTool()` with the candidate at the starting place's point on its edge, which
+  `startingFlightPoint(porch)` in `core/porch/new-porch-steps.ts` gives.
 
 ### Cycle 13: The arrow keys move the ghost along the open sides
 
 - **Tests.** `editor/elements/porch/porch-steps-keyboard-walk.test.tsx` (new):
   - With the ghost on the middle of the south side, ArrowRight moves the candidate 100 mm east and
     the ghost's position 100 mm along the side; each press says
-    `porchStepsGhostSentence(name, position)` in the project's units.
+    `porchStepsGhostSentence(name, position, units)` in the project's units.
   - Pressing on past a flight on the same side puts the ghost in the next free stretch beyond it.
   - Pressing on past the south-east corner brings the ghost onto the east side.
   - ArrowDown far enough out of reach floats the ghost and says "No open side within reach";
@@ -845,7 +852,8 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
 - **Tests.**
   - `editor/elements/porch/porch-steps-keyboard-place.test.tsx` (new): Enter or Space with the focus
     on the armed "Add steps" or on the porch's proxy adds the snapped ghost's flight in one undo
-    step, says "Steps added", returns to Select, and keeps the focus on "Add steps"; after a pointer
+    step, says "Steps added", returns to Select, and ends with the focus on "Add steps" (it
+    stays there from the button and moves back there from the proxy); after a pointer
     arm and a move, Enter adds at the pointer's ghost; Enter while the ghost floats or with no ghost
     shows "Steps go on an open side" and stays armed; Escape returns to Select in one press with
     nothing added and the ghost gone, and is not claimed.
@@ -1070,7 +1078,7 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   - `editor/elements/porch/porch-steps-in-the-3d-only-view.test.tsx` (new):
     - A pointer click on "Add steps" in the 3D-only view arms, dispatches nothing, and switches no
       view. The store's ghost is the snapped ghost at `startingFlightPlace(porch)`, and the scene
-      pane shows and says `porchStepsReadyInSceneSentence("South steps 2")` as the notice. Enter or
+      pane shows and says `porchStepsReadyInSceneSentence("South steps 1")` as the notice. Enter or
       Space on "Add steps" does the same.
     - After a pointer arm the arrow keys and Enter work without another click. The arrow keys move
       the store's ghost, and each press says its sentence in the scene pane's status region, where
@@ -1101,6 +1109,11 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
     `core/porch/new-porch-steps.test.ts` onto `startingFlightPlace`, keeping each expectation that
     still holds and recording the ones the new rule changes (the short-arm case). Change
     `porch-handles-inside-corners-test-support.ts` the same way.
+  - Retrofit in the same RED the tests that render the list with no placement and rely on `onAdd`
+    adding at once: `porch-inspector-add-remove-steps.test.tsx` (its `expectedNewFlight`), and the
+    standalone cases of `porch-steps-list.test.tsx` and `porch-steps-props.test.ts`. The keyboard
+    fallback is narrower already: while the placement is armed, a keyboard click that reaches
+    "Add steps" adds nothing.
 - **Implementer.** `editor/elements/porch/porch-steps-props.ts`. The BLUE step makes `at` required in
   `withNewPorchSteps` and removes `longestFreeOpenEdge` and `longestOpenEdgeWithRoom`, once no caller
   passes no place.
@@ -1134,7 +1147,10 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   again, move over the new flight and expect the ghost beside it, click, and count two east flights
   in the inspector ("East steps", "East steps 2"). Undo once and count one. Then from the keyboard:
   focus "Add steps", press Enter, press ArrowRight a few times, press Enter, hear "Steps added".
-  Then arm again and press Escape: nothing added. After cycle 28 add the 3D-only leg, which needs no
+  Do the same with Space: focus "Add steps", press Space to arm, press ArrowRight, press Space to
+  add, and expect Select and one new flight, so the journey shows on Chromium, Firefox, and WebKit
+  that the release of Space does not arm the placement again. Then arm again and press Escape:
+  nothing added. After cycle 28 add the 3D-only leg, which needs no
   GPU: switch to the 3D-only view, focus "Add steps", press Enter, read the notice of
   `porchStepsReadyInSceneSentence` in the scene pane, press Enter, hear "Steps added", and count the
   flights. Add the journey to
