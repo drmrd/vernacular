@@ -188,6 +188,12 @@ describe('another write while a transaction of a session is open', () => {
     return (change?.committed?.created ?? []).map((ref) => ref.id)
   }
 
+  it('leaves the undo available while the transaction is open', () => {
+    const { session } = sessionWithOneStepOpen()
+
+    expect(session.canUndo()).toBe(true)
+  })
+
   it('has a dispatch commit the transaction first, so a subscriber hears the commit', () => {
     const { session, transaction, first, second, changes } = sessionWithOneStepOpen()
 
