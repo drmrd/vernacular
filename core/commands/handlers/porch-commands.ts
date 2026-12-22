@@ -53,21 +53,11 @@ function outlineCommand(
   floorId: string,
   porchId: string,
   payload: { outline: PorchEdge[]; steps?: PorchSteps[] },
-): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
-  const coalesceOntoMatching = coalesceMatchingParams({ floorId, porchId }, () =>
-    outlineCommand(floorId, porchId, payload),
-  )
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> {
   return {
     type: SET_PORCH_OUTLINE,
     params: { floorId, porchId, ...payload },
     description: 'Set porch outline',
-    coalesceWith: (previous) => {
-      const previousCarriesSteps =
-        previous.type === SET_PORCH_OUTLINE && previous.params.steps !== undefined
-      return payload.steps === undefined && previousCarriesSteps
-        ? null
-        : coalesceOntoMatching(previous)
-    },
   }
 }
 
@@ -75,7 +65,7 @@ export function setPorchOutline(
   floorId: string,
   porchId: string,
   outline: PorchEdge[],
-): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> {
   return outlineCommand(floorId, porchId, { outline })
 }
 
@@ -83,7 +73,7 @@ export function setPorchOutlineAndSteps(
   floorId: string,
   porchId: string,
   payload: { outline: PorchEdge[]; steps: PorchSteps[] },
-): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> {
   return outlineCommand(floorId, porchId, payload)
 }
 

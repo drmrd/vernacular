@@ -102,24 +102,22 @@ export function reorderFloor(
 export function setFloorCeilingHeight(
   floorId: string,
   height: number,
-): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_CEILING_HEIGHT> & LegacyCoalescing {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_CEILING_HEIGHT> {
   return {
     type: SET_FLOOR_CEILING_HEIGHT,
     params: { floorId, height },
     description: 'Adjust ceiling height',
-    coalesceWith: coalesceMatchingParams({ floorId }, () => setFloorCeilingHeight(floorId, height)),
   }
 }
 
 export function setFloorElevation(
   floorId: string,
   elevation: number,
-): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_ELEVATION> & LegacyCoalescing {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_ELEVATION> {
   return {
     type: SET_FLOOR_ELEVATION,
     params: { floorId, elevation },
     description: 'Set floor elevation',
-    coalesceWith: coalesceMatchingParams({ floorId }, () => setFloorElevation(floorId, elevation)),
   }
 }
 

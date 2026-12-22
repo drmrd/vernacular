@@ -50,14 +50,11 @@ export function setRoofOutline(
   floorId: string,
   roofId: string,
   outline: RoofEdge[],
-): CommandOf<RoofCommands, typeof SET_ROOF_OUTLINE> & LegacyCoalescing {
+): CommandOf<RoofCommands, typeof SET_ROOF_OUTLINE> {
   return {
     type: SET_ROOF_OUTLINE,
     params: { floorId, roofId, outline },
     description: 'Set roof outline',
-    coalesceWith: coalesceMatchingParams({ floorId, roofId }, () =>
-      setRoofOutline(floorId, roofId, outline),
-    ),
   }
 }
 

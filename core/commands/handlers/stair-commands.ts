@@ -1,7 +1,6 @@
 import type { Point, Project, Stair, StairRunType } from '../../model/types'
-import type { CommandHandler, CommandOf, LegacyCoalescing } from '../command'
+import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
-import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const ADD_STAIR = 'project/add-stair'
 export const REMOVE_STAIR = 'project/remove-stair'
@@ -41,14 +40,11 @@ export interface MoveStairParams {
 export function moveStair(
   stairId: string,
   position: Point,
-): CommandOf<StairCommands, typeof MOVE_STAIR> & LegacyCoalescing {
+): CommandOf<StairCommands, typeof MOVE_STAIR> {
   return {
     type: MOVE_STAIR,
     params: { stairId, position },
     description: 'Move stair',
-    // Collapses a continuous drag of one stair into a single undoable step by
-    // merging only with an immediately preceding move of the same stair.
-    coalesceWith: coalesceMatchingParams({ stairId }, () => moveStair(stairId, position)),
   }
 }
 
