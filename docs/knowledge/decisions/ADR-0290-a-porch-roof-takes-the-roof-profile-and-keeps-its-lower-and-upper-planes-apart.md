@@ -25,18 +25,26 @@ sourceFiles:
     core/scene/porch-roof-node.ts,
   ]
 status: current
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # ADR-0290: A porch roof takes the roof profile and keeps its lower and upper planes apart
 
 ## Status
 
-Proposed on 21 December 2026 with the plan `docs/plans/2026-12-21-put-a-mansard-roof-on-a-porch.md`,
-for issue #1649. Decisions 1 to 6 are settled. On the same day the owner ruled on decision 7:
-"#1 but these values should be editable". Option 1 was the porch-sized starting values, so
-decision 7 takes them and decision 6 makes each of them editable. Decision 8 is still the proposal
-put to the owner, and it changes if the owner rules otherwise.
+Accepted on 22 December 2026, for issue #1649. It was proposed on 21 December 2026 with the plan
+`docs/plans/2026-12-21-put-a-mansard-roof-on-a-porch.md`. On that day the owner ruled on the
+starting values: "#1 but these values should be editable". Option 1 was the porch-sized values,
+so decision 7 takes them and decision 6 makes each of them editable. Decision 8 holds for this
+release: the porch roof offers Mansard and no Gambrel.
+
+What was built matches the decisions. `PorchRoof` has an optional `profile` that `porchRoofOn`
+copies onto every body. The porch node keeps the lower and upper planes apart and has one deck
+plane, with the keys of decision 4. The command `floor/set-porch-roof-form` sets the edge kinds and
+the roof values in one undo step, and every press of a form button sends it. The porch inspector
+offers Mansard, starts a mansard at porch size, and lets the user edit Pitch, Break height, Upper
+pitch, and Overhang. Break height and Upper pitch come from `RoofProfileFields`, the component
+that the roof inspector and the porch roof group share.
 
 The record builds on
 [[ADR-0284-a-roof-profile-gives-each-eave-a-lower-and-an-upper-plane]], whose consequences say that
@@ -128,7 +136,7 @@ and the porch overhang of 300 mm that is 900 mm, well below the 200 mm beam of t
    the user can change each of them afterwards (decision 6), and a later edit of the pitch does not
    cap the overhang again.
 
-8. **No gambrel on a porch for now (proposed).** The Roof form group does not offer Gambrel. A
+8. **No gambrel on a porch for this release.** The Roof form group does not offer Gambrel. A
    porch with a profile whose side is set to a gable keeps the profile and reads as mixed. A gambrel
    porch roof needs presets of its own and can follow without changing a stored porch.
 

@@ -9,6 +9,7 @@ related:
     decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta,
     decisions/ADR-0178-schema-version-and-revision,
     decisions/ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor,
+    decisions/ADR-0290-a-porch-roof-takes-the-roof-profile-and-keeps-its-lower-and-upper-planes-apart,
   ]
 sourceFiles:
   [
