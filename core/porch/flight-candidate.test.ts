@@ -58,6 +58,10 @@ const JUMP_SLACK_MM = 2
 const NEAR_GAP_MM = 100
 const BEYOND_THE_EAST_GAP_MM = 2000
 const LARGER_REACH_MM = LARGER_SNAP_RADIUS_MM + SAMPLE_RUN_MM
+const WEST_LENGTH_MM = 2400
+const SOUTH_LENGTH_MM = 6000
+const BEYOND_THE_SOUTH_WEST_CORNER: Point = { x: -1000, y: -1000 }
+const BEYOND_THE_SOUTH_EAST_CORNER: Point = { x: 7000, y: -1000 }
 
 function emptyPorch(overrides: Partial<Porch> = {}): Porch {
   return samplePorch({ steps: [], ...overrides })
@@ -210,6 +214,19 @@ describe('the candidate flight of an aim near the open sides of a porch', () => 
     expect(withoutStepsId({ ...drawn.derived })).toEqual(withoutStepsId(snapped.preview.derived))
     expectPointsNear(drawn.span, snapped.preview.span)
   })
+
+  it.each([
+    ['south-west', BEYOND_THE_SOUTH_WEST_CORNER, { edgeId: 'west', position: WEST_LENGTH_MM }],
+    ['south-east', BEYOND_THE_SOUTH_EAST_CORNER, { edgeId: 'south', position: SOUTH_LENGTH_MM }],
+  ])(
+    'floats beyond the %s corner as the flight of the open side that ends there',
+    (_corner, point, place) => {
+      const porch = emptyPorch()
+      const aim = aimAt(point)
+
+      expectFloatingAsThePreviewMovedTo(floatingFor(porch, aim), { porch, place, aim: aim.point })
+    },
+  )
 
   it('floats when an attached edge is nearer the aim than any open edge', () => {
     const porch = emptyPorch()
