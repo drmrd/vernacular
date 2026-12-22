@@ -15,14 +15,13 @@ interface WalkCaptureListeners {
  * goes by whether a placement is held at the click.
  */
 function walkCaptureListeners({ domElement, placing }: CaptureSession): WalkCaptureListeners {
-  const placingNow = () => placing?.() === true
   let placingAtPress = false
   return {
     onPointerDown: () => {
-      placingAtPress = placingNow()
+      placingAtPress = placing()
     },
     onClick: () => {
-      const placed = placingAtPress || placingNow()
+      const placed = placingAtPress || placing()
       placingAtPress = false
       if (!placed) void domElement.requestPointerLock()
     },
