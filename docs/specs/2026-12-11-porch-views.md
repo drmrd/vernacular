@@ -9,7 +9,9 @@ Decision records: ADR-0260 (the porch is one element kind and its node carries i
 with this document. It builds on ADR-0245, ADR-0246, ADR-0257, ADR-0258, and ADR-0259.
 Revised 2026-12-18 for the Porch tool (#1515): ADR-0287 (the tool, the starting flight, and "Add
 steps") and ADR-0289 (handles that an element editor defines) explain the edits to sections 3.3,
-3.5, 8, 9.2, and decisions 4 and 5.
+3.5, 8, 9.2, and decisions 4 and 5. Revised 2026-12-22 for the steps preview (#1714): ADR-0293
+(the flight that follows the pointer and the keyboard path) and ADR-0292 (placing from the 3D
+pane) explain the edits to sections 8 and 9.4.
 
 ## 1. Purpose
 
@@ -411,18 +413,29 @@ list. "Add steps" and "Remove" send `floor/add-porch-steps` and `floor/remove-po
 carry one flight and one flight id. Neither merges with a neighbor, so each press is one undo step
 (ADR-0276).
 
-"Add steps" is a button in the steps list (decision 6). A pointer click on it arms one placement.
-The placement is a second tool of the porch, with no chip in the tools panel, that the porch
-editor registers beside the Porch tool (ADR-0287). While it is armed, the plan marks the free
-open edges of the selected porch, and a click on one of them adds a flight centered on the click
-and moved to fit (9.4). The live region says "Steps added", and the Select tool returns. A click
-anywhere else adds nothing, says "Steps go on an open side", and leaves the placement armed. The
-cancel key ends it. Activating the button from the keyboard still adds the flight at once, at the
-middle of the longest open edge that has none, so the keyboard path needs no pointing. The
-3D-only view has no plan to click on, so there a pointer click adds the flight at once too, in
-the same place, and a switch to that view ends an armed placement. When every open edge holds a
-flight, the button is unavailable and says why. When a free edge has no room, the button stays
-available and the press shows the rule's sentence in an alert.
+"Add steps" is a button in the steps list (decision 6). Pressing it arms one placement. The
+placement is a second tool of the porch, with no chip in the tools panel, that the porch editor
+registers beside the Porch tool (ADR-0287). While it is armed, the plan marks the free open edges
+of the selected porch, and a see-through flight of steps follows the pointer (ADR-0293). Within
+the snap radius plus the run of a new flight of an open edge with room, the flight snaps to that
+edge and shows whole, from the deck edge down to the ground. Elsewhere it floats at the pointer. A
+click while it is snapped adds exactly that flight, moved into the nearest free stretch when the
+edge already holds one (9.4). The live region says "Steps added", the Select tool returns, and
+the porch stays selected. A click while the flight floats adds nothing, says "Steps go on an open
+side", and leaves the placement armed. The cancel key ends it in every view.
+
+From the keyboard, Enter or Space on the button arms the placement with the flight snapped at the
+starting place, the middle of the longest free stretch of any open edge. The arrow keys move it
+100 mm per press, each press says where it stands, and Enter adds it.
+
+The 3D pane shows the same flight in both camera modes. In walk mode the pointer aims it there too,
+and a click places it without capturing the pointer. With the orbit camera the 3D pane only shows
+it (ADR-0292). In the 3D-only view the placement stays armed: arming there, or switching there
+while armed, puts the flight at the starting place and shows a sentence that names the keys. There
+the arrow keys follow the camera, so Up moves the flight away from the viewer (a default the owner
+has yet to confirm, ADR-0293). The button never
+adds a flight at a place of its own choosing. When no open edge has room for a flight, the button is
+unavailable and says why.
 
 The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
 its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges
@@ -488,12 +501,19 @@ porch and the new outline itself, so a caller must not wind the steps again, for
 
 ### 9.4 A new flight
 
-`withNewPorchSteps(porch, at)` returns the steps list with one more flight. Given an edge and a
-position along it, the flight is centered there and moved to fit. Given neither, it goes to the
-middle of the longest open edge that has no flight. The flight is 1200 mm wide, or as wide as a
-shorter edge allows. The function returns nothing only when every open edge holds a flight, and
-then the button is unavailable. A new flight that the rules refuse shows the rule's sentence in
-an alert.
+`withNewPorchSteps(porch, at)` returns the steps list with one more flight. The place `at`, an
+edge and a position along it, is required: the flight is centered there and moved into the nearest
+gap between the flights already on the edge. The flight is 1200 mm wide, or as wide as a shorter
+edge allows. The function returns nothing when the edge is unknown or attached, or when no gap
+holds the flight. `startingFlightPlace(porch)` gives the place where a keyboard placement starts,
+the middle of the longest free stretch of any open edge, and nothing when no open edge has room,
+which is when the button is unavailable.
+
+`flightCandidate(porch, aim, context)` gives what the placement shows for an aim: a flight snapped
+to the open edge within the aim's snap radius plus the run of a new flight, or the flight of the
+nearest open edge with room, floating with its foot at the aim. The plan pointer, the keyboard, and
+the 3D pane in walk mode each make an aim, and a placement adds the flight of the candidate that is
+shown (ADR-0293).
 
 ## 10. Tests and baselines
 
@@ -726,10 +746,11 @@ Ruling: option 1. The inspector has an "Add steps" button that arms one click (s
 The spec says "Steps are placed by clicking an open edge" and that each tool works from the
 keyboard.
 
-1. **"Add steps" in the inspector.** Chosen. Pressing it arms one placement: a click on an open
-   edge of the selected porch adds a flight centered on the click and moved to fit. The
-   activation key adds the flight at the middle of the longest open edge that has none, so the
-   keyboard path needs no pointing (9.4).
+1. **"Add steps" in the inspector.** Chosen. Pressing it arms one placement: a see-through flight
+   follows the pointer, and a click on an open edge of the selected porch adds that flight where
+   it snaps, moved to fit. The activation key arms the same placement with the flight at the
+   starting place. The arrow keys move it and Enter adds it, so the keyboard places it too and no
+   press adds a flight at once (ADR-0293, 9.4).
 2. **A second mode of the Porch tool.** With a porch selected and the tool active, a click on an
    open edge adds a flight. This needs no button, and it is harder to find.
 

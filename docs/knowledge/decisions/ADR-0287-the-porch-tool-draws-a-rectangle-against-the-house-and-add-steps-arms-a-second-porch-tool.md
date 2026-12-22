@@ -5,6 +5,7 @@ type: decision
 tags: [porches, tools, editor, plan-view, snapping, accessibility, keyboard, registries]
 related:
   [
+    decisions/ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too,
     decisions/ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines,
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
     decisions/ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys,
@@ -28,7 +29,7 @@ sourceFiles:
     editor/elements/element-editor.ts,
     editor/elements/porch/porch-editor.ts,
     editor/elements/porch/porch-steps-list.tsx,
-    editor/elements/porch/use-porch-steps-tool.ts,
+    editor/elements/porch/use-porch-steps-session.ts,
     editor/elements/porch/use-steps-placement.ts,
     editor/elements/roof/use-roof-tool.ts,
     editor/plan/outline-corners.ts,
@@ -42,7 +43,7 @@ sourceFiles:
     editor/shell/shell-providers.tsx,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # ADR-0287: The Porch tool draws a rectangle against the house, and "Add steps" arms a second porch tool
@@ -54,6 +55,14 @@ ruled on the plan's five open decisions on 2026-12-18. The edits to sections 3.3
 decision 4 of `docs/specs/2026-12-11-porch-views.md` landed with this record. The handles on
 a selected porch are a separate decision,
 [[ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines]].
+
+Amended on 2026-12-22 by
+[[ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too]] (issue
+#1714). While "Add steps" is armed a see-through flight follows the pointer and snaps within the
+snap radius plus the run of a new flight. The keyboard arms the placement, moves the flight with the
+arrow keys, and adds it with Enter, so no press adds a flight at once. The paragraph "The tool needs
+the plan" no longer holds: the placement stays armed in the 3D-only view and places from the 3D pane
+in walk mode.
 
 ## Context
 
@@ -138,9 +147,11 @@ steps". Enter or Space on the focused button is a keyboard activation with a scr
 too. A screen reader's own activation command is different: some readers send a click that counts as
 a pointer press, and that click arms the tool.
 
-While the tool is armed, a click within the snap radius of an open edge of the selected porch that
-has room for one more flight adds a flight centered on the click and moved to fit, in one
-`floor/add-porch-steps` command. The live region says "Steps added" and the tool returns to Select.
+While the tool is armed, a click within the snap radius plus the run of a new flight of an open
+edge of the selected porch that has room for one more flight adds the flight the ghost shows there,
+centered on the click and moved to fit, in one `floor/add-porch-steps` command (amended by
+[[ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too]], which
+added the ghost and this reach). The live region says "Steps added" and the tool returns to Select.
 A click anywhere else adds nothing, shows "Steps go on an open side", and leaves the tool armed.
 Escape returns to Select. The tool also returns to Select when the selection stops being one porch.
 
