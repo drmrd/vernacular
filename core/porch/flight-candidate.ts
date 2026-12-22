@@ -21,7 +21,7 @@ export interface FlightAim {
 }
 
 /** The flight a view draws for a candidate, and how far above the grade it floats. */
-export interface CandidateFlight {
+export interface DrawnFlight {
   readonly derived: PorchFlight
   readonly span: readonly [Point, Point]
   readonly lift: number
@@ -30,7 +30,7 @@ export interface CandidateFlight {
 /** A flight snapped to a place on an open edge, or one floating at the aim. */
 export type FlightCandidate =
   | { readonly kind: 'snapped'; readonly place: NewFlightPlace; readonly preview: NewFlightPreview }
-  | ({ readonly kind: 'floating' } & CandidateFlight)
+  | ({ readonly kind: 'floating' } & DrawnFlight)
 
 function snappedCandidate(
   porch: Porch,
@@ -97,7 +97,7 @@ export function flightCandidate(
 }
 
 /** The flight a view draws for a candidate of either kind. The lift of a snapped one is 0. */
-export function candidateFlight(candidate: FlightCandidate): CandidateFlight {
+export function candidateFlight(candidate: FlightCandidate): DrawnFlight {
   if (candidate.kind === 'floating') {
     const { derived, span, lift } = candidate
     return { derived, span, lift }
