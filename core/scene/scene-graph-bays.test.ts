@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   HOUSE_CLEAR_AREA_MM2,
+  SAMPLE_BAY_GAIN_MM2,
   SAMPLE_BAY_CENTER_CORNERS,
   expectPoint,
   houseFloor,
@@ -15,8 +16,6 @@ import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 
 const BAY_ELEMENT = { kind: 'bay', id: 'bay-1' }
-/** The floor inside the facets of the sample bay: 600 deep, 2337.868 wide, and 1137.868 in front. */
-const SAMPLE_BAY_GAIN_MM2 = 1_042_721
 
 function graphWith(bays: readonly Bay[]) {
   return deriveSceneGraph(houseProject(houseFloor(bays)))

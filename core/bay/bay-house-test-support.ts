@@ -5,11 +5,16 @@ import type { Floor, Point, Project, Wall } from '../model/types'
 import { sampleBay } from './bay-test-support'
 
 export const HOUSE_FLOOR_ID = 'ground'
+export const UPPER_FLOOR_ID = 'upper'
+/** The elevation of the upper floor of a house of two stories. */
+export const STOREY_MM = 3000
 export const HOUSE_WALL_THICKNESS_MM = 150
 const EAST_MM = 8000
 const NORTH_MM = 6000
 /** 7850 by 5850: the house less half a wall on each side. */
 export const HOUSE_CLEAR_AREA_MM2 = 45_922_500
+/** The floor inside the facets of the sample bay: 600 deep, 2337.868 wide, and 1137.868 in front. */
+export const SAMPLE_BAY_GAIN_MM2 = 1_042_721
 
 const HALF_WALL_MM = 75
 /** Where the west side of the sample bay meets the centerline of the south wall, and its depth. */
@@ -62,6 +67,11 @@ export function houseWalls(): Wall[] {
   ]
 }
 
+/** The four walls of the upper floor: the walls of the story, each id prefixed with `upper-`. */
+export function upperWalls(): Wall[] {
+  return houseWalls().map((wall) => ({ ...wall, id: `upper-${wall.id}` }))
+}
+
 /** The sample bay in the middle of the south wall. The walls turn left, so outside is negative. */
 export function southBay(overrides: Partial<Bay> = {}): Bay {
   return sampleBay({ side: 'negative', ...overrides })
@@ -75,6 +85,14 @@ export function houseFloor(bays: readonly Bay[] = [], changes: Partial<Floor> = 
     defaultCeilingHeight: 2700,
   })
   return { ...floor, ...(bays.length === 0 ? {} : { bays: [...bays] }), ...changes }
+}
+
+/** A story with no bay under an upper floor of the same plan, which holds these bays. */
+export function houseWithUpperFloor(bays: readonly Bay[] = []): Project {
+  return houseProject(
+    houseFloor(),
+    houseFloor(bays, { id: UPPER_FLOOR_ID, elevation: STOREY_MM, walls: upperWalls() }),
+  )
 }
 
 export function houseProject(...floors: readonly Floor[]): Project {
