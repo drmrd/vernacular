@@ -268,6 +268,29 @@ follow-up issue covers it.
 Tests: `core/bay/place-bay.test.ts`, `editor/elements/bay/bay-tool-keyboard.test.tsx`, and
 `editor/elements/bay/bay-tool-announce.test.tsx`.
 
+## Note (2026-12-21): the bow presets grow with their lights, and the post follows the sash type
+
+Two parts of the design specification changed, and this note records why.
+
+The first change is the table in section 14. It gains the rows "Bow window, 4 lights" (2000 by 300)
+and "Bow window, 6 lights" (2800 by 650) beside the 5 lights row (2400 by 450). The rows were
+missing when the bow was built. Each light stays about 520 to 530 mm wide on the centerline, so a
+bow of more lights is wider and deeper. The alternative, 2400 by 450 for every count, would have
+made the lights 651, 522, and 435 mm wide, which no period bow does. The bow tool also starts at
+the preset whose values equal the defaults of the type, so a new bow starts at 5 lights.
+
+The second change is the jamb of a bow, in section 11 and section 14. The first draft kept 150 mm
+for every type. On the 5 facet sample bow that leaves 222 mm of glass per light, 73 mm at 7 facets,
+and none at 8 or 9 facets. The owner asked what is most accurate, and a search of period joinery
+texts gave this: a double-hung sash with hidden weights needs a box mullion of about 100 mm on the
+face, and fixed or casement lights use a solid mullion of 50 to 95 mm. No source gives 150 mm for
+the post between sashes, and none gives a figure for a bow in particular, so confidence is low to
+moderate. On 2026-12-21 the owner chose a rule by sash type. The jamb of a bow facet is 100 mm
+beside a double-hung facet and 50 mm between fixed or casement facets, and it drops to 50 mm where
+100 mm would leave a facet with less than 100 mm of glass. The canted and box bays keep 150 mm, and
+a bow no longer reads the `jamb` of its `glazing`. The stored record does not change, so no schema
+revision follows. Plan row 56a carries the work.
+
 ## References
 
 - `docs/specs/2026-12-18-bay-and-bow-windows.md`

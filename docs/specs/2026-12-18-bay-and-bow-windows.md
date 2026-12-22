@@ -535,6 +535,24 @@ is a bay like any other: the host relation, the open stretch, rooms and area, th
 export, selection, the inspector, and the tool are the same. The inspector shows the facet count
 where a canted bay shows the side angles.
 
+The post between two facets of a bow follows the sash type, not a single figure. The jamb at each
+end of a facet (section 4.4) is the post, and it is:
+
+- 100 mm beside a double-hung facet, where the post is a box mullion that hides the sash weights.
+- 50 mm between fixed or casement facets, which use a slim solid mullion.
+- 50 mm instead of 100 mm when 100 mm would leave a facet with less than 100 mm of glass. The glass of
+  a facet is its length on the centerline less the jamb at each end. A bow of 8 or 9 facets takes
+  this guard.
+
+The owner chose this rule on 2026-12-21. Period joinery texts support it but give no figure for a
+bow in particular. A cyclopedia of carpentry and building of about 1907 calls a casement mullion
+"much narrower" than a double-hung one, and a construction treatise of the same era puts the
+space between pulley stiles at 4 to 5 inches (100 to 125 mm). Modern conservation joinery sheets
+show solid casement mullions of 70 to 95 mm. Confidence is low to moderate. The 150 mm of the
+first draft is defensible only as the distance from glass to glass across a box mullion, and at
+that width the sample bow has 222 mm of glass per light and an 8 or 9 facet bow has none. The 150 mm
+jamb stays for the canted and box bays. A bow does not read the `jamb` of its `glazing`.
+
 Most real bow windows are built from flat sashes set at small angles, so the faceted form matches
 how they are made. A bow with curved glass waits for
 curved walls (#80) and is out of scope. When curved walls exist, a true arc can be added as a
@@ -576,10 +594,15 @@ face of walls 150 mm thick.
 | Canted bay, oriel      | 1800  | 450   | front 900       | `double-hung-window` | 600  | 1500   | Upper floors of Gothic Revival, Queen Anne, and Tudor Revival houses |
 | Box bay                | 1800  | 450   | square          | `double-hung-window` | 600  | 1500   | Tudor Revival and postwar houses                                     |
 | Box bay, on brackets   | 1800  | 450   | square          | `double-hung-window` | 600  | 1500   | Craftsman bungalows, often under a small roof of their own           |
+| Bow window, 4 lights   | 2000  | 300   | 4 facets        | `casement-window`    | 750  | 1350   | Narrow bows of town houses and small parlors                         |
 | Bow window, 5 lights   | 2400  | 450   | 5 facets        | `casement-window`    | 750  | 1350   | Early republic town houses, and Colonial Revival to postwar houses   |
+| Bow window, 6 lights   | 2800  | 650   | 6 facets        | `casement-window`    | 750  | 1350   | Wide bows of larger town houses and Colonial Revival houses          |
 | Garden window          | 900   | 350   | box             | `garden-window`      | 1050 | 900    | Postwar kitchens, above the counter                                  |
 
-The jamb default is 150 mm. Every bay default puts the window head at 2100 mm. Every facet of a
+The jamb default is 150 mm for the canted and box bays. A bow does not take it; its jamb follows the
+post rule of section 11. The three bow presets keep the width of one light, about 520 to 530 mm on the
+centerline, so a bow of more lights is wider and deeper: a period bow keeps one light size and one
+curve. Every bay default puts the window head at 2100 mm. Every facet of a
 new bay takes the window of its preset, and the user can then change or remove the window of any
 facet.
 
