@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Bay } from '../model/bay'
 import { expandBays } from './bay-expansion'
-import { houseFloor } from './bay-house-test-support'
 import { facetLengths } from './bay-facets'
+import { HOUSE_WALL_THICKNESS_MM, houseFloor } from './bay-house-test-support'
+import { miterFloors } from './bay-miter-test-support'
 import {
   BOW_GLAZING,
   BOW_WINDOW,
@@ -146,9 +147,31 @@ describe('the jamb of a bow window', () => {
     )
     const length = facetLengths(bow)[1]!
     const window = expandBays(houseFloor([bow])).windows[1]
+    const startMiterFloor = miterFloors(bow, HOUSE_WALL_THICKNESS_MM)[1]!
 
     expect(length - HALF_BOX_MM - HALF_BOX_MM).toBe(LEAST_CLEAR_SPAN_MM)
-    expect(window?.width).toBeCloseTo(length - HALF_SOLID_MM - HALF_BOX_MM, POSITION_DIGITS)
+    expect(startMiterFloor).toBeGreaterThan(HALF_SOLID_MM)
+    expect(window?.width).toBeCloseTo(length - startMiterFloor - HALF_BOX_MM, POSITION_DIGITS)
+  })
+
+  it('keeps a window past the miter at each end on the host wall, where that exceeds the solid post', () => {
+    const bow = bowOf(
+      [CASEMENT, DOUBLE_HUNG, ...Array<typeof CASEMENT>(5).fill(CASEMENT)],
+      SECOND_FACET_200_MM_BOW,
+    )
+    const floors = miterFloors(bow, HOUSE_WALL_THICKNESS_MM)
+    const wallEndFloor = floors[0]!
+    const lengths = facetLengths(bow)
+    const windows = expandBays(houseFloor([bow])).windows
+    const first = windows[0]!
+    const last = windows[windows.length - 1]!
+
+    expect(wallEndFloor).toBeGreaterThan(SOLID_POST_MM)
+    expect(first.position - first.width / 2).toBeCloseTo(wallEndFloor, POSITION_DIGITS)
+    expect(lengths.at(-1)! - last.position - last.width / 2).toBeCloseTo(
+      wallEndFloor,
+      POSITION_DIGITS,
+    )
   })
 
   it('draws no window on a facet with none and gives its posts the solid width', () => {

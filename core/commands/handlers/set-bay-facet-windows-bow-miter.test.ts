@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { BAY_MESSAGES } from '../../bay/bay-messages'
+import { facetLengths } from '../../bay/bay-facets'
+import { miterFloors } from '../../bay/bay-miter-test-support'
+import { BOW_WINDOW, sampleBowBay } from '../../bay/bay-test-support'
+import type { BayFacetWindow } from '../../model/bay'
+import { setBayFacetWindows } from './bay-commands'
+import {
+  GROUND_FLOOR_ID,
+  bayDispatcher,
+  expectCause,
+  groundBays,
+  projectWithBays,
+  refusalOf,
+} from './bay-commands-test-support'
+
+const THICK_HOST_WALL_MM = 400
+const SOLID_WALL_JAMB_MM = 50
+const SOLID_HALF_POST_MM = 25
+const BOW = sampleBowBay()
+
+/**
+ * The widest window of the first facet that keeps the miter floor at its two corners: the setback
+ * of the host wall end and of the corner between facets, each with 12.5 mm past it, taken where
+ * that exceeds the solid jamb and the half post.
+ */
+function widestOnThickHostWall(): number {
+  const [wallEnd, between] = miterFloors(BOW, THICK_HOST_WALL_MM)
+  const jambs = Math.max(SOLID_WALL_JAMB_MM, wallEnd!) + Math.max(SOLID_HALF_POST_MM, between!)
+  return facetLengths(BOW)[0]! - jambs
+}
+
+function projectOnThickHostWall() {
+  const project = projectWithBays({ ground: [BOW] })
+  project.floors[0]!.walls[0]!.thickness = THICK_HOST_WALL_MM
+  return project
+}
+
+function setFirstFacetWidth(width: number) {
+  const window: BayFacetWindow = { ...BOW_WINDOW, width }
+  return setBayFacetWindows(GROUND_FLOOR_ID, BOW.id, [{ facet: 0, window }])
+}
+
+describe('a window with a width of its own on the first facet of a bow on a thick host wall', () => {
+  it('is accepted at the widest that keeps the miter floor of its corners', () => {
+    const project = projectOnThickHostWall()
+    const width = Math.floor(widestOnThickHostWall())
+
+    bayDispatcher(project).dispatch(setFirstFacetWidth(width))
+
+    expect(groundBays(project)?.[0]?.facets?.[0]?.window?.width).toBe(width)
+  })
+
+  it('is refused 1 mm past the widest that keeps the miter floor of its corners', () => {
+    const project = projectOnThickHostWall()
+    const before = structuredClone(project)
+    const width = Math.ceil(widestOnThickHostWall()) + 1
+
+    const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
+
+    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expect(project).toEqual(before)
+  })
+})
