@@ -70,16 +70,21 @@ function flightRiserCount(levels: PorchLevels): number {
   return Math.max(0, countToCover(levels.deckTop - levels.grade, MAXIMUM_RISER_HEIGHT_MM))
 }
 
+/** How many treads a flight with this many risers has: one fewer. */
+function treadCountFor(riserCount: number): number {
+  return Math.max(0, riserCount - 1)
+}
+
 /** How many treads a flight from the grade up to the deck has: one fewer than its risers. */
 export function flightTreadCount(levels: PorchLevels): number {
-  return Math.max(0, flightRiserCount(levels) - 1)
+  return treadCountFor(flightRiserCount(levels))
 }
 
 function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevels): PorchFlight {
   const rise = levels.deckTop - levels.grade
   const riserCount = flightRiserCount(levels)
   const riserHeight = riserCount > 0 ? rise / riserCount : 0
-  const treads = Array.from({ length: flightTreadCount(levels) }, (_, index) => ({
+  const treads = Array.from({ length: treadCountFor(riserCount) }, (_, index) => ({
     corners: treadCorners(frame, flight.width, {
       near: index * flight.treadDepth,
       far: (index + 1) * flight.treadDepth,
