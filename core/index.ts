@@ -1314,6 +1314,7 @@ export { bayStretch, checkBaySpan } from './bay/bay-span'
 export {
   checkBayWindows,
   checkFacetWindow,
+  facetJambs,
   jambOf,
   windowWidthOnFacet,
 } from './bay/bay-window-rules'

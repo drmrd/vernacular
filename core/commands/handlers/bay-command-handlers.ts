@@ -142,7 +142,12 @@ function requireFacetsOnce(bay: Bay, changes: readonly FacetWindowChange[]): voi
 
 // A window that the command does not name may no longer fit its facet, which refuses nothing here.
 function requireNewWindowsFit(bay: Bay, changes: readonly FacetWindowChange[]): void {
-  requireNoRefusal(checkBayWindows(withFacetWindows({ ...bay, facets: [] }, changes)))
+  requireNoRefusal(
+    checkBayWindows(
+      withFacetWindows(bay, changes),
+      changes.map(({ facet }) => facet),
+    ),
+  )
 }
 
 const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParams> = {

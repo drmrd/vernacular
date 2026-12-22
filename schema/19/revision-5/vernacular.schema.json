@@ -1116,7 +1116,7 @@
         },
         "offset": {
           "type": "number",
-          "description": "Millimeters from the middle of the facet to the middle of the window, positive toward the end of the host wall. Absent means centered."
+          "description": "Millimeters from the middle of the clear span between the posts of the facet to the middle of the window, positive toward the end of the host wall. Absent means centered."
         },
         "extensions": {
           "$ref": "#/definitions/Extensions",

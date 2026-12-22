@@ -23,8 +23,8 @@ export interface BayFacetWindow {
   /** Height of the sill above the finished floor, in millimeters. */
   sillHeight: number
   /**
-   * Millimeters from the middle of the facet to the middle of the window, positive toward the end
-   * of the host wall. Absent means centered.
+   * Millimeters from the middle of the clear span between the posts of the facet to the middle of
+   * the window, positive toward the end of the host wall. Absent means centered.
    */
   offset?: number
   /** Third-party extension data; see {@link Extensions}. */

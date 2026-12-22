@@ -1,8 +1,7 @@
 import {
   facetFaceSpans,
   facetLengths,
-  jambOf,
-  windowWidthOnFacet,
+  facetJambs,
   type Bay,
   type BayFace,
   type BayFacetWindow,
@@ -20,18 +19,22 @@ export interface FacetAtFace {
   readonly facet: number
 }
 
-/** The centerline length of the facet, the span of its face, and the width of its window. */
+/**
+ * The span of the facet face, the width of its window, and the middle of the clear span between
+ * its posts, measured along the centerline from the end nearer the start of the host wall.
+ */
 function facetFrame({ bay, hostThickness, face, facet }: FacetAtFace, window: BayFacetWindow) {
   const length = facetLengths(bay)[facet] as number
   const span = facetFaceSpans(bay, hostThickness, face)[facet] as FacetFaceSpan
-  const width = windowWidthOnFacet(window, length, jambOf(bay))
-  return { length, span, width }
+  const [startPost, endPost] = facetJambs(bay, facet)
+  const clearSpan = length - startPost - endPost
+  return { span, width: window.width ?? clearSpan, clearMiddle: startPost + clearSpan / 2 }
 }
 
 /** Millimeters from the left end of the facet face to the near edge of its window. */
 export function windowPosition(at: FacetAtFace, window: BayFacetWindow): number {
-  const { length, span, width } = facetFrame(at, window)
-  const middle = length / 2 + (window.offset ?? 0)
+  const { span, width, clearMiddle } = facetFrame(at, window)
+  const middle = clearMiddle + (window.offset ?? 0)
   const middleFromTheLeft =
     leftSideEnd(at.bay) === 'start' ? middle - span.start : span.end - middle
   return middleFromTheLeft - width / 2
@@ -39,9 +42,9 @@ export function windowPosition(at: FacetAtFace, window: BayFacetWindow): number 
 
 /** The offset that puts the near edge of the window this far from the left end of the face. */
 export function windowOffset(at: FacetAtFace, window: BayFacetWindow, position: number): number {
-  const { length, span, width } = facetFrame(at, window)
+  const { span, width, clearMiddle } = facetFrame(at, window)
   const middleFromTheLeft = position + width / 2
   const middle =
     leftSideEnd(at.bay) === 'start' ? middleFromTheLeft + span.start : span.end - middleFromTheLeft
-  return middle - length / 2
+  return middle - clearMiddle
 }

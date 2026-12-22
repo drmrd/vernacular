@@ -2,10 +2,23 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Bay, BayFacetWindow } from '../model/bay'
 import type { Opening } from '../model/types'
 import { DEFAULT_BAY_JAMB_MM } from '../registries/bay-types'
+import { builtinElementTypes } from '../registries/element-types'
+import { getEntry } from '../registries/registry'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
-import { facetLengths } from './bay-facets'
+import { bayForm, facetLengths } from './bay-facets'
 import { BAY_MESSAGES } from './bay-messages'
 import { checkWindowHeights } from './bay-value-rules'
+
+/** The least solid wall at the start and at the end of a facet, in millimeters. */
+export type FacetJambs = readonly [start: number, end: number]
+
+const BOX_POST_MM = 100
+const SOLID_POST_MM = 50
+const LEAST_GLASS_MM = 100
+
+function clearSpan(facetLength: number, [start, end]: FacetJambs): number {
+  return facetLength - start - end
+}
 
 /** The width of a window on its facet. One with no width of its own leaves a jamb at each end. */
 export function windowWidthOnFacet(
@@ -24,14 +37,16 @@ export function windowWidthOnFacet(
 export function checkFacetWindow(
   window: BayFacetWindow,
   facetLength: number,
-  jamb: number,
+  jamb: number | FacetJambs,
 ): string | undefined {
   const refusal = checkWindowHeights(window)
   if (refusal !== undefined) return refusal
-  const width = windowWidthOnFacet(window, facetLength, jamb)
+  const jambs: FacetJambs = typeof jamb === 'number' ? [jamb, jamb] : jamb
+  const widest = clearSpan(facetLength, jambs)
+  const width = window.width ?? widest
   const isWideEnough = window.width === undefined || window.width >= MIN_OPENING_WIDTH_MM
   if (!isWideEnough) return BAY_MESSAGES.windowTooNarrow
-  const slack = (facetLength - width) / 2 - jamb + LENGTH_TOLERANCE_MM
+  const slack = (widest - width) / 2 + LENGTH_TOLERANCE_MM
   if (slack < 0) return BAY_MESSAGES.windowTooWideForTheFacet
   if (!(Math.abs(window.offset ?? 0) <= slack)) return BAY_MESSAGES.windowOffTheFacet
   return undefined
@@ -44,14 +59,14 @@ export function checkFacetWindow(
 export function fittedWindow(
   window: Pick<BayFacetWindow, 'width' | 'offset'>,
   facetLength: number,
-  jamb: number,
+  jambs: FacetJambs,
 ): Pick<Opening, 'position' | 'width'> | undefined {
-  const widest = facetLength - 2 * jamb
+  const widest = clearSpan(facetLength, jambs)
   const width = Math.min(window.width ?? widest, widest)
   if (width < MIN_OPENING_WIDTH_MM - LENGTH_TOLERANCE_MM) return undefined
   const slack = (widest - width) / 2
   const offset = Math.max(-slack, Math.min(window.offset ?? 0, slack))
-  return { position: facetLength / 2 + offset, width }
+  return { position: jambs[0] + widest / 2 + offset, width }
 }
 
 /** The least solid wall that the bay keeps at each end of a facet. */
@@ -59,13 +74,64 @@ export function jambOf(bay: Bay): number {
   return bay.glazing?.jamb ?? DEFAULT_BAY_JAMB_MM
 }
 
-/** The message of the first window of the bay that does not fit its facet, or undefined for none. */
-export function checkBayWindows(bay: Bay): string | undefined {
-  const jamb = jambOf(bay)
+function hasHungSash(window: BayFacetWindow | undefined): boolean {
+  if (window === undefined) return false
+  return getEntry(builtinElementTypes, window.type)?.opening?.family === 'window-hung'
+}
+
+function isHung(bay: Bay, index: number): boolean {
+  return hasHungSash(bay.facets?.[index]?.window)
+}
+
+/** The whole post between two facets before any is dropped: a box post beside a hung sash. */
+function fullPost(bay: Bay, before: number, after: number): number {
+  return isHung(bay, before) || isHung(bay, after) ? BOX_POST_MM : SOLID_POST_MM
+}
+
+/** The jamb that a facet keeps at an end, before any is dropped. A shared post gives half of it. */
+function fullJamb(bay: Bay, index: number, side: -1 | 1): number {
+  const neighbor = index + side
+  const isWallEnd = neighbor < 0 || neighbor >= facetLengths(bay).length
+  if (isWallEnd) return isHung(bay, index) ? BOX_POST_MM : SOLID_POST_MM
+  return fullPost(bay, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
+}
+
+function isCramped(bay: Bay, index: number): boolean {
+  const length = facetLengths(bay)[index] ?? 0
+  return clearSpan(length, [fullJamb(bay, index, -1), fullJamb(bay, index, 1)]) < LEAST_GLASS_MM
+}
+
+/** A post is one member shared by two facets; a box post becomes solid beside a cramped facet. */
+function postBetween(bay: Bay, before: number, after: number): number {
+  const isCrampedBeside = isCramped(bay, before) || isCramped(bay, after)
+  return isCrampedBeside ? SOLID_POST_MM : fullPost(bay, before, after)
+}
+
+function jambAt(bay: Bay, index: number, side: -1 | 1): number {
+  const neighbor = index + side
+  const isWallEnd = neighbor < 0 || neighbor >= facetLengths(bay).length
+  if (!isWallEnd) return postBetween(bay, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
+  return isHung(bay, index) && !isCramped(bay, index) ? BOX_POST_MM : SOLID_POST_MM
+}
+
+/**
+ * The jambs of a facet. A bow gives each facet half of the post that it shares with its neighbor,
+ * and the whole jamb of its own sash at the host wall. Other bays keep the jamb of their glazing.
+ */
+export function facetJambs(bay: Bay, index: number): FacetJambs {
+  if (bayForm(bay) !== 'bow') return [jambOf(bay), jambOf(bay)]
+  return [jambAt(bay, index, -1), jambAt(bay, index, 1)]
+}
+
+/**
+ * The message of the first window of the bay that does not fit its facet, or undefined for none.
+ * Given the facets to check, the windows of the others still shape the posts but are not checked.
+ */
+export function checkBayWindows(bay: Bay, onlyFacets?: readonly number[]): string | undefined {
   return facetLengths(bay)
     .map((length, index) => {
-      const window = bay.facets?.[index]?.window
-      return window && checkFacetWindow(window, length, jamb)
+      const window = onlyFacets?.includes(index) === false ? undefined : bay.facets?.[index]?.window
+      return window && checkFacetWindow(window, length, facetJambs(bay, index))
     })
     .find((refusal) => refusal !== undefined)
 }

@@ -3,7 +3,7 @@ import type { Opening } from '../model/types'
 import { overlappingEndpoints } from '../topology/overlapping-endpoints'
 import { type BayFacetLine, bayFacets } from './bay-facets'
 import type { PlacedBay } from './bay-placement'
-import { fittedWindow, jambOf } from './bay-window-rules'
+import { facetJambs, fittedWindow } from './bay-window-rules'
 
 interface GlazedFacet {
   readonly facet: BayFacetLine
@@ -12,11 +12,11 @@ interface GlazedFacet {
 
 /** The facets of a bay whose window setting fits, each with its window. */
 function glazedFacets({ bay, hostWall }: PlacedBay): GlazedFacet[] {
-  const jamb = jambOf(bay)
   return bayFacets(bay, hostWall).flatMap((facet) => {
     const setting = bay.facets?.[facet.index]?.window
     if (setting === undefined) return []
-    const fitted = fittedWindow(setting, pathLength(wallPath(facet)), jamb)
+    const length = pathLength(wallPath(facet))
+    const fitted = fittedWindow(setting, length, facetJambs(bay, facet.index))
     if (fitted === undefined) return []
     const window: Opening = {
       id: `bay:${bay.id}:window:${facet.index}`,
