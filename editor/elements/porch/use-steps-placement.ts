@@ -35,7 +35,6 @@ export function useStepsPlacement(porch: Porch): StepsPlacement {
       arm && !placementArmed && start
         ? () => armTool(PLACE_PORCH_STEPS_TOOL_ID, { candidate: start })
         : undefined,
-    finish:
-      activeTool?.tool === PLACE_PORCH_STEPS_TOOL_ID ? finishPlacement : () => show(STEPS_ADDED),
+    finish: placementArmed ? finishPlacement : () => show(STEPS_ADDED),
   }
 }
