@@ -190,10 +190,11 @@ export function roofEaves(body: RoofBody, faces: readonly RoofFace[] = roofFaces
     )
     return [{ soffit, fascias: fasciasOn(body, face, eaveLine), ends }]
   })
+  const fascias = eaves.flatMap((eave) => eave.fascias)
   return {
     soffits: eaves.map((eave) => eave.soffit),
-    fascias: eaves.flatMap((eave) => eave.fascias),
+    fascias,
     eaveEnds: eaves.flatMap((eave) => eave.ends),
-    gutters: roofGutters(body, faces),
+    gutters: roofGutters(body, faces, fascias),
   }
 }

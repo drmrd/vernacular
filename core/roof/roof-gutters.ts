@@ -4,7 +4,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { negate } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
-import type { RoofEaveEndCorners } from './roof-eaves'
+import type { RoofEaveEndCorners, RoofFascia } from './roof-eaves'
 import type { RoofFace } from './roof-faces'
 import { eaveLineHeight } from './soffit-height'
 
@@ -69,16 +69,22 @@ function outerSideOf({ normal, offset }: HalfPlane): HalfPlane {
   return { normal: negate(normal), offset: -offset }
 }
 
-function troughsOf(body: RoofBody, faces: readonly RoofFace[]): Trough[] {
+function troughsOf(
+  body: RoofBody,
+  faces: readonly RoofFace[],
+  fascias: readonly RoofFascia[],
+): Trough[] {
   const { roof } = body
   return roof.outline.flatMap((edge, index) => {
     const { id: edgeId, gutter } = edge
     const face = faces.find(
       (candidate) => candidate.edgeId === edgeId && candidate.tier === undefined,
     )
-    if (gutter === undefined || face === undefined) return []
+    const hasFascia = fascias.some((fascia) => fascia.edgeId === edgeId)
+    if (gutter === undefined || face === undefined || !hasFascia) return []
+    const width = Math.min(gutter.width, roof.overhang)
     const eaveLine = outsetHalfPlane(roof, edge, index)
-    const backLine = { ...eaveLine, offset: eaveLine.offset + gutter.width }
+    const backLine = { ...eaveLine, offset: eaveLine.offset + width }
     const facePlan = face.corners.map(({ x, y }) => ({ x, y }))
     return [
       {
@@ -87,7 +93,7 @@ function troughsOf(body: RoofBody, faces: readonly RoofFace[]): Trough[] {
         eaveLine,
         backLine,
         floorHeight: eaveLineHeight(body) - gutter.depth,
-        backTop: eaveLineHeight(body) + roof.pitch * gutter.width,
+        backTop: eaveLineHeight(body) + roof.pitch * width,
       },
     ]
   })
@@ -158,9 +164,17 @@ function endsOf(body: RoofBody, trough: Trough): RoofGutterEnd[] {
     .map((edge) => endAlong(body, trough, edge))
 }
 
-/** The troughs of the body, one for each eave edge with a box gutter. `faces` are the body's own. */
-export function roofGutters(body: RoofBody, faces: readonly RoofFace[]): RoofGutterParts {
-  const troughs = troughsOf(body, faces)
+/**
+ * The troughs of the body, one for each eave edge that has a box gutter and a fascia. A trough
+ * never reaches in past the plate line, so an overhang narrower than the gutter narrows it. The
+ * faces and the fascias are the body's own, not cut by another body.
+ */
+export function roofGutters(
+  body: RoofBody,
+  faces: readonly RoofFace[],
+  fascias: readonly RoofFascia[],
+): RoofGutterParts {
+  const troughs = troughsOf(body, faces, fascias)
   return {
     floors: troughs.map(({ edgeId, floorHeight, region }) => ({
       roofId: body.roof.id,
