@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Bay, BayFacetWindow } from '../model/bay'
 import type { Opening } from '../model/types'
 import { DEFAULT_BAY_JAMB_MM } from '../registries/bay-types'
-import { builtinElementTypes } from '../registries/element-types'
+import { builtinElementTypes, openingTypeProjects } from '../registries/element-types'
 import { getEntry } from '../registries/registry'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
 import { bayForm, facetLengths } from './bay-facets'
@@ -46,6 +46,8 @@ export function checkFacetWindow(
   facetLength: number,
   jambs: FacetJambs,
 ): string | undefined {
+  const windowType = getEntry(builtinElementTypes, window.type)
+  if (windowType && openingTypeProjects(windowType)) return BAY_MESSAGES.projectingWindowOnAFacet
   const refusal = checkWindowHeights(window)
   if (refusal !== undefined) return refusal
   const widest = clearSpanBetween(facetLength, jambs).width

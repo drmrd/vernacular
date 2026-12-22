@@ -25,6 +25,7 @@ const RULE_OF_MESSAGE: { readonly [Key in BayMessageKey]: BayRuleName } = {
   windowHeightNotPositive: 'bay/facet-window',
   sillBelowTheFloor: 'bay/facet-window',
   jambBelowZero: 'bay/facet-window',
+  projectingWindowOnAFacet: 'bay/facet-window',
   orielOnTheLowestFloor: 'bay/support',
 }
 

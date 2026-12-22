@@ -17,6 +17,7 @@ export const BAY_MESSAGES = {
   windowHeightNotPositive: 'The window height on a bay must be more than 0 mm',
   sillBelowTheFloor: 'The sill of a window on a bay must be 0 mm or more above the floor',
   jambBelowZero: 'The jamb beside a window on a bay must be 0 mm or more',
+  projectingWindowOnAFacet: 'A window that projects from the wall cannot stand on a facet of a bay',
   windowTooNarrow: 'A window on a bay must be at least 50 mm wide',
   windowTooWideForTheFacet: 'The window is too wide for its part of the bay',
   windowOffTheFacet: 'The window must stay clear of both ends of its part of the bay',

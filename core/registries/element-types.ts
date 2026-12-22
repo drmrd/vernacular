@@ -63,6 +63,11 @@ export interface ElementType extends RegistryEntry {
   opening?: OpeningTypeParameters
 }
 
+/** Whether the type stands out from the outer face of its wall, as a garden window does. */
+export function openingTypeProjects(type: ElementType): boolean {
+  return type.opening?.defaultProjection !== undefined
+}
+
 export const ELEMENT_TYPE_REGISTRY_VERSION = 8
 
 export const builtinElementTypes: Registry<ElementType> = createRegistry(
