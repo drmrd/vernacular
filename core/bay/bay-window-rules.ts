@@ -16,7 +16,7 @@ export type FacetJambs = readonly [start: number, end: number]
 const BOX_POST_MM = 100
 const SOLID_POST_MM = 50
 const LEAST_GLASS_MM = 100
-/** Half of the least post on the room face of a mitered corner: a stout glazing bar. */
+/** The least jamb past the corner of the shorter face of a mitered corner: a stout glazing bar. */
 const LEAST_JAMB_PAST_MITER_MM = 12.5
 
 /** A bay and the thickness of its host wall, which its facets take when the bay sets none. */
@@ -98,14 +98,22 @@ function isHostWall(bay: Bay, neighbor: number): boolean {
 }
 
 /**
- * The least jamb at an end of a facet of a bow. The facet walls meet mitered, so the corner of the
- * room face stands back from the corner of the centerline, and the window keeps clear of it.
+ * How far the corner of the shorter face of a mitered corner stands back from the corner of the
+ * centerline. Between two facets the shorter face is the room face. At the host wall it is the
+ * exterior face when the host wall is the thicker, and the room face otherwise.
  */
-function miterJamb({ bay, hostThickness }: HostedBay, index: number, side: -1 | 1): number {
+function miterSetback({ bay, hostThickness }: HostedBay, index: number, side: -1 | 1): number {
   const { halfAngle, turn } = bowArc(bay)
-  const cornerTurn = isHostWall(bay, index + side) ? halfAngle - turn / 2 : turn
   const facetThickness = bay.wallThickness ?? hostThickness
-  return (facetThickness / 2) * Math.tan(cornerTurn / 2) + LEAST_JAMB_PAST_MITER_MM
+  if (!isHostWall(bay, index + side)) return (facetThickness / 2) * Math.tan(turn / 2)
+  const cornerTurn = halfAngle - turn / 2
+  const across = hostThickness - facetThickness * Math.cos(cornerTurn)
+  return Math.abs(across) / (2 * Math.sin(cornerTurn))
+}
+
+/** The least jamb at an end of a facet of a bow: the window keeps clear of the mitered corner. */
+function miterJamb(hosted: HostedBay, index: number, side: -1 | 1): number {
+  return miterSetback(hosted, index, side) + LEAST_JAMB_PAST_MITER_MM
 }
 
 /** The jamb that a facet keeps at an end, before any is dropped. A shared post gives half of it. */
