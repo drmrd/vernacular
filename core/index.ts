@@ -1318,6 +1318,7 @@ export {
   windowWidthOnFacet,
 } from './bay/bay-window-rules'
 export { bayTypeNamed } from './bay/bay-type-named'
+export { startingBayPreset } from './bay/bay-starting-preset'
 export type { NewBayOptions } from './bay/create-bay'
 export { createBay } from './bay/create-bay'
 export type { BayPlacement, PlaceBayOptions } from './bay/place-bay'
