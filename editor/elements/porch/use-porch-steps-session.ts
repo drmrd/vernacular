@@ -61,9 +61,11 @@ export function usePorchStepsSession(): ToolSession {
     if (event.button !== PRIMARY_BUTTON || selected === undefined) return
     const flight = flightAtPress(selected.porch, event)
     if (flight === undefined) {
+      const candidate = candidateAt(selected, eventToWorld(event, viewport))
       return show({
         notice: PORCH_STEPS_REFUSED_SENTENCE,
         marks: freeOpenEdgeSegments(selected.porch),
+        ...(candidate && { ghost: porchStepsGhost(candidate) }),
       })
     }
     const outcome = session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
