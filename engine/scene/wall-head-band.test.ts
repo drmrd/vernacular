@@ -134,4 +134,18 @@ describe('the band of host wall over the open stretch of a bay with a head', () 
       expect(overlapSamples(band, beside, [...axes])).toBe(0)
     })
   })
+
+  it.each([WALL_TOP_MM, 3000])(
+    'is not built when the head is at %s mm, at or above the top of the wall',
+    (headHeight) => {
+      const host = hostMeshes(wallsOf(southBay({ headHeight })))
+      const tops = host
+        .flatMap(worldTriangles)
+        .flat()
+        .map((corner) => corner.y)
+
+      expect(host.filter(isOverOpenStretch)).toHaveLength(0)
+      expect(Math.max(...tops)).toBeLessThanOrEqual(WALL_TOP_MM)
+    },
+  )
 })
