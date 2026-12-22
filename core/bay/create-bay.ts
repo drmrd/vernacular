@@ -1,7 +1,7 @@
-import type { Bay, BayFacet, BayGlazing } from '../model/bay'
+import type { Bay } from '../model/bay'
 import type { WallSide } from '../model/types'
 import type { BayPreset, BayType } from '../registries/bay-types'
-import { facetLengths } from './bay-facets'
+import { withDefaultFacetWindows } from './bay-facet-windows'
 import { bayTypeNamed } from './bay-type-named'
 
 export interface NewBayOptions {
@@ -30,10 +30,6 @@ function presetValues(
   return preset.values
 }
 
-function facetWithDefaultWindow({ type, height, sillHeight }: BayGlazing): BayFacet {
-  return { window: { type, height, sillHeight } }
-}
-
 /** A bay on a wall, with the values of its type and preset and the default window in each facet. */
 export function createBay(options: NewBayOptions): Bay {
   const bayType = bayTypeNamed(options.type ?? DEFAULT_BAY_TYPE_ID)
@@ -48,5 +44,5 @@ export function createBay(options: NewBayOptions): Bay {
     ...presetValues(bayType, options.preset),
     glazing: { ...glazing },
   }
-  return { ...bay, facets: facetLengths(bay).map(() => facetWithDefaultWindow(glazing)) }
+  return withDefaultFacetWindows(bay)
 }

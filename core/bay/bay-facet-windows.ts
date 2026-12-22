@@ -28,6 +28,16 @@ export function withFacetWindows(bay: Bay, changes: readonly FacetWindowChange[]
   return { ...bay, facets }
 }
 
+/** A facet with the default window of its bay. */
+function facetWithDefaultWindow(bay: Bay): BayFacet {
+  return { window: defaultFacetWindow(bay) }
+}
+
+/** The bay with the default window in every facet of its form. */
+export function withDefaultFacetWindows(bay: Bay): Bay {
+  return { ...bay, facets: facetLengths(bay).map(() => facetWithDefaultWindow(bay)) }
+}
+
 /**
  * The changed bay with one facet entry for each of its facets after its facet count changed. The
  * facets that remain keep their entries by number, and added facets take the default window. A bay
@@ -37,9 +47,8 @@ export function withFacetsForCount(before: Bay, after: Bay): Bay {
   const [was, now] = [facetLengths(before).length, facetLengths(after).length]
   if (now === was || (now < was && after.facets === undefined)) return after
   const stored = after.facets ?? []
-  const window = defaultFacetWindow(after)
   const facets = Array.from({ length: now }, (_, index) =>
-    index < was ? (stored[index] ?? {}) : { window: { ...window } },
+    index < was ? (stored[index] ?? {}) : facetWithDefaultWindow(after),
   )
   return { ...after, facets }
 }

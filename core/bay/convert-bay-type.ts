@@ -1,13 +1,7 @@
 import type { Bay } from '../model/bay'
-import { defaultFacetWindow } from './bay-default-glazing'
-import { bayForm, facetLengths } from './bay-facets'
+import { withDefaultFacetWindows } from './bay-facet-windows'
+import { bayForm } from './bay-facets'
 import { bayTypeNamed } from './bay-type-named'
-
-/** The bay with the default window in every facet of its form. */
-function withDefaultWindows(bay: Bay): Bay {
-  const window = defaultFacetWindow(bay)
-  return { ...bay, facets: facetLengths(bay).map(() => ({ window: { ...window } })) }
-}
 
 /**
  * The bay as another type. It keeps its place, its size, and its default window, and takes the
@@ -24,5 +18,5 @@ export function convertedToBayType(bay: Bay, typeId: string): Bay {
   if (defaults.sideAngle !== undefined) converted.sideAngle = defaults.sideAngle
   if (defaults.segments !== undefined) converted.segments = defaults.segments
   const isToOrFromBow = bayForm(bay) === 'bow' || bayForm(converted) === 'bow'
-  return isToOrFromBow ? withDefaultWindows(converted) : converted
+  return isToOrFromBow ? withDefaultFacetWindows(converted) : converted
 }
