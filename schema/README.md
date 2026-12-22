@@ -55,7 +55,9 @@ porch, which may have inside corners when its corners are square. Revision 4 add
 `profile` of a porch roof, with the shape and the rules of the `profile` of a roof.
 Revision 5 adds the optional `bays` of a floor, each a bay window on one wall of that floor with a
 position, a width, a depth, and the window of each facet, and the optional `projection` of an
-opening, the distance that a window stands out from its wall.
+opening, the distance that a window stands out from its wall. Revision 6 adds the optional
+`gutter` of a roof edge: a lined trough set into the top of the roof along an eave, with a width, a
+depth, and a liner.
 
 ## `$id`
 

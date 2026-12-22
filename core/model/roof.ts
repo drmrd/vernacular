@@ -3,11 +3,38 @@ import type { Extensions, Point } from './types'
 /** How one edge of a roof outline meets the roof. */
 export type RoofEdgeKind = 'eave' | 'gable' | 'abutting'
 
+/** What lines the trough of a box gutter. */
+export type GutterLiner = 'copper' | 'terne' | 'lead' | 'epdm' | 'roofing-felt' | 'asphalt'
+
+/** A lined trough set into the top of the roof along an eave edge (ADR-0291). */
+export interface BoxGutter {
+  kind: 'box'
+  /**
+   * Across the top of the trough, from the eave line in to its back line, in millimeters.
+   * @exclusiveMinimum 0
+   */
+  width: number
+  /**
+   * From the front edge down to the floor at the trough's highest point, in millimeters.
+   * @exclusiveMinimum 0
+   */
+  depth: number
+  liner: GutterLiner
+}
+
+/**
+ * The gutter of one eave edge (ADR-0291). `RoofEdge.gutter` names the one member itself while there
+ * is no other, because the schema generator refuses an alias of a single object type.
+ */
+export type RoofGutter = BoxGutter
+
 export interface RoofEdge {
   id: string
   /** Start corner in plan millimeters. The edge runs to the next edge's start. */
   start: Point
   kind: RoofEdgeKind
+  /** The gutter set into the top of the roof along an eave edge. Absent means no gutter. */
+  gutter?: BoxGutter
 }
 
 /** One bend of a roof profile: the slope changes at a height above the plate. */

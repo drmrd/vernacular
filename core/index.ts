@@ -1235,7 +1235,16 @@ export type { WallUnderEdge } from './scene/wall-under-edge'
 export { wallUnderEdge } from './scene/wall-under-edge'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
 export { exteriorFaceSide, SURFACE_TEXTURE_ROLES, surfaceRefsByRole } from './scene/surface-roles'
-export type { Roof, RoofEdge, RoofEdgeKind, RoofProfile, RoofBreak } from './model/roof'
+export type {
+  BoxGutter,
+  GutterLiner,
+  Roof,
+  RoofBreak,
+  RoofEdge,
+  RoofEdgeKind,
+  RoofGutter,
+  RoofProfile,
+} from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
 export type {

@@ -1,9 +1,10 @@
 import type { Point } from '../model/types'
-import type { Roof, RoofEdge, RoofEdgeKind, RoofProfile } from '../model/roof'
+import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter, RoofProfile } from '../model/roof'
 
 export interface NewRoofEdge {
   start: Point
   kind?: RoofEdgeKind
+  gutter?: RoofGutter
   id?: string
 }
 
@@ -19,11 +20,13 @@ export interface NewRoofOptions {
 }
 
 function createRoofEdge(edge: NewRoofEdge): RoofEdge {
-  return {
+  const roofEdge: RoofEdge = {
     id: edge.id ?? globalThis.crypto.randomUUID(),
     start: edge.start,
     kind: edge.kind ?? 'eave',
   }
+  if (edge.gutter !== undefined) roofEdge.gutter = edge.gutter
+  return roofEdge
 }
 
 export function createRoof(options: NewRoofOptions): Roof {

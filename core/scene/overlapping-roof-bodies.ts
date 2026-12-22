@@ -8,7 +8,7 @@ import type { DerivationContext } from '../elements/element-kind'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { floorAboveOf } from '../model/floor-above'
 import type { Porch } from '../model/porch'
-import type { Roof, RoofBreak, RoofEdge, RoofProfile } from '../model/roof'
+import type { Roof, RoofBreak, RoofEdge, RoofGutter, RoofProfile } from '../model/roof'
 import type { Floor, Project } from '../model/types'
 import { joinedBodySetsOfPass, type JoinedBodySets } from '../roof/joined-body-set'
 import { placedRoofBodies, type PlacedRoofBody } from '../roof/placed-roof-bodies'
@@ -66,10 +66,18 @@ function sameByTable<Type>(
   )
 }
 
+const ROOF_GUTTER_COMPARISONS = {
+  kind: (first, second) => first.kind === second.kind,
+  width: (first, second) => first.width === second.width,
+  depth: (first, second) => first.depth === second.depth,
+  liner: (first, second) => first.liner === second.liner,
+} satisfies Record<keyof RoofGutter, Comparison<RoofGutter>>
+
 const ROOF_EDGE_COMPARISONS = {
   id: (first, second) => first.id === second.id,
   kind: (first, second) => first.kind === second.kind,
   start: (first, second) => first.start.x === second.start.x && first.start.y === second.start.y,
+  gutter: (first, second) => sameRoofGutter(first.gutter, second.gutter),
 } satisfies Record<keyof RoofEdge, Comparison<RoofEdge>>
 
 const ROOF_BREAK_COMPARISONS = {
@@ -96,6 +104,11 @@ const ROOF_COMPARISONS = {
   extensions: IRRELEVANT,
   plateHeight: IRRELEVANT,
 } satisfies Record<keyof Roof, Comparison<Roof>>
+
+function sameRoofGutter(first: RoofGutter | undefined, second: RoofGutter | undefined): boolean {
+  if (first === undefined || second === undefined) return first === second
+  return sameByTable(ROOF_GUTTER_COMPARISONS, first, second)
+}
 
 function sameRoofEdge(first: RoofEdge, second: RoofEdge | undefined): boolean {
   return second !== undefined && sameByTable(ROOF_EDGE_COMPARISONS, first, second)
