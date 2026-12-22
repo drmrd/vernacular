@@ -1,7 +1,7 @@
 // The commands that break each roof rule on the schema fixture. The main roof of the fixture is
 // a box with the edges roof-main-south, roof-main-east, roof-main-north, and roof-main-west.
 
-import type { Roof } from '../../model/roof'
+import type { Roof, RoofEdgeKind, RoofGutter } from '../../model/roof'
 import { createRoof } from '../../roof/create-roof'
 import {
   addRoofs,
@@ -25,6 +25,9 @@ const BEYOND_THE_SUPPORTED_EXTENT_MM = 5_000_000
 const NO_SUCH_EDGE = 'edge-nobody'
 const SLIVER_LENGTH_MM = 1000
 const SLIVER_HEIGHT_MM = 0.1
+const GUTTER: RoofGutter = { kind: 'box', width: 200, depth: 125, liner: 'terne' }
+const TOO_WIDE_GUTTER_MM = 601
+const AS_DEEP_AS_THE_EAVE_MM = 200
 
 function parameters(overrides: Partial<RoofParameters>) {
   return setRoofParameters(FLOOR, ROOF, { ...VALID, ...overrides })
@@ -38,6 +41,15 @@ function sliverRoof(): Roof {
     { id: 'c', start: { x: SLIVER_LENGTH_MM / 2, y: SLIVER_HEIGHT_MM } },
   ]
   return createRoof({ id: 'roof-sliver', edges, pitch: VALID.pitch, overhang: 0 })
+}
+
+/** A box roof whose south edge, of the given kind, holds the gutter. */
+function addGuttered(gutter: RoofGutter, kind: RoofEdgeKind = 'eave') {
+  const roof = boxRoof('roof-gutter', { southMm: OFFSET_MM })
+  const outline = roof.outline.map((edge, index) =>
+    index === 0 ? { ...edge, kind, gutter } : edge,
+  )
+  return addRoofs(FLOOR, [{ ...roof, outline }])
 }
 
 function allGables(): Record<string, 'gable'> {
@@ -76,4 +88,7 @@ export const ROOF_RULE_SAMPLES = [
     addRoofs(FLOOR, [boxRoof('roof-far', { westMm: BEYOND_THE_SUPPORTED_EXTENT_MM })]),
   ),
   entry('roof/has-face', () => addRoofs(FLOOR, [sliverRoof()])),
+  entry('roof/gutter-width', () => addGuttered({ ...GUTTER, width: TOO_WIDE_GUTTER_MM })),
+  entry('roof/gutter-depth', () => addGuttered({ ...GUTTER, depth: AS_DEEP_AS_THE_EAVE_MM })),
+  entry('roof/gutter-on-eave', () => addGuttered(GUTTER, 'gable')),
 ]
