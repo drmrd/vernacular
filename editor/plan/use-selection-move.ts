@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback } from 'react'
 import {
   translatableElements,
   type Point,
@@ -11,6 +11,7 @@ import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import { createDragTransaction, type DragTransaction } from './drag-transaction'
+import { useCancelDragOnEscape } from './use-cancel-drag-on-escape'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
 import {
@@ -56,8 +57,6 @@ interface SelectionDrag {
 
 const NO_GHOST: readonly PreviewSegment[] = []
 
-const ESCAPE_KEY = 'Escape'
-
 /**
  * The snap resolver the move-drag anchors on: it snaps a proposed world point to the
  * nearest target, with the dragged selection filtered out so the move never snaps to
@@ -99,20 +98,6 @@ function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionD
     const transaction = createDragTransaction(session, 'Move')
     return { state, transaction, ghost, readout: moveDragReadout(state, press, preferences) }
   }
-}
-
-/** Escape ends a move and gives back the selection as it was at the press. */
-function useCancelMoveOnEscape(held: SelectionDrag | null, letGo: () => void): void {
-  useEffect(() => {
-    if (held === null) return undefined
-    const listener = (event: KeyboardEvent): void => {
-      if (event.key !== ESCAPE_KEY) return
-      held.transaction.cancel()
-      letGo()
-    }
-    window.addEventListener('keydown', listener, true)
-    return () => window.removeEventListener('keydown', listener, true)
-  }, [held, letGo])
 }
 
 /** The commands that move the selection with the pointer at this point: none when nothing moves. */
@@ -160,6 +145,6 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
     },
     cancel: ({ transaction }) => transaction.cancel(),
   })
-  useCancelMoveOnEscape(held, letGo)
+  useCancelDragOnEscape(held?.transaction, letGo)
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }
 }

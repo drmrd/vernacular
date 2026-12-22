@@ -15,6 +15,7 @@ import {
 import type { EditorSession } from '../../bridge'
 import { dragReadout, type DragReadout } from './drag-readout'
 import { createDragTransaction, type DragTransaction } from './drag-transaction'
+import { useCancelDragOnEscape } from './use-cancel-drag-on-escape'
 import type { DrawPlanOptions, PreviewSegment } from './draw-plan'
 import { pickWallEndpoint } from './wall-editing'
 import { useHeldAltKey } from './use-held-alt-key'
@@ -28,8 +29,6 @@ import type { Viewport } from './viewport'
 // tolerance so it stays a fixed on-screen target across zoom (like the snap
 // tolerance in use-snapping). Slightly larger than the painted handle radius.
 const HANDLE_GRAB_PIXELS = 10
-
-const ESCAPE_KEY = 'Escape'
 
 const DESCRIPTION = 'Move wall endpoint'
 
@@ -118,20 +117,6 @@ function wallsAtPress(
   return walls.map((wall) => (wall.id === drag.wall.id ? drag.wall : wall))
 }
 
-/** Escape ends a drag and gives back the wall as it was at the press. */
-function useCancelEndpointDragOnEscape(held: EndpointDrag | null, letGo: () => void): void {
-  useEffect(() => {
-    if (held === null) return undefined
-    const listener = (event: KeyboardEvent): void => {
-      if (event.key !== ESCAPE_KEY) return
-      held.transaction.cancel()
-      letGo()
-    }
-    window.addEventListener('keydown', listener, true)
-    return () => window.removeEventListener('keydown', listener, true)
-  }, [held, letGo])
-}
-
 /**
  * The endpoint drag of the single selected wall under the select tool: a press on a
  * handle takes that endpoint, motion snaps the moving cursor (with the fixed endpoint
@@ -164,7 +149,7 @@ export function useWallEditing({
     },
     cancel: (drag) => drag.transaction.cancel(),
   })
-  useCancelEndpointDragOnEscape(held, letGo)
+  useCancelDragOnEscape(held?.transaction, letGo)
   const freeAngle = useHeldAltKey(selectedWall !== null)
   const origin = held?.preview.start
   const snapping = useSnapping({ walls: wallsAtPress(walls, held), viewport, origin, freeAngle })
