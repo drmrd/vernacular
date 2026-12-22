@@ -7,7 +7,8 @@ import type { ToolSession } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { PORCH_STEPS_ARMED_SENTENCE, PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
 import { useFinishStepsPlacement } from './use-finish-steps-placement'
-import { porchStepsGhost, usePorchStepsCandidate } from './use-porch-steps-ghost'
+import { porchStepsGhost } from './porch-steps-ghost'
+import { usePorchStepsCandidate } from './use-porch-steps-candidate'
 import { usePorchOfTool, type PorchOnFloor } from './use-selected-porch'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
