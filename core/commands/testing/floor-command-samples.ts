@@ -9,7 +9,8 @@ import {
   createUnderlay,
   createWall,
 } from '../../model/factories'
-import type { PorchEdge, PorchSteps } from '../../model/porch'
+import type { Porch, PorchEdge, PorchSteps } from '../../model/porch'
+import type { PorchRoofFormChange } from '../../porch/porch-roof-form'
 import type { FurnitureFootprint, Point, Project } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
@@ -39,6 +40,10 @@ import type { CommandSamples } from './project-command-samples'
 const ids = FIXTURE_IDS
 const floor = ids.groundFloor
 const STEP_MM = 250
+const MANSARD_PITCH = 3
+const MANSARD_OVERHANG_MM = 60
+const MANSARD_BREAK_HEIGHT_MM = 600
+const MANSARD_PITCH_ABOVE = 0.25
 const NEW_WALL_THICKNESS_MM = 150
 const ADDED_OPENING_POSITION_MM = 3000
 const MOVED_OPENING_POSITION_MM = 1200
@@ -242,12 +247,18 @@ function deeperDeckParameters(): PorchParameters {
   return { deckDrop: PORCH_DECK_DROP_MM + STEP_MM }
 }
 
-/** One flight on the first open edge of the main porch (south), which holds no flight yet. */
-function flightOnMainPorch(project: Project): PorchSteps {
+/** The fixture's main porch; throws when the fixture lost it. */
+function mainPorchOf(project: Project): Porch {
   const porch = project.floors
     .find((candidate) => candidate.id === floor)
     ?.porches?.find((candidate) => candidate.id === ids.mainPorch)
-  const edge = porch?.outline.find((candidate) => candidate.kind === 'open')
+  if (!porch) throw new Error('The fixture has a main porch')
+  return porch
+}
+
+/** One flight on the first open edge of the main porch (south), which holds no flight yet. */
+function flightOnMainPorch(project: Project): PorchSteps {
+  const edge = mainPorchOf(project).outline.find((candidate) => candidate.kind === 'open')
   if (!edge) throw new Error('The fixture main porch has an open edge')
   return {
     id: 'steps-added',
@@ -258,6 +269,16 @@ function flightOnMainPorch(project: Project): PorchSteps {
   }
 }
 
+/** The main porch's own outline with a steep roof that carries a break, so the sample adds a roof. */
+function mansardChangeOfMainPorch(project: Project): PorchRoofFormChange {
+  const porch = mainPorchOf(project)
+  const profile = { breaks: [{ height: MANSARD_BREAK_HEIGHT_MM, pitchAbove: MANSARD_PITCH_ABOVE }] }
+  return {
+    outline: porch.outline,
+    roof: { pitch: MANSARD_PITCH, overhang: MANSARD_OVERHANG_MM, profile },
+  }
+}
+
 const PORCH_SAMPLES: CommandSamples<porches.PorchCommands> = {
   [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
   [porches.REMOVE_PORCH]: () => porches.removePorch(floor, ids.sparePorch).params,
@@ -265,6 +286,8 @@ const PORCH_SAMPLES: CommandSamples<porches.PorchCommands> = {
     porches.setPorchOutline(floor, ids.mainPorch, widenedMainPorchOutline()).params,
   [porches.SET_PORCH_PARAMETERS]: () =>
     porches.setPorchParameters(floor, ids.mainPorch, deeperDeckParameters()).params,
+  [porches.SET_PORCH_ROOF_FORM]: (project) =>
+    porches.setPorchRoofForm(floor, ids.mainPorch, mansardChangeOfMainPorch(project)).params,
   [porches.SET_PORCH_STEPS]: (project) =>
     porches.setPorchSteps(floor, ids.mainPorch, [flightOnMainPorch(project)]).params,
   [porches.ADD_PORCH_STEPS]: (project) =>
