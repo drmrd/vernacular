@@ -32,21 +32,37 @@ function capturePointer(): void {
   holdPointerLock(screen.getByText('canvas stand-in'))
 }
 
+function aimDots(container: HTMLElement): number {
+  return container.querySelectorAll('.aim-reticle').length
+}
+
 function hintLines(): string[] {
   const group = screen.getByRole('group', { name: 'Camera controls' })
   return Array.from(group.querySelectorAll('li'), (item) => item.textContent ?? '')
 }
 
 describe('ScenePaneShell while a placement takes the pointer', () => {
-  it('shows a crosshair cursor and the click-to-place hint in walk mode with a placement held', () => {
+  it('shows the aim dot and the click-to-place hint while the pointer is captured, with the aim guide off, and no crosshair cursor', () => {
     const store = createScenePlacementStore()
     store.set(aPlacement())
 
-    const { pane } = mount('walk', store)
+    const { container, pane } = mount('walk', store)
     capturePointer()
 
-    expect(pane.style.cursor).toBe('crosshair')
+    expect(aimDots(container)).toBe(1)
     expect(hintLines()).toContain('Click to place')
+    expect(pane.style.cursor).toBe('grab')
+  })
+
+  it('shows the click-to-aim line and no dot of its own while the pointer is free', () => {
+    const store = createScenePlacementStore()
+    store.set(aPlacement())
+
+    const { container, pane } = mount('walk', store)
+
+    expect(hintLines()).toEqual(['Click to aim', ...cameraControlsHint('walk').slice(1)])
+    expect(aimDots(container)).toBe(0)
+    expect(pane.style.cursor).toBe('grab')
   })
 
   it('puts the click-to-place line in the place of the drag-to-look line and keeps the rest', () => {
@@ -60,17 +76,21 @@ describe('ScenePaneShell while a placement takes the pointer', () => {
     expect(hintLines()).not.toContain('Drag to look')
   })
 
-  it('follows the placement: crosshair when it starts, the usual cursor and hint when it ends', () => {
-    const { pane, store } = mount('walk')
+  it('follows the placement and the capture: the dot and the click-to-place hint only while both hold', () => {
+    const { container, store } = mount('walk')
     capturePointer()
-    expect(pane.style.cursor).toBe('grab')
+    expect(aimDots(container)).toBe(0)
     expect(hintLines()).toEqual(cameraControlsHint('walk'))
 
     act(() => store.set(aPlacement()))
-    expect(pane.style.cursor).toBe('crosshair')
+    expect(aimDots(container)).toBe(1)
+    expect(hintLines()).toContain('Click to place')
+
+    releasePointerLock()
+    expect(aimDots(container)).toBe(0)
+    expect(hintLines()).toContain('Click to aim')
 
     act(() => store.set(null))
-    expect(pane.style.cursor).toBe('grab')
     expect(hintLines()).toEqual(cameraControlsHint('walk'))
   })
 
