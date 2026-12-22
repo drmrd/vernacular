@@ -3,7 +3,7 @@ import { nextOf } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { negate } from '../geometry/vector'
 import type { Point } from '../model/types'
-import { outsetHalfPlane, type RoofBody } from './roof-body'
+import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import type { RoofEaveEndCorners } from './roof-eaves'
 import type { RoofFace } from './roof-faces'
 import { eaveLineHeight } from './soffit-height'
@@ -126,6 +126,38 @@ function sidesOf(body: RoofBody, trough: Trough): RoofGutterSide[] {
   ]
 }
 
+/** The outset lines of the rakes and of the edges against a wall, where every trough stops. */
+function stoppingLines({ roof }: RoofBody): HalfPlane[] {
+  return roof.outline.flatMap((edge, index) =>
+    edge.kind === 'eave' ? [] : [outsetHalfPlane(roof, edge, index)],
+  )
+}
+
+/** The face that closes the trough along the edge, from the floor up to the roof surface. */
+function endAlong(body: RoofBody, trough: Trough, { from, to }: TroughEdge): RoofGutterEnd {
+  const { edgeId, eaveLine, floorHeight } = trough
+  const at = ({ x, y }: Point, height: number): RoofPoint => ({ x, y, height })
+  const surfaceHeight = (point: Point): number =>
+    eaveLineHeight(body) + body.roof.pitch * signedDistance(point, eaveLine)
+  return {
+    roofId: body.roof.id,
+    edgeId,
+    corners: [
+      at(from, floorHeight),
+      at(to, floorHeight),
+      at(to, surfaceHeight(to)),
+      at(from, surfaceHeight(from)),
+    ],
+  }
+}
+
+function endsOf(body: RoofBody, trough: Trough): RoofGutterEnd[] {
+  const lines = stoppingLines(body)
+  return troughEdges(trough.region)
+    .filter((edge) => lines.some((line) => liesOn(edge, line)))
+    .map((edge) => endAlong(body, trough, edge))
+}
+
 /** The troughs of the body, one for each eave edge with a box gutter. `faces` are the body's own. */
 export function roofGutters(body: RoofBody, faces: readonly RoofFace[]): RoofGutterParts {
   const troughs = troughsOf(body, faces)
@@ -137,6 +169,6 @@ export function roofGutters(body: RoofBody, faces: readonly RoofFace[]): RoofGut
       corners: region,
     })),
     sides: troughs.flatMap((trough) => sidesOf(body, trough)),
-    ends: [],
+    ends: troughs.flatMap((trough) => endsOf(body, trough)),
   }
 }
