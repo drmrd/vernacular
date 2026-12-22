@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RuleName } from '../../model/rejection'
 import type { Chimney, Project } from '../../model/types'
-import type { ProjectCommand } from '../project-command-map'
-import {
-  SET_CHIMNEY,
-  addChimney,
-  removeChimney,
-  setChimney,
-  type ChimneyChanges,
-} from './chimney-commands'
+import { SET_CHIMNEY, setChimney, type ChimneyChanges } from './chimney-commands'
 import {
   chimneyDispatcher,
   captureFailure,
@@ -110,55 +103,8 @@ describe('changing a chimney stack', () => {
   })
 })
 
-describe('merging a run of changes to one chimney stack', () => {
-  const previousMove = () => setChimney('c1', { position: { x: 100, y: 100 } })
-
-  it('merges with a preceding change of the same fields on the same stack, keeping the later values', () => {
-    const merged = setChimney('c1', { position: { x: 200, y: 300 } }).coalesceWith?.(previousMove())
-
-    expect(merged?.type).toBe(SET_CHIMNEY)
-    expect(merged?.params).toEqual({ chimneyId: 'c1', changes: { position: { x: 200, y: 300 } } })
-  })
-
-  it('merges a change of several fields whatever order the fields are listed in', () => {
-    const merged = setChimney('c1', { depth: 800, width: 700 }).coalesceWith?.(
-      setChimney('c1', { width: 600, depth: 600 }),
-    )
-
-    expect(merged?.params).toEqual({ chimneyId: 'c1', changes: { width: 700, depth: 800 } })
-  })
-
-  it('does not merge with a change to another stack', () => {
-    expect(setChimney('c2', { position: { x: 5, y: 5 } }).coalesceWith?.(previousMove())).toBeNull()
-  })
-
-  it('does not merge with a change to another set of fields', () => {
-    expect(setChimney('c1', { width: 700 }).coalesceWith?.(previousMove())).toBeNull()
-    expect(
-      setChimney('c1', { position: { x: 5, y: 5 }, width: 700 }).coalesceWith?.(previousMove()),
-    ).toBeNull()
-  })
-
-  it('does not merge with a change to the same number of different fields', () => {
-    const previous = setChimney('c1', { width: 600, depth: 600 })
-
-    expect(setChimney('c1', { width: 700, rotation: 1 }).coalesceWith?.(previous)).toBeNull()
-  })
-
-  it('does not merge with a command of another type', () => {
-    const other: ProjectCommand = removeChimney('c1')
-
-    expect(setChimney('c1', { position: { x: 5, y: 5 } }).coalesceWith?.(other)).toBeNull()
-    expect(
-      setChimney('c1', { position: { x: 5, y: 5 } }).coalesceWith?.(
-        addChimney(originChimney('c1')),
-      ),
-    ).toBeNull()
-  })
-})
-
 describe('dragging a chimney stack', () => {
-  it('undoes three position changes in a row in one step to the first position', () => {
+  it('undoes three position changes in a row in three steps, one position at a time', () => {
     const project = chimneyProject([originChimney('c1')])
     const dispatcher = chimneyDispatcher(project)
 
@@ -168,11 +114,15 @@ describe('dragging a chimney stack', () => {
     expect(findChimney(project, 'c1').position).toEqual({ x: 300, y: 300 })
 
     expect(dispatcher.undo().status).toBe('applied')
+    expect(findChimney(project, 'c1').position).toEqual({ x: 200, y: 200 })
+    expect(dispatcher.undo().status).toBe('applied')
+    expect(findChimney(project, 'c1').position).toEqual({ x: 100, y: 100 })
+    expect(dispatcher.undo().status).toBe('applied')
     expect(findChimney(project, 'c1').position).toEqual({ x: 0, y: 0 })
     expect(dispatcher.undo().status).toBe('unchanged')
 
     expect(dispatcher.redo().status).toBe('applied')
-    expect(findChimney(project, 'c1').position).toEqual({ x: 300, y: 300 })
+    expect(findChimney(project, 'c1').position).toEqual({ x: 100, y: 100 })
   })
 
   it('keeps a width change after a move as a second undo step', () => {
@@ -188,5 +138,12 @@ describe('dragging a chimney stack', () => {
 
     dispatcher.undo()
     expect(findChimney(project, 'c1').position).toEqual({ x: 0, y: 0 })
+  })
+})
+
+describe('the creator of the command that changes a chimney stack', () => {
+  it('takes no third parameter, since a turn is told from a typed angle by its own step', () => {
+    // @ts-expect-error a change of a stack names the stack and the changed values, nothing else
+    setChimney('c1', { rotation: 1 }, 'turn')
   })
 })

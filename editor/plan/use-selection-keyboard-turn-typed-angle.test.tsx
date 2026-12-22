@@ -29,13 +29,15 @@ function leaveTheField(): void {
 }
 
 describe('undoing angles typed in the inspector of a selected stack', () => {
-  it('takes back two typed angles in a row in one step', async () => {
+  it('takes back two typed angles in a row in two steps, the first giving back the first angle', async () => {
     const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
     story.select(STACK_ID)
 
     await typeAngle(FIRST_ANGLE_DEGREES)
     await typeAngle(SECOND_ANGLE_DEGREES)
     expect(story.rotationOf(STACK_ID)).toBeCloseTo(SECOND_ANGLE_DEGREES * DEGREES_TO_RADIANS)
+    act(() => story.session.undo())
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(FIRST_ANGLE_DEGREES * DEGREES_TO_RADIANS)
     act(() => story.session.undo())
 
     expect(story.rotationOf(STACK_ID)).toBe(0)

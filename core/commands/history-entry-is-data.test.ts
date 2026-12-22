@@ -49,7 +49,7 @@ const MERGING_COMMANDS: Readonly<Record<string, (project: Project) => MergingCom
   },
   setChimney(project) {
     const { chimneyId, changes } = sampleOf(SET_CHIMNEY, project).params
-    return setChimney(chimneyId, changes, 'turn')
+    return setChimney(chimneyId, changes)
   },
   setRoofOutline(project) {
     const { floorId, roofId, outline } = sampleOf(roofs.SET_ROOF_OUTLINE, project).params

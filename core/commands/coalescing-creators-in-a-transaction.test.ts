@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { sampleBay } from '../bay/bay-test-support'
-import { createEmptyProject, createFloor, createStair, createWall } from '../model/factories'
+import {
+  createChimney,
+  createEmptyProject,
+  createFloor,
+  createStair,
+  createWall,
+} from '../model/factories'
 import type { PorchEdge } from '../model/porch'
 import type { Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
 import { moveBay } from './handlers/bay-commands'
+import { setChimney } from './handlers/chimney-commands'
 import { setPorchOutline, setPorchOutlineAndSteps } from './handlers/porch-commands'
 import { setFloorCeilingHeight, setFloorElevation } from './handlers/project-commands'
 import { setRoofOutline } from './handlers/roof-commands'
@@ -28,7 +35,7 @@ function porchOutlineOf(lengthMm: number): PorchEdge[] {
   ]
 }
 
-/** An invented house of two floors with a roof, a porch, a bay, and a stair. */
+/** An invented house of two floors with a roof, a porch, a bay, a stair, and a chimney stack. */
 function cottage(): Project {
   const project = createEmptyProject({
     name: 'Cottage',
@@ -48,6 +55,7 @@ function cottage(): Project {
     },
     createFloor('Upper', { id: UPPER }),
   ]
+  project.chimneys = [createChimney({ id: 'c1', position: { x: 0, y: 0 }, baseFloorId: GROUND })]
   project.stairs = [
     createStair({
       id: 's1',
@@ -81,6 +89,10 @@ const SCRUBS: { creator: string; command: (run: number) => ProjectCommand }[] = 
   {
     creator: 'setFloorCeilingHeight',
     command: (run) => setFloorCeilingHeight(GROUND, 2600 + 100 * run),
+  },
+  {
+    creator: 'setChimney',
+    command: (run) => setChimney('c1', { position: { x: 100 * (run + 1), y: 0 } }),
   },
   { creator: 'setFloorElevation', command: (run) => setFloorElevation(GROUND, 1000 * (run + 1)) },
 ]

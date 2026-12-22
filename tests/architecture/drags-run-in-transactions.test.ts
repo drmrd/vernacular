@@ -18,7 +18,6 @@ const WRITES_ONE_COMMAND_PER_ACTION: readonly string[] = [
   'editor/plan/authoring-tool-handlers.ts',
   'editor/plan/dispatch-wall-vertex.ts',
   'editor/plan/selection-key-actions.ts',
-  'editor/plan/selection-turn-key.ts',
   'editor/plan/underlay-menu-panel.tsx',
   'editor/plan/use-dimension-tool.ts',
   'editor/plan/use-furniture-placement.ts',

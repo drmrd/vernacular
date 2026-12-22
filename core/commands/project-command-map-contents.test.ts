@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
-import type { LegacyCoalescing } from './command'
 import * as furniture from './handlers/furniture-commands'
 import * as furnitureFit from './handlers/furniture-elevation-and-fit-commands'
 import * as stairs from './handlers/stair-commands'
@@ -140,9 +139,9 @@ describe('the chimney commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('hold no merge of repeated edits beside the command of their type', () => {
     expectTypeOf(chimneys.setChimney).returns.toEqualTypeOf<
-      ProjectCommand<typeof chimneys.SET_CHIMNEY> & LegacyCoalescing
+      ProjectCommand<typeof chimneys.SET_CHIMNEY>
     >()
   })
 
