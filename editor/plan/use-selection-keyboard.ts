@@ -1,11 +1,11 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { ClipboardStore, EditorSession, SelectionStore } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import { useToolFeedback } from '../tools/tool-feedback-context'
 import { useElementKinds } from './element-kinds-context'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
-import { handleSelectionTurnKey } from './selection-turn-key'
+import { handleSelectionTurnKey, type TurnRun } from './selection-turn-key'
 import { useWalkBesidePlan } from './use-walk-beside-plan'
 
 interface SelectionKeyboardDeps {
@@ -27,11 +27,12 @@ function useSelectionTurnKey(
   const editors = useElementEditors()
   const { show } = useToolFeedback()
   const walkRuns = useWalkBesidePlan()
+  const runRef = useRef<TurnRun | null>(null)
   return useCallback(
     (event) => {
       if (walkRuns()) return
       const announce = (announcement: string): void => show({ announcement })
-      handleSelectionTurnKey(event, { session, selection, editors, announce })
+      handleSelectionTurnKey(event, { session, selection, editors, announce, runRef })
     },
     [session, selection, editors, show, walkRuns],
   )

@@ -1,7 +1,7 @@
 import { requireRule } from '../../model/require-rule'
 import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Floor, Project } from '../../model/types'
-import type { CommandHandler, CommandOf, LegacyCoalescing } from '../command'
+import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 
 export const ADD_CHIMNEY = 'project/add-chimney'
@@ -41,40 +41,16 @@ export type ChimneyChanges = Partial<
 export interface SetChimneyParams {
   chimneyId: string
   changes: ChimneyChanges
-  /** Names the user action behind the change. Only changes of one gesture merge into one undo step. */
-  gesture?: string
-}
-
-function sameKeySet(first: ChimneyChanges, second: ChimneyChanges): boolean {
-  const firstKeys = Object.keys(first)
-  const secondKeys = Object.keys(second)
-  return (
-    firstKeys.length === secondKeys.length && firstKeys.every((key) => Object.hasOwn(second, key))
-  )
 }
 
 export function setChimney(
   chimneyId: string,
   changes: ChimneyChanges,
-  gesture?: string,
-): CommandOf<ChimneyCommands, typeof SET_CHIMNEY> & LegacyCoalescing {
+): CommandOf<ChimneyCommands, typeof SET_CHIMNEY> {
   return {
     type: SET_CHIMNEY,
-    params: { chimneyId, changes, ...(gesture !== undefined && { gesture }) },
+    params: { chimneyId, changes },
     description: 'Change chimney',
-    // A drag dispatches many changes of the same fields; merging only with an immediately
-    // preceding change of one stack, one field set, and one gesture makes the run a single undo step.
-    coalesceWith(previous) {
-      if (previous.type !== SET_CHIMNEY) {
-        return null
-      }
-      const earlier = previous.params
-      const sameRun = earlier.chimneyId === chimneyId && earlier.gesture === gesture
-      if (!sameRun || !sameKeySet(earlier.changes, changes)) {
-        return null
-      }
-      return setChimney(chimneyId, changes, gesture)
-    },
   }
 }
 
