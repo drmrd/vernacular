@@ -62,7 +62,6 @@ import { useElementPrimitives } from './use-element-primitives'
 import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { usePlanAuthoring, type PlanAuthoringResult } from './use-plan-authoring'
-import { useEscapeToSelect } from './use-escape-to-select'
 import { useOpeningTool, useRetireStaleRefusal } from './opening-tool-context'
 import { useFurniturePlacement } from './furniture-placement-context'
 import { useSelectionMove, type SelectionMove } from './use-selection-move'
@@ -237,7 +236,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const buildingGraph = useSceneGraph()
   const activeFloorId = useActiveFloorId()
   const selection = useSelection()
-  const { tool, setTool } = useActiveTool()
+  const { tool } = useActiveTool()
   const { layer } = useActiveEditLayer()
   const { viewport, setViewport, stageSize } = useViewport()
   const viewOverlay = useViewOverlay()
@@ -312,7 +311,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     tool,
     activeFloorId,
   })
-  useEscapeToSelect({ tool, setTool })
   const { placementType } = useOpeningTool()
   const { armed, rotation } = useFurniturePlacement()
   const authoring = usePlanAuthoring({
