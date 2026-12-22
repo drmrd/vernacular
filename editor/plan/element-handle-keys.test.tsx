@@ -43,3 +43,16 @@ describe('a held arrow key whose later step the rules of the project refuse', ()
     expect(session.canUndo()).toBe(false)
   })
 })
+
+describe('a held arrow key run that comes back to where it began', () => {
+  it('leaves the handle where it began and records no undo step', () => {
+    const { session, roofOutline } = mountRoofsWithTestHandles()
+    act(() => southCornerProxy().focus())
+
+    fireEvent.keyDown(southCornerProxy(), { key: 'ArrowRight' })
+    fireEvent.keyDown(southCornerProxy(), { key: 'ArrowLeft', repeat: true })
+
+    expect(southStart(roofOutline())).toEqual(SOUTH_CORNER)
+    expect(session.canUndo()).toBe(false)
+  })
+})
