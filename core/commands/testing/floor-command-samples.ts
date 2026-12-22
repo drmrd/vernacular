@@ -113,6 +113,8 @@ const RESIZED_OPENING = {
   sillHeight: 0,
 }
 
+const SAMPLE_OPENING_PROJECTION_MM = 350
+
 const OPENING_SAMPLES: CommandSamples<openings.OpeningCommands> = {
   [openings.PLACE_OPENING]: () =>
     openings.placeOpening(
@@ -138,6 +140,8 @@ const OPENING_SAMPLES: CommandSamples<openings.OpeningCommands> = {
   [openings.FLIP_OPENING]: () => openings.flipOpening(floor, ids.mainOpening, 'hinge').params,
   [openings.SET_OPENING_TYPE]: () =>
     openings.setOpeningType(floor, ids.mainOpening, 'double-swing-door').params,
+  [openings.SET_OPENING_PROJECTION]: () =>
+    openings.setOpeningProjection(floor, ids.mainOpening, SAMPLE_OPENING_PROJECTION_MM).params,
   [openings.REMOVE_OPENING]: () => openings.removeOpening(floor, ids.sideOpening).params,
 }
 

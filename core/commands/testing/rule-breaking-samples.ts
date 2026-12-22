@@ -5,7 +5,11 @@
 import { setWallThickness } from '../handlers/wall-commands'
 import { resizeFurniture, setFurnitureHeight } from '../handlers/furniture-commands'
 import { setFurnitureElevation } from '../handlers/furniture-elevation-and-fit-commands'
-import { resizeOpening, resizeOpeningEdge } from '../handlers/opening-commands'
+import {
+  resizeOpening,
+  resizeOpeningEdge,
+  setOpeningProjection,
+} from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry, type RuleBreakingSample } from './rule-breaking-entry'
@@ -58,7 +62,7 @@ function site(name: string, spec: SiteSpec, command: RuleBreakingSample): Length
   return { site: name, ...spec, valueMm, command }
 }
 
-/** Every handler check of a length: ten of them, over wall, furniture, opening, and room. */
+/** Every handler check of a length: eleven of them, over wall, furniture, opening, and room. */
 export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   site('set wall thickness', POSITIVE('Thickness'), () => setWallThickness(FLOOR, ids.mainWall, 0)),
   site('resize furniture, width', POSITIVE('Width'), () =>
@@ -84,6 +88,9 @@ export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   ),
   site('resize opening edge', POSITIVE('Width'), () =>
     resizeOpeningEdge(FLOOR, ids.mainOpening, 0, 0),
+  ),
+  site('set opening projection', NON_NEGATIVE('Projection'), () =>
+    setOpeningProjection(FLOOR, ids.mainOpening, NEGATIVE_MM),
   ),
   site('set room ceiling height', POSITIVE('Ceiling height'), () => setRoomCeilingHeight(ROOM, 0)),
 ]

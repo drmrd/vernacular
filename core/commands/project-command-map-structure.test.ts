@@ -58,6 +58,7 @@ describe('the opening commands', () => {
         openings.RESIZE_OPENING_EDGE,
         openings.FLIP_OPENING,
         openings.SET_OPENING_TYPE,
+        openings.SET_OPENING_PROJECTION,
         openings.REMOVE_OPENING,
       ].sort(),
     )
@@ -81,6 +82,9 @@ describe('the opening commands', () => {
     >()
     expectTypeOf(openings.setOpeningType).returns.toEqualTypeOf<
       ProjectCommand<typeof openings.SET_OPENING_TYPE>
+    >()
+    expectTypeOf(openings.setOpeningProjection).returns.toEqualTypeOf<
+      ProjectCommand<typeof openings.SET_OPENING_PROJECTION>
     >()
     expectTypeOf(openings.removeOpening).returns.toEqualTypeOf<
       ProjectCommand<typeof openings.REMOVE_OPENING>

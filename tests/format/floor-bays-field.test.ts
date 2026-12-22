@@ -19,12 +19,13 @@ import { checkCurrentSchema } from '../../core/format/current-schema'
 import { sampleBay } from '../../core/bay/bay-test-support'
 import { schemaPath } from '../../scripts/schema/build-schema.mjs'
 import {
+  BAY_DEFINITIONS,
   definitionsOf,
   failureKindOf,
   publishedSchema,
   valueOf,
   withoutTheAddress,
-  withSortedRequired,
+  withoutTheFieldsOfRevision5,
   writtenDocument,
 } from './schema-revision-test-support'
 
@@ -33,7 +34,6 @@ const REVISION_WITH_THE_BAYS = 5
 const FLOOR_ID = 'floor-1'
 const EXTENSION_NAMESPACE = 'com.example'
 const UNKNOWN_KEY = 'x-unknown-probe'
-const BAY_DEFINITIONS = ['Bay', 'BayFacet', 'BayFacetWindow', 'BayGlazing']
 
 /** The newest published revision of the version that is older than the one that adds the bays. */
 function revisionBeforeTheBays(): number {
@@ -96,15 +96,6 @@ function firstBayOf(document: Json): Json {
   const bay = (firstFloorOf(document).bays as Json[] | undefined)?.[0]
   if (bay === undefined) throw new Error('The document has no bay')
   return bay
-}
-
-function withoutTheBays(schema: Json): Json {
-  const copy = structuredClone(schema)
-  const definitions = definitionsOf(copy)
-  for (const name of BAY_DEFINITIONS) delete definitions[name]
-  delete (definitions.Floor!.properties as Json).bays
-  delete copy.$id
-  return withSortedRequired(copy) as Json
 }
 
 describe('the bays of a floor', () => {
@@ -236,7 +227,8 @@ describe('the bays of a floor', () => {
 })
 
 describe('the schema revision that adds the bays of a floor', () => {
-  it('differs from the previous revision only by the optional bays of a floor', () => {
+  // The same revision also adds the projection of an opening, which opening-projection-field pins.
+  it('differs from the previous revision only by the optional bays of a floor and the projection of an opening', () => {
     const after = publishedSchema(VERSION_WITH_THE_BAYS, REVISION_WITH_THE_BAYS)
     const before = publishedSchema(VERSION_WITH_THE_BAYS, revisionBeforeTheBays())
 
@@ -244,7 +236,7 @@ describe('the schema revision that adds the bays of a floor', () => {
     expect((floor.properties as Json).bays).toBeDefined()
     expect(floor.required as string[]).not.toContain('bays')
     for (const name of BAY_DEFINITIONS) expect(definitionsOf(after)[name], name).toBeDefined()
-    expect(withoutTheBays(after)).toEqual(withoutTheAddress(before))
+    expect(withoutTheFieldsOfRevision5(after)).toEqual(withoutTheAddress(before))
   })
 })
 

@@ -53,6 +53,22 @@ export function withoutTheAddress(schema: Json): Json {
   return withSortedRequired(copy) as Json
 }
 
+/** The definitions that revision 5 of version 19 adds for the bays of a floor. */
+export const BAY_DEFINITIONS = ['Bay', 'BayFacet', 'BayFacetWindow', 'BayGlazing']
+
+/**
+ * A schema of version 19 without its address and without the two fields that revision 5 adds: the
+ * optional bays of a floor, with their definitions, and the optional projection of an opening.
+ */
+export function withoutTheFieldsOfRevision5(schema: Json): Json {
+  const copy = structuredClone(schema)
+  const definitions = definitionsOf(copy)
+  for (const name of BAY_DEFINITIONS) delete definitions[name]
+  delete (definitions.Floor!.properties as Json).bays
+  delete (definitions.Opening!.properties as Json).projection
+  return withoutTheAddress(copy)
+}
+
 /** The kind of failure the decoder reports for a document, or undefined when it loads. */
 export function failureKindOf(document: Json): string | undefined {
   const result = decodeDocument(bytesOf(document))
