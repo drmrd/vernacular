@@ -8,3 +8,11 @@ export interface GhostPrism {
   readonly bottom: number
   readonly top: number
 }
+
+/** What a placement tool shows in the 3D pane where its placement would go. */
+export interface PlacementGhost {
+  readonly prisms: readonly GhostPrism[]
+  /** An opaque CSS color. */
+  readonly color: string
+  readonly snapped: boolean
+}
