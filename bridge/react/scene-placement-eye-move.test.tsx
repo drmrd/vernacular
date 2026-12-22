@@ -10,9 +10,12 @@ import {
   aimAtPixel,
   aimByPointer,
   drawPlacementFrame,
+  holdPointerLock,
   moveEye,
+  placementCanvas,
   placementThree,
   pointer,
+  releasePointerLock,
   resetPlacementThree,
   turnEye,
 } from './scene-placement-test-support'
@@ -22,8 +25,14 @@ vi.mock('@react-three/fiber', async () =>
   (await import('./scene-placement-test-support')).placementFiberStandIn(),
 )
 
-beforeEach(resetPlacementThree)
-afterEach(cleanup)
+beforeEach(() => {
+  resetPlacementThree()
+  holdPointerLock(placementCanvas)
+})
+afterEach(() => {
+  cleanup()
+  releasePointerLock()
+})
 
 const POINTER_X = 192
 const POINTER_Y = 64

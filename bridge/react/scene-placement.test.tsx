@@ -15,10 +15,13 @@ import {
   clickPixel,
   ghostObjectsDrawn,
   groupsAdded,
+  holdPointerLock,
+  placementCanvas,
   placementScene,
   placementThree,
   PLACEMENT_CANVAS_SIZE,
   pointer,
+  releasePointerLock,
   resetPlacementThree,
   restoreWatchedListeners,
   watchPointerListeners,
@@ -32,6 +35,7 @@ vi.mock('@react-three/fiber', async () =>
 beforeEach(resetPlacementThree)
 afterEach(() => {
   cleanup()
+  releasePointerLock()
   restoreWatchedListeners()
 })
 
@@ -148,7 +152,26 @@ describe.each<NavMode>(['orbit', 'walk'])('ScenePlacement in %s mode', (mode) =>
   })
 })
 
-describe('ScenePlacement in walk mode', () => {
+describe('ScenePlacement in walk mode while the pointer is free', () => {
+  it('takes nothing from the pointer while a placement is held', () => {
+    const { store, aim } = mount('walk')
+    const placement = aPlacement()
+    act(() => store.set(placement))
+
+    pointer('pointermove', 50, 50)
+    pointer('pointerleave', 50, 50)
+    clickPixel(50, 50)
+
+    expect(aim).not.toHaveBeenCalled()
+    expect(placement.onAim).not.toHaveBeenCalled()
+    expect(placement.onLeave).not.toHaveBeenCalled()
+    expect(placement.onPlace).not.toHaveBeenCalled()
+  })
+})
+
+describe('ScenePlacement in walk mode while the pointer is captured', () => {
+  beforeEach(() => holdPointerLock(placementCanvas))
+
   it('aims at the pointer position of a move, as the view aims at it', () => {
     const { store, aim } = mount('walk')
     const placement = aPlacement()
@@ -282,6 +305,7 @@ describe('ScenePlacement in orbit mode', () => {
 
 describe('ScenePlacement when the camera mode changes', () => {
   it('starts taking the pointer on a change to walk without a remount, and stops on a change back', () => {
+    holdPointerLock(placementCanvas)
     const { store, showMode } = mount('orbit')
     const placement = aPlacement()
     act(() => store.set(placement))
@@ -313,6 +337,7 @@ describe('ScenePlacement when the camera mode changes', () => {
   })
 
   it('puts no pointer listener on the canvas in walk mode while no placement is held', () => {
+    holdPointerLock(placementCanvas)
     const listeners = watchPointerListeners()
 
     mount('walk')

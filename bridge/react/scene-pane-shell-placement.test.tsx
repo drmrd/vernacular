@@ -6,9 +6,13 @@ import { aPlacement } from '../scene-placement/scene-placement-test-support'
 import { cameraControlsHint } from './camera-controls-hint'
 import { ScenePlacementProvider } from './scene-placement-context'
 import { ScenePaneShell } from './scene-pane-shell'
+import { holdPointerLock, releasePointerLock } from './scene-placement-test-support'
 import type { NavMode } from './scene-nav-toolbar'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  releasePointerLock()
+})
 
 function mount(mode: NavMode, store = createScenePlacementStore()) {
   const view = render(
@@ -23,6 +27,11 @@ function mount(mode: NavMode, store = createScenePlacementStore()) {
   return { ...view, pane, store }
 }
 
+/** Captures the pointer on the canvas inside the pane, as a click on it does in walk mode. */
+function capturePointer(): void {
+  holdPointerLock(screen.getByText('canvas stand-in'))
+}
+
 function hintLines(): string[] {
   const group = screen.getByRole('group', { name: 'Camera controls' })
   return Array.from(group.querySelectorAll('li'), (item) => item.textContent ?? '')
@@ -34,6 +43,7 @@ describe('ScenePaneShell while a placement takes the pointer', () => {
     store.set(aPlacement())
 
     const { pane } = mount('walk', store)
+    capturePointer()
 
     expect(pane.style.cursor).toBe('crosshair')
     expect(hintLines()).toContain('Click to place')
@@ -44,6 +54,7 @@ describe('ScenePaneShell while a placement takes the pointer', () => {
     store.set(aPlacement())
 
     mount('walk', store)
+    capturePointer()
 
     expect(hintLines()).toEqual(['Click to place', ...cameraControlsHint('walk').slice(1)])
     expect(hintLines()).not.toContain('Drag to look')
@@ -51,6 +62,7 @@ describe('ScenePaneShell while a placement takes the pointer', () => {
 
   it('follows the placement: crosshair when it starts, the usual cursor and hint when it ends', () => {
     const { pane, store } = mount('walk')
+    capturePointer()
     expect(pane.style.cursor).toBe('grab')
     expect(hintLines()).toEqual(cameraControlsHint('walk'))
 
