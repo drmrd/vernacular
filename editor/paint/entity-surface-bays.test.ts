@@ -64,3 +64,17 @@ describe('the surfaces of a selected bay', () => {
     expect(isSurfaceOfSelection(faceOf(FACETS[0] ?? '', 'left'), selection, graph)).toBe(false)
   })
 })
+
+describe('the surfaces of a selected bay that is set aside', () => {
+  it('include no face, because the scene graph holds no facet wall of it to paint', () => {
+    // 7800 wide at 4000 is 100 to 7900, which leaves less than a wall thickness at each end.
+    const tooWide = southBay({ id: 'too-wide', width: 7800 })
+    const graph = deriveSceneGraph(houseProject(houseFloor([tooWide])))
+    const selected = new Set(['bay:too-wide'])
+
+    expect(graph.walls.some((wall) => wall.id.startsWith('bay:too-wide:'))).toBe(false)
+    expect(isSurfaceOfSelection(faceOf('bay:too-wide:facet:0', 'left'), selected, graph)).toBe(
+      false,
+    )
+  })
+})
