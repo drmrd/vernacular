@@ -15,7 +15,9 @@ import type { PorchOnFloor } from './use-selected-porch'
 /**
  * Adds the flight of a snapped candidate, in one undo step, and returns to Select. A floating
  * candidate, or none, says where steps go and leaves the tool armed. A flight a rule refuses shows
- * the rule's sentence and leaves the tool armed with its ghost. Answers whether it added the flight.
+ * the rule's sentence and leaves the tool armed with its ghost. Either refusal keeps the candidate
+ * point of the feedback, so the arrow keys and Enter go on from it. Answers whether it added the
+ * flight.
  */
 export function usePlaceFlightCandidate(): (
   selected: PorchOnFloor,
@@ -25,24 +27,20 @@ export function usePlaceFlightCandidate(): (
   const { show, feedback } = useToolFeedback()
   const contextOf = usePorchContext()
   const finishPlacement = useFinishStepsPlacement()
-  const keepArmed = (selected: PorchOnFloor, notice: string, candidate?: FlightCandidate) =>
-    show({
-      notice,
-      marks: freeOpenEdgeSegments(selected.porch),
-      ...(feedback.candidate && { candidate: feedback.candidate }),
-      ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
-    })
   return (selected, candidate) => {
-    if (candidate?.kind !== 'snapped') {
-      keepArmed(selected, PORCH_STEPS_REFUSED_SENTENCE, candidate)
+    const showRefusal = (notice: string): false => {
+      show({
+        notice,
+        marks: freeOpenEdgeSegments(selected.porch),
+        ...(feedback.candidate && { candidate: feedback.candidate }),
+        ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
+      })
       return false
     }
+    if (candidate?.kind !== 'snapped') return showRefusal(PORCH_STEPS_REFUSED_SENTENCE)
     const { flight } = candidate.preview
     const outcome = session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
-    if (outcome.status === 'rejected') {
-      keepArmed(selected, outcome.rejection.message, candidate)
-      return false
-    }
+    if (outcome.status === 'rejected') return showRefusal(outcome.rejection.message)
     finishPlacement()
     return true
   }

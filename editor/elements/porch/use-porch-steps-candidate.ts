@@ -70,19 +70,23 @@ export interface ShownSceneAim {
 }
 
 /**
- * The flight the ghost at a candidate point shows. While the candidate is still the point the last
- * aim of the 3D pane handed over, that is the flight of the aim, since the 3D pane snaps with a
- * radius of its own. Otherwise it is the flight of the plan at the point.
+ * The flight the ghost at a candidate point shows. While the candidate is still the point object
+ * the last aim of the 3D pane handed over (the feedback keeps it by identity), that is the flight of
+ * the aim, since the 3D pane snaps with a radius of its own. Otherwise it is the flight of the plan
+ * at the point.
  */
 export function useShownCandidate(
   lastSceneAim: RefObject<ShownSceneAim | null>,
 ): (selected: PorchOnFloor, point: Point) => FlightCandidate | undefined {
   const candidateAt = usePorchStepsCandidate()
   const sceneCandidateAt = usePorchStepsSceneCandidate()
-  return (selected, point) => {
-    const scene = lastSceneAim.current
-    return scene?.point === point
-      ? sceneCandidateAt(selected, scene.aim).candidate
-      : candidateAt(selected, point)
-  }
+  return useCallback(
+    (selected, point) => {
+      const scene = lastSceneAim.current
+      return scene?.point === point
+        ? sceneCandidateAt(selected, scene.aim).candidate
+        : candidateAt(selected, point)
+    },
+    [lastSceneAim, candidateAt, sceneCandidateAt],
+  )
 }

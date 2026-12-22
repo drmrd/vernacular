@@ -48,14 +48,15 @@ export function usePorchStepsToolKeys(
   const nudge = useNudgeAsSeen()
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event) || selected === undefined) return
-    const { candidate } = feedback
+    const candidatePoint = feedback.candidate
     if (isActivationKey(event)) {
       event.preventDefault()
       const addSteps = pressedArmedToolControl()
-      if (placeCandidate(selected, candidate && shownAt(selected, candidate))) addSteps?.focus()
+      const shown = candidatePoint && shownAt(selected, candidatePoint)
+      if (placeCandidate(selected, shown)) addSteps?.focus()
       return
     }
-    const next = candidate && nudge(candidate, event.key)
+    const next = candidatePoint && nudge(candidatePoint, event.key)
     if (!next) return
     event.preventDefault()
     const { units } = session.getProject().meta
