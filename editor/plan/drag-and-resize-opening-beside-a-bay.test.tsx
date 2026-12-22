@@ -22,6 +22,7 @@ const FLOOR_ID = 'ground'
 const HOST_WALL_ID = 'south'
 const OPENING_ID = 'door-1'
 const VIEWPORT: Viewport = { scale: 0.125 }
+const SCOPE = { tool: 'select', activeFloorId: FLOOR_ID } as const
 
 const DOOR_POSITION_MM = 1500
 const DOOR_WIDTH_MM = 900
@@ -99,7 +100,7 @@ describe('dragging an opening toward a bay on its wall', () => {
   it('stops the opening flush against the near end of the bay', () => {
     const session = sessionWithDoorAndBay()
     const hook = renderHook(() =>
-      useOpeningEditing({ session, ...selectedDoor(session), viewport: VIEWPORT }),
+      useOpeningEditing({ session, ...selectedDoor(session), viewport: VIEWPORT, scope: SCOPE }),
     )
 
     act(() => void hook.result.current.onPointerDown(pointerAt({ x: DOOR_POSITION_MM, y: 0 })))
@@ -111,7 +112,7 @@ describe('dragging an opening toward a bay on its wall', () => {
   it('stops the opening flush against the far end of the bay when it comes from beyond it', () => {
     const session = sessionWithDoorAndBay(FAR_END_MM)
     const hook = renderHook(() =>
-      useOpeningEditing({ session, ...selectedDoor(session), viewport: VIEWPORT }),
+      useOpeningEditing({ session, ...selectedDoor(session), viewport: VIEWPORT, scope: SCOPE }),
     )
 
     act(() => void hook.result.current.onPointerDown(pointerAt({ x: FAR_END_MM, y: 0 })))

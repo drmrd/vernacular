@@ -112,6 +112,7 @@ function doorAfterDrag(
       selectedOpening,
       viewport: VIEWPORT,
       preferences: DEFAULT_METRIC_PREFERENCES,
+      scope: { tool: 'select', activeFloorId: FLOOR_ID },
     }),
   )
 
