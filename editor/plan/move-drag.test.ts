@@ -8,7 +8,6 @@ import {
   beginMoveDrag,
   endMoveDrag,
   IDLE_MOVE_DRAG,
-  moveDragGhost,
   moveDragReadout,
   moveDragReadoutPoint,
   type MoveDragResult,
@@ -28,34 +27,6 @@ describe('beginMoveDrag', () => {
     const state = beginMoveDrag(ORIGIN, SEGMENTS)
 
     expect(state).toEqual({ phase: 'dragging', origin: ORIGIN, segments: SEGMENTS })
-  })
-})
-
-describe('moveDragGhost', () => {
-  it('translates each ghost endpoint by the pointer offset while dragging', () => {
-    const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
-
-    expect(moveDragGhost(dragging, { x: 130, y: 100 })).toEqual([
-      { start: { x: 30, y: 0 }, end: { x: 230, y: 0 } },
-    ])
-  })
-
-  it('shows no ghost while idle', () => {
-    expect(moveDragGhost(IDLE_MOVE_DRAG, { x: 130, y: 100 })).toEqual([])
-  })
-
-  it('snaps the representative anchor and rigidly moves the whole group by that delta', () => {
-    const twoSegments: readonly PreviewSegment[] = [
-      { start: { x: 0, y: 0 }, end: { x: 200, y: 0 } },
-      { start: { x: 0, y: 300 }, end: { x: 0, y: 500 } },
-    ]
-    const dragging = beginMoveDrag(ORIGIN, twoSegments)
-
-    // Raw delta {30,0} → proposed anchor {30,0} snaps to {50,0} → effective delta {50,0}.
-    expect(moveDragGhost(dragging, { x: 130, y: 100 }, snapToFifties)).toEqual([
-      { start: { x: 50, y: 0 }, end: { x: 250, y: 0 } },
-      { start: { x: 50, y: 300 }, end: { x: 50, y: 500 } },
-    ])
   })
 })
 
