@@ -155,8 +155,6 @@ export interface WalkSession extends WalkRefs, WalkSessionHost {
   onWalkPose: (pose: WalkState) => void
   /** Reports which doors stand open, so the store and the other view follow the walker at once. */
   onOpenDoors: (openParts: OpenParts) => void
-  /** Whether the editor holds a placement now, so a click places instead of capturing to look. */
-  placing: () => boolean
 }
 
 // Builds the keydown and keyup handlers. Keydown routes the interact key to the
