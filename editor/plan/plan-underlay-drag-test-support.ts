@@ -4,7 +4,7 @@ import { expect, vi } from 'vitest'
 import { AssetCacheProvider, createActiveFloorStore, type AssetCache } from '../../bridge'
 import { createEmptyProject, createFloor, createUnderlay, type Point } from '../../core'
 import { createEditorSession } from '../../session/testing'
-import type { ActiveToolValue } from '../tools/active-tool-context'
+import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { PlanHarness } from './plan-view-wall-harness-test-support'
 import { recordSentCommands } from './sent-commands-test-support'
@@ -116,6 +116,8 @@ export async function mountUnderlayPlan() {
     canvas,
     dispatchedTypes: sent.types,
     session,
+    /** Puts another tool in hand, as a click on the toolbar does. */
+    changeTool: (tool: ToolId) => act(() => tools?.setTool(tool)),
     offset: () => session.getProject().floors[0]?.underlays[0]?.placement.offset,
     paintedDx: () => recorder.images.at(-1)?.dx,
   }
