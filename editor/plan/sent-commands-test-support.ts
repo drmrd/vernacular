@@ -7,7 +7,8 @@ interface Held {
   commands: readonly ProjectCommand[]
 }
 
-// The transaction with the commands it holds noted in `held`, and listed when its commit records a step.
+// The transaction with the commands it holds noted in `held`, and listed when its commit records
+// a step.
 function noting(transaction: Transaction, held: Held, listed: () => unknown): Transaction {
   return {
     ...transaction,
@@ -35,8 +36,9 @@ function noting(transaction: Transaction, held: Held, listed: () => unknown): Tr
  * Lists the commands that reached the history of a session since this call: each `dispatch`, and
  * the commands that a transaction held when its commit recorded a step. A write that comes while a
  * transaction is open commits it first, so the transaction is listed before that write. A
- * discarded transaction, and one that committed with nothing changed, list nothing. A drag that goes through a transaction never calls `dispatch`, so a
- * test that reads only a spy on `dispatch` would see no command from it.
+ * discarded transaction, and one that committed with nothing changed, list nothing. A drag that
+ * goes through a transaction never calls `dispatch`, so a test that reads only a spy on `dispatch`
+ * would see no command from it.
  */
 export function recordSentCommands(session: EditorSession): {
   commands: () => ProjectCommand[]
