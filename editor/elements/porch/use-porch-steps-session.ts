@@ -68,17 +68,29 @@ function usePorchStepsSceneHandlers(selected: PorchOnFloor | undefined): ToolSce
   return { onAim, onPlace, onLeave: () => moveGhost(undefined) }
 }
 
-/** Scene handlers of one identity that call those of the latest commit. */
-function useSceneOfLatest(handlers: ToolSceneHandlers): ToolSceneHandlers {
+interface PorchStepsHandlers {
+  readonly plan: PorchStepsPlanHandlers
+  readonly scene: ToolSceneHandlers
+}
+
+/** A session of one identity whose handlers call those of the latest commit. */
+function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
   const latest = useRef(handlers)
   useLayoutEffect(() => {
     latest.current = handlers
   })
   return useMemo(
     () => ({
-      onAim: (aim) => latest.current.onAim(aim),
-      onLeave: () => latest.current.onLeave(),
-      onPlace: (aim) => latest.current.onPlace(aim),
+      plan: {
+        onPointerDown: (event) => latest.current.plan.onPointerDown(event),
+        onPointerMove: (event) => latest.current.plan.onPointerMove(event),
+        onPointerLeave: () => latest.current.plan.onPointerLeave(),
+      },
+      scene: {
+        onAim: (aim) => latest.current.scene.onAim(aim),
+        onLeave: () => latest.current.scene.onLeave(),
+        onPlace: (aim) => latest.current.scene.onPlace(aim),
+      },
     }),
     [],
   )
@@ -120,21 +132,8 @@ export function usePorchStepsSession(): ToolSession {
 
   usePorchStepsToolKeys(selected)
 
-  const handlers = usePorchStepsPlanHandlers(selected)
-  const scene = useSceneOfLatest(usePorchStepsSceneHandlers(selected))
-  const latest = useRef(handlers)
-  useLayoutEffect(() => {
-    latest.current = handlers
+  return useSessionOfLatest({
+    plan: usePorchStepsPlanHandlers(selected),
+    scene: usePorchStepsSceneHandlers(selected),
   })
-  return useMemo(
-    () => ({
-      plan: {
-        onPointerDown: (event) => latest.current.onPointerDown(event),
-        onPointerMove: (event) => latest.current.onPointerMove(event),
-        onPointerLeave: () => latest.current.onPointerLeave(),
-      },
-      scene,
-    }),
-    [scene],
-  )
 }
