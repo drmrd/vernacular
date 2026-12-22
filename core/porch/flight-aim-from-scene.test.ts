@@ -160,6 +160,19 @@ describe('the aim a pointer ray in the 3D pane gives a new flight of porch steps
     expect(aim.lift).toBeCloseTo(0, SLACK_DIGITS)
   })
 
+  it('drops a hit below the grade straight down for an eye exactly at the grade', () => {
+    const lowerHit = { x: 4000, y: 100 }
+    const ray = {
+      origin: eyeAt({ x: 4000, y: -6000 }, GRADE_MM),
+      through: planToWorld(lowerHit, GRADE_MM - BELOW_THE_GRADE_MM),
+    }
+
+    const aim = aimFor(sceneAim(ray, true))
+
+    expectPlanPoint(aim.point, lowerHit)
+    expect(aim.lift).toBeCloseTo(0, SLACK_DIGITS)
+  })
+
   it('has a snap radius of the pixel radius at the distance from the eye to the hit', () => {
     const ground = planToWorld({ x: 7000, y: 500 }, GRADE_MM)
     const near = { origin: eyeAt({ x: 4000, y: -3000 }), through: ground }
