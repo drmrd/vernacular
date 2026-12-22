@@ -39,6 +39,9 @@ export interface TransactionHost<S, Commands> {
   record(entry: HistoryEntry<Commands>): void
 }
 
+/** What a replace ends with: its first rejection, or the commands that changed the document. */
+type ReplaceResult<Commands> = { rejected: DispatchOutcome } | { applied: CommandOf<Commands>[] }
+
 export class Transaction<S extends object, Commands> implements OpenTransaction<Commands> {
   /** The committed document: slices are immutable, so a shallow copy keeps it as it was. */
   private readonly start: S
@@ -63,9 +66,9 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
     if (!this.open) return TRANSACTION_ENDED
     const before = { ...this.host.state }
     this.restoreTo(this.start)
-    const rejected = this.applyAllOrRestore(commands, before)
-    if (rejected !== undefined) return rejected
-    this.commands = [...commands]
+    const result = this.applyAllOrRestore(commands, before)
+    if ('rejected' in result) return result.rejected
+    this.commands = result.applied
     const changes = this.host.readChanges(patchBetween(before, this.host.state))
     return outcomeOf(changes)
   }
@@ -108,21 +111,24 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   }
 
   /**
-   * Applies the commands in order and returns the first rejection. A rejection or a fault puts the
-   * document back as `before`, so a replace that fails leaves the transaction as it was.
+   * Applies the commands in order and returns the first rejection, or else the commands that changed
+   * the document. A rejection or a fault puts the document back as `before`, so a replace that fails
+   * leaves the transaction as it was.
    */
   private applyAllOrRestore(
     commands: readonly CommandOf<Commands>[],
     before: S,
-  ): DispatchOutcome | undefined {
+  ): ReplaceResult<Commands> {
     let appliedAll = false
     try {
+      const applied: CommandOf<Commands>[] = []
       for (const command of commands) {
         const outcome = this.host.step(command)
-        if (outcome.status === 'rejected') return outcome
+        if (outcome.status === 'rejected') return { rejected: outcome }
+        if (outcome.status === 'applied') applied.push(command)
       }
       appliedAll = true
-      return undefined
+      return { applied }
     } finally {
       if (!appliedAll) this.restoreTo(before)
     }
