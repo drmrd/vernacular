@@ -91,6 +91,18 @@ describe('Enter or Space on the armed "Add steps" after the keyboard armed it', 
       expect(liveRegionText()).toBe(STEPS_ADDED)
     },
   )
+
+  it.each(KEYS)(
+    '%s on the porch proxy returns the focus to "Add steps" once it has added the flight',
+    async (_key, keys) => {
+      mountPorchWithGround()
+      await pressOnAddSteps(keys)
+
+      await pressOnThePorchProxy(keys)
+
+      expect(document.activeElement).toBe(addStepsButton())
+    },
+  )
 })
 
 describe('Enter or Space on the armed "Add steps" after the pointer armed it and moved', () => {
