@@ -12,19 +12,17 @@ export interface PorchStepsListProps {
   northBearing: number | undefined
   /** True when a flight has no riser because the deck is at or below the grade. */
   noRisers: boolean
-  /** False when every open edge holds a flight. */
+  /** False when no open side has room for a flight, as `startingFlightPlace` finds. */
   canAdd: boolean
   /** A field commit with the whole list. The field shows the sentence of a rule that refuses it. */
   onCommitSteps: (steps: PorchSteps[]) => CommitOutcome
   /** Never throws. */
   onRemove: (stepsId: string) => void
-  /** Adds a flight at once, for a press from the keyboard. Never throws. Not called while `canAdd` is false. */
-  onAdd: () => void
-  /** Arms the placement of a flight on the plan, for a pointer click. Absent: the click adds at once. */
+  /** Arms the placement of a flight, for a pointer click. Absent: the click does nothing. */
   onArmPlacement?: (() => void) | undefined
   /**
    * Arms the placement with a ghost at the starting place, for a press from the keyboard. Absent:
-   * the press adds at once, or does nothing while the placement is armed.
+   * the press does nothing.
    */
   onArmFromKeyboard?: (() => void) | undefined
   /** Whether the placement is armed, which presses "Add steps". Absent: the list has no placement. */
@@ -80,28 +78,25 @@ const doNothing = (): void => {}
 
 type AddingProps = Pick<
   PorchStepsListProps,
-  'canAdd' | 'onAdd' | 'onArmPlacement' | 'onArmFromKeyboard' | 'placementArmed'
+  'canAdd' | 'onArmPlacement' | 'onArmFromKeyboard' | 'placementArmed'
 >
 
-/** What a press from the keyboard does. While the placement is armed, Enter and Space belong to it. */
-function keyboardPress({ onAdd, onArmFromKeyboard, placementArmed }: AddingProps): () => void {
-  if (onArmFromKeyboard !== undefined) return onArmFromKeyboard
-  return placementArmed === true ? doNothing : onAdd
-}
-
+/** With no arm given, a press does nothing. While the placement is armed, Enter and Space belong to it. */
 function AddStepsButton({
   buttonRef,
-  ...adding
+  canAdd,
+  onArmPlacement = doNothing,
+  onArmFromKeyboard = doNothing,
+  placementArmed,
 }: AddingProps & {
   buttonRef: RefObject<HTMLButtonElement | null>
 }) {
-  const { canAdd, onAdd, onArmPlacement = onAdd, placementArmed } = adding
   return (
     <AddPorchPartButton
       label="Add steps"
       unavailableReason={canAdd ? undefined : 'No open side has room for steps'}
       onPointerPress={onArmPlacement}
-      onKeyboardPress={keyboardPress(adding)}
+      onKeyboardPress={onArmFromKeyboard}
       buttonRef={buttonRef}
       armed={placementArmed}
     />

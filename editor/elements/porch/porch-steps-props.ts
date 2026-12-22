@@ -27,8 +27,8 @@ export interface PorchStepsWiring {
    * field.
    */
   commit: (command: ProjectCommand) => CommitOutcome
-  /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
-  press: (command: ProjectCommand, onApplied?: () => void) => void
+  /** Dispatches and keeps the sentence of a refusal. */
+  press: (command: ProjectCommand) => void
   /** Absent in a list on its own, with no plan to place steps on. */
   placement?: StepsPlacement
 }
@@ -56,8 +56,6 @@ export function porchStepsListProps({
     canAdd: startingFlightPlace(porch) !== undefined,
     onCommitSteps: (steps) => commit(setPorchSteps(floor.id, porch.id, steps)),
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
-    // Nothing adds steps at a place the button chose: a flight goes where the placement's ghost shows.
-    onAdd: () => {},
     onArmPlacement: placement?.arm,
     onArmFromKeyboard: placement?.armFromKeyboard,
     placementArmed: placement?.armed,
