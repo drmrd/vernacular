@@ -16,17 +16,15 @@ const BOX_POST_MM = 100
 const SOLID_POST_MM = 50
 const LEAST_GLASS_MM = 100
 
-function clearSpan(facetLength: number, [start, end]: FacetJambs): number {
-  return facetLength - start - end
+/** The span of a facet between its posts: its width, and its middle from the start of the facet. */
+export interface FacetClearSpan {
+  readonly width: number
+  readonly middle: number
 }
 
-/** The width of a window on its facet. One with no width of its own leaves a jamb at each end. */
-export function windowWidthOnFacet(
-  window: Pick<BayFacetWindow, 'width'>,
-  facetLength: number,
-  jamb: number,
-): number {
-  return window.width ?? facetLength - 2 * jamb
+function clearSpanBetween(facetLength: number, [start, end]: FacetJambs): FacetClearSpan {
+  const width = facetLength - start - end
+  return { width, middle: start + width / 2 }
 }
 
 /**
@@ -41,7 +39,7 @@ export function checkFacetWindow(
 ): string | undefined {
   const refusal = checkWindowHeights(window)
   if (refusal !== undefined) return refusal
-  const widest = clearSpan(facetLength, jambs)
+  const widest = clearSpanBetween(facetLength, jambs).width
   const width = window.width ?? widest
   const isWideEnough = window.width === undefined || window.width >= MIN_OPENING_WIDTH_MM
   if (!isWideEnough) return BAY_MESSAGES.windowTooNarrow
@@ -57,15 +55,13 @@ export function checkFacetWindow(
  */
 export function fittedWindow(
   window: Pick<BayFacetWindow, 'width' | 'offset'>,
-  facetLength: number,
-  jambs: FacetJambs,
+  clear: FacetClearSpan,
 ): Pick<Opening, 'position' | 'width'> | undefined {
-  const widest = clearSpan(facetLength, jambs)
-  const width = Math.min(window.width ?? widest, widest)
+  const width = Math.min(window.width ?? clear.width, clear.width)
   if (width < MIN_OPENING_WIDTH_MM - LENGTH_TOLERANCE_MM) return undefined
-  const slack = (widest - width) / 2
+  const slack = (clear.width - width) / 2
   const offset = Math.max(-slack, Math.min(window.offset ?? 0, slack))
-  return { position: jambs[0] + widest / 2 + offset, width }
+  return { position: clear.middle + offset, width }
 }
 
 /** The least solid wall that the bay keeps at each end of a facet. */
@@ -97,7 +93,8 @@ function fullJamb(bay: Bay, index: number, side: -1 | 1): number {
 
 function isCramped(bay: Bay, index: number): boolean {
   const length = facetLengths(bay)[index] ?? 0
-  return clearSpan(length, [fullJamb(bay, index, -1), fullJamb(bay, index, 1)]) < LEAST_GLASS_MM
+  const fullJambs: FacetJambs = [fullJamb(bay, index, -1), fullJamb(bay, index, 1)]
+  return clearSpanBetween(length, fullJambs).width < LEAST_GLASS_MM
 }
 
 /** A post is one member shared by two facets; a box post becomes solid beside a cramped facet. */
@@ -117,9 +114,14 @@ function jambAt(bay: Bay, index: number, side: -1 | 1): number {
  * The jambs of a facet. A bow gives each facet half of the post that it shares with its neighbor,
  * and the whole jamb of its own sash at the host wall. Other bays keep the jamb of their glazing.
  */
-export function facetJambs(bay: Bay, index: number): FacetJambs {
+function facetJambs(bay: Bay, index: number): FacetJambs {
   if (bayForm(bay) !== 'bow') return [jambOf(bay), jambOf(bay)]
   return [jambAt(bay, index, -1), jambAt(bay, index, 1)]
+}
+
+/** The span of a facet between its posts, given the length of the facet. */
+export function facetClearSpan(bay: Bay, index: number, facetLength: number): FacetClearSpan {
+  return clearSpanBetween(facetLength, facetJambs(bay, index))
 }
 
 /**

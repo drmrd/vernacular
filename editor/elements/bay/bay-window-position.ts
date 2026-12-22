@@ -1,7 +1,7 @@
 import {
+  facetClearSpan,
   facetFaceSpans,
   facetLengths,
-  facetJambs,
   type Bay,
   type BayFace,
   type BayFacetWindow,
@@ -26,9 +26,8 @@ export interface FacetAtFace {
 function facetFrame({ bay, hostThickness, face, facet }: FacetAtFace, window: BayFacetWindow) {
   const length = facetLengths(bay)[facet] as number
   const span = facetFaceSpans(bay, hostThickness, face)[facet] as FacetFaceSpan
-  const [startPost, endPost] = facetJambs(bay, facet)
-  const clearSpan = length - startPost - endPost
-  return { span, width: window.width ?? clearSpan, clearMiddle: startPost + clearSpan / 2 }
+  const clear = facetClearSpan(bay, facet, length)
+  return { span, width: window.width ?? clear.width, clearMiddle: clear.middle }
 }
 
 /** Millimeters from the left end of the facet face to the near edge of its window. */
