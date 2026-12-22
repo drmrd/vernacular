@@ -36,7 +36,7 @@ import {
   planPointer,
   planProbeElement,
   type Probed,
-} from '../elements/roof/roof-tool-plan-test-support'
+} from './plan-pointer-test-support'
 import { GROUND_FLOOR_ID } from '../elements/roof/roof-tool-test-support'
 import { ShellProviders } from '../shell/shell-providers'
 import { ToolRail } from '../shell/tool-rail'

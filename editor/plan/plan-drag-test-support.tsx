@@ -32,7 +32,7 @@ import {
   planPointer,
   planProbeElement,
   type Probed,
-} from '../elements/roof/roof-tool-plan-test-support'
+} from './plan-pointer-test-support'
 import { ShellProviders } from '../shell/shell-providers'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'

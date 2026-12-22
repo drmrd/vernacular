@@ -1,7 +1,7 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addFloor, createOpening, placeOpening } from '../../core'
-import { pressEscape } from '../elements/roof/roof-tool-plan-test-support'
+import { pressEscape } from './plan-keyboard-test-support'
 import {
   cancelPointer,
   DOOR_CENTER,

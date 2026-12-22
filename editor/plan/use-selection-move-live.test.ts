@@ -1,6 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { press, pressEscape } from '../elements/roof/roof-tool-plan-test-support'
+import { press, pressEscape } from './plan-keyboard-test-support'
 import { cancelPointer, mountDragPlan } from './plan-drag-test-support'
 
 afterEach(() => {

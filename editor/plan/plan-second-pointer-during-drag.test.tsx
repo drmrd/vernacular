@@ -1,6 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canvasOfPlan } from '../elements/roof/roof-tool-plan-test-support'
+import { canvasOfPlan } from './plan-pointer-test-support'
 import { mountDragPlan, WALL_END } from './plan-drag-test-support'
 
 afterEach(() => {

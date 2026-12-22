@@ -1,7 +1,7 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { addFloor, type Point } from '../../core'
-import { pressEscape } from '../elements/roof/roof-tool-plan-test-support'
+import { pressEscape } from './plan-keyboard-test-support'
 import { cancelPointer, CHAIR_CENTER, mountDragPlan, UPPER } from './plan-drag-test-support'
 
 afterEach(() => {

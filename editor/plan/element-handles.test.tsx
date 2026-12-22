@@ -1,6 +1,6 @@
 import { act, cleanup, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { pressEscape } from '../elements/roof/roof-tool-plan-test-support'
+import { pressEscape } from './plan-keyboard-test-support'
 import {
   FIRST_ROOF_ID,
   FIXED_HANDLE_ID,
