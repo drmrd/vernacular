@@ -62,19 +62,9 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   replace(commands: readonly CommandOf<Commands>[]): DispatchOutcome {
     if (!this.open) return TRANSACTION_ENDED
     const before = { ...this.host.state }
-    restoreAfter(this.host.state, patchBetween(this.host.state, this.start))
-    try {
-      for (const command of commands) {
-        const outcome = this.host.step(command)
-        if (outcome.status === 'rejected') {
-          restoreAfter(this.host.state, patchBetween(this.host.state, before))
-          return outcome
-        }
-      }
-    } catch (fault) {
-      restoreAfter(this.host.state, patchBetween(this.host.state, before))
-      throw fault
-    }
+    this.restoreTo(this.start)
+    const rejected = this.applyAllOrRestore(commands, before)
+    if (rejected !== undefined) return rejected
     this.commands = [...commands]
     const changes = this.host.readChanges(patchBetween(before, this.host.state))
     return isEmptyChangeSet(changes) ? { status: 'unchanged' } : { status: 'applied', changes }
@@ -115,5 +105,30 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   /** Whether committing now would add an undo step: the transaction is open and holds a command. */
   hasSteps(): boolean {
     return this.open && this.commands.length > 0
+  }
+
+  /**
+   * Applies the commands in order and returns the first rejection. A rejection or a fault puts the
+   * document back as `before`, so a replace that fails leaves the transaction as it was.
+   */
+  private applyAllOrRestore(
+    commands: readonly CommandOf<Commands>[],
+    before: S,
+  ): DispatchOutcome | undefined {
+    let appliedAll = false
+    try {
+      for (const command of commands) {
+        const outcome = this.host.step(command)
+        if (outcome.status === 'rejected') return outcome
+      }
+      appliedAll = true
+      return undefined
+    } finally {
+      if (!appliedAll) this.restoreTo(before)
+    }
+  }
+
+  private restoreTo(document: S): void {
+    restoreAfter(this.host.state, patchBetween(this.host.state, document))
   }
 }
