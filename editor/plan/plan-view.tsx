@@ -382,6 +382,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     session,
     selectedStair: singleSelectedStair(tool, selectedIds, graph.stairs),
     viewport,
+    scope: { tool, activeFloorId },
   })
   return {
     graph,
