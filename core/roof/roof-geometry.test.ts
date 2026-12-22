@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Roof, RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
+import { NO_GUTTER_PARTS } from '../index'
 import { gableEndWalls } from './gable-end-walls'
 import { roofBody, roofFootprint } from './roof-body'
 import { roofEaves } from './roof-eaves'
@@ -116,6 +117,7 @@ describe('deriveRoofGeometry given a roof that the roof rules reject', () => {
       soffits: [],
       fascias: [],
       eaveEnds: [],
+      gutters: NO_GUTTER_PARTS,
     })
   })
 
