@@ -140,6 +140,22 @@ export function aimAtPixel(x: number, y: number): SceneAim {
   }
 }
 
+/** Gives `element` the pointer lock, as a browser does once it has captured the pointer. */
+export function holdPointerLock(element: Element): void {
+  Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true })
+  act(() => {
+    document.dispatchEvent(new Event('pointerlockchange'))
+  })
+}
+
+/** Frees the pointer, as a browser does on Escape or when the window loses focus. */
+export function releasePointerLock(): void {
+  Reflect.deleteProperty(document, 'pointerLockElement')
+  act(() => {
+    document.dispatchEvent(new Event('pointerlockchange'))
+  })
+}
+
 interface PointerAt {
   readonly x: number
   readonly y: number
