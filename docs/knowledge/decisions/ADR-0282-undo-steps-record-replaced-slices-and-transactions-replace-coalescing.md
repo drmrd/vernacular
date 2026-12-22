@@ -71,8 +71,11 @@ stands: no node goes stale when a floor field changes.
 Note of 22 December 2026: section 9.1 of the specification now lists `commitChangeInProgress` on
 the session. The handle calls it when it closes, to end a transaction it does not own. An empty
 group sent through `transact` would also commit the open transaction, but only as a side effect
-that a reader of the handle could not see. No ruling changes, since section 9.4 already said that a
-close commits the open transaction.
+that a reader of the handle could not see. Section 9.4 also said that `canUndo()` is true while a
+transaction is open. That was too broad, since a transaction can hold no step, or only steps that
+changed nothing. It now says that a held step that changed the document makes `canUndo()` true and
+`canRedo()` false, and that otherwise both follow the history. No ruling changes: section 9.4
+already said that a close commits the open transaction and that a redo commits it first.
 
 ## Context
 

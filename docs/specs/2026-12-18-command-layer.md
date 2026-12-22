@@ -322,7 +322,7 @@ One transaction can be open at a time (ADR-0177). The `description` becomes the 
 
 `transact` is for a compound action with no change in progress to show, such as a paste or a placement. It tells subscribers once.
 
-`commitChangeInProgress` is for a caller that does not own the open transaction but has to end it. The handle calls it when it closes (section 9.4), so the last write holds the change in progress as one undo step. Subscribers hear of the commit as they would from the owner.
+`commitChangeInProgress` is for a caller that does not own the open transaction but has to end it. The handle calls it when it closes (section 9.4), so the last write holds the change in progress as one undo step. Subscribers hear of the commit as they would if the owner had committed.
 
 ### 9.2 How it works
 
@@ -367,7 +367,7 @@ A test in `tests/architecture/` holds the split: in `session/` and `app/`, a fil
 
 - `session.dispatch`, `session.transact`, and `beginTransaction` commit the open transaction and then proceed. The earlier owner finds `isOpen()` false; a later `dispatch` or `replace` on its handle is rejected with the rule `session/transaction-ended`, `commit` reports `unchanged`, and `discard` does nothing.
 - `undo` commits the open transaction and then undoes it. The user sees the change in progress go away, as with Escape, and redo brings it back. `redo` with a transaction open commits it, which clears the redo stack as any new edit does, and reports `unchanged`.
-- `canUndo()` is true while a transaction is open.
+- While the open transaction holds a step that changed the document, `canUndo()` is true and `canRedo()` is false: a redo would first commit the transaction, which clears the redo stack. A step that changed nothing does not count. With no such step held, both report what the history holds.
 - Closing the handle commits an open transaction before its last write, so a project closed in the middle of a drag keeps the element where the drag had put it, as one undo step. Autosave on its timer never ends a transaction and never writes one.
 
 The reason is that nothing can get stuck. A transaction whose owner forgot to end it would otherwise block every edit and every save. The cost is that a stray command can cut a drag short at its current position, in a valid state, as one undo step. Section 19 names the alternatives the owner did not take: refusing the other write, or discarding the open transaction.
