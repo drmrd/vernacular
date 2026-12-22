@@ -1,9 +1,8 @@
 import { useContext } from 'react'
-import type { Porch } from '../../../core'
+import { startingFlightPoint, type Porch } from '../../../core'
 import { ActiveToolContext } from '../../tools/active-tool-context'
 import { useArmTool, useToolFeedback } from '../../tools/tool-feedback-context'
 import { PLACE_PORCH_STEPS_TOOL_ID } from './porch-steps-tool'
-import { startingFlightPoint } from './starting-flight-point'
 import { useArmPorchTool } from './use-arm-porch-tool'
 import { STEPS_ADDED, useFinishStepsPlacement } from './use-finish-steps-placement'
 

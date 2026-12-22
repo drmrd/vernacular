@@ -1332,6 +1332,7 @@ export {
   NEW_PORCH_STEPS_TREAD_DEPTH_MM,
   NEW_PORCH_STEPS_WIDTH_MM,
   startingFlightPlace,
+  startingFlightPoint,
   withNewPorchSteps,
 } from './porch/new-porch-steps'
 export { freeOpenEdgeSegments, openEdgeAt } from './porch/open-edge-at'

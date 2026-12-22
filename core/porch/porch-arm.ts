@@ -3,11 +3,11 @@ import { distance, midpoint } from '../geometry/point'
 import { rightAngleRegionOutline } from '../geometry/right-angle-region'
 import { pointOnSegment } from '../geometry/segment'
 import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
-import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
 import { withAttachedEdges, withDefaultKindsWhereChanged } from './porch-attachment'
 import { edgeEnd, longestEdge } from './porch-flight-span'
+import { pointAtPlace } from './new-porch-steps'
 import { houseOutlines } from './porch-house-overlap'
 import { porchOutlineCarriedOver } from './porch-outline-carried-over'
 import { isWithinAJoin } from './porch-placement'
@@ -29,21 +29,13 @@ export function middleOfLongestOpenEdge(porch: Porch): Point | undefined {
   return longest && midpoint(longest.start, edgeEnd(outline, longest))
 }
 
-/** Where the middle of a flight stands in plan. */
-function flightCenter({ outline }: Porch, flight: PorchSteps): Point | undefined {
-  const edge = outline.find(({ id }) => id === flight.edgeId)
-  return (
-    edge && shift(edge.start, unit(subtract(edgeEnd(outline, edge), edge.start)), flight.position)
-  )
-}
-
 /**
  * The flights that still stand on an open edge of the new outline, each in its place in plan on the
  * edge that is there now, which is another edge where the arm splits the old one.
  */
 function flightsLeftBy(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[] {
   const standing = porch.steps.flatMap((flight) => {
-    const center = flightCenter(porch, flight)
+    const center = pointAtPlace(porch.outline, flight)
     const edge = outline.find(
       (candidate) =>
         candidate.kind === 'open' &&

@@ -1,6 +1,8 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
-import { edgeLength, endOf, longestEdge, startOf } from './porch-flight-span'
+import type { Point } from '../model/types'
+import { edgeEnd, edgeLength, endOf, longestEdge, startOf } from './porch-flight-span'
 import { woundStoredPorch } from './porch-winding'
 
 export interface NewFlightPlace {
@@ -176,4 +178,21 @@ export function startingFlightPlace(porch: Porch): NewFlightPlace | undefined {
       undefined,
     )
   return longest && { edgeId: longest.edge.id, position: (longest.gap.start + longest.gap.end) / 2 }
+}
+
+/** The point in plan at the place on its edge of the outline, or undefined where the outline lacks the edge. */
+export function pointAtPlace(
+  outline: readonly PorchEdge[],
+  place: NewFlightPlace,
+): Point | undefined {
+  const edge = outline.find(({ id }) => id === place.edgeId)
+  return (
+    edge && shift(edge.start, unit(subtract(edgeEnd(outline, edge), edge.start)), place.position)
+  )
+}
+
+/** The point on the deck edge where a new flight starts, or undefined when no open side has room. */
+export function startingFlightPoint(porch: Porch): Point | undefined {
+  const place = startingFlightPlace(porch)
+  return place && pointAtPlace(woundStoredPorch(porch).outline, place)
 }
