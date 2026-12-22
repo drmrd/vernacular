@@ -164,6 +164,11 @@
       "id": "put-a-mansard-roof-on-a-porch",
       "title": "puts a mansard roof on a porch, edits its values, and keeps them after a reload",
       "status": "required"
+    },
+    {
+      "id": "add-porch-steps-where-the-ghost-shows",
+      "title": "floats away from the porch, snaps beside an open side, and adds the flight it shows",
+      "status": "required"
     }
   ]
 }
