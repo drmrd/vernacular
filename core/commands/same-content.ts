@@ -13,6 +13,14 @@ export function sameContent(one: unknown, other: unknown): boolean {
   return sameFields(one, other, Object.is)
 }
 
+/** Whether two values of a document hold the same content at every depth, lists and records alike. */
+export function sameContentAtEveryDepth(one: unknown, other: unknown): boolean {
+  if (Object.is(one, other)) return true
+  if (!isObject(one) || !isObject(other)) return false
+  if (Array.isArray(one) !== Array.isArray(other)) return false
+  return sameFields(one, other, sameContentAtEveryDepth)
+}
+
 /** Whether two records have the same keys and, by `isSame`, the same value under each key. */
 export function sameFields(
   one: object,

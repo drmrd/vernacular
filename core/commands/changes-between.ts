@@ -10,6 +10,7 @@ import type { FloorPair } from './floor-changes'
 import { idChanges } from './id-changes'
 import type { ListPair } from './id-changes'
 import { changedParts } from './part-changes'
+import { sameContentAtEveryDepth } from './same-content'
 
 interface StoredElement {
   readonly id: string
@@ -22,7 +23,7 @@ interface Documents {
 }
 
 /**
- * What differs between two documents. An element differs by the identity of its object, by its list,
+ * What differs between two documents. An element differs by its content at every depth, by its list,
  * or by its place there, and a floor by its place or by the content of a field of its own. A list
  * that a document leaves out reads as empty. Every other top-level key is a part, so the result is
  * empty only for two documents with the same content.
@@ -35,7 +36,10 @@ export function changesBetween(
   const floors: ListPair<Floor> = { before: before.floors ?? [], after: after.floors ?? [] }
   const documents = { before, after, floors: floorPairs(floors) }
   const changesOfKinds = kinds.kinds.map(({ id: kind, store }) => {
-    const ids = idChanges(store === undefined ? [] : elementLists(documents, store), Object.is)
+    const ids = idChanges(
+      store === undefined ? [] : elementLists(documents, store),
+      sameContentAtEveryDepth,
+    )
     return { kind, ids }
   })
   const refs = (change: keyof IdChanges): ElementRef[] =>
