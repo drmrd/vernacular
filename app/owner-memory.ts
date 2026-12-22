@@ -213,7 +213,7 @@ function reopenClosed(memory: OwnerMemory, closed: ClosedHandle): void {
     return
   }
   const { handle } = closed
-  const project = handle.session.getProject()
+  const project = handle.session.getCommittedProject()
   const request: OpenRequest = { id: handle.id, location: handle.location, create: () => project }
   const target = { ports, request }
   const reopen = openAfterCloses(target)

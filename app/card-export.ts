@@ -30,7 +30,7 @@ function expectedFileName(
   handle: DocumentHandle | undefined,
   id: string,
 ): string {
-  const shown = handle?.id === id ? handle.session.getProject().meta.name : undefined
+  const shown = handle?.id === id ? handle.session.getCommittedProject().meta.name : undefined
   const card = cards?.find((candidate) => candidate.id === id)
   return bundleFilename(shown ?? card?.name ?? UNNAMED_PROJECT)
 }
