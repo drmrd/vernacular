@@ -79,20 +79,6 @@ function isArmedToolChip(button: HTMLElement): boolean {
   )
 }
 
-/**
- * True when Enter landed on a focused button that activates on it, except the chip
- * of the armed tool, which keeps Enter for the tool (ADR-0115, ADR-0155). Every
- * other focused button owns Enter, so a tool never drops a vertex or places an
- * opening on the press that clicks the button. A checked radio in any other group,
- * such as the Edit layer group, is an ordinary button.
- */
-export function buttonOwnsEnter(target: EventTarget | null, key: string): boolean {
-  if (key !== 'Enter' || !(target instanceof HTMLElement) || target.tagName !== 'BUTTON') {
-    return false
-  }
-  return !isArmedToolChip(target)
-}
-
 /** Marks a button that arms a tool, which keeps Enter and Space for the tool while it is pressed. */
 export const ARMED_TOOL_CONTROL_ATTRIBUTE = 'data-armed-tool-control'
 
@@ -104,15 +90,31 @@ function isPressedArmedToolControl(button: HTMLElement): boolean {
 }
 
 /**
- * True when Enter or Space landed on a focused button, which activates on both, except the chip of
- * the armed tool and a pressed control that armed the tool: those keep the keys for the tool.
+ * A focused button that keeps its own activation keys: any button except the chip of the armed
+ * tool and a pressed control that armed the tool, which leave the keys to the tool (ADR-0115,
+ * ADR-0155). A checked radio in any other group, such as the Edit layer group, is an ordinary
+ * button.
  */
+function isOrdinaryButton(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.tagName === 'BUTTON' &&
+    !isArmedToolChip(target) &&
+    !isPressedArmedToolControl(target)
+  )
+}
+
+/**
+ * True when Enter landed on an ordinary focused button, which activates on it, so a tool never
+ * drops a vertex or places an opening on the press that clicks the button.
+ */
+export function buttonOwnsEnter(target: EventTarget | null, key: string): boolean {
+  return key === 'Enter' && isOrdinaryButton(target)
+}
+
+/** True when Enter or Space landed on an ordinary focused button, which activates on both. */
 function buttonOwnsActivation(event: KeyboardEvent): boolean {
-  const { target } = event
-  if (!isActivationKey(event) || !(target instanceof HTMLElement) || target.tagName !== 'BUTTON') {
-    return false
-  }
-  return !isArmedToolChip(target) && !isPressedArmedToolControl(target)
+  return isActivationKey(event) && isOrdinaryButton(event.target)
 }
 
 // The keystrokes a tool has already answered. Held weakly, so an event is

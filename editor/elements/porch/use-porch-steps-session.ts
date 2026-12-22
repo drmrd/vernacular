@@ -48,6 +48,9 @@ function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchSte
  * returns to Select. Any other press says where steps go and leaves the tool armed. Without a
  * selected porch there is nothing to add steps to, so the tool returns to Select.
  *
+ * Armed from the keyboard, the ghost starts at the starting place and the tool says that the
+ * flight is ready. The arrow keys move the ghost, and Enter or Space adds the flight at it.
+ *
  * The session keeps its identity across renders: its handlers call those of the latest commit, so
  * a pointer move that redraws the ghost does not hand the panes a new session.
  */
@@ -62,7 +65,7 @@ export function usePorchStepsSession(): ToolSession {
     ready:
       selected &&
       feedback.candidate &&
-      readyAt(selected, feedback.candidate, (name) => porchStepsReadySentence(name)),
+      readyAt(selected, feedback.candidate, porchStepsReadySentence),
   }))
   useEffect(() => {
     if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
