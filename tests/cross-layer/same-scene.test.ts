@@ -64,8 +64,14 @@ function recolor(mesh: Mesh): void {
   }
 }
 
-function duplicateElementKeys(nodes: readonly { element: { kind: string; id: string } }[]) {
-  const keys = nodes.map(({ element }) => `${element.kind}:${element.id}`)
+// Every window of a bay carries the bay as its element (ADR-0280), so those nodes are told apart by
+// their own id; every other node must hold its element key alone.
+function duplicateElementKeys(
+  nodes: readonly { id: string; element: { kind: string; id: string } }[],
+) {
+  const keys = nodes.map(({ id, element }) =>
+    element.kind === 'bay' ? `${element.kind}:${id}` : `${element.kind}:${element.id}`,
+  )
   return keys.filter((key, index) => keys.indexOf(key) !== index)
 }
 
