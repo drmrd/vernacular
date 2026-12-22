@@ -26,9 +26,13 @@ import { EAST_OUT, FRONT_FACE_MM } from './porch-tool-test-support'
 
 const ONE_METER_MM = 1000
 const NEAR_ENOUGH_MM = 1
+const JUST_OUTSIDE_MM = 20
 
 /** The middle of the east side of the front porch, on the side itself. */
 export const EAST_MIDDLE: Point = { x: EAST_OUT.x, y: (FRONT_FACE_MM + EAST_OUT.y) / 2 }
+
+/** Over the south side of the front porch, east of the flight it holds there, where the ghost snaps. */
+export const ON_THE_SOUTH_SIDE: Point = { x: 6000, y: EAST_OUT.y - JUST_OUTSIDE_MM }
 
 /** The point this far outside the east side, level with its middle; negative is inside the deck. */
 export function eastOf(distanceMm: number): Point {
