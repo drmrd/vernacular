@@ -134,14 +134,18 @@ function usePlacementPointer(placementPointer: PlacementPointer, takesPointer: b
   }, [domElement, camera, store, takesPointer, aimAt, resting])
 }
 
-// The eye looks down the negated third column of its world matrix, and plan y is world -z.
-function planForwardOf(camera: SceneCamera): Point {
+// Below this length of its level part, the eye looks too nearly straight down to name a direction.
+const LEAST_LEVEL_LENGTH = 1e-6
+
+// The eye looks down the negated third column of its world matrix, and plan y is world -z. Null
+// for an eye that looks straight up or down, so the arrow keys keep the plan directions.
+function planForwardOf(camera: SceneCamera): Point | null {
   camera.updateMatrixWorld()
   const { elements } = camera.matrixWorld
   const x = -elements[8]
   const y = elements[10]
   const length = Math.hypot(x, y)
-  return { x: x / length, y: y / length }
+  return length < LEAST_LEVEL_LENGTH ? null : { x: x / length, y: y / length }
 }
 
 // While a placement is held the store knows which way the camera looks in plan, from the hold on
