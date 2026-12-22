@@ -4,9 +4,11 @@ import {
   houseProject,
   houseWall,
   houseWalls,
+  houseWithUpperFloor,
   southBay,
 } from '../../bay/bay-house-test-support'
 import type { Bay } from '../../model/bay'
+import { createOpening } from '../../model/factories'
 import type { Point } from '../../model/types'
 import { SvgPlanExporter } from './svg-plan-exporter'
 
@@ -55,8 +57,8 @@ function wallStrokes(svg: string): Stroke[] {
  */
 function planToHouse(svg: string): (point: Point) => Point {
   const strokes = wallStrokes(svg)
-  const west = strokes.find((stroke) => stroke.wallId === 'west')
-  const north = strokes.find((stroke) => stroke.wallId === 'north')
+  const west = strokes.find((stroke) => stroke.wallId.endsWith('west'))
+  const north = strokes.find((stroke) => stroke.wallId.endsWith('north'))
   const originX = west?.from.x ?? Number.NaN
   const northY = north?.from.y ?? Number.NaN
   return (point) => ({ x: point.x - originX, y: NORTH_MM - (point.y - northY) })
@@ -105,6 +107,19 @@ function pointsOf(shape: string): Point[] {
     x: numbers[index * 2] ?? Number.NaN,
     y: numbers[index * 2 + 1] ?? Number.NaN,
   }))
+}
+
+/** Every point that the shapes in the group of one node name, in SVG units. */
+function groupPoints(svg: string, nodeId: string): Point[] {
+  const group = new RegExp(`<g data-node-id="${nodeId}">(.*?)</g>`, 's').exec(svg)?.[1] ?? ''
+  const lineEnds = [...group.matchAll(/x1="([^"]*)" y1="([^"]*)" x2="([^"]*)" y2="([^"]*)"/g)]
+  return [
+    ...(group.match(/<(?:polygon|polyline) [^>]*>/g) ?? []).flatMap(pointsOf),
+    ...lineEnds.flatMap(([, x1, y1, x2, y2]) => [
+      { x: number(x1), y: number(y1) },
+      { x: number(x2), y: number(y2) },
+    ]),
+  ]
 }
 
 describe('SVG export of the host wall of a bay', () => {
@@ -229,5 +244,45 @@ describe('SVG export of the head lines of a bay', () => {
     const svg = exportedPlan([southBay({ width: 7800, headHeight: HEAD_HEIGHT })])
 
     expect(headLines(svg)).toHaveLength(1)
+  })
+})
+
+describe('SVG export of an oriel', () => {
+  it('opens the wall of its own story and draws its facets and windows there, not below', () => {
+    const oriel = southBay({ hostWallId: 'upper-south', support: 'bracket' })
+    const svg = new SvgPlanExporter().export(houseWithUpperFloor([oriel])).content
+
+    expectStretches(stretchesOf(svg, 'upper-south'), [
+      { from: 0, to: 2800, cap: 'butt' },
+      { from: 5200, to: 8000, cap: 'butt' },
+    ])
+    expectStretches(stretchesOf(svg, 'south'), [{ from: 0, to: 8000, cap: 'round' }])
+    for (const index of [0, 1, 2]) {
+      expect(stretchesOf(svg, `bay:bay-1:facet:${index}`)).not.toEqual([])
+      expect(svg).toContain(`<g data-node-id="opening:bay:bay-1:window:${index}">`)
+    }
+  })
+})
+
+describe('SVG export of a garden window beside a bay', () => {
+  it('draws the box outside its own window and keeps the gap of each in the wall', () => {
+    const gardenWindow = createOpening({
+      id: 'garden-1',
+      type: 'garden-window',
+      hostWallId: 'south',
+      position: 1200,
+      width: 900,
+    })
+    const floor = houseFloor([southBay()], { openings: [gardenWindow] })
+    const svg = new SvgPlanExporter().export(houseProject(floor)).content
+
+    expectStretches(stretchesOf(svg, 'south'), [
+      { from: 0, to: 750, cap: 'butt' },
+      { from: 1650, to: 2800, cap: 'butt' },
+      { from: 5200, to: 8000, cap: 'butt' },
+    ])
+    const box = groupPoints(svg, 'opening:garden-1').map(planToHouse(svg))
+    // The default projection of 350 mm, measured from the outer face of the wall.
+    expect(Math.min(...box.map(({ y }) => y))).toBeCloseTo(-HALF_WALL - 350, 3)
   })
 })
