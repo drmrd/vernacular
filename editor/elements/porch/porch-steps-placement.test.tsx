@@ -1,15 +1,9 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-  openEdgeAt,
-  PORCH_KIND_ID,
-  withNewPorchSteps,
-  type Point,
-  type Porch,
-  type PorchSteps,
-} from '../../../core'
+import { openEdgeAt, PORCH_KIND_ID, withNewPorchSteps, type Point, type Porch } from '../../../core'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
 import { planNotice } from '../roof/roof-tool-test-support'
+import { flightCenter } from './porch-steps-ghost-test-support'
 import {
   activeToolName,
   clickAddSteps,
@@ -27,17 +21,6 @@ const CENTER_PRECISION = -1
 
 /** A press 20 mm outside the edge opposite the wall, at x = 2000. */
 const BESIDE_FAR_EDGE: Point = { x: 2000, y: FAR_FACE_MM - OUTSIDE_MM }
-
-function centerOf(porch: Porch, flight: PorchSteps): Point {
-  const index = porch.outline.findIndex((edge) => edge.id === flight.edgeId)
-  const start = porch.outline[index]!.start
-  const end = porch.outline[(index + 1) % porch.outline.length]!.start
-  const length = Math.hypot(end.x - start.x, end.y - start.y)
-  return {
-    x: start.x + ((end.x - start.x) * flight.position) / length,
-    y: start.y + ((end.y - start.y) * flight.position) / length,
-  }
-}
 
 async function mountArmed(porch?: Porch) {
   const mounted = mountSelectedPorch(porch)
@@ -57,7 +40,7 @@ describe('a press on an open side while the placement is armed', () => {
     expect(stored.steps).toHaveLength(porch.steps.length + 1)
     const flight = stored.steps.at(-1)!
     expect(flight.width).toBe(FLIGHT_WIDTH_MM)
-    const center = centerOf(stored, flight)
+    const center = flightCenter(stored, flight)
     expect(center.x).toBeCloseTo(BESIDE_FAR_EDGE.x, CENTER_PRECISION)
     expect(center.y).toBeCloseTo(FAR_FACE_MM, CENTER_PRECISION)
     expect(activeToolName()).toBe('Select')
@@ -174,7 +157,7 @@ describe('a press near a corner of the porch', () => {
       const flight = storedPorch()!.steps.at(-1)!
       expect({ ...flight, id: '' }).toEqual({ ...expected, id: '' })
       if (on !== undefined) {
-        expect(centerOf(storedPorch()!, flight)[on.axis]).toBeCloseTo(on.line, CENTER_PRECISION)
+        expect(flightCenter(storedPorch()!, flight)[on.axis]).toBeCloseTo(on.line, CENTER_PRECISION)
       }
     },
   )
