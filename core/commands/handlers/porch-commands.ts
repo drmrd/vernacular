@@ -1,7 +1,6 @@
 import type { Porch, PorchEdge, PorchParameters, PorchRoof, PorchSteps } from '../../model/porch'
 import type { PorchRoofFormChange } from '../../porch/porch-roof-form'
-import type { CommandOf, LegacyCoalescing } from '../command'
-import { coalesceMatchingParams } from './coalesce-matching-params'
+import type { CommandOf } from '../command'
 
 export const ADD_PORCH = 'floor/add-porch'
 
@@ -91,14 +90,11 @@ export function setPorchParameters(
   floorId: string,
   porchId: string,
   parameters: PorchParameters,
-): CommandOf<PorchCommands, typeof SET_PORCH_PARAMETERS> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_PARAMETERS> {
   return {
     type: SET_PORCH_PARAMETERS,
     params: { floorId, porchId, parameters },
     description: 'Set porch parameters',
-    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
-      setPorchParameters(floorId, porchId, parameters),
-    ),
   }
 }
 
@@ -114,14 +110,11 @@ export function setPorchSteps(
   floorId: string,
   porchId: string,
   steps: PorchSteps[],
-): CommandOf<PorchCommands, typeof SET_PORCH_STEPS> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_STEPS> {
   return {
     type: SET_PORCH_STEPS,
     params: { floorId, porchId, steps },
     description: 'Set porch steps',
-    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
-      setPorchSteps(floorId, porchId, steps),
-    ),
   }
 }
 

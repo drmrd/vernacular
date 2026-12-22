@@ -1,9 +1,8 @@
 import { createFloor, type NewFloorOptions } from '../../model/factories'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag, UnitSystem } from '../../model/types'
-import type { CommandHandler, CommandOf, LegacyCoalescing } from '../command'
+import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
-import { coalesceMatchingParams } from './coalesce-matching-params'
 import {
   RENAME_PROJECT,
   SET_UNITS,
@@ -79,12 +78,11 @@ export function removeFloor(
 export function renameFloor(
   floorId: string,
   name: string,
-): CommandOf<FloorAndProjectCommands, typeof RENAME_FLOOR> & LegacyCoalescing {
+): CommandOf<FloorAndProjectCommands, typeof RENAME_FLOOR> {
   return {
     type: RENAME_FLOOR,
     params: { floorId, name },
     description: `Rename floor to "${name}"`,
-    coalesceWith: coalesceMatchingParams({ floorId }, () => renameFloor(floorId, name)),
   }
 }
 
