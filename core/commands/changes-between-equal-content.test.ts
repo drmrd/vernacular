@@ -60,6 +60,40 @@ describe('changesBetween on documents with equal content', () => {
     ).toEqual(NO_CHANGES)
   })
 
+  it('lists nothing for a floor whose extensions are an equal copy at every depth', () => {
+    const before: Floor = { ...GROUND, extensions: { probe: { value: 1 } } }
+    const after: Floor = { ...GROUND, extensions: { probe: { value: 1 } } }
+
+    expect(between({ floors: [before] }, { floors: [after] })).toEqual(listing())
+  })
+
+  it('lists a floor when a value deep in its extensions differs', () => {
+    const before: Floor = { ...GROUND, extensions: { probe: { value: 1 } } }
+    const after: Floor = { ...GROUND, extensions: { probe: { value: 2 } } }
+
+    expect(between({ floors: [before] }, { floors: [after] })).toEqual(
+      listing({ floorsChanged: ['ground'] }),
+    )
+  })
+
+  it('lists a wall whose extensions hold another date, because dates compare by identity', () => {
+    const before = { ...SOUTH, extensions: { seen: new Date(0) } }
+    const after = { ...SOUTH, extensions: { seen: new Date(1) } }
+
+    expect(
+      between(
+        { floors: [{ ...GROUND, walls: [before, NORTH] }] },
+        { floors: [{ ...GROUND, walls: [after, NORTH] }] },
+      ),
+    ).toEqual(listing({ changed: ['wall:south'] }))
+  })
+
+  it('lists the extensions part when it holds another date', () => {
+    expect(
+      between({ extensions: { seen: new Date(0) } }, { extensions: { seen: new Date(1) } }),
+    ).toEqual(listing({ parts: ['extensions'] }))
+  })
+
   it('lists nothing for lists that are absent in one document and empty in the other', () => {
     const withEmptyRoofs: Floor = { ...GROUND, roofs: [] }
 

@@ -59,6 +59,30 @@ const NESTED_COPIES: Partial<Record<ProjectPart, (project: Project) => Partial<P
   },
 }
 
+/** A part with one value inside a nested object changed and the object count and list length kept. */
+const NESTED_CHANGES: Partial<Record<ProjectPart, (project: Project) => Partial<Project>>> = {
+  meta: (project) => ({
+    meta: { ...project.meta, registryVersions: { ...project.meta.registryVersions, walls: 2 } },
+  }),
+  roomRecords: (project) => ({
+    roomRecords: required(project.roomRecords).map((record, index) =>
+      index === 0 ? { ...record, name: 'Pantry' } : { ...record },
+    ),
+  }),
+  paint: (project) => ({
+    paint: Object.fromEntries(
+      Object.entries(required(project.paint)).map(([key, value]) => [
+        key,
+        { ...value, finishId: 'another-finish' },
+      ]),
+    ),
+  }),
+  site: (project) => {
+    const site = required(project.site)
+    return { site: { ...site, latLong: { ...required(site.latLong), latitude: 12.5 } } }
+  },
+}
+
 describe('changesBetween on the parts of a project', () => {
   it.each(PARTS)('lists %s when its value changes', (part) => {
     const project = schemaFixture()
@@ -81,12 +105,22 @@ describe('changesBetween on the parts of a project', () => {
   )
 
   it.each(Object.keys(NESTED_COPIES))(
-    'lists %s when one nested object is replaced by an equal copy, because values compare by identity',
+    'lists nothing for %s when one nested object is replaced by an equal copy',
     (part) => {
       const project = schemaFixture()
       const copied = required(NESTED_COPIES[part as ProjectPart])
 
-      expect(between(project, { ...project, ...copied(project) })).toEqual(
+      expect(between(project, { ...project, ...copied(project) })).toEqual(listing())
+    },
+  )
+
+  it.each(Object.keys(NESTED_CHANGES))(
+    'lists %s when a value inside one nested object changes',
+    (part) => {
+      const project = schemaFixture()
+      const changed = required(NESTED_CHANGES[part as ProjectPart])
+
+      expect(between(project, { ...project, ...changed(project) })).toEqual(
         listing({ parts: [part] }),
       )
     },
