@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../../core'
 import { ToolFeedbackContext, type ToolFeedback } from '../tools/tool-feedback-context'
 import { ToolFeedbackLayer } from './tool-feedback-layer'
+import { inertToolFeedbackValue } from './tool-feedback-test-support'
 import { worldToScreen, type Viewport } from './viewport'
 
 const VIEWPORT: Viewport = { scale: 0.5, offset: { x: 10, y: 200 } }
@@ -15,16 +16,8 @@ const OUTLINE: readonly Point[] = [
 ]
 
 function renderLayer(feedback: ToolFeedback): HTMLElement {
-  const value = {
-    feedback,
-    attempt: 1,
-    show: () => {},
-    clear: () => {},
-    moveOutline: () => {},
-    removeOutline: () => {},
-  }
   const { container } = render(
-    <ToolFeedbackContext.Provider value={value}>
+    <ToolFeedbackContext.Provider value={inertToolFeedbackValue(feedback)}>
       <ToolFeedbackLayer viewport={VIEWPORT} />
     </ToolFeedbackContext.Provider>,
   )
