@@ -59,16 +59,37 @@ function frontCornerReach(sideAngle: number | undefined, facetHalf: number): num
   return facetHalf * Math.tan(toRadians(sideAngle ?? SQUARE_DEGREES) / 2)
 }
 
+/** What the spans and the measures of one face of a bow are worked out from. Angles in radians. */
+interface BowFaceFrame {
+  readonly hostHalf: number
+  readonly facetHalf: number
+  readonly radius: number
+  /** Between one facet and the next. */
+  readonly turn: number
+  /** Between the host wall and the chord of an end facet. */
+  readonly endAngle: number
+  /** 1 at the outer face, -1 at the inner face. */
+  readonly outward: number
+}
+
+function bowFaceFrame(bay: Bay, hostThickness: number, face: BayFace): BowFaceFrame {
+  const { radius, halfAngle, turn } = bowArc(bay)
+  return {
+    hostHalf: hostThickness / 2,
+    facetHalf: (bay.wallThickness ?? hostThickness) / 2,
+    radius,
+    turn,
+    endAngle: halfAngle - turn / 2,
+    outward: face === 'outer' ? 1 : -1,
+  }
+}
+
 /**
  * The spans of one face of the facets of a bow. Each end facet meets the host wall at the angle of
  * its chord, and each facet turns from the one before it by the same angle.
  */
-function bowFacetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): FacetFaceSpan[] {
-  const hostHalf = hostThickness / 2
-  const facetHalf = (bay.wallThickness ?? hostThickness) / 2
-  const { halfAngle, turn } = bowArc(bay)
-  const endAngle = halfAngle - turn / 2
-  const outward = face === 'outer' ? 1 : -1
+function bowFacetFaceSpans(bay: Bay, frame: BowFaceFrame): FacetFaceSpan[] {
+  const { hostHalf, facetHalf, turn, endAngle, outward } = frame
   const hostInset = (outward * (hostHalf - facetHalf * Math.cos(endAngle))) / Math.sin(endAngle)
   const turnInset = -outward * facetHalf * Math.tan(turn / 2)
   const length = bowFacetLength(bay)
@@ -81,7 +102,7 @@ function bowFacetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): Face
 
 /** The span of one face of each facet, from the one nearest the start of the host wall. */
 export function facetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): FacetFaceSpan[] {
-  if (bayForm(bay) === 'bow') return bowFacetFaceSpans(bay, hostThickness, face)
+  if (bayForm(bay) === 'bow') return bowFacetFaceSpans(bay, bowFaceFrame(bay, hostThickness, face))
   const hostHalf = hostThickness / 2
   const facetHalf = (bay.wallThickness ?? hostThickness) / 2
   const angles = sideAngles(bay)
@@ -103,20 +124,17 @@ export function facetFaceSpans(bay: Bay, hostThickness: number, face: BayFace): 
  * and at the middle corner for an even count, which the face reaches past its centerline.
  */
 function bowFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFaceMeasures {
-  const hostHalf = hostThickness / 2
-  const facetHalf = (bay.wallThickness ?? hostThickness) / 2
-  const { radius, halfAngle, turn } = bowArc(bay)
-  const endAngle = halfAngle - turn / 2
-  const outward = face === 'outer' ? 1 : -1
+  const frame = bowFaceFrame(bay, hostThickness, face)
+  const { hostHalf, facetHalf, radius, turn, endAngle, outward } = frame
+  const endReach = (outward * (facetHalf - hostHalf * Math.cos(endAngle))) / Math.sin(endAngle)
   const isOdd = (bay.segments ?? 0) % 2 === 1
   const depth = isOdd
     ? bay.depth - radius * (1 - Math.cos(turn / 2)) + outward * (facetHalf - hostHalf)
     : bay.depth + outward * (facetHalf / Math.cos(turn / 2) - hostHalf)
   return {
-    width:
-      bay.width + (outward * 2 * (facetHalf - hostHalf * Math.cos(endAngle))) / Math.sin(endAngle),
+    width: bay.width + 2 * endReach,
     depth,
-    facetLengths: bowFacetFaceSpans(bay, hostThickness, face).map(({ start, end }) => end - start),
+    facetLengths: bowFacetFaceSpans(bay, frame).map(({ start, end }) => end - start),
   }
 }
 
