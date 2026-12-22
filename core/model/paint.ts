@@ -118,7 +118,10 @@ export function withoutPaintKeys(
   return kept.length > 0 ? Object.fromEntries(kept) : undefined
 }
 
-/** Joins the parts of a surface key; no id inside a key may contain it. */
+/**
+ * Joins the parts of a surface key. Only the wall id of a wall face may contain it (the id of a
+ * facet of a bay does); `surfaceKeyOwnerId` reads such an id up to the side.
+ */
 export const SURFACE_KEY_SEPARATOR = ':'
 
 /** The stable string key the paint store is keyed by. Derivation-independent. */
