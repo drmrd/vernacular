@@ -25,6 +25,7 @@ sourceFiles:
     core/commands/history.ts,
     core/commands/change-set.ts,
     core/commands/changes-between.ts,
+    core/commands/same-content.ts,
     session/editor-session/editor-session.ts,
     core/scene/floor-fields.ts,
   ]
@@ -85,6 +86,16 @@ with the draw calls of the same command made as a committed edit, which still sh
 transaction adds no draw of its own. No ruling changes, and `plan-draw-counts.test.ts` still gates
 the count of the unedited project.
 
+Note of 22 December 2026, for issue #1709: decisions 2 and 3 no longer let identity decide for
+elements. As first accepted, an element was unchanged only when it was the same object, and a part
+or a floor field was compared one level deep. A handler that built an object again with equal values
+therefore reported a change, and 41 of the 92 sample commands added an undo step that did nothing
+when they were sent a second time. The comparison now reads content at every depth for elements,
+floor fields, and parts. A value that is neither a plain record nor a list is the same only when it
+is the same object. This reverses the sentence "identity still decides for elements" in the
+amendment of 20 December. The rest stands: an undo step is the record of replaced slices, the
+change set is worked out by one comparison, and a command with an empty change set is `unchanged`.
+
 ## Context
 
 The refactor round decided that commands and undo steps become data, that each command reports a
@@ -119,9 +130,10 @@ stack. Ten commands merge into the previous history entry through `coalesceWith`
 2. **The change set is worked out by comparison.** One function in `core/` compares the replaced
    slices, before against after, and lists the created, changed, and removed elements as element
    references, the floors that changed, and the other top-level parts whose content changed.
-   Elements are compared by id, object identity, and place: an element is unchanged only when it is
-   the same object, in the same list, at the same place among the elements that both documents hold.
-   A floor is changed when a field of its own differs or when its place among the floors differs.
+   Elements are compared by id, content, and place: an element is unchanged only when it holds the
+   same content at every depth, in the same list, at the same place among the elements that both
+   documents hold. A floor is changed when a field of its own differs in content at any depth or
+   when its place among the floors differs.
    Handlers declare nothing. Each element kind names the list that stores its elements, so the
    comparison keeps no list of kinds, and whatever no kind names is compared as a field of its floor
    or as a part of the project. The change set is therefore empty only when the two documents hold
@@ -130,10 +142,9 @@ stack. Ten commands merge into the previous history entry through `coalesceWith`
 
 3. **`dispatch` returns an outcome with three cases.** `applied` carries the change set. `unchanged`
    means the command was valid and its change set is empty: the slices it replaced are put back, no
-   history entry is added, the redo stack is kept, and no subscriber is told. Floor fields and parts
-   are compared by content, so a floor field set to the value it has is `unchanged`. A command that
-   writes an equal value into a new element object is `applied`, because identity decides for
-   elements. `rejected` carries the broken rule. `undo` and `redo` return the same type. A program
+   history entry is added, the redo stack is kept, and no subscriber is told. Elements, floor
+   fields, and parts are compared by content at every depth, so a command that writes the values a
+   thing already has is `unchanged`, whether or not its handler built new objects. `rejected` carries the broken rule. `undo` and `redo` return the same type. A program
    fault is not an outcome; it is reverted and thrown as before.
 
 4. **The command map is composed from the handler files.** Each handler file declares the part of
@@ -297,6 +308,8 @@ For a stored document that breaks a rule:
 - No handler is rewritten for data inverses or change sets. The work is in the dispatcher, one
   comparison function, and one field on each kind descriptor.
 - A stale id no longer costs an undo step or clears the redo stack.
+- A command sent a second time, and a drag or a key run that ends where it began, add no undo step
+  and keep the redo stack.
 - No history entry has an empty change set. Until `coalesceWith` is removed, a command that merges
   into the previous entry is reported as `applied` with its own change set, the merged entry takes
   the change set of the merged slices, and an entry whose change set is empty is removed. A
