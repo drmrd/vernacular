@@ -3,7 +3,9 @@ import type { Bay } from '../model/bay'
 import { overlapsAnySpan } from '../model/opening-overlap'
 import type { Floor, Opening, Wall } from '../model/types'
 import { clampedOpeningPlacement } from '../topology/openings'
+import { bayForm } from './bay-facets'
 import { checkBaySize } from './bay-rules'
+import { bowSegmentCount } from './bow-arc'
 
 /** The lists of a floor that decide which of its bays are drawn, and where. */
 export type BayFloor = Pick<Floor, 'walls' | 'openings' | 'bays'>
@@ -45,6 +47,11 @@ export function slidOntoHostWall(bay: Bay, floor: Pick<Floor, 'walls'>): Bay {
     : slidOntoWall(bay, pathLength(wallPath(hostWall)), hostWall.thickness)
 }
 
+/** A bow that leaves out its facet count is drawn with the default count of its type. */
+function withDrawnCount(bay: Bay): Bay {
+  return bayForm(bay) === 'bow' ? { ...bay, segments: bowSegmentCount(bay) } : bay
+}
+
 function placeOnWall(
   bay: Bay,
   floor: BayFloor,
@@ -55,7 +62,7 @@ function placeOnWall(
   const slid = slidOntoWall(bay, pathLength(wallPath(hostWall)), hostWall.thickness)
   const openings = drawnOpenings(hostWall, floor.openings)
   const isBlocked =
-    checkBaySize(slid, hostWall) !== undefined ||
+    checkBaySize(withDrawnCount(slid), hostWall) !== undefined ||
     overlapsAnySpan(slid, [...openings, ...earlier.map((placement) => placement.bay)])
   return isBlocked ? undefined : { bay: slid, hostWall }
 }

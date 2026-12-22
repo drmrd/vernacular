@@ -1,7 +1,7 @@
 import { toRadians } from '../environment/angle-units'
 import type { Bay } from '../model/bay'
 import { bayForm, facetLengths, sideAngles } from './bay-facets'
-import { bowArc, bowFacetLength } from './bow-arc'
+import { bowArc, bowFacetLength, bowSegmentCount } from './bow-arc'
 
 /** The side of its walls that a bay is measured along: outside the house, or inside the room. */
 export type BayFace = 'outer' | 'inner'
@@ -93,7 +93,7 @@ function bowFacetFaceSpans(bay: Bay, frame: BowFaceFrame): FacetFaceSpan[] {
   const hostInset = (outward * (hostHalf - facetHalf * Math.cos(endAngle))) / Math.sin(endAngle)
   const turnInset = -outward * facetHalf * Math.tan(turn / 2)
   const length = bowFacetLength(bay)
-  const count = bay.segments ?? 0
+  const count = bowSegmentCount(bay)
   return Array.from({ length: count }, (_, facet) => ({
     start: facet === 0 ? hostInset : turnInset,
     end: length - (facet === count - 1 ? hostInset : turnInset),
@@ -127,7 +127,7 @@ function bowFaceMeasures(bay: Bay, hostThickness: number, face: BayFace): BayFac
   const frame = bowFaceFrame(bay, hostThickness, face)
   const { hostHalf, facetHalf, radius, turn, endAngle, outward } = frame
   const endReach = (outward * (facetHalf - hostHalf * Math.cos(endAngle))) / Math.sin(endAngle)
-  const isOdd = (bay.segments ?? 0) % 2 === 1
+  const isOdd = bowSegmentCount(bay) % 2 === 1
   const depth = isOdd
     ? bay.depth - radius * (1 - Math.cos(turn / 2)) + outward * (facetHalf - hostHalf)
     : bay.depth + outward * (facetHalf / Math.cos(turn / 2) - hostHalf)
