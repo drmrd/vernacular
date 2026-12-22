@@ -54,6 +54,14 @@ function porchRoofOf(document: Json): Json {
   return porch.roof as Json
 }
 
+function profileOf(roof: Json): Json {
+  return roof.profile as Json
+}
+
+function breaksOf(roof: Json): Json[] {
+  return profileOf(roof).breaks as Json[]
+}
+
 describe('a porch roof profile in a document', () => {
   it('survives an encode and a decode, written at the revision that adds it', () => {
     const porch = porchWith(DECK_PROFILE)
@@ -89,5 +97,45 @@ describe('a porch roof profile in a document', () => {
 
   it('accepts a pitchAbove of 0, which is a flat deck', () => {
     expect(failureKindOf(writtenDocument(projectWith(porchWith(DECK_PROFILE))))).toBeUndefined()
+  })
+
+  it.each([
+    {
+      name: 'an unknown key in the profile',
+      damage: (roof: Json) => (profileOf(roof).stray = 1),
+    },
+    {
+      name: 'an unknown key in a break',
+      damage: (roof: Json) => (breaksOf(roof)[0]!.stray = 1),
+    },
+    {
+      name: 'a break with no pitchAbove',
+      damage: (roof: Json) => delete breaksOf(roof)[0]!.pitchAbove,
+    },
+    {
+      name: 'a break with no height',
+      damage: (roof: Json) => delete breaksOf(roof)[0]!.height,
+    },
+    {
+      name: 'a break height of 0',
+      damage: (roof: Json) => (breaksOf(roof)[0]!.height = 0),
+    },
+    {
+      name: 'a negative break height',
+      damage: (roof: Json) => (breaksOf(roof)[0]!.height = -1),
+    },
+    {
+      name: 'a negative pitchAbove',
+      damage: (roof: Json) => (breaksOf(roof)[0]!.pitchAbove = -0.1),
+    },
+    {
+      name: 'an empty list of breaks',
+      damage: (roof: Json) => (profileOf(roof).breaks = []),
+    },
+  ])('is refused with $name', ({ damage }) => {
+    const document = writtenDocument(projectWith(porchWith(DECK_PROFILE)))
+    damage(porchRoofOf(document))
+
+    expect(failureKindOf(document)).toBe('format-rules')
   })
 })
