@@ -98,6 +98,9 @@ export function flightCandidate(
 
 /** The flight a view draws for a candidate of either kind. The lift of a snapped one is 0. */
 export function candidateFlight(candidate: FlightCandidate): CandidateFlight {
-  if (candidate.kind === 'floating') return candidate
+  if (candidate.kind === 'floating') {
+    const { derived, span, lift } = candidate
+    return { derived, span, lift }
+  }
   return { derived: candidate.preview.derived, span: candidate.preview.span, lift: 0 }
 }
