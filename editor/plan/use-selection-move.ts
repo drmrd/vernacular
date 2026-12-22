@@ -10,9 +10,6 @@ import { useSelection, type EditorSession } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
-import { createDragTransaction, type DragTransaction } from './drag-transaction'
-import { useCancelDragOnEscape } from './use-cancel-drag-on-escape'
-import { useDiscardDragWithItsTool } from './use-discard-drag-with-its-tool'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
 import {
@@ -25,7 +22,8 @@ import {
 } from './move-drag'
 import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
 interface SelectionMoveDeps {
@@ -52,8 +50,6 @@ export interface SelectionMove extends PlanDragHandlers {
 
 interface SelectionDrag {
   state: MoveDragState
-  /** Holds the move in the session from the first step until the release. */
-  transaction: DragTransaction
   ghost: readonly PreviewSegment[]
   readout: DragReadout | undefined
 }
@@ -85,7 +81,7 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 
 /** What a press on the selection takes: a ghost of it in place, or null off the selection. */
 function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionDrag | null {
-  const { session, graph, hiddenNodeIds, selectedIds, tool, preferences } = deps
+  const { graph, hiddenNodeIds, selectedIds, tool, preferences } = deps
   const kinds = useElementKinds()
   const editors = useElementEditors()
   return (press) => {
@@ -98,8 +94,7 @@ function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionD
       return null
     }
     const state = beginMoveDrag(press, ghost)
-    const transaction = createDragTransaction(session, 'Move')
-    return { state, transaction, ghost, readout: moveDragReadout(state, press, preferences) }
+    return { state, ghost, readout: moveDragReadout(state, press, preferences) }
   }
 }
 
@@ -124,34 +119,26 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
   const snap = useMoveSnapResolver(deps)
   const kinds = useElementKinds()
   const selection = useSelection()
-  const movedTo = (state: MoveDragState, at: Point): readonly ProjectCommand[] => {
+  // The readout measures from the grab origin to the snapped point, so the chip shows the snapped
+  // displacement the move uses, not the raw cursor distance.
+  const step = ({ state }: SelectionDrag, at: Point): DragStep<SelectionDrag> => {
     const elements = translatableElements(kinds, selection.getSelectedElements())
-    return moveCommands(state, at, { elements, snap })
-  }
-  const { held, letGo, handlers } = usePlanDrag<SelectionDrag>({
-    viewport,
-    grab: useGrabSelection(deps),
-    // The readout measures from the grab origin to the snapped point, so the chip shows
-    // the snapped displacement the move uses, not the raw cursor distance.
-    move: ({ state, transaction }, at) => {
-      transaction.update(movedTo(state, at))
-      return {
+    return {
+      held: {
         state,
-        transaction,
         ghost: NO_GHOST,
         readout: moveDragReadout(state, moveDragReadoutPoint(state, at, snap), preferences),
-      }
-    },
-    drop: ({ state, transaction }, at) => {
-      transaction.update(movedTo(state, at))
-      transaction.commit()
-    },
-    cancel: ({ transaction }) => transaction.cancel(),
-  })
-  useCancelDragOnEscape(held?.transaction, letGo)
-  useDiscardDragWithItsTool(held?.transaction, letGo, {
-    tool: deps.tool,
-    activeFloorId: deps.activeFloorId,
+      },
+      commands: moveCommands(state, at, { elements, snap }),
+    }
+  }
+  const { held, handlers } = useTransactionDrag<SelectionDrag>({
+    session: deps.session,
+    description: 'Move',
+    viewport,
+    scope: { tool: deps.tool, activeFloorId: deps.activeFloorId },
+    grab: useGrabSelection(deps),
+    step,
   })
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }
 }

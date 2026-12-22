@@ -1,0 +1,119 @@
+import { useEffect, useRef } from 'react'
+import type { Point, ProjectCommand } from '../../core'
+import type { EditorSession } from '../../bridge'
+import type { ToolId } from '../tools/active-tool-context'
+import { createDragTransaction, type DragTransaction } from './drag-transaction'
+import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { Viewport } from './viewport'
+
+const ESCAPE_KEY = 'Escape'
+
+/** What a drag belongs to: a change of either ends it. */
+export interface DragScope {
+  tool: ToolId
+  activeFloorId: string | null
+}
+
+/** One step of a drag: what it holds now, and the commands of the whole drag from the press. */
+export interface DragStep<Held> {
+  held: Held
+  commands: readonly ProjectCommand[]
+}
+
+export interface TransactionDragOptions<Held> {
+  session: EditorSession
+  /** The name of the undo step that the release records. */
+  description: string
+  viewport: Viewport
+  scope: DragScope
+  /** What a press at this point takes hold of, or null when it is on nothing that this drag moves. */
+  grab: (at: Point) => Held | null
+  /** The drag with the pointer at this point. */
+  step: (held: Held, at: Point) => DragStep<Held>
+}
+
+export interface TransactionDrag<Held> {
+  /** What the press took, as the last step left it, or null when no drag is in progress. */
+  held: Held | null
+  /** Takes the last step again where the pointer stands, for a change the pointer did not make. */
+  stepAgain: () => void
+  handlers: PlanDragHandlers
+}
+
+interface Holding<Held> {
+  held: Held
+  /** Holds the drag in the session from the first step until the release. */
+  transaction: DragTransaction
+  /** Where the pointer last moved the drag to, or undefined before the first move. */
+  at?: Point
+}
+
+/** Escape ends the drag and gives back the document as it was at the press. */
+function useCancelOnEscape(transaction: DragTransaction | undefined, letGo: () => void): void {
+  useEffect(() => {
+    if (transaction === undefined) return undefined
+    const listener = (event: KeyboardEvent): void => {
+      if (event.key !== ESCAPE_KEY) return
+      transaction.cancel()
+      letGo()
+    }
+    window.addEventListener('keydown', listener, true)
+    return () => window.removeEventListener('keydown', listener, true)
+  }, [transaction, letGo])
+}
+
+/** Discards the drag in progress when its scope changes or the plan unmounts. */
+function useDiscardOutOfScope(
+  transaction: DragTransaction | undefined,
+  letGo: () => void,
+  { tool, activeFloorId }: DragScope,
+): void {
+  // Read through a ref, not a dependency: as a dependency, the press would fire the effect and
+  // discard the drag that it just began.
+  const transactionRef = useRef(transaction)
+  transactionRef.current = transaction
+  useEffect(() => {
+    const unfinished = transactionRef.current
+    if (unfinished === undefined) return
+    unfinished.cancel()
+    letGo()
+  }, [tool, activeFloorId, letGo])
+  useEffect(() => () => transactionRef.current?.cancel(), [])
+}
+
+/**
+ * One drag on the plan as one undo step: the press opens a drag transaction, each step sends the
+ * whole drag so far into it, and the release commits it. Escape, a pointer cancel, a change of the
+ * scope, and an unmount discard it.
+ */
+export function useTransactionDrag<Held>(
+  options: TransactionDragOptions<Held>,
+): TransactionDrag<Held> {
+  const { session, description, viewport, scope, grab, step } = options
+  const sendStep = (holding: Holding<Held>, at: Point): Holding<Held> => {
+    const next = step(holding.held, at)
+    holding.transaction.update(next.commands)
+    return { ...holding, held: next.held, at }
+  }
+  const { held, update, letGo, handlers } = usePlanDrag<Holding<Held>>({
+    viewport,
+    grab: (at) => {
+      const grabbed = grab(at)
+      if (grabbed === null) return null
+      return { held: grabbed, transaction: createDragTransaction(session, description) }
+    },
+    move: sendStep,
+    drop: (holding, at) => {
+      sendStep(holding, at)
+      holding.transaction.commit()
+    },
+    cancel: ({ transaction }) => transaction.cancel(),
+  })
+  useCancelOnEscape(held?.transaction, letGo)
+  useDiscardOutOfScope(held?.transaction, letGo, scope)
+  return {
+    held: held?.held ?? null,
+    stepAgain: () => update((holding) => (holding.at ? sendStep(holding, holding.at) : holding)),
+    handlers,
+  }
+}

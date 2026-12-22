@@ -14,13 +14,11 @@ import {
 } from '../../core'
 import type { EditorSession } from '../../bridge'
 import { dragReadout, type DragReadout } from './drag-readout'
-import { createDragTransaction, type DragTransaction } from './drag-transaction'
-import { useCancelDragOnEscape } from './use-cancel-drag-on-escape'
-import { useDiscardDragWithItsTool, type DragScope } from './use-discard-drag-with-its-tool'
 import type { DrawPlanOptions, PreviewSegment } from './draw-plan'
 import { pickWallEndpoint } from './wall-editing'
 import { useHeldAltKey } from './use-held-alt-key'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import { useSnapping } from './use-snapping'
 import type { Viewport } from './viewport'
 
@@ -74,19 +72,12 @@ function samePoint(a: Point, b: Point): boolean {
 interface EndpointDrag {
   wall: WallSceneNode
   end: WallEnd
-  // The last raw (pre-snap) cursor of the drag, so a modifier toggle with the pointer
-  // held still can re-resolve in place.
-  rawCursor?: Point
   // The wall drawn with its dragged endpoint at the pointer and the fixed endpoint as the anchor.
   preview: PreviewSegment
-  /** Holds the moved end in the session from the first step until the release. */
-  transaction: DragTransaction
 }
 
-type GrabbedEndpoint = Omit<EndpointDrag, 'transaction'>
-
 /** The endpoint of the wall near a press, drawn where it stands. */
-function grabEndpoint(wall: WallSceneNode, press: Point, scale: number): GrabbedEndpoint | null {
+function grabEndpoint(wall: WallSceneNode, press: Point, scale: number): EndpointDrag | null {
   const end = pickWallEndpoint(wall, press, HANDLE_GRAB_PIXELS / scale)
   if (end === null) {
     return null
@@ -104,11 +95,10 @@ function endpointMoveCommands(drag: EndpointDrag, snapped: Point): readonly Proj
   return [moveWallEndpoint(drag.wall.floorId, wallId, drag.end, snapped)]
 }
 
-/** Shows the move of the end to the snapped point, joined to the other walls, in the session. */
-function stepTo(drag: EndpointDrag, snapped: Point, walls: DrawPlanOptions['walls']): void {
+/** The snapped point of the dragged end, joined to the other walls. */
+function joinedEnd(drag: EndpointDrag, snapped: Point, walls: DrawPlanOptions['walls']): Point {
   const otherWalls = walls.filter((wall) => wall.id !== drag.wall.id)
-  const joined = joinPointerPoint(snapped, deriveWallNetwork(otherWalls))
-  drag.transaction.update(endpointMoveCommands(drag, joined))
+  return joinPointerPoint(snapped, deriveWallNetwork(otherWalls))
 }
 
 /**
@@ -138,31 +128,26 @@ export function useWallEditing({
   preferences,
   scope,
 }: WallEditingDeps): WallEditing {
-  const follow = (drag: EndpointDrag, rawCursor: Point): EndpointDrag => {
+  const follow = (drag: EndpointDrag, rawCursor: Point): DragStep<EndpointDrag> => {
     const end = snapping.resolve(rawCursor)
-    stepTo(drag, end, walls)
-    return { ...drag, rawCursor, preview: { start: drag.preview.start, end } }
+    return {
+      held: { ...drag, preview: { start: drag.preview.start, end } },
+      commands: endpointMoveCommands(drag, joinedEnd(drag, end, walls)),
+    }
   }
-  const { held, update, letGo, handlers } = usePlanDrag<EndpointDrag>({
+  const { held, stepAgain, handlers } = useTransactionDrag<EndpointDrag>({
+    session,
+    description: DESCRIPTION,
     viewport,
-    grab: (press) => {
-      const grabbed = selectedWall && grabEndpoint(selectedWall, press, viewport.scale)
-      return grabbed && { ...grabbed, transaction: createDragTransaction(session, DESCRIPTION) }
-    },
-    move: follow,
-    drop: (drag, rawCursor) => {
-      stepTo(drag, snapping.resolve(rawCursor), walls)
-      drag.transaction.commit()
-    },
-    cancel: (drag) => drag.transaction.cancel(),
+    scope,
+    grab: (press) => selectedWall && grabEndpoint(selectedWall, press, viewport.scale),
+    step: follow,
   })
-  useCancelDragOnEscape(held?.transaction, letGo)
-  useDiscardDragWithItsTool(held?.transaction, letGo, scope)
   const freeAngle = useHeldAltKey(selectedWall !== null)
   const origin = held?.preview.start
   const snapping = useSnapping({ walls: wallsAtPress(walls, held), viewport, origin, freeAngle })
   useEffect(() => {
-    update((drag) => (drag.rawCursor ? follow(drag, drag.rawCursor) : drag))
+    stepAgain()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the effect callback is recreated each render, so the drag and snapping are always current; depend only on the modifier toggle
   }, [freeAngle])
   const preview = held?.preview
