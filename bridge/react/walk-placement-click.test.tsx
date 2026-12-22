@@ -8,6 +8,7 @@ import { createScenePlacementStore } from '../scene-placement/scene-placement-st
 import { aPlacement } from '../scene-placement/scene-placement-test-support'
 import { drawFrame, frameSubscribers, threeState } from './fiber-frame-test-support'
 import { ScenePlacementProvider } from './scene-placement-context'
+import { holdPointerLock, releasePointerLock } from './scene-placement-test-support'
 import {
   twoFloorEnvironment,
   type TwoFloorEnvironment,
@@ -36,20 +37,6 @@ function clickCanvas(): void {
   act(() => {
     canvas.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
-}
-
-function pressCanvas(): void {
-  act(() => {
-    canvas.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
-  })
-}
-
-function holdPointerLock(): void {
-  Object.defineProperty(document, 'pointerLockElement', { value: canvas, configurable: true })
-}
-
-function releasePointerLock(): void {
-  Reflect.deleteProperty(document, 'pointerLockElement')
 }
 
 function lastCameraZ(): number {
@@ -105,70 +92,22 @@ describe('WalkCameraControls while a placement is held', () => {
     expect(requestPointerLock).toHaveBeenCalledTimes(1)
   })
 
-  it('does not capture the pointer on a click while a placement is held, so the pointer can aim', () => {
+  it('captures the pointer on a click while a placement is held', () => {
     const { store } = mountControls()
     store.set(aPlacement())
-
-    clickCanvas()
-
-    expect(requestPointerLock).not.toHaveBeenCalled()
-  })
-
-  it('does not capture the pointer when the placement was already held as the controls mounted', () => {
-    const store = createScenePlacementStore()
-    store.set(aPlacement())
-    mountControls(store)
-
-    clickCanvas()
-
-    expect(requestPointerLock).not.toHaveBeenCalled()
-  })
-
-  it('does not capture the pointer on the click that places steps, when the placement ends between the press and the click', () => {
-    const { store } = mountControls()
-    store.set(aPlacement())
-    pressCanvas()
-
-    act(() => store.set(null))
-    clickCanvas()
-
-    expect(requestPointerLock).not.toHaveBeenCalled()
-  })
-
-  it('captures the pointer on the next press and click, after a click that placed steps and ended the placement', () => {
-    const { store } = mountControls()
-    store.set(aPlacement())
-    pressCanvas()
-    act(() => store.set(null))
-    clickCanvas()
-    requestPointerLock.mockClear()
-
-    pressCanvas()
-    clickCanvas()
-
-    expect(requestPointerLock).toHaveBeenCalledTimes(1)
-  })
-
-  it('captures the pointer again on a click once the placement has ended', () => {
-    const { store } = mountControls()
-    store.set(aPlacement())
-    store.set(null)
 
     clickCanvas()
 
     expect(requestPointerLock).toHaveBeenCalledTimes(1)
   })
 
-  it('lets the pointer go when a placement starts while it is captured, and not otherwise', () => {
+  it('keeps the pointer when a placement starts while it is captured', () => {
     const { store } = mountControls()
+    holdPointerLock(canvas)
+
     act(() => store.set(aPlacement()))
+
     expect(exitPointerLock).not.toHaveBeenCalled()
-    act(() => store.set(null))
-
-    holdPointerLock()
-    act(() => store.set(aPlacement()))
-
-    expect(exitPointerLock).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the walk session through a placement: the pose is not reported and the walker stays put', () => {
