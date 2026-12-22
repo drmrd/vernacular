@@ -22,6 +22,8 @@ export interface PorchStepsListProps {
   onAdd: () => void
   /** Arms the placement of a flight on the plan, for a pointer click. Absent: the click adds at once. */
   onArmPlacement?: (() => void) | undefined
+  /** Arms the placement with a ghost at the starting place, for a press from the keyboard. Absent: the press adds at once. */
+  onArmFromKeyboard?: (() => void) | undefined
 }
 
 type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
@@ -73,8 +75,9 @@ function AddStepsButton({
   canAdd,
   onAdd,
   onArmPlacement = onAdd,
+  onArmFromKeyboard = onAdd,
   buttonRef,
-}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement'> & {
+}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement' | 'onArmFromKeyboard'> & {
   buttonRef: RefObject<HTMLButtonElement | null>
 }) {
   return (
@@ -82,7 +85,7 @@ function AddStepsButton({
       label="Add steps"
       unavailableReason={canAdd ? undefined : 'No open side has room for steps'}
       onPointerPress={onArmPlacement}
-      onKeyboardPress={onAdd}
+      onKeyboardPress={onArmFromKeyboard}
       buttonRef={buttonRef}
     />
   )

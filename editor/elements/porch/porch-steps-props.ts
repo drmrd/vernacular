@@ -64,5 +64,6 @@ export function porchStepsListProps({
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
     onAdd: () => newFlight && addFlight(newFlight),
     onArmPlacement: placement?.arm,
+    onArmFromKeyboard: placement?.armFromKeyboard,
   }
 }

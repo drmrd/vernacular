@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { addPorchSteps, freeOpenEdgeSegments } from '../../../core'
 import { useEditorSession } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
@@ -7,6 +7,7 @@ import type { ToolSession } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { PORCH_STEPS_ARMED_SENTENCE, PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
 import { useFinishStepsPlacement } from './use-finish-steps-placement'
+import { useKeyboardGhostFeedback } from './use-keyboard-ghost-feedback'
 import { porchStepsGhost } from './porch-steps-ghost'
 import { usePorchStepsCandidate } from './use-porch-steps-candidate'
 import { usePorchOfTool, type PorchOnFloor } from './use-selected-porch'
@@ -67,16 +68,23 @@ function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchSte
  * a pointer move that redraws the ghost does not hand the panes a new session.
  */
 export function usePorchStepsSession(): ToolSession {
-  const { show } = useToolFeedback()
+  const { show, feedback } = useToolFeedback()
   const selected = usePorchOfTool()
   const porch = selected?.porch
+  const readyAt = useKeyboardGhostFeedback()
+  // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
+  const [keyboardArm] = useState(() => ({
+    porch,
+    ready: selected && feedback.candidate && readyAt(selected, feedback.candidate),
+  }))
   useEffect(() => {
+    if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
     // The marks come from the porch as it is, so an undo that changes the porch marks it again.
     show({
       announcement: PORCH_STEPS_ARMED_SENTENCE,
       ...(porch && { marks: freeOpenEdgeSegments(porch) }),
     })
-  }, [show, porch])
+  }, [show, porch, keyboardArm])
 
   const handlers = usePorchStepsPlanHandlers(selected)
   const latest = useRef(handlers)

@@ -1,4 +1,4 @@
-import { outlineEdgeFacing, type Porch } from '../../../core'
+import { outlineEdgeFacing, woundStoredPorch, type Porch, type PorchSteps } from '../../../core'
 import { namesBySide, type PartOnSide } from '../compass-side-names'
 
 interface PlacedFlight extends PartOnSide {
@@ -26,4 +26,11 @@ export function porchFlightNames(
   northBearing?: number,
 ): ReadonlyMap<string, string> {
   return namesBySide(placedFlights(porch, northBearing), 'steps')
+}
+
+/** The name a new flight would get beside the flights the porch holds. */
+export function newFlightName(porch: Porch, flight: PorchSteps, northBearing?: number): string {
+  const wound = woundStoredPorch(porch)
+  const steps = [...wound.steps, flight]
+  return porchFlightNames({ outline: wound.outline, steps }, northBearing).get(flight.id) ?? 'Steps'
 }

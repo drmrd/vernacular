@@ -49,6 +49,11 @@ export const PORCH_STEPS_REFUSED_SENTENCE = 'Steps go on an open side'
 
 export const PORCH_STEPS_ADDED_SENTENCE = 'Steps added'
 
+/** What a keyboard arm says: the flight the ghost shows and the keys that work it. */
+export function porchStepsReadySentence(name: string): string {
+  return `${name} ready. Arrow keys move them, Enter adds them, Escape cancels`
+}
+
 export const PORCH_ARM_ARMED_SENTENCE = 'Draw a rectangle that touches the porch'
 
 export const PORCH_ARM_ADDED_SENTENCE = 'Arm added'

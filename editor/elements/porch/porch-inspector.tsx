@@ -79,7 +79,7 @@ interface PorchInspectorBodyProps {
 function PorchInspectorBody(props: PorchInspectorBodyProps) {
   const { floor, porch, period, units, site, dispatch } = props
   const { refusal, commit, press } = usePressRefusal(dispatch, [floor, porch])
-  const placement = useStepsPlacement()
+  const placement = useStepsPlacement(porch)
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
