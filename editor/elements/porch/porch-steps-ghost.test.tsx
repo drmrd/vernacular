@@ -1,8 +1,9 @@
+import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Point } from '../../../core'
+import { resolveGradeElevation, setSiteGradeElevation, type Point } from '../../../core'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
 import { eastOf, flightCenter, mountArmedPorch } from './porch-steps-ghost-test-support'
-import { frontPorch, frontPorchWithItsWestSideFull } from './porch-steps-test-support'
+import { frontPorchWithItsWestSideFull } from './porch-steps-test-support'
 import { EAST_OUT } from './porch-tool-test-support'
 
 const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
@@ -12,7 +13,7 @@ const ALONG_THE_SIDE_MM = 500
 const NEAR_THE_FAR_SIDE: Point = { x: 4500, y: EAST_OUT.y - JUST_OUTSIDE_MM }
 const BEYOND_EVERY_SIDE: Point = { x: 4000, y: -5000 }
 const BESIDE_THE_WEST_SIDE: Point = { x: 1000 - JUST_OUTSIDE_MM, y: -1300 }
-const DECK_LOWERED_BY_MM = 300
+const GROUND_LOWERED_BY_MM = 300
 const WHOLE_FLIGHT_WIDTH_MM = 1200
 
 describe('the ghost flight while "Add steps" is armed', () => {
@@ -100,17 +101,18 @@ describe('the ghost flight while "Add steps" is armed', () => {
     expect(ghostLines()).toEqual([])
   })
 
-  it('shows more treads for a higher deck over the same ground', async () => {
-    const porch = frontPorch()
-    const { moveTo, current, drawnAt, expectGhostToShow, ghostTreads } =
-      await mountArmedPorch(porch)
-    const lowerDeck = { ...current(), deckDrop: current().deckDrop + DECK_LOWERED_BY_MM }
+  it('shows more treads at the next pointer move after the ground is lowered while armed', async () => {
+    const { moveTo, session, drawnAt, expectGhostToShow, ghostTreads } = await mountArmedPorch()
     const point = eastOf(JUST_OUTSIDE_MM)
+    moveTo(point)
+    const treadsBefore = ghostTreads().length
+    const grade = resolveGradeElevation(session.getProject().site)
 
+    act(() => session.dispatch(setSiteGradeElevation(grade - GROUND_LOWERED_BY_MM)))
     moveTo(point)
 
     expectGhostToShow(drawnAt(point))
-    expect(ghostTreads().length).toBeGreaterThan(drawnAt(point, lowerDeck).derived.treads.length)
+    expect(ghostTreads().length).toBeGreaterThan(treadsBefore)
   })
 
   it('dispatches nothing as the pointer moves, and keeps saying how to place steps', async () => {
