@@ -8,11 +8,14 @@ import type {
   NewRoofOptions,
   Point,
   Roof,
+  RoofEaveEndCorners,
   RoofEdge,
   RoofGeometry,
   RoofGutter,
+  RoofGutterEnd,
   RoofGutterFloor,
   RoofGutterSide,
+  RoofPoint,
 } from '../index'
 import { expectWellShapedFace, isSamePointSet } from './roof-samples-test-support'
 
@@ -26,7 +29,9 @@ const CLOSE_DIGITS = 3
 
 type Overrides = Partial<Omit<NewRoofOptions, 'edges'>>
 
-const HOUSE_EDGES: NewRoofEdge[] = [
+type HouseSide = 'south' | 'east' | 'north' | 'west'
+
+const HOUSE_EDGES: (NewRoofEdge & { id: HouseSide })[] = [
   { id: 'south', start: { x: 0, y: 0 } },
   { id: 'east', start: { x: 10000, y: 0 } },
   { id: 'north', start: { x: 10000, y: 8000 } },
@@ -44,17 +49,33 @@ function withoutEdgeGutter(edge: RoofEdge): RoofEdge {
   return bare
 }
 
-/** A 10 m by 8 m hip roof with a 200 by 125 mm box gutter on every eave. */
-export function gutteredHipRoof(overrides: Overrides = {}): Roof {
+function houseHip(edges: NewRoofEdge[], overrides: Overrides): Roof {
   return createRoof({
     id: 'gutter-hip',
-    edges: withEaveGutters(HOUSE_EDGES, HOUSE_GUTTER),
+    edges,
     pitch: 0.5,
     overhang: 400,
     rakeOverhang: 400,
     plateHeight: GUTTER_ROOF_PLATE_MM,
     ...overrides,
   })
+}
+
+/** A 10 m by 8 m hip roof with a 200 by 125 mm box gutter on every eave. */
+export function gutteredHipRoof(overrides: Overrides = {}): Roof {
+  return houseHip(withEaveGutters(HOUSE_EDGES, HOUSE_GUTTER), overrides)
+}
+
+/** The same hip with a gutter on the named eaves only, each of its own size. */
+export function hipRoofWithGutters(
+  gutters: Partial<Record<HouseSide, RoofGutter>>,
+  overrides: Overrides = {},
+): Roof {
+  const edges = HOUSE_EDGES.map((edge) => {
+    const gutter = gutters[edge.id]
+    return gutter === undefined ? edge : { ...edge, gutter }
+  })
+  return houseHip(edges, { id: 'gutter-some', ...overrides })
 }
 
 /** The same house with gable ends to the east and west, and a rake overhang of 300 mm. */
@@ -177,4 +198,66 @@ export function expectLining(
     bottom: expect.closeTo(bottom, CLOSE_DIGITS),
     top: expect.closeTo(top, CLOSE_DIGITS),
   })
+}
+
+export interface Facing {
+  x: number
+  y: number
+  z: number
+}
+
+/** A trough end: where its eave stops, and the plan direction from there back into the trough. */
+export interface ExpectedEnd {
+  edgeId: string
+  /** The plan point of the end on the eave line, and the one on the back line. */
+  eave: Point
+  back: Point
+  faces: Facing
+}
+
+export interface Heights {
+  floor: number
+  eaveLine: number
+  backTop: number
+}
+
+function cornersOf({ eave, back }: ExpectedEnd, heights: Heights): RoofPoint[] {
+  return [
+    { ...eave, height: heights.floor },
+    { ...back, height: heights.floor },
+    { ...back, height: heights.backTop },
+    { ...eave, height: heights.eaveLine },
+  ]
+}
+
+/** The unit normal of a polygon whose corners run counterclockwise, by Newell's method. */
+function unitNormalOf(corners: RoofEaveEndCorners): Facing {
+  let sum: Facing = { x: 0, y: 0, z: 0 }
+  corners.forEach((current, index) => {
+    const next = corners[(index + 1) % corners.length] ?? current
+    sum = {
+      x: sum.x + (current.y - next.y) * (current.height + next.height),
+      y: sum.y + (current.height - next.height) * (current.x + next.x),
+      z: sum.z + (current.x - next.x) * (current.y + next.y),
+    }
+  })
+  const length = Math.hypot(sum.x, sum.y, sum.z)
+  return { x: sum.x / length, y: sum.y / length, z: sum.z / length }
+}
+
+/** The one end face of an edge with the expected corners. */
+export function endAt(ends: readonly RoofGutterEnd[], expected: ExpectedEnd, heights: Heights) {
+  const matches = ends.filter(
+    (end) =>
+      end.edgeId === expected.edgeId && isSamePointSet(end.corners, cornersOf(expected, heights)),
+  )
+  expect(matches, `one end at ${JSON.stringify(cornersOf(expected, heights))}`).toHaveLength(1)
+  return matches[0]!
+}
+
+export function expectFacing(end: RoofGutterEnd, facing: Facing): void {
+  const normal = unitNormalOf(end.corners)
+  expect(normal.x).toBeCloseTo(facing.x)
+  expect(normal.y).toBeCloseTo(facing.y)
+  expect(normal.z).toBeCloseTo(facing.z)
 }
