@@ -55,43 +55,64 @@ function sameEye(a: readonly number[], b: readonly number[]): boolean {
 
 interface PlacementPointer {
   readonly store: ScenePlacementStore | null
-  readonly aimThroughCenter: AimThroughCenter
   readonly takesPointer: boolean
+}
+
+interface CenterAimReports {
+  readonly reportCenterAim: () => void
+  /** The last aim the placement got, or null while it does not take the pointer. */
+  readonly lastReportedAim: () => SceneAim | null
 }
 
 // Aims once when the placement takes the pointer, and again on each frame after the eye walked or
 // turned. It follows the boolean and not the held placement: an aim moves the ghost, which replaces
 // the held placement, so an aim on that change would aim again without end.
-function useAimAtTheViewCenter({ store, aimThroughCenter, takesPointer }: PlacementPointer): void {
+function useAimAtTheViewCenter(
+  { store, takesPointer }: PlacementPointer,
+  aimThroughCenter: AimThroughCenter,
+): CenterAimReports {
   const camera = useThree((state) => state.camera)
   const lastAimedEye = useRef<readonly number[] | null>(null)
+  const lastAim = useRef<SceneAim | null>(null)
   const reportCenterAim = useCallback(() => {
     lastAimedEye.current = freshEyeMatrix(camera)
-    store?.get()?.onAim(aimThroughCenter())
+    const aim = aimThroughCenter()
+    lastAim.current = aim
+    store?.get()?.onAim(aim)
   }, [camera, store, aimThroughCenter])
   useEffect(() => {
     if (!takesPointer) return
     reportCenterAim()
     return () => {
       lastAimedEye.current = null
+      lastAim.current = null
     }
   }, [takesPointer, reportCenterAim])
   useFrame(() => {
     const lastEye = lastAimedEye.current
     if (lastEye !== null && !sameEye(freshEyeMatrix(camera), lastEye)) reportCenterAim()
   })
+  const lastReportedAim = useCallback(() => lastAim.current, [])
+  return { reportCenterAim, lastReportedAim }
 }
 
-function usePlaceOnClick({ store, aimThroughCenter, takesPointer }: PlacementPointer): void {
+// A press aims before its release places: an undo or an arrow key can leave the ghost away from the
+// center while the eye stands still. The release places the last reported aim, so what the ghost shows.
+function usePlaceOnClick(
+  { store, takesPointer }: PlacementPointer,
+  { reportCenterAim, lastReportedAim }: CenterAimReports,
+): void {
   const domElement = useThree((state) => state.gl.domElement)
   useEffect(() => {
     if (!takesPointer) return
     let primaryPressed = false
     const onPointerDown = (event: PointerEvent) => {
       primaryPressed = event.button === 0
+      if (primaryPressed) reportCenterAim()
     }
     const onPointerUp = () => {
-      if (primaryPressed) store?.get()?.onPlace(aimThroughCenter())
+      const aim = lastReportedAim()
+      if (primaryPressed && aim) store?.get()?.onPlace(aim)
       primaryPressed = false
     }
     domElement.addEventListener('pointerdown', onPointerDown)
@@ -100,7 +121,7 @@ function usePlaceOnClick({ store, aimThroughCenter, takesPointer }: PlacementPoi
       domElement.removeEventListener('pointerdown', onPointerDown)
       domElement.removeEventListener('pointerup', onPointerUp)
     }
-  }, [domElement, store, takesPointer, aimThroughCenter])
+  }, [domElement, store, takesPointer, reportCenterAim, lastReportedAim])
 }
 
 // Below this length of its level part, the eye looks too nearly straight down to name a direction.
@@ -142,9 +163,8 @@ export function ScenePlacement({ aim, mode }: ScenePlacementProps) {
   const aimThroughCenter = useAimThroughCenter(aim)
   const locked = usePointerLockedWithin(useThree((state) => state.gl.domElement))
   const takesPointer = placementTakesPointer({ held: placement !== null, mode, locked })
-  const placementPointer = { store, aimThroughCenter, takesPointer }
-  usePlaceOnClick(placementPointer)
-  useAimAtTheViewCenter(placementPointer)
+  const placementPointer = { store, takesPointer }
+  usePlaceOnClick(placementPointer, useAimAtTheViewCenter(placementPointer, aimThroughCenter))
   useReportViewForward(store, placement !== null)
   return null
 }
