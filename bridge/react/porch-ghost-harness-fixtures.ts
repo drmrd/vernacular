@@ -23,27 +23,37 @@ const FLOATING_AIM: FlightAim = {
   lift: 0,
 }
 
-const GHOST_AIMS: Partial<Record<HarnessScene, FlightAim>> = {
+// The aim of each ghost scene. The fixtures below are made from its keys, so the scene ids are
+// written once.
+const GHOST_AIMS = {
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'porch-steps-ghost': SNAPPED_AIM,
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'porch-steps-ghost-floating': FLOATING_AIM,
+} as const satisfies Record<string, FlightAim>
+
+type GhostScene = keyof typeof GHOST_AIMS
+
+function ghostSceneFixtures(): Record<GhostScene, typeof PORCH_HARNESS_FIXTURES.porch> {
+  const scenes = Object.keys(GHOST_AIMS) as GhostScene[]
+  return Object.fromEntries(scenes.map((scene) => [scene, PORCH_HARNESS_FIXTURES.porch])) as Record<
+    GhostScene,
+    typeof PORCH_HARNESS_FIXTURES.porch
+  >
 }
 
-/** The porch ghost harness fixtures, spread into `HARNESS_FIXTURES`. */
-export const PORCH_GHOST_HARNESS_FIXTURES = {
-  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
-  'porch-steps-ghost': PORCH_HARNESS_FIXTURES.porch,
-  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
-  'porch-steps-ghost-floating': PORCH_HARNESS_FIXTURES.porch,
-} as const
+/** The porch ghost harness fixtures, spread into `HARNESS_FIXTURES`: each draws the wide porch. */
+export const PORCH_GHOST_HARNESS_FIXTURES = ghostSceneFixtures()
+
+// Every harness scene, with the aim of those that draw a ghost.
+const AIM_BY_SCENE: Partial<Record<HarnessScene, FlightAim>> = GHOST_AIMS
 
 /** The placement ghost a harness scene draws in `color`, or undefined for a scene without one. */
 export function harnessPlacementGhost(
   scene: HarnessScene,
   color: string,
 ): PlacementGhost | undefined {
-  const aim = GHOST_AIMS[scene]
+  const aim = AIM_BY_SCENE[scene]
   if (aim === undefined) return undefined
   const project = widePorchProject()
   const floor = project.floors[0]!
