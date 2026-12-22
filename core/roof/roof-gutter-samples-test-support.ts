@@ -87,6 +87,30 @@ export function gutteredLeanToRoof(): Roof {
   })
 }
 
+const SHORT_EAVE_EDGES: NewRoofEdge[] = [
+  { id: 'south', start: { x: 0, y: 0 } },
+  { id: 'east', start: { x: 6000, y: 0 } },
+  { id: 'northeast', start: { x: 6000, y: 3000 }, kind: 'gable' },
+  { id: 'north', start: { x: 3200, y: 5800 } },
+  { id: 'northwest', start: { x: 2800, y: 5800 }, kind: 'gable' },
+  { id: 'west', start: { x: 0, y: 3000 } },
+]
+
+/**
+ * A hip whose two gable sides close in on a short north eave. With no rake overhang they meet
+ * before the north eave line, so the north eave has a soffit and no fascia.
+ */
+export function gutteredShortEaveRoof(): Roof {
+  return createRoof({
+    id: 'gutter-short-eave',
+    edges: withEaveGutters(SHORT_EAVE_EDGES, HOUSE_GUTTER),
+    pitch: 0.5,
+    overhang: 400,
+    rakeOverhang: 0,
+    plateHeight: GUTTER_ROOF_PLATE_MM,
+  })
+}
+
 export function withoutGutter(roof: Roof): Roof {
   return { ...roof, outline: roof.outline.map(withoutEdgeGutter) }
 }
