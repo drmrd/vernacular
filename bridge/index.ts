@@ -99,3 +99,6 @@ export {
 } from './react/scene-session-context'
 export type { SceneSessionProviderProps } from './react/scene-session-provider'
 export { SceneSessionProvider } from './react/scene-session-provider'
+export type { ScenePlacement, ScenePlacementStore } from './scene-placement/scene-placement-store'
+export { createScenePlacementStore } from './scene-placement/scene-placement-store'
+export { ScenePlacementProvider, useScenePlacementStore } from './react/scene-placement-context'
