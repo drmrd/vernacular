@@ -126,16 +126,26 @@ function startingInScene(
 }
 
 /**
- * Whether the plan came back from the 3D-only view since the last call, over the same porch. Called
- * once in each run of the effect of the armed feedback.
+ * Notes whether the plan shows, and over which porch, and answers whether the plan came back from
+ * the 3D-only view since the last note, over the same porch. Each call records, so the effect of the
+ * armed feedback calls it once in each run.
  */
-function usePlanBack(): (planShown: boolean, porch: Porch | undefined) => boolean {
+function useNotePlanShown(): (planShown: boolean, porch: Porch | undefined) => boolean {
   const before = useRef<{ readonly planShown: boolean; readonly porch?: Porch } | null>(null)
   return useCallback((planShown, porch) => {
     const last = before.current
     before.current = { planShown, ...(porch && { porch }) }
     return planShown && last?.planShown === false && last.porch === porch
   }, [])
+}
+
+/** A ref to the value of the latest commit, for an effect that must not run again when it changes. */
+function useLatestOf<Value>(value: Value): RefObject<Value> {
+  const latest = useRef(value)
+  useLayoutEffect(() => {
+    latest.current = value
+  })
+  return latest
 }
 
 /**
@@ -163,9 +173,9 @@ function useArmedFeedback(selected: PorchOnFloor | undefined): void {
   // feedback with every move of the ghost, neither of which must show the arm again.
   const readyAtNow = useLatestOf(readyAtThisRender)
   const feedbackNow = useLatestOf(feedback)
-  const planBack = usePlanBack()
+  const notePlanShown = useNotePlanShown()
   useEffect(() => {
-    if (planBack(planShown, porch)) return show(keptOnThePlan(feedbackNow.current, porch))
+    if (notePlanShown(planShown, porch)) return show(keptOnThePlan(feedbackNow.current, porch))
     const inScene = !planShown && startingInScene(readyAtNow.current, { floorId, floor, porch })
     if (inScene) return show(inScene)
     if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
@@ -174,16 +184,7 @@ function useArmedFeedback(selected: PorchOnFloor | undefined): void {
       announcement: PORCH_STEPS_ARMED_SENTENCE,
       ...(porch && { marks: freeOpenEdgeSegments(porch) }),
     })
-  }, [show, floorId, floor, porch, planShown, keyboardArm, planBack, readyAtNow, feedbackNow])
-}
-
-/** A ref to the value of the latest commit, for an effect that must not run again when it changes. */
-function useLatestOf<Value>(value: Value): RefObject<Value> {
-  const latest = useRef(value)
-  useLayoutEffect(() => {
-    latest.current = value
-  })
-  return latest
+  }, [show, floorId, floor, porch, planShown, keyboardArm, notePlanShown, readyAtNow, feedbackNow])
 }
 
 interface PorchStepsHandlers {
@@ -193,10 +194,7 @@ interface PorchStepsHandlers {
 
 /** A session of one identity whose handlers call those of the latest commit. */
 function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
-  const latest = useRef(handlers)
-  useLayoutEffect(() => {
-    latest.current = handlers
-  })
+  const latest = useLatestOf(handlers)
   return useMemo(
     () => ({
       plan: {
@@ -210,7 +208,7 @@ function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
         onPlace: (aim) => latest.current.scene.onPlace(aim),
       },
     }),
-    [],
+    [latest],
   )
 }
 
