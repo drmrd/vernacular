@@ -5,7 +5,7 @@ import { SceneChrome } from './scene-chrome'
 import { useSceneChromeHidden } from './scene-chrome-context'
 import type { NavMode } from './scene-nav-toolbar'
 import { useHeldScenePlacement } from './scene-placement-context'
-import { placementTakesPointer } from './scene-placement-gate'
+import { placementHintMode, placementTakesPointer } from './scene-placement-gate'
 import { usePointerLockedWithin } from './use-pointer-locked-within'
 
 // Tracks whether a pointer drag is underway on the preview pane so the cursor can switch
@@ -31,12 +31,10 @@ export const CAMERA_PANE_MIN_HEIGHT_SHARE = '55%'
 interface PaneCursorState {
   chromeHidden: boolean
   dragging: boolean
-  placing: boolean
 }
 
-function paneCursor({ chromeHidden, dragging, placing }: PaneCursorState): string | undefined {
+function paneCursor({ chromeHidden, dragging }: PaneCursorState): string | undefined {
   if (chromeHidden) return undefined
-  if (placing) return 'crosshair'
   return dragging ? 'grabbing' : 'grab'
 }
 
@@ -46,9 +44,10 @@ function AimReticle() {
 
 // The interactive preview pane: it wraps the canvas and overlay (passed as children), shows
 // the grab/grabbing cursor that signals the canvas is draggable, and overlays the per-mode
-// controls hint and, in walk mode with the aim guide on, the aim dot. Both are scene chrome,
-// so a mounted failure view hides them, and both are inert to pointer events, so they never
-// block a drag.
+// controls hint and, in walk mode with the aim guide on, the aim dot. The dot also shows while a
+// placement takes the captured pointer, whatever the aim guide says: no cursor exists then, so it
+// is the only sign of where a click places. Both are scene chrome, so a mounted failure view hides
+// them, and both are inert to pointer events, so they never block a drag.
 export function ScenePaneShell({
   mode,
   aimGuide,
@@ -62,8 +61,8 @@ export function ScenePaneShell({
   const chromeHidden = useSceneChromeHidden()
   const [pane, setPane] = useState<HTMLDivElement | null>(null)
   const held = useHeldScenePlacement() !== null
-  const locked = usePointerLockedWithin(pane)
-  const placing = placementTakesPointer({ held, mode, locked })
+  const pointerState = { held, mode, locked: usePointerLockedWithin(pane) }
+  const aimDotShown = (mode === 'walk' && aimGuide) || placementTakesPointer(pointerState)
   return (
     <div
       ref={setPane}
@@ -72,14 +71,14 @@ export function ScenePaneShell({
         position: 'relative',
         flex: 1,
         minHeight: CAMERA_PANE_MIN_HEIGHT_SHARE,
-        cursor: paneCursor({ chromeHidden, dragging, placing }),
+        cursor: paneCursor({ chromeHidden, dragging }),
       }}
       {...paneHandlers}
     >
       {children}
       <SceneChrome>
-        {mode === 'walk' && aimGuide ? <AimReticle /> : null}
-        <CameraControlsHint mode={placing ? 'placing' : mode} />
+        {aimDotShown ? <AimReticle /> : null}
+        <CameraControlsHint mode={placementHintMode(pointerState)} />
       </SceneChrome>
     </div>
   )
