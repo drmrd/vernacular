@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import type { Point } from '../../../core'
 import { useEditorSession, useScenePlacementStore } from '../../../bridge'
 import { isActivationKey } from '../../plan/activation-keys'
@@ -12,7 +13,8 @@ import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { usePlanShown } from '../../viewport/view-mode'
 import { porchStepsGhostSentence } from './porch-tool-messages'
 import { useKeyboardGhostFeedback } from './use-keyboard-ghost-feedback'
-import { usePlacePorchSteps } from './use-place-porch-steps'
+import { usePlaceFlightCandidate } from './use-place-porch-steps'
+import { useShownCandidate, type ShownSceneAim } from './use-porch-steps-candidate'
 import type { PorchOnFloor } from './use-selected-porch'
 
 /** The arrow nudge, which follows the camera of the 3D pane while the plan is hidden. */
@@ -30,14 +32,19 @@ function useNudgeAsSeen(): (point: Point, key: string) => Point | null {
 /**
  * The arrow keys move the candidate one step and the ghost with it, snapped to the open side in
  * reach or floating, and say where it stands. They dispatch nothing. Enter or Space adds the flight
- * of the ghost at the candidate and gives the focus back to "Add steps". With the plan hidden, the
- * arrows move the candidate as seen from the camera of the 3D pane.
+ * the ghost at the candidate shows, that of the last aim of the 3D pane included, and gives the
+ * focus back to "Add steps". With the plan hidden, the arrows move the candidate as seen from the
+ * camera of the 3D pane.
  */
-export function usePorchStepsToolKeys(selected: PorchOnFloor | undefined): void {
+export function usePorchStepsToolKeys(
+  selected: PorchOnFloor | undefined,
+  lastSceneAim: RefObject<ShownSceneAim | null>,
+): void {
   const session = useEditorSession()
   const { show, feedback } = useToolFeedback()
   const ghostAt = useKeyboardGhostFeedback()
-  const place = usePlacePorchSteps()
+  const placeCandidate = usePlaceFlightCandidate()
+  const shownAt = useShownCandidate(lastSceneAim)
   const nudge = useNudgeAsSeen()
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event) || selected === undefined) return
@@ -45,7 +52,7 @@ export function usePorchStepsToolKeys(selected: PorchOnFloor | undefined): void 
     if (isActivationKey(event)) {
       event.preventDefault()
       const addSteps = pressedArmedToolControl()
-      if (place(selected, candidate)) addSteps?.focus()
+      if (placeCandidate(selected, candidate && shownAt(selected, candidate))) addSteps?.focus()
       return
     }
     const next = candidate && nudge(candidate, event.key)

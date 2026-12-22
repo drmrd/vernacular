@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import { freeOpenEdgeSegments, startingFlightPoint, type SceneAim } from '../../../core'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
@@ -17,6 +25,7 @@ import {
   usePorchContext,
   usePorchStepsCandidate,
   usePorchStepsSceneCandidate,
+  type ShownSceneAim,
 } from './use-porch-steps-candidate'
 import { usePorchStepsToolKeys } from './use-porch-steps-tool-keys'
 import { usePorchOfTool, type PorchOnFloor } from './use-selected-porch'
@@ -52,8 +61,14 @@ function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchSte
   return { onPointerDown, onPointerMove, onPointerLeave: () => moveGhost(undefined) }
 }
 
-/** The scene handlers of this render: an aim moves the ghost in silence, and a click places it. */
-function usePorchStepsSceneHandlers(selected: PorchOnFloor | undefined): ToolSceneHandlers {
+/**
+ * The scene handlers of this render: an aim moves the ghost in silence and is kept as the last aim,
+ * and a click places it.
+ */
+function usePorchStepsSceneHandlers(
+  selected: PorchOnFloor | undefined,
+  lastSceneAim: RefObject<ShownSceneAim | null>,
+): ToolSceneHandlers {
   const { moveGhost } = useToolFeedback()
   const sceneCandidateAt = usePorchStepsSceneCandidate()
   const contextOf = usePorchContext()
@@ -62,6 +77,7 @@ function usePorchStepsSceneHandlers(selected: PorchOnFloor | undefined): ToolSce
   function onAim(aim: SceneAim): void {
     if (selected === undefined) return
     const { point, candidate } = sceneCandidateAt(selected, aim)
+    lastSceneAim.current = { point, aim }
     moveGhost(candidate && porchStepsGhost(candidate, contextOf(selected)), point)
   }
 
@@ -155,11 +171,12 @@ function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
  */
 export function usePorchStepsSession(): ToolSession {
   const selected = usePorchOfTool()
+  const lastSceneAim = useRef<ShownSceneAim | null>(null)
   useArmedFeedback(selected)
-  usePorchStepsToolKeys(selected)
+  usePorchStepsToolKeys(selected, lastSceneAim)
 
   return useSessionOfLatest({
     plan: usePorchStepsPlanHandlers(selected),
-    scene: usePorchStepsSceneHandlers(selected),
+    scene: usePorchStepsSceneHandlers(selected, lastSceneAim),
   })
 }

@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, type RefObject } from 'react'
 import {
   flightAimFromScene,
   flightCandidate,
@@ -61,4 +61,28 @@ export function usePorchStepsSceneCandidate(): (
     },
     [contextOf],
   )
+}
+
+/** The last aim of the 3D pane, with the plan point it handed the feedback as the candidate. */
+export interface ShownSceneAim {
+  readonly point: Point
+  readonly aim: SceneAim
+}
+
+/**
+ * The flight the ghost at a candidate point shows. While the candidate is still the point the last
+ * aim of the 3D pane handed over, that is the flight of the aim, since the 3D pane snaps with a
+ * radius of its own. Otherwise it is the flight of the plan at the point.
+ */
+export function useShownCandidate(
+  lastSceneAim: RefObject<ShownSceneAim | null>,
+): (selected: PorchOnFloor, point: Point) => FlightCandidate | undefined {
+  const candidateAt = usePorchStepsCandidate()
+  const sceneCandidateAt = usePorchStepsSceneCandidate()
+  return (selected, point) => {
+    const scene = lastSceneAim.current
+    return scene?.point === point
+      ? sceneCandidateAt(selected, scene.aim).candidate
+      : candidateAt(selected, point)
+  }
 }
