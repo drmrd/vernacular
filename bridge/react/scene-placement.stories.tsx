@@ -1,10 +1,13 @@
 import { Canvas } from '@react-three/fiber'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { within, expect, userEvent, waitFor } from 'storybook/test'
 
 import type { GhostPrism, PlacementGhost, SceneAim } from '../../core'
-import { createScenePlacementStore } from '../scene-placement/scene-placement-store'
+import {
+  createScenePlacementStore,
+  type ScenePlacementStore,
+} from '../scene-placement/scene-placement-store'
 import type { NavMode } from './scene-nav-toolbar'
 import { ScenePlacement } from './scene-placement'
 import { ScenePlacementProvider } from './scene-placement-context'
@@ -52,15 +55,21 @@ function MountedSignal({ onMounted }: { onMounted: () => void }) {
   return null
 }
 
+// A store that already holds the placement, so the stage needs no effect to fill it.
+function storeHolding(ghost: PlacementGhost, onPlace: () => void): ScenePlacementStore {
+  const store = createScenePlacementStore()
+  const ignore = () => {}
+  store.set({ ghost, onAim: ignore, onLeave: ignore, onPlace })
+  return store
+}
+
 function PlacementStage({ mode, ghost }: { mode: NavMode; ghost: PlacementGhost }) {
   const [places, setPlaces] = useState(0)
   const [mounted, setMounted] = useState(false)
   const noteMounted = useCallback(() => setMounted(true), [])
-  const store = useMemo(() => createScenePlacementStore(), [])
-  useEffect(() => {
-    const ignore = () => {}
-    store.set({ ghost, onAim: ignore, onLeave: ignore, onPlace: () => setPlaces((n) => n + 1) })
-  }, [store, ghost])
+  // Filled before the first render, so the placement listens from its first commit and the click
+  // waits on no later one. The ghost of a story never changes, so the first one is kept.
+  const [store] = useState(() => storeHolding(ghost, () => setPlaces((n) => n + 1)))
   return (
     <ScenePlacementProvider store={store}>
       <p role="status">{`Steps placed: ${places}`}</p>
