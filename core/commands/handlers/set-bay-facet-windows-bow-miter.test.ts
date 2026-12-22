@@ -4,7 +4,7 @@ import { facetLengths } from '../../bay/bay-facets'
 import { miterFloors } from '../../bay/bay-miter-test-support'
 import { BOW_WINDOW, sampleBowBay } from '../../bay/bay-test-support'
 import type { BayFacetWindow } from '../../model/bay'
-import { setBayFacetWindows } from './bay-commands'
+import { addBay, setBayFacetWindows } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
@@ -57,6 +57,38 @@ describe('a window with a width of its own on the first facet of a bow on a thic
     const width = Math.ceil(widestOnThickHostWall()) + 1
 
     const rejection = refusalOf(bayDispatcher(project), setFirstFacetWidth(width))
+
+    expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
+    expect(project).toEqual(before)
+  })
+})
+
+describe('adding a bow with a window of its own width on its first facet on a thick host wall', () => {
+  function bowWithFirstFacetWidth(width: number) {
+    const window: BayFacetWindow = { ...BOW_WINDOW, width }
+    return { ...BOW, facets: [{ window }, ...BOW.facets!.slice(1)] }
+  }
+
+  it('is accepted at the widest that keeps the miter floor of its corners', () => {
+    const project = projectWithBays()
+    project.floors[0]!.walls[0]!.thickness = THICK_HOST_WALL_MM
+    const width = Math.floor(widestOnThickHostWall())
+
+    bayDispatcher(project).dispatch(addBay(GROUND_FLOOR_ID, bowWithFirstFacetWidth(width)))
+
+    expect(groundBays(project)).toHaveLength(1)
+  })
+
+  it('is refused 1 mm past the widest that keeps the miter floor of its corners', () => {
+    const project = projectWithBays()
+    project.floors[0]!.walls[0]!.thickness = THICK_HOST_WALL_MM
+    const before = structuredClone(project)
+    const width = Math.ceil(widestOnThickHostWall()) + 1
+
+    const rejection = refusalOf(
+      bayDispatcher(project),
+      addBay(GROUND_FLOOR_ID, bowWithFirstFacetWidth(width)),
+    )
 
     expectCause(rejection, BAY_MESSAGES.windowTooWideForTheFacet)
     expect(project).toEqual(before)

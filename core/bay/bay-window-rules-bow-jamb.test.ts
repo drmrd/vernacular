@@ -25,6 +25,11 @@ const LEAST_CLEAR_SPAN_MM = 100
 const END_FACETS_CRAMPED_BOW = { width: 1800, depth: 337.5 }
 /** Seven facets, the second of exactly 200 mm: a double-hung sash there leaves 100 mm of clear span. */
 const SECOND_FACET_200_MM_BOW = { width: 1000, depth: 414.7295026820447 }
+/**
+ * The same seven facets 2.5 percent wider: the first, 205 mm, keeps 105 mm of glass between post
+ * jambs and 91.9 mm between the jambs that its miter asks for at the host wall.
+ */
+const FIRST_FACET_CRAMPED_BY_ITS_MITER_BOW = { width: 1025, depth: 425.0977402490958 }
 
 type Jambs = readonly [start: number, end: number]
 
@@ -152,6 +157,21 @@ describe('the jamb of a bow window', () => {
     expect(length - HALF_BOX_MM - HALF_BOX_MM).toBe(LEAST_CLEAR_SPAN_MM)
     expect(startMiterFloor).toBeGreaterThan(HALF_SOLID_MM)
     expect(window?.width).toBeCloseTo(length - startMiterFloor - HALF_BOX_MM, POSITION_DIGITS)
+  })
+
+  it('drops the post beside a facet that its miter alone leaves under 100 mm of clear span', () => {
+    const bow = bowOf(
+      [CASEMENT, DOUBLE_HUNG, ...Array<typeof CASEMENT>(5).fill(CASEMENT)],
+      FIRST_FACET_CRAMPED_BY_ITS_MITER_BOW,
+    )
+    const [wallEnd, between] = miterFloors(bow, HOUSE_WALL_THICKNESS_MM)
+    const lengths = facetLengths(bow)
+    const windows = expandBays(houseFloor([bow])).windows
+
+    expect(lengths[0]! - SOLID_POST_MM - HALF_BOX_MM).toBeGreaterThanOrEqual(LEAST_CLEAR_SPAN_MM)
+    expect(lengths[0]! - wallEnd! - HALF_BOX_MM).toBeLessThan(LEAST_CLEAR_SPAN_MM)
+    expect(between).toBeGreaterThan(HALF_SOLID_MM)
+    expect(windows[1]!.position - windows[1]!.width / 2).toBeCloseTo(between!, POSITION_DIGITS)
   })
 
   it('keeps a window past the miter at each end on the host wall, where that exceeds the solid post', () => {
