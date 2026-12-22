@@ -342,6 +342,15 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       cameraPose: IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE,
     },
   ],
+  [
+    'porch-steps-ghost-realistic',
+    {
+      site: CANONICAL_SITE,
+      observedAt: EQUINOX_NOON_OBSERVATION,
+      realistic: true,
+      scene: 'porch-steps-ghost',
+    },
+  ],
   ...chimneyBreastEnvironmentStates(CANONICAL_SITE, EQUINOX_NOON_OBSERVATION),
 ])
 
@@ -368,7 +377,9 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * in the angle of an L-shaped house, whose roof takes a valley at the porch's inside corner.
  * `porch-mansard` gives a porch on the south wall of the room a mansard roof with a flat deck beside
  * the hip roof of the room, and `porch-mansard-wrap-around` gives the wrap-around porch a mansard
- * roof whose upper planes turn the corner and run on. The
+ * roof whose upper planes turn the corner and run on. `porch-steps-ghost` and
+ * `porch-steps-ghost-floating` draw the wide porch with the ghost of a new flight of steps, snapped
+ * to an open side in the first and floating off the porch in the second. The
  * `joined-roofs` scene is a two-story test house whose hip roof meets a cross gable and whose
  * one-story wing roof meets the main walls. The `canted-bay-roof` scene is a two-story test house
  * whose ground-floor canted bay has its own hip roof against the main wall. The `bay-and-bow` scene
@@ -399,6 +410,8 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'porch-inside-corner',
   'porch-mansard',
   'porch-mansard-wrap-around',
+  'porch-steps-ghost',
+  'porch-steps-ghost-floating',
   'joined-roofs',
   'canted-bay-roof',
   'bay-and-bow',
