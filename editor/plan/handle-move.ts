@@ -4,11 +4,10 @@ import {
   type ElementRef,
   type Point,
   type ProjectCommand,
-  type SceneGraph,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ElementHandle, ElementHandles, HandleGesture } from '../elements/element-handles'
-import { createDragTransaction } from './drag-transaction'
+import { recordRunStep, type KeyRun } from './key-run'
 
 /** An element and its handles. */
 export interface HandleTarget {
@@ -18,13 +17,11 @@ export interface HandleTarget {
 }
 
 /** One move of a handle, by a drag or by a run of key presses, which is one undo step. */
-export interface HandleMove {
+export interface HandleMove extends KeyRun {
   readonly editing: ElementHandles
   readonly gesture: HandleGesture
   /** Where the move last asked the handle to be; the handle's own point at first. */
   handlePoint: Point
-  /** The scene graph as the move last left it. Absent when its last step left no undo step. */
-  graphAfterMove?: SceneGraph | undefined
   /** The parameters of the command that the element as it stands answers to. Absent until needed. */
   shownParameters?: string | undefined
   /** Why the rules refused the last point the move asked for. Absent when they allowed it. */
@@ -46,36 +43,11 @@ export function startMove(
   }
 }
 
-/** Whether the newest undo step is the one this move made. */
-export function ownsNewestStep(session: EditorSession, move: HandleMove): boolean {
-  return move.graphAfterMove === session.getSceneGraph()
-}
-
 /** The parameters of a command to the length tolerance, as text that can be compared. */
 export function parametersOf(command: ProjectCommand | undefined): string | undefined {
   return JSON.stringify(command?.params, (_key, value: unknown) =>
     typeof value === 'number' ? Math.round(value / LENGTH_TOLERANCE_MM) : value,
   )
-}
-
-/**
- * Records the whole move so far as its one undo step. The session cannot reopen a step it has
- * committed, so the move takes back its own newest step and records the move again as a drag
- * transaction of one command, until the session can join the steps of a run itself. When the
- * project refuses the command, the move puts back the step it took back, so a refused step leaves
- * the element where the move had taken it and the move still owns its undo step. A move that comes
- * back to where it began changes nothing, so it leaves no undo step and owns none. The step it
- * took back stays on the redo stack until the next edit.
- */
-function sendStep(session: EditorSession, move: HandleMove, command: ProjectCommand): void {
-  const undid = ownsNewestStep(session, move)
-  if (undid) session.undo()
-  const transaction = createDragTransaction(session, command.description)
-  const refused = transaction.update([command]).status === 'rejected'
-  const applied = transaction.commit().status === 'applied'
-  const putBack = refused && undid
-  if (putBack) session.redo()
-  move.graphAfterMove = applied || putBack ? session.getSceneGraph() : undefined
 }
 
 /**
@@ -102,5 +74,5 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   const parameters = parametersOf(command)
   if (parameters === move.shownParameters) return
   move.shownParameters = parameters
-  sendStep(session, move, command)
+  recordRunStep(session, move, command)
 }

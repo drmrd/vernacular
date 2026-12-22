@@ -3,13 +3,8 @@ import { translatePoint, type Point } from '../../core'
 import { useEditorSession } from '../../bridge'
 import type { ElementHandle } from '../elements/element-handles'
 import { useToolFeedback } from '../tools/tool-feedback-context'
-import {
-  ownsNewestStep,
-  sendMove,
-  startMove,
-  type HandleMove,
-  type HandleTarget,
-} from './handle-move'
+import { sendMove, startMove, type HandleMove, type HandleTarget } from './handle-move'
+import { ownsNewestStep } from './key-run'
 
 /**
  * Moves a handle of the element by one key press and says the size the element then has, also when
