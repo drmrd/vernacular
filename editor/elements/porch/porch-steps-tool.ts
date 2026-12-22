@@ -9,5 +9,6 @@ export const porchStepsTool: ToolEntry = {
   cursor: 'crosshair',
   keepsSelection: true,
   takesPlanKeys: true,
+  placesInScene: true,
   useSession: usePorchStepsSession,
 }

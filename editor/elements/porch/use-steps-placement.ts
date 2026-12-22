@@ -3,11 +3,13 @@ import { startingFlightPoint, type Porch } from '../../../core'
 import { ActiveToolContext } from '../../tools/active-tool-context'
 import { useArmTool, useToolFeedback } from '../../tools/tool-feedback-context'
 import { PLACE_PORCH_STEPS_TOOL_ID } from './porch-steps-tool'
-import { useArmPorchTool } from './use-arm-porch-tool'
 import { STEPS_ADDED, useFinishStepsPlacement } from './use-finish-steps-placement'
 
 export interface StepsPlacement {
-  /** Absent where no press on the plan can follow: no tool can be armed, or the plan is hidden. */
+  /**
+   * Arms the placement, for a pointer click. Absent where no tool can be armed. With the plan hidden
+   * the placement takes its ghost to the starting place.
+   */
   readonly arm?: (() => void) | undefined
   /**
    * Arms the placement with the ghost at the starting place, for a press from the keyboard. Absent
@@ -24,7 +26,8 @@ export interface StepsPlacement {
 /** The placement of steps on the porch as its inspector sees it. */
 export function useStepsPlacement(porch: Porch): StepsPlacement {
   const activeTool = useContext(ActiveToolContext)
-  const arm = useArmPorchTool(PLACE_PORCH_STEPS_TOOL_ID)
+  const setTool = activeTool?.setTool
+  const arm = setTool && (() => setTool(PLACE_PORCH_STEPS_TOOL_ID))
   const armTool = useArmTool()
   const finishPlacement = useFinishStepsPlacement()
   const { show } = useToolFeedback()

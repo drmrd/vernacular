@@ -65,6 +65,11 @@ export interface ToolEntry {
    * the proxies and select.
    */
   readonly takesPlanKeys?: true
+  /**
+   * Set by a tool that also places in the 3D pane, so it stays armed while the plan is hidden. Absent:
+   * a tool that works on the selected element returns to Select when the plan is hidden.
+   */
+  readonly placesInScene?: true
   /** Absent: the tool rail shows no options while the tool is active. */
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
   readonly Options?: ComponentType

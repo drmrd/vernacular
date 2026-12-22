@@ -53,7 +53,10 @@ import { ToastRegion } from '../design-system'
 import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
 import { ArmedToolSessionHost } from '../tools/armed-tool-session'
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
-import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
+import {
+  useArmedToolKeepsSelection,
+  useArmedToolPlacesInScene,
+} from '../tools/use-armed-tool-keeps-selection'
 import { ScenePlacementLink } from './scene-placement-link'
 
 interface ShellCommandHandlers {
@@ -91,14 +94,16 @@ function FloorSwitchSelectionClearer() {
 }
 
 // A render-nothing layer that returns to Select when the plan is hidden while a tool works on the
-// selected element. Such a tool takes its presses on the plan and unmounts with it, so it cannot leave by itself.
+// selected element and places only on the plan. Such a tool takes its presses on the plan and
+// unmounts with it, so it cannot leave by itself. A tool that places in the 3D pane stays armed.
 function HiddenPlanToolDisarmer() {
   const { setTool } = useActiveTool()
   const armedToolKeepsSelection = useArmedToolKeepsSelection()
+  const armedToolPlacesInScene = useArmedToolPlacesInScene()
   const planShown = usePlanShown()
   useEffect(() => {
-    if (armedToolKeepsSelection && !planShown) setTool(DEFAULT_TOOL)
-  }, [armedToolKeepsSelection, planShown, setTool])
+    if (armedToolKeepsSelection && !armedToolPlacesInScene && !planShown) setTool(DEFAULT_TOOL)
+  }, [armedToolKeepsSelection, armedToolPlacesInScene, planShown, setTool])
   return null
 }
 

@@ -1,10 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { freeOpenEdgeSegments, type SceneAim } from '../../../core'
+import { freeOpenEdgeSegments, startingFlightPoint, type SceneAim } from '../../../core'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolSceneHandlers, ToolSession } from '../../tools/tool-entry'
-import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { PORCH_STEPS_ARMED_SENTENCE, porchStepsReadySentence } from './porch-tool-messages'
+import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
+import { usePlanShown } from '../../viewport/view-mode'
+import {
+  PORCH_STEPS_ARMED_SENTENCE,
+  porchStepsReadyInSceneSentence,
+  porchStepsReadySentence,
+} from './porch-tool-messages'
 import { useKeyboardGhostFeedback } from './use-keyboard-ghost-feedback'
 import { porchStepsGhost } from './porch-steps-ghost'
 import { usePlaceFlightCandidate, usePlacePorchSteps } from './use-place-porch-steps'
@@ -68,6 +73,46 @@ function usePorchStepsSceneHandlers(selected: PorchOnFloor | undefined): ToolSce
   return { onAim, onPlace, onLeave: () => moveGhost(undefined) }
 }
 
+/** The feedback with its sentence as the notice, which the 3D pane shows while the plan is hidden. */
+function asSceneNotice({ announcement, ...rest }: ToolFeedback): ToolFeedback {
+  return announcement === undefined ? rest : { ...rest, announcement, notice: announcement }
+}
+
+/**
+ * What the armed tool shows, again whenever the porch or the view changes. With the plan hidden the
+ * ghost stands at the starting place and the notice says how to move it. Otherwise a keyboard arm
+ * says that the flight at its ghost is ready, and a pointer arm asks for a click on an open side.
+ */
+function useArmedFeedback(selected: PorchOnFloor | undefined): void {
+  const { show, feedback } = useToolFeedback()
+  const planShown = usePlanShown()
+  const porch = selected?.porch
+  const readyAt = useKeyboardGhostFeedback()
+  // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
+  const [keyboardArm] = useState(() => ({
+    porch,
+    ready:
+      selected &&
+      feedback.candidate &&
+      readyAt(selected, feedback.candidate, porchStepsReadySentence),
+  }))
+  const floorId = selected?.floorId
+  const floor = selected?.floor
+  useEffect(() => {
+    const start = porch && startingFlightPoint(porch)
+    if (!planShown && floorId && floor && porch && start) {
+      const ready = readyAt({ floorId, floor, porch }, start, porchStepsReadyInSceneSentence)
+      return show(asSceneNotice(ready))
+    }
+    if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
+    // The marks come from the porch as it is, so an undo that changes the porch marks it again.
+    show({
+      announcement: PORCH_STEPS_ARMED_SENTENCE,
+      ...(porch && { marks: freeOpenEdgeSegments(porch) }),
+    })
+  }, [show, floorId, floor, porch, planShown, readyAt, keyboardArm])
+}
+
 interface PorchStepsHandlers {
   readonly plan: PorchStepsPlanHandlers
   readonly scene: ToolSceneHandlers
@@ -109,27 +154,8 @@ function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
  * a pointer move that redraws the ghost does not hand the panes a new session.
  */
 export function usePorchStepsSession(): ToolSession {
-  const { show, feedback } = useToolFeedback()
   const selected = usePorchOfTool()
-  const porch = selected?.porch
-  const readyAt = useKeyboardGhostFeedback()
-  // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
-  const [keyboardArm] = useState(() => ({
-    porch,
-    ready:
-      selected &&
-      feedback.candidate &&
-      readyAt(selected, feedback.candidate, porchStepsReadySentence),
-  }))
-  useEffect(() => {
-    if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
-    // The marks come from the porch as it is, so an undo that changes the porch marks it again.
-    show({
-      announcement: PORCH_STEPS_ARMED_SENTENCE,
-      ...(porch && { marks: freeOpenEdgeSegments(porch) }),
-    })
-  }, [show, porch, keyboardArm])
-
+  useArmedFeedback(selected)
   usePorchStepsToolKeys(selected)
 
   return useSessionOfLatest({

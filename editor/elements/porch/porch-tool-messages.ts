@@ -54,6 +54,11 @@ export function porchStepsReadySentence(name: string): string {
   return `${name} ready. Arrow keys move them, Enter adds them, Escape cancels`
 }
 
+/** What an arm with the plan hidden says: the keys, and that the pointer aims in Walk. */
+export function porchStepsReadyInSceneSentence(name: string): string {
+  return `${name} ready. Arrow keys move them, Enter adds them. In Walk, the pointer aims them`
+}
+
 /** Where an arrow key put the ghost: its flight and the position along its side. */
 export function porchStepsGhostSentence(name: string, position: number, units: UnitSystem): string {
   return `${name}, position ${formatAdaptiveLength(position, preferencesForUnits(units))}`

@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { freeOpenEdgeSegments, type Point, type PorchSteps } from '../../../core'
 import { useEditorSession } from '../../../bridge'
 import type { ToolFeedback } from '../../tools/tool-feedback-context'
@@ -22,17 +23,20 @@ export function useKeyboardGhostFeedback(): (
   const session = useEditorSession()
   const candidateAt = usePorchStepsCandidate()
   const contextOf = usePorchContext()
-  return (selected, point, sentence) => {
-    const candidate = candidateAt(selected, point)
-    const northBearing = session.getProject().site?.northBearing
-    const flight = candidate?.kind === 'snapped' ? candidate.preview.flight : undefined
-    return {
-      announcement: flight
-        ? sentence(newFlightName(selected.porch, flight, northBearing), flight)
-        : PORCH_STEPS_OUT_OF_REACH_SENTENCE,
-      marks: freeOpenEdgeSegments(selected.porch),
-      candidate: point,
-      ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
-    }
-  }
+  return useCallback(
+    (selected, point, sentence) => {
+      const candidate = candidateAt(selected, point)
+      const northBearing = session.getProject().site?.northBearing
+      const flight = candidate?.kind === 'snapped' ? candidate.preview.flight : undefined
+      return {
+        announcement: flight
+          ? sentence(newFlightName(selected.porch, flight, northBearing), flight)
+          : PORCH_STEPS_OUT_OF_REACH_SENTENCE,
+        marks: freeOpenEdgeSegments(selected.porch),
+        candidate: point,
+        ...(candidate && { ghost: porchStepsGhost(candidate, contextOf(selected)) }),
+      }
+    },
+    [session, candidateAt, contextOf],
+  )
 }
