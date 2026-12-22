@@ -16,7 +16,8 @@ function glazedFacets({ bay, hostWall }: PlacedBay): GlazedFacet[] {
     const setting = bay.facets?.[facet.index]?.window
     if (setting === undefined) return []
     const length = pathLength(wallPath(facet))
-    const fitted = fittedWindow(setting, facetClearSpan(bay, facet.index, length))
+    const hosted = { bay, hostThickness: hostWall.thickness }
+    const fitted = fittedWindow(setting, facetClearSpan(hosted, facet.index, length))
     if (fitted === undefined) return []
     const window: Opening = {
       id: `bay:${bay.id}:window:${facet.index}`,

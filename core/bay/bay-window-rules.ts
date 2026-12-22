@@ -8,6 +8,7 @@ import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
 import { bayForm, facetLengths } from './bay-facets'
 import { BAY_MESSAGES } from './bay-messages'
 import { checkWindowHeights } from './bay-value-rules'
+import { bowArc } from './bow-arc'
 
 /** The least solid wall at the start and at the end of a facet, in millimeters. */
 export type FacetJambs = readonly [start: number, end: number]
@@ -15,6 +16,14 @@ export type FacetJambs = readonly [start: number, end: number]
 const BOX_POST_MM = 100
 const SOLID_POST_MM = 50
 const LEAST_GLASS_MM = 100
+/** Half of the least post on the room face of a mitered corner: a stout glazing bar. */
+const LEAST_JAMB_PAST_MITER_MM = 12.5
+
+/** A bay and the thickness of its host wall, which its facets take when the bay sets none. */
+export interface HostedBay {
+  readonly bay: Bay
+  readonly hostThickness: number
+}
 
 /** The span of a facet between its posts: its width, and its middle from the start of the facet. */
 export interface FacetClearSpan {
@@ -88,61 +97,88 @@ function isHostWall(bay: Bay, neighbor: number): boolean {
   return neighbor < 0 || neighbor >= facetLengths(bay).length
 }
 
+/**
+ * The least jamb at an end of a facet of a bow. The facet walls meet mitered, so the corner of the
+ * room face stands back from the corner of the centerline, and the window keeps clear of it.
+ */
+function miterJamb({ bay, hostThickness }: HostedBay, index: number, side: -1 | 1): number {
+  const { halfAngle, turn } = bowArc(bay)
+  const cornerTurn = isHostWall(bay, index + side) ? halfAngle - turn / 2 : turn
+  const facetThickness = bay.wallThickness ?? hostThickness
+  return (facetThickness / 2) * Math.tan(cornerTurn / 2) + LEAST_JAMB_PAST_MITER_MM
+}
+
 /** The jamb that a facet keeps at an end, before any is dropped. A shared post gives half of it. */
-function fullJamb(bay: Bay, index: number, side: -1 | 1): number {
+function postJamb(bay: Bay, index: number, side: -1 | 1): number {
   const neighbor = index + side
   if (isHostWall(bay, neighbor)) return isHung(bay, index) ? BOX_POST_MM : SOLID_POST_MM
   return fullPost(bay, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
+}
+
+function fullJamb(hosted: HostedBay, index: number, side: -1 | 1): number {
+  return Math.max(postJamb(hosted.bay, index, side), miterJamb(hosted, index, side))
 }
 
 /**
  * Whether the facet would have less than the least glass between its posts. It reads the posts
  * before any is dropped, so that dropping one post never makes another facet cramped.
  */
-function isCramped(bay: Bay, index: number): boolean {
-  const length = facetLengths(bay)[index] ?? 0
-  const fullJambs: FacetJambs = [fullJamb(bay, index, -1), fullJamb(bay, index, 1)]
+function isCramped(hosted: HostedBay, index: number): boolean {
+  const length = facetLengths(hosted.bay)[index] ?? 0
+  const fullJambs: FacetJambs = [fullJamb(hosted, index, -1), fullJamb(hosted, index, 1)]
   return clearSpanBetween(length, fullJambs).width < LEAST_GLASS_MM
 }
 
 /** A post is one member shared by two facets; a box post becomes solid beside a cramped facet. */
-function postBetween(bay: Bay, before: number, after: number): number {
-  const isCrampedBeside = isCramped(bay, before) || isCramped(bay, after)
-  return isCrampedBeside ? SOLID_POST_MM : fullPost(bay, before, after)
+function postBetween(hosted: HostedBay, before: number, after: number): number {
+  const isCrampedBeside = isCramped(hosted, before) || isCramped(hosted, after)
+  return isCrampedBeside ? SOLID_POST_MM : fullPost(hosted.bay, before, after)
 }
 
-function jambAt(bay: Bay, index: number, side: -1 | 1): number {
+function droppedPostJamb(hosted: HostedBay, index: number, side: -1 | 1): number {
   const neighbor = index + side
-  if (isHostWall(bay, neighbor)) {
-    return isHung(bay, index) && !isCramped(bay, index) ? BOX_POST_MM : SOLID_POST_MM
+  if (isHostWall(hosted.bay, neighbor)) {
+    return isHung(hosted.bay, index) && !isCramped(hosted, index) ? BOX_POST_MM : SOLID_POST_MM
   }
-  return postBetween(bay, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
+  return postBetween(hosted, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
+}
+
+function jambAt(hosted: HostedBay, index: number, side: -1 | 1): number {
+  return Math.max(droppedPostJamb(hosted, index, side), miterJamb(hosted, index, side))
 }
 
 /**
  * The jambs of a facet. A bow gives each facet half of the post that it shares with its neighbor,
- * and the whole jamb of its own sash at the host wall. Other bays keep the jamb of their glazing.
+ * and the whole jamb of its own sash at the host wall, and never less than its miter asks. Other
+ * bays keep the jamb of their glazing.
  */
-function facetJambs(bay: Bay, index: number): FacetJambs {
-  if (bayForm(bay) !== 'bow') return [jambOf(bay), jambOf(bay)]
-  return [jambAt(bay, index, -1), jambAt(bay, index, 1)]
+function facetJambs(hosted: HostedBay, index: number): FacetJambs {
+  if (bayForm(hosted.bay) !== 'bow') return [jambOf(hosted.bay), jambOf(hosted.bay)]
+  return [jambAt(hosted, index, -1), jambAt(hosted, index, 1)]
 }
 
 /** The span of a facet between its posts, given the length of the facet. */
-export function facetClearSpan(bay: Bay, index: number, facetLength: number): FacetClearSpan {
-  return clearSpanBetween(facetLength, facetJambs(bay, index))
+export function facetClearSpan(
+  hosted: HostedBay,
+  index: number,
+  facetLength: number,
+): FacetClearSpan {
+  return clearSpanBetween(facetLength, facetJambs(hosted, index))
 }
 
 /**
  * The message of the first window of the bay that does not fit its facet, or undefined for none.
  * Given the facets to check, the windows of the others still shape the posts but are not checked.
  */
-export function checkBayWindows(bay: Bay, onlyFacets?: readonly number[]): string | undefined {
-  return facetLengths(bay)
+export function checkBayWindows(
+  hosted: HostedBay,
+  onlyFacets?: readonly number[],
+): string | undefined {
+  return facetLengths(hosted.bay)
     .map((length, index) => {
       const isChecked = onlyFacets?.includes(index) ?? true
-      const window = isChecked ? bay.facets?.[index]?.window : undefined
-      return window && checkFacetWindow(window, length, facetJambs(bay, index))
+      const window = isChecked ? hosted.bay.facets?.[index]?.window : undefined
+      return window && checkFacetWindow(window, length, facetJambs(hosted, index))
     })
     .find((refusal) => refusal !== undefined)
 }

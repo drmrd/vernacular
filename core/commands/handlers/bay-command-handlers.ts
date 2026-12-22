@@ -6,7 +6,7 @@ import {
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace } from '../../bay/bay-rules'
-import { checkBayWindows } from '../../bay/bay-window-rules'
+import { checkBayWindows, type HostedBay } from '../../bay/bay-window-rules'
 import { bayRejection } from '../../bay/bay-rejection'
 import { convertedToBayType } from '../../bay/convert-bay-type'
 import { requireRule, RuleError } from '../../model/require-rule'
@@ -36,6 +36,12 @@ function requireNoRefusal(refusal: string | undefined): void {
   if (refusal !== undefined) throw new RuleError(bayRejection(refusal))
 }
 
+/** A host wall that is gone draws no facet wall, so its thickness asks for no jamb. */
+function hostedOn(bay: Bay, floor: Floor): HostedBay {
+  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
+  return { bay, hostThickness: hostWall?.thickness ?? 0 }
+}
+
 function requireNoBayIdTaken(state: Project, bayId: string): void {
   for (const floor of state.floors) {
     requireRule(
@@ -52,7 +58,7 @@ const addBayHandler: CommandHandler<Project, AddBayParams> = {
     const floor = requireFloor(state, floorId)
     requireNoBayIdTaken(state, bay.id)
     requireNoRefusal(checkBayPlace(bay, floorAsDrawn(floor)))
-    requireNoRefusal(checkBayWindows(bay))
+    requireNoRefusal(checkBayWindows(hostedOn(bay, floor)))
     mapTargetFloor(state, floorId, (target) => ({ ...target, bays: [...(target.bays ?? []), bay] }))
   },
 }
@@ -141,10 +147,10 @@ function requireFacetsOnce(bay: Bay, changes: readonly FacetWindowChange[]): voi
 }
 
 // A window that the command does not name may no longer fit its facet, which refuses nothing here.
-function requireNewWindowsFit(bay: Bay, changes: readonly FacetWindowChange[]): void {
+function requireNewWindowsFit(bay: Bay, floor: Floor, changes: readonly FacetWindowChange[]): void {
   requireNoRefusal(
     checkBayWindows(
-      withFacetWindows(bay, changes),
+      hostedOn(withFacetWindows(bay, changes), floor),
       changes.map(({ facet }) => facet),
     ),
   )
@@ -152,9 +158,9 @@ function requireNewWindowsFit(bay: Bay, changes: readonly FacetWindowChange[]): 
 
 const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParams> = {
   apply(state, params) {
-    changeBay(state, params, (bay) => {
+    changeBay(state, params, (bay, floor) => {
       requireFacetsOnce(bay, params.facets)
-      requireNewWindowsFit(bay, params.facets)
+      requireNewWindowsFit(bay, floor, params.facets)
       return withFacetWindows(bay, params.facets)
     })
   },

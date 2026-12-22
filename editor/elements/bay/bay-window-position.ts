@@ -26,7 +26,7 @@ export interface FacetAtFace {
 function facetFrame({ bay, hostThickness, face, facet }: FacetAtFace, window: BayFacetWindow) {
   const length = facetLengths(bay)[facet] as number
   const span = facetFaceSpans(bay, hostThickness, face)[facet] as FacetFaceSpan
-  const clear = facetClearSpan(bay, facet, length)
+  const clear = facetClearSpan({ bay, hostThickness }, facet, length)
   return { span, width: window.width ?? clear.width, clearMiddle: clear.middle }
 }
 
