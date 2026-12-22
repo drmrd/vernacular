@@ -28,12 +28,7 @@ function useDragging() {
 // internally instead of pushing the canvas below a usable size.
 export const CAMERA_PANE_MIN_HEIGHT_SHARE = '55%'
 
-interface PaneCursorState {
-  chromeHidden: boolean
-  dragging: boolean
-}
-
-function paneCursor({ chromeHidden, dragging }: PaneCursorState): string | undefined {
+function paneCursor(chromeHidden: boolean, dragging: boolean): string | undefined {
   if (chromeHidden) return undefined
   return dragging ? 'grabbing' : 'grab'
 }
@@ -71,7 +66,7 @@ export function ScenePaneShell({
         position: 'relative',
         flex: 1,
         minHeight: CAMERA_PANE_MIN_HEIGHT_SHARE,
-        cursor: paneCursor({ chromeHidden, dragging }),
+        cursor: paneCursor(chromeHidden, dragging),
       }}
       {...paneHandlers}
     >
