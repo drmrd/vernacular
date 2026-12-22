@@ -674,22 +674,24 @@ the same SVG (ADR-0254).
 
 Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gains these kinds:
 
-| Kind            | Fields                       | Key                                             |
-| --------------- | ---------------------------- | ----------------------------------------------- |
-| `roof-plane`    | `roofId`, `edgeId?`, `tier?` | `roof-plane:<roofId>[:<edgeId>[:upper-<tier>]]` |
-| `roof-deck`     | `roofId`                     | `roof-deck:<roofId>`                            |
-| `gable-wall`    | `roofId`, `edgeId`, `side`   | `gable-wall:<roofId>:<edgeId>:<side>`           |
-| `roof-trim`     | `roofId`                     | `roof-trim:<roofId>`                            |
-| `porch-floor`   | `porchId`                    | `porch-floor:<porchId>`                         |
-| `porch-ceiling` | `porchId`                    | `porch-ceiling:<porchId>`                       |
-| `porch-roof`    | `porchId`, `edgeId?`         | `porch-roof:<porchId>[:<edgeId>]`               |
-| `porch-part`    | `porchId`, `part`            | `porch-part:<porchId>:<part>`                   |
-| `chimney`       | `chimneyId`                  | `chimney:<chimneyId>`                           |
+| Kind              | Fields                        | Key                                              |
+| ----------------- | ----------------------------- | ------------------------------------------------ |
+| `roof-plane`      | `roofId`, `edgeId?`, `tier?`  | `roof-plane:<roofId>[:<edgeId>[:upper-<tier>]]`  |
+| `roof-deck`       | `roofId`                      | `roof-deck:<roofId>`                             |
+| `gable-wall`      | `roofId`, `edgeId`, `side`    | `gable-wall:<roofId>:<edgeId>:<side>`            |
+| `roof-trim`       | `roofId`                      | `roof-trim:<roofId>`                             |
+| `porch-floor`     | `porchId`                     | `porch-floor:<porchId>`                          |
+| `porch-ceiling`   | `porchId`                     | `porch-ceiling:<porchId>`                        |
+| `porch-roof`      | `porchId`, `edgeId?`, `tier?` | `porch-roof:<porchId>[:<edgeId>[:upper-<tier>]]` |
+| `porch-roof-deck` | `porchId`                     | `porch-roof-deck:<porchId>`                      |
+| `porch-part`      | `porchId`, `part`             | `porch-part:<porchId>:<part>`                    |
+| `chimney`         | `chimneyId`                   | `chimney:<chimneyId>`                            |
 
 `side` is `outside` or `inside`. `tier` counts the breaks below a plane of a roof with a profile,
 so it is 1 for the upper plane of a mansard or a gambrel, and it needs an `edgeId`. `roof-deck` is
-the level deck of a profile whose top pitch is 0 (ADR-0284). `part` is `columns`, `piers`,
-`steps`, `railing`, or `trim`.
+the level deck of a profile whose top pitch is 0 (ADR-0284). `tier` on a `porch-roof` and the
+`porch-roof-deck` mean the same for a porch roof with a profile (ADR-0290). `part` is `columns`,
+`piers`, `steps`, `railing`, or `trim`.
 
 Fallbacks, applied by the resolver:
 

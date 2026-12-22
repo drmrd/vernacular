@@ -234,6 +234,9 @@ first edge when none is attached.
 gives, with the references of a porch:
 
 - each plane takes `porch-roof:<porchId>:<edgeId>` and falls back to `porch-roof:<porchId>`;
+- on a porch roof with a profile, an upper plane takes `porch-roof:<porchId>:<edgeId>:upper-<tier>`
+  and the deck takes `porch-roof-deck:<porchId>`, and both fall back to `porch-roof:<porchId>`
+  (ADR-0290);
 - the soffits, the fascias, and both faces of each gable end take `porch-part:<porchId>:trim`
   (ADR-0259);
 - its `element` is the porch.

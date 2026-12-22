@@ -21,7 +21,9 @@ export type SurfaceRef =
   | { kind: 'chimney'; chimneyId: string }
   | { kind: 'porch-floor'; porchId: string }
   | { kind: 'porch-ceiling'; porchId: string }
-  | { kind: 'porch-roof'; porchId: string; edgeId?: string }
+  // `tier` names an upper plane above a break, as on a `roof-plane`.
+  | { kind: 'porch-roof'; porchId: string; edgeId?: string; tier?: number }
+  | { kind: 'porch-roof-deck'; porchId: string }
   | { kind: 'porch-part'; porchId: string; part: PorchPart }
 
 export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
@@ -186,9 +188,13 @@ function porchSurfaceKeyParts(ref: PorchSurfaceRef): string[] {
   switch (ref.kind) {
     case 'porch-floor':
     case 'porch-ceiling':
+    case 'porch-roof-deck':
       return [ref.kind, ref.porchId]
     case 'porch-roof':
-      return withOptionalPart([ref.kind, ref.porchId], ref.edgeId)
+      return withOptionalPart(
+        withOptionalPart([ref.kind, ref.porchId], ref.edgeId),
+        ref.tier === undefined ? undefined : `upper-${ref.tier}`,
+      )
     case 'porch-part':
       return [ref.kind, ref.porchId, ref.part]
   }
