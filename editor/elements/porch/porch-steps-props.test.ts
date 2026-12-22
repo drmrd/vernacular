@@ -38,15 +38,10 @@ describe('porchStepsListProps with no placement to place steps on', () => {
     expect(props.canAdd).toBe(true)
   })
 
-  it('presses nothing when no open side has room for a flight', () => {
-    const { props, press } = propsFor(porchWithNoRoomForAFlight())
-    props.onAdd()
-    expect(press).not.toHaveBeenCalled()
-  })
-
-  it('presses nothing when a side is open, since nothing adds steps at a place the button chose', () => {
+  it('gives the list no arm, so "Add steps" presses nothing', () => {
     const { props, press } = propsFor(porchWithFlightsOnTwoSides())
-    props.onAdd()
+    expect(props.onArmPlacement).toBeUndefined()
+    expect(props.onArmFromKeyboard).toBeUndefined()
     expect(press).not.toHaveBeenCalled()
   })
 })
