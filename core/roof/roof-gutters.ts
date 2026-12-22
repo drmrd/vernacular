@@ -54,7 +54,7 @@ export const NO_GUTTER_PARTS: RoofGutterParts = Object.freeze({
 })
 
 /** The trough of one eave edge. Both lines keep the inside of the roof on their inner side. */
-interface Trough {
+export interface Trough {
   edgeId: string
   /** The plan of the trough: the eave's lower face between the eave line and the back line. */
   region: Point[]
@@ -69,7 +69,7 @@ function outerSideOf({ normal, offset }: HalfPlane): HalfPlane {
   return { normal: negate(normal), offset: -offset }
 }
 
-function troughsOf(
+export function troughsOf(
   body: RoofBody,
   faces: readonly RoofFace[],
   fascias: readonly RoofFascia[],
@@ -185,4 +185,23 @@ export function roofGutters(
     sides: troughs.flatMap((trough) => sidesOf(body, trough)),
     ends: troughs.flatMap((trough) => endsOf(body, trough)),
   }
+}
+
+/**
+ * The faces, each lower face of an eave with a trough cut off at the trough's back line. A corner
+ * that the cut keeps also keeps its height, which it shares with the faces that meet there.
+ */
+export function facesBehindTroughs(
+  faces: readonly RoofFace[],
+  troughs: readonly Trough[],
+): RoofFace[] {
+  return faces.map((face) => {
+    const trough = troughs.find(({ edgeId }) => edgeId === face.edgeId)
+    if (trough === undefined || face.tier !== undefined) return face
+    const corners = clipConvexPolygon(face.corners, trough.backLine).map(
+      (point) =>
+        face.corners.find((corner) => corner === point) ?? { ...point, height: trough.backTop },
+    )
+    return { ...face, corners }
+  })
 }

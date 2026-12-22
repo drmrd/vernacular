@@ -4,7 +4,12 @@ import { gableEndWalls, type GableEndWall } from './gable-end-walls'
 import { roofBody, roofFootprint } from './roof-body'
 import { type RoofEaveEnd, roofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
 import { roofFaces, type RoofFace } from './roof-faces'
-import { NO_GUTTER_PARTS, type RoofGutterParts } from './roof-gutters'
+import {
+  facesBehindTroughs,
+  NO_GUTTER_PARTS,
+  type RoofGutterParts,
+  troughsOf,
+} from './roof-gutters'
 import { roofLines, type RoofLine } from './roof-lines'
 import { acceptedRoof } from './roof-rules'
 
@@ -42,7 +47,7 @@ export function deriveRoofGeometry(
     roofId: roof.id,
     plateHeight: body.plateHeight,
     footprint: roofFootprint(roof),
-    faces,
+    faces: facesBehindTroughs(faces, troughsOf(body, faces, fascias)),
     lines: roofLines(body, faces),
     gableEndWalls: gableEndWalls(body),
     soffits,
