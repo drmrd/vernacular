@@ -21,6 +21,7 @@ export function porchRoofOn(porch: Porch, values: PorchRoof, outline: RoofEdge[]
     rakeOverhang: values.overhang,
   }
   if (porch.plateHeight !== undefined) roof.plateHeight = porch.plateHeight
+  if (values.profile !== undefined) roof.profile = values.profile
   return roof
 }
 
