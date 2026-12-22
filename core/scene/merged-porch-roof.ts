@@ -83,7 +83,12 @@ function linesOfBase(base: PorchBodyNode, { bases, runOns }: PorchBodies): RoofL
   })
 }
 
-const LINE_KINDS_BETWEEN_PLANES: ReadonlySet<RoofLineKind> = new Set(['hip', 'valley', 'ridge'])
+const LINE_KINDS_BETWEEN_PLANES: ReadonlySet<RoofLineKind> = new Set([
+  'hip',
+  'valley',
+  'ridge',
+  'break',
+])
 
 function linesBetweenPlanes({ lines }: RoofSceneNode): RoofLine[] {
   return lines.filter(({ kind }) => LINE_KINDS_BETWEEN_PLANES.has(kind))
