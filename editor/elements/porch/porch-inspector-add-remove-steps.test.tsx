@@ -1,39 +1,34 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { withNewPorchSteps, type Porch, type PorchSteps } from '../../../core'
+import { addPorchSteps, type Porch, type PorchSteps } from '../../../core'
 import {
   porchWithNoRoomForAFlight,
   porchWithFlightsOnTwoSides,
   samplePorch,
 } from '../../../core/porch/porch-samples-test-support'
-import { enterLength, renderPorch, storedPorch } from './porch-inspector-test-support'
+import {
+  enterLength,
+  PORCH_FLOOR_ID,
+  renderPorch,
+  storedPorch,
+} from './porch-inspector-test-support'
 
 afterEach(cleanup)
 
 const NO_ROOM_REASON = 'No open side has room for steps'
 const EDITED_POSITION_MM = 1000
+const EAST_FLIGHT: PorchSteps = {
+  id: 'east-steps',
+  edgeId: 'east',
+  position: 1200,
+  width: 1200,
+  treadDepth: 280,
+}
 
 function flightsOf(porch: Porch | undefined): PorchSteps[] {
   if (porch === undefined) throw new Error('The session stores no porch')
   return porch.steps
-}
-
-function withoutId(flight: PorchSteps | undefined): Omit<PorchSteps, 'id'> {
-  if (flight === undefined) throw new Error('The porch holds no such flight')
-  return {
-    edgeId: flight.edgeId,
-    position: flight.position,
-    width: flight.width,
-    treadDepth: flight.treadDepth,
-  }
-}
-
-/** The flight that "Add steps" is expected to add: the last one `withNewPorchSteps` gives. */
-function expectedNewFlight(porch: Porch): PorchSteps {
-  const flight = withNewPorchSteps(porch)?.at(-1)
-  if (flight === undefined) throw new Error('Every open edge of the porch holds a flight')
-  return flight
 }
 
 function addButton() {
@@ -44,7 +39,7 @@ function removeButton(side: string) {
   return screen.getByRole('button', { name: `Remove ${side} steps` })
 }
 
-/** Presses "Add steps" with Enter: a pointer click arms the placement tool, and the keyboard adds at once. */
+/** Presses "Add steps" with Enter. With no plan to place steps on, the list adds nothing. */
 async function pressAddSteps() {
   const user = userEvent.setup()
   act(() => addButton().focus())
@@ -122,53 +117,40 @@ describe('Porch inspector "Remove"', () => {
 })
 
 describe('Porch inspector "Add steps"', () => {
-  it('adds the flight that withNewPorchSteps gives when "Add steps" is pressed', async () => {
+  it('adds nothing when it is pressed with Enter and there is no plan to place the steps on', async () => {
     const porch = samplePorch()
     const { session } = renderPorch(porch)
 
     await pressAddSteps()
 
-    const flights = flightsOf(storedPorch(session))
-    expect(flights).toHaveLength(porch.steps.length + 1)
-    expect(flights.slice(0, -1)).toStrictEqual(porch.steps)
-    expect(withoutId(flights.at(-1))).toStrictEqual(withoutId(expectedNewFlight(porch)))
-  })
-
-  it('adds a flight when "Add steps" is activated with the Enter key', async () => {
-    const user = userEvent.setup()
-    const porch = samplePorch()
-    const { session } = renderPorch(porch)
-
-    act(() => addButton().focus())
-    await user.keyboard('{Enter}')
-
-    const flights = flightsOf(storedPorch(session))
-    expect(flights).toHaveLength(porch.steps.length + 1)
-    expect(withoutId(flights.at(-1))).toStrictEqual(withoutId(expectedNewFlight(porch)))
-  })
-
-  it('undoes two adds in a row one at a time', async () => {
-    const porch = samplePorch()
-    const { session } = renderPorch(porch)
-
-    await pressAddSteps()
-    const afterFirstAdd = storedPorch(session)
-    await pressAddSteps()
-    expect(flightsOf(storedPorch(session))).toHaveLength(porch.steps.length + 2)
-    act(() => session.undo())
-
-    expect(storedPorch(session)).toStrictEqual(afterFirstAdd)
-    act(() => session.undo())
     expect(storedPorch(session)).toStrictEqual(porch)
     expect(session.canUndo()).toBe(false)
   })
 
-  it('shows the new flight in the list under the name of its side', async () => {
+  it('adds nothing when it is pressed with the pointer and there is no plan to place the steps on', async () => {
+    const porch = samplePorch()
+    const { session } = renderPorch(porch)
+
+    await userEvent.setup().click(addButton())
+
+    expect(storedPorch(session)).toStrictEqual(porch)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('stays available while an open side has room, with no reason given', () => {
     renderPorch(samplePorch())
+
+    expect(addButton()).not.toHaveAttribute('aria-disabled', 'true')
+    expect(addButton()).not.toHaveAccessibleDescription()
+  })
+
+  it('shows a flight added by the session in the list under the name of its side', () => {
+    const porch = samplePorch()
+    const { session } = renderPorch(porch)
     const stepsGroup = screen.getByRole('group', { name: 'Steps' })
     expect(within(stepsGroup).queryByRole('group', { name: 'East steps' })).toBeNull()
 
-    await pressAddSteps()
+    act(() => session.dispatch(addPorchSteps(PORCH_FLOOR_ID, porch.id, EAST_FLIGHT)))
 
     expect(within(stepsGroup).getByRole('group', { name: 'East steps' })).toBeInTheDocument()
   })

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-import { addPorchSteps, withNewPorchSteps, type Porch } from '../../../core'
+import { startingFlightPlace, type Porch } from '../../../core'
 import {
   porchWithNoRoomForAFlight,
   porchWithFlightsOnTwoSides,
 } from '../../../core/porch/porch-samples-test-support'
-import { PORCH_FLOOR_ID, projectWithPorches } from './porch-inspector-test-support'
+import { projectWithPorches } from './porch-inspector-test-support'
 import { porchStepsListProps } from './porch-steps-props'
 
 function propsFor(porch: Porch) {
@@ -23,22 +23,30 @@ function propsFor(porch: Porch) {
   return { props, press }
 }
 
-describe('porchStepsListProps onAdd', () => {
+describe('porchStepsListProps with no placement to place steps on', () => {
+  it('makes no flight available when no open side has room for one', () => {
+    const { props } = propsFor(porchWithNoRoomForAFlight())
+
+    expect(props.canAdd).toBe(false)
+  })
+
+  it('makes a flight available exactly when the starting place exists', () => {
+    const porch = porchWithFlightsOnTwoSides()
+    const { props } = propsFor(porch)
+
+    expect(startingFlightPlace(porch)).toBeDefined()
+    expect(props.canAdd).toBe(true)
+  })
+
   it('presses nothing when no open side has room for a flight', () => {
     const { props, press } = propsFor(porchWithNoRoomForAFlight())
     props.onAdd()
     expect(press).not.toHaveBeenCalled()
   })
 
-  it('presses one addPorchSteps command when a side is open', () => {
-    const porch = porchWithFlightsOnTwoSides()
-    const newFlight = withNewPorchSteps(porch)?.at(-1)
-    if (newFlight === undefined) throw new Error('The porch has no open side')
-    const { props, press } = propsFor(porch)
+  it('presses nothing when a side is open, since nothing adds steps at a place the button chose', () => {
+    const { props, press } = propsFor(porchWithFlightsOnTwoSides())
     props.onAdd()
-    expect(press).toHaveBeenCalledTimes(1)
-    expect(press.mock.calls[0]?.[0]).toEqual(
-      addPorchSteps(PORCH_FLOOR_ID, porch.id, { ...newFlight, id: expect.any(String) }),
-    )
+    expect(press).not.toHaveBeenCalled()
   })
 })

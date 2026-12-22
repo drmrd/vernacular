@@ -150,7 +150,7 @@ describe('a press near a corner of the porch', () => {
       const { pressAt, storedPorch, snapRadiusMm, porch } = await mountArmed()
       const found = openEdgeAt(porch, point, snapRadiusMm())
       expect(found).toBeDefined()
-      const expected = withNewPorchSteps(porch, found)?.at(-1)
+      const expected = found && withNewPorchSteps(porch, found)?.at(-1)
 
       pressAt(point)
 

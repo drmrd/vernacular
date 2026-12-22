@@ -1,4 +1,5 @@
 import { createPorch } from './create-porch'
+import { startingFlightPlace, withNewPorchSteps } from './new-porch-steps'
 import type { Porch, PorchSteps } from '../model/porch'
 
 export const SAMPLE_PORCH_LENGTH_MM = 6000
@@ -89,6 +90,15 @@ const TWO = 2
 const SIDE_STEPS_POSITION_MM = 1200
 const NEAR_STEPS_POSITION_MM = 1500
 const FAR_STEPS_POSITION_MM = 4500
+
+/**
+ * The steps of the porch with one more flight at the starting place, where "Add steps" starts, or
+ * undefined when no open side has room.
+ */
+export function withStartingFlight(porch: Porch): PorchSteps[] | undefined {
+  const at = startingFlightPlace(porch)
+  return at === undefined ? undefined : withNewPorchSteps(porch, at)
+}
 
 /** A flight of steps like the sample's, on the edge and at the position given. */
 export function sampleFlight(id: string, edgeId: string, position: number): PorchSteps {
