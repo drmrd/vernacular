@@ -1,5 +1,5 @@
 import type { ToolEntry } from '../../tools/tool-entry'
-import { usePorchStepsTool } from './use-porch-steps-tool'
+import { usePorchStepsSession } from './use-porch-steps-session'
 
 export const PLACE_PORCH_STEPS_TOOL_ID = 'place-porch-steps'
 
@@ -8,5 +8,5 @@ export const porchStepsTool: ToolEntry = {
   label: 'Add steps',
   cursor: 'crosshair',
   keepsSelection: true,
-  usePointerHandlers: usePorchStepsTool,
+  useSession: usePorchStepsSession,
 }

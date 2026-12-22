@@ -11,10 +11,11 @@ import { useEditorSession } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
-import type { ToolPointerHandlers } from '../../tools/tool-entry'
+import type { ToolSession } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { PORCH_STEPS_ARMED_SENTENCE, PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
 import { useFinishStepsPlacement } from './use-finish-steps-placement'
+import { porchStepsGhost, usePorchStepsCandidate } from './use-porch-steps-ghost'
 import { usePorchOfTool } from './use-selected-porch'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
@@ -33,13 +34,16 @@ function useFlightAtPress(): (porch: Porch, event: PlanPointerEvent) => PorchSte
 }
 
 /**
- * One primary press on an open side of the selected porch adds a flight there and returns to
- * Select. Any other press says where steps go and leaves the tool armed. Without a selected porch
- * there is nothing to add steps to, so the tool returns to Select.
+ * A ghost flight follows the pointer over the plan, snapped to an open side within reach and
+ * floating beyond. One primary press on an open side of the selected porch adds a flight there and
+ * returns to Select. Any other press says where steps go and leaves the tool armed. Without a
+ * selected porch there is nothing to add steps to, so the tool returns to Select.
  */
-export function usePorchStepsTool(): ToolPointerHandlers {
+export function usePorchStepsSession(): ToolSession {
   const session = useEditorSession()
-  const { show } = useToolFeedback()
+  const { show, moveGhost } = useToolFeedback()
+  const { viewport } = useViewport()
+  const candidateAt = usePorchStepsCandidate()
   const finishPlacement = useFinishStepsPlacement()
   const selected = usePorchOfTool()
   const flightAtPress = useFlightAtPress()
@@ -72,5 +76,11 @@ export function usePorchStepsTool(): ToolPointerHandlers {
     finishPlacement()
   }
 
-  return { onPointerDown }
+  function onPointerMove(event: PlanPointerEvent): void {
+    if (selected === undefined) return
+    const candidate = candidateAt(selected, eventToWorld(event, viewport))
+    moveGhost(candidate && porchStepsGhost(candidate))
+  }
+
+  return { plan: { onPointerDown, onPointerMove, onPointerLeave: () => moveGhost(undefined) } }
 }

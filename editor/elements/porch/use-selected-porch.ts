@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { PORCH_KIND_ID, type Porch } from '../../../core'
+import { PORCH_KIND_ID, type Floor, type Porch } from '../../../core'
 import {
   useActiveFloorId,
   useEditorSession,
@@ -8,8 +8,9 @@ import {
 } from '../../../bridge'
 import { DEFAULT_TOOL, useActiveTool } from '../../tools/active-tool-context'
 
-interface PorchOnFloor {
+export interface PorchOnFloor {
   readonly floorId: string
+  readonly floor: Floor
   readonly porch: Porch
 }
 
@@ -26,7 +27,7 @@ function useSelectedPorch(): PorchOnFloor | undefined {
   if (element?.kind !== PORCH_KIND_ID || others.length > 0) return undefined
   const floor = session.getProject().floors.find((candidate) => candidate.id === floorId)
   const porch = floor?.porches?.find((candidate) => candidate.id === element.id)
-  return floor && porch && { floorId: floor.id, porch }
+  return floor && porch && { floorId: floor.id, floor, porch }
 }
 
 /**

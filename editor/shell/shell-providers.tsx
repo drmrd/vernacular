@@ -48,6 +48,7 @@ import { ViewModeProvider, usePlanShown, useViewMode } from '../viewport/view-mo
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
 import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
+import { ArmedToolSessionHost } from '../tools/armed-tool-session'
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
 import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
 
@@ -165,7 +166,9 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
           <EnvironmentSessionProvider store={environmentSession}>
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
             <CommandPalette />
-            <SceneSessionProvider store={sceneSession}>{children}</SceneSessionProvider>
+            <SceneSessionProvider store={sceneSession}>
+              <ArmedToolSessionHost>{children}</ArmedToolSessionHost>
+            </SceneSessionProvider>
           </EnvironmentSessionProvider>
         </PerceivedColorProvider>
       </SurfaceSelectionProvider>
