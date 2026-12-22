@@ -104,4 +104,9 @@ export class Transaction<S extends object, Commands> implements OpenTransaction<
   isOpen(): boolean {
     return this.open
   }
+
+  /** Whether committing now would add an undo step: the transaction is open and holds a command. */
+  hasSteps(): boolean {
+    return this.open && this.commands.length > 0
+  }
 }

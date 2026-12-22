@@ -118,7 +118,7 @@ export class Dispatcher<S extends object, Commands> {
   }
 
   canUndo(): boolean {
-    return this.steps.canUndo()
+    return this.open?.hasSteps() === true || this.steps.canUndo()
   }
 
   canRedo(): boolean {
