@@ -1,5 +1,5 @@
 import { useFrame, useThree, type RootState } from '@react-three/fiber'
-import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
 import type { Point, SceneAim } from '../../core'
 import type { SceneView } from '../../engine'
@@ -13,34 +13,32 @@ import { usePointerLockedWithin } from './use-pointer-locked-within'
 
 // The placement the editor asks of the 3D pane: the held ghost is drawn in every camera mode, on
 // the persistent scene beside the root so a pick or an aim never hits it. In walk mode only, while
-// the pointer is captured, a pointer move aims, a leave reports it, and a click within the
-// tolerance places.
+// the pointer is captured, the center of the view aims and a click within the tolerance places.
 
 type AimRequest = Parameters<SceneView['aim']>[0]
-type PointerPosition = Pick<PointerEvent, 'clientX' | 'clientY'>
-type AimAtPointer = (pointer: PointerPosition) => SceneAim
+type AimThrough = (ndc: PointerPoint) => SceneAim
 
-function usePointerAim(aim: SceneView['aim']): AimAtPointer {
+const VIEW_CENTER: PointerPoint = { x: 0, y: 0 }
+
+function useAimThrough(aim: SceneView['aim']): AimThrough {
   const camera = useThree((state) => state.camera)
   const raycaster = useThree((state) => state.raycaster)
-  const domElement = useThree((state) => state.gl.domElement)
   const viewportHeightPx = useThree((state) => state.size.height)
-  // Read at the aim, not a dependency: a resize must not tear down the listeners and forget the
-  // pointer that rests on the canvas.
-  const viewportHeight = useRef(viewportHeightPx)
+  // Read at the aim, not dependencies: a resize of the pane must not aim by itself.
+  const latest = useRef({ aim, viewportHeightPx })
   useLayoutEffect(() => {
-    viewportHeight.current = viewportHeightPx
-  }, [viewportHeightPx])
+    latest.current = { aim, viewportHeightPx }
+  }, [aim, viewportHeightPx])
   return useCallback(
-    (pointer) =>
-      aim({
+    (ndc) =>
+      latest.current.aim({
         raycaster,
         // The live pane's camera is a perspective one in both camera modes.
         camera: camera as AimRequest['camera'],
-        ndc: pointerNdc(pointer, domElement),
-        viewportHeightPx: viewportHeight.current,
+        ndc,
+        viewportHeightPx: latest.current.viewportHeightPx,
       }),
-    [aim, raycaster, camera, domElement],
+    [raycaster, camera],
   )
 }
 
@@ -49,12 +47,6 @@ function pointAt(event: PointerEvent): PointerPoint {
 }
 
 type SceneCamera = RootState['camera']
-
-/** Where the pointer rests on the canvas, and the eye's world matrix when it last aimed there. */
-interface RestingPointer {
-  readonly pointer: PointerPosition
-  readonly eye: readonly number[]
-}
 
 // Brings the camera's world matrix up to date first, so the eye it reads is this frame's.
 function freshEyeMatrix(camera: SceneCamera): readonly number[] {
@@ -68,42 +60,40 @@ function sameEye(a: readonly number[], b: readonly number[]): boolean {
 
 interface PlacementPointer {
   readonly store: ScenePlacementStore | null
-  readonly aimAt: AimAtPointer
-  readonly resting: RefObject<RestingPointer | null>
+  readonly aimThrough: AimThrough
+  readonly takesPointer: boolean
 }
 
-// A walk or a look moves the eye under a pointer that rests, so the aim there changes too.
-function useAimAgainWhenTheEyeMoves({ store, aimAt, resting }: PlacementPointer): void {
+// Aims once when the placement takes the pointer, and again on each frame after the eye walked or
+// turned. It follows the boolean and not the held placement: an aim moves the ghost, which replaces
+// the held placement, so an aim on that change would aim again without end.
+function useAimAtTheViewCenter({ store, aimThrough, takesPointer }: PlacementPointer): void {
   const camera = useThree((state) => state.camera)
+  const lastAimedEye = useRef<readonly number[] | null>(null)
+  const aimAtTheCenter = useCallback(() => {
+    lastAimedEye.current = freshEyeMatrix(camera)
+    store?.get()?.onAim(aimThrough(VIEW_CENTER))
+  }, [camera, store, aimThrough])
+  useEffect(() => {
+    if (!takesPointer) return
+    aimAtTheCenter()
+    return () => {
+      lastAimedEye.current = null
+    }
+  }, [takesPointer, aimAtTheCenter])
   useFrame(() => {
-    const last = resting.current
-    if (last === null) return
-    const eye = freshEyeMatrix(camera)
-    if (sameEye(eye, last.eye)) return
-    resting.current = { pointer: last.pointer, eye }
-    store?.get()?.onAim(aimAt(last.pointer))
+    const lastEye = lastAimedEye.current
+    if (lastEye !== null && !sameEye(freshEyeMatrix(camera), lastEye)) aimAtTheCenter()
   })
 }
 
-// A pointer move aims and leaves the pointer resting there, a leave reports it, and a primary
-// click within the tolerance places with the aim at the release.
+// A primary click within the tolerance places with the aim at the release.
 function placementListeners(
-  { store, aimAt, resting }: PlacementPointer & { readonly store: ScenePlacementStore },
-  camera: SceneCamera,
+  store: ScenePlacementStore,
+  aimAt: (event: PointerEvent) => SceneAim,
 ): Record<string, (event: PointerEvent) => void> {
   let pressedAt: PointerPoint | null = null
   return {
-    pointermove: (event) => {
-      resting.current = {
-        pointer: { clientX: event.clientX, clientY: event.clientY },
-        eye: freshEyeMatrix(camera),
-      }
-      store.get()?.onAim(aimAt(event))
-    },
-    pointerleave: () => {
-      resting.current = null
-      store.get()?.onLeave()
-    },
     pointerdown: (event) => {
       pressedAt = event.button === 0 ? pointAt(event) : null
     },
@@ -117,23 +107,21 @@ function placementListeners(
   }
 }
 
-function usePlacementPointer(placementPointer: PlacementPointer, takesPointer: boolean): void {
-  const { store, aimAt, resting } = placementPointer
+function usePlaceOnClick({ store, aimThrough, takesPointer }: PlacementPointer): void {
   const domElement = useThree((state) => state.gl.domElement)
-  const camera = useThree((state) => state.camera)
   useEffect(() => {
     if (!takesPointer || store === null) return
-    const listeners = Object.entries(placementListeners({ store, aimAt, resting }, camera))
+    const aimAt = (event: PointerEvent) => aimThrough(pointerNdc(event, domElement))
+    const listeners = Object.entries(placementListeners(store, aimAt))
     for (const [type, listener] of listeners) {
       domElement.addEventListener(type, listener as EventListener)
     }
     return () => {
-      resting.current = null
       for (const [type, listener] of listeners) {
         domElement.removeEventListener(type, listener as EventListener)
       }
     }
-  }, [domElement, camera, store, takesPointer, aimAt, resting])
+  }, [domElement, store, takesPointer, aimThrough])
 }
 
 // Below this length of its level part, the eye looks too nearly straight down to name a direction.
@@ -172,13 +160,12 @@ export function ScenePlacement({ aim, mode }: ScenePlacementProps) {
   const store = useScenePlacementStore()
   const placement = useHeldScenePlacement()
   usePlacementGhostGroup(placement?.ghost ?? null, placement !== null)
-  const aimAt = usePointerAim(aim)
-  const resting = useRef<RestingPointer | null>(null)
-  const placementPointer = { store, aimAt, resting }
+  const aimThrough = useAimThrough(aim)
   const locked = usePointerLockedWithin(useThree((state) => state.gl.domElement))
   const takesPointer = placementTakesPointer({ held: placement !== null, mode, locked })
-  usePlacementPointer(placementPointer, takesPointer)
-  useAimAgainWhenTheEyeMoves(placementPointer)
+  const placementPointer = { store, aimThrough, takesPointer }
+  usePlaceOnClick(placementPointer)
+  useAimAtTheViewCenter(placementPointer)
   useReportViewForward(store, placement !== null)
   return null
 }
