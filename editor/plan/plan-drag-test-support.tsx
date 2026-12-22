@@ -41,7 +41,7 @@ import { recordSentCommands } from './sent-commands-test-support'
 import { PlanView } from './plan-view'
 
 export const GROUND = 'ground'
-const UPPER = 'upper'
+export const UPPER = 'upper'
 
 /** An invented single-room plan: one wall with a door in it, a chair, and a stair. */
 export const WALL_START: Point = { x: 0, y: 0 }

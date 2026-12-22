@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createElement } from 'react'
+import { createElement, useContext } from 'react'
 import { vi } from 'vitest'
 import {
   useSceneSessionStore,
@@ -8,6 +8,7 @@ import {
   type SceneSessionStore,
 } from '../../../bridge'
 import type { Point, Roof } from '../../../core'
+import { ActiveToolContext, type ActiveToolValue } from '../../tools/active-tool-context'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
 import { DEFAULT_SNAP_PREFERENCES } from '../../plan/snap-preferences'
@@ -27,6 +28,8 @@ export interface Probed {
   snap?: SnapPreferencesStore
   scene?: SceneSessionStore
   view?: ViewControls
+  /** The active tool, when the plan sits in an active tool provider. */
+  tools?: ActiveToolValue
 }
 
 /**
@@ -39,8 +42,13 @@ export function PlanProbe({ report }: { report: (probed: Probed) => void }): nul
     snap: useSnapPreferencesStore(),
     scene: useSceneSessionStore(),
     view: useViewMode(),
+    ...optionalTools(useContext(ActiveToolContext)),
   })
   return null
+}
+
+function optionalTools(tools: ActiveToolValue | null): Pick<Probed, 'tools'> {
+  return tools === null ? {} : { tools }
 }
 
 export function planProbeElement(probed: Probed) {
@@ -238,6 +246,8 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     holdSpace: () => fireEvent.keyDown(window, { key: ' ', code: 'Space' }),
     releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
+    /** Makes the tool of that id the active one, which puts the tool in use away. */
+    changeTool: (toolId: string) => act(() => probed.tools?.setTool(toolId)),
     turnSnappingOff: () => act(() => probed.snap?.setEnabled(false)),
     /** Zooms the plan to `scale` pixels per millimeter, which sets the catch radius in millimeters. */
     zoomTo: (scale: number) =>
