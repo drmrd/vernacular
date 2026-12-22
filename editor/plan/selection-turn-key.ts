@@ -1,10 +1,10 @@
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ElementEditorRegistry } from '../elements/element-editor'
 import { isTextEntry } from './keyboard-guard'
-import { ownsNewestStep, recordRunStep, type KeyRun } from './key-run'
+import { recordRunStep, type KeyRun } from './key-run'
 import { turnDirectionOf } from './turn-key'
 
-/** The presses of R on one element while they own the newest undo step, which is one undo step. */
+/** The presses of R on one element, which are one undo step until another change ends the run. */
 export interface TurnRun extends KeyRun {
   readonly elementId: string
 }
@@ -21,12 +21,11 @@ export interface SelectionTurnContext {
 
 /**
  * The run that a turn of the element goes on with, or a new one when the last run is of another
- * element or no longer owns the newest undo step.
+ * element. When another change has ended the run, `recordRunStep` starts a new undo step for it.
  */
 function runOfTurn(ctx: SelectionTurnContext, elementId: string): TurnRun {
   const last = ctx.runRef.current
-  const goesOn = last?.elementId === elementId && ownsNewestStep(ctx.session, last)
-  const run = goesOn ? last : { elementId }
+  const run = last?.elementId === elementId ? last : { elementId }
   ctx.runRef.current = run
   return run
 }

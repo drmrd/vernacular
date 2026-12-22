@@ -51,6 +51,6 @@ export class History<Commands> {
   add(entry: HistoryEntry<Commands>): void {
     this.done.push(entry)
     if (this.done.length > this.limit) this.done.shift()
-    this.undone.length = 0
+    this.forgetUndone()
   }
 }
