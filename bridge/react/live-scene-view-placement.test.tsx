@@ -5,7 +5,10 @@ import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createSettingsService } from '../../session'
+import { createScenePlacementStore } from '../scene-placement/scene-placement-store'
+import { aPlacement } from '../scene-placement/scene-placement-test-support'
 import { LiveSceneView } from './live-scene-view'
+import { ScenePlacementProvider } from './scene-placement-context'
 import { SettingsProvider } from './settings-context'
 
 // Everything around the canvas is an inert stand-in, so the test sees only the props that the
@@ -145,12 +148,26 @@ beforeEach(() => {
   seen.placementProps = undefined
   seen.selectionProps = undefined
   NAV.mode = 'orbit'
+  NAV.selectionEnabled = false
 })
 afterEach(cleanup)
 
-function renderLiveView(): void {
+function renderLiveView(heldPlacement = false): void {
   const service = createSettingsService()
-  render(createElement(SettingsProvider, { service, children: createElement(LiveSceneView, {}) }))
+  const store = createScenePlacementStore()
+  if (heldPlacement) store.set(aPlacement())
+  const view = createElement(SettingsProvider, {
+    service,
+    children: createElement(LiveSceneView, {}),
+  })
+  render(createElement(ScenePlacementProvider, { store, children: view }))
+}
+
+function selectionGivenByTheView(heldPlacement: boolean): unknown {
+  renderLiveView(heldPlacement)
+  const { enabled, root } = seen.selectionProps ?? {}
+  cleanup()
+  return { enabled, root }
 }
 
 describe('LiveSceneView placement', () => {
@@ -174,5 +191,15 @@ describe('LiveSceneView placement', () => {
     NAV.mode = 'walk'
     renderLiveView()
     expect(seen.selectionProps?.['enabled']).toBe(false)
+  })
+
+  it('leaves selection on the click in orbit mode while a placement is held, as with none', () => {
+    NAV.selectionEnabled = true
+
+    const withPlacement = selectionGivenByTheView(true)
+    const withNone = selectionGivenByTheView(false)
+
+    expect(withPlacement).toEqual(withNone)
+    expect(withPlacement).toMatchObject({ enabled: true })
   })
 })
