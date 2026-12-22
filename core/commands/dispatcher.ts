@@ -112,10 +112,7 @@ export class Dispatcher<S extends object, Commands> {
 
   /** Puts back the slices as the step left them. No handler runs again. */
   redo(): DispatchOutcome {
-    if (this.open?.isOpen()) {
-      this.open.commit()
-      return { status: 'unchanged' }
-    }
+    this.open?.commit()
     const entry = this.steps.stepForward()
     if (entry === undefined) return { status: 'unchanged' }
     restoreAfter(this.state, entry.patch)
