@@ -1,7 +1,8 @@
-import type { Project, ScopedSceneGraph } from '../../core'
+import type { Project, SceneAim, ScopedSceneGraph } from '../../core'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { SceneRoot } from './scene-types'
+import { aimSceneAt, type SceneAimAt } from '../scene/aim-scene'
 import { pickSceneAt, type ScenePick, type ScenePickAt } from '../scene/pick-scene'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
@@ -34,6 +35,8 @@ export interface SceneView {
   readonly extent: SceneExtent
   update(input: SceneViewInput): void
   pick(request: Omit<ScenePickAt, 'root'>): ScenePick
+  /** Where a pointer ray lands on the view's current `root`. */
+  aim(request: Omit<SceneAimAt, 'root'>): SceneAim
   /**
    * Call only after a frame of the view's current `root` was drawn: this frees the
    * objects that earlier scenes retired (ADR-0226).
@@ -159,6 +162,9 @@ export function createSceneView(options: { builders: ElementBuilderRegistry }): 
     update: (input) => updateScene(state, input),
     pick(request) {
       return pickSceneAt({ ...request, root: shown().framed.root })
+    },
+    aim(request) {
+      return aimSceneAt({ ...request, root: shown().framed.root })
     },
     frameDrawn: () => releaseReplaced(state),
     resourceCounts: () => countSceneResources(heldResources(state)),

@@ -89,6 +89,18 @@ function isPickable(object: THREE.Object3D): boolean {
 }
 
 /**
+ * The hit of the raycaster's ray on `root` that decides a click: the nearest hit on an object
+ * that is not faded and not a drawing-aid line, where the ground loses a near tie.
+ */
+export function decidingSceneHit(
+  raycaster: THREE.Raycaster,
+  root: THREE.Object3D,
+): THREE.Intersection | undefined {
+  const hits = raycaster.intersectObject(root, true).filter((each) => isPickable(each.object))
+  return decidingHit(hits)
+}
+
+/**
  * The nearest hit on an object that is not faded decides both fields. The user sees
  * through a faded wall (and what fades with it), so the click is for what is behind it.
  * An edge-overlay or selection-outline line is a drawing aid, not a surface, so a click
