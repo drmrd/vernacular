@@ -83,14 +83,22 @@ function fullPost(bay: Bay, before: number, after: number): number {
   return isHung(bay, before) || isHung(bay, after) ? BOX_POST_MM : SOLID_POST_MM
 }
 
+/** An index before the first facet or past the last stands for the host wall. */
+function isHostWall(bay: Bay, neighbor: number): boolean {
+  return neighbor < 0 || neighbor >= facetLengths(bay).length
+}
+
 /** The jamb that a facet keeps at an end, before any is dropped. A shared post gives half of it. */
 function fullJamb(bay: Bay, index: number, side: -1 | 1): number {
   const neighbor = index + side
-  const isWallEnd = neighbor < 0 || neighbor >= facetLengths(bay).length
-  if (isWallEnd) return isHung(bay, index) ? BOX_POST_MM : SOLID_POST_MM
+  if (isHostWall(bay, neighbor)) return isHung(bay, index) ? BOX_POST_MM : SOLID_POST_MM
   return fullPost(bay, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
 }
 
+/**
+ * Whether the facet would have less than the least glass between its posts. It reads the posts
+ * before any is dropped, so that dropping one post never makes another facet cramped.
+ */
 function isCramped(bay: Bay, index: number): boolean {
   const length = facetLengths(bay)[index] ?? 0
   const fullJambs: FacetJambs = [fullJamb(bay, index, -1), fullJamb(bay, index, 1)]
@@ -105,9 +113,10 @@ function postBetween(bay: Bay, before: number, after: number): number {
 
 function jambAt(bay: Bay, index: number, side: -1 | 1): number {
   const neighbor = index + side
-  const isWallEnd = neighbor < 0 || neighbor >= facetLengths(bay).length
-  if (!isWallEnd) return postBetween(bay, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
-  return isHung(bay, index) && !isCramped(bay, index) ? BOX_POST_MM : SOLID_POST_MM
+  if (isHostWall(bay, neighbor)) {
+    return isHung(bay, index) && !isCramped(bay, index) ? BOX_POST_MM : SOLID_POST_MM
+  }
+  return postBetween(bay, Math.min(index, neighbor), Math.max(index, neighbor)) / 2
 }
 
 /**
@@ -131,7 +140,8 @@ export function facetClearSpan(bay: Bay, index: number, facetLength: number): Fa
 export function checkBayWindows(bay: Bay, onlyFacets?: readonly number[]): string | undefined {
   return facetLengths(bay)
     .map((length, index) => {
-      const window = onlyFacets?.includes(index) === false ? undefined : bay.facets?.[index]?.window
+      const isChecked = onlyFacets?.includes(index) ?? true
+      const window = isChecked ? bay.facets?.[index]?.window : undefined
       return window && checkFacetWindow(window, length, facetJambs(bay, index))
     })
     .find((refusal) => refusal !== undefined)
