@@ -38,6 +38,12 @@ function clickCanvas(): void {
   })
 }
 
+function pressCanvas(): void {
+  act(() => {
+    canvas.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+  })
+}
+
 function holdPointerLock(): void {
   Object.defineProperty(document, 'pointerLockElement', { value: canvas, configurable: true })
 }
@@ -116,6 +122,31 @@ describe('WalkCameraControls while a placement is held', () => {
     clickCanvas()
 
     expect(requestPointerLock).not.toHaveBeenCalled()
+  })
+
+  it('does not capture the pointer on the click that places steps, when the placement ends between the press and the click', () => {
+    const { store } = mountControls()
+    store.set(aPlacement())
+    pressCanvas()
+
+    act(() => store.set(null))
+    clickCanvas()
+
+    expect(requestPointerLock).not.toHaveBeenCalled()
+  })
+
+  it('captures the pointer on the next press and click, after a click that placed steps and ended the placement', () => {
+    const { store } = mountControls()
+    store.set(aPlacement())
+    pressCanvas()
+    act(() => store.set(null))
+    clickCanvas()
+    requestPointerLock.mockClear()
+
+    pressCanvas()
+    clickCanvas()
+
+    expect(requestPointerLock).toHaveBeenCalledTimes(1)
   })
 
   it('captures the pointer again on a click once the placement has ended', () => {
