@@ -145,7 +145,7 @@ const REFUSED_COMMANDS: {
     bay: sampleBay({ width: 100 }),
     ground: [],
     openings: [],
-    rule: 'bay/size',
+    rule: 'bay/width',
     message: BAY_MESSAGES.widthTooSmall,
   },
   {
@@ -181,7 +181,7 @@ const REFUSED_COMMANDS: {
     bay: withWideWindow(sampleBay()),
     ground: [],
     openings: [],
-    rule: 'bay/facet-window',
+    rule: 'bay/window-width',
     message: BAY_MESSAGES.windowTooWideForTheFacet,
   },
   {

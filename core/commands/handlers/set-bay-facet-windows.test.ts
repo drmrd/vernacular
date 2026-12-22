@@ -174,13 +174,13 @@ const REFUSED_COMMANDS: {
       { facet: FRONT, window: CASEMENT },
       { facet: 0, window: { ...CASEMENT, width: 600, offset: 0 } },
     ],
-    rule: 'bay/facet-window',
+    rule: 'bay/window-width',
     cause: BAY_MESSAGES.windowTooWideForTheFacet,
   },
   {
     label: 'a window narrower than the smallest opening',
     facets: [{ facet: FRONT, window: { ...CASEMENT, width: 49, offset: 0 } }],
-    rule: 'bay/facet-window',
+    rule: 'bay/window-width',
     cause: BAY_MESSAGES.windowTooNarrow,
   },
   {
@@ -191,13 +191,13 @@ const REFUSED_COMMANDS: {
         window: { type: 'casement-window', height: 1200, sillHeight: 700, offset: 10 },
       },
     ],
-    rule: 'bay/facet-window',
+    rule: 'bay/window-on-facet',
     cause: BAY_MESSAGES.windowOffTheFacet,
   },
   {
     label: 'a window that projects from the wall, such as a garden window',
     facets: [{ facet: FRONT, window: { ...CASEMENT, type: 'garden-window' } }],
-    rule: 'bay/facet-window',
+    rule: 'bay/window-projects',
     cause: 'A window that projects from the wall cannot stand on a facet of a bay',
   },
 ]

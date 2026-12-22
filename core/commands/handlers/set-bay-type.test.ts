@@ -133,7 +133,7 @@ const REFUSED_COMMANDS: {
     label: 'a box bay so deep that its canted form leaves no front facet',
     type: 'canted-bay',
     bay: sampleBoxBay({ width: 1800, depth: 900 }),
-    rule: 'bay/size',
+    rule: 'bay/front',
     cause: BAY_MESSAGES.frontTooShort,
   },
 ]

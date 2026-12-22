@@ -4,8 +4,14 @@
 // runs every rule on the whole bay. The ground floor is the lowest one, so a bay on brackets
 // breaks the support rule there.
 
-import { SAMPLE_WINDOW, sampleBoxBay } from '../../bay/bay-test-support'
-import type { Bay } from '../../model/bay'
+import {
+  SAMPLE_GLAZING,
+  SAMPLE_WINDOW,
+  sampleBay,
+  sampleBowBay,
+  sampleBoxBay,
+} from '../../bay/bay-test-support'
+import type { Bay, BayFacetWindow } from '../../model/bay'
 import { addBay, moveBay, setBayFacetWindows } from '../handlers/bay-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
@@ -19,6 +25,14 @@ const NARROW_WIDTH_MM = 100
 const PAST_THE_END_MM = 3900
 const ACROSS_THE_OPENING_MM = 1500
 const WIDE_WINDOW_MM = 5000
+const WINDOW_MM = 300
+const PAST_THE_FACET_MM = 5000
+const SHALLOW_DEPTH_MM = 100
+const STEEP_SIDE_ANGLE_DEGREES = 10
+const FREE_CANTED_WIDTH_MM = 1200
+const SHORT_FRONT_DEPTH_MM = 700
+const TOO_MANY_FACETS = 12
+const DEEP_BOW_DEPTH_MM = 1000
 const NO_SUCH_FACET = 9
 const FRONT_FACET = 1
 
@@ -34,10 +48,34 @@ function freeBay(overrides: Partial<Bay> = {}): Bay {
   })
 }
 
-/** The free bay with a front window far wider than its front. */
-function bayWithAWideWindow(): Bay {
-  const [, ...rest] = freeBay().facets ?? []
-  return freeBay({ facets: [{ window: { ...SAMPLE_WINDOW, width: WIDE_WINDOW_MM } }, ...rest] })
+/** The free bay as a canted bay, with the given values changed. */
+function freeCantedBay(overrides: Partial<Bay> = {}): Bay {
+  return sampleBay({
+    id: 'bay-added',
+    hostWallId: ids.mainWall,
+    position: FREE_POSITION_MM,
+    width: FREE_CANTED_WIDTH_MM,
+    depth: FREE_DEPTH_MM,
+    ...overrides,
+  })
+}
+
+/** A bow window that fits there, with the given values changed. */
+function freeBow(overrides: Partial<Bay> = {}): Bay {
+  return sampleBowBay({
+    id: 'bay-added',
+    hostWallId: ids.mainWall,
+    position: FREE_POSITION_MM,
+    width: FREE_WIDTH_MM,
+    facets: [],
+    ...overrides,
+  })
+}
+
+/** The free bay with the given values changed on the window of its front facet. */
+function bayWithAFrontWindow(window: Partial<BayFacetWindow>): Bay {
+  const [first, , ...rest] = freeBay().facets ?? []
+  return freeBay({ facets: [first ?? {}, { window: { ...SAMPLE_WINDOW, ...window } }, ...rest] })
 }
 
 export const BAY_RULE_SAMPLES = [
@@ -51,8 +89,26 @@ export const BAY_RULE_SAMPLES = [
   ),
   entry('bay/host-wall', () => addBay(FLOOR, freeBay({ hostWallId: 'wall-nobody' }))),
   entry('bay/on-the-wall', () => addBay(FLOOR, freeBay({ position: PAST_THE_END_MM }))),
-  entry('bay/size', () => addBay(FLOOR, freeBay({ width: NARROW_WIDTH_MM }))),
+  entry('bay/width', () => addBay(FLOOR, freeBay({ width: NARROW_WIDTH_MM }))),
+  entry('bay/depth', () => addBay(FLOOR, freeBay({ depth: SHALLOW_DEPTH_MM }))),
+  entry('bay/side-angle', () =>
+    addBay(FLOOR, freeCantedBay({ sideAngle: STEEP_SIDE_ANGLE_DEGREES })),
+  ),
+  entry('bay/front', () => addBay(FLOOR, freeCantedBay({ depth: SHORT_FRONT_DEPTH_MM }))),
+  entry('bay/wall-thickness', () => addBay(FLOOR, freeBay({ wallThickness: 0 }))),
+  entry('bay/head-height', () => addBay(FLOOR, freeBay({ headHeight: 0 }))),
+  entry('bay/facet-count', () => addBay(FLOOR, freeBow({ segments: TOO_MANY_FACETS }))),
+  entry('bay/bow-depth', () => addBay(FLOOR, freeBow({ depth: DEEP_BOW_DEPTH_MM }))),
   entry('bay/clear-span', () => addBay(FLOOR, freeBay({ position: ACROSS_THE_OPENING_MM }))),
-  entry('bay/facet-window', () => addBay(FLOOR, bayWithAWideWindow())),
+  entry('bay/window-height', () => addBay(FLOOR, bayWithAFrontWindow({ height: 0 }))),
+  entry('bay/window-sill', () => addBay(FLOOR, bayWithAFrontWindow({ sillHeight: -1 }))),
+  entry('bay/window-jamb', () =>
+    addBay(FLOOR, freeBay({ glazing: { ...SAMPLE_GLAZING, jamb: -1 } })),
+  ),
+  entry('bay/window-width', () => addBay(FLOOR, bayWithAFrontWindow({ width: WIDE_WINDOW_MM }))),
+  entry('bay/window-on-facet', () =>
+    addBay(FLOOR, bayWithAFrontWindow({ width: WINDOW_MM, offset: PAST_THE_FACET_MM })),
+  ),
+  entry('bay/window-projects', () => addBay(FLOOR, bayWithAFrontWindow({ type: 'garden-window' }))),
   entry('bay/support', () => addBay(FLOOR, freeBay({ support: 'bracket' }))),
 ]
