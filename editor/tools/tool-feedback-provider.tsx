@@ -77,22 +77,18 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
   const { moveOutline, removeOutline, moveGhost, clear } = useFeedbackMoves(setState)
-  const returnToSelect = useCallback(
-    (feedback: ToolFeedback) => {
-      setTool(DEFAULT_TOOL)
-      // The tool is recorded in the same batch, so the change does not empty the new feedback.
-      setFeedbackTool(DEFAULT_TOOL)
-      show(feedback)
-    },
-    [setTool, show],
-  )
   const armTool = useCallback(
     (armed: ToolId, feedback: ToolFeedback) => {
       setTool(armed)
+      // The tool is recorded in the same batch, so the change does not empty the new feedback.
       setFeedbackTool(armed)
       show(feedback)
     },
     [setTool, show],
+  )
+  const returnToSelect = useCallback(
+    (feedback: ToolFeedback) => armTool(DEFAULT_TOOL, feedback),
+    [armTool],
   )
   const value = useMemo(
     () => ({ ...state, show, moveOutline, removeOutline, moveGhost, clear }),
