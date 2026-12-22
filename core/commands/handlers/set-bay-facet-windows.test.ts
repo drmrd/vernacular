@@ -194,6 +194,12 @@ const REFUSED_COMMANDS: {
     rule: 'bay/facet-window',
     cause: BAY_MESSAGES.windowOffTheFacet,
   },
+  {
+    label: 'a window that projects from the wall, such as a garden window',
+    facets: [{ facet: FRONT, window: { ...CASEMENT, type: 'garden-window' } }],
+    rule: 'bay/facet-window',
+    cause: 'A window that projects from the wall cannot stand on a facet of a bay',
+  },
 ]
 
 describe('setBayFacetWindows refusals', () => {
