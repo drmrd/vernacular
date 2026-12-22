@@ -21,10 +21,13 @@ function projectWithStair(): Project {
   return { ...twoLoopsWithOneRecord(), stairs: [createStair({ connection, id: STAIR_ID })] }
 }
 
+/** A drag as the editor runs it: one transaction whose content is replaced at each stop. */
 function dragStair(dispatcher: ReturnType<typeof dispatcherFor>, steps: number): void {
+  const drag = dispatcher.begin('Move stair')
   for (let step = 1; step <= steps; step += 1) {
-    dispatcher.dispatch(moveStair(STAIR_ID, { x: step, y: 0 }))
+    drag.replace([moveStair(STAIR_ID, { x: step, y: 0 })])
   }
+  drag.commit()
 }
 
 function renameTimes(dispatcher: ReturnType<typeof dispatcherFor>, times: number): void {
