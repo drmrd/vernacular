@@ -54,6 +54,8 @@ export const SOUTH_CORNER: Point = { x: 0, y: 0 }
 /** The handle that the test editor gives no command for. */
 export const FIXED_HANDLE_ID = 'north'
 const SECOND_ROOF_SHIFT_MM = 20000
+/** A floor that no project here has, so a command for it is one the rules of the project refuse. */
+const MISSING_FLOOR_ID = 'floor-missing'
 
 /** What the test editor was asked: the stored start of the edge `south` in each gesture's project. */
 export interface EditorCalls {
@@ -70,11 +72,19 @@ function floorHoldingRoof(project: Project, roofId: string) {
   return { floor, roof }
 }
 
+/** How the test editor answers: from `refusedFromX` on, it gives a command the project refuses. */
+export interface CornerHandleOptions {
+  readonly refusedFromX?: number
+}
+
 /**
  * Handles of a roof for the tests of the seam, which belong to no real editor: one at the start of
  * each edge, and a drag of one moves that start. The handle `north` gets no command.
  */
-export function cornerHandles(calls: EditorCalls): ElementHandles {
+export function cornerHandles(
+  calls: EditorCalls,
+  { refusedFromX = Infinity }: CornerHandleOptions = {},
+): ElementHandles {
   return {
     handlesOf: (project, ref) =>
       floorHoldingRoof(project, ref.id).roof.outline.map((edge) => ({
@@ -90,7 +100,8 @@ export function cornerHandles(calls: EditorCalls): ElementHandles {
       const outline = roof.outline.map((edge) =>
         edge.id === handleId ? { ...edge, start: point } : edge,
       )
-      return setRoofOutline(floor.id, roof.id, outline)
+      const floorId = point.x >= refusedFromX ? MISSING_FLOOR_ID : floor.id
+      return setRoofOutline(floorId, roof.id, outline)
     },
   }
 }
@@ -171,21 +182,37 @@ function renderPlan({ registry, session, selection, activeFloor, probed }: PlanP
   )
 }
 
+/** The built-in element editors, with the roof's handles those of the test editor. */
+function registryWithTestHandles(
+  calls: EditorCalls,
+  options: CornerHandleOptions,
+): ElementEditorRegistry {
+  const roofEditor = BUILTIN_ELEMENT_EDITORS.editor(ROOF_KIND_ID)
+  return createElementEditorRegistry([
+    ...BUILTIN_ELEMENT_EDITORS.editors.filter((editor) => editor.kind !== ROOF_KIND_ID),
+    testElementEditor({
+      ...roofEditor,
+      kind: ROOF_KIND_ID,
+      handles: cornerHandles(calls, options),
+    }),
+  ])
+}
+
 /**
  * The plan and the tool rail over a floor with two roofs, whose element editor is the test editor of
  * `cornerHandles` in place of the built-in one, and the first roof selected. The plan paints on a
  * recording canvas, and snapping is off, so a pointer move reaches the editor at the point it names.
- * `upperFloor` adds an empty floor above, for a test that changes the active floor.
+ * `upperFloor` adds an empty floor above, for a test that changes the active floor, and
+ * `refusedFromX` makes the test editor give a command that the project refuses from that x on.
  */
-export function mountRoofsWithTestHandles({ upperFloor = false } = {}) {
+export function mountRoofsWithTestHandles({
+  upperFloor = false,
+  ...handleOptions
+}: { upperFloor?: boolean } & CornerHandleOptions = {}) {
   const recorder = recordingContext()
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
   const calls: EditorCalls = { southStartSeen: [] }
-  const roofEditor = BUILTIN_ELEMENT_EDITORS.editor(ROOF_KIND_ID)
-  const registry = createElementEditorRegistry([
-    ...BUILTIN_ELEMENT_EDITORS.editors.filter((editor) => editor.kind !== ROOF_KIND_ID),
-    testElementEditor({ ...roofEditor, kind: ROOF_KIND_ID, handles: cornerHandles(calls) }),
-  ])
+  const registry = registryWithTestHandles(calls, handleOptions)
   const session = createEditorSession(projectWithTwoRoofs(upperFloor))
   const sent = recordSentCommands(session)
   const selection = createSelectionStore()
