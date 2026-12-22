@@ -8,7 +8,10 @@ export interface DragScope {
   activeFloorId?: string | null
 }
 
-/** Discards the drag in progress when its tool is put away or the active floor changes. */
+/**
+ * Discards the drag in progress when its tool is put away, the active floor changes, or the plan
+ * unmounts.
+ */
 export function useDiscardDragWithItsTool(
   transaction: DragTransaction | undefined,
   letGo: () => void,
@@ -22,4 +25,5 @@ export function useDiscardDragWithItsTool(
     unfinished.cancel()
     letGo()
   }, [tool, activeFloorId, letGo])
+  useEffect(() => () => transactionRef.current?.cancel(), [])
 }
