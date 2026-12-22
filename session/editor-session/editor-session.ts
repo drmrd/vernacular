@@ -39,6 +39,11 @@ export interface EditorSession {
   /** Reports whether there is an undone command available to redo. */
   canRedo(): boolean
   /**
+   * Leaves nothing to redo, for a caller that took back its own step for good. The project stays as
+   * it is, so no subscriber is told.
+   */
+  forgetUndone(): void
+  /**
    * Returns the current project as a read-only view. The reference is live: it
    * reflects later mutations rather than being a point-in-time snapshot. Callers
    * must not mutate it; all changes flow through dispatch.
@@ -57,9 +62,7 @@ export interface EditorSession {
 }
 
 export function createEditorSession(project: Project): EditorSession {
-  const dispatcher = new Dispatcher<Project, ProjectCommandMap>(project, createCommandRegistry(), {
-    readChanges: projectChangeReader(BUILTIN_ELEMENT_KINDS),
-  })
+  const dispatcher = createProjectDispatcher(project)
   const notifier = createChangeNotifier()
   const sceneGraph = createMemoizedSceneGraph(project)
 
@@ -97,11 +100,18 @@ export function createEditorSession(project: Project): EditorSession {
     redo: () => afterCommit(() => dispatcher.redo()),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
+    forgetUndone: () => dispatcher.forgetUndone(),
     getProject: () => project,
     getCommittedProject: () => dispatcher.committed(),
     getSceneGraph: sceneGraph.get,
     subscribe: notifier.subscribe,
   }
+}
+
+function createProjectDispatcher(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  return new Dispatcher(project, createCommandRegistry(), {
+    readChanges: projectChangeReader(BUILTIN_ELEMENT_KINDS),
+  })
 }
 
 function createCommandRegistry(): CommandRegistry<Project, ProjectCommandMap> {

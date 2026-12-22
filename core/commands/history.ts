@@ -42,6 +42,11 @@ export class History<Commands> {
     return entry
   }
 
+  /** Drops the steps that were undone, so they can no longer be redone. */
+  forgetUndone(): void {
+    this.undone.length = 0
+  }
+
   /** Adds a step. The steps that were undone can no longer be redone. */
   add(entry: HistoryEntry<Commands>): void {
     this.done.push(entry)

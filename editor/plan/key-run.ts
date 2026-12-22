@@ -20,8 +20,7 @@ export function ownsNewestStep(session: EditorSession, run: KeyRun): boolean {
  * transaction of one command, until the session can join the steps of a run itself. When the
  * project refuses the command, the run puts back the step it took back, so a refused step leaves
  * the element where the run had taken it and the run still owns its undo step. A run that comes
- * back to where it began changes nothing, so it leaves no undo step and owns none. The step it took
- * back stays on the redo stack until the next edit.
+ * back to where it began changes nothing, so it leaves no step to undo or to redo and owns none.
  */
 export function recordRunStep(session: EditorSession, run: KeyRun, command: ProjectCommand): void {
   const undid = ownsNewestStep(session, run)
@@ -31,5 +30,7 @@ export function recordRunStep(session: EditorSession, run: KeyRun, command: Proj
   const applied = transaction.commit().status === 'applied'
   const putBack = refused && undid
   if (putBack) session.redo()
+  const cameBack = undid && !applied && !refused
+  if (cameBack) session.forgetUndone()
   run.graphAfterRun = applied || putBack ? session.getSceneGraph() : undefined
 }

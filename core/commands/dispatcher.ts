@@ -127,6 +127,11 @@ export class Dispatcher<S extends object, Commands> {
     return this.open?.hasSteps() !== true && this.steps.canRedo()
   }
 
+  /** Leaves nothing to redo. The document and the steps that can be undone stay as they are. */
+  forgetUndone(): void {
+    this.steps.forgetUndone()
+  }
+
   /** The steps that can be undone, the oldest first. */
   history(): readonly HistoryEntry<Commands>[] {
     return this.steps.entries()
