@@ -158,9 +158,11 @@ function once<Value>(compute: () => Value): () => Value {
   }
 }
 
-/** The middle of the eave end's quad, the mean of its corners. */
-function quadMiddle(eaveEnd: RoofEaveEnd): RoofPoint {
-  const corners = eaveEnd.corners
+/** An upright quad that closes an eave box or a trough. */
+type UprightQuad = Pick<RoofEaveEnd, 'corners'>
+
+/** The middle of the quad, the mean of its corners. */
+function quadMiddle({ corners }: UprightQuad): RoofPoint {
   const mean = (coordinate: (corner: RoofPoint) => number): number =>
     corners.reduce((sum, corner) => sum + coordinate(corner), 0) / corners.length
   return {
@@ -170,9 +172,9 @@ function quadMiddle(eaveEnd: RoofEaveEnd): RoofPoint {
   }
 }
 
-/** Whether the middle of the eave end lies in a region hidden at its height. */
-function liesInside(eaveEnd: RoofEaveEnd, regionsAt: (height: number) => Point[][]): boolean {
-  const middle = quadMiddle(eaveEnd)
+/** Whether the middle of the quad lies in a region hidden at its height. */
+export function liesInside(quad: UprightQuad, regionsAt: (height: number) => Point[][]): boolean {
+  const middle = quadMiddle(quad)
   return regionsAt(middle.height).some((region) => pointInPolygon(middle, region))
 }
 

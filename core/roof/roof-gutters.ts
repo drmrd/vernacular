@@ -101,23 +101,28 @@ export function troughsOf(
 }
 
 /** An edge of a trough's region with the trough on its right, so a lining on it faces the trough. */
-interface TroughEdge {
+export interface TroughEdge {
   from: Point
   to: Point
 }
 
-function troughEdges(region: readonly Point[]): TroughEdge[] {
+export function troughEdges(region: readonly Point[]): TroughEdge[] {
   return region.map((corner, index) => ({ from: nextOf(region, index, corner), to: corner }))
 }
 
-function liesOn({ from, to }: TroughEdge, line: HalfPlane): boolean {
+export function liesOn({ from, to }: TroughEdge, line: HalfPlane): boolean {
   return [from, to].every((point) => Math.abs(signedDistance(point, line)) <= LENGTH_TOLERANCE_MM)
 }
 
-function sidesOf(body: RoofBody, trough: Trough): RoofGutterSide[] {
-  const { edgeId, region, eaveLine, backLine, floorHeight, backTop } = trough
+/** The front and back sides along those of the edges that lie on the eave line or the back line. */
+export function sidesOf(
+  body: RoofBody,
+  trough: Trough,
+  edges: readonly TroughEdge[],
+): RoofGutterSide[] {
+  const { edgeId, eaveLine, backLine, floorHeight, backTop } = trough
   const sidesOn = (line: HalfPlane, kind: RoofGutterSide['kind'], top: number): RoofGutterSide[] =>
-    troughEdges(region)
+    edges
       .filter((edge) => liesOn(edge, line))
       .map((edge) => ({
         roofId: body.roof.id,
@@ -133,42 +138,44 @@ function sidesOf(body: RoofBody, trough: Trough): RoofGutterSide[] {
   ]
 }
 
-function atHeight({ x, y }: Point, height: number): RoofPoint {
+export function atHeight({ x, y }: Point, height: number): RoofPoint {
   return { x, y, height }
 }
 
+/** The height, over the point, of the roof plane that the trough is set into. */
+export function surfaceHeightAt(body: RoofBody, { eaveLine }: Trough, point: Point): number {
+  return eaveLineHeight(body) + body.roof.pitch * signedDistance(point, eaveLine)
+}
+
 /** The face that closes the trough along the edge, from the floor up to the roof surface. */
-function endAlong(body: RoofBody, trough: Trough, { from, to }: TroughEdge): RoofGutterEnd {
-  const { edgeId, eaveLine, floorHeight } = trough
-  const surfaceHeight = (point: Point): number =>
-    eaveLineHeight(body) + body.roof.pitch * signedDistance(point, eaveLine)
+export function endAlong(body: RoofBody, trough: Trough, { from, to }: TroughEdge): RoofGutterEnd {
+  const { edgeId, floorHeight } = trough
   return {
     roofId: body.roof.id,
     edgeId,
     corners: [
       atHeight(from, floorHeight),
       atHeight(to, floorHeight),
-      atHeight(to, surfaceHeight(to)),
-      atHeight(from, surfaceHeight(from)),
+      atHeight(to, surfaceHeightAt(body, trough, to)),
+      atHeight(from, surfaceHeightAt(body, trough, from)),
     ],
   }
+}
+
+/** Whether the region lies on the other side of the edge and has the whole edge as its own. */
+export function sharesEdge(region: readonly Point[], { from, to }: TroughEdge): boolean {
+  return troughEdges(region).some(
+    (edge) => pointsCoincide(edge.from, to) && pointsCoincide(edge.to, from),
+  )
 }
 
 /**
  * Whether the trough runs on through the edge, a hip, into the trough of the next eave. The body has
  * one pitch, so two troughs share the whole edge only where they are equally wide.
  */
-function isOpenMiter(
-  trough: Trough,
-  { from, to }: TroughEdge,
-  troughs: readonly Trough[],
-): boolean {
+function isOpenMiter(trough: Trough, edge: TroughEdge, troughs: readonly Trough[]): boolean {
   return troughs.some(
-    ({ floorHeight, region }) =>
-      floorHeight === trough.floorHeight &&
-      troughEdges(region).some(
-        (edge) => pointsCoincide(edge.from, to) && pointsCoincide(edge.to, from),
-      ),
+    ({ floorHeight, region }) => floorHeight === trough.floorHeight && sharesEdge(region, edge),
   )
 }
 
@@ -199,7 +206,7 @@ export function roofGutters(
       height: floorHeight,
       corners: region,
     })),
-    sides: troughs.flatMap((trough) => sidesOf(body, trough)),
+    sides: troughs.flatMap((trough) => sidesOf(body, trough, troughEdges(trough.region))),
     ends: troughs.flatMap((trough) => endsOf(body, trough, troughs)),
   }
 }
@@ -212,14 +219,14 @@ export function facesBehindTroughs(
   faces: readonly RoofFace[],
   troughs: readonly Trough[],
 ): RoofFace[] {
-  return faces.map((face) => {
+  return faces.flatMap((face) => {
     const trough = troughs.find(({ edgeId }) => edgeId === face.edgeId)
-    if (trough === undefined || face.tier !== undefined) return face
+    if (trough === undefined || face.tier !== undefined) return [face]
     const corners = clipConvexPolygon(face.corners, trough.backLine).map(
       (point) =>
         face.corners.find((corner) => corner === point) ?? { ...point, height: trough.backTop },
     )
-    return { ...face, corners }
+    return corners.length === 0 ? [] : [{ ...face, corners }]
   })
 }
 
