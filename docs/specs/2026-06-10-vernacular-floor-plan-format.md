@@ -130,10 +130,16 @@ surface of the format.
   `plateHeight`, `profile`, and `extensions`. The `outline` is a convex loop of at least three
   edges on the plate line, stored counterclockwise. Each edge has an `id`, a `start` corner in plan
   millimeters (the edge runs to the next edge's start), and a `kind` of `eave`, `gable`, or
-  `abutting`. `pitch` is rise over run, so 0.5 is a rise of 6 in 12. `overhang` and
-  `rakeOverhang` are horizontal distances in millimeters past the eave edges and the gable
-  edges. `plateHeight` is in millimeters above the finished floor of the floor that holds the
-  roof (its `elevation`), and a missing `plateHeight` means that floor's `defaultCeilingHeight`.
+  `abutting`. An `eave` edge may also have a `gutter`, a lined trough set into the top of the roof
+  along that edge: an object with a `kind`, which is `box`, a `width` and a `depth` in millimeters,
+  and a `liner`, which is `copper`, `terne`, `lead`, `epdm`, `roofing-felt`, or `asphalt`. `width`
+  runs from the eave line in toward the plate line, and `depth` down from the eave line. A writer
+  leaves `gutter` out of an edge that has none. The schema refuses unknown keys in the gutter, any
+  other `kind` or `liner`, and a `width` or `depth` of 0 or less (schema version 19, revision 6;
+  ADR-0291). `pitch` is rise over run, so 0.5 is a rise of 6 in 12. `overhang` and `rakeOverhang`
+  are horizontal distances in millimeters past the eave edges and the gable edges. `plateHeight` is
+  in millimeters above the finished floor of the floor that holds the roof (its `elevation`), and a
+  missing `plateHeight` means that floor's `defaultCeilingHeight`.
   A writer leaves `roofs` out of a floor with no roof, and the schema refuses unknown keys on a
   roof (schema version 18, revision 3; ADR-0245). The `profile` is the shape of a mansard or a
   gambrel: a `breaks` list, each break with a `height` and a `pitchAbove`. `height` is a level
@@ -150,10 +156,12 @@ surface of the format.
   roof id is unique in the Document, because a roof's paint keys name it by its id alone. No
   roof id or edge id contains a colon, which separates the parts of a paint key. `pitch` is
   above 0 and at most 5. `overhang` and `rakeOverhang` are each from 0 to 2,000 mm.
-  `plateHeight`, when present, is above 0. A profile holds exactly one break, whose `height` is
-  above 0 and whose `pitchAbove` is at least 0 and below `pitch`. Every outline corner and
-  every corner of the footprint lies within 1,000,000 mm of the origin on each axis, where the
-  footprint is the outline moved out by `overhang` at each eave edge and by `rakeOverhang` at
+  `plateHeight`, when present, is above 0. Only an `eave` edge has a `gutter`, whose `width` is at
+  most 600 mm and whose `depth` is below 200 mm, the thickness of the eave. A profile holds exactly
+  one break, whose `height` is above 0 and whose `pitchAbove` is at least 0 and below `pitch`. Every
+  outline corner and every corner of the footprint lies within 1,000,000 mm of the origin on each
+  axis, where the footprint is the outline moved out by `overhang` at each eave edge and by
+  `rakeOverhang` at
   each gable edge. The outline also gives at least one roof face; an outline too thin to give
   one is refused (ADR-0255). A Document with a roof that breaks one of these rules still opens. The
   application keeps the roof in the Document as it is and writes it back unchanged, but derives
@@ -164,7 +172,12 @@ surface of the format.
   command that names the id changes or removes every roof with that id on its floor, and
   removing one removes the paint keys of all. The application reads a clockwise outline as the same loop wound
   counterclockwise, each edge keeping its `id` and `kind`, and a command that changes the roof
-  stores that counterclockwise form.
+  stores that counterclockwise form. An application at revision 5 or lower reads a Document with
+  a gutter tolerantly (section 7). It draws the roof without the gutter and keeps the field when
+  it saves. It does not know that only an eave has a gutter, so an edit there that turns a
+  guttered eave into a gable or an abutting edge leaves the field on that edge. The roof then
+  breaks a rule: a reader at revision 6 keeps it as it is and derives no geometry from it until a
+  command makes it valid.
 - **Porch**: `id`, an `outline`, `deckDrop`, and a `steps` list, with an optional `name`,
   `plateHeight`, `wallTie`, `supports`, `railing`, `roof`, and `extensions`. The `outline` is a
   loop of at least three edges, stored counterclockwise, that is convex, or right-angled with one

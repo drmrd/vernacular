@@ -32,6 +32,7 @@ The design is checked against these roof and porch cases:
 
 - Gable, hip, and shed roofs over a story, with pitch and overhang.
 - Gable-end walls.
+- Box gutters set into the top of a roof along its eaves (ADR-0291).
 - A cross gable that meets a hip or gable roof, with valleys.
 - A lower roof over a one-story wing, and a roof over a canted bay.
 - A porch: deck, roof on columns, piers, steps, railing, and ceiling.
@@ -42,9 +43,10 @@ The design is checked against these roof and porch cases:
 ### 1.3 Out of scope
 
 Dormers, skylights, attic floors, knee walls, sloped ceilings, mansard and gambrel profiles,
-conical and curved roofs, gutters, layered roof assemblies (ADR-0237), roofs with a different
-pitch on each edge, fireplaces, the walls of a bay window (#790), and roof planes drawn one by
-one (#1035). Section 16 says how each can be added to this model later.
+conical and curved roofs, hung gutters and downspouts, box gutters on porch roofs, the fall and
+outlets of a gutter, layered roof assemblies (ADR-0237), roofs with a different pitch on each
+edge, fireplaces, the walls of a bay window (#790), and roof planes drawn one by one (#1035).
+Section 16 says how each can be added to this model later.
 
 ## 2. What exists today
 
@@ -117,6 +119,19 @@ export interface RoofEdge {
   /** Start corner in plan millimeters. The edge runs to the next edge's start. */
   start: Point
   kind: RoofEdgeKind
+  /** The gutter set into the top of the roof along this edge. An eave only. Absent means none. */
+  gutter?: BoxGutter
+}
+
+export type GutterLiner = 'copper' | 'terne' | 'lead' | 'epdm' | 'roofing-felt' | 'asphalt'
+
+export interface BoxGutter {
+  kind: 'box'
+  /** Across the trough in millimeters, from the eave line in toward the plate line. */
+  width: number
+  /** From the eave line down to the trough's floor, in millimeters. */
+  depth: number
+  liner: GutterLiner
 }
 
 export interface Roof {
@@ -164,6 +179,17 @@ The outline lies on the plate line, which is the outer face of the exterior wall
 surface passes through the plate line at the plate height. The roof thickness is a placeholder
 from an accessor, `roofThickness()`, as the floor slab thickness is today. A layered roof
 assembly (ADR-0237) replaces the accessor later without a change to this model.
+
+A box gutter is a lined trough set into the top of the roof along an eave, behind the fascia. The
+edge of the roof keeps its shape, so the gutter does not show from the ground: the soffit, the
+fascia, and the eave ends are the same with a gutter as without one. Only an eave can have one.
+Each edge stores its own, so a roof can have gutters on some eaves and none on others, and a new
+roof has none. `width` is above 0 and at most 600 mm. `depth` is above 0 and less than
+`roofThickness()` (200 mm today), which keeps the floor of the trough above the soffit. The trough
+never reaches in past the plate line. On an eave whose overhang is narrower than the stored width,
+the trough is as wide as the overhang and the stored width does not change. An eave with no fascia
+has no trough, which is the case with an overhang of 0 and with a truncated eave (section 6.1).
+ADR-0291 records these choices and their sources.
 
 ### 4.2 Porch
 
@@ -326,7 +352,7 @@ revision 4 (ADR-0254), and `Floor.porches` takes revision 5, with `plateHeight` 
 the porch (ADR-0259).
 
 Later, `Roof.profile` takes revision 2 of schema version 19, again with no migration step
-(ADR-0284).
+(ADR-0284), and `RoofEdge.gutter` takes revision 6 (ADR-0291).
 
 A build at an older revision opens a newer document tolerantly and keeps the fields it does not
 know (format specification, section 6.4), so a roof survives a round trip through an older build.
@@ -399,6 +425,22 @@ The eave of a body is boxed. The soffit is level, at the height
 `h0 - p * overhang - roofThickness()`, and a fascia closes the gap between the soffit and the roof
 surface. The rake overhang is a plain sheet with a sloped underside.
 
+An eave with a box gutter has a trough cut into the top of that box. The trough runs between the
+eave line and a back line, which lies the smaller of the gutter's `width` and the overhang in from
+the eave line. Its floor is level, `depth` below the eave line height, `h0 - p * overhang`. The
+front side of the trough stands on the eave line behind the fascia. The back side rises to the
+roof surface on the back line, and the lower roof face of that eave stops there. So the back edge
+of a trough is higher than its front edge by the pitch times the trough's width, and a full trough
+spills over its front. The floor has no fall and no outlet. The derivation gives the trough as a
+level floor, upright front and back sides, and end faces. An eave without a gutter derives what it
+derived before.
+
+Two troughs that meet at a hip with the same width and the same depth are one gutter, and no end
+face stands between them: they meet in a miter. Everywhere else a trough is closed by an end face,
+which rises from the floor to the roof surface. That is so at a rake, at an edge against a wall,
+and at a hip whose other eave has no trough or a trough of another width or depth. Widths and
+depths that differ by at most 0.001 mm are the same.
+
 ### 6.2 Several bodies
 
 Each body is treated as a solid:
@@ -458,6 +500,35 @@ What this rule gives on the cases of section 1.1:
   so it dies into the roof along valleys. Under the eave it runs to the wall as a wing roof does
   (ADR-0279).
 
+The trough of a box gutter replaces a strip of roof face, so it shows where that strip would
+show. Its floor is cut by the regions that hide that face, not by what hides a surface at the
+floor's own height: at an inside corner that would remove the floors of both bodies and leave a
+hole. The sides and end faces are then read from the outer edges of the cut floor. An edge on the
+eave line carries the front side, and an edge on the back line the back side. Every other edge is
+a place where the floor stops, and it carries an end face, except where the floor of an equal
+trough lies just past it. Two troughs are equal here when their floors are at one height in the
+world and their widths are the same, whatever their liners and whichever roof they belong to. The
+test goes span by span along the edge, and a span shorter than 1 mm carries no end face. It gives
+these results:
+
+- At an inside corner the valley divides the square where the two eaves overlap. Equal troughs run
+  around the corner. Two that differ are each closed on the valley, and a trough on one body only
+  is closed against the face of the other.
+- Equal troughs run through where two bodies butt on one line.
+- A trough that runs into a gable wall of another roof, or under its boxed eave, is closed where
+  its floor is cut.
+
+Where two bodies share a roof plane, the one that keeps the surface shows its gutter with it.
+With a trough on one of them only, the place where it closes depends on which body keeps the
+surface.
+
+Three limits are known. A trough counts as solid when it hides the faces of another body, so a
+face that dips into an open trough stays hidden there. Under the boxed eave of another roof, the
+end face of a trough lies in the plane of that roof's fascia, and the two overlap in a triangle at
+most one trough wide. Where two joined roofs with equal gutters meet at a step along the eave that
+is smaller than the gutter width, the eave at the step is not finished in the 3D view: the face
+that should close it can be missing, or a line can cross it.
+
 ### 6.3 Lines
 
 Each edge of each visible piece gets a kind, which the plan drawing and the 3D trim use:
@@ -475,6 +546,10 @@ Each edge of each visible piece gets a kind, which the plan drawing and the 3D t
   porch roof against a steeper house plane, on one side only.
 
 The kind is found by sampling the visible surface a small distance to each side of the edge.
+
+A box gutter adds a line of its own kind, `gutter`, along the top of the back side of each
+trough. A trough that stops at a hip, a rake, or a wall needs no other line, because the line
+there already closes it.
 
 A crease between two bodies belongs to the pair of planes that make it. Its extent is the union of
 the crease parts that the visible pieces of both bodies trace between those two planes, so the
@@ -510,8 +585,9 @@ sloped ceilings, and skylights will use it later, so it is the one place those f
 The roof, porch, and chimney nodes live at `SceneGraph.elements`, a map from kind id to nodes.
 No field is added to `SceneNodeDerivations`. ADR-0257 is the record for this change. A roof node
 holds, for each plane, the visible convex pieces as points with heights, its `SurfaceRef`, and its
-texture frame (section 9.2). It also holds the gable-end walls, the
-soffit and fascia pieces, the eave ends, and the lines. An eave end (`RoofEaveEnd`, in
+texture frame (section 9.2). It also holds the gable-end walls, the soffit and fascia pieces, the
+eave ends, the lines, the floors, sides, and end faces of the box gutters, the liner of each edge
+that has a trough, and the `SurfaceRef` of the lining. An eave end (`RoofEaveEnd`, in
 `core/roof/roof-eaves.ts`) is `{roofId, edgeId, kind: 'end' | 'return', corners}`. A boxed eave is
 closed with an `end` face where it meets a rake, and a projecting rake adds a `return` face under
 it. A flush rake gets no return. Node heights are relative to the host floor, as wall
@@ -680,6 +756,7 @@ Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gai
 | `roof-deck`       | `roofId`                      | `roof-deck:<roofId>`                             |
 | `gable-wall`      | `roofId`, `edgeId`, `side`    | `gable-wall:<roofId>:<edgeId>:<side>`            |
 | `roof-trim`       | `roofId`                      | `roof-trim:<roofId>`                             |
+| `roof-gutter`     | `roofId`                      | `roof-gutter:<roofId>`                           |
 | `porch-floor`     | `porchId`                     | `porch-floor:<porchId>`                          |
 | `porch-ceiling`   | `porchId`                     | `porch-ceiling:<porchId>`                        |
 | `porch-roof`      | `porchId`, `edgeId?`, `tier?` | `porch-roof:<porchId>[:<edgeId>[:upper-<tier>]]` |
@@ -703,7 +780,17 @@ Fallbacks, applied by the resolver:
   the whole roof's treatment too, not the treatment of the lower plane below it (ADR-0284).
 - The outside of a gable-end wall with no treatment takes the treatment of the exterior face of
   the wall under it, so the wall finish continues up the gable until the user picks another one.
+- A gutter lining with no treatment shows the color of its liner on each eave. It does not take
+  the treatment of the whole roof, because the roofing and the lining are different materials.
 - Anything else with no treatment gets the neutral material of its role.
+
+The lining of all the gutters of a roof is one surface. While the roof has a gutter, the Finish
+section lists "Gutter lining" under "Applies to", and "Same as the liner" clears its finish. The
+lining takes a color, and roofing patterns do not apply to it. A click follows the rule for
+planes: the first click on a roof targets the whole roof, also when it lands in a trough, and a
+click on the lining of a roof that is already selected targets the lining. The paint key stays
+when the last gutter of the roof is removed, so a gutter added later shows the same finish. It is
+removed with the roof.
 
 Roofing materials get their own registry, as the finishes specification sets out for each surface
 family: wood shingles, slate, and standing-seam metal to start, built as `pattern` entries with a
@@ -759,7 +846,8 @@ Notes on these choices:
 A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-toggles.tsx`).
 
 - **On the floor that hosts a roof**, the footprint (the eave line) is drawn dashed, the
-  convention for something above the cut. Ridges, hips, and valleys are drawn dashed and lighter.
+  convention for something above the cut. Ridges, hips, and valleys are drawn dashed and lighter,
+  and so is the back edge of each box gutter, just inside the eave line.
 - **With the Roof tool active**, the lines are solid, each outline edge shows its kind, and the
   corners show handles. The first slice of the tool builds none of the three (ADR-0274): the
   handles are #1552, and the solid lines and edge kinds are #1633. It shows the
@@ -769,10 +857,11 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   drawn and has a proxy. The lines turn on whenever the plan mounts with the tool armed, which
   includes coming back to the plan view from another view mode; a toggle off holds until then.
 - **On the floor above a lower roof** (the wing and porch roofs seen from the second floor), the
-  lower roof is drawn with its pieces in the `surfaceFill` ink and its lines in the `outline`
-  ink, with no dash, in the `aboveWalls` layer (ADR-0261, ADR-0267). The plan inks do not follow a
-  finish, so the tint is the one the porch deck uses. The "Roof lines" toggle and the `roofLines`
-  export option hide lower roofs with the other roof lines. The floor above is the floor with the
+  lower roof is drawn with its pieces and its gutter floors in the `surfaceFill` ink and its lines
+  in the `outline` ink, with no dash, in the `aboveWalls` layer (ADR-0261, ADR-0267). The plan
+  inks do not follow a finish, so the tint is the one the porch deck uses. The "Roof lines" toggle
+  and the `roofLines` export option hide lower roofs with the other roof lines. The floor above is
+  the floor with the
   lowest elevation strictly above the host floor, and the first in the floor list when several
   share that elevation, as for chimney segments (ADR-0254). A porch roof is drawn on the floor
   above in the same way, without its deck, columns, or steps.
@@ -794,6 +883,10 @@ goes after the room fills, and the roof lines go above furniture and below dimen
   painting work as on walls.
 - New surface roles in `engine/materials/role-appearance.ts` for roofing, trim, masonry, and
   wood, each with a neutral default.
+- A box gutter has one role for each liner, `gutterLining-<liner>`, in the liner's color from
+  `core/registries/gutter-liners.ts`. The front side and the end faces of a lining stand 1 mm
+  inside the trough, so they do not fight with the fascia or a wall, and the edge overlay draws no
+  line on the front side, which would show through the fascia.
 - Roofs, porches, and chimneys cast and receive shadows through `markShadowCasters`. The eave
   then shades the windows in the rendered view.
 - `buildingTopWorld` takes the ridges and chimney tops into account, so the camera framing and
@@ -877,6 +970,7 @@ Names follow the existing ones (`floor/place-opening`, `project/add-stair`, `pai
 | `floor/set-roof-outline`                        | Coalesces during a drag; also used by "Refit to walls"     |
 | `floor/set-roof-edge-kind`                      | The form buttons send one command for all edges            |
 | `floor/set-roof-parameters`                     | Pitch, overhangs, plate height; coalesces while scrubbing  |
+| `floor/set-roof-edge-gutters`                   | Sets or removes the gutter of the named eave edges         |
 | `floor/add-porch`, `floor/remove-porch`         | Removal clears paint keys                                  |
 | `floor/set-porch-outline`                       | Coalesces during a drag; can carry the fitted steps        |
 | `floor/set-porch-parameters`                    | Deck drop, supports, railing, roof                         |
@@ -887,6 +981,13 @@ Names follow the existing ones (`floor/place-opening`, `project/add-stair`, `pai
 "Cover this story" computes its bodies in a pure function in `core/` before the command is
 built, so the command holds the finished bodies with their ids and replays the same way every
 time.
+
+A command that turns an eave into a gable or an abutting edge drops the gutter of that edge in
+the same step. The "Gutters" group of the roof inspector sends `floor/set-roof-edge-gutters`. Its
+checkbox, "Box gutters on all eaves", adds a gutter to each eave that has none, or removes them
+all. While all the gutters of a roof are equal, "Gutter width", "Gutter depth", and "Liner" edit
+them together, and "By side" turns each eave on or off and edits it alone. A notice says when the
+overhang narrows a trough or leaves the eaves with none.
 
 ### 12.3 Undo
 
@@ -929,6 +1030,13 @@ ship. They are not claims about history.
 | Contemporary, Unknown    | 0.5        | 300 mm        | square columns, shed roof                         |
 
 The porch presets come with the Porch tool, not with the porch core (ADR-0259).
+
+A box gutter takes its starting width, depth, and liner from a second registry,
+`core/registries/box-gutter-presets.ts`, by the same effective period. A gutter added to a roof
+that already has one copies the size that all its gutters share and the liner that they share,
+and takes the preset for whatever they do not. The names and colors of the liners are in
+`core/registries/gutter-liners.ts`. The presets are starting points for the owner to check, and
+ADR-0291 gives the table and its sources.
 
 Pitch is stored as rise over run. The pitch field shows a rise in 12 for imperial projects and
 degrees for metric ones (question 4).
@@ -1069,6 +1177,11 @@ Acceptance:
   `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md` (ADR-0284).
 - **Different pitch on each edge.** An optional `pitch` on `RoofEdge`; the face formula already
   allows it.
+- **More of the box gutter.** The same gutter on porch roofs, then outlets with a fall toward
+  them. `depth` is the depth at the high end of the floor, so a saved gutter keeps its meaning.
+  After those: a finish for one trough, hung gutters and downspouts as further kinds of gutter, a
+  stepped junction between troughs of different sizes, a gutter on part of an edge, and gutters
+  behind a parapet, in a valley, or at the break of a mansard.
 - **Roof assemblies.** A layered assembly as in ADR-0237 replaces `roofThickness()`.
 - **Roof planes drawn one by one** (#1035). A separate stored kind for cases the bodies cannot
   make.
