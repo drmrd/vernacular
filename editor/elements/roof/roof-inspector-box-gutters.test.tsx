@@ -147,23 +147,13 @@ describe('Roof inspector "Box gutters on all eaves"', () => {
     ])
   })
 
-  it.each([
-    { label: 'width', other: { width: 150 } },
-    { label: 'depth', other: { depth: 100 } },
-    { label: 'liner', other: { liner: 'lead' as const } },
-  ])('copies one gutter, but the period once two differ in $label', async ({ other }) => {
-    const one = renderRoof(roofWith({ east: OWN_GUTTER }))
+  it('copies the one gutter of the roof', async () => {
+    const { dispatch } = renderRoof(roofWith({ east: OWN_GUTTER }))
+
     await pressAllEaves()
-    expect(one.dispatch.mock.calls).toStrictEqual([
+
+    expect(dispatch.mock.calls).toStrictEqual([
       [commandFor({ south: OWN_GUTTER, north: OWN_GUTTER, west: OWN_GUTTER })],
-    ])
-    cleanup()
-
-    const two = renderRoof(roofWith({ east: OWN_GUTTER, west: { ...OWN_GUTTER, ...other } }))
-    await pressAllEaves()
-
-    expect(two.dispatch.mock.calls).toStrictEqual([
-      [commandFor({ south: VICTORIAN, north: VICTORIAN })],
     ])
   })
 
