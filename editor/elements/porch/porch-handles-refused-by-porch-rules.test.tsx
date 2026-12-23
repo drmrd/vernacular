@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Point } from '../../../core'
 import {
   exampleBuildingWalls,
+  threeSidedPorch,
   wrapAroundPorch,
 } from '../../../core/porch/porch-inside-corner-samples-test-support'
 import { planNotice } from '../roof/roof-tool-test-support'
@@ -14,6 +15,8 @@ afterEach(cleanup)
 const NO_ROOM_FOR_COLUMNS =
   'The column line must keep every porch edge at least one pier width long'
 const EDGE_TOO_SHORT = 'Every porch edge must be at least 1 mm long'
+const OUTLINE_CROSSES_ITSELF = 'A porch outline must not cross itself'
+const INSIDE_THE_HOUSE = 'A porch cannot stand inside the house'
 
 // The front porch stands on the wall face at y = -100, so these make it 1000 and 500 deep. Its
 // piers are 400 wide, which leaves no column line on a porch less than 800 deep.
@@ -24,6 +27,15 @@ const FAR_EDGE_500_DEEP: Point = { x: FAR_EDGE_HANDLE.x, y: -600 }
 const WEST_ARM_HANDLE: Point = { x: -2000, y: 2000 }
 const WEST_ARM_500_WIDE: Point = { x: -500, y: 2000 }
 const WEST_ARM_HALF_A_MM_WIDE: Point = { x: -0.5, y: 2000 }
+
+// 300 wide, which leaves no column line, and 1100 past the wall face, inside the house.
+const NORTHWEST_CORNER: Point = { x: 1000, y: -100 }
+const NORTHWEST_CORNER_NARROW_AND_INSIDE: Point = { x: 6700, y: 1000 }
+
+// The south edge of the three-sided porch runs below the house, whose south face is at y = 0.
+const SOUTH_ARM_HANDLE: Point = { x: 5000, y: -2000 }
+const SOUTH_ARM_PAST_THE_FACE: Point = { x: 5000, y: 300 }
+const SOUTH_ARM_FAR_INSIDE: Point = { x: 5000, y: 5000 }
 
 /** The front porch made 1000 deep by a drag that then asks for 500, with the pointer still down. */
 function dragFrontPorchTooShallow() {
@@ -69,5 +81,38 @@ describe('a drag of a porch handle to an outline that the rules of the porch ref
 
     expect(sortedCorners(mounted.storedPorch()!)[0]!.x).toBe(WEST_ARM_500_WIDE.x)
     expect(planNotice()).toBe(EDGE_TOO_SHORT)
+  })
+})
+
+describe('a drag of a porch handle that the house and the rules of the porch both refuse', () => {
+  it('on a rectangle porch, says that a porch cannot stand inside the house', () => {
+    const mounted = mountSelectedPorch()
+    const before = structuredClone(mounted.storedPorch()!)
+    mounted.turnSnappingOff()
+
+    mounted.pressDown(NORTHWEST_CORNER)
+    mounted.dragTo(NORTHWEST_CORNER_NARROW_AND_INSIDE)
+    mounted.release(NORTHWEST_CORNER_NARROW_AND_INSIDE)
+
+    expect(mounted.storedPorch()).toEqual(before)
+    expect(planNotice()).toBe(INSIDE_THE_HOUSE)
+  })
+
+  it('on a porch with inside corners, says one time that the outline crosses itself', () => {
+    const mounted = mountSelectedPorch(threeSidedPorch(), { walls: exampleBuildingWalls() })
+    const before = structuredClone(mounted.storedPorch()!)
+    mounted.turnSnappingOff()
+
+    mounted.pressDown(SOUTH_ARM_HANDLE)
+    mounted.dragTo(SOUTH_ARM_PAST_THE_FACE)
+    expect(planNotice()).toBe(OUTLINE_CROSSES_ITSELF)
+    const spoken = spokenSentence()
+    expect(spoken).toHaveTextContent(OUTLINE_CROSSES_ITSELF)
+    mounted.dragTo(SOUTH_ARM_FAR_INSIDE)
+    mounted.release(SOUTH_ARM_FAR_INSIDE)
+
+    expect(mounted.storedPorch()).toEqual(before)
+    expect(planNotice()).toBe(OUTLINE_CROSSES_ITSELF)
+    expect(spokenSentence()).toBe(spoken)
   })
 })
