@@ -108,3 +108,25 @@ describe('a drag of the selection to where a rule refuses it', () => {
     expect(planNotice()).toBeNull()
   })
 })
+
+/** The element that holds the spoken sentence. A new one is spoken again, with the same words too. */
+function spokenSentence(): Element {
+  return document.querySelector('.plan-overlay__live > span')!
+}
+
+describe('the release of a drag whose last step a rule refused', () => {
+  it.each(DRAGS)('of $what keeps the sentence and does not say it again', (drag) => {
+    const plan = mountSelected(drag.key)
+    plan.pressDown(drag.from)
+    plan.dragTo(drag.clear)
+    plan.dragTo(drag.refused)
+    const spoken = spokenSentence()
+    expect(spoken).toHaveTextContent(drag.sentence)
+
+    plan.release(drag.refused)
+
+    expect(plan[drag.placeOf]().y).toBeCloseTo(drag.moved.y, 6)
+    expect(planNotice()).toBe(drag.sentence)
+    expect(spokenSentence()).toBe(spoken)
+  })
+})

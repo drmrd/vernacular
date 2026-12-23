@@ -58,6 +58,20 @@ describe('useToolFeedback inside a provider', () => {
     expect(result.current.feedback.attempt).toBe(before + 2)
   })
 
+  it('puts back a sentence that a change just ended, and does not count it as a new one', () => {
+    const { result } = renderInsideProvider()
+    act(() => result.current.feedback.show({ notice: 'No room for a stamp' }))
+    const counted = result.current.feedback.attempt
+
+    act(() => {
+      result.current.feedback.clear()
+      result.current.feedback.showOnce({ notice: 'No room for a stamp' })
+    })
+
+    expect(result.current.feedback.feedback).toEqual({ notice: 'No room for a stamp' })
+    expect(result.current.feedback.attempt).toBe(counted)
+  })
+
   it('empties the feedback when the tool clears it', () => {
     const { result } = renderInsideProvider()
     act(() => result.current.feedback.show({ announcement: 'Stamped', outline: [{ x: 0, y: 0 }] }))
@@ -101,6 +115,7 @@ describe('useToolFeedback outside a provider', () => {
 
     act(() => {
       result.current.show({ notice: 'No room for a stamp' })
+      result.current.showOnce({ notice: 'No room for a stamp' })
       result.current.clear()
     })
 
