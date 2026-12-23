@@ -8,6 +8,7 @@ import { placeOpening } from './opening-commands'
 
 const FLOOR = 'ground'
 const HOST_WALL = 'south'
+const OTHER_WALL = 'north'
 const WALL_THICKNESS_MM = 150
 const DOOR_WIDTH_MM = 900
 
@@ -23,17 +24,21 @@ const SLID_BAY: HouseWithABay = { wallLengthMm: 4000, bayPositionMm: 4000 }
 // The wall is too short for the bay at all, so the bay is set aside.
 const BAY_SET_ASIDE: HouseWithABay = { wallLengthMm: 2600, bayPositionMm: 2000 }
 
-function door(id: string, position: number): Opening {
-  return createOpening({
+function door(id: string, position: number, changes: Partial<Opening> = {}): Opening {
+  const opening = createOpening({
     id,
     type: 'single-swing-door',
     hostWallId: HOST_WALL,
     position,
     width: DOOR_WIDTH_MM,
   })
+  return { ...opening, ...changes }
 }
 
-function houseWithABay({ wallLengthMm, bayPositionMm }: HouseWithABay): Project {
+function houseWithABay(
+  { wallLengthMm, bayPositionMm }: HouseWithABay,
+  openings: Opening[] = [],
+): Project {
   const project = createEmptyProject({
     name: 'Sample plan',
     units: 'metric',
@@ -45,9 +50,16 @@ function houseWithABay({ wallLengthMm, bayPositionMm }: HouseWithABay): Project 
     { x: wallLengthMm, y: 0 },
     { id: HOST_WALL, thickness: WALL_THICKNESS_MM },
   )
+  const otherWall = createWall({ x: 0, y: 3000 }, { x: wallLengthMm, y: 3000 }, { id: OTHER_WALL })
+  const floor = createFloor('Ground', { id: FLOOR, walls: [wall, otherWall] })
   const bay = sampleBay({ hostWallId: HOST_WALL, position: bayPositionMm })
-  project.floors = [{ ...createFloor('Ground', { id: FLOOR, walls: [wall] }), bays: [bay] }]
+  project.floors = [{ ...floor, openings, bays: [bay] }]
   return project
+}
+
+/** A door to the west and one to the east of the bay of the long wall. */
+function houseWithTwoDoors(): Project {
+  return houseWithABay(LONG_WALL, [door('door-west', 1000), door('door-east', 6500)])
 }
 
 describe('placing an opening where a bay takes up its wall', () => {
@@ -78,6 +90,46 @@ describe('placing an opening where a bay takes up its wall', () => {
     const dispatcher = projectDispatcher(houseWithABay(house))
 
     const outcome = dispatcher.dispatch(placeOpening(FLOOR, door('door-added', position)))
+
+    expect(outcome.status).toBe('applied')
+  })
+})
+
+describe('placing an opening where another stands', () => {
+  it.each([
+    ['on the same place', door('door-added', 1000), { openingIds: ['door-west'], bayIds: [] }],
+    ['over one end', door('door-added', 1800), { openingIds: ['door-west'], bayIds: [] }],
+    [
+      'across both doors and the bay',
+      door('door-added', 3750, { width: 6000 }),
+      { openingIds: ['door-west', 'door-east'], bayIds: ['bay-1'] },
+    ],
+  ])(
+    'is refused %s, names what is in the way, and keeps the project',
+    (_where, added, inTheWay) => {
+      const project = houseWithTwoDoors()
+      const before = structuredClone(project)
+      const dispatcher = projectDispatcher(project)
+
+      const rejection = rejectionOfOutcome(dispatcher.dispatch(placeOpening(FLOOR, added)))
+
+      expect(rejection.rule).toBe('opening/no-overlap')
+      expect(rejection.detail).toEqual(inTheWay)
+      expect(project).toEqual(before)
+      expect(dispatcher.history()).toEqual([])
+    },
+  )
+
+  it.each([
+    ['that ends where another begins', door('door-added', 1900)],
+    [
+      'at the same distance along another wall',
+      door('door-added', 1000, { hostWallId: OTHER_WALL }),
+    ],
+  ])('is applied for an opening %s', (_where, added) => {
+    const dispatcher = projectDispatcher(houseWithTwoDoors())
+
+    const outcome = dispatcher.dispatch(placeOpening(FLOOR, added))
 
     expect(outcome.status).toBe('applied')
   })
