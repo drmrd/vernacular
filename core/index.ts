@@ -775,7 +775,7 @@ export {
 } from './migrations'
 export { distance, midpoint, rotatePoint, translatePoint } from './geometry/point'
 export type { PixelSegment } from './geometry/calibration'
-export { applyCalibration, calibrationScale } from './geometry/calibration'
+export { applyCalibration, calibrationScale, isUnderlayScale } from './geometry/calibration'
 export type { DimensionGeometry } from './geometry/dimension'
 export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
