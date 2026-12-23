@@ -2,6 +2,7 @@ import {
   createFloor,
   deriveRoofGeometry,
   roofSceneNode,
+  type Roof,
   type RoofGutter,
   type RoofSceneNode,
 } from '../../core'
@@ -11,22 +12,26 @@ import {
 } from '../../core/roof/roof-gutter-samples-test-support'
 
 /**
- * A hip roof node with box gutters on the named eaves. The gutter fields are written out here so
- * that a builder is tested on its own input and not on the scene derivation.
+ * The node of a roof with box gutters. The gutter fields are written out here so that a builder is
+ * tested on its own input and not on the scene derivation.
  */
-export function gutteredHipRoofNode(gutters: Record<string, RoofGutter>): RoofSceneNode {
+export function gutteredRoofNode(roof: Roof): RoofSceneNode {
   const floor = createFloor('Ground', {
     id: 'f1',
     elevation: 0,
     defaultCeilingHeight: GUTTER_ROOF_PLATE_MM,
   })
-  const roof = hipRoofWithGutters(gutters)
   return {
     ...roofSceneNode(roof, floor),
     gutters: deriveRoofGeometry(roof, floor).gutters,
     gutterLiners: Object.fromEntries(
-      Object.entries(gutters).map(([edgeId, { liner }]) => [edgeId, liner]),
+      roof.outline.flatMap(({ id, gutter }) => (gutter === undefined ? [] : [[id, gutter.liner]])),
     ),
     gutterSurface: { kind: 'roof-gutter', roofId: roof.id },
   }
+}
+
+/** A hip roof node with box gutters on the named eaves. */
+export function gutteredHipRoofNode(gutters: Record<string, RoofGutter>): RoofSceneNode {
+  return gutteredRoofNode(hipRoofWithGutters(gutters))
 }

@@ -18,8 +18,11 @@ const TRIANGLE_CORNERS = 3
 const PIECE_COUNT = 10
 /** How far a face must stand from a plane so that it and its edge lines do not share it. */
 const CLEAR_MM = 0.5
-/** A lining piece further than this from its part would no longer close its trough. */
-const NEAR_MM = 2
+/**
+ * A lining piece further than this from its part would no longer close its trough. A corner on a
+ * hip moves furthest, about 2.6 mm, when the front and the end that meet there each stand 1 mm in.
+ */
+const NEAR_MM = 3
 
 interface Corner {
   x: number
@@ -185,7 +188,7 @@ describe('buildRoofGutters', () => {
     expect(linerColorOf('south')).not.toBe(linerColorOf('east'))
   })
 
-  it('stands each front side inside its trough, and no floor or back side off its line', () => {
+  it('stands each front side inside its trough, each back side on its line, and each floor level', () => {
     const { gutters } = node
     const sidesOf = (kind: 'front' | 'back'): Piece[] =>
       sidePieces({ ...gutters, sides: gutters.sides.filter((side) => side.kind === kind) })
