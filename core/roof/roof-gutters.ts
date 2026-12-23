@@ -59,6 +59,8 @@ export interface Trough {
   edgeId: string
   /** The plan of the trough: the eave's lower face between the eave line and the back line. */
   region: Point[]
+  /** From the eave line to the back line. */
+  width: number
   eaveLine: HalfPlane
   backLine: HalfPlane
   floorHeight: number
@@ -91,6 +93,7 @@ export function troughsOf(
       {
         edgeId,
         region: clipConvexPolygon(facePlan, outerSideOf(backLine)),
+        width,
         eaveLine,
         backLine,
         floorHeight: eaveLineHeight(body) - gutter.depth,
@@ -110,8 +113,13 @@ export function troughEdges(region: readonly Point[]): TroughEdge[] {
   return region.map((corner, index) => ({ from: nextOf(region, index, corner), to: corner }))
 }
 
-export function liesOn({ from, to }: TroughEdge, line: HalfPlane): boolean {
+function liesOn({ from, to }: TroughEdge, line: HalfPlane): boolean {
   return [from, to].every((point) => Math.abs(signedDistance(point, line)) <= LENGTH_TOLERANCE_MM)
+}
+
+/** Whether the edge carries a side of the trough, and not an end. */
+export function isAlongTrough(edge: TroughEdge, { eaveLine, backLine }: Trough): boolean {
+  return liesOn(edge, eaveLine) || liesOn(edge, backLine)
 }
 
 /** The front and back sides along those of the edges that lie on the eave line or the back line. */
@@ -143,7 +151,7 @@ export function atHeight({ x, y }: Point, height: number): RoofPoint {
 }
 
 /** The height, over the point, of the roof plane that the trough is set into. */
-export function surfaceHeightAt(body: RoofBody, { eaveLine }: Trough, point: Point): number {
+function surfaceHeightAt(body: RoofBody, { eaveLine }: Trough, point: Point): number {
   return eaveLineHeight(body) + body.roof.pitch * signedDistance(point, eaveLine)
 }
 
@@ -175,16 +183,15 @@ export function sharesEdge(region: readonly Point[], { from, to }: TroughEdge): 
  */
 function isOpenMiter(trough: Trough, edge: TroughEdge, troughs: readonly Trough[]): boolean {
   return troughs.some(
-    ({ floorHeight, region }) => floorHeight === trough.floorHeight && sharesEdge(region, edge),
+    ({ floorHeight, region }) =>
+      Math.abs(floorHeight - trough.floorHeight) <= LENGTH_TOLERANCE_MM && sharesEdge(region, edge),
   )
 }
 
 /** An end on each edge across the trough, at a rake, a wall, or a hip, that is no open miter. */
 function endsOf(body: RoofBody, trough: Trough, troughs: readonly Trough[]): RoofGutterEnd[] {
-  const isAlongTrough = (edge: TroughEdge): boolean =>
-    liesOn(edge, trough.eaveLine) || liesOn(edge, trough.backLine)
   return troughEdges(trough.region)
-    .filter((edge) => !isAlongTrough(edge) && !isOpenMiter(trough, edge, troughs))
+    .filter((edge) => !isAlongTrough(edge, trough) && !isOpenMiter(trough, edge, troughs))
     .map((edge) => endAlong(body, trough, edge))
 }
 

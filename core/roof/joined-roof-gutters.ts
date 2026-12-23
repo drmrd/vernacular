@@ -1,37 +1,31 @@
-import { insideHalfPlanes, signedDistance } from '../geometry/convex-clip'
 import { cornerOnNeighborLine } from '../geometry/convex-loop-rules'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
+import { distance } from '../geometry/point'
+import { spanInside } from '../geometry/segment-convex-span'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
-import type { Point } from '../model/types'
+import { leftNormal, shift } from '../geometry/vector'
 import { joinedInPairs } from './joined-in-pairs'
-import { liesInside } from './joined-roof-eaves'
+import { pointAt, spansOutside } from './joined-roof-eaves'
+import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import {
-  eavePlanes,
-  lowestEavePlaneHeightAt,
-  roofBodyPlanes,
-  roofFootprint,
-  type RoofBody,
-  type RoofPoint,
-} from './roof-body'
-import { roofEaves, type RoofEaves, type RoofFascia } from './roof-eaves'
+import { eavePlanes, type RoofBody } from './roof-body'
+import { roofEaves } from './roof-eaves'
 import { type RoofFace, roofFaces } from './roof-faces'
 import {
   atHeight,
   endAlong,
-  liesOn,
+  isAlongTrough,
+  NO_GUTTER_PARTS,
   type RoofGutterEnd,
   type RoofGutterParts,
   sharesEdge,
   sidesOf,
-  surfaceHeightAt,
   type Trough,
   type TroughEdge,
   troughEdges,
   troughsOf,
 } from './roof-gutters'
 import { facesSplitAtCorners } from './roof-line-segments'
-import { regionsHiddenFrom } from './shared-gable-line'
 import { hiddenRegionsOfPlane } from './visible-roof-faces'
 
 /** The troughs of the body on its own, not cut by any other body. */
@@ -41,8 +35,12 @@ export function troughsOfBody(body: RoofBody): Trough[] {
   return troughsOf(body, faces, roofEaves(body, faces).fascias)
 }
 
+/** No end is shorter. Rounding and the sample distance leave thinner slivers where floors meet. */
+const GUTTER_END_MIN_LENGTH_MM = 1
+
 /** A trough of a body among others. */
 interface CutTrough {
+  placed: PlacedRoofBody
   trough: Trough
   /** The convex pieces of the floor that no other body hides, at the height of the floor. */
   floorPieces: RoofFace[]
@@ -83,122 +81,70 @@ function cutTroughsOf(placed: PlacedRoofBody, others: readonly PlacedRoofBody[])
       roofId: roof.id,
       corners: piece.map((point) => atHeight(point, floorHeight)),
     }))
-    return { trough, floorPieces, edges: edgesAround(floorPieces) }
+    return { placed, trough, floorPieces, edges: edgesAround(floorPieces) }
   })
 }
 
-/** The world height of the body's roof surface over the point, or undefined past its footprint. */
-function worldSurfaceHeightAt(
-  { body, elevation }: PlacedRoofBody,
-  point: Point,
-): number | undefined {
-  const isOverRoof = insideHalfPlanes(roofFootprint(body.roof)).every(
-    (side) => signedDistance(point, side) >= -LENGTH_TOLERANCE_MM,
+/** Whether the troughs make one gutter where their floors meet. The liner plays no part in this. */
+function isLike(first: CutTrough, second: CutTrough): boolean {
+  const worldFloorHeight = ({ placed, trough }: CutTrough): number =>
+    placed.elevation + trough.floorHeight
+  return (
+    Math.abs(worldFloorHeight(first) - worldFloorHeight(second)) <= LENGTH_TOLERANCE_MM &&
+    Math.abs(first.trough.width - second.trough.width) <= LENGTH_TOLERANCE_MM
   )
-  if (!isOverRoof) return undefined
-  return elevation + lowestEavePlaneHeightAt(body, roofBodyPlanes(body.roof), point)
 }
 
-/** Whether the roof surface of the other body meets the plane of the trough along the edge. */
-function isOnValley(
-  { placed, trough }: { placed: PlacedRoofBody; trough: Trough },
+/** The parts of the edge with none of the floor pieces just outside it, on its left. */
+function partsWithNoFloorOutside(
   { from, to }: TroughEdge,
-  other: PlacedRoofBody,
-): boolean {
-  return [from, to].every((point) => {
-    const otherHeight = worldSurfaceHeightAt(other, point)
-    const ownHeight = placed.elevation + surfaceHeightAt(placed.body, trough, point)
-    return otherHeight !== undefined && Math.abs(otherHeight - ownHeight) <= LENGTH_TOLERANCE_MM
-  })
-}
-
-/** An end on each edge that a valley cuts across a trough, before equal ends of two bodies cancel. */
-function valleyEndsOf(
-  placed: PlacedRoofBody,
-  others: readonly PlacedRoofBody[],
-  cutTroughs = cutTroughsOf(placed, others),
-): RoofGutterEnd[] {
-  return cutTroughs.flatMap(({ trough, edges }) => {
-    const ownSides = insideHalfPlanes(trough.region)
-    return edges
-      .filter((edge) => !ownSides.some((side) => liesOn(edge, side)))
-      .filter((edge) => others.some((other) => isOnValley({ placed, trough }, edge, other)))
-      .map((edge) => endAlong(placed.body, trough, edge))
-  })
-}
-
-/** The corners of the end with world heights, for an end of a body at the elevation. */
-function worldCornersOf(end: RoofGutterEnd, elevation: number): RoofPoint[] {
-  return end.corners.map((corner) => atHeight(corner, corner.height + elevation))
-}
-
-function sameCorners(first: readonly RoofPoint[], second: readonly RoofPoint[]): boolean {
-  return first.every((corner) =>
-    second.some(
-      (other) =>
-        pointsCoincide(corner, other) &&
-        Math.abs(corner.height - other.height) <= LENGTH_TOLERANCE_MM,
-    ),
+  floorPieces: readonly RoofFace[],
+): TroughEdge[] {
+  const outward = leftNormal(from, to)
+  const outsideFrom = shift(from, outward, ROOF_LINE_SAMPLE_MM)
+  const outsideTo = shift(to, outward, ROOF_LINE_SAMPLE_MM)
+  const spansBesideFloor = floorPieces.flatMap(
+    ({ corners }) => spanInside(outsideFrom, outsideTo, corners) ?? [],
   )
+  return spansOutside(from, to, spansBesideFloor).map((span) => ({
+    from: pointAt(from, to, span.from),
+    to: pointAt(from, to, span.to),
+  }))
 }
 
 /**
- * The valley ends of the placed body. Two bodies with the same end on a valley have one gutter that
- * runs on around the corner, so neither gets that end.
+ * The ends of the trough, wherever its cut floor stops and no like trough among `cutTroughs` runs
+ * on. The test goes span by span, because two floors can meet along a part of an edge only.
  */
-function closedValleyEnds(
-  placed: PlacedRoofBody,
-  others: readonly PlacedRoofBody[],
-  cutTroughs: CutTrough[],
-): RoofGutterEnd[] {
-  const ends = valleyEndsOf(placed, others, cutTroughs)
-  if (ends.length === 0) return []
-  const endsOfOthers = others.flatMap((other) => {
-    const aroundOther = [placed, ...others.filter((body) => body !== other)]
-    return valleyEndsOf(other, aroundOther).map((end) => worldCornersOf(end, other.elevation))
-  })
-  return ends.filter(
-    (end) =>
-      !endsOfOthers.some((otherEnd) =>
-        sameCorners(worldCornersOf(end, placed.elevation), otherEnd),
-      ),
-  )
-}
-
-/** The edges that carry a side: the front behind each cut fascia, and the rest along the floor. */
-function sideEdges({ trough, edges }: CutTrough, fascias: readonly RoofFascia[]): TroughEdge[] {
-  const fronts = fascias
-    .filter(({ edgeId }) => edgeId === trough.edgeId)
-    .map(({ from, to }) => ({ from: to, to: from }))
-  return [...fronts, ...edges.filter((edge) => !liesOn(edge, trough.eaveLine))]
-}
-
-/** The ends of the body on its own whose middle no other body holds. */
-function visibleOwnEnds(
-  placed: PlacedRoofBody,
-  others: readonly PlacedRoofBody[],
-  ends: readonly RoofGutterEnd[],
-): RoofGutterEnd[] {
-  const regionsAt = (height: number): Point[][] => {
-    const plane = { base: placed.elevation + height, gradient: { x: 0, y: 0 } }
-    return others.flatMap((other) => regionsHiddenFrom(placed, plane, other))
-  }
-  return ends.filter((end) => !liesInside(end, regionsAt))
+function endsOf(cut: CutTrough, cutTroughs: readonly CutTrough[]): RoofGutterEnd[] {
+  const { placed, trough, edges } = cut
+  const likeFloorPieces = cutTroughs
+    .filter((other) => other !== cut && isLike(other, cut))
+    .flatMap(({ floorPieces }) => floorPieces)
+  return edges
+    .filter((edge) => !isAlongTrough(edge, trough))
+    .flatMap((edge) => partsWithNoFloorOutside(edge, likeFloorPieces))
+    .filter(({ from, to }) => distance(from, to) >= GUTTER_END_MIN_LENGTH_MM)
+    .map((edge) => endAlong(placed.body, trough, edge))
 }
 
 /**
- * The troughs of the placed body with the parts inside any other body removed. `eaves` is its cut
- * eave trim, still with the troughs of the body on its own.
+ * The troughs of the placed body with the parts inside any other body removed. Every side and end
+ * comes from the edges of a cut floor, so a trough is closed exactly where its floor stops.
  */
 export function joinedRoofGutters(
   placed: PlacedRoofBody,
   others: readonly PlacedRoofBody[],
-  { fascias, gutters }: RoofEaves,
 ): RoofGutterParts {
   const { body } = placed
-  const cutTroughs = cutTroughsOf(placed, others)
+  const ownTroughs = cutTroughsOf(placed, others)
+  if (ownTroughs.length === 0) return NO_GUTTER_PARTS
+  const troughsOfOthers = others.flatMap((other) =>
+    cutTroughsOf(other, [placed, ...others.filter((candidate) => candidate !== other)]),
+  )
+  const cutTroughs = [...ownTroughs, ...troughsOfOthers]
   return {
-    floors: cutTroughs.flatMap(({ trough: { edgeId, floorHeight }, floorPieces }) =>
+    floors: ownTroughs.flatMap(({ trough: { edgeId, floorHeight }, floorPieces }) =>
       floorPieces.map(({ corners }) => ({
         roofId: body.roof.id,
         edgeId,
@@ -206,10 +152,7 @@ export function joinedRoofGutters(
         corners: corners.map(({ x, y }) => ({ x, y })),
       })),
     ),
-    sides: cutTroughs.flatMap((cut) => sidesOf(body, cut.trough, sideEdges(cut, fascias))),
-    ends: [
-      ...visibleOwnEnds(placed, others, gutters.ends),
-      ...closedValleyEnds(placed, others, cutTroughs),
-    ],
+    sides: ownTroughs.flatMap(({ trough, edges }) => sidesOf(body, trough, edges)),
+    ends: ownTroughs.flatMap((cut) => endsOf(cut, cutTroughs)),
   }
 }

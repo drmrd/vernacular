@@ -111,7 +111,11 @@ function spansHiddenBy(fascia: RoofFascia, body: HidingBody, ownOrder: number): 
  * The spans of the segment outside the hidden spans. A span within the tolerance, measured on the
  * derived grid the cut ends snap to, is ignored: a corner that grazes the line does not cut it.
  */
-function spansOutside(from: Point, to: Point, hiddenSpans: readonly SegmentSpan[]): SegmentSpan[] {
+export function spansOutside(
+  from: Point,
+  to: Point,
+  hiddenSpans: readonly SegmentSpan[],
+): SegmentSpan[] {
   const length = distance(from, to)
   const longerThanTolerance = (span: SegmentSpan): boolean =>
     snapToDerivedGrid((span.to - span.from) * length) > LENGTH_TOLERANCE_MM
@@ -128,8 +132,8 @@ function spansOutside(from: Point, to: Point, hiddenSpans: readonly SegmentSpan[
   return spans.filter(longerThanTolerance)
 }
 
-/** The cut end at the fraction; the fascia's own ends stay as they are, not snapped to the grid. */
-function pointAt(from: Point, to: Point, fraction: number): Point {
+/** The cut end at the fraction; the segment's own ends stay as they are, not snapped to the grid. */
+export function pointAt(from: Point, to: Point, fraction: number): Point {
   if (fraction === 0) return from
   if (fraction === 1) return to
   return snappedPointBetween(from, to, fraction)
@@ -158,11 +162,8 @@ function once<Value>(compute: () => Value): () => Value {
   }
 }
 
-/** An upright quad that closes an eave box or a trough. */
-type UprightQuad = Pick<RoofEaveEnd, 'corners'>
-
-/** The middle of the quad, the mean of its corners. */
-function quadMiddle({ corners }: UprightQuad): RoofPoint {
+/** The middle of the eave end, the mean of its corners. */
+function eaveEndMiddle({ corners }: RoofEaveEnd): RoofPoint {
   const mean = (coordinate: (corner: RoofPoint) => number): number =>
     corners.reduce((sum, corner) => sum + coordinate(corner), 0) / corners.length
   return {
@@ -172,9 +173,9 @@ function quadMiddle({ corners }: UprightQuad): RoofPoint {
   }
 }
 
-/** Whether the middle of the quad lies in a region hidden at its height. */
-export function liesInside(quad: UprightQuad, regionsAt: (height: number) => Point[][]): boolean {
-  const middle = quadMiddle(quad)
+/** Whether the middle of the eave end lies in a region hidden at its height. */
+function liesInside(eaveEnd: RoofEaveEnd, regionsAt: (height: number) => Point[][]): boolean {
+  const middle = eaveEndMiddle(eaveEnd)
   return regionsAt(middle.height).some((region) => pointInPolygon(middle, region))
 }
 

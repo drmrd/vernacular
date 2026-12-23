@@ -19,9 +19,8 @@ export function deriveJoinedRoofGeometry(
   set: JoinedBodySet = joinedBodySetOf([placed, ...others]),
 ): RoofGeometry {
   const { body } = placed
-  const eaves = joinedRoofEaves(placed, others, roofEaves(body))
-  const { soffits, fascias, eaveEnds } = eaves
-  const gutters = joinedRoofGutters(placed, others, eaves)
+  const { soffits, fascias, eaveEnds } = joinedRoofEaves(placed, others, roofEaves(body))
+  const gutters = joinedRoofGutters(placed, others)
   return {
     roofId: body.roof.id,
     plateHeight: body.plateHeight,
