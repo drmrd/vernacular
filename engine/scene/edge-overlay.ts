@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import { edgeLines } from './edge-lines'
+import { COMPONENTS_PER_VERTEX } from './geometry-utils'
 
 /** The dark hidden-line color the surface edges draw in. */
 export const EDGE_COLOR = 0x2b2b2b
@@ -16,14 +17,46 @@ export interface EdgeOverlayOptions {
   edgeOverlay?: boolean
 }
 
+/** The `userData` key of the lines that the overlay draws on a mesh in place of all its edges. */
+const OVERLAY_LINE_POSITIONS = 'edgeOverlayLinePositions'
+
+const LIMITED_LINES_RENDER_ORDER = 1
+
+/**
+ * Makes the overlay draw only these lines on the mesh, two points for each line in the space of
+ * the mesh. A mesh without a limit gets a line on every edge. A builder leaves out an edge that
+ * lies just behind another surface: a line covers whole pixels, but takes its depth from the edge,
+ * so on a surface seen at an angle it can win over one that hides it by a millimeter.
+ */
+export function limitEdgeOverlay(mesh: THREE.Mesh, linePositions: readonly number[]): void {
+  mesh.userData[OVERLAY_LINE_POSITIONS] = linePositions
+}
+
+function overlayLines(mesh: THREE.Mesh, material: THREE.Material): THREE.LineSegments[] {
+  const positions = mesh.userData[OVERLAY_LINE_POSITIONS] as number[] | undefined
+  if (positions === undefined) return [edgeLines(mesh.geometry, material)]
+  if (positions.length === 0) return []
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, COMPONENTS_PER_VERTEX),
+  )
+  const lines = new THREE.LineSegments(geometry, material)
+  // The renderer sorts by the center of each geometry. A line in a face must draw after the face
+  // to show at an equal depth, and these lines have a center of their own.
+  lines.renderOrder = LIMITED_LINES_RENDER_ORDER
+  return [lines]
+}
+
 /**
  * Adds a dark, depth-tested edge line along every mesh in a built scene, so the
  * surfaces read against each other whatever the lighting and paint are. Each line
  * is a child of its mesh, so it inherits the mesh transform. It carries no entity
  * id, and `pickScene` skips any `THREE.Line`, so the hit-test passes a click through
  * it to the face behind; the accessibility proxies and the selection traversal
- * (which collect meshes by entity id) also ignore it. Depth testing is on, so the geometry in front hides the lines behind
- * it (a hidden-line look). One material is shared by every edge line.
+ * (which collect meshes by entity id) also ignore it. Depth testing is on, so the
+ * geometry in front hides the lines behind it (a hidden-line look). A mesh can limit
+ * its lines with `limitEdgeOverlay`. One material is shared by every edge line.
  */
 export function addEdgeOverlay(root: THREE.Object3D): void {
   const material = new THREE.LineBasicMaterial({ color: EDGE_COLOR })
@@ -32,7 +65,7 @@ export function addEdgeOverlay(root: THREE.Object3D): void {
     if (object instanceof THREE.Mesh) meshes.push(object)
   })
   for (const mesh of meshes) {
-    mesh.add(edgeLines(mesh.geometry, material))
+    for (const lines of overlayLines(mesh, material)) mesh.add(lines)
   }
 }
 

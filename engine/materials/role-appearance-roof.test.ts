@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
+import { builtinGutterLiners } from '../../core'
 import { NeutralMaterialProvider } from './neutral-material-provider'
+import { gutterLiningRole } from './role-appearance'
 import type { SurfaceRole } from './material-provider'
 
 interface RoofRoleExpectation {
@@ -46,4 +48,33 @@ describe('NeutralMaterialProvider roof roles', () => {
     expect(provider.material(role, ref)).toBe(provider.material(role, ref))
     expect(provider.material(role)).toBe(provider.material(role))
   })
+})
+
+const LINERS = Object.values(builtinGutterLiners.entries)
+
+describe('NeutralMaterialProvider gutter lining roles', () => {
+  it('names a lining role after its liner', () => {
+    expect(gutterLiningRole('copper')).toBe('gutterLining-copper')
+  })
+
+  it.each(LINERS)(
+    'gives the $id lining role the registry color and its own name',
+    ({ id, color }) => {
+      const material = roofMaterial(gutterLiningRole(id))
+
+      expect(material.name).toBe(`gutterLining-${id}`)
+      expect(material.color.getHex()).toBe(new THREE.Color(color).getHex())
+    },
+  )
+
+  it.each(LINERS)(
+    'draws the $id lining role on the front side, opaque and unbiased in depth',
+    ({ id }) => {
+      const material = roofMaterial(gutterLiningRole(id))
+
+      expect(material.side).toBe(THREE.FrontSide)
+      expect(material.transparent).toBe(false)
+      expect(material.polygonOffset).toBe(false)
+    },
+  )
 })

@@ -48,6 +48,11 @@ export function onSamePlane(first: PlaneKey, second: PlaneKey): boolean {
   return first.edgeId === second.edgeId && first.tier === second.tier
 }
 
+/** The face over the eave edge below every break, or undefined where the eave has none. */
+export function lowerFaceOf(faces: readonly RoofFace[], edgeId: string): RoofFace | undefined {
+  return faces.find((face) => face.edgeId === edgeId && face.tier === undefined)
+}
+
 /** Whether the face has an edge from `from` to `to`, in that direction. */
 export function hasEdge(face: RoofFace, from: RoofPoint, to: RoofPoint): boolean {
   return face.corners.some((corner, index) => {

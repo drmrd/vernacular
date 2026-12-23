@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 
+import { builtinGutterLiners, type GutterLiner } from '../../core'
 import type { SurfaceRole } from './material-provider'
 
 /** A light warm gray shared by every wall and room surface role until painting assigns colors. */
@@ -132,6 +133,10 @@ export function revealDepthBiasParameters(): THREE.MeshStandardMaterialParameter
   }
 }
 
+export function gutterLiningRole(liner: GutterLiner): SurfaceRole {
+  return `gutterLining-${liner}`
+}
+
 /**
  * The standard-material parameters for each surface role that departs from the neutral default.
  * Glass is transparent and writes no depth so it blends without occluding the room behind it; the
@@ -189,6 +194,12 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
       name: 'reveal',
       ...revealDepthBiasParameters(),
     },
+    ...Object.fromEntries(
+      Object.values(builtinGutterLiners.entries).map(({ id, color }) => {
+        const role = gutterLiningRole(id)
+        return [role, { color, name: role }]
+      }),
+    ),
   }
 
 /**

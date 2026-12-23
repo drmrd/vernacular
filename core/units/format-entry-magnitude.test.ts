@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatEntryMagnitude } from './format-entry-magnitude'
+import { entryRoundingMm, formatEntryMagnitude } from './format-entry-magnitude'
 
 describe('formatEntryMagnitude', () => {
   it('formats exact metric magnitudes with trailing zeros stripped', () => {
@@ -23,5 +23,17 @@ describe('formatEntryMagnitude', () => {
   it('formats zero and negative magnitudes cleanly', () => {
     expect(formatEntryMagnitude(0, 'm')).toBe('0')
     expect(formatEntryMagnitude(-1000, 'm')).toBe('-1')
+  })
+})
+
+describe('entryRoundingMm', () => {
+  it.each([
+    { unit: 'mm' as const, rounding: 0.5 },
+    { unit: 'cm' as const, rounding: 0.5 },
+    { unit: 'm' as const, rounding: 0.5 },
+    { unit: 'in' as const, rounding: 0.127 },
+    { unit: 'ft' as const, rounding: 0.1524 },
+  ])('is half of the last digit of a field in $unit, $rounding mm', ({ unit, rounding }) => {
+    expect(entryRoundingMm(unit)).toBeCloseTo(rounding, 6)
   })
 })

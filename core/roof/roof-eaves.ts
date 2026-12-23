@@ -4,8 +4,9 @@ import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { dot, leftPerp, shift } from '../geometry/vector'
 import type { RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
-import { nextEdge, outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
-import { type RoofFace, roofFaces } from './roof-faces'
+import { atHeight, nextEdge, outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
+import { lowerFaceOf, type RoofFace, roofFaces } from './roof-faces'
+import { roofGutters, type RoofGutterParts } from './roof-gutters'
 import { eaveLineHeight, soffitHeight } from './soffit-height'
 
 /**
@@ -45,11 +46,15 @@ export interface RoofEaveEnd {
   corners: RoofEaveEndCorners
 }
 
-/** The boxed eave of a roof body: one soffit and fascia for each overhanging eave edge. */
+/**
+ * The boxed eave of a roof body: one soffit and fascia for each overhanging eave edge, and the
+ * troughs set into the top of the roof along the eave edges with a gutter.
+ */
 export interface RoofEaves {
   soffits: RoofSoffit[]
   fascias: RoofFascia[]
   eaveEnds: RoofEaveEnd[]
+  gutters: RoofGutterParts
 }
 
 /** The plan points of one corner where an eave edge meets a rake. */
@@ -66,10 +71,6 @@ interface RakeCorner {
 
 function planPoint(point: RoofPoint): Point {
   return { x: point.x, y: point.y }
-}
-
-function at(point: Point, height: number): RoofPoint {
-  return { x: point.x, y: point.y, height }
 }
 
 /** Where the line through `point` along the unit `along` crosses the boundary of `line`. */
@@ -118,10 +119,10 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
     edgeId,
     kind: 'end',
     corners: outward(
-      at(eaveAtRake, bottom),
-      at(plateAtRake, bottom),
-      at(plateAtRake, plateHeight),
-      at(eaveAtRake, top),
+      atHeight(eaveAtRake, bottom),
+      atHeight(plateAtRake, bottom),
+      atHeight(plateAtRake, plateHeight),
+      atHeight(eaveAtRake, top),
     ),
   }
   if (pointsCoincide(plate, plateAtRake)) return [end]
@@ -130,10 +131,10 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
     edgeId,
     kind: 'return',
     corners: outward(
-      at(plateAtRake, bottom),
-      at(plate, bottom),
-      at(plate, plateHeight),
-      at(plateAtRake, plateHeight),
+      atHeight(plateAtRake, bottom),
+      atHeight(plate, bottom),
+      atHeight(plate, plateHeight),
+      atHeight(plateAtRake, plateHeight),
     ),
   }
   return [end, returnFace]
@@ -169,9 +170,7 @@ function fasciasOn(body: RoofBody, face: RoofFace, { edgeId, line }: EaveLine): 
  */
 export function roofEaves(body: RoofBody, faces: readonly RoofFace[] = roofFaces(body)): RoofEaves {
   const eaves = body.roof.outline.flatMap((edge, index) => {
-    const face = faces.find(
-      (candidate) => candidate.edgeId === edge.id && candidate.tier === undefined,
-    )
+    const face = lowerFaceOf(faces, edge.id)
     // Only eave edges have lower faces.
     if (!face) return []
     const beyondPlate = halfPlaneLeftOf(nextEdge(body.roof, index, edge).start, edge.start)
@@ -185,9 +184,11 @@ export function roofEaves(body: RoofBody, faces: readonly RoofFace[] = roofFaces
     )
     return [{ soffit, fascias: fasciasOn(body, face, eaveLine), ends }]
   })
+  const fascias = eaves.flatMap((eave) => eave.fascias)
   return {
     soffits: eaves.map((eave) => eave.soffit),
-    fascias: eaves.flatMap((eave) => eave.fascias),
+    fascias,
     eaveEnds: eaves.flatMap((eave) => eave.ends),
+    gutters: roofGutters(body, faces, fascias),
   }
 }

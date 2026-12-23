@@ -7,14 +7,17 @@ import {
 import { SUPPORTED_EXTENT_MM, withinSupportedExtent } from '../geometry/tolerance'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import { checkNumber, requireRule } from '../model/require-rule'
-import type { Roof, RoofEdge } from '../model/roof'
+import type { Roof, RoofEdge, RoofGutter } from '../model/roof'
 import { centeredSquare, roofFootprint } from './roof-body'
 import { roofFaces } from './roof-faces'
+import { roofThickness } from './roof-thickness'
+import { withoutStrayGutters } from './stray-gutters'
 
 export const MINIMUM_ROOF_EDGES = MINIMUM_LOOP_EDGES
 export const MINIMUM_ROOF_EDGE_LENGTH_MM = MINIMUM_LOOP_EDGE_LENGTH_MM
 export const MAXIMUM_ROOF_PITCH = 5
 export const MAXIMUM_ROOF_OVERHANG_MM = 2000
+export const MAXIMUM_GUTTER_WIDTH_MM = 600
 
 /** Roof paint keys join kind, roof id and edge id with a colon, so no id may contain one. */
 function checkIdsHaveNoColon(roof: Roof): void {
@@ -59,6 +62,25 @@ function checkProfile(roof: Roof): void {
       rule: 'roof/upper-pitch',
       message: 'Upper pitch must be at least 0 and below Pitch',
     })
+  }
+}
+
+function checkGutterSize({ width, depth }: RoofGutter): void {
+  checkNumber(width, (value) => value > 0 && value <= MAXIMUM_GUTTER_WIDTH_MM, {
+    rule: 'roof/gutter-width',
+    message: `Gutter width must be above 0 and at most ${MAXIMUM_GUTTER_WIDTH_MM} mm`,
+  })
+  checkNumber(depth, (value) => value > 0 && value < roofThickness(), {
+    rule: 'roof/gutter-depth',
+    message: `Gutter depth must be above 0 and below the ${roofThickness()} mm depth of the eave`,
+  })
+}
+
+function checkGutters(outline: readonly RoofEdge[]): void {
+  for (const { kind, gutter } of outline) {
+    if (gutter === undefined) continue
+    requireRule(kind === 'eave', 'roof/gutter-on-eave', 'Only an eave can have a gutter')
+    checkGutterSize(gutter)
   }
 }
 
@@ -110,6 +132,7 @@ export function checkedRoof(roof: Roof): Roof {
   checkHasEave(outline)
   checkParameters(roof)
   checkProfile(roof)
+  checkGutters(outline)
   const wound = reversed ? { ...roof, outline } : roof
   checkSupportedExtent(wound)
   checkHasFace(wound)
@@ -118,7 +141,7 @@ export function checkedRoof(roof: Roof): Roof {
 
 function checkedOrUndefined(roof: Roof): Roof | undefined {
   try {
-    return checkedRoof(roof)
+    return checkedRoof(withoutStrayGutters(roof))
   } catch {
     return undefined
   }
@@ -130,7 +153,10 @@ function checkedOrUndefined(roof: Roof): Roof | undefined {
  */
 const acceptedByRoof = new WeakMap<Roof, Roof | undefined>()
 
-/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
+/**
+ * The stored roof as `checkedRoof` winds it, or undefined for a roof that it rejects. A gutter on an
+ * edge that is no eave is read as absent, where `checkedRoof` refuses it.
+ */
 export function acceptedRoof(roof: Roof): Roof | undefined {
   if (!acceptedByRoof.has(roof)) acceptedByRoof.set(roof, checkedOrUndefined(roof))
   return acceptedByRoof.get(roof)

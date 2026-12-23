@@ -18,10 +18,11 @@ sourceFiles:
     e2e/tests/journeys/perceived-color-readout.spec.ts,
     e2e/tests/journeys/close-doors-and-windows.spec.ts,
     e2e/tests/scene-live-view-startup.spec.ts,
+    e2e/tests/journeys/add-box-gutters-to-a-roof-in-the-inspector.spec.ts,
     scripts/ci/decide.mjs,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-23
 ---
 
 # ADR-0171: Live-view WebGPU visual regression runs on a macOS CI lane
@@ -58,6 +59,15 @@ Current. Rendering-realism lane 3 (issue #469), decided in the gates-first spec 
 > on the WebGPU path. With the variable set, a runner that loses its adapter fails the step instead
 > of passing on the fallback. The spec commits no baseline. ADR-0197 records the first run on the
 > runner.
+
+> Amended on 2026-12-23 (issue #1650). The job also runs the box gutter journey
+> (`e2e/tests/journeys/add-box-gutters-to-a-roof-in-the-inspector.spec.ts`), in its own step after
+> the wall-number journey. The step uses the `chromium` project, sets `E2E_REQUIRE_WEBGPU=1`, and has
+> a time limit of five minutes. One of its two tests puts gutters on a roof in the inspector and
+> compares frames of the live pane taken within one run, so it commits no baseline. That test skips
+> on the Linux end-to-end runner, which has no adapter; the other test runs there too. The job now
+> has nine test steps, and each writes its own report. No amendment here records the steps that
+> were added between the start-up spec and this one.
 
 ## Context
 

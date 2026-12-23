@@ -4,6 +4,13 @@ import { gableEndWalls, type GableEndWall } from './gable-end-walls'
 import { roofBody, roofFootprint } from './roof-body'
 import { type RoofEaveEnd, roofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
 import { roofFaces, type RoofFace } from './roof-faces'
+import {
+  facesBehindTroughs,
+  gutterLines,
+  NO_GUTTER_PARTS,
+  type RoofGutterParts,
+  troughsOf,
+} from './roof-gutters'
 import { roofLines, type RoofLine } from './roof-lines'
 import { acceptedRoof } from './roof-rules'
 
@@ -18,6 +25,7 @@ export interface RoofGeometry {
   soffits: RoofSoffit[]
   fascias: RoofFascia[]
   eaveEnds: RoofEaveEnd[]
+  gutters: RoofGutterParts
 }
 
 /**
@@ -35,17 +43,18 @@ export function deriveRoofGeometry(
   }
   const body = roofBody(roof, floor)
   const faces = roofFaces(body)
-  const { soffits, fascias, eaveEnds } = roofEaves(body, faces)
+  const { soffits, fascias, eaveEnds, gutters } = roofEaves(body, faces)
   return {
     roofId: roof.id,
     plateHeight: body.plateHeight,
     footprint: roofFootprint(roof),
-    faces,
-    lines: roofLines(body, faces),
+    faces: facesBehindTroughs(faces, troughsOf(body, faces, fascias)),
+    lines: [...roofLines(body, faces), ...gutterLines(gutters)],
     gableEndWalls: gableEndWalls(body),
     soffits,
     fascias,
     eaveEnds,
+    gutters,
   }
 }
 
@@ -60,5 +69,6 @@ function emptyRoofGeometry(roofId: string, plateHeight: number): RoofGeometry {
     soffits: [],
     fascias: [],
     eaveEnds: [],
+    gutters: NO_GUTTER_PARTS,
   }
 }

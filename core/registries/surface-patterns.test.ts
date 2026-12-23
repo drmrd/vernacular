@@ -44,6 +44,7 @@ describe('patternFamilyFor', () => {
     'ceiling',
     'gable-wall',
     'roof-trim',
+    'roof-gutter',
     'chimney',
     'porch-floor',
     'porch-ceiling',
