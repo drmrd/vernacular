@@ -1,9 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Bay } from '../../../core'
+import { BAY_MESSAGES, type Bay } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
-import { enter, lockButton, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import {
+  enter,
+  lockButton,
+  renderBayInspector,
+  resetBayMeasureFace,
+  storedBay,
+} from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -182,4 +188,56 @@ describe('a side length typed while both sides of a canted bay are kept equal', 
       expect(session.canUndo()).toBe(false)
     },
   )
+})
+
+const STATUS_LINE = /to match the left side/
+
+describe('the status line of the lock of a bay inspector', () => {
+  afterEach(resetBayMeasureFace)
+
+  // Facet walls of 100 mm on a 150 mm host show 625 of the depth inside, so a side at 60 degrees
+  // reads 0.722 at the inner face and 0.664 at the outer face.
+  it.each([
+    { face: 'Outer face', length: '0.693', bay: southBay({ endSideAngle: 60 }) },
+    { face: 'Outer face', length: '0.849', bay: southBay({ side: 'positive', endSideAngle: 60 }) },
+    {
+      face: 'Inner face',
+      length: '0.722',
+      bay: southBay({ endSideAngle: 60, wallThickness: 100 }),
+    },
+  ])(
+    'says that the right side was set to $length m, as the field shows it at the $face',
+    async ({ face, length, bay }) => {
+      renderBayInspector(bay)
+      await userEvent.setup().click(screen.getByRole('button', { name: face }))
+
+      await pressLock()
+
+      expect(screen.getByLabelText('Right side')).toHaveValue(length)
+      expect(screen.getByRole('status').textContent).toBe(
+        `Right side set to ${length} m to match the left side.`,
+      )
+    },
+  )
+
+  it('adds no undo step and says nothing when the lock changes no side', async () => {
+    const { session } = renderBayInspector()
+
+    await pressLock()
+    await pressLock()
+
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(storedBay(session)).toEqual(southBay())
+    expect(session.canUndo()).toBe(false)
+    expect(screen.queryByText(STATUS_LINE)).toBeNull()
+  })
+
+  it('says nothing about the right side when a rule refuses the lock', async () => {
+    renderBayInspector(southBay({ width: 1800, sideAngle: 80, endSideAngle: 30 }))
+
+    await pressLock()
+
+    expect(screen.getByText(BAY_MESSAGES.frontTooShort)).toBeInTheDocument()
+    expect(screen.queryByText(STATUS_LINE)).toBeNull()
+  })
 })
