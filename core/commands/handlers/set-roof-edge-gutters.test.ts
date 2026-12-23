@@ -223,4 +223,17 @@ describe('setRoofEdgeGutters when the gutters do not fit', () => {
     expect(rejection.rule).toBe(rule)
     expect(project).toStrictEqual(before)
   })
+
+  it('rejects and changes nothing for a roof that is not on the floor', () => {
+    const { project, dispatcher } = houseWith()
+    const before = structuredClone(project)
+
+    const rejection = refusalOf(
+      dispatcher,
+      setRoofEdgeGutters(GROUND_FLOOR_ID, 'r9', { [SOUTH]: GUTTER }),
+    )
+
+    expect(rejection.rule).toBe('roof/not-on-floor')
+    expect(project).toStrictEqual(before)
+  })
 })

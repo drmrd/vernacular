@@ -75,3 +75,13 @@ describe('a roof edge that stops being an eave', () => {
     expect(groundRoof(project)).toStrictEqual(guttersDropped({ east: 'eave' }))
   })
 })
+
+describe('a roof edge that is set to eave again', () => {
+  it('keeps its gutter', () => {
+    const { project, dispatcher } = gutteredHouse()
+
+    dispatcher.dispatch(setKinds({ east: 'eave' }))
+
+    expect(groundRoof(project)).toStrictEqual(gutteredHipRoof())
+  })
+})
