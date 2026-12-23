@@ -516,10 +516,8 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-wall-numbers.json
         run: pnpm exec playwright test --project=chromium e2e/tests/journeys/a-wall-has-one-number-in-both-views.spec.ts --reporter=list,json --output=test-results/wall-numbers
       - name: Box gutter journey (chromium project)
-        # Two tests that take about four seconds each on the development Mac. Each may take up to
-        # 30 s, and retries: 2 can run a failed test three times, so five minutes ends a hung run
-        # early.
-        timeout-minutes: 5
+        # Two tests, each with a limit of two minutes and up to two retries.
+        timeout-minutes: 13
         env:
           E2E_REQUIRE_WEBGPU: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-box-gutters.json
