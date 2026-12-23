@@ -1066,6 +1066,7 @@ export { surfaceDrawnAs } from './paint/surface-drawn-as'
 export { wholeSurfaceOf } from './paint/whole-surface'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
+export { isSiteLocation, SITE_LOCATION_MESSAGE } from './model/site-rules'
 export type {
   AddPaletteColorParams,
   CreateProjectPaletteParams,

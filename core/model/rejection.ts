@@ -14,6 +14,7 @@ export type RuleNameWithoutDetail =
   | 'opening/not-on-floor'
   | 'opening/within-wall'
   | 'site/ground-level'
+  | 'site/location'
   | 'wall/minimum-length'
   | 'session/closed'
   | 'session/transaction-ended'

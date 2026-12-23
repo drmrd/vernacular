@@ -2,11 +2,13 @@ import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'r
 import {
   preferencesForUnits,
   clearSiteGradeElevation,
+  isSiteLocation,
   resolveGradeElevation,
   setSiteGradeElevation,
   setSiteLocation,
   setSiteNorthBearing,
   setSiteTimezone,
+  SITE_LOCATION_MESSAGE,
   type ProjectCommand,
   type Site,
   type UnitSystem,
@@ -136,6 +138,8 @@ interface LocationControls {
   onLatitudeChange: (value: number) => void
   onLongitudeChange: (value: number) => void
   onCommit: () => void
+  // Why the last commit was refused, or null.
+  refusal: string | null
 }
 
 interface GroundLevelFieldProps {
@@ -181,6 +185,11 @@ function SiteFields({ groundLevel, location, bearing, timezone }: SiteFieldsProp
         onValueChange={location.onLongitudeChange}
         onCommit={location.onCommit}
       />
+      {location.refusal !== null ? (
+        <p className="ds-field__hint" role="alert">
+          {location.refusal}
+        </p>
+      ) : null}
       <LabeledNumberInput
         label="North bearing (degrees)"
         value={bearing.value}
@@ -201,17 +210,19 @@ function SiteFields({ groundLevel, location, bearing, timezone }: SiteFieldsProp
 export function SiteEditor({ site, units, dispatch }: SiteEditorProps) {
   const [latitude, setLatitude] = useState(site.latLong?.latitude ?? 0)
   const [longitude, setLongitude] = useState(site.latLong?.longitude ?? 0)
+  const [locationRefusal, setLocationRefusal] = useState<string | null>(null)
   const [bearingDegrees, setBearingDegrees] = useState(
     (site.northBearing ?? 0) / RADIANS_PER_DEGREE,
   )
   const [timezone, setTimezone] = useState(site.timezone ?? '')
 
   const commitLocation = () => {
-    // Both coordinates dispatch together, so guard the partner field that the
+    // Both coordinates dispatch together, so this judges the partner field too, which the
     // committing input cannot see for itself.
-    if (!Number.isNaN(latitude) && !Number.isNaN(longitude)) {
-      dispatch(setSiteLocation({ latitude, longitude }))
-    }
+    const location = { latitude, longitude }
+    const isAllowed = isSiteLocation(location)
+    setLocationRefusal(isAllowed ? null : SITE_LOCATION_MESSAGE)
+    if (isAllowed) dispatch(setSiteLocation(location))
   }
   const commitBearing = () => dispatch(setSiteNorthBearing(bearingDegrees * RADIANS_PER_DEGREE))
   const commitTimezone = () => dispatch(setSiteTimezone(timezone))
@@ -225,6 +236,7 @@ export function SiteEditor({ site, units, dispatch }: SiteEditorProps) {
         onLatitudeChange: setLatitude,
         onLongitudeChange: setLongitude,
         onCommit: commitLocation,
+        refusal: locationRefusal,
       }}
       bearing={{ value: bearingDegrees, onValueChange: setBearingDegrees, onCommit: commitBearing }}
       timezone={{ value: timezone, onValueChange: setTimezone, onCommit: commitTimezone }}

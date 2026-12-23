@@ -1,6 +1,7 @@
 import type { LatLong, Obstruction, Site } from '../../model/site'
 import type { Project } from '../../model/types'
 import { checkNumber } from '../../model/require-rule'
+import { requireNorthBearing, requireSiteLocation } from '../../model/site-rules'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { MAX_LENGTH_MM } from '../../units/length-bounds'
@@ -19,6 +20,7 @@ export function setSiteLocation(
 
 const setSiteLocationHandler: CommandHandler<Project, SetSiteLocationParams> = {
   apply(state, params) {
+    requireSiteLocation(params.latLong)
     // Reassign the whole site slice so the inverse-capture proxy records the
     // root-level change and undo restores the prior reference (including back to
     // an absent site).
@@ -44,6 +46,7 @@ export function setSiteNorthBearing(
 
 const setSiteNorthBearingHandler: CommandHandler<Project, SetSiteNorthBearingParams> = {
   apply(state, params) {
+    requireNorthBearing(params.northBearing)
     state.site = { ...state.site, northBearing: params.northBearing }
   },
 }
