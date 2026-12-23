@@ -2,7 +2,7 @@
 // of the fixture's ground floor bays. The main wall is 4000 long with a door from 1050 to 1950,
 // so a bay from 300 to 900 fits. The ground floor is the lowest one.
 
-import { FIXTURE_IDS } from '../commands/testing/extensions-fixture'
+import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from '../commands/testing/extensions-fixture'
 import {
   SAMPLE_GLAZING,
   SAMPLE_WINDOW,
@@ -11,7 +11,7 @@ import {
   sampleBoxBay,
 } from '../bay/bay-test-support'
 import type { Bay, BayFacetWindow } from './bay'
-import { createWall } from './factories'
+import { createOpening, createWall } from './factories'
 import { groundFloorOf, storedBreak, type StoredBreak } from './stored-break-test-support'
 
 const ADDED = 'bay-added'
@@ -19,6 +19,7 @@ const FREE_POSITION_MM = 600
 const FREE_WIDTH_MM = 600
 const FREE_DEPTH_MM = 400
 const OVER_THE_FREE_BAY_MM = 700
+const UNDER_THE_DOOR_MM = 2900
 const NARROW_WIDTH_MM = 100
 const PAST_THE_END_MM = 3900
 const JOINT_IN_THE_BAY_MM = 500
@@ -158,9 +159,24 @@ const TWO_BAYS_IN_ONE_PLACE = storedBreak('bay/clear-span', 'two bays that overl
   ],
 })
 
+/** A door from 2450 to 3350 over a box bay from 2600 to 3200, with the free bay clear of it. */
+const DOOR_ON_ONE_OF_TWO_BAYS = storedBreak('opening/no-overlap', 'a door on one of two bays', {
+  change: (project) => {
+    const floor = groundFloorOf(project)
+    const door = { type: FIXTURE_DOOR_TYPE, hostWallId: FIXTURE_IDS.mainWall }
+    floor.bays = [freeBay({ id: 'bay-clear' }), freeBay({ position: UNDER_THE_DOOR_MM })]
+    floor.openings.push(createOpening({ ...door, id: 'door-added', position: UNDER_THE_DOOR_MM }))
+  },
+  elements: [
+    { kind: 'opening', id: 'door-added' },
+    { kind: 'bay', id: ADDED },
+  ],
+})
+
 export const STORED_BAY_BREAKS = [
   ...BAY_SIZE_BREAKS,
   ...BAY_WINDOW_BREAKS,
   BAY_ACROSS_A_WALL_END,
   TWO_BAYS_IN_ONE_PLACE,
+  DOOR_ON_ONE_OF_TWO_BAYS,
 ]

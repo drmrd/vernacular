@@ -1,6 +1,7 @@
 // The porches that a stored project can hold although a porch rule refuses them. Each takes the
 // place of the fixture's porches and is a sample porch with one value gone wrong.
 
+import { FIXTURE_IDS } from '../commands/testing/extensions-fixture'
 import {
   SAMPLE_SUPPORTS,
   entryBayPorch,
@@ -8,7 +9,7 @@ import {
 } from '../porch/porch-inside-corner-samples-test-support'
 import { samplePorch } from '../porch/porch-samples-test-support'
 import type { Porch, PorchEdge, PorchSteps, PorchSupports } from './porch'
-import { groundFloorOf, storedBreak, type StoredBreak } from './stored-break-test-support'
+import { groundFloorOf, itemOf, storedBreak, type StoredBreak } from './stored-break-test-support'
 import type { Point } from './types'
 
 const FAR_MM = 5_000_000
@@ -105,6 +106,24 @@ function mixedFrontKinds(): Porch {
   )
   return { ...porch, outline }
 }
+
+const BESIDE = 'porch-beside'
+
+/** A porch whose id something else in the building already has. */
+function porchIdTaken(what: string, id: string, change: StoredBreak['change']) {
+  return storedBreak('porch/id-taken', what, { change, elements: [{ kind: 'porch', id }] })
+}
+
+/** The ids that a porch shares with something other than a porch of its own floor. */
+const PORCH_ID_TAKEN_ELSEWHERE = [
+  porchIdTaken('a porch with the id of one on the floor below', BESIDE, (project) => {
+    groundFloorOf(project).porches = [samplePorch({ id: BESIDE })]
+    itemOf(project.floors, FIXTURE_IDS.upperFloor).porches = [samplePorch({ id: BESIDE })]
+  }),
+  porchIdTaken('a porch with the id of a roof', FIXTURE_IDS.mainRoof, (project) => {
+    groundFloorOf(project).porches = [samplePorch({ id: FIXTURE_IDS.mainRoof })]
+  }),
+]
 
 /** One break on the ground floor, whose only porches are the ones given. */
 function porchBreak<Name extends StoredBreak['rule']>(
@@ -210,6 +229,7 @@ function shiftedSouth(): Porch['outline'] {
 
 export const STORED_PORCH_BREAKS = [
   ...PORCH_VALUE_BREAKS,
+  ...PORCH_ID_TAKEN_ELSEWHERE,
   ...PORCH_STEPS_BREAKS,
   ...PORCH_OUTLINE_BREAKS,
 ]
