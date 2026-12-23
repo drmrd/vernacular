@@ -1,5 +1,7 @@
 import { requireStackApart } from '../chimney/chimney-overlap'
 import { assertValidChimney } from '../chimney/chimney-rules'
+import { roomIdFromRecord } from '../topology/room-ids'
+import { roomElementOf } from '../topology/room-key'
 import { requireDimensionLength } from './dimension-rules'
 import { requireFloorAbove } from './floor-above'
 import { requireCeilingHeight } from './floor-rules'
@@ -11,6 +13,7 @@ import {
 import { hostedRuleBreaks } from './hosted-rule-breaks'
 import { requireName } from './name-rules'
 import { outlineRuleBreaks } from './outline-rule-breaks'
+import { requireRoomCeilingHeight } from './room-rules'
 import { breaksOf, pairsOf, refsTo, type RuleBreak } from './rule-break'
 import { resolveGradeElevation } from './site'
 import { requireGroundLevel, requireSiteLocation } from './site-rules'
@@ -72,6 +75,16 @@ function projectBreaks({ meta, site, environmentScenes = [] }: Project): RuleBre
   )
 }
 
+function roomBreaks({ roomRecords = [] }: Project): RuleBreak[] {
+  return roomRecords.flatMap(({ id, ceilingHeight }) =>
+    ceilingHeight === undefined
+      ? []
+      : breaksOf([roomElementOf(roomIdFromRecord(id))], () =>
+          requireRoomCeilingHeight(ceilingHeight),
+        ),
+  )
+}
+
 /** The breaks of the stairs and the chimney stacks, which belong to no floor. */
 function buildingBreaks(project: Project): RuleBreak[] {
   const { floors, stairs, chimneys = [] } = project
@@ -104,6 +117,7 @@ export function ruleBreaksOf(project: Project): readonly RuleBreak[] {
       ...hostedRuleBreaks(floor, project),
       ...outlineRuleBreaks(floor),
     ]),
+    ...roomBreaks(project),
     ...buildingBreaks(project),
   ]
 }

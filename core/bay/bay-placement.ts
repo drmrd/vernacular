@@ -48,7 +48,7 @@ export function slidOntoHostWall(bay: Bay, floor: Pick<Floor, 'walls'>): Bay {
 }
 
 /** A bow that leaves out its facet count is drawn with the default count of its type. */
-function withDrawnCount(bay: Bay): Bay {
+export function withDrawnCount(bay: Bay): Bay {
   return bayForm(bay) === 'bow' ? { ...bay, segments: bowSegmentCount(bay) } : bay
 }
 

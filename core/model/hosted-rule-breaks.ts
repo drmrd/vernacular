@@ -1,4 +1,4 @@
-import { drawnBays, slidOntoHostWall } from '../bay/bay-placement'
+import { drawnBays, slidOntoHostWall, withDrawnCount } from '../bay/bay-placement'
 import { requireNoRefusal } from '../bay/bay-rejection'
 import { checkBayPlace, checkBaySupport } from '../bay/bay-rules'
 import { checkBaySpan } from '../bay/bay-span'
@@ -32,7 +32,7 @@ function bayBreaks(floor: Floor, { floors }: Project): RuleBreak[] {
     breaksOf(
       refsTo('bay', bay),
       () => {
-        requireNoRefusal(checkBayPlace(bay, clearFloor))
+        requireNoRefusal(checkBayPlace(withDrawnCount(bay), clearFloor))
         requireNoRefusal(checkBayWindows(hostedOn(bay, floor)))
       },
       () => requireNoRefusal(checkBaySupport(bay, floor, floors)),
