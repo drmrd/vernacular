@@ -203,9 +203,9 @@ function buildSlabMesh(
   if (caps.length === 0) return undefined
   const surface: SurfaceRef = { kind: 'floor', floorId }
   const topPlacement = materials.placement?.(SLAB_IMAGED_ROLE, surface)
-  const sections = slabSections(caps, slabSideLoops(node, caps), floorSlabThickness()).map(
-    (section) =>
-      section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
+  const thickness = node.slabThickness ?? floorSlabThickness()
+  const sections = slabSections(caps, slabSideLoops(node, caps), thickness).map((section) =>
+    section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
   )
   const geometry = geometryFromSections(sections)
   const slabMaterials = sections.map((section) =>
