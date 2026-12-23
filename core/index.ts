@@ -162,6 +162,12 @@ export {
   builtinRoofPresets,
   roofPresetFor,
 } from './registries/roof-presets'
+export type { GutterLinerEntry } from './registries/gutter-liners'
+export {
+  GUTTER_LINER_REGISTRY_VERSION,
+  builtinGutterLiners,
+  gutterLinerFor,
+} from './registries/gutter-liners'
 export type { BoxGutterPreset } from './registries/box-gutter-presets'
 export {
   BOX_GUTTER_PRESET_REGISTRY_VERSION,
