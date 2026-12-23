@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import type { FlightCandidate, SceneAim } from '../../../core'
+import { worldToPlan, type FlightCandidate, type Point, type SceneAim } from '../../../core'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
 import { planNotice } from '../roof/roof-tool-test-support'
-import { eastOf, mountArmedPorch } from './porch-steps-ghost-test-support'
-import { pressOnAddSteps } from './porch-steps-keyboard-test-support'
+import {
+  typeOnTheFarFlight,
+  WIDTH_THAT_LEAVES_ROOM_MM,
+  WIDTH_THAT_TAKES_THE_ROOM_MM,
+} from './porch-steps-changed-while-armed-test-support'
+import { eastOf, mountArmedPorch, ON_THE_SOUTH_SIDE } from './porch-steps-ghost-test-support'
+import { ghostAt, pressOnAddSteps } from './porch-steps-keyboard-test-support'
+import { frontPorchWithAFlightOnEveryOpenSide } from './porch-steps-room-test-support'
 import {
   aimInScene,
   candidateForSceneAim,
@@ -26,24 +32,28 @@ type Mounted = Awaited<ReturnType<typeof mountArmedPorch>>
 type Kind = FlightCandidate['kind']
 
 /** "Add steps" armed by a pointer click, in the view that shows the plan beside the 3D pane. */
-async function mountArmedInSplit(): Promise<Mounted> {
-  const mounted = await mountArmedPorch()
+async function mountArmedInSplit(porch?: Parameters<typeof mountArmedPorch>[0]): Promise<Mounted> {
+  const mounted = await mountArmedPorch(porch)
   await switchToView('split')
   return mounted
 }
 
 /**
- * The first ground aim east of the porch, from a camera whose pixels are `pixelSpread` wide, where
- * the 3D pane shows a candidate of the kind `inScene` and the plan, at the same point, one of the
- * kind `inPlan`.
+ * The first ground aim outward from the porch along `outward`, east of it unless told otherwise,
+ * from a camera whose pixels are `pixelSpread` wide, where the 3D pane shows a candidate of the
+ * kind `inScene` and the plan, at the same point, one of the kind `inPlan`.
  */
 function aimWhereTheRadiiDisagree(
   mounted: Mounted,
   pixelSpread: number,
-  { inScene, inPlan }: { inScene: Kind; inPlan: Kind },
+  {
+    inScene,
+    inPlan,
+    outward = eastOf,
+  }: { inScene: Kind; inPlan: Kind; outward?: (distanceMm: number) => Point },
 ): SceneAim {
   for (let distance = 0; distance < SEARCH_LIMIT_MM; distance += SEARCH_STEP_MM) {
-    const point = eastOf(distance)
+    const point = outward(distance)
     const aim = { ...groundAimAt(mounted, point), pixelSpread }
     if (
       candidateForSceneAim(mounted, aim).kind === inScene &&
@@ -51,8 +61,13 @@ function aimWhereTheRadiiDisagree(
     )
       return aim
   }
-  throw new Error(`No aim east of the porch floats or snaps as asked`)
+  throw new Error(`No aim outward from the porch floats or snaps as asked`)
 }
+
+const southOfTheSouthSide = (distanceMm: number): Point => ({
+  x: ON_THE_SOUTH_SIDE.x,
+  y: ON_THE_SOUTH_SIDE.y - distanceMm,
+})
 
 describe('Enter after an aim in the 3D pane', () => {
   it('adds nothing and says where steps go when the ghost of the aim floats, though the plan would snap there', async () => {
@@ -90,5 +105,29 @@ describe('Enter after an aim in the 3D pane', () => {
     })
     expect(liveRegionText()).toBe(STEPS_ADDED)
     expect(activeToolName()).toBe('Select')
+  })
+
+  it('shows the ghost of the plan once typed widths took away the ghost of the aim, and the next Enter adds that flight', async () => {
+    const mounted = await mountArmedInSplit(frontPorchWithAFlightOnEveryOpenSide())
+    const aim = aimWhereTheRadiiDisagree(mounted, NARROW_PIXEL_SPREAD, {
+      inScene: 'floating',
+      inPlan: 'snapped',
+      outward: southOfTheSouthSide,
+    })
+    const aimedAt = worldToPlan(aim.hit!.point)
+    aimInScene(mounted, aim)
+    await typeOnTheFarFlight(mounted, 'width', WIDTH_THAT_TAKES_THE_ROOM_MM)
+    await typeOnTheFarFlight(mounted, 'width', WIDTH_THAT_LEAVES_ROOM_MM)
+    expect(mounted.ghostTreads()).toEqual([])
+    const flights = mounted.current().steps.length
+    const { flight } = ghostAt(mounted, aimedAt)
+
+    await pressOnAddSteps('{Enter}')
+    mounted.expectGhostToShow(mounted.drawnAt(aimedAt))
+    expect(mounted.current().steps).toHaveLength(flights)
+    await pressOnAddSteps('{Enter}')
+
+    expect(mounted.current().steps).toHaveLength(flights + 1)
+    expect({ ...mounted.current().steps.at(-1), id: '' }).toEqual({ ...flight, id: '' })
   })
 })
