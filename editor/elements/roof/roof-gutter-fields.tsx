@@ -14,13 +14,14 @@ const GUTTERS_DIFFER = 'The gutters differ by side. Edit each one under "By side
 
 interface LinerFieldProps {
   selectId: string
+  label: string
   liner: GutterLiner
   onChange: (liner: GutterLiner) => void
 }
 
-function LinerField({ selectId, liner, onChange }: LinerFieldProps) {
+function LinerField({ selectId, label, liner, onChange }: LinerFieldProps) {
   return (
-    <Field htmlFor={selectId} label="Liner">
+    <Field htmlFor={selectId} label={label}>
       <select
         id={selectId}
         value={liner}
@@ -36,34 +37,49 @@ function LinerField({ selectId, liner, onChange }: LinerFieldProps) {
   )
 }
 
+/** The labels of the fields of one gutter. */
+export interface GutterFieldLabels {
+  width: string
+  depth: string
+  liner: string
+}
+
+const SHARED_LABELS: GutterFieldLabels = {
+  width: 'Gutter width',
+  depth: 'Gutter depth',
+  liner: 'Liner',
+}
+
 interface GutterFieldsProps {
   /** Ends the id of each field, so it differs from the fields of another gutter. */
   idSuffix: string
+  labels: GutterFieldLabels
   gutter: RoofGutter
   units: UnitSystem
   onChange: (changes: Partial<RoofGutter>) => CommitOutcome
 }
 
-function GutterFields({ idSuffix, gutter, units, onChange }: GutterFieldsProps) {
+export function GutterFields({ idSuffix, labels, gutter, units, onChange }: GutterFieldsProps) {
   const preferences = preferencesForUnits(units)
   return (
     <>
       <LengthField
         inputId={`roof-gutter-width-${idSuffix}`}
-        label="Gutter width"
+        label={labels.width}
         valueMm={gutter.width}
         preferences={preferences}
         onCommitMm={(width) => onChange({ width })}
       />
       <LengthField
         inputId={`roof-gutter-depth-${idSuffix}`}
-        label="Gutter depth"
+        label={labels.depth}
         valueMm={gutter.depth}
         preferences={preferences}
         onCommitMm={(depth) => onChange({ depth })}
       />
       <LinerField
         selectId={`roof-gutter-liner-${idSuffix}`}
+        label={labels.liner}
         liner={gutter.liner}
         onChange={(liner) => onChange({ liner })}
       />
@@ -85,5 +101,13 @@ export function SharedGutterFields({ roofId, eaves, units, onChange }: SharedGut
   if (gutter === undefined) return <p className="ds-field__hint">{GUTTERS_DIFFER}</p>
   const changeEach = (changes: Partial<RoofGutter>) =>
     onChange(Object.fromEntries(eaves.map(({ id }) => [id, { ...gutter, ...changes }])))
-  return <GutterFields idSuffix={roofId} gutter={gutter} units={units} onChange={changeEach} />
+  return (
+    <GutterFields
+      idSuffix={roofId}
+      labels={SHARED_LABELS}
+      gutter={gutter}
+      units={units}
+      onChange={changeEach}
+    />
+  )
 }

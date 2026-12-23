@@ -15,7 +15,7 @@ const meta: Meta<typeof RoofGutterSides> = {
   component: RoofGutterSides,
   tags: ['autodocs'],
   decorators: [atInspectorPanelWidth],
-  args: { northBearing: 0, newGutter: HOUSE_GUTTER, onChange: fn() },
+  args: { units: 'metric', northBearing: 0, newGutter: HOUSE_GUTTER, onChange: fn() },
 }
 
 export default meta
@@ -38,5 +38,8 @@ export const OpenWhileTheGuttersDiffer: Story = {
     await expect(screen.getByRole('checkbox', { name: 'South side' })).toBeChecked()
     await expect(screen.getByRole('checkbox', { name: 'East side' })).toBeChecked()
     await expect(screen.getByRole('checkbox', { name: 'North side' })).not.toBeChecked()
+    await expect(screen.getByLabelText('South side gutter width')).toHaveValue('0.2')
+    await expect(screen.getByLabelText('East side gutter width')).toHaveValue('0.15')
+    await expect(screen.queryByLabelText('North side gutter width')).toBeNull()
   },
 }

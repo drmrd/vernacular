@@ -1,20 +1,69 @@
 import { useState } from 'react'
-import type { Roof, RoofGutter } from '../../../core'
+import type { Roof, RoofEdge, RoofGutter, UnitSystem } from '../../../core'
 import { Stack } from '../../design-system'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import { gutteredEaves, sharedGutter } from './guttered-eaves'
+import { GutterFields } from './roof-gutter-fields'
 import { roofSideNames } from './roof-side-names'
+
+interface GutterSideProps {
+  roofId: string
+  eave: RoofEdge
+  name: string
+  units: UnitSystem
+  newGutter: RoofGutter
+  onChange: (gutter: RoofGutter | null) => CommitOutcome
+}
+
+function GutterSide({ roofId, eave, name, units, newGutter, onChange }: GutterSideProps) {
+  const { id, gutter } = eave
+  return (
+    <>
+      <label>
+        <input
+          type="checkbox"
+          checked={gutter !== undefined}
+          onChange={() => onChange(gutter === undefined ? newGutter : null)}
+        />
+        {name}
+      </label>
+      {gutter === undefined ? null : (
+        <GutterFields
+          idSuffix={`${roofId}-${id}`}
+          labels={{
+            width: `${name} gutter width`,
+            depth: `${name} gutter depth`,
+            liner: `${name} liner`,
+          }}
+          gutter={gutter}
+          units={units}
+          onChange={(changes) => onChange({ ...gutter, ...changes })}
+        />
+      )}
+    </>
+  )
+}
 
 interface RoofGutterSidesProps {
   roof: Roof
+  units: UnitSystem
   northBearing: number | undefined
   /** The gutter that a side gets when its box is checked. */
   newGutter: RoofGutter
   onChange: (gutters: Record<string, RoofGutter | null>) => CommitOutcome
 }
 
-/** The box gutter of each eave side, one checkbox for each; open while two gutters differ. */
-export function RoofGutterSides({ roof, northBearing, newGutter, onChange }: RoofGutterSidesProps) {
+/**
+ * The box gutter of each eave side: a checkbox, and the fields of a checked side. Open while two
+ * gutters differ.
+ */
+export function RoofGutterSides({
+  roof,
+  units,
+  northBearing,
+  newGutter,
+  onChange,
+}: RoofGutterSidesProps) {
   const [openedByUser, setOpenedByUser] = useState(false)
   const names = roofSideNames(roof, northBearing)
   const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
@@ -27,15 +76,16 @@ export function RoofGutterSides({ roof, northBearing, newGutter, onChange }: Roo
     >
       <summary>By side</summary>
       <Stack gap="space-1">
-        {eaves.map(({ id, gutter }) => (
-          <label key={id}>
-            <input
-              type="checkbox"
-              checked={gutter !== undefined}
-              onChange={() => onChange({ [id]: gutter === undefined ? newGutter : null })}
-            />
-            {names.get(id)}
-          </label>
+        {eaves.map((eave) => (
+          <GutterSide
+            key={eave.id}
+            roofId={roof.id}
+            eave={eave}
+            name={names.get(eave.id) ?? ''}
+            units={units}
+            newGutter={newGutter}
+            onChange={(gutter) => onChange({ [eave.id]: gutter })}
+          />
         ))}
       </Stack>
     </details>

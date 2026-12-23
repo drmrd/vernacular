@@ -87,6 +87,7 @@ export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutter
         <RoofGutterSides
           key={`sides-${roof.id}`}
           roof={roof}
+          units={project.meta.units}
           northBearing={project.site?.northBearing}
           newGutter={newGutter}
           onChange={changeGutters}
