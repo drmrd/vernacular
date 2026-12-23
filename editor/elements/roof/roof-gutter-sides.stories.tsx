@@ -6,6 +6,7 @@ import {
   hipRoofWithGutters,
   HOUSE_GUTTER,
 } from '../../../core/roof/roof-gutter-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { gutteredEaves } from './guttered-eaves'
 import { RoofGutterSides } from './roof-gutter-sides'
@@ -21,7 +22,7 @@ const meta: Meta<typeof RoofGutterSides> = {
   title: 'Editor/Elements/RoofGutterSides',
   component: RoofGutterSides,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: { units: 'metric', northBearing: 0, newGutter: HOUSE_GUTTER, onChange: fn() },
 }
 
