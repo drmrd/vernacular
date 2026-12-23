@@ -22,7 +22,11 @@ interface LiningFace extends Pick<SingleSurface, 'positions' | 'uvsFor'> {
 
 function floorFace({ edgeId, height, corners }: RoofGutterFloor): LiningFace {
   const positions = fanPositions(corners.map((corner) => ({ ...corner, height })))
-  return { edgeId, positions, uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement) }
+  return {
+    edgeId,
+    positions,
+    uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement),
+  }
 }
 
 /** The side faces into the trough: the right-hand side of `from` to `to`. */
@@ -30,7 +34,11 @@ function sideFace(side: RoofGutterSide): LiningFace {
   const { edgeId, from, to } = side
   const positions = uprightQuadPositions(side)
   const normal = leftNormal(to, from)
-  return { edgeId, positions, uvsFor: (placement) => wallFaceUvs(positions, normal, placement) }
+  return {
+    edgeId,
+    positions,
+    uvsFor: (placement) => wallFaceUvs(positions, normal, placement),
+  }
 }
 
 /** The end keeps its corner order, so it faces into the trough as a side does. */
@@ -38,7 +46,11 @@ function endFace({ edgeId, corners }: RoofGutterEnd): LiningFace {
   const [first, second] = corners
   const positions = roofQuadPositions(corners)
   const normal = leftNormal(second, first)
-  return { edgeId, positions, uvsFor: (placement) => wallFaceUvs(positions, normal, placement) }
+  return {
+    edgeId,
+    positions,
+    uvsFor: (placement) => wallFaceUvs(positions, normal, placement),
+  }
 }
 
 /**
