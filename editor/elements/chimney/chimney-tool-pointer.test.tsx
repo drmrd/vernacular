@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Point } from '../../../core'
+import { addChimney, createChimney, type Point } from '../../../core'
 import {
   GROUND_FLOOR_ID,
   keyOf,
@@ -18,6 +18,9 @@ const OCCUPIED = 'A chimney already stands there'
 const FIRST: Point = { x: 2000, y: 3000 }
 const INSIDE_FIRST: Point = { x: 2100, y: 3100 }
 const SECOND: Point = { x: 4000, y: 3000 }
+// Outside a stack at FIRST, though a stack here would cut into it.
+const CUTS_INTO_FIRST: Point = { x: 2500, y: 3000 }
+const TOUCHING_WEST_OF_FIRST: Point = { x: 2000 - STACK_SIZE_MM, y: 3000 }
 const ON_SOUTH_WALL: Point = { x: 4000, y: 0 }
 const FLUSH_ON_SOUTH_WALL_Y = 405
 const OUTSIDE_SOUTHWEST: Point = { x: -1000, y: -1000 }
@@ -128,8 +131,8 @@ describe('a stack placed with the upper floor active', () => {
   })
 })
 
-describe('a press inside a stack that already stands', () => {
-  it('adds nothing, says so, and leaves the selection as it was', async () => {
+describe('a press that would overlap a stack that already stands', () => {
+  it('inside it adds nothing, says so, and leaves the selection as it was', async () => {
     const { pressAt, chimneys, selection, session } = await mountArmed()
     pressAt(FIRST)
     act(() => selection.clear())
@@ -141,6 +144,33 @@ describe('a press inside a stack that already stands', () => {
     expect(selection.getSelectedIds().size).toBe(0)
     session.undo()
     expect(session.canUndo()).toBe(false)
+  })
+
+  it('from beside it adds nothing and says so', async () => {
+    const { pressAt, chimneys, dispatched } = await mountArmed()
+    pressAt(FIRST)
+
+    pressAt(CUTS_INTO_FIRST)
+
+    expect(chimneys()).toHaveLength(1)
+    expect(dispatched()).toHaveLength(1)
+    expect(planNotice()).toBe(OCCUPIED)
+  })
+
+  it('but only touches it places a second stack', async () => {
+    const { pressAt, chimneys, session } = await mountArmed()
+    act(() =>
+      session.dispatch(
+        addChimney(
+          createChimney({ position: TOUCHING_WEST_OF_FIRST, baseFloorId: GROUND_FLOOR_ID }),
+        ),
+      ),
+    )
+
+    pressAt(FIRST)
+
+    expect(chimneys()).toHaveLength(2)
+    expect(planNotice()).toBeNull()
   })
 
   it('is followed by a press 2000 mm away that adds a stack', async () => {

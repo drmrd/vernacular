@@ -19,6 +19,8 @@ const OCCUPIED = 'A chimney already stands there'
 const ORIGIN: Point = { x: 0, y: 0 }
 const FIRST: Point = { x: 2000, y: 3000 }
 const SECOND: Point = { x: 4000, y: 3000 }
+// Outside a stack at FIRST, though a stack here would cut into it.
+const CUTS_INTO_FIRST: Point = { x: 2500, y: 3000 }
 const POINTER_SPOT: Point = { x: 6000, y: 2000 }
 
 /** Dispatches a key press on the window and returns whether the tool claimed it. */
@@ -122,6 +124,18 @@ describe('Enter with the Chimney tool', () => {
     expect(chimneys()).toHaveLength(1)
     expect(dispatched()).toHaveLength(1)
     expect(selection.getSelectedIds().size).toBe(0)
+  })
+
+  it('beside a stack that the new one would cut into adds nothing and says so', async () => {
+    const { pressAt, candidate, chimneys, dispatched } = await mountArmed()
+    pressAt(FIRST)
+    await moveCandidateTo(candidate, CUTS_INTO_FIRST)
+
+    await press('Enter')
+
+    expect(chimneys()).toHaveLength(1)
+    expect(dispatched()).toHaveLength(1)
+    expect(planNotice()).toBe(OCCUPIED)
   })
 
   it('a second time at the candidate that the first Enter filled adds nothing and says so', async () => {
