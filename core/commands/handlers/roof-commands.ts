@@ -1,4 +1,4 @@
-import type { Roof, RoofEdge, RoofEdgeKind } from '../../model/roof'
+import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter } from '../../model/roof'
 import type { CommandOf, LegacyCoalescing } from '../command'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
@@ -82,6 +82,27 @@ export function setRoofEdgeKinds(
   }
 }
 
+export const SET_ROOF_EDGE_GUTTERS = 'floor/set-roof-edge-gutters'
+
+export interface SetRoofEdgeGuttersParams {
+  floorId: string
+  roofId: string
+  /** The new gutter of each named edge, by edge id; null removes the gutter. */
+  gutters: Record<string, RoofGutter | null>
+}
+
+export function setRoofEdgeGutters(
+  floorId: string,
+  roofId: string,
+  gutters: Record<string, RoofGutter | null>,
+): CommandOf<RoofCommands, typeof SET_ROOF_EDGE_GUTTERS> {
+  return {
+    type: SET_ROOF_EDGE_GUTTERS,
+    params: { floorId, roofId, gutters },
+    description: 'Set roof gutters',
+  }
+}
+
 export const SET_ROOF_PARAMETERS = 'floor/set-roof-parameters'
 
 export type RoofParameters = Pick<
@@ -162,6 +183,7 @@ export interface RoofCommands {
   [REMOVE_ROOF]: RemoveRoofParams
   [SET_ROOF_OUTLINE]: SetRoofOutlineParams
   [SET_ROOF_EDGE_KIND]: SetRoofEdgeKindParams
+  [SET_ROOF_EDGE_GUTTERS]: SetRoofEdgeGuttersParams
   [SET_ROOF_PARAMETERS]: SetRoofParametersParams
   [SET_ROOF_FORM]: SetRoofFormParams
 }

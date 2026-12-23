@@ -19,6 +19,7 @@ type RoofRuleName =
   | 'roof/needs-eave'
   | 'roof/no-such-edge'
   | 'roof/edge-kinds-empty'
+  | 'roof/edge-gutters-empty'
   | 'roof/pitch-range'
   | 'roof/overhang-range'
   | 'roof/plate-height'

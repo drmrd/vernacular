@@ -315,6 +315,7 @@ export type {
   AddRoofsParams,
   RemoveRoofParams,
   RoofParameters,
+  SetRoofEdgeGuttersParams,
   SetRoofEdgeKindParams,
   SetRoofFormParams,
   SetRoofOutlineParams,
@@ -323,6 +324,7 @@ export type {
 export {
   ADD_ROOFS,
   REMOVE_ROOF,
+  SET_ROOF_EDGE_GUTTERS,
   SET_ROOF_EDGE_KIND,
   SET_ROOF_FORM,
   SET_ROOF_OUTLINE,
@@ -331,6 +333,7 @@ export {
   removeRoof,
   roofParametersOf,
   roofParametersWithoutPlateHeight,
+  setRoofEdgeGutters,
   setRoofEdgeKinds,
   setRoofForm,
   setRoofOutline,

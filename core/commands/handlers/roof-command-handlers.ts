@@ -1,4 +1,4 @@
-import type { Roof } from '../../model/roof'
+import type { Roof, RoofEdge, RoofGutter } from '../../model/roof'
 import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
@@ -11,6 +11,7 @@ import { requireFloor } from './require-floor'
 import {
   ADD_ROOFS,
   REMOVE_ROOF,
+  SET_ROOF_EDGE_GUTTERS,
   SET_ROOF_EDGE_KIND,
   SET_ROOF_FORM,
   SET_ROOF_OUTLINE,
@@ -19,6 +20,7 @@ import {
   type AddRoofsParams,
   type RemoveRoofParams,
   type RoofParameters,
+  type SetRoofEdgeGuttersParams,
   type SetRoofEdgeKindParams,
   type SetRoofFormParams,
   type SetRoofOutlineParams,
@@ -146,6 +148,42 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   },
 }
 
+// An edge with no gutter has no `gutter` key, as in a saved file.
+function withGutter(edge: RoofEdge, gutter: RoofGutter | null): RoofEdge {
+  const next: RoofEdge = { ...edge }
+  if (gutter === null) delete next.gutter
+  else next.gutter = gutter
+  return next
+}
+
+function withEdgeGutters(roof: Roof, gutters: SetRoofEdgeGuttersParams['gutters']): Roof {
+  const unknown = Object.keys(gutters).find((id) => !roof.outline.some((edge) => edge.id === id))
+  requireRule(unknown === undefined, 'roof/no-such-edge', `Roof ${roof.id} has no edge ${unknown}`)
+  return checkedRoof({
+    ...roof,
+    outline: roof.outline.map((edge) => {
+      const gutter = Object.hasOwn(gutters, edge.id) ? gutters[edge.id] : undefined
+      return gutter === undefined ? edge : withGutter(edge, gutter)
+    }),
+  })
+}
+
+// A saved finish of the gutter lining stays when the last gutter goes, so a gutter added later
+// shows it again.
+const setRoofEdgeGuttersHandler: CommandHandler<Project, SetRoofEdgeGuttersParams> = {
+  apply(state, params) {
+    requireRoofOnFloor(state, params.floorId, params.roofId)
+    requireRule(
+      Object.keys(params.gutters).length > 0,
+      'roof/edge-gutters-empty',
+      'A set-roof-edge-gutters command needs an edge',
+    )
+    mapTargetFloor(state, params.floorId, (floor) =>
+      withRoofChanged(floor, params.roofId, (roof) => withEdgeGutters(roof, params.gutters)),
+    )
+  },
+}
+
 // Parameters with no plateHeight mean "the floor's wall height", and with no profile "one plane
 // for each eave", so the old key must not survive.
 function withParameters(roof: Roof, parameters: RoofParameters): Roof {
@@ -189,6 +227,7 @@ export function registerRoofCommands(registry: CommandRegistrar<Project, RoofCom
   registry.register(REMOVE_ROOF, removeRoofHandler)
   registry.register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
   registry.register(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
+  registry.register(SET_ROOF_EDGE_GUTTERS, setRoofEdgeGuttersHandler)
   registry.register(SET_ROOF_PARAMETERS, setRoofParametersHandler)
   registry.register(SET_ROOF_FORM, setRoofFormHandler)
 }
