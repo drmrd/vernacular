@@ -134,8 +134,9 @@ function useRestoreOpenings(
  * holds open, and each newly built scene root or newly shown list is posed where the session left
  * them. The follow effect is declared before the pose effect, so a root that arrives in the same
  * render as a new open-parts map reads that map, and a return to a floor reads the settled openness.
- * Both are layout effects because the frame loop can draw between a commit and its passive effects,
- * and that frame would take a held open door with no openness yet as shut and swing it open again.
+ * Both are layout effects because the frame loop can draw between a commit and its passive effects.
+ * That frame would show a held open door of a rebuilt root shut, or take one with no openness yet
+ * as shut and swing it open again.
  * The caller swings the openings each frame with tickOpeningMotion.
  */
 export function useOpeningMotion(root: SceneRoot, storedOpenDoorIds: OpenParts): OpeningMotionRefs {
