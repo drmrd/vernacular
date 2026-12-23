@@ -12,6 +12,7 @@ const REF_OF_EACH_ROOF_KIND: Record<RoofSurfaceRef['kind'], RoofSurfaceRef> = {
   'roof-deck': DECK,
   'gable-wall': { kind: 'gable-wall', roofId: 'r', edgeId: 'east', side: 'outside' },
   'roof-trim': { kind: 'roof-trim', roofId: 'r' },
+  'roof-gutter': { kind: 'roof-gutter', roofId: 'r' },
 }
 
 describe('surfaceKey for the deck of a roof', () => {
