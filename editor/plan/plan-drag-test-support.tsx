@@ -38,6 +38,7 @@ import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { recordSentCommands } from './sent-commands-test-support'
+import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { PlanView } from './plan-view'
 
 export const GROUND = 'ground'
@@ -170,16 +171,30 @@ function withDragPlanProviders({ session, selection, activeFloor, children }: Pr
   )
 }
 
+/** Gives every canvas a context that records what the plan paints, which jsdom does not have. */
+function recordThePaint() {
+  const recorder = recordingContext()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(recorder.ctx as never)
+  return recorder
+}
+
+/** The segments that the last paint of the plan stroked in the color of the wall guide. */
+function lastPaintedGuide(recorder: ReturnType<typeof recordingContext>) {
+  const earlierPaints = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
+  const earlierSegments = earlierPaints.filter((op) => op === 'lineTo').length
+  return recorder.segments
+    .slice(earlierSegments)
+    .filter(({ style }) => style === DEFAULT_PLAN_PALETTE.preview)
+}
+
 /**
  * The whole plan under the Select tool over the invented plan above, with the one element of
  * `kind` selected, snapping off, and a fixed zoom of 0.08 pixels to the millimeter, so a pointer
  * event lands on a known plan point. `dispatchedTypes` lists the commands sent since the mount,
  * whether by `dispatch` or in a transaction that committed (a discarded one sends none).
  */
-export function mountDragPlan(kind: DraggableKind) {
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-    recordingContext().ctx as never,
-  )
+export function mountDragPlan(kind: DraggableKind, { beside }: { beside?: ReactNode } = {}) {
+  const recorder = recordThePaint()
   const session = createEditorSession(projectWithOneOfEach())
   const sent = recordSentCommands(session)
   const selection = createSelectionStore()
@@ -194,6 +209,7 @@ export function mountDragPlan(kind: DraggableKind) {
         <>
           {planProbeElement(probed)}
           <PlanView />
+          {beside}
         </>
       ),
     }),
@@ -210,6 +226,7 @@ export function mountDragPlan(kind: DraggableKind) {
     fire: (type: string, point: Point, who: Who) =>
       fireEvent(canvasOfPlan(), pointerEventAt(pointer.clientOf(point), type, who)),
     dispatchedTypes: sent.types,
+    wallGuide: () => lastPaintedGuide(recorder),
     project: () => session.getProject(),
     wallEnd: () => session.getProject().floors[0]!.walls[0]!.end,
     door: () => session.getProject().floors[0]!.openings[0]!,
