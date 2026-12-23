@@ -148,14 +148,31 @@ describe('a held arrow key on the proxy of a porch handle', () => {
   })
 })
 
+describe('an arrow key on a handle that would leave the porch no room for its columns', () => {
+  it('keeps the size and says the rule in place of a size', async () => {
+    const { storedPorch } = mountSelectedPorch()
+    await pressOnHandle(SOUTH_EDGE, 'ArrowUp', true)
+    const at1400Deep = frontPorchCorners({ farEdge: -1500 })
+    expect(sortedCorners(storedPorch()!)).toEqual(at1400Deep)
+
+    await pressOnHandle(SOUTH_EDGE, 'ArrowUp', true)
+
+    expect(sortedCorners(storedPorch()!)).toEqual(at1400Deep)
+    expect(liveRegionText()).toBe(
+      'The column line must keep every porch edge at least one pier width long',
+    )
+  })
+})
+
 describe('an arrow key on a handle that would turn the porch inside out', () => {
   it('keeps the size and names no size that is false', async () => {
     const { storedPorch } = mountSelectedPorch()
-    const pushesPastTheWall = 3
-    for (let push = 0; push < pushesPastTheWall; push += 1) {
-      await pressOnHandle(SOUTH_EDGE, 'ArrowUp', true)
-    }
+    await pressOnHandle(SOUTH_EDGE, 'ArrowUp', true)
+    const stepsTo900Deep = 5
+    holdOnHandle(SOUTH_EDGE, 'ArrowUp', stepsTo900Deep)
+    releaseOnHandle(SOUTH_EDGE, 'ArrowUp')
     const before = sortedCorners(storedPorch()!)
+    expect(before).toEqual(frontPorchCorners({ farEdge: -1000 }))
 
     await pressOnHandle(SOUTH_EDGE, 'ArrowUp', true)
 

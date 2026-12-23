@@ -13,8 +13,7 @@ afterEach(cleanup)
 
 const NO_ROOM_FOR_COLUMNS =
   'The column line must keep every porch edge at least one pier width long'
-const NO_ROOF_BODY =
-  'Porch porch-wrap-around has an edge with no roof body: the outline is too thin there to give a roof'
+const EDGE_TOO_SHORT = 'Every porch edge must be at least 1 mm long'
 
 // The front porch stands on the wall face at y = -100, so these make it 1000 and 500 deep. Its
 // piers are 400 wide, which leaves no column line on a porch less than 800 deep.
@@ -24,7 +23,7 @@ const FAR_EDGE_500_DEEP: Point = { x: FAR_EDGE_HANDLE.x, y: -600 }
 // The west arm of the wrap-around porch runs from the wall face at x = 0 to x = -2000.
 const WEST_ARM_HANDLE: Point = { x: -2000, y: 2000 }
 const WEST_ARM_500_WIDE: Point = { x: -500, y: 2000 }
-const WEST_ARM_1_WIDE: Point = { x: -1, y: 2000 }
+const WEST_ARM_HALF_A_MM_WIDE: Point = { x: -0.5, y: 2000 }
 
 /** The front porch made 1000 deep by a drag that then asks for 500, with the pointer still down. */
 function dragFrontPorchTooShallow() {
@@ -59,16 +58,16 @@ describe('a drag of a porch handle to an outline that the rules of the porch ref
     expect(planNotice()).toBeNull()
   })
 
-  it('stops an arm at the last width that gives a roof, and says why', () => {
+  it('keeps the width an arm had before the pointer made its end too short, and says why', () => {
     const mounted = mountSelectedPorch(wrapAroundPorch(), { walls: exampleBuildingWalls() })
     mounted.turnSnappingOff()
 
     mounted.pressDown(WEST_ARM_HANDLE)
     mounted.dragTo(WEST_ARM_500_WIDE)
-    mounted.dragTo(WEST_ARM_1_WIDE)
-    mounted.release(WEST_ARM_1_WIDE)
+    mounted.dragTo(WEST_ARM_HALF_A_MM_WIDE)
+    mounted.release(WEST_ARM_HALF_A_MM_WIDE)
 
     expect(sortedCorners(mounted.storedPorch()!)[0]!.x).toBe(WEST_ARM_500_WIDE.x)
-    expect(planNotice()).toBe(NO_ROOF_BODY)
+    expect(planNotice()).toBe(EDGE_TOO_SHORT)
   })
 })
