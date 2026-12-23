@@ -429,12 +429,14 @@ it takes back the typed value.
 
 When the porch changes while the placement is armed, for example by a measure typed in the
 inspector, the flight stays where it stands and is drawn again over the changed porch, and nothing is
-spoken. A change of the ground level does the same. The measure and the added flight are two undo
-steps (ADR-0293).
+spoken. A change of the ground level does the same. In the 3D-only view, a placement that found no
+room shows its start, and says so, once a change makes room. The measure and the added flight are
+two undo steps (ADR-0293).
 
 From the keyboard, Enter or Space on the button arms the placement with the flight snapped at the
 starting place, the middle of the longest free stretch of any open edge. The arrow keys move it
-100 mm per press, each press says where it stands, and Enter adds it.
+100 mm per press, each press says where it stands, and Enter adds it. While no flight is on show,
+because the pointer has left the plan, Enter shows it first and the next Enter adds it (ADR-0293).
 
 The 3D pane shows the same flight in both camera modes. In walk mode it places the flight too
 (ADR-0292). A click on the pane captures the pointer, as it does with no tool. While the pointer is

@@ -144,7 +144,9 @@ The plan point of an aim decides the snap, not its height. Over a side that alre
 flights.
 
 A plan press, a placing click in the 3D pane, and Enter all add the flight of the candidate that is
-shown, and never compute another. Each is one `floor/add-porch-steps`, one undo step (ADR-0276).
+shown, and never compute another. Enter with a candidate and no ghost on show adds nothing yet: it
+shows the ghost first ("The keyboard path"). Each added flight is one `floor/add-porch-steps`, one
+undo step (ADR-0276).
 The live region says "Steps added", the tool returns to Select, and the porch stays selected. A
 press while the ghost floats adds nothing, shows "Steps go on an open side", leaves the ghost
 floating, and keeps the tool armed. A flight that a rule refuses adds nothing either. The tool
@@ -203,9 +205,12 @@ pointer or the keyboard moves.
   or floating. Each press says the flight and its position along the side, as
   `formatAdaptiveLength` gives it in the project's units, or "No open side within reach". They work
   with the focus on "Add steps" or on the porch's proxy on the plan.
-- Enter or Space adds the flight at the ghost and puts the focus back on "Add steps". A held key
-  does not add a flight at each repeat, and a keyboard click that reaches the pressed button after
-  the key adds nothing.
+- Enter or Space adds the flight at the ghost and puts the focus back on "Add steps". When the
+  pointer has left the plan, or a lost room has come back, the candidate stands with no ghost on
+  show. The press then shows the ghost and says where it stands, as an arrow key does, and the next
+  press adds it. A candidate out of reach of every side shows the floating ghost first, and the next
+  press refuses. A repeat of a held key does nothing, and a keyboard click that reaches the pressed
+  button after the key adds nothing.
 - While the placement is armed, "Add steps" carries `aria-pressed="true"` and the armed-control
   mark, so the keyboard guard leaves its Enter and Space to the tool. The Enter of an unarmed "Add
   steps" still belongs to the button.
@@ -228,8 +233,9 @@ is, a refusal included, and the live region does not say it again. The next arro
 The candidate point is kept as long as the placement goes on over the same porch in the same view.
 When the pointer has left the plan, no ghost shows and a change of the porch draws none, but the
 arrow keys and Enter go on from the candidate. If a change leaves no open side with room, the ghost
-goes and the candidate stays. The ghost comes back at the next arrow key, aim, or pointer move that
-finds room, not at the change that makes the room.
+goes and the candidate stays. The ghost comes back at the next arrow key, Enter, aim, or pointer
+move that finds room, not at the change that makes the room. The one exception is a placement with
+no candidate in the 3D-only view (next section).
 
 Escape in a field takes back the typed value and leaves the placement armed, because the field owns
 its keys. Escape with the focus outside a field ends the placement.
@@ -246,8 +252,10 @@ The tool sets `placesInScene`, so it stays armed in every view (ADR-0292). Whene
 armed while the plan is hidden, by a click or a key on "Add steps" in the 3D-only view or by a
 switch to that view while armed, the ghost goes to the starting place, and the scene pane shows and
 speaks "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the center dot aims
-them and a click adds them". The armed sentence for a click is not used there, because with the
-orbit camera a click on the 3D pane adds nothing. A switch back to a view with the plan keeps the
+them and a click adds them". With the orbit camera a click on the 3D pane adds nothing, so the
+armed sentence for a click is used there only while no open side has room. The placement then has no
+candidate for the keys to go on from, so the change of the porch that makes the room shows and
+speaks the start. Later changes are silent again. A switch back to a view with the plan keeps the
 ghost and its candidate point where they stood, keeps the marks, and drops the notice of the 3D
 pane. The ghost stays there until the next aim, pointer move, or arrow key. Escape ends the
 placement in every view, unless a field has the focus. While the canvas holds the pointer, the first
