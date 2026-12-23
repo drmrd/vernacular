@@ -10,8 +10,9 @@ import {
 } from '../../../core'
 import { SectionLabel, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
-import { gutteredEaves } from './guttered-eaves'
+import { gutteredEaves, sharedGutter } from './guttered-eaves'
 import { SharedGutterFields } from './roof-gutter-fields'
+import { RoofGutterSides } from './roof-gutter-sides'
 
 const GUTTERS = 'Gutters'
 const GUTTERS_HINT =
@@ -60,10 +61,12 @@ interface RoofGutterGroupProps {
   dispatch: ElementInspectorProps['dispatch']
 }
 
-/** The box gutters of a roof: on all eaves at once, and the size they share. */
+/** The box gutters of a roof: on all eaves at once, the size they share, and side by side. */
 export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutterGroupProps) {
   const hintId = useId()
   const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
+  const guttered = gutteredEaves(eaves)
+  const newGutter = sharedGutter(guttered) ?? gutterOfPeriod(project, floorId)
   const changeGutters = (gutters: Record<string, RoofGutter | null>) =>
     dispatch(setRoofEdgeGutters(floorId, roof.id, gutters))
   return (
@@ -73,16 +76,19 @@ export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutter
         <p id={hintId} className="ds-field__hint">
           {GUTTERS_HINT}
         </p>
-        <AllEavesCheckbox
-          eaves={eaves}
-          newGutter={gutterOfPeriod(project, floorId)}
-          onChange={changeGutters}
-        />
+        <AllEavesCheckbox eaves={eaves} newGutter={newGutter} onChange={changeGutters} />
         <SharedGutterFields
           key={roof.id}
           roofId={roof.id}
-          eaves={gutteredEaves(eaves)}
+          eaves={guttered}
           units={project.meta.units}
+          onChange={changeGutters}
+        />
+        <RoofGutterSides
+          key={`sides-${roof.id}`}
+          roof={roof}
+          northBearing={project.site?.northBearing}
+          newGutter={newGutter}
           onChange={changeGutters}
         />
       </Stack>

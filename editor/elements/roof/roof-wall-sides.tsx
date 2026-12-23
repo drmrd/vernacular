@@ -1,27 +1,12 @@
 import { useId } from 'react'
-import {
-  roofEdgeFacing,
-  setRoofEdgeKinds,
-  type Project,
-  type Roof,
-  type RoofEdge,
-} from '../../../core'
+import { setRoofEdgeKinds, type Project, type Roof, type RoofEdge } from '../../../core'
 import { SectionLabel, Stack } from '../../design-system'
-import { namesBySide } from '../compass-side-names'
 import type { ElementInspectorProps } from '../element-editor'
 import { AGAINST_A_WALL } from './against-a-wall'
+import { roofSideNames } from './roof-side-names'
 import './roof-wall-sides.css'
 
 const LAST_EAVE_REASON = 'A roof needs at least one eave'
-
-/** The name of each side, by edge id: "North side", or "North side 1" when two share a point. */
-function sideNames(roof: Roof, northBearing: number | undefined): ReadonlyMap<string, string> {
-  const sides = roof.outline.flatMap(({ id }) => {
-    const side = roofEdgeFacing(roof, id, northBearing)
-    return side === undefined ? [] : [{ id, side }]
-  })
-  return namesBySide(sides, 'side')
-}
 
 interface WallSideCheckboxProps {
   name: string
@@ -64,7 +49,7 @@ interface RoofWallSidesProps {
 
 /** One checkbox per side: checked when the side runs against a wall, which the user may override. */
 export function RoofWallSides({ roof, floorId, project, dispatch }: RoofWallSidesProps) {
-  const names = sideNames(roof, project.site?.northBearing)
+  const names = roofSideNames(roof, project.site?.northBearing)
   const eaveCount = roof.outline.filter((edge) => edge.kind === 'eave').length
   return (
     <div role="group" aria-label={AGAINST_A_WALL}>
