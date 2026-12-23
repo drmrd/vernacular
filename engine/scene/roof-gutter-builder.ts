@@ -2,18 +2,16 @@ import * as THREE from 'three'
 
 import {
   leftNormal,
-  shift,
-  type Point,
   type RoofGutterEnd,
   type RoofGutterFloor,
   type RoofGutterSide,
-  type RoofPoint,
   type RoofSceneNode,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 import { gutterLiningRole } from '../materials/role-appearance'
 
 import { fanPositions, roofQuadPositions, uprightQuadPositions } from './geometry-utils'
+import { insetGutterParts } from './roof-gutter-inset'
 import { singleSurfaceMesh, type SingleSurface } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 
@@ -27,37 +25,19 @@ function floorFace({ edgeId, height, corners }: RoofGutterFloor): LiningFace {
   return { edgeId, positions, uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement) }
 }
 
-/**
- * How far a front side or an end stands inside the trough, in millimeters. Its own plane is that of
- * the fascia, the eave end, or a wall, where its edge lines would show on the fascia and its face
- * would fight with the wall. `SLAB_SIDE_FACE_INSET_MM` is too small here: a 20 m house seen from
- * 30 m has a depth step of about 0.27 mm.
- */
-const LINING_INSET_MM = 1
-
-/**
- * The side faces into the trough: the right-hand side of `from` to `to`. A back side stays on its
- * line, where the face of the roof ends.
- */
+/** The side faces into the trough: the right-hand side of `from` to `to`. */
 function sideFace(side: RoofGutterSide): LiningFace {
-  const { edgeId, kind, from, to } = side
+  const { edgeId, from, to } = side
+  const positions = uprightQuadPositions(side)
   const normal = leftNormal(to, from)
-  const inset = (point: Point) => shift(point, normal, LINING_INSET_MM)
-  const positions = uprightQuadPositions(
-    kind === 'front' ? { ...side, from: inset(from), to: inset(to) } : side,
-  )
   return { edgeId, positions, uvsFor: (placement) => wallFaceUvs(positions, normal, placement) }
 }
 
 /** The end keeps its corner order, so it faces into the trough as a side does. */
 function endFace({ edgeId, corners }: RoofGutterEnd): LiningFace {
-  const [first, second, third, fourth] = corners
+  const [first, second] = corners
+  const positions = roofQuadPositions(corners)
   const normal = leftNormal(second, first)
-  const inset = (point: RoofPoint): RoofPoint => ({
-    ...shift(point, normal, LINING_INSET_MM),
-    height: point.height,
-  })
-  const positions = roofQuadPositions([inset(first), inset(second), inset(third), inset(fourth)])
   return { edgeId, positions, uvsFor: (placement) => wallFaceUvs(positions, normal, placement) }
 }
 
@@ -66,7 +46,7 @@ function endFace({ edgeId, corners }: RoofGutterEnd): LiningFace {
  * draws the look of its edge's liner until the roof has a finish for its gutter lining.
  */
 export function buildRoofGutters(node: RoofSceneNode, materials: MaterialProvider): THREE.Group {
-  const { floors, sides, ends } = node.gutters
+  const { floors, sides, ends } = insetGutterParts(node.gutters)
   const faces = [...floors.map(floorFace), ...sides.map(sideFace), ...ends.map(endFace)]
   const group = new THREE.Group()
   for (const { edgeId, positions, uvsFor } of faces) {
