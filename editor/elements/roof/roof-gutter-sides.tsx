@@ -8,7 +8,7 @@ import {
 } from '../../../core'
 import { Stack } from '../../design-system'
 import type { CommitOutcome } from '../../plan/rejection-message'
-import { gutteredEaves, matchedToOthers, sharedGutter, type GutteredEave } from './guttered-eaves'
+import { matchedToOthers, sharedGutter, type GutteredEave } from './guttered-eaves'
 import { GutterFields } from './roof-gutter-fields'
 import { roofSideNames } from './roof-side-names'
 
@@ -58,6 +58,9 @@ function GutterSide(props: GutterSideProps) {
 
 interface RoofGutterSidesProps {
   roof: Roof
+  eaves: readonly RoofEdge[]
+  /** Those of the eaves with a gutter. */
+  guttered: readonly GutteredEave[]
   units: UnitSystem
   northBearing: number | undefined
   /** The gutter that a side gets when its box is checked. */
@@ -71,6 +74,8 @@ interface RoofGutterSidesProps {
  */
 export function RoofGutterSides({
   roof,
+  eaves,
+  guttered,
   units,
   northBearing,
   newGutter,
@@ -78,8 +83,6 @@ export function RoofGutterSides({
 }: RoofGutterSidesProps) {
   const [openedByUser, setOpenedByUser] = useState(false)
   const names = roofSideNames(roof, northBearing)
-  const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
-  const guttered = gutteredEaves(eaves)
   const guttersDiffer = guttered.length > 0 && sharedGutter(guttered) === undefined
   return (
     <details
