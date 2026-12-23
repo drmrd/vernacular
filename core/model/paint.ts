@@ -18,6 +18,7 @@ export type SurfaceRef =
   | { kind: 'roof-deck'; roofId: string }
   | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
   | { kind: 'roof-trim'; roofId: string }
+  | { kind: 'roof-gutter'; roofId: string }
   | { kind: 'chimney'; chimneyId: string }
   | { kind: 'porch-floor'; porchId: string }
   | { kind: 'porch-ceiling'; porchId: string }
@@ -184,6 +185,7 @@ function roofSurfaceKeyParts(ref: RoofSurfaceRef): string[] {
       return [ref.kind, ref.roofId, ref.edgeId, ref.side]
     case 'roof-deck':
     case 'roof-trim':
+    case 'roof-gutter':
       return [ref.kind, ref.roofId]
   }
 }
