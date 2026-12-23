@@ -8,7 +8,7 @@ import { bayForm, frontLength, sideAngles } from './bay-facets'
 /** A measure that a person types for a bay, read along one face of its walls. */
 export interface TypedBayMeasure {
   readonly face: BayFace
-  readonly measure: 'depth' | 'width' | 'front' | 'startSide' | 'endSide'
+  readonly measure: 'depth' | 'width' | 'front' | 'startSide' | 'endSide' | 'sides'
   /** In millimeters. */
   readonly value: number
 }
@@ -19,6 +19,11 @@ export interface TypedBayMeasure {
  */
 function angleOfSide(length: number, depth: number): number {
   return toDegrees(Math.asin(Math.max(-1, Math.min(1, depth / length))))
+}
+
+/** The stored angle of the end side once a length is typed for the start side, or for both. */
+function endSideAngleBesideStart(bay: Bay, measure: 'startSide' | 'sides'): number | undefined {
+  return measure === 'sides' ? undefined : (bay.endSideAngle ?? bay.sideAngle)
 }
 
 /**
@@ -53,12 +58,13 @@ function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeas
 
 /**
  * The canted bay or the box that reads the typed value at that face. A depth keeps the width and
- * the angles, a front or a width moves only the width, and a side moves only its own angle. The
- * sides of a box stand square to the wall, so a side typed on a box leaves it as it was.
+ * the angles, a front or a width moves only the width, a side moves only its own angle, and a
+ * length typed for both sides gives them one angle. The sides of a box stand square to the wall, so
+ * a side typed on a box leaves it as it was.
  */
 function sidedBayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeasure): Bay {
   const { value } = typed
-  const isSide = typed.measure === 'startSide' || typed.measure === 'endSide'
+  const isSide = ['startSide', 'endSide', 'sides'].includes(typed.measure)
   if (isSide && sideAngles(bay) === undefined) return bay
   const atFace = bayAtFace(bay, hostThickness, typed.face)
   switch (typed.measure) {
@@ -69,10 +75,11 @@ function sidedBayFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBa
     case 'front':
       return { ...bay, width: bay.width + (value - frontLength(atFace)) }
     case 'startSide':
+    case 'sides':
       return withoutUnsetKeys<Bay>({
         ...bay,
         sideAngle: angleOfSide(value, atFace.depth),
-        endSideAngle: bay.endSideAngle ?? bay.sideAngle,
+        endSideAngle: endSideAngleBesideStart(bay, typed.measure),
       })
     case 'endSide':
       return { ...bay, endSideAngle: angleOfSide(value, atFace.depth) }
