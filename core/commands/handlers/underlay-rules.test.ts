@@ -5,7 +5,12 @@ import type { Project, Underlay, UnderlayPlacement } from '../../model/types'
 import type { ProjectCommand } from '../project-command-map'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 import { projectDispatcher } from '../testing/sample-results'
-import { calibrateUnderlay, moveUnderlay, setUnderlayVisibility } from './underlay-commands'
+import {
+  calibrateUnderlay,
+  moveUnderlay,
+  setUnderlayOpacity,
+  setUnderlayVisibility,
+} from './underlay-commands'
 
 const FLOOR = 'ground'
 const IMAGE: AssetReference = { scope: 'project', contentHash: 'deadbeef' }
@@ -66,5 +71,20 @@ describe('calibrating an underlay', () => {
     ['can be calibrated again', scaledBy(2)],
   ])('an underlay stored with no scale %s', (_edit, command) => {
     expect(statusOf(planWith(underlay(0)), command)).toBe('applied')
+  })
+})
+
+describe('setting the opacity of an underlay', () => {
+  it.each([-0.1, 1.1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'to %s is refused and keeps the project',
+    (opacity) => {
+      expectRefused(setUnderlayOpacity(FLOOR, 'scan', opacity), 'underlay/opacity', /opacity/i)
+    },
+  )
+
+  it.each([0, 1])('to %s is applied', (opacity) => {
+    const halfShown = planWith({ ...underlay(), opacity: 0.5 })
+
+    expect(statusOf(halfShown, setUnderlayOpacity(FLOOR, 'scan', opacity))).toBe('applied')
   })
 })

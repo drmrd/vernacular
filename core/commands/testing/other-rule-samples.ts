@@ -10,7 +10,7 @@ import { placeOpening, setOpeningProjection } from '../handlers/opening-commands
 import { addDimension } from '../handlers/dimension-commands'
 import { addStair } from '../handlers/stair-commands'
 import { renameProject } from '../handlers/project-commands'
-import { calibrateUnderlay } from '../handlers/underlay-commands'
+import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-commands'
 import { addWall } from '../handlers/wall-commands'
 import { createDimension, createOpening, createStair, createUnderlay } from '../../model/factories'
 import { boxRoof } from './box-roof'
@@ -117,4 +117,5 @@ export const OTHER_RULE_SAMPLES = [
   entry('underlay/calibration', () =>
     calibrateUnderlay(ids.groundFloor, ids.mainUnderlay, PLACEMENT_WITH_NO_SCALE),
   ),
+  entry('underlay/opacity', () => setUnderlayOpacity(ids.groundFloor, ids.mainUnderlay, 2)),
 ]
