@@ -23,6 +23,7 @@ related:
     decisions/ADR-0119-write-ahead-crash-recovery,
     decisions/ADR-0187-projects-page-with-document-identity,
     decisions/ADR-0123-degraded-storage-banner-plain-copy,
+    decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field,
   ]
 sourceFiles:
   [
@@ -43,7 +44,7 @@ sourceFiles:
     editor/shell/editor-shell.tsx,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-23
 ---
 
 # ADR-0104: Unsaved-changes guard and dirty-state model
@@ -89,6 +90,11 @@ flight stays dirty.
 > the parameter of `useBeforeUnloadGuard` is renamed `armed`. The guard also arms for a project held
 > only by the tab (a handle that is not durable), whatever its save status. See
 > [[ADR-0123-degraded-storage-banner-plain-copy]] and session spec section 5.10.
+
+> Updated on 2026-12-23. The guard also warns while a change in progress is open, such as a measure
+> typed in the inspector before Enter or a plan drag. The save status does not know of it, so the guard
+> asks the session as the page is left. See decision 8 of
+> [[ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field]].
 
 ## Context
 

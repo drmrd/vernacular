@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   addFloor,
   createEmptyProject,
-  renameFloor,
   type ChangeSet,
   type DispatchOutcome,
   type Project,
@@ -63,17 +62,5 @@ describe('what a session reports for an undo and a redo', () => {
     expect(session.undo()).toEqual({ status: 'unchanged' })
     expect(session.redo()).toEqual({ status: 'unchanged' })
     expect(changes).toEqual([])
-  })
-
-  it('returns unchanged for an undo after a rename and a rename back left no step', () => {
-    const project = emptyProject()
-    createEditorSession(project).dispatch(addFloor('Ground'))
-    const session = createEditorSession(project)
-    const floor = project.floors[0]!
-    session.dispatch(renameFloor(floor.id, 'Parlor'))
-    session.dispatch(renameFloor(floor.id, floor.name))
-
-    expect(session.undo()).toEqual({ status: 'unchanged' })
-    expect(project.floors[0]!.name).toBe(floor.name)
   })
 })

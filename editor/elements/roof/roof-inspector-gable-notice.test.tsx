@@ -1,23 +1,14 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
-import {
-  BUILTIN_ELEMENT_KINDS,
-  ROOF_KIND_ID,
-  createEmptyProject,
-  type Project,
-  type Roof,
-  type ProjectCommand,
-} from '../../../core'
+import { describe, it, expect, afterEach } from 'vitest'
+import { screen, cleanup } from '@testing-library/react'
+import { ROOF_KIND_ID, createEmptyProject, type Project, type Roof } from '../../../core'
 import {
   crossGableRoof,
   mainRoof,
   oneStory,
   roofOfCorners,
 } from '../../../core/roof/joined-roof-samples-test-support'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
-import { createEditorSession } from '../../../session/testing'
-import { singleSelectedElement } from '../selected-element'
-import { RoofInspector } from './roof-inspector'
+import { renderElementInspector } from '../element-editor-test-support'
+import { roofEditor } from './roof-editor'
 
 afterEach(cleanup)
 
@@ -53,21 +44,7 @@ function projectWith(gable: Roof, northBearing?: number): Project {
 }
 
 function renderGableInspector(project: Project) {
-  const session = createEditorSession(project)
-  const graph = session.getSceneGraph()
-  const nodes = singleSelectedElement([GABLE_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
-  render(
-    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-      <RoofInspector
-        element={GABLE_REF}
-        nodes={nodes}
-        project={project}
-        graph={graph}
-        activeFloorId="ground"
-        dispatch={vi.fn<(command: ProjectCommand) => void>()}
-      />
-    </SurfaceSelectionProvider>,
-  )
+  renderElementInspector(roofEditor, { project, element: GABLE_REF, activeFloorId: 'ground' })
 }
 
 describe('Roof inspector gable-end wall notice', () => {

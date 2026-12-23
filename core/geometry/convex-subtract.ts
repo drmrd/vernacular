@@ -1,16 +1,8 @@
 import type { Point } from '../model/types'
-import type { HalfPlane } from './convex-clip'
-import { clipConvexPolygon, insideHalfPlanes } from './convex-clip'
+import { clipConvexPolygon, insideHalfPlanes, reversed } from './convex-clip'
 import { convexHull } from './convex-hull'
 import { isDegeneratePolygon } from './polygon'
 import { pointsCoincide } from './tolerance'
-
-function reversed(halfPlane: HalfPlane): HalfPlane {
-  return {
-    normal: { x: -halfPlane.normal.x, y: -halfPlane.normal.y },
-    offset: -halfPlane.offset,
-  }
-}
 
 function withoutRepeatedCorners(ring: readonly Point[]): Point[] {
   const corners = ring.filter((corner, index) => {

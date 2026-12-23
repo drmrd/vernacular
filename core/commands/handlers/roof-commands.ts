@@ -1,6 +1,5 @@
-import type { Roof, RoofEdge, RoofEdgeKind } from '../../model/roof'
-import type { CommandOf, LegacyCoalescing } from '../command'
-import { coalesceMatchingParams } from './coalesce-matching-params'
+import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter } from '../../model/roof'
+import type { CommandOf } from '../command'
 
 export const ADD_ROOFS = 'floor/add-roofs'
 
@@ -50,14 +49,11 @@ export function setRoofOutline(
   floorId: string,
   roofId: string,
   outline: RoofEdge[],
-): CommandOf<RoofCommands, typeof SET_ROOF_OUTLINE> & LegacyCoalescing {
+): CommandOf<RoofCommands, typeof SET_ROOF_OUTLINE> {
   return {
     type: SET_ROOF_OUTLINE,
     params: { floorId, roofId, outline },
     description: 'Set roof outline',
-    coalesceWith: coalesceMatchingParams({ floorId, roofId }, () =>
-      setRoofOutline(floorId, roofId, outline),
-    ),
   }
 }
 
@@ -79,6 +75,27 @@ export function setRoofEdgeKinds(
     type: SET_ROOF_EDGE_KIND,
     params: { floorId, roofId, kinds },
     description: 'Set roof edge kind',
+  }
+}
+
+export const SET_ROOF_EDGE_GUTTERS = 'floor/set-roof-edge-gutters'
+
+export interface SetRoofEdgeGuttersParams {
+  floorId: string
+  roofId: string
+  /** The new gutter of each named edge, by edge id; null removes the gutter. */
+  gutters: Record<string, RoofGutter | null>
+}
+
+export function setRoofEdgeGutters(
+  floorId: string,
+  roofId: string,
+  gutters: Record<string, RoofGutter | null>,
+): CommandOf<RoofCommands, typeof SET_ROOF_EDGE_GUTTERS> {
+  return {
+    type: SET_ROOF_EDGE_GUTTERS,
+    params: { floorId, roofId, gutters },
+    description: 'Set roof gutters',
   }
 }
 
@@ -123,14 +140,11 @@ export function setRoofParameters(
   floorId: string,
   roofId: string,
   parameters: RoofParameters,
-): CommandOf<RoofCommands, typeof SET_ROOF_PARAMETERS> & LegacyCoalescing {
+): CommandOf<RoofCommands, typeof SET_ROOF_PARAMETERS> {
   return {
     type: SET_ROOF_PARAMETERS,
     params: { floorId, roofId, parameters },
     description: 'Set roof parameters',
-    coalesceWith: coalesceMatchingParams({ floorId, roofId }, () =>
-      setRoofParameters(floorId, roofId, parameters),
-    ),
   }
 }
 
@@ -162,6 +176,7 @@ export interface RoofCommands {
   [REMOVE_ROOF]: RemoveRoofParams
   [SET_ROOF_OUTLINE]: SetRoofOutlineParams
   [SET_ROOF_EDGE_KIND]: SetRoofEdgeKindParams
+  [SET_ROOF_EDGE_GUTTERS]: SetRoofEdgeGuttersParams
   [SET_ROOF_PARAMETERS]: SetRoofParametersParams
   [SET_ROOF_FORM]: SetRoofFormParams
 }

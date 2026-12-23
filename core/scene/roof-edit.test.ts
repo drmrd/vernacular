@@ -19,6 +19,7 @@ const planeKey = (roofId: string): string => keyOf({ kind: 'roof-plane', roofId,
 const gableKey = (roofId: string): string =>
   keyOf({ kind: 'gable-wall', roofId, edgeId: 'east', side: 'outside' })
 const trimKey = (roofId: string): string => keyOf({ kind: 'roof-trim', roofId })
+const gutterKey = (roofId: string): string => keyOf({ kind: 'roof-gutter', roofId })
 const floorKey = keyOf({ kind: 'floor', floorId: 'ground' })
 
 function remove(project: Project, ...ids: string[]): Project {
@@ -58,6 +59,7 @@ describe('removing a roof as an element', () => {
       [planeKey('a')]: slate,
       [gableKey('a')]: slate,
       [trimKey('a')]: slate,
+      [gutterKey('a')]: slate,
       [planeKey('b')]: slate,
       [floorKey]: slate,
     })
@@ -72,6 +74,7 @@ describe('removing a roof as an element', () => {
     const project = projectWith([floorWith('ground', { roofs: [roof('a')] })], {
       [planeKey('a')]: slate,
       [trimKey('a')]: slate,
+      [gutterKey('a')]: slate,
     })
 
     expect('paint' in remove(project, 'a')).toBe(false)

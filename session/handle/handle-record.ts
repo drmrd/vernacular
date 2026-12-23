@@ -87,7 +87,7 @@ function recordIfUnchanged(
   if (!moment.mark.unchanged()) {
     return undefined
   }
-  return recordOfOpened(moment.mark.session.getProject(), {
+  return recordOfOpened(moment.mark.session.getCommittedProject(), {
     id: request.id,
     location: request.location,
     build: ports.build,

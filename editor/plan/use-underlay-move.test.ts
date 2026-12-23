@@ -1,18 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import type { PointerEvent } from 'react'
-import type { EditorSession } from '../../bridge'
 import {
+  createEmptyProject,
+  createFloor,
+  createUnderlay,
   moveUnderlay,
   UNDERLAY_NODE_PREFIX,
-  type SceneGraph,
-  type UnderlaySceneNode,
+  type Underlay,
 } from '../../core'
-import type { DrawableUnderlay } from './draw-underlay'
+import { createEditorSession } from '../../session/testing'
 import type { ToolId } from '../tools/active-tool-context'
 import { PRIMARY_BUTTON } from './plan-pointer'
 import { useUnderlayMove } from './use-underlay-move'
-import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { recordSentCommands } from './sent-commands-test-support'
 
 afterEach(cleanup)
 
@@ -33,32 +34,27 @@ interface ScreenPoint {
   y: number
 }
 
-const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
-  id: `${UNDERLAY_NODE_PREFIX}${UNDERLAY_ID}`,
-  kind: 'underlay',
-  floorId: FLOOR_ID,
-  source: { kind: 'raster', image: { scope: 'project', contentHash: 'sha256-abc' } },
-  width: 800,
-  height: 600,
-  placement: { offset: { x: 1000, y: 500 }, millimetersPerPixel: 10, rotation: 0 },
-  opacity: 1,
-  visible: true,
-})
+const START_OFFSET = { x: 1000, y: 500 }
 
-const drawables: readonly DrawableUnderlay[] = [
-  { node, image: { width: node.width, height: node.height } },
-]
-
-const graph: SceneGraph = sceneGraph({
-  nodes: [],
-  walls: [],
-  rooms: [],
-  underlays: [node],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+function projectWithUnderlay() {
+  const project = createEmptyProject({
+    name: 'House',
+    period: 'modern',
+    units: 'metric',
+    appVersion: '0.0.0',
+  })
+  const underlay: Underlay = {
+    ...createUnderlay({
+      image: { scope: 'project', contentHash: 'sha256-abc' },
+      width: 800,
+      height: 600,
+    }),
+    id: UNDERLAY_ID,
+    placement: { offset: START_OFFSET, millimetersPerPixel: 10, rotation: 0 },
+  }
+  project.floors = [{ ...createFloor('Ground', { id: FLOOR_ID }), underlays: [underlay] }]
+  return project
+}
 
 function buildCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
@@ -69,8 +65,8 @@ function buildCanvas(): HTMLCanvasElement {
 }
 
 function openSelectedUnderlay(tool: ToolId = 'select') {
-  const dispatch = vi.fn()
-  const session = { dispatch } as unknown as EditorSession
+  const session = createEditorSession(projectWithUnderlay())
+  const sent = recordSentCommands(session)
   const canvas = buildCanvas()
   const setPointerCapture = vi.fn()
   canvas.setPointerCapture = setPointerCapture
@@ -78,8 +74,8 @@ function openSelectedUnderlay(tool: ToolId = 'select') {
   const hook = renderHook(() =>
     useUnderlayMove({
       session,
-      graph,
-      selectedIds: new Set([node.id]),
+      graph: session.getSceneGraph(),
+      selectedIds: new Set([`${UNDERLAY_NODE_PREFIX}${UNDERLAY_ID}`]),
       tool,
       viewport: IDENTITY_VIEWPORT,
       activeFloorId: FLOOR_ID,
@@ -101,7 +97,11 @@ function openSelectedUnderlay(tool: ToolId = 'select') {
       currentTarget: canvas,
     }) as unknown as PointerEvent<HTMLCanvasElement>
   return {
-    dispatch,
+    sentTypes: sent.types,
+    sentCommands: sent.commands,
+    session,
+    sessionOffset: () => session.getProject().floors[0]?.underlays[0]?.placement.offset,
+    graphOffset: () => session.getSceneGraph().underlays[0]?.placement.offset,
     setPointerCapture,
     press: (at: ScreenPoint) => act(() => void hook.result.current.onPointerDown(pointerAt(at))),
     cancel: () => consume(() => hook.result.current.onPointerCancel(pointerAt(PRESS_ON_UNDERLAY))),
@@ -109,36 +109,28 @@ function openSelectedUnderlay(tool: ToolId = 'select') {
       consume(() => hook.result.current.onPointerMove(pointerAt(at))),
     move: (at: ScreenPoint) => act(() => void hook.result.current.onPointerMove(pointerAt(at))),
     release: (at: ScreenPoint) => act(() => void hook.result.current.onPointerUp(pointerAt(at))),
-    preview: () => hook.result.current.previewUnderlays(drawables),
   }
 }
 
-describe('useUnderlayMove live preview', () => {
-  it('previews the grabbed underlay during pointer moves and dispatches one move on release', () => {
+describe('useUnderlayMove', () => {
+  it('shows the moved underlay in the session and the scene graph once, and commits one move on release', () => {
     const drag = openSelectedUnderlay()
 
     drag.press(PRESS_ON_UNDERLAY)
     drag.move(FIRST_MOVE)
     drag.move(RELEASE)
 
-    expect(drag.preview()).toEqual([
-      {
-        ...drawables[0],
-        node: {
-          ...node,
-          placement: { ...node.placement, offset: { x: 1100, y: 450 } },
-        },
-      },
-    ])
-    expect(drag.dispatch).not.toHaveBeenCalled()
+    expect(drag.sessionOffset()).toEqual({ x: 1100, y: 450 })
+    expect(drag.graphOffset()).toEqual({ x: 1100, y: 450 })
+    expect(drag.session.getCommittedProject().floors[0]?.underlays[0]?.placement.offset).toEqual(
+      START_OFFSET,
+    )
+    expect(drag.sentTypes()).toEqual([])
 
     drag.release(RELEASE)
 
-    expect(drag.dispatch).toHaveBeenCalledTimes(1)
-    expect(drag.dispatch).toHaveBeenCalledWith(
-      moveUnderlay(FLOOR_ID, UNDERLAY_ID, TOTAL_WORLD_DELTA),
-    )
-    expect(drag.preview()).toBe(drawables)
+    expect(drag.sentCommands()).toEqual([moveUnderlay(FLOOR_ID, UNDERLAY_ID, TOTAL_WORLD_DELTA)])
+    expect(drag.sessionOffset()).toEqual({ x: 1100, y: 450 })
   })
 
   it('captures the pointer once the press has travelled far enough to be a drag', () => {
@@ -174,8 +166,9 @@ describe('useUnderlayMove live preview', () => {
 
     expect(drag.cancel()).toBe(true)
 
-    expect(drag.dispatch).not.toHaveBeenCalled()
-    expect(drag.preview()).toBe(drawables)
+    expect(drag.sentTypes()).toEqual([])
+    expect(drag.sessionOffset()).toEqual(START_OFFSET)
+    expect(drag.session.canUndo()).toBe(false)
     expect(drag.moveConsumed(RELEASE)).toBe(false)
   })
 

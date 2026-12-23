@@ -4,8 +4,7 @@ import { SAMPLE_GLAZING, sampleBay, sampleBoxBay } from '../../bay/bay-test-supp
 import type { Bay } from '../../model/bay'
 import { clampOpeningMove } from '../../model/opening-overlap'
 import type { Opening } from '../../model/types'
-import type { ProjectCommand } from '../project-command-map'
-import { MOVE_BAY, SET_BAY, addBay, moveBay, setBay } from './bay-commands'
+import { MOVE_BAY, SET_BAY, moveBay, setBay } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
   bayDispatcher,
@@ -238,46 +237,5 @@ describe('moveBay', () => {
 
     expect(rejection.rule).toBe('bay/not-on-floor')
     expectMessage(rejection, /Bay bay-missing does not exist on floor floor-ground/)
-  })
-})
-
-describe('moving a bay in one drag', () => {
-  const previous = () => moveBay(GROUND_FLOOR_ID, 'bay-1', 3000)
-
-  it('merges with a preceding move of the same bay, keeping the later position', () => {
-    const merged = moveBay(GROUND_FLOOR_ID, 'bay-1', 3500).coalesceWith?.(previous())
-
-    expect(merged?.type).toBe(MOVE_BAY)
-    expect(merged?.params).toEqual({ floorId: GROUND_FLOOR_ID, bayId: 'bay-1', position: 3500 })
-  })
-
-  it('does not merge with a move of another bay or a bay of another floor', () => {
-    expect(moveBay(GROUND_FLOOR_ID, 'bay-2', 3500).coalesceWith?.(previous())).toBeNull()
-    expect(moveBay('floor-upper', 'bay-1', 3500).coalesceWith?.(previous())).toBeNull()
-  })
-
-  it('does not merge with a command of another type', () => {
-    const others: ProjectCommand[] = [
-      setBay(GROUND_FLOOR_ID, 'bay-1', { depth: 500 }),
-      addBay(GROUND_FLOOR_ID, sampleBay()),
-    ]
-
-    for (const other of others) {
-      expect(moveBay(GROUND_FLOOR_ID, 'bay-1', 3500).coalesceWith?.(other), other.type).toBeNull()
-    }
-  })
-
-  it('undoes three moves in a row in one step to the first position', () => {
-    const project = projectWithBays({ ground: [sampleBay()] })
-    const dispatcher = bayDispatcher(project)
-
-    for (const position of [4100, 4200, 4300]) {
-      dispatcher.dispatch(moveBay(GROUND_FLOOR_ID, 'bay-1', position))
-    }
-    expect(storedBay(project).position).toBe(4300)
-    dispatcher.undo()
-
-    expect(storedBay(project).position).toBe(4000)
-    expect(dispatcher.canUndo()).toBe(false)
   })
 })

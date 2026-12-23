@@ -1,6 +1,6 @@
 import type * as THREE from 'three'
 
-import type { SurfaceRef, SurfaceTiling } from '../../core'
+import type { GutterLiner, SurfaceRef, SurfaceTiling } from '../../core'
 
 /** A nameable surface of the wall shell that later painting can key on by role. */
 export type SurfaceRole =
@@ -25,6 +25,8 @@ export type SurfaceRole =
   | 'masonry'
   // The neutral role for the deck and steps of a porch.
   | 'decking'
+  // The neutral roles for the lining of a box gutter, one for each liner.
+  | `gutterLining-${GutterLiner}`
 
 /** How a surface lays out its image. */
 export interface SurfaceImagePlacement extends SurfaceTiling {

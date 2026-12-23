@@ -7,6 +7,7 @@ import {
   pathStart,
   WALL_NODE_PREFIX,
   type Point,
+  type ProjectCommand,
   type UnitPreferences,
   type WallEnd,
   type WallSceneNode,
@@ -16,7 +17,8 @@ import { dragReadout, type DragReadout } from './drag-readout'
 import type { DrawPlanOptions, PreviewSegment } from './draw-plan'
 import { pickWallEndpoint } from './wall-editing'
 import { useHeldAltKey } from './use-held-alt-key'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import { useSnapping } from './use-snapping'
 import type { Viewport } from './viewport'
 
@@ -27,6 +29,8 @@ import type { Viewport } from './viewport'
 // tolerance in use-snapping). Slightly larger than the painted handle radius.
 const HANDLE_GRAB_PIXELS = 10
 
+const DESCRIPTION = 'Move wall endpoint'
+
 interface WallEditingDeps {
   session: EditorSession
   // The single editable wall under the select tool, or null when none is.
@@ -34,6 +38,8 @@ interface WallEditingDeps {
   walls: DrawPlanOptions['walls']
   viewport: Viewport
   preferences: UnitPreferences
+  /** A change of the tool or of the active floor discards a drag in progress. */
+  scope: DragScope
 }
 
 export interface WallEditing extends PlanDragHandlers {
@@ -44,13 +50,20 @@ export interface WallEditing extends PlanDragHandlers {
   readout: DragReadout | undefined
 }
 
+function rawWallId(wall: WallSceneNode): string {
+  return wall.id.slice(WALL_NODE_PREFIX.length)
+}
+
 /** The endpoint not being dragged; its position is the snap/preview origin and the fixed end of the wall. */
 function anchorEndpoint(wall: WallSceneNode, dragged: WallEnd): Point {
   const path = wall.path
   return dragged === 'start' ? pathEnd(path) : pathStart(path)
 }
 
-/** The wall's current position for the dragged endpoint, so a no-move release dispatches nothing. */
+/**
+ * The wall's current position for the dragged endpoint: where the press draws it, and the point a
+ * drag that ends back on it records no undo step for.
+ */
 function draggedEndpoint(wall: WallSceneNode, dragged: WallEnd): Point {
   const path = wall.path
   return dragged === 'start' ? pathStart(path) : pathEnd(path)
@@ -63,9 +76,6 @@ function samePoint(a: Point, b: Point): boolean {
 interface EndpointDrag {
   wall: WallSceneNode
   end: WallEnd
-  // The last raw (pre-snap) cursor of the drag, so a modifier toggle with the pointer
-  // held still can re-resolve in place.
-  rawCursor?: Point
   // The wall drawn with its dragged endpoint at the pointer and the fixed endpoint as the anchor.
   preview: PreviewSegment
 }
@@ -80,20 +90,51 @@ function grabEndpoint(wall: WallSceneNode, press: Point, scale: number): Endpoin
   return { wall, end, preview }
 }
 
-/** Dispatch the undoable move unless the release lands the endpoint back on its original position. */
-function dispatchMove(session: EditorSession, drag: EndpointDrag, snapped: Point): void {
+/** The move of the endpoint to this point: none when it lands back on its original position. */
+function endpointMoveCommands(drag: EndpointDrag, snapped: Point): readonly ProjectCommand[] {
   if (samePoint(snapped, draggedEndpoint(drag.wall, drag.end))) {
-    return
+    return []
   }
-  const wallId = drag.wall.id.slice(WALL_NODE_PREFIX.length)
-  session.dispatch(moveWallEndpoint(drag.wall.floorId, wallId, drag.end, snapped))
+  return [moveWallEndpoint(drag.wall.floorId, rawWallId(drag.wall), drag.end, snapped)]
+}
+
+/**
+ * The walls without the facets of the bays on the dragged wall. Those turn with the wall at each
+ * step, so an end that snapped to them would move while the pointer stands still.
+ */
+function withoutOwnFacets(
+  walls: DrawPlanOptions['walls'],
+  dragged: WallSceneNode,
+): DrawPlanOptions['walls'] {
+  const draggedId = rawWallId(dragged)
+  return walls.filter((wall) => wall.hostWallId !== draggedId)
+}
+
+/** The snapped point of the dragged end, joined to the other walls. */
+function joinedEnd(drag: EndpointDrag, snapped: Point, walls: DrawPlanOptions['walls']): Point {
+  const otherWalls = withoutOwnFacets(walls, drag.wall).filter((wall) => wall.id !== drag.wall.id)
+  return joinPointerPoint(snapped, deriveWallNetwork(otherWalls))
+}
+
+/**
+ * The walls that the end snaps to, as the press found them: the session's document holds the
+ * dragged wall where the drag has put it, and the end must not snap to itself.
+ */
+function wallsAtPress(
+  walls: DrawPlanOptions['walls'],
+  drag: EndpointDrag | null,
+): DrawPlanOptions['walls'] {
+  if (drag === null) return walls
+  return withoutOwnFacets(walls, drag.wall).map((wall) =>
+    wall.id === drag.wall.id ? drag.wall : wall,
+  )
 }
 
 /**
  * The endpoint drag of the single selected wall under the select tool: a press on a
  * handle takes that endpoint, motion snaps the moving cursor (with the fixed endpoint
- * as the origin) and previews the wall, and release dispatches an undoable
- * `moveWallEndpoint`. Pressing or releasing Alt settles the preview onto (or off of)
+ * as the origin) and shows a `moveWallEndpoint` in the session, and release commits it
+ * as one undo step. Pressing or releasing Alt settles the preview onto (or off of)
  * the free angle in place, as the wall tool does.
  */
 export function useWallEditing({
@@ -102,26 +143,28 @@ export function useWallEditing({
   walls,
   viewport,
   preferences,
+  scope,
 }: WallEditingDeps): WallEditing {
-  const follow = (drag: EndpointDrag, rawCursor: Point): EndpointDrag => ({
-    ...drag,
-    rawCursor,
-    preview: { start: drag.preview.start, end: snapping.resolve(rawCursor) },
-  })
-  const { held, update, handlers } = usePlanDrag<EndpointDrag>({
+  const follow = (drag: EndpointDrag, rawCursor: Point): DragStep<EndpointDrag> => {
+    const end = snapping.resolve(rawCursor)
+    return {
+      held: { ...drag, preview: { start: drag.preview.start, end } },
+      commands: endpointMoveCommands(drag, joinedEnd(drag, end, walls)),
+    }
+  }
+  const { held, stepAgain, handlers } = useTransactionDrag<EndpointDrag>({
+    session,
+    description: DESCRIPTION,
     viewport,
+    scope,
     grab: (press) => selectedWall && grabEndpoint(selectedWall, press, viewport.scale),
-    move: follow,
-    drop: (drag, rawCursor) => {
-      const otherWalls = walls.filter((wall) => wall.id !== drag.wall.id)
-      const network = deriveWallNetwork(otherWalls)
-      dispatchMove(session, drag, joinPointerPoint(snapping.resolve(rawCursor), network))
-    },
+    step: follow,
   })
   const freeAngle = useHeldAltKey(selectedWall !== null)
-  const snapping = useSnapping({ walls, viewport, origin: held?.preview.start, freeAngle })
+  const origin = held?.preview.start
+  const snapping = useSnapping({ walls: wallsAtPress(walls, held), viewport, origin, freeAngle })
   useEffect(() => {
-    update((drag) => (drag.rawCursor ? follow(drag, drag.rawCursor) : drag))
+    stepAgain()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the effect callback is recreated each render, so the drag and snapping are always current; depend only on the modifier toggle
   }, [freeAngle])
   const preview = held?.preview

@@ -33,12 +33,13 @@ sourceFiles:
     core/commands/handlers/chimney-commands.ts,
     editor/plan/angle-field.tsx,
     editor/plan/selection-turn-key.ts,
+    editor/plan/key-run.ts,
     editor/plan/use-walk-beside-plan.ts,
     editor/paint/color-picker.tsx,
     editor/paint/entity-surface.ts,
   ]
 status: current
-updated: 2026-12-19
+updated: 2026-12-22
 ---
 
 # ADR-0288: A new chimney stack snaps flush to a wall face, and R turns it square to its room
@@ -54,6 +55,11 @@ Roof tool of
 reads. The keys follow [[ADR-0115-keyboard-plan-authoring]] and
 [[ADR-0155-keyboard-and-command-model]]. The spec change in section 12.1 of the roofs and porches
 spec lands with this record.
+
+Note of 22 December 2026, for issue #1459: commands no longer merge (see
+[[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]). A run of turns
+is still one undo step, now recorded through the key-run helper in `editor/plan/key-run.ts`. A
+change of a stack no longer names a gesture, and two typed angles in a row are two undo steps.
 
 ## Context
 
@@ -133,10 +139,9 @@ returns the command for one turn and the sentence that goes with it, so the sele
 kind. A turn may leave a corner of the stack inside a wall, as a typed angle in the inspector may.
 
 A run of turns on one stack is one undo step. The run ends at any other change, and an angle typed in
-the inspector is one. Type 33.69, press R, and undo: the stack stands at 33.69 again. To tell the two
-apart, a change of a stack can name its gesture. Two changes merge only when they concern the same
-stack, the same fields, and the same gesture. R names its turns, and the inspector names no gesture,
-so two typed angles in a row still merge.
+the inspector is one. Type 33.69, press R, and undo: the stack stands at 33.69 again. Each turn
+records the whole run again as one step, through the key-run helper that handle keys use. A change of
+a stack names no gesture, and two typed angles in a row are two undo steps.
 
 The angle sentence stands until the selection or the project changes next. Under Select, one rule
 ends every sentence that way, and
@@ -223,8 +228,7 @@ colors, so with a pattern no chip is pressed.
 - The cache that holds the stack nodes also follows the porches, because a porch roof can stand under
   a stack. It keeps the same node list when an edit leaves every node as it was, such as a railing
   edit on a porch (#1688).
-- No schema change and no new command: the turn on a selected stack dispatches `set-chimney`, whose
-  parameters gain an optional gesture name.
+- No schema change and no new command: the turn on a selected stack dispatches `set-chimney`.
 
 ## Known limits and follow-ups
 

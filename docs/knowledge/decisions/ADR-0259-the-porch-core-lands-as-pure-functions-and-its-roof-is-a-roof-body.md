@@ -23,11 +23,12 @@ sourceFiles:
     core/porch/porch-roof.ts,
     core/porch/porch-rules.ts,
     core/porch/porch-dimensions.ts,
+    core/porch/porch-set-back-outline.ts,
     core/commands/handlers/porch-commands.ts,
     core/commands/handlers/porch-command-handlers.ts,
   ]
 status: current
-updated: 2026-12-11
+updated: 2026-12-23
 ---
 
 # ADR-0259: The porch core lands as pure functions and its roof is a roof body
@@ -177,7 +178,8 @@ the band from `(i - 1) * treadDepth` to `i * treadDepth` out from the edge, has 
   station (so every column, pier, and beam end), every railing run end, every baluster center,
   and every tread corner. The deck outline, the apron ends, and the ceiling outline are the
   porch's own corners and are not snapped. The roof comes from the roof derivation and its own
-  snapping.
+  snapping. Note (2026-12-23): the apron ends are no longer the corners of a porch with supports.
+  See the update below.
 - Counts of balusters, risers, and bays use one tolerant count, `countToCover(length, step)`:
   the fewest steps that cover a length, ignoring float noise up to `LENGTH_TOLERANCE_MM`. A
   length that is an exact multiple of the step therefore gets the same count at every rotation.
@@ -240,6 +242,49 @@ added, the supports stand without a roof), 4.4 (the porch rules above), 5 (the r
 ceiling), 13 (the stoop, and the presets arriving with the tool), and 17 (question 8 becomes a
 ruling). The format specification gains `porches[]` and a Porch entry.
 
+## Update (2026-12-23): the apron and the deck edge stand behind the pier faces
+
+The stations stand half a pier width inside the outline, so the outer face of each pier lies on the
+outline. The aprons and the sides of the deck were on the outline too. The distance between the
+planes was 0 mm, and the 3D view drew brick and trim in turn as the camera moved (#1755).
+
+Masonry piers carry a porch, and the skirt fills the space between them. The derivation now follows
+that:
+
+- On a porch with supports, each apron stands 25 mm behind the pier faces, under the edge of the
+  deck (`PORCH_APRON_SETBACK_MM`). At a corner it meets the next apron, and at the house it ends on
+  the wall line.
+- When the piers rise above the deck, their faces run unbroken from the grade to the pier top. The
+  edge of the solid deck stands 10 mm behind them (`PORCH_DECK_SETBACK_MM`). When the piers stop
+  under the deck, the deck edge stays on the outline, above the pier faces.
+- A setback is at most half a pier width.
+- With no supports there is nothing to clear, and the deck edge and the aprons stay on the outline.
+- On an attached edge, the deck between raised piers runs 10 mm past the wall line
+  (`PORCH_DECK_WALL_LAP_MM`). An edge counts as attached when it overlaps a wall for any part of its
+  length, so the back of a 9 m porch on a 6 m house is one attached edge with 1.5 m in the open at
+  each end. Out there the pier backs lie on the wall line, and the deck side stands 10 mm in front of
+  them. Against the house, the extra 10 mm is inside the wall.
+
+`PorchDeck.outline` is still the outline of the porch. The plan, the SVG export, and the hit test
+read it, and they draw and answer as before. `PorchDeck.edge` is the new outline of the solid deck,
+and `parts` tiles that. The moved corners snap to `DERIVED_COORDINATE_GRID_MM`.
+
+The first tread of a flight still starts on the outline. Where the piers rise above the deck, that
+leaves a gap of 10 mm between the tread and the deck. At an inside corner, 25 mm of the pier shows
+between the two aprons.
+
+The 10 mm inside the wall is hidden while the deck lies below the finished floor, because the floor
+slab covers it. Two deck drops are exceptions, both with raised piers only. With a drop of 0, the
+deck top and the floor slab top share a plane, and the slab's depth offset (ADR-0102) lets the deck
+win. A doorway that opens down to the floor then shows 10 mm of deck at its outer edge. With a drop
+of 100 mm, the deck and the slab have their undersides in one plane, and a strip 10 mm wide can
+flicker for a camera below the floor. Ending the lap where the wall ends would remove both, but the
+porch would then have to be derived again whenever a wall changes.
+
+Three other fixes were rejected. Leaving the attached side on the wall line keeps the tie wherever
+the porch is wider than the house. A depth offset on the material hides the tie for one pair of
+materials and leaves two solids in one place. Moving the piers outward changes the plan.
+
 ## Alternatives considered
 
 - **A required `wallTie` with a factory default.** It makes the stored value explicit. It also
@@ -272,4 +317,4 @@ ruling). The format specification gains `porches[]` and a Porch entry.
 - [[ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses]]
 - [[ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views]]
 - [[ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes]]
-- Issues #79, #688, #689, #1321.
+- Issues #79, #688, #689, #1321, #1755.

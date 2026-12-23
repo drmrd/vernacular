@@ -42,6 +42,14 @@ describe('changesBetween on documents with equal content', () => {
     ).toEqual(NO_CHANGES)
   })
 
+  it('lists nothing for an element that is a new object with the same fields, points included', () => {
+    const copy = { ...SOUTH, start: { ...SOUTH.start }, end: { ...SOUTH.end } }
+
+    expect(
+      between({ floors: [GROUND] }, { floors: [{ ...GROUND, walls: [copy, NORTH] }] }),
+    ).toEqual(listing())
+  })
+
   it('lists nothing for a new extensions record with the same keys and identical values', () => {
     const shared = { note: 'kept' }
     const before: Floor = { ...GROUND, extensions: { probe: shared } }
@@ -50,6 +58,40 @@ describe('changesBetween on documents with equal content', () => {
     expect(
       changesBetween({ floors: [before] }, { floors: [after] }, BUILTIN_ELEMENT_KINDS),
     ).toEqual(NO_CHANGES)
+  })
+
+  it('lists nothing for a floor whose extensions are an equal copy at every depth', () => {
+    const before: Floor = { ...GROUND, extensions: { probe: { value: 1 } } }
+    const after: Floor = { ...GROUND, extensions: { probe: { value: 1 } } }
+
+    expect(between({ floors: [before] }, { floors: [after] })).toEqual(listing())
+  })
+
+  it('lists a floor when a value deep in its extensions differs', () => {
+    const before: Floor = { ...GROUND, extensions: { probe: { value: 1 } } }
+    const after: Floor = { ...GROUND, extensions: { probe: { value: 2 } } }
+
+    expect(between({ floors: [before] }, { floors: [after] })).toEqual(
+      listing({ floorsChanged: ['ground'] }),
+    )
+  })
+
+  it('lists a wall whose extensions hold another date, because dates compare by identity', () => {
+    const before = { ...SOUTH, extensions: { seen: new Date(0) } }
+    const after = { ...SOUTH, extensions: { seen: new Date(1) } }
+
+    expect(
+      between(
+        { floors: [{ ...GROUND, walls: [before, NORTH] }] },
+        { floors: [{ ...GROUND, walls: [after, NORTH] }] },
+      ),
+    ).toEqual(listing({ changed: ['wall:south'] }))
+  })
+
+  it('lists the extensions part when it holds another date', () => {
+    expect(
+      between({ extensions: { seen: new Date(0) } }, { extensions: { seen: new Date(1) } }),
+    ).toEqual(listing({ parts: ['extensions'] }))
   })
 
   it('lists nothing for lists that are absent in one document and empty in the other', () => {
@@ -135,4 +177,22 @@ describe('changesBetween on documents with equal content', () => {
       expect(between(project, { ...project, ...EQUAL_COPIES[part](project) })).toEqual(listing())
     },
   )
+})
+
+describe('changesBetween on the kind of a nested value', () => {
+  it('lists the extensions part when a list in it becomes a record with the same index keys', () => {
+    const list = [1]
+
+    expect(between({ extensions: { held: list } }, { extensions: { held: { ...list } } })).toEqual(
+      listing({ parts: ['extensions'] }),
+    )
+  })
+
+  it('lists nothing for the extensions part when it holds an equal record with no prototype', () => {
+    const bare = () => Object.assign(Object.create(null) as object, { value: 1 })
+
+    expect(between({ extensions: { held: bare() } }, { extensions: { held: bare() } })).toEqual(
+      listing(),
+    )
+  })
 })

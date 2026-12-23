@@ -67,7 +67,7 @@ describe('undo and redo of every registered command', () => {
 })
 
 describe('redo', () => {
-  it('gives back the document at the end of a merged drag', () => {
+  it('gives back the document at the end of a drag', () => {
     const connection = { fromFloorId: GROUND_FLOOR_ID, toFloorId: UPPER_FLOOR_ID }
     const project = {
       ...twoLoopsWithOneRecord(),
@@ -75,7 +75,9 @@ describe('redo', () => {
     }
     const before = { ...project }
     const dispatcher = dispatcherFor(project)
-    for (const x of [100, 200, 300]) dispatcher.dispatch(moveStair(STAIR_ID, { x, y: 0 }))
+    const drag = dispatcher.begin('Move stair')
+    for (const x of [100, 200, 300]) drag.replace([moveStair(STAIR_ID, { x, y: 0 })])
+    drag.commit()
     const after = { ...project }
 
     dispatcher.undo()

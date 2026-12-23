@@ -1,6 +1,12 @@
-import { screen } from '@testing-library/react'
+import { act, renderHook, screen } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renameProject } from '../core'
+import { NotificationProvider, useNotifications } from '../editor/design-system'
+import { createTestPorts } from '../session/handle/handle-test-kit'
 import { bundleFilename } from '../storage'
+import { openStoredProject } from './action-test-support'
+import { useCardExport } from './card-export'
 import type { TestPorts } from '../session/handle/handle-test-kit'
 import { findCardLink, renderAppAt } from './app-test-support'
 import { recordDownloads } from './card-actions-test-support'
@@ -102,5 +108,30 @@ describe('The order of the steps of an export from a card', () => {
     expect(steps.order).toEqual([LIBRARY_LISTED])
     expect(reopen).not.toHaveBeenCalled()
     expect(downloads.fileNames).toEqual([bundleFilename(nameOf(FIRST_ID))])
+  })
+})
+
+describe('The export of the open project from its card while a transaction holds a step', () => {
+  it('shows the file of the committed project name while it exports, not the name of the step', async () => {
+    const ports = createTestPorts()
+    const handle = await openStoredProject(ports, FIRST_ID, nameOf(FIRST_ID))
+    handle.session.beginTransaction('Rename').dispatch(renameProject('Draft name'))
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(NotificationProvider, null, children)
+    const { result } = renderHook(
+      () => ({
+        exportCard: useCardExport({ ports, handle, cards: undefined, packs: undefined }),
+        shown: useNotifications().notifications,
+      }),
+      { wrapper },
+    )
+
+    act(() => {
+      result.current.exportCard?.(FIRST_ID)
+    })
+
+    expect(result.current.shown.map((toast) => toast.message)).toEqual([
+      `Exporting ${bundleFilename(nameOf(FIRST_ID))}...`,
+    ])
   })
 })

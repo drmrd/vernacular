@@ -47,7 +47,7 @@ sourceFiles:
     e2e/tests/live-pane-camera-drags.ts,
   ]
 status: current
-updated: 2026-12-15
+updated: 2026-12-23
 ---
 
 # ADR-0170: Scene session state moves into a bridge-owned provider
@@ -424,3 +424,10 @@ The view color temperature this record moves into the scene session is removed a
 toolbar slider and `core/color/color-temperature.ts`.
 [[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] records why. The scene session keeps
 the other fields named here. The view style lives in `EnvironmentState.style`.
+
+## Note 2026-12-23: the macOS job runs the view-switch journey
+
+The 2026-11-18 amendment says that only the Linux job runs
+`e2e/tests/journeys/scene-view-switch-keeps-state.spec.ts` in CI. The macOS live-view job runs it
+too, with `E2E_REQUIRE_WEBGPU=1`, so the journey also covers the WebGPU path there (ADR-0171,
+ADR-0217).

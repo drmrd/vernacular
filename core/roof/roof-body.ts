@@ -12,6 +12,11 @@ export interface RoofPoint {
   height: number
 }
 
+/** The plan point at the height. */
+export function atHeight({ x, y }: Point, height: number): RoofPoint {
+  return { x, y, height }
+}
+
 /** A roof with its plate height resolved. */
 export interface RoofBody {
   roof: Roof

@@ -53,7 +53,7 @@ import {
 // state. It does not prove that the sampler reads every frame the page draws. Blank readings
 // from a canvas that has not drawn yet are dropped, and the check after the view switch rests
 // on only a few drawn readings (the run prints the counts). A flash of the wrong state that falls
-// between two reads would escape it, which issue #778 tracks.
+// between two reads would escape it.
 //
 // The last window scenario is about the hung window of issue #792. It selects the shut window
 // through the list of 3D entities, which draws an outline around its frame, and checks that

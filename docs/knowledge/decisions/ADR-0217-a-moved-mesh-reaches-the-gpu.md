@@ -2,13 +2,16 @@
 slug: decisions/ADR-0217-a-moved-mesh-reaches-the-gpu
 title: 'ADR-0217: A patch of three.js 0.184.0 uploads a moved mesh again when it draws after another mesh with the same shader'
 type: decision
-tags: [rendering, engine, three-js, webgpu, dependencies, openings, doors, patch]
+tags: [rendering, engine, three-js, webgpu, dependencies, openings, doors, depth-bias, patch]
 related:
   [
     decisions/ADR-0198-open-doors-follow-the-scene-session,
     decisions/ADR-0128-opening-animation-motion-model,
     decisions/ADR-0004-three-js-r3f-webgpu,
     decisions/ADR-0171-live-view-ci-render-lane,
+    decisions/ADR-0102-depth-bias-for-coincident-surfaces,
+    decisions/ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces,
+    decisions/ADR-0141-per-section-depth-bias-for-window-reveal-and-furniture-base,
   ]
 sourceFiles:
   [
@@ -16,6 +19,7 @@ sourceFiles:
     package.json,
     pnpm-lock.yaml,
     engine/scene/moved-mesh-upload.test.ts,
+    engine/scene/depth-bias-pipeline-key.test.ts,
     engine/scene/opening-motion.ts,
     engine/scene/opening-fill-builder.ts,
     core/scene/opening-fill.ts,
@@ -23,7 +27,7 @@ sourceFiles:
     bridge/react/walk-interaction.ts,
   ]
 status: current
-updated: 2026-11-17
+updated: 2026-12-23
 ---
 
 # ADR-0217: A patch of three.js 0.184.0 uploads a moved mesh again when it draws after another mesh with the same shader
@@ -34,6 +38,9 @@ Current. Accepted on 2026-11-17, with the commits "test: expect a moved mesh tha
 be uploaded again" and "fix: upload a moved mesh again when it draws after another mesh with the
 same shader". It supersedes nothing and changes no rule of ADR-0198 or ADR-0128. It lets the door
 swing that they describe show its last pose.
+
+Updated on 2026-12-23: the same patch now also corrects the key under which WebGPU pipelines are
+shared. See the update near the end of this record.
 
 ## Context
 
@@ -201,10 +208,46 @@ without the patch, so that job alone does not prove the fix.
 1. Upgrade `three` to 0.186.0 or later, with the new scene baselines that the upgrade needs.
 2. Delete `patches/three@0.184.0.patch` and the `three@0.184.0` entry of `patchedDependencies` in
    `package.json`. Run the install so that the lockfile drops the patch hash.
-3. Run `engine/scene/moved-mesh-upload.test.ts` and the scene tests. Case 1 must pass on the
-   library alone. If the observer changed its shape, adapt the plain render objects of the test.
+3. Run `engine/scene/moved-mesh-upload.test.ts`, `engine/scene/depth-bias-pipeline-key.test.ts`,
+   and the scene tests. Case 1 of the first test and every case of the second must pass on the
+   library alone. If the observer or the backend changed its shape, adapt the plain render objects
+   of the tests.
+
+## Update (2026-12-23): a pipeline for each polygon offset
+
+The patch carries a second correction, for another defect of 0.184.0. Some materials push their
+faces back with a polygon offset so that a coplanar surface or edge line wins (ADR-0102, ADR-0133,
+ADR-0141). On WebGPU the offset is built into the GPU pipeline. `WebGPUBackend.getRenderCacheKey`
+leaves `polygonOffset`, `polygonOffsetFactor`, and `polygonOffsetUnits` out of the key under which
+pipelines are shared. Materials that differ only in their offset therefore drew with whichever
+pipeline was built first, and the depth bias ladder of ADR-0133 did not hold. three.js records this
+as its issue 34405 and corrected it in 0.186.0 with pull request 34406.
+
+With "Surface edges" on in daylight, the edge lines at the wall tops and along the floor came out
+broken or pale. They looked different after a switch to the plan view and back, because the new
+renderer built its pipelines in another order.
+`e2e/tests/journeys/scene-view-switch-keeps-state.spec.ts` compares the frame before such a switch
+with the frame after it, and it failed for this reason on a development Mac with a WebGPU adapter.
+The Linux runners draw through WebGL 2, which sets the offset for each draw, so it passed there.
+
+The patch adds the three fields to `getRenderCacheKey` in
+`src/renderers/webgpu/WebGPUBackend.js`, `build/three.webgpu.js`, and
+`build/three.webgpu.nodes.js`. The minified builds keep the old code. The upstream correction also
+adds the fields to `needsRenderUpdate`, which decides whether a material that was already drawn
+needs another pipeline. The patch leaves that function alone, because the application sets an offset
+when it makes a material and does not change it afterwards. The few extra pipelines that the longer
+key creates were not measured.
+
+`engine/scene/depth-bias-pipeline-key.test.ts` asks the backend of `three/webgpu` for the key of one
+mesh under different materials. The floor slab and a wall with no offset must get different keys,
+as must the ground and the floor slab, while two materials with the same offset still share one.
+The first two cases failed before the correction. With it, on 2026-12-23 on a development Mac, the
+view-switch journey passed five runs in a row, and the 116 tests of the `scene-webgl` project passed
+against the committed baselines. The macOS live-view job of ADR-0171 now runs the journey.
+
+The upgrade of #839 removes this correction together with the first one.
 
 ## References
 
-ADR-0198 and ADR-0128 for the doors and their motion, ADR-0004 for the renderer stack, and
-ADR-0171 for the macOS live-view job.
+ADR-0198 and ADR-0128 for the doors and their motion, ADR-0004 for the renderer stack, ADR-0171
+for the macOS live-view job, and ADR-0102, ADR-0133, and ADR-0141 for the polygon offsets.

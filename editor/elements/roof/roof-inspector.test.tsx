@@ -1,7 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
+import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../../bridge'
 import {
   BUILTIN_ELEMENT_KINDS,
   ROOF_KIND_ID,
@@ -277,7 +281,7 @@ describe('Roof editor inspector pitch field', () => {
     expect(stored?.plateHeight).toBe(SAMPLE_PLATE_HEIGHT_MM)
   })
 
-  it('undoes two pitch commits in a row in one step', async () => {
+  it('undoes two pitch commits in a row in two steps, the first giving back the first commit', async () => {
     const user = userEvent.setup()
     const { session } = renderRoof(sampleRoof())
 
@@ -285,9 +289,9 @@ describe('Roof editor inspector pitch field', () => {
     await enterPitch(user, '20')
     expect(storedRoof(session.getProject())?.pitch).toBeCloseTo(TWENTY_DEGREES_AS_PITCH, 10)
     act(() => session.undo())
+    expect(storedRoof(session.getProject())?.pitch).toBeCloseTo(THIRTY_DEGREES_AS_PITCH, 10)
+    act(() => session.undo())
 
-    // One undo step rests on setRoofParameters merging by floor id and roof id alone
-    // (core/commands/handlers/roof-commands.ts). A change of that merge key fails this case.
     expect(storedRoof(session.getProject())?.pitch).toBe(SAMPLE_PITCH)
     expect(session.canUndo()).toBe(false)
   })
@@ -300,16 +304,18 @@ describe('Roof inspector given a project that disagrees with the scene', () => {
     const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
     expect(nodes).not.toHaveLength(0)
     render(
-      <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-        <RoofInspector
-          element={ROOF_REF}
-          nodes={nodes}
-          project={project}
-          graph={graph}
-          activeFloorId="upper"
-          dispatch={() => undefined}
-        />
-      </SurfaceSelectionProvider>,
+      <EditorSessionProvider session={session}>
+        <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+          <RoofInspector
+            element={ROOF_REF}
+            nodes={nodes}
+            project={project}
+            graph={graph}
+            activeFloorId="upper"
+            dispatch={() => undefined}
+          />
+        </SurfaceSelectionProvider>
+      </EditorSessionProvider>,
     )
   }
 

@@ -1,5 +1,4 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import type { LegacyCoalescing } from './command'
 import * as roofs from './handlers/roof-commands'
 import * as porches from './handlers/porch-commands'
 import { registerRoofCommands } from './handlers/roof-command-handlers'
@@ -25,6 +24,7 @@ describe('the roof commands', () => {
       [
         roofs.ADD_ROOFS,
         roofs.REMOVE_ROOF,
+        roofs.SET_ROOF_EDGE_GUTTERS,
         roofs.SET_ROOF_EDGE_KIND,
         roofs.SET_ROOF_FORM,
         roofs.SET_ROOF_OUTLINE,
@@ -37,18 +37,19 @@ describe('the roof commands', () => {
     interface Returned {
       [roofs.ADD_ROOFS]: ReturnType<typeof roofs.addRoofs>
       [roofs.REMOVE_ROOF]: ReturnType<typeof roofs.removeRoof>
+      [roofs.SET_ROOF_EDGE_GUTTERS]: ReturnType<typeof roofs.setRoofEdgeGutters>
       [roofs.SET_ROOF_EDGE_KIND]: ReturnType<typeof roofs.setRoofEdgeKinds>
       [roofs.SET_ROOF_FORM]: ReturnType<typeof roofs.setRoofForm>
     }
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('return the plain command of their type, with no function member', () => {
     expectTypeOf(roofs.setRoofOutline).returns.toEqualTypeOf<
-      ProjectCommand<typeof roofs.SET_ROOF_OUTLINE> & LegacyCoalescing
+      ProjectCommand<typeof roofs.SET_ROOF_OUTLINE>
     >()
     expectTypeOf(roofs.setRoofParameters).returns.toEqualTypeOf<
-      ProjectCommand<typeof roofs.SET_ROOF_PARAMETERS> & LegacyCoalescing
+      ProjectCommand<typeof roofs.SET_ROOF_PARAMETERS>
     >()
   })
 
@@ -92,18 +93,18 @@ describe('the porch commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('return the plain command of their type, with no function member', () => {
     expectTypeOf(porches.setPorchOutline).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_OUTLINE> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_OUTLINE>
     >()
     expectTypeOf(porches.setPorchOutlineAndSteps).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_OUTLINE> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_OUTLINE>
     >()
     expectTypeOf(porches.setPorchParameters).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_PARAMETERS> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_PARAMETERS>
     >()
     expectTypeOf(porches.setPorchSteps).returns.toEqualTypeOf<
-      ProjectCommand<typeof porches.SET_PORCH_STEPS> & LegacyCoalescing
+      ProjectCommand<typeof porches.SET_PORCH_STEPS>
     >()
   })
 

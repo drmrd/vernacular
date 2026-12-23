@@ -262,9 +262,11 @@ describe('an export that cannot make an archive', () => {
   it('resolves with export-failed when the open project cannot be packed', async () => {
     const ports = await storeTwoProjects()
     const handle = await openOrThrow(ports, workspaceRequest(FIRST_ID))
-    const getProject = vi.spyOn(handle.session, 'getProject').mockImplementation(() => {
-      throw new Error('The project could not be read')
-    })
+    const getCommittedProject = vi
+      .spyOn(handle.session, 'getCommittedProject')
+      .mockImplementation(() => {
+        throw new Error('The project could not be read')
+      })
 
     const result = await exportProject(ports, handle, { id: FIRST_ID })
 
@@ -272,7 +274,7 @@ describe('an export that cannot make an archive', () => {
       ok: false,
       failure: { kind: 'export-failed', message: 'The project could not be read' },
     })
-    getProject.mockRestore()
+    getCommittedProject.mockRestore()
     await handle.close()
   })
 

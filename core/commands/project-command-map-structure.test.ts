@@ -1,5 +1,4 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import type { LegacyCoalescing } from './command'
 import * as dimensions from './handlers/dimension-commands'
 import * as lights from './handlers/opening-light-commands'
 import * as openings from './handlers/opening-commands'
@@ -233,15 +232,15 @@ describe('the floor and project commands', () => {
     >()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
-    expectTypeOf(projects.renameFloor).returns.toEqualTypeOf<
-      ProjectCommand<typeof projects.RENAME_FLOOR> & LegacyCoalescing
-    >()
+  it('return the plain command of their type, with no function member', () => {
     expectTypeOf(projects.setFloorCeilingHeight).returns.toEqualTypeOf<
-      ProjectCommand<typeof projects.SET_FLOOR_CEILING_HEIGHT> & LegacyCoalescing
+      ProjectCommand<typeof projects.SET_FLOOR_CEILING_HEIGHT>
     >()
     expectTypeOf(projects.setFloorElevation).returns.toEqualTypeOf<
-      ProjectCommand<typeof projects.SET_FLOOR_ELEVATION> & LegacyCoalescing
+      ProjectCommand<typeof projects.SET_FLOOR_ELEVATION>
+    >()
+    expectTypeOf(projects.renameFloor).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.RENAME_FLOOR>
     >()
   })
 

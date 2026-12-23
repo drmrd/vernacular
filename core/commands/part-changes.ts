@@ -1,7 +1,7 @@
 import { NO_CHANGES } from './change-set'
 import type { ChangeSet } from './change-set'
 import type { DocumentPatch, SliceValue } from './document-patch'
-import { sameContent } from './same-content'
+import { sameContentAtEveryDepth } from './same-content'
 
 /**
  * A change set that names each changed top-level key as a part. It reads any document, because it
@@ -17,5 +17,5 @@ export function changedParts(patch: DocumentPatch): readonly string[] {
 }
 
 function holdSameContent(one: SliceValue, other: SliceValue): boolean {
-  return one.present && other.present && sameContent(one.value, other.value)
+  return one.present && other.present && sameContentAtEveryDepth(one.value, other.value)
 }

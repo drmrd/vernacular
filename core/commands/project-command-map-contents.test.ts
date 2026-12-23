@@ -1,6 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
-import type { LegacyCoalescing } from './command'
 import * as furniture from './handlers/furniture-commands'
 import * as furnitureFit from './handlers/furniture-elevation-and-fit-commands'
 import * as stairs from './handlers/stair-commands'
@@ -108,10 +107,8 @@ describe('the stair commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
-    expectTypeOf(stairs.moveStair).returns.toEqualTypeOf<
-      ProjectCommand<typeof stairs.MOVE_STAIR> & LegacyCoalescing
-    >()
+  it('return the plain command of their type, with no function member', () => {
+    expectTypeOf(stairs.moveStair).returns.toEqualTypeOf<ProjectCommand<typeof stairs.MOVE_STAIR>>()
   })
 
   it('do not compile with a missing parameter', () => {
@@ -142,9 +139,9 @@ describe('the chimney commands', () => {
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
 
-  it('keep the merge of repeated edits beside the command of their type', () => {
+  it('return the plain command of their type, with no function member', () => {
     expectTypeOf(chimneys.setChimney).returns.toEqualTypeOf<
-      ProjectCommand<typeof chimneys.SET_CHIMNEY> & LegacyCoalescing
+      ProjectCommand<typeof chimneys.SET_CHIMNEY>
     >()
   })
 

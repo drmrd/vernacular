@@ -3,14 +3,24 @@ import type { ProjectCommand } from '../../core'
 import { commitRefusal, rejectionMessage, type CommitOutcome } from '../plan/rejection-message'
 import type { ElementInspectorProps } from './element-editor'
 
+export interface PressOptions {
+  onApplied?: (() => void) | undefined
+  /** Names the field that the press commits, for a refusal that ends with the entry of that field. */
+  entry?: string
+}
+
 export interface PressRefusal {
   refusal: string | null
-  commit: (command: ProjectCommand) => CommitOutcome
-  press: (command: ProjectCommand, onApplied?: () => void) => void
+  /** Sends the command through `apply`, the live edit of a field, or else dispatches it. */
+  commit: (command: ProjectCommand, apply?: ElementInspectorProps['dispatch']) => CommitOutcome
+  press: (command: ProjectCommand, options?: PressOptions) => void
+  /** Ends a refusal of the named entry, for a press that drops the entry and dispatches nothing. */
+  dismissRefusal: (entry: string) => void
 }
 
 interface RefusedPress {
   message: string
+  entry: string | undefined
   records: readonly object[]
 }
 
@@ -29,15 +39,18 @@ export function usePressRefusal(
   const [refused, setRefused] = useState<RefusedPress | null>(null)
   const stands = refused !== null && sameRecords(refused.records, records)
   if (refused !== null && !stands) setRefused(null)
-  const commit = (command: ProjectCommand) => {
-    const outcome = dispatch(command)
+  const commit: PressRefusal['commit'] = (command, apply = dispatch) => {
+    const outcome = apply(command)
     if (rejectionMessage(outcome) === null) setRefused(null)
     return outcome
   }
-  const press = (command: ProjectCommand, onApplied?: () => void) => {
+  const press = (command: ProjectCommand, { onApplied, entry }: PressOptions = {}) => {
     const message = commitRefusal(() => commit(command))
     if (message === null) onApplied?.()
-    else setRefused({ message, records })
+    else setRefused({ message, entry, records })
   }
-  return { refusal: stands ? refused.message : null, commit, press }
+  const dismissRefusal = (entry: string) => {
+    if (refused?.entry === entry) setRefused(null)
+  }
+  return { refusal: stands ? refused.message : null, commit, press, dismissRefusal }
 }

@@ -1,13 +1,14 @@
 import type { Roof, UnitSystem } from '../../../core'
-import { PlateHeightField } from '../plate-height-field'
+import { LivePlateHeightField } from '../plate-height-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 
 interface RoofPlateHeightProps {
   roof: Roof
   units: UnitSystem
   plateHeight: number
   belowWalls: boolean
-  onCommit: (plateHeight: number) => CommitOutcome
+  onCommit: (plateHeight: number, apply: ApplyCommand) => CommitOutcome
   onUseWallHeight: () => void
 }
 
@@ -21,12 +22,12 @@ export function RoofPlateHeight({
 }: RoofPlateHeightProps) {
   return (
     <>
-      <PlateHeightField
+      <LivePlateHeightField
         inputId={`roof-plate-height-${roof.id}`}
         units={units}
         plateHeight={plateHeight}
         followsWalls={roof.plateHeight === undefined}
-        onCommit={onCommit}
+        onApply={onCommit}
         onUseWallHeight={onUseWallHeight}
       />
       {belowWalls ? (

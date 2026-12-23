@@ -1,17 +1,9 @@
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
-import { distance, pointBetween } from '../geometry/point'
+import { pointBetween } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
-import {
-  spanInside,
-  type ConvexRegionSpan,
-  type SegmentSpan,
-} from '../geometry/segment-convex-span'
-import {
-  LENGTH_TOLERANCE_MM,
-  onOneLine,
-  snapToDerivedGrid,
-  snappedPointBetween,
-} from '../geometry/tolerance'
+import { spanInside, type ConvexRegionSpan } from '../geometry/segment-convex-span'
+import { segmentPartsOutside, type SegmentSpan } from '../geometry/segment-parts'
+import { LENGTH_TOLERANCE_MM, onOneLine } from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
@@ -107,34 +99,6 @@ function spansHiddenBy(fascia: RoofFascia, body: HidingBody, ownOrder: number): 
     .flatMap(hiddenParts)
 }
 
-/**
- * The spans of the segment outside the hidden spans. A span within the tolerance, measured on the
- * derived grid the cut ends snap to, is ignored: a corner that grazes the line does not cut it.
- */
-function spansOutside(from: Point, to: Point, hiddenSpans: readonly SegmentSpan[]): SegmentSpan[] {
-  const length = distance(from, to)
-  const longerThanTolerance = (span: SegmentSpan): boolean =>
-    snapToDerivedGrid((span.to - span.from) * length) > LENGTH_TOLERANCE_MM
-  const hidden = hiddenSpans
-    .filter(longerThanTolerance)
-    .sort((first, second) => first.from - second.from)
-  const spans: SegmentSpan[] = []
-  let start = 0
-  for (const span of hidden) {
-    spans.push({ from: start, to: span.from })
-    start = Math.max(start, span.to)
-  }
-  spans.push({ from: start, to: 1 })
-  return spans.filter(longerThanTolerance)
-}
-
-/** The cut end at the fraction; the fascia's own ends stay as they are, not snapped to the grid. */
-function pointAt(from: Point, to: Point, fraction: number): Point {
-  if (fraction === 0) return from
-  if (fraction === 1) return to
-  return snappedPointBetween(from, to, fraction)
-}
-
 /** The parts of the fascia that no other body hides, cut on the level line at its top. */
 function cutFascia(
   fascia: RoofFascia,
@@ -142,11 +106,7 @@ function cutFascia(
   ownOrder: number,
 ): RoofFascia[] {
   const hidden = bodies.flatMap((body) => spansHiddenBy(fascia, body, ownOrder))
-  return spansOutside(fascia.from, fascia.to, hidden).map((span) => ({
-    ...fascia,
-    from: pointAt(fascia.from, fascia.to, span.from),
-    to: pointAt(fascia.from, fascia.to, span.to),
-  }))
+  return segmentPartsOutside(fascia, hidden).map((part) => ({ ...fascia, ...part }))
 }
 
 /** The function with its result kept after the first call. */
@@ -158,9 +118,8 @@ function once<Value>(compute: () => Value): () => Value {
   }
 }
 
-/** The middle of the eave end's quad, the mean of its corners. */
-function quadMiddle(eaveEnd: RoofEaveEnd): RoofPoint {
-  const corners = eaveEnd.corners
+/** The middle of the eave end, the mean of its corners. */
+function eaveEndMiddle({ corners }: RoofEaveEnd): RoofPoint {
   const mean = (coordinate: (corner: RoofPoint) => number): number =>
     corners.reduce((sum, corner) => sum + coordinate(corner), 0) / corners.length
   return {
@@ -172,7 +131,7 @@ function quadMiddle(eaveEnd: RoofEaveEnd): RoofPoint {
 
 /** Whether the middle of the eave end lies in a region hidden at its height. */
 function liesInside(eaveEnd: RoofEaveEnd, regionsAt: (height: number) => Point[][]): boolean {
-  const middle = quadMiddle(eaveEnd)
+  const middle = eaveEndMiddle(eaveEnd)
   return regionsAt(middle.height).some((region) => pointInPolygon(middle, region))
 }
 

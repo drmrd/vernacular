@@ -1,7 +1,6 @@
 import type { FacetWindowChange } from '../../bay/bay-facet-windows'
 import type { Bay } from '../../model/bay'
-import type { CommandOf, LegacyCoalescing } from '../command'
-import { coalesceMatchingParams } from './coalesce-matching-params'
+import type { CommandOf } from '../command'
 
 export const ADD_BAY = 'floor/add-bay'
 
@@ -64,14 +63,11 @@ export function moveBay(
   floorId: string,
   bayId: string,
   position: number,
-): CommandOf<BayCommands, typeof MOVE_BAY> & LegacyCoalescing {
+): CommandOf<BayCommands, typeof MOVE_BAY> {
   return {
     type: MOVE_BAY,
     params: { floorId, bayId, position },
     description: 'Move bay',
-    coalesceWith: coalesceMatchingParams({ floorId, bayId }, () =>
-      moveBay(floorId, bayId, position),
-    ),
   }
 }
 

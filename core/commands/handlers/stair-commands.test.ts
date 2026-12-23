@@ -73,23 +73,6 @@ describe('stair commands', () => {
     expect(state.stairs[0]?.position).toEqual({ x: 0, y: 0 })
   })
 
-  it('coalesces consecutive moves of the same stair into one undo step', () => {
-    const stair = createStair({
-      id: 's1',
-      position: { x: 0, y: 0 },
-      connection: { fromFloorId: 'f1', toFloorId: 'f2' },
-    })
-    const state: Project = { ...newProject(), stairs: [stair] }
-    const dispatcher = stairDispatcher(state)
-
-    dispatcher.dispatch(moveStair('s1', { x: 100, y: 100 }))
-    dispatcher.dispatch(moveStair('s1', { x: 200, y: 200 }))
-    expect(state.stairs[0]?.position).toEqual({ x: 200, y: 200 })
-
-    dispatcher.undo()
-    expect(state.stairs[0]?.position).toEqual({ x: 0, y: 0 })
-  })
-
   it('changes the stair run type and restores the prior value on undo', () => {
     const stair = createStair({
       id: 's1',

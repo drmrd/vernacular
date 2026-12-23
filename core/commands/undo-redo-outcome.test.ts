@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NO_CHANGES, reverseChangeSet, type ChangeSet } from './change-set'
-import type { CommandHandler, CommandOf, LegacyCoalescing } from './command'
+import type { CommandHandler, CommandOf } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher, type DispatcherOptions } from './dispatcher'
 import { addFloor } from './handlers/project-commands'
@@ -14,10 +14,7 @@ interface Counter {
 
 interface CounterCommands {
   set: { value: number }
-  bump: { value: number }
 }
-
-type MergingCommand = CommandOf<CounterCommands, 'bump'> & LegacyCoalescing<CounterCommands>
 
 const assign: CommandHandler<Counter, { value: number }> = {
   apply(state, params) {
@@ -29,23 +26,12 @@ function counterDispatcher(
   count: number,
   options: DispatcherOptions = { readChanges },
 ): Dispatcher<Counter, CounterCommands> {
-  const registry = new CommandRegistry<Counter, CounterCommands>()
-    .register('set', assign)
-    .register('bump', assign)
+  const registry = new CommandRegistry<Counter, CounterCommands>().register('set', assign)
   return new Dispatcher({ count }, registry, options)
 }
 
 function setCount(value: number): CommandOf<CounterCommands, 'set'> {
   return { type: 'set', params: { value }, description: `set ${value}` }
-}
-
-function bump(value: number): MergingCommand {
-  return {
-    type: 'bump',
-    params: { value },
-    description: `bump ${value}`,
-    coalesceWith: (previous) => (previous.type === 'bump' ? bump(value) : null),
-  }
 }
 
 /** A change set that creates one element and one floor, so a reversal can be told from a copy. */
@@ -101,28 +87,6 @@ describe('the outcome of undo and redo', () => {
     dispatcher.dispatch(setCount(6))
 
     expect(dispatcher.redo()).toEqual({ status: 'unchanged' })
-  })
-
-  it('acts on the earlier step after a merged step left the history', () => {
-    const dispatcher = counterDispatcher(0, {})
-    dispatcher.dispatch(setCount(1))
-    dispatcher.dispatch(bump(5))
-    dispatcher.dispatch(bump(1))
-    const [earlier] = dispatcher.history()
-
-    const outcome = dispatcher.undo()
-
-    expect(dispatcher.history()).toHaveLength(0)
-    expect(outcome).toEqual({ status: 'applied', changes: reverseChangeSet(earlier!.changes) })
-    expect(dispatcher.undo()).toEqual({ status: 'unchanged' })
-  })
-
-  it('finds nothing to undo when the only step merged into one that ends where it began', () => {
-    const dispatcher = counterDispatcher(0, {})
-    dispatcher.dispatch(bump(5))
-    dispatcher.dispatch(bump(0))
-
-    expect(dispatcher.undo()).toEqual({ status: 'unchanged' })
   })
 })
 

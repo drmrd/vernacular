@@ -49,10 +49,10 @@ describe('setPorchRoofForm', () => {
     })
   })
 
-  it('does not merge with the command before it', () => {
+  it('holds no function', () => {
     const command = setPorchRoofForm(GROUND_FLOOR_ID, PORCH_ID, mansardChange(gablePorch()))
 
-    expect(command).not.toHaveProperty('coalesceWith')
+    expect(Object.values(command).filter((member) => typeof member === 'function')).toEqual([])
   })
 
   it('is exported from the core entry point', () => {

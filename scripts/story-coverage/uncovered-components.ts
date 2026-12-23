@@ -380,6 +380,12 @@ export const UNCOVERED_COMPONENTS: {
       'renders the plan canvas and reads eight editor contexts; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'FollowsOwner',
+    file: 'editor/plan/follows-owner-test-support.tsx',
+    reason:
+      'a test harness that renders a field again with each value of its test owner so the live field tests can follow it; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
     component: 'PlanHarness',
     file: 'editor/plan/plan-view-wall-harness-test-support.tsx',
     reason:
@@ -396,6 +402,12 @@ export const UNCOVERED_COMPONENTS: {
     file: 'editor/elements/element-inspector-scene-test-support.tsx',
     reason:
       'a test harness that mounts the element inspector over a scene so the inspector tests can select elements; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
+  },
+  {
+    component: 'BaySidePair',
+    file: 'editor/elements/bay/bay-side-lock.tsx',
+    reason:
+      'the two side lengths of a canted bay with the lock button between them, drawn only by the size fields of the bay inspector; the stories of the size fields show the lock on and off (see ADR-0111).',
   },
   {
     component: 'OpeningToolChips',

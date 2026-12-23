@@ -16,11 +16,13 @@ import {
   type RoofParameters,
 } from '../../../core'
 import { Button, Stack } from '../../design-system'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { RoofFinishSection } from './roof-finish-section'
 import { RoofFormButtons } from './roof-form-buttons'
 import { RoofGableNotices } from './roof-gable-notices'
+import { RoofGutterGroup } from './roof-gutter-group'
 import { RoofParameterFields } from './roof-parameter-fields'
 import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
 import { RoofWallSides } from './roof-wall-sides'
@@ -85,8 +87,8 @@ export function RoofInspector(props: ElementInspectorProps) {
   if (hosted === undefined) return null
   const { floor, roof, node } = hosted
   const edgesAboveAnotherRoof = isRoofSceneNode(node) ? node.edgesAboveAnotherRoof : []
-  const changeParameters = (changes: Partial<RoofParameters>) =>
-    dispatch(setRoofParameters(floor.id, roof.id, { ...roofParametersOf(roof), ...changes }))
+  const changeParameters = (changes: Partial<RoofParameters>, apply: ApplyCommand) =>
+    apply(setRoofParameters(floor.id, roof.id, { ...roofParametersOf(roof), ...changes }))
   const useWallHeight = () =>
     dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
@@ -102,6 +104,7 @@ export function RoofInspector(props: ElementInspectorProps) {
         onChange={changeParameters}
         onUseWallHeight={useWallHeight}
       />
+      <RoofGutterGroup roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
       <RoofGableNotices
         roof={roof}
         edgeIds={edgesAboveAnotherRoof}

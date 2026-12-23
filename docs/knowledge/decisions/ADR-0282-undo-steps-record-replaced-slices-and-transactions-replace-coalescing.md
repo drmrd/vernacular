@@ -13,6 +13,7 @@ related:
     decisions/ADR-0186-performance-gated-on-counts-and-reported-as-times,
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
     decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
+    decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field,
   ]
 sourceFiles:
   [
@@ -25,11 +26,12 @@ sourceFiles:
     core/commands/history.ts,
     core/commands/change-set.ts,
     core/commands/changes-between.ts,
+    core/commands/same-content.ts,
     session/editor-session/editor-session.ts,
     core/scene/floor-fields.ts,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # ADR-0282: Undo steps record replaced slices, and transactions replace coalescing
@@ -68,6 +70,54 @@ each caller passing a true change set. A node now depends on exactly the floor f
 derivation reads, through `cachedByFloorFields` in `core/scene/floor-fields.ts`. The goal of #676
 stands: no node goes stale when a floor field changes.
 
+Note of 22 December 2026: section 9.1 of the specification now lists `commitChangeInProgress` on
+the session. The handle calls it when it closes, to end a transaction it does not own. An empty
+group sent through `transact` would also commit the open transaction, but only as a side effect
+that a reader of the handle could not see. Section 9.4 also said that `canUndo()` is true while a
+transaction is open. That was too broad, since a transaction can hold no step, or only steps that
+changed nothing. It now says that a held step that changed the document makes `canUndo()` true and
+`canRedo()` false, and that otherwise both follow the history. No ruling changes: section 9.4
+already said that a close commits the open transaction and that a redo commits it first.
+
+Note of 22 December 2026: the fourth bullet of the gated counts in section 12 of the specification
+no longer says that a step redraws the plan with the draw-call counts of `baseline-plan-draw.json`.
+That file counts the reference project before any edit, and a wall endpoint or paint edit draws
+more than the unedited project does, so the counts could not match. A step now redraws the plan
+with the draw calls of the same command made as a committed edit, which still shows that the
+transaction adds no draw of its own. No ruling changes, and `plan-draw-counts.test.ts` still gates
+the count of the unedited project.
+
+Note of 22 December 2026, for issue #1709: decisions 2 and 3 no longer let identity decide for
+elements. As first accepted, an element was unchanged only when it was the same object, and a part
+or a floor field was compared one level deep. A handler that built an object again with equal values
+therefore reported a change, and 41 of the 92 sample commands added an undo step that did nothing
+when they were sent a second time. The comparison now reads content at every depth for elements,
+floor fields, and parts. A value that is neither a plain record nor a list is the same only when it
+is the same object. This reverses the sentence "identity still decides for elements" in the
+amendment of 20 December. The rest stands: an undo step is the record of replaced slices, the
+change set is worked out by one comparison, and a command with an empty change set is `unchanged`.
+
+Note of 22 December 2026, for issue #1459: the inspector fields whose commands merged send one
+command when the edit is committed, so there was nothing for a field transaction to group, and none
+was built. One control does apply its value while it moves: the opacity slider of an underlay. Its
+command never merged, so each value it passes through is an undo step, as before. The twelve
+command creators that merged have lost `coalesceWith`. Two committed edits in a row are two undo
+steps. A run of R turns on a chimney stack is still one undo step, through the same key-run helper
+that handle keys use. Fields that apply a value while the user scrubs or types are issue #1723, and
+such a field opens a transaction when it is built. The older specifications that described a merge
+are reworded to match. A key run that comes back to where it began also leaves nothing to redo: it
+takes back its own step and then calls `forgetUndone`, which section 9.1 of the specification now
+lists on the session, while an ordinary undo keeps its redo.
+
+Note of 23 December 2026, for issue #1723: the measure fields of a roof, a porch, and a chimney now
+apply their value while the user types.
+[[ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field]]
+says when a typed text is applied and what ends an edit. Each field holds its own transaction, so
+decision 6 applies between two fields: the first value of the second one commits the edit of the
+first. This closes the first known limit below for those fields. The other inspector fields still
+send one command when the edit is committed, and the opacity slider still makes one undo step for
+each value. No ruling changes.
+
 ## Context
 
 The refactor round decided that commands and undo steps become data, that each command reports a
@@ -102,9 +152,10 @@ stack. Ten commands merge into the previous history entry through `coalesceWith`
 2. **The change set is worked out by comparison.** One function in `core/` compares the replaced
    slices, before against after, and lists the created, changed, and removed elements as element
    references, the floors that changed, and the other top-level parts whose content changed.
-   Elements are compared by id, object identity, and place: an element is unchanged only when it is
-   the same object, in the same list, at the same place among the elements that both documents hold.
-   A floor is changed when a field of its own differs or when its place among the floors differs.
+   Elements are compared by id, content, and place: an element is unchanged only when it holds the
+   same content at every depth, in the same list, at the same place among the elements that both
+   documents hold. A floor is changed when a field of its own differs in content at any depth or
+   when its place among the floors differs.
    Handlers declare nothing. Each element kind names the list that stores its elements, so the
    comparison keeps no list of kinds, and whatever no kind names is compared as a field of its floor
    or as a part of the project. The change set is therefore empty only when the two documents hold
@@ -113,11 +164,11 @@ stack. Ten commands merge into the previous history entry through `coalesceWith`
 
 3. **`dispatch` returns an outcome with three cases.** `applied` carries the change set. `unchanged`
    means the command was valid and its change set is empty: the slices it replaced are put back, no
-   history entry is added, the redo stack is kept, and no subscriber is told. Floor fields and parts
-   are compared by content, so a floor field set to the value it has is `unchanged`. A command that
-   writes an equal value into a new element object is `applied`, because identity decides for
-   elements. `rejected` carries the broken rule. `undo` and `redo` return the same type. A program
-   fault is not an outcome; it is reverted and thrown as before.
+   history entry is added, the redo stack is kept, and no subscriber is told. Elements, floor
+   fields, and parts are compared by content at every depth, so a command that writes the values a
+   thing already has is `unchanged`, whether or not its handler built new objects. `rejected`
+   carries the broken rule. `undo` and `redo` return the same type. A program fault is not an
+   outcome; it is reverted and thrown as before.
 
 4. **The command map is composed from the handler files.** Each handler file declares the part of
    the map it owns, one interface joins the parts, and a command is a union with one member for
@@ -142,7 +193,10 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
 
 8. **`coalesceWith` is removed.** A field that applies its value while the user scrubs or types
    opens a transaction, replaces its content on each change, commits on blur, Enter, or release,
-   and discards on Escape. `Command` then holds no function.
+   and discards on Escape. No field does this today. Fields commit on blur, Enter, or submit and
+   send one command, except the opacity slider of an underlay, which sends one for each value it
+   passes through. The helper for a live field comes with the first field that uses it (#1723).
+   `Command` holds no function.
 
 9. **A rejection names its rule.** It carries a rule name of the form `area/rule`, a message a
    field can show as it is, and detail whose type follows from the rule name. Handlers keep
@@ -280,10 +334,10 @@ For a stored document that breaks a rule:
 - No handler is rewritten for data inverses or change sets. The work is in the dispatcher, one
   comparison function, and one field on each kind descriptor.
 - A stale id no longer costs an undo step or clears the redo stack.
-- No history entry has an empty change set. Until `coalesceWith` is removed, a command that merges
-  into the previous entry is reported as `applied` with its own change set, the merged entry takes
-  the change set of the merged slices, and an entry whose change set is empty is removed. A
-  transaction follows the same rule when it commits.
+- A command sent a second time, and a drag or a key run that ends where it began, add no undo step
+  and keep the redo stack.
+- No history entry has an empty change set. A transaction that ends where it began adds no undo
+  step.
 - The parts of a change set are top-level keys as text, so the dispatcher's own reader is correct
   for any state and needs no type assertion. A reader of a project asks through `partChanged`, which
   accepts only the names of `ProjectPart`.
@@ -318,6 +372,9 @@ For a stored document that breaks a rule:
 
 ## Known limits and follow-ups
 
+- No inspector field applies its value while the user types or drags it. Issue #1723 covers that,
+  with the field helper that opens the transaction. The opacity slider in the underlay panel does
+  apply its value as it moves, with one undo step for each value. It can use the same helper.
 - Neither two windows nor editing by more than one person is built. Section 14 of the specification
   shows why this design leaves both open. An identity for each window or person, an order for
   commands from two sources, and merging need their own decision record.

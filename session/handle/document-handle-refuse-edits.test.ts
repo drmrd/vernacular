@@ -148,3 +148,45 @@ describe('an undo or redo sent to a document handle', () => {
     expect(notices).toEqual(['edit-refused-after-close'])
   })
 })
+
+describe('a group of commands or a transaction sent to a document handle after the close', () => {
+  it('refuses transact with session/closed, leaves the project, and raises one refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+
+    const outcome = handle.session.transact('Rename', [renameProject('After the close')])
+
+    expect(outcome).toEqual(CLOSED_REFUSAL)
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+
+  it('refuses beginTransaction with a handle that is not open and refuses every step with session/closed', async () => {
+    const { handle, notices } = await openStored()
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+
+    const transaction = handle.session.beginTransaction('Rename')
+
+    expect(transaction.isOpen()).toBe(false)
+    expect(transaction.dispatch(renameProject('After the close'))).toEqual(CLOSED_REFUSAL)
+    expect(transaction.replace([renameProject('After the close')])).toEqual(CLOSED_REFUSAL)
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+
+  it('leaves the transaction of a closed handle not open and raises no notice when it is discarded', async () => {
+    const { handle, notices } = await openStored()
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+    const transaction = handle.session.beginTransaction('Rename')
+    const openBeforeDiscard = transaction.isOpen()
+
+    transaction.discard()
+
+    expect([openBeforeDiscard, transaction.isOpen()]).toEqual([false, false])
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual([])
+  })
+})

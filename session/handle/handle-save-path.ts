@@ -1,5 +1,6 @@
 import type { ProjectLockHold } from '../../storage'
 import type { Autosave } from '../autosave/create-autosave'
+import type { EditorSession } from '../editor-session/editor-session'
 import { callGuardedAsync } from '../guarded-call'
 import type { HandOver } from './handle-internals'
 import type { RecordKeeper } from './handle-record'
@@ -20,11 +21,21 @@ function failedWith(error: unknown): SaveOutcome {
   return { ok: false, message: messageOf(error) }
 }
 
+/**
+ * Whether a close has work left once it committed the change in progress. The commit and the check
+ * run with no wait between them, so a transaction begun while a flush ran is written too.
+ */
+function hasWorkLeftOnceCommitted(parts: SavePathParts): boolean {
+  parts.session.commitChangeInProgress()
+  return parts.autosave.hasWorkLeft()
+}
+
 /** What a handle saves, flushes, and closes with. */
 export interface SavePathParts {
   readonly autosave: Autosave
   readonly hold: ProjectLockHold
   readonly records: RecordKeeper
+  readonly session: EditorSession
 }
 
 export interface SavePath {
@@ -117,8 +128,9 @@ export function createSavePath(parts: SavePathParts): SavePath {
     state.closed ? Promise.resolve(CLOSED_OUTCOME) : autosave.flush().then(() => SAVED, failedWith)
 
   const endOnce = async (afterEnd: () => Promise<void>): Promise<SaveOutcome> => {
+    parts.session.commitChangeInProgress()
     let outcome = await flush()
-    while (outcome.ok && autosave.hasWorkLeft()) {
+    while (outcome.ok && hasWorkLeftOnceCommitted(parts)) {
       outcome = await flush()
     }
     if (!outcome.ok) {

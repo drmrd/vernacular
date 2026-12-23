@@ -891,7 +891,7 @@ Layered from broad-and-fast to narrow-and-expensive. No upper bounds on test cou
 
 **Unit tests** cover every pure function, command handler, registry resolver, parser, geometry primitive in `core/`. Coverage target ≥ 90% on `core/`. No mocks for owned code; mocks only at I/O boundaries.
 
-**Property-based tests** cover geometry under random configurations, units round-trip, color round-trip, file format migrations, command coalescing. Failing seeds logged for reproducibility.
+**Property-based tests** cover geometry under random configurations, units round-trip, color round-trip, file format migrations. Failing seeds logged for reproducibility.
 
 **Integration tests** cover `core/` end-to-end flows: scene graph derivation, asset registry resolution, command dispatch with undo across entities, importer wiring. Pure TS.
 
@@ -1106,7 +1106,7 @@ Phased delivery with public alpha at phase 3 and public beta at phase 5. Each ph
 - Pan/zoom Canvas + DOM overlay; grid + rulers
 - Selection (click, marquee, multi-select)
 - Copy/paste/delete/move/rotate
-- System-level undo/redo with coalescing, kept for the session
+- System-level undo/redo with a drag or a key run as one step, kept for the session
 - Units (imperial + metric, multi-format, tolerant parsing)
 - `FileSystemFolderProjectStore` + `OPFSProjectStore` + `ZipBundleProjectStore`
 - Save/open/recent projects

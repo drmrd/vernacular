@@ -27,6 +27,7 @@ const SPARE_SURFACES: readonly SurfaceRef[] = [
   { kind: 'roof-plane', roofId: ids.spareRoof, edgeId: 'south', tier: 1 },
   { kind: 'roof-deck', roofId: ids.spareRoof },
   { kind: 'roof-trim', roofId: ids.spareRoof },
+  { kind: 'roof-gutter', roofId: ids.spareRoof },
   { kind: 'porch-floor', porchId: ids.sparePorch },
   { kind: 'porch-part', porchId: ids.sparePorch, part: 'columns' },
 ]

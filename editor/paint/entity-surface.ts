@@ -24,11 +24,12 @@ export type PaintTargetChange =
 /**
  * The paint target a selection implies. One selected wall targets a face of that wall,
  * one selected room targets its floor, one selected roof targets the whole roof unless a
- * plane or the deck of it is already the target, one selected chimney stack targets its
- * one surface, one selected bay targets the first face of its first facet unless a face of
- * one of its facets is already the target, and any other single entity has no paintable face, so the target is cleared.
- * An empty or multiple selection, and a room that the scene graph does not hold, leave the
- * active surface as it is. A surface that already belongs to the selected entity is kept.
+ * plane, the deck, or the gutter lining of it is already the target, one selected chimney
+ * stack targets its one surface, one selected bay targets the first face of its first facet
+ * unless a face of one of its facets is already the target, and any other single entity has no
+ * paintable face, so the target is cleared. An empty or multiple selection, and a room that the
+ * scene graph does not hold, leave the active surface as it is. A surface that already belongs
+ * to the selected entity is kept.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -64,8 +65,9 @@ function keepOwnOrSelect(activeIsOwn: boolean, surface: SurfaceRef): PaintTarget
 }
 
 function roofPaintTarget(roofId: string, active: SurfaceRef | null): PaintTargetChange {
-  const isPlaneOfRoof = active?.kind === 'roof-plane' || active?.kind === 'roof-deck'
-  const activeIsOwn = isPlaneOfRoof && active.roofId === roofId
+  const isPartOfRoof =
+    active?.kind === 'roof-plane' || active?.kind === 'roof-deck' || active?.kind === 'roof-gutter'
+  const activeIsOwn = isPartOfRoof && active.roofId === roofId
   return keepOwnOrSelect(activeIsOwn, { kind: 'roof-plane', roofId })
 }
 

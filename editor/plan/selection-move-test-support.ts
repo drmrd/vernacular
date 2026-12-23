@@ -196,11 +196,37 @@ function providersFor(selection: SelectionStore, editors?: ElementEditorRegistry
   }
 }
 
+/**
+ * A session whose transactions send the commands they hold to `dispatch` when they commit and
+ * send nothing when discarded, so a drag reads as the commands it ended with.
+ */
+function sessionSendingCommitsTo(dispatch: (command: unknown) => void): EditorSession {
+  const beginTransaction = () => {
+    let held: readonly unknown[] = []
+    return {
+      replace: (commands: readonly unknown[]) => {
+        held = commands
+        return { status: 'unchanged' }
+      },
+      commit: () => {
+        held.forEach((command) => dispatch(command))
+        held = []
+        return { status: 'unchanged' }
+      },
+      discard: () => {
+        held = []
+      },
+      isOpen: () => true,
+    }
+  }
+  return { dispatch, beginTransaction } as unknown as EditorSession
+}
+
 /** Mounts the hook once, so a drag can press, move, and release through the same state. */
 export function mountSelectionMove(scene: PressScene, options: SelectionMoveOptions = {}) {
   const { tool = 'select', editors } = options
   const dispatch = vi.fn()
-  const session = { dispatch } as unknown as EditorSession
+  const session = sessionSendingCommitsTo(dispatch)
   const selection = createSelectionStore()
   selection.setSelection([...scene.selectedIds].map(elementRefOf))
   const wrapper = providersFor(selection, editors)
@@ -212,6 +238,7 @@ export function mountSelectionMove(scene: PressScene, options: SelectionMoveOpti
     viewport: VIEWPORT,
     preferences: DEFAULT_METRIC_PREFERENCES,
     hiddenNodeIds: scene.hiddenNodeIds ?? new Set(),
+    activeFloorId: null,
   }
   const hook = renderHook(() => useSelectionMove(deps), { wrapper })
   const send = (handler: 'onPointerDown' | 'onPointerMove' | 'onPointerUp', event: unknown) => {
@@ -228,7 +255,9 @@ export function mountSelectionMove(scene: PressScene, options: SelectionMoveOpti
       send('onPointerDown', pointerEventAt(world, button)),
     move: (world: Point) => send('onPointerMove', pointerEventAt(world, PRIMARY_BUTTON)),
     release: (world: Point) => send('onPointerUp', pointerEventAt(world, PRIMARY_BUTTON)),
-    ghost: () => hook.result.current.ghost,
+    // Read loosely: a preview that is not drawn at all reads as none.
+    ghost: (): readonly PreviewSegment[] =>
+      (hook.result.current as { ghost?: readonly PreviewSegment[] }).ghost ?? [],
     readout: () => hook.result.current.readout,
   }
 }

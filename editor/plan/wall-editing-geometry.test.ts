@@ -206,6 +206,7 @@ function mountWallEditing(wall: [Point, Point]) {
       walls,
       viewport: VIEWPORT,
       preferences: DEFAULT_METRIC_PREFERENCES,
+      scope: { tool: 'select', activeFloorId: null },
     })
   })
   const editedWall = () => session.getProject().floors[0]!.walls[0]!
@@ -290,6 +291,7 @@ function mountOpeningResizing() {
       graph,
       viewport: VIEWPORT,
       preferences: DEFAULT_METRIC_PREFERENCES,
+      scope: { tool: 'select', activeFloorId: null },
     })
   })
   const jambs = openingJambs(session.getSceneGraph().openings[0]!)

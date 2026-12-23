@@ -10,6 +10,7 @@ export type RuleNameWithoutDetail =
   | 'opening/not-on-floor'
   | 'site/ground-level'
   | 'session/closed'
+  | 'session/transaction-ended'
 
 type RoofRuleName =
   | 'roof/id-separator'
@@ -19,12 +20,16 @@ type RoofRuleName =
   | 'roof/needs-eave'
   | 'roof/no-such-edge'
   | 'roof/edge-kinds-empty'
+  | 'roof/edge-gutters-empty'
   | 'roof/pitch-range'
   | 'roof/overhang-range'
   | 'roof/plate-height'
   | 'roof/profile-break-count'
   | 'roof/break-height'
   | 'roof/upper-pitch'
+  | 'roof/gutter-width'
+  | 'roof/gutter-depth'
+  | 'roof/gutter-on-eave'
   | 'roof/supported-extent'
   | 'roof/has-face'
 
