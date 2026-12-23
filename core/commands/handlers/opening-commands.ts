@@ -7,7 +7,7 @@ import { assertNonNegativeLength, assertPositiveLength } from '../../units/lengt
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
-import { changeOpening, requireOpening } from './change-opening'
+import { changeOpening, changeOpeningStretch, requireOpening } from './change-opening'
 import { mapTargetFloor } from './map-target-floor'
 import {
   SET_OPENING_PROJECTION,
@@ -91,10 +91,7 @@ export function moveOpening(
 
 const moveOpeningHandler: CommandHandler<Project, MoveOpeningParams> = {
   apply(state, params) {
-    changeOpening(state, params, (opening) => ({
-      ...opening,
-      position: params.position,
-    }))
+    changeOpeningStretch(state, params, (opening) => ({ ...opening, position: params.position }))
   },
 }
 
