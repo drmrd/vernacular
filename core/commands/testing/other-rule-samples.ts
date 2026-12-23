@@ -10,8 +10,9 @@ import { placeOpening, setOpeningProjection } from '../handlers/opening-commands
 import { addDimension } from '../handlers/dimension-commands'
 import { addStair } from '../handlers/stair-commands'
 import { renameProject } from '../handlers/project-commands'
+import { calibrateUnderlay } from '../handlers/underlay-commands'
 import { addWall } from '../handlers/wall-commands'
-import { createDimension, createOpening, createStair } from '../../model/factories'
+import { createDimension, createOpening, createStair, createUnderlay } from '../../model/factories'
 import { boxRoof } from './box-roof'
 import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
@@ -76,6 +77,15 @@ const STAIR_FROM_THE_TOP_FLOOR = createStair({
   connection: { fromFloorId: FIXTURE_IDS.upperFloor, toFloorId: FIXTURE_IDS.groundFloor },
 })
 
+const PLACEMENT_WITH_NO_SCALE = {
+  ...createUnderlay({
+    image: { scope: 'project', contentHash: 'deadbeef' },
+    width: 1024,
+    height: 768,
+  }).placement,
+  millimetersPerPixel: 0,
+}
+
 export const OTHER_RULE_SAMPLES = [
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { width: 0 })),
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { depth: 0 })),
@@ -104,4 +114,7 @@ export const OTHER_RULE_SAMPLES = [
   entry('dimension/minimum-length', () => addDimension(ids.groundFloor, DIMENSION_OF_NO_LENGTH)),
   entry('stair/floor-above', () => addStair(STAIR_FROM_THE_TOP_FLOOR)),
   entry('name/not-empty', () => renameProject('   ')),
+  entry('underlay/calibration', () =>
+    calibrateUnderlay(ids.groundFloor, ids.mainUnderlay, PLACEMENT_WITH_NO_SCALE),
+  ),
 ]

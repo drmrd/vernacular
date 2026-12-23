@@ -298,3 +298,20 @@ describe('a calibration that cannot commit stays armed', () => {
     expect(current().underlay.armedUnderlayId).toBe(ARMED_ID)
   })
 })
+
+describe('a calibration between two clicks on one point', () => {
+  it('says so, sends nothing, and leaves the underlay armed', () => {
+    const { dispatch, notify, current } = mountArmedCalibration()
+
+    act(() => {
+      current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
+    })
+    act(() => {
+      current().layer.calibration.onPointerDown(clickAt(FIRST_CLICK))
+    })
+
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(current().underlay.armedUnderlayId).toBe(ARMED_ID)
+  })
+})
