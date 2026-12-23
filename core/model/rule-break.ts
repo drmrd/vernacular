@@ -25,7 +25,7 @@ type RuleCheck = () => void
  * Why the check is refused, or null. An error that names no rule, which a value from a damaged file
  * can cause, is no break, and it must not keep the project from opening.
  */
-function refusalOf(check: RuleCheck): Rejection | null {
+export function refusalOf(check: RuleCheck): Rejection | null {
   try {
     check()
     return null

@@ -6,6 +6,7 @@ import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchParameters, PorchSteps, PorchSupports } from '../model/porch'
 import { checkNumber, requireRule } from '../model/require-rule'
 import type { Roof } from '../model/roof'
+import { refusalOf } from '../model/rule-break'
 import type { Floor, Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
@@ -280,4 +281,9 @@ export function acceptedPorch(porch: Porch): Porch | undefined {
   } catch {
     return undefined
   }
+}
+
+/** The sentence of the first rule that `checkedPorch` refuses the porch by, or undefined for none. */
+export function porchRuleRefusal(porch: Porch): string | undefined {
+  return refusalOf(() => checkedPorch(porch))?.message
 }
