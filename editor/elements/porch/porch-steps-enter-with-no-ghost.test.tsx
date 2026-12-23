@@ -1,3 +1,4 @@
+import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../../core'
 import {
@@ -74,6 +75,21 @@ function expectOnlyTheGhostToShow({ mounted, candidate }: WithNoGhost, flights: 
   mounted.expectGhostToShow(mounted.drawnAt(candidate))
 }
 
+/** Takes the focus off the control that holds it, as a click on a blank part of the window does. */
+function takeTheFocusOffTheControls(): void {
+  act(() => (document.activeElement as HTMLElement).blur())
+  expect(document.activeElement).toBe(document.body)
+}
+
+/** Holds the key with no control focused: the first keydown, then `event.repeat` ones. */
+function holdWithNoFocus(key: HeldKey, presses: number): void {
+  const init = { key, code: key === ' ' ? 'Space' : key }
+  for (let press = 0; press < presses; press += 1) {
+    fireEvent.keyDown(document.body, { ...init, repeat: press > 0 })
+  }
+  fireEvent.keyUp(document.body, init)
+}
+
 describe('Enter or Space on the armed "Add steps" while no ghost shows', () => {
   it.each(WAYS_TO_LOSE_THE_GHOST)(
     'shows the ghost and says where it stands %s, and the next Enter adds that flight',
@@ -107,6 +123,21 @@ describe('Enter or Space on the armed "Add steps" while no ghost shows', () => {
 
       expectOnlyTheGhostToShow(armed, flights)
       holdOnAddSteps(key, 1)
+      expect(armed.mounted.current().steps).toHaveLength(flights + 1)
+    },
+  )
+
+  it.each(HELD_KEYS)(
+    'adds nothing while %s is held with the focus off "Add steps", and adds the flight at the next press',
+    async (_name, key) => {
+      const armed = await afterThePointerLeftThePlan()
+      const flights = armed.mounted.current().steps.length
+      takeTheFocusOffTheControls()
+
+      holdWithNoFocus(key, HELD_PRESSES)
+
+      expectOnlyTheGhostToShow(armed, flights)
+      holdWithNoFocus(key, 1)
       expect(armed.mounted.current().steps).toHaveLength(flights + 1)
     },
   )
