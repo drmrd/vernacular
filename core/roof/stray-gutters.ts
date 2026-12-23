@@ -21,3 +21,14 @@ export function withoutStrayGutters(roof: Roof): Roof {
   const outline = roof.outline.map((edge) => (hasStrayGutter(edge) ? withoutGutter(edge) : edge))
   return { ...roof, outline }
 }
+
+/**
+ * The new outline with no gutter on an edge that is no eave and that already had such a gutter on
+ * the stored roof. A caller that moves the corners of the stored outline sends that gutter back.
+ */
+export function withoutStrayGuttersOf(stored: Roof, outline: readonly RoofEdge[]): RoofEdge[] {
+  const strayIds = new Set(stored.outline.filter(hasStrayGutter).map(({ id }) => id))
+  return outline.map((edge) =>
+    strayIds.has(edge.id) && hasStrayGutter(edge) ? withoutGutter(edge) : edge,
+  )
+}

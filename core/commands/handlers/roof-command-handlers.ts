@@ -3,7 +3,7 @@ import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
 import { checkedRoof } from '../../roof/roof-rules'
-import { withoutGutter, withoutStrayGutters } from '../../roof/stray-gutters'
+import { withoutGutter, withoutStrayGutters, withoutStrayGuttersOf } from '../../roof/stray-gutters'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -105,11 +105,15 @@ const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
 }
 
 // A gutter that the stored roof has on an edge that is no eave goes away with any change.
-function withRoofChanged(floor: Floor, roofId: string, change: (roof: Roof) => Roof): Floor {
+function withRoofChanged(
+  floor: Floor,
+  roofId: string,
+  change: (roof: Roof, stored: Roof) => Roof,
+): Floor {
   return {
     ...floor,
-    roofs: (floor.roofs ?? []).map((roof) =>
-      roof.id === roofId ? change(withoutStrayGutters(roof)) : roof,
+    roofs: (floor.roofs ?? []).map((stored) =>
+      stored.id === roofId ? change(withoutStrayGutters(stored), stored) : stored,
     ),
   }
 }
@@ -119,8 +123,8 @@ const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
     mapTargetFloor(state, params.floorId, (floor) =>
-      withRoofChanged(floor, params.roofId, (roof) =>
-        checkedRoof({ ...roof, outline: params.outline }),
+      withRoofChanged(floor, params.roofId, (roof, stored) =>
+        checkedRoof({ ...roof, outline: withoutStrayGuttersOf(stored, params.outline) }),
       ),
     )
   },
