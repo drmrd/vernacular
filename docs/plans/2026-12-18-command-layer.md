@@ -534,6 +534,15 @@ The comparison of rows 24 to 26 decided elements by identity and parts and floor
 | 84  | A paste whose openings overlap on one wall, and a translate that would leave an opening over another, are rejected                                                                                      | `core/commands/handlers/transform-commands.test.ts`, `core/commands/handlers/element-translate-command.test.ts` | `core/commands/handlers/transform-commands.ts`, the opening kind's translate edit in `core/scene/opening-kind.ts`                                                                                           | core   |
 | 85  | No path leaves two overlapping openings on one wall: pointer placement, pointer move, pointer resize, keyboard move, paste, and a direct dispatch; the editor clamps as before and shows no new refusal | `tests/cross-layer/no-overlapping-openings.test.tsx`                                                            | `editor/plan/use-opening-placement.ts`, `authoring-tool-handlers.ts`, `use-opening-editing.ts`, `use-opening-resizing.ts`, `opening-inspector.tsx`, only where a path does not yet call the shared function | editor |
 
+Note of 23 December 2026, on what was built and where it differs from the rows above:
+
+- An opening has no translate edit, because it rides its host wall. `elements/translate` cannot put one opening on another, so cycle 84 covers the paste only.
+- `opening/no-overlap` also covers the bays of the wall, each where it is drawn (`drawnBays`). Its detail is `{ openingIds, bayIds }`. The deciding function is `openingOverlapRejection` in `core/model/opening-overlap.ts`, and the handlers call it through `requireClearWall`.
+- Only a new opening and a new position or width are judged. No command changes the wall of an opening. A change of the height, the sill, the swing, or the type of an opening in a stored overlap is applied.
+- The commands that change or remove an opening refuse one that the floor does not hold with `opening/not-on-floor` (#1722). Removing one is refused as well. `markMainEntrance` on a missing target stays a no-op (ADR-0204).
+- Cycle 88 (`opening/host-wall`) was built here, because the overlap rule needs a wall to judge.
+- Cycle 85 needed no change in `editor/`. The pointer paths clamp already, and the arrow keys do not move an opening along its wall.
+
 ### #1462 Enforce the remaining editor-only rules in handlers
 
 Each cycle adds the rule name with its detail type, a sample in the typed table, the check in the handlers, and the editor caller's use of the same `core/` function. The first test file in each row is `core/commands/handlers/<area>-rules.test.ts` unless a file is named.
@@ -558,6 +567,19 @@ Each cycle adds the rule name with its detail type, a sample in the typed table,
 | 101 | `roof/pitch-range` has one deciding function: the roof handlers and the pitch field both call it, and `parsePitch` compares against no limit itself. The architecture test lists the functions of section 10.3 and fails when `editor/` holds a refusal of its own for one of them                                                                                                                                                                                                                                                            | add roofs, set roof parameters (enforced already)              | `core/roof/roof-rules.test.ts`, `editor/elements/pitch-entry.test.ts`, `tests/architecture/rules-live-in-core.test.ts`                                      | `core/roof/roof-rules.ts`, `editor/elements/pitch-entry.ts`; the architecture test has no allow list                                                                                                                                                                                                                                                                              | core, editor, tests   |
 
 No tool habit of section 10.3 stays in `editor/`, so the architecture test has no allow list. Cycles 97 to 100 change what the shipped Roof and Chimney tools refuse, so the pull request text says so in plain words: a rectangle under a roof with another footprint is placed, a story with a hand-drawn roof can be covered, and a move, an inspector edit, or a press that makes two stacks overlap on a shared floor is refused.
+
+Note of 23 December 2026, on what was built and where it differs from the rows above:
+
+- Three cycles came before cycle 86. A refused paste, a refused drag or resize of an opening, and a refused placement each say what stands in the way, and a bay window is named as one. `useDragRefusal` in `editor/plan/` shows the sentence of a refused drag.
+- The deciding functions are listed in the table of specification section 10.3. The files `core/model/wall-rules.ts` and `core/model/dimension-rules.ts` were not needed, because `core/geometry/tolerance.ts` decides both. `core/model/floor-rules.ts` and `core/model/underlay-rules.ts` are new.
+- Cycle 86: a typed width that does not fit around the center slides the opening along its wall. When the free stretch is too short, the opening stays as it is and the field names the widest width that fits (note in ADR-0122). An opening that keeps its place may keep its reach past the end, and a moved one must land on the wall.
+- Cycle 87: the sentence gives the narrowest width in the unit of the project. On a wall shorter than any opening it says that the wall is too short. The width field sends the width as it was typed, so one that is too narrow, zero, or negative is refused at the field and the stored width stays (note in ADR-0122).
+- Cycle 91: a start floor that the project does not hold is refused too.
+- Cycle 95: the north bearing is checked for being finite. Any number of degrees is a bearing. A latitude or longitude that keeps its stored value is not judged, so one stored out of range does not stop a change to the other.
+- Cycle 96 covers the ceiling height and the elevation of `addFloor` as well.
+- Cycle 98: `has-roofs` is decided after the cover is worked out, so it is the last reason and not the first.
+- Cycle 99: two stacks that already overlap are refused only when the change makes the overlap larger. An overlap of up to 1 square millimeter counts as touching.
+- Row 104 has to allow an edit that leaves a break no worse, as specification section 10.4 now says.
 
 ### #1648 Report rule breaks when a project opens
 

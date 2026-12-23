@@ -1,10 +1,9 @@
-import { requireRule } from '../../model/require-rule'
 import type { Opening, Project } from '../../model/types'
 import { assertNonNegativeLength } from '../../units/length-bounds'
 import type { CommandHandler, CommandOf } from '../command'
 import type { OpeningCommands } from './opening-commands'
+import { requireOpening } from './change-opening'
 import { mapTargetFloor } from './map-target-floor'
-import { requireFloor } from './require-floor'
 
 export const SET_OPENING_PROJECTION = 'floor/set-opening-projection'
 
@@ -39,12 +38,7 @@ function withProjection(opening: Opening, projection: number | null): Opening {
 
 export const setOpeningProjectionHandler: CommandHandler<Project, SetOpeningProjectionParams> = {
   apply(state, { floorId, openingId, projection }) {
-    const floor = requireFloor(state, floorId)
-    requireRule(
-      floor.openings.some((opening) => opening.id === openingId),
-      'opening/not-on-floor',
-      `Opening ${openingId} does not exist on floor ${floorId}`,
-    )
+    requireOpening(state, { floorId, openingId })
     if (projection !== null) assertNonNegativeLength(projection, 'Projection')
     mapTargetFloor(state, floorId, (target) => ({
       ...target,

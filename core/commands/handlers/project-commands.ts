@@ -1,4 +1,6 @@
 import { createFloor, type NewFloorOptions } from '../../model/factories'
+import { requireCeilingHeight, requireFloorElevation } from '../../model/floor-rules'
+import { requireName } from '../../model/name-rules'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag, UnitSystem } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -166,6 +168,7 @@ export function setProjectStyle(
 // nested object in place would leave the change invisible to undo.
 const renameProjectHandler: CommandHandler<Project, RenameProjectParams> = {
   apply(state, params) {
+    requireName(params.name)
     state.meta = { ...state.meta, name: params.name }
   },
 }
@@ -179,6 +182,8 @@ const setUnitsHandler: CommandHandler<Project, SetUnitsParams> = {
 const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
   apply(state, params) {
     const { floor } = params
+    requireCeilingHeight(floor.defaultCeilingHeight, state.meta.units)
+    requireFloorElevation(floor.elevation)
     state.floors = [
       ...state.floors,
       { ...floor, openings: floor.openings.map(withoutEntranceMark) },
@@ -199,6 +204,7 @@ const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
 
 const renameFloorHandler: CommandHandler<Project, RenameFloorParams> = {
   apply(state, params) {
+    requireName(params.name)
     state.floors = state.floors.map((floor) =>
       floor.id === params.floorId ? { ...floor, name: params.name } : floor,
     )
@@ -220,6 +226,7 @@ const reorderFloorHandler: CommandHandler<Project, ReorderFloorParams> = {
 
 const setFloorCeilingHeightHandler: CommandHandler<Project, SetFloorCeilingHeightParams> = {
   apply(state, params) {
+    requireCeilingHeight(params.height, state.meta.units)
     state.floors = state.floors.map((floor) =>
       floor.id === params.floorId ? { ...floor, defaultCeilingHeight: params.height } : floor,
     )
@@ -228,6 +235,7 @@ const setFloorCeilingHeightHandler: CommandHandler<Project, SetFloorCeilingHeigh
 
 const setFloorElevationHandler: CommandHandler<Project, SetFloorElevationParams> = {
   apply(state, params) {
+    requireFloorElevation(params.elevation)
     state.floors = state.floors.map((floor) =>
       floor.id === params.floorId ? { ...floor, elevation: params.elevation } : floor,
     )

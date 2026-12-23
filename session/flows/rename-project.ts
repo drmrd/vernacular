@@ -1,4 +1,4 @@
-import { renameProject as renameProjectCommand } from '../../core'
+import { isBlankName, renameProject as renameProjectCommand } from '../../core'
 import type { DocumentHandle, OpenFailure } from '../handle/handle-types'
 import { openDocumentHandle } from '../handle/open-document-handle'
 import { storageUnavailable } from '../handle/thrown-failures'
@@ -74,10 +74,10 @@ export async function renameProject(
   current: DocumentHandle | undefined,
   { id, name }: RenameRequest,
 ): Promise<RenameResult> {
-  const trimmed = name.trim()
-  if (trimmed === '') {
+  if (isBlankName(name)) {
     return { ok: true, renamed: false }
   }
+  const trimmed = name.trim()
   try {
     return current?.id === id
       ? await renameOpenProject(current, trimmed)

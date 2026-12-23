@@ -1,6 +1,7 @@
 import { SNAP_KIND_LABELS } from '../commands/snap-commands'
 import type { ToolId } from '../tools/active-tool-context'
 import type { OverlayEntity } from './overlay-entities'
+import { rejectionMessage, type CommitOutcome } from './rejection-message'
 import type { SnapResult } from './snap'
 
 // The readouts name a snap through the same label map the snapping panel and the
@@ -36,12 +37,25 @@ export function snapAnnouncement(snap: SnapResult | null): string {
   return `Snapped to ${snapLabel(snap)}`
 }
 
-/** Why a placement put nothing on the plan. */
-export type PlacementRefusal = 'no-host-wall' | 'opening-overlap' | 'no-floor-above'
+/** The sentence of the rule by which the project itself refused a placement. */
+export type RuleSentence = string & { readonly saidBy: 'rule' }
+
+/** Why a placement put nothing on the plan: a cause that the tool found, or the project's rule. */
+export type PlacementRefusal =
+  | 'no-host-wall'
+  | 'opening-overlap'
+  | 'bay-overlap'
+  | 'no-floor-above'
+  | RuleSentence
+
+/** The sentence of the rule that refused a dispatched placement, or null when none did. */
+export function ruleRefusal(outcome: CommitOutcome): RuleSentence | null {
+  return rejectionMessage(outcome) as RuleSentence | null
+}
 
 /**
  * Plain text for a refused placement, naming the cause rather than the rule, so
- * the two ways an opening can be refused do not read alike and the stair refusal
+ * the ways an opening can be refused do not read alike and the stair refusal
  * names the floor that would fix it. Shown on the canvas and announced.
  */
 export function placementRefusalMessage(refusal: PlacementRefusal): string {
@@ -50,13 +64,17 @@ export function placementRefusalMessage(refusal: PlacementRefusal): string {
       return 'No wall here to host the opening'
     case 'opening-overlap':
       return 'That would overlap an opening already in this wall'
+    case 'bay-overlap':
+      return 'That would overlap a bay window in this wall'
     case 'no-floor-above':
       return 'Add a floor above to place stairs'
+    default:
+      return refusal
   }
 }
 
 // The tool a refusal can only have come from: the stair tool raises the missing
-// floor above, and both opening causes come from the opening tool.
+// floor above, and the other causes come from the opening tool.
 function refusingTool(refusal: PlacementRefusal): ToolId {
   return refusal === 'no-floor-above' ? 'place-stair' : 'place-opening'
 }

@@ -4,7 +4,7 @@ import type { Point } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { COVERED_RECTANGLE_SENTENCE } from './roof-tool-messages'
 import { axisRectangle, liveRegionText, roofCorners } from './roof-tool-plan-test-support'
-import { armRoofTool, mountRoofTool } from './roof-tool-test-support'
+import { armRoofTool, coverStory, mountRoofTool, planNotice } from './roof-tool-test-support'
 
 const FIRST: Point = { x: 2000, y: 1500 }
 const SECOND: Point = { x: 5000, y: 4000 }
@@ -71,18 +71,19 @@ describe('two presses with the Roof tool over an existing roof', () => {
     ])
   })
 
-  it('inside a larger existing roof add no roof and say a roof covers the rectangle', async () => {
+  it('inside a larger existing roof add a second roof, which has a footprint of its own', async () => {
     const { pressAt, roofs, dispatched } = await mountArmed()
     pressAt(LARGE_FIRST)
     pressAt(LARGE_SECOND)
-    expect(roofs()).toHaveLength(1)
 
     pressAt(FIRST)
     pressAt(SECOND)
 
-    expect(roofs()).toHaveLength(1)
-    expect(dispatched()).toHaveLength(1)
-    expect(liveRegionText()).toBe(COVERED_RECTANGLE_SENTENCE)
+    expect(dispatched()).toHaveLength(2)
+    expect(roofs().map(roofCorners)).toEqual([
+      axisRectangle(LARGE_FIRST, LARGE_SECOND),
+      axisRectangle(FIRST, SECOND),
+    ])
   })
 
   it('that reach past the eave of an existing roof add a second roof', async () => {
@@ -115,14 +116,28 @@ describe('two Enter presses with the Roof tool over an existing roof', () => {
     ])
   })
 
-  it('inside a larger existing roof add no roof and say a roof covers the rectangle', async () => {
+  it('inside a larger existing roof add a second roof', async () => {
     const mounted = await mountArmed()
     await pressEnterAt(mounted, LARGE_FIRST, LARGE_SECOND)
-    expect(mounted.roofs()).toHaveLength(1)
 
     await pressEnterAt(mounted, FIRST, SECOND)
 
-    expect(mounted.roofs()).toHaveLength(1)
-    expect(liveRegionText()).toBe(COVERED_RECTANGLE_SENTENCE)
+    expect(mounted.roofs().map(roofCorners)).toEqual([
+      axisRectangle(LARGE_FIRST, LARGE_SECOND),
+      axisRectangle(FIRST, SECOND),
+    ])
+  })
+})
+
+describe('"Cover this story" over a roof drawn by hand', () => {
+  it('covers the story, whose own roof has another footprint', async () => {
+    const { pressAt, roofs } = await mountArmed()
+    pressAt(FIRST)
+    pressAt(SECOND)
+
+    await coverStory()
+
+    expect(planNotice()).toBeNull()
+    expect(roofs()).toHaveLength(2)
   })
 })

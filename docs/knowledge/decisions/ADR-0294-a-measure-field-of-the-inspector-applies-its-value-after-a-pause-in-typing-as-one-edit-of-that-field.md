@@ -79,7 +79,8 @@ touch screen, a second field with no blur of the first.
    value. After a pause the rule's sentence stands under the field with the `status` role, so a screen
    reader waits for the typing. At Enter the same sentence has the `alert` role, because the user
    asked for a result. A blur with refused or unreadable text commits the last accepted value. The
-   field never clamps and holds no copy of a rule.
+   field never clamps and holds no copy of a rule. An angle field that is not live, such as a side
+   angle of a bay, also shows a refusal under itself, at Enter or blur and with the `alert` role.
 
 5. **The text stays as typed until the edit ends.** It does not follow the stored value in between.
    Otherwise "2.0" would turn into "2" and nobody could type "2.05".
@@ -140,8 +141,7 @@ touch screen, a second field with no blur of the first.
   it was before the edit.
 - The opacity slider of an underlay still makes one undo step for each value it passes through. It can
   use `useLiveEdit`.
-- A refused angle is not shown at its field (#1740).
-- Fields that are not live show a refusal with no `status` or `alert` role.
+- A length field that is not live shows a refusal with no `status` or `alert` role.
 - A plate height that follows the walls becomes a set height once another height was applied, even if
   the user types the wall height again before Enter. Escape or "Use wall height" gives the link back.
 - A value typed less than 300 ms before the field is taken away with no blur is lost. It was never

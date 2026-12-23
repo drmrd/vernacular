@@ -32,7 +32,8 @@ function useSelectionTurnKey(
     (event) => {
       if (walkRuns()) return
       const announce = (announcement: string): void => show({ announcement })
-      handleSelectionTurnKey(event, { session, selection, editors, announce, runRef })
+      const showRefusal = (notice: string): void => show({ notice })
+      handleSelectionTurnKey(event, { session, selection, editors, announce, showRefusal, runRef })
     },
     [session, selection, editors, show, walkRuns],
   )
@@ -51,6 +52,7 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
   const { session, selection, clipboard, selectedIds, tool, activeFloorId } = deps
   const kinds = useElementKinds()
   const handleTurnKey = useSelectionTurnKey(session, selection)
+  const { show } = useToolFeedback()
   useEffect(() => {
     if (tool !== 'select') {
       return undefined
@@ -62,6 +64,7 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
       selectedIds,
       kinds,
       activeFloorId,
+      showRefusal: (notice) => show({ notice }),
     }
     const listener = (event: KeyboardEvent): void => {
       handleSelectionKey(event, ctx)
@@ -71,5 +74,5 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
     return () => {
       window.removeEventListener('keydown', listener)
     }
-  }, [session, selection, clipboard, selectedIds, kinds, handleTurnKey, tool, activeFloorId])
+  }, [session, selection, clipboard, selectedIds, kinds, handleTurnKey, show, tool, activeFloorId])
 }

@@ -1,5 +1,8 @@
+import { isUnderlayScale } from '../../geometry/calibration'
 import { translatePoint } from '../../geometry/point'
+import { requireRule } from '../../model/require-rule'
 import type { Floor, Point, Project, Underlay, UnderlayPlacement } from '../../model/types'
+import { checkUnderlayOpacity } from '../../model/underlay-rules'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -68,6 +71,11 @@ export function calibrateUnderlay(
 
 const calibrateUnderlayHandler: CommandHandler<Project, CalibrateUnderlayParams> = {
   apply(state, params) {
+    requireRule(
+      isUnderlayScale(params.placement.millimetersPerPixel),
+      'underlay/calibration',
+      'The scale of an underlay must be a number above 0',
+    )
     mapTargetFloor(state, params.floorId, (floor) =>
       mapTargetUnderlay(floor, params.underlayId, (underlay) => ({
         ...underlay,
@@ -133,6 +141,7 @@ export function setUnderlayOpacity(
 
 const setUnderlayOpacityHandler: CommandHandler<Project, SetUnderlayOpacityParams> = {
   apply(state, params) {
+    checkUnderlayOpacity(params.opacity)
     mapTargetFloor(state, params.floorId, (floor) =>
       mapTargetUnderlay(floor, params.underlayId, (underlay) => ({
         ...underlay,

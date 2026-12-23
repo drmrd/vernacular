@@ -9,7 +9,7 @@ import {
   type Project,
 } from '../../core'
 import { sampleBay } from '../../core/bay/bay-test-support'
-import { placementWouldOverlap } from './place-opening'
+import { placementOverlap, placementWouldOverlap } from './place-opening'
 
 const GROUND_FLOOR_ID = 'floor-ground'
 const UPPER_FLOOR_ID = 'floor-upper'
@@ -62,5 +62,24 @@ describe('placing an opening beside a bay', () => {
     const withDoor = projectWithBays([sampleBay()], [door])
 
     expect(placementWouldOverlap(withDoor, GROUND_FLOOR_ID, doorAt(1200))).toBe(true)
+  })
+})
+
+describe('what stands in the way of a new opening', () => {
+  const door = createOpening({
+    id: 'door-1',
+    type: 'door',
+    hostWallId: HOST_WALL_ID,
+    position: 1000,
+    width: 900,
+  })
+  const withDoor = projectWithBays([sampleBay()], [door])
+
+  it.each([
+    ['the bay', 3000, 'bay-overlap'],
+    ['the other opening', 1200, 'opening-overlap'],
+    ['nothing', 6500, null],
+  ])('is %s for a door at %s mm', (_what, position, inTheWay) => {
+    expect(placementOverlap(withDoor, GROUND_FLOOR_ID, doorAt(position))).toBe(inTheWay)
   })
 })

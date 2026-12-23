@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from 'react'
+import { isBlankName } from '../../core'
 import { Button, Field, isComposingKey } from '../design-system'
 
 export interface CardRenameFormProps {
@@ -20,7 +21,7 @@ function useSubmit(
   return (event) => {
     event.preventDefault()
     const trimmed = draft.trim()
-    if (trimmed === '' || trimmed === name) {
+    if (isBlankName(draft) || trimmed === name) {
       onCancel()
       return
     }

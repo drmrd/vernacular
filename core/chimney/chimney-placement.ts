@@ -1,7 +1,7 @@
-import { pointInPolygon } from '../geometry/polygon'
 import { createChimney } from '../model/factories'
 import type { Chimney, Point, Project } from '../model/types'
 import { chimneyFootprintCorners } from './chimney-footprint'
+import { cutsIntoAnotherStack } from './chimney-overlap'
 import type { ChimneyPose } from './chimney-pose'
 
 // Footprint queries need no identity; a fixed id avoids minting a UUID per pointer move.
@@ -20,11 +20,8 @@ export function chimneyPlacement(
   pose: ChimneyPose,
 ): ChimneyPlacement {
   if (!project.floors.some((floor) => floor.id === floorId)) return { refusal: 'no-floor' }
-  const occupied = (project.chimneys ?? []).some((existing) =>
-    pointInPolygon(pose.position, chimneyFootprintCorners(existing)),
-  )
-  if (occupied) return { refusal: 'occupied' }
-  return { chimney: defaultStackAt(pose, floorId, globalThis.crypto.randomUUID()) }
+  const chimney = defaultStackAt(pose, floorId, globalThis.crypto.randomUUID())
+  return cutsIntoAnotherStack(chimney, project) ? { refusal: 'occupied' } : { chimney }
 }
 
 /** The footprint corners of the stack `chimneyPlacement` builds from `pose`. */

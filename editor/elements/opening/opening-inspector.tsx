@@ -14,6 +14,7 @@ import type { CommitOutcome } from '../../plan/rejection-message'
 import {
   floorBays,
   floorOpenings,
+  floorWalls,
   modelOpeningById,
   selectedOpeningContext,
 } from '../../plan/opening-inspector-context'
@@ -71,6 +72,7 @@ export function OpeningInspector({
         units={project.meta.units}
         siblingOpenings={floorOpenings(project, selectedOpening.floorId)}
         siblingBays={floorBays(project, selectedOpening.floorId)}
+        siblingWalls={floorWalls(project, selectedOpening.floorId)}
         dispatch={dispatch}
       />
       <ProjectionField

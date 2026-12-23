@@ -107,7 +107,8 @@ in ADR-0275. A pointer that reports no type counts as a mouse.
 ### The refusal
 
 The "A chimney already stands there" refusal tests the snapped center, the center the new stack
-would really have.
+would really have. Since 2026-12-23 it tests the whole snapped footprint, not only the center (see the
+note in ADR-0275).
 
 ### The turn
 

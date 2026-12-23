@@ -18,7 +18,10 @@ import {
   createOpening,
   createDimension,
 } from '../../model/factories'
-import type { Floor, Project } from '../../model/types'
+import type { Floor, Opening, Project, Wall } from '../../model/types'
+import type { Bay } from '../../model/bay'
+import { sampleBay } from '../../bay/bay-test-support'
+import { rejectionOfOutcome } from '../testing/outcome-of'
 
 const FLOOR_ID = 'g'
 const FLOAT_TOLERANCE = 1e-9
@@ -180,6 +183,65 @@ describe('pasteEntities', () => {
     const instantiated = instantiatedFor(floorOf(project))
 
     expect(pasteEntities(FLOOR_ID, instantiated).type).toBe(PASTE_ENTITIES)
+  })
+})
+
+const PASTED_WALL_LENGTH_MM = 8000
+const BAY_POSITION_MM = 4000
+
+function doorOn(hostWallId: string, id: string, position: number): Opening {
+  return createOpening({ type: 'single-swing-door', hostWallId, position, id, width: 900 })
+}
+
+function pastedWall(): Wall {
+  const start = { x: 0, y: 3000 }
+  const end = { x: PASTED_WALL_LENGTH_MM, y: 3000 }
+  return createWall(start, end, { id: 'w-pasted', thickness: 150 })
+}
+
+function pasteOf({ openings = [] as Opening[], walls = [pastedWall()], bays = [] as Bay[] }) {
+  const ids = [...walls, ...openings, ...bays].map(({ id }) => id)
+  return pasteEntities(FLOOR_ID, { walls, openings, dimensions: [], bays, ids })
+}
+
+describe('a paste that would leave two openings sharing a stretch of one wall', () => {
+  it.each([
+    [
+      'two pasted openings on a pasted wall',
+      pasteOf({
+        openings: [doorOn('w-pasted', 'o-first', 1000), doorOn('w-pasted', 'o-second', 1300)],
+      }),
+    ],
+    [
+      'a pasted opening over one that stands on the floor',
+      pasteOf({ walls: [], openings: [doorOn('w1', 'o-added', 500)] }),
+    ],
+    [
+      'a pasted opening inside a pasted bay',
+      pasteOf({
+        openings: [doorOn('w-pasted', 'o-added', BAY_POSITION_MM)],
+        bays: [sampleBay({ hostWallId: 'w-pasted', position: BAY_POSITION_MM })],
+      }),
+    ],
+  ])('is refused for %s and keeps the project', (_which, command) => {
+    const project = projectWithMixedEntities()
+    const before = structuredClone(project)
+    const dispatcher = dispatcherFor(project)
+
+    const rejection = rejectionOfOutcome(dispatcher.dispatch(command))
+
+    expect(rejection.rule).toBe('opening/no-overlap')
+    expect(project).toEqual(before)
+    expect(dispatcher.history()).toEqual([])
+  })
+
+  it('is applied when the pasted openings only touch', () => {
+    const openings = [doorOn('w-pasted', 'o-first', 1000), doorOn('w-pasted', 'o-second', 1900)]
+    const dispatcher = dispatcherFor(projectWithMixedEntities())
+
+    const outcome = dispatcher.dispatch(pasteOf({ openings }))
+
+    expect(outcome.status).toBe('applied')
   })
 })
 

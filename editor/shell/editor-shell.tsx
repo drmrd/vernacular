@@ -16,7 +16,7 @@ import {
   useSceneGraph,
   useSetActiveFloorId,
 } from '../../bridge'
-import { addFloor, renameFloor, renameProject, setUnits } from '../../core'
+import { addFloor, isBlankName, renameFloor, renameProject, setUnits } from '../../core'
 import type { SaveStatus } from '../../session'
 import { PlanView } from '../plan/plan-view'
 import { useActiveToolLabel } from '../tools/use-active-tool-label'
@@ -69,13 +69,6 @@ const SAVE_STATUS_ICONS: Record<SaveStatus, Icon> = {
   [SECOND_FILE]: CheckCircle,
 }
 
-// A blank (or whitespace-only) name is not a real rename request. Returns the
-// trimmed name, or null when there is nothing to rename to.
-function trimmedOrNull(name: string): string | null {
-  const trimmed = name.trim()
-  return trimmed === '' ? null : trimmed
-}
-
 interface ShellHeaderProps {
   saveStatus: SaveStatus
   onOpenSettings: () => void
@@ -109,9 +102,8 @@ function useProjectRename() {
   useSceneGraph()
   const projectName = session.getProject().meta.name
   const handleRename = (name: string) => {
-    const trimmedName = trimmedOrNull(name)
-    if (trimmedName === null) return
-    session.dispatch(renameProject(trimmedName))
+    if (isBlankName(name)) return
+    session.dispatch(renameProject(name.trim()))
   }
   return { session, projectName, handleRename }
 }
@@ -198,9 +190,8 @@ function EditorStatusBar() {
         session.dispatch(addFloor(placement.name, { elevation: placement.elevation }))
       }
       onRenameFloor={(id, name) => {
-        const trimmedName = trimmedOrNull(name)
-        if (trimmedName === null) return
-        session.dispatch(renameFloor(id, trimmedName))
+        if (isBlankName(name)) return
+        session.dispatch(renameFloor(id, name.trim()))
       }}
       tool={`Tool: ${toolLabel}`}
       coords={<CoordsReadout />}

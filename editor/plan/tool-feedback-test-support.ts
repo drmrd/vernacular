@@ -6,6 +6,7 @@ export function inertToolFeedbackValue(feedback: ToolFeedback): ToolFeedbackValu
     feedback,
     attempt: 1,
     show: () => {},
+    showOnce: () => {},
     clear: () => {},
     moveOutline: () => {},
     removeOutline: () => {},

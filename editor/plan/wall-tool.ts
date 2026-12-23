@@ -1,4 +1,4 @@
-import { addWall, type Point } from '../../core'
+import { addWall, pointsCoincide, type Point } from '../../core'
 
 export type WallToolState = { phase: 'idle' } | { phase: 'drawing'; vertices: readonly Point[] }
 
@@ -16,12 +16,6 @@ export interface WallToolResult {
 export interface PreviewSegment {
   start: Point
   end: Point
-}
-
-// Exact equality is intentional: snapping resolves a click to fixed world
-// coordinates, so a corner placed on top of another maps to identical points.
-function samePoint(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y
 }
 
 function vertexAt(vertices: readonly Point[], index: number): Point {
@@ -44,7 +38,7 @@ export function drawingVertex(state: WallToolState): Point | undefined {
 /** A point on the active corner would end the run rather than extend it. */
 export function repeatsDrawingVertex(state: WallToolState, point: Point): boolean {
   const corner = drawingVertex(state)
-  return corner !== undefined && samePoint(corner, point)
+  return corner !== undefined && pointsCoincide(corner, point)
 }
 
 function commitSegment(from: Point, to: Point, floorId: string): ReturnType<typeof addWall>[] {
@@ -71,7 +65,7 @@ export function advanceWallTool(
   if (repeatsDrawingVertex(state, point)) {
     return { state: IDLE_WALL_TOOL }
   }
-  if (vertices.length >= MIN_LOOP_VERTICES && samePoint(point, firstVertex(vertices))) {
+  if (vertices.length >= MIN_LOOP_VERTICES && pointsCoincide(point, firstVertex(vertices))) {
     return { state: IDLE_WALL_TOOL, commands: commitSegment(from, firstVertex(vertices), floorId) }
   }
   return {

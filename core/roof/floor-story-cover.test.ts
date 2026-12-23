@@ -110,16 +110,22 @@ describe('covering a floor of a project', () => {
     expect(roofs[0]?.overhang).toBe(INTERWAR_OVERHANG_MM)
   })
 
-  it('refuses a floor that already has a roof', () => {
-    const project = storyProject({ roofs: [boxRoof('existing')] })
+  it('refuses a floor whose roofs already stand where the cover would put them', () => {
+    const project = storyProject({ roofs: roofsOf(storyProject()) })
 
     expect(floorStoryCover(project, GROUND_FLOOR_ID)).toEqual({ refusal: 'has-roofs' })
   })
 
-  it('names the roofs before the rooms when a floor with a roof has no rooms', () => {
+  it('covers a floor whose roof has a footprint of its own', () => {
+    const roofs = roofsOf(storyProject({ roofs: [boxRoof('existing')] }))
+
+    expect(roofs).toHaveLength(1)
+  })
+
+  it('names the rooms when a floor with a roof has no rooms', () => {
     const project = storyProject({ roofs: [boxRoof('existing')] }, CENTER_LINE_CORNERS, false)
 
-    expect(floorStoryCover(project, GROUND_FLOOR_ID)).toEqual({ refusal: 'has-roofs' })
+    expect(floorStoryCover(project, GROUND_FLOOR_ID)).toEqual({ refusal: 'no-rooms' })
   })
 
   it('covers a floor whose list of roofs is empty', () => {

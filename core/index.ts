@@ -72,6 +72,9 @@ export {
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
+export { floorAboveOf } from './model/floor-above'
+export { isBlankName } from './model/name-rules'
+export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
   DEFAULT_FLOOR_TO_FLOOR_MM,
@@ -85,6 +88,7 @@ export {
   clampOpeningMove,
   clampOpeningResizeJamb,
   clampOpeningWidth,
+  openingOverlapRejection,
   openingWouldOverlap,
 } from './model/opening-overlap'
 export type {
@@ -762,6 +766,7 @@ export {
   entryRoundingMm,
   feetToMillimeters,
   formatAdaptiveLength,
+  formatLengthLimit,
   formatArea,
   formatEntryMagnitude,
   formatLength,
@@ -788,7 +793,7 @@ export {
 } from './migrations'
 export { distance, midpoint, rotatePoint, translatePoint } from './geometry/point'
 export type { PixelSegment } from './geometry/calibration'
-export { applyCalibration, calibrationScale } from './geometry/calibration'
+export { applyCalibration, calibrationScale, isUnderlayScale } from './geometry/calibration'
 export type { DimensionGeometry } from './geometry/dimension'
 export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
@@ -867,7 +872,14 @@ export type {
 } from './geometry/wall-face'
 export { wallFaceGeometry } from './geometry/wall-face'
 export type { OpeningGeometry } from './topology/openings'
-export { deriveOpeningGeometry, openingFootprint, MIN_OPENING_WIDTH_MM } from './topology/openings'
+export {
+  deriveOpeningGeometry,
+  keptOnHostWall,
+  openingFootprint,
+  MIN_OPENING_WIDTH_MM,
+} from './topology/openings'
+export type { OpeningSurroundings } from './topology/opening-room'
+export { positionForWidth, roomOfOpening } from './topology/opening-room'
 export type { GraphEdge, PlanarGraph } from './topology/wall-graph'
 export { buildWallGraph, buildWallGraphWithCoverage } from './topology/wall-graph'
 export type { WallCoverage } from './topology/register-wall-stretches'
@@ -1072,6 +1084,7 @@ export { surfaceDrawnAs } from './paint/surface-drawn-as'
 export { wholeSurfaceOf } from './paint/whole-surface'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
+export { isSiteLocation, SITE_LOCATION_MESSAGE } from './model/site-rules'
 export type {
   AddPaletteColorParams,
   CreateProjectPaletteParams,
@@ -1273,6 +1286,7 @@ export type {
 export { coverStoryRoofs, storyCover } from './roof/cover-story'
 export type { FloorStoryCoverRefusal } from './roof/floor-story-cover'
 export { floorStoryCover } from './roof/floor-story-cover'
+export { repeatsRoofFootprint } from './roof/roof-footprint'
 export type { RoofRectangle } from './roof/rectangle-roof'
 export { rectangleRoof, roofRectangleCorners } from './roof/rectangle-roof'
 export type { OutlineRoof, OutlineRoofRefusal } from './roof/outline-roof'
@@ -1283,6 +1297,7 @@ export {
   MAXIMUM_ROOF_PITCH,
   MINIMUM_ROOF_EDGES,
   MINIMUM_ROOF_EDGE_LENGTH_MM,
+  allowedRoofPitch,
   checkedRoof,
 } from './roof/roof-rules'
 export type { RoofBodyPlane, RoofBody, RoofPoint } from './roof/roof-body'
@@ -1447,7 +1462,6 @@ export { joinedRoofLines, ROOF_LINE_SAMPLE_MM } from './roof/joined-roof-lines'
 export { joinedGableEndWalls } from './roof/joined-gable-end-walls'
 export { joinedRoofEaves } from './roof/joined-roof-eaves'
 export { deriveJoinedRoofGeometry } from './roof/joined-roof-geometry'
-export { isRoofCovered } from './roof/roof-covered'
 export { gableEdgesAboveAnotherRoof } from './roof/roof-notices'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'

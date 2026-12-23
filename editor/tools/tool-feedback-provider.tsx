@@ -35,6 +35,12 @@ function withGhost(feedback: ToolFeedback, ghost: ToolGhost | undefined): ToolFe
 }
 
 function useFeedbackMoves(setState: Dispatch<SetStateAction<FeedbackState>>) {
+  const showOnce = useCallback(
+    (feedback: ToolFeedback) => {
+      setState((current) => ({ ...current, feedback }))
+    },
+    [setState],
+  )
   const moveOutline = useCallback(
     (outline: readonly Point[] | undefined, candidate?: Point) => {
       const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
@@ -55,10 +61,8 @@ function useFeedbackMoves(setState: Dispatch<SetStateAction<FeedbackState>>) {
     },
     [setState],
   )
-  const clear = useCallback(() => {
-    setState((current) => ({ ...current, feedback: {} }))
-  }, [setState])
-  return { moveOutline, removeOutline, moveGhost, clear }
+  const clear = useCallback(() => showOnce({}), [showOnce])
+  return { showOnce, moveOutline, removeOutline, moveGhost, clear }
 }
 
 /**
@@ -76,7 +80,7 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const show = useCallback((feedback: ToolFeedback) => {
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
-  const { moveOutline, removeOutline, moveGhost, clear } = useFeedbackMoves(setState)
+  const { showOnce, moveOutline, removeOutline, moveGhost, clear } = useFeedbackMoves(setState)
   const armTool = useCallback(
     (armed: ToolId, feedback: ToolFeedback) => {
       setTool(armed)
@@ -91,8 +95,8 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
     [armTool],
   )
   const value = useMemo(
-    () => ({ ...state, show, moveOutline, removeOutline, moveGhost, clear }),
-    [state, show, moveOutline, removeOutline, moveGhost, clear],
+    () => ({ ...state, show, showOnce, moveOutline, removeOutline, moveGhost, clear }),
+    [state, show, showOnce, moveOutline, removeOutline, moveGhost, clear],
   )
   return (
     <ReturnToSelectContext.Provider value={returnToSelect}>

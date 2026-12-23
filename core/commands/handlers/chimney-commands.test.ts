@@ -52,7 +52,8 @@ describe('adding a chimney stack', () => {
   it('appends the stack after the ones already on the project', () => {
     const project = chimneyProject([originChimney('c1')])
 
-    dispatcherFor(project).dispatch(addChimney(originChimney('c2')))
+    const beside = originChimney('c2', { position: { x: 2000, y: 0 } })
+    dispatcherFor(project).dispatch(addChimney(beside))
 
     expect(project.chimneys?.map((chimney) => chimney.id)).toEqual(['c1', 'c2'])
   })

@@ -5,14 +5,26 @@ export type RuleNameWithoutDetail =
   | PorchRuleName
   | BayRuleName
   | ChimneyRuleName
+  | 'dimension/minimum-length'
   | 'element/translation-finite'
+  | 'floor/height'
   | 'floor/missing'
+  | 'name/not-empty'
+  | 'opening/host-wall'
+  | 'opening/minimum-width'
   | 'opening/not-on-floor'
+  | 'opening/within-wall'
   | 'site/ground-level'
+  | 'site/location'
+  | 'wall/minimum-length'
   | 'session/closed'
   | 'session/transaction-ended'
+  | 'stair/floor-above'
+  | 'underlay/calibration'
+  | 'underlay/opacity'
 
 type RoofRuleName =
+  | 'roof/distinct-footprint'
   | 'roof/id-separator'
   | 'roof/none-given'
   | 'roof/id-taken'
@@ -95,7 +107,10 @@ export type BayRuleName =
   | 'bay/window-projects'
   | 'bay/support'
 
-type ChimneyRuleName = 'chimney/footprint-measure' | 'chimney/height-above-roof'
+type ChimneyRuleName =
+  | 'chimney/footprint-measure'
+  | 'chimney/height-above-roof'
+  | 'chimney/no-overlap'
 
 type LengthRuleName = 'length/positive' | 'length/non-negative'
 
@@ -105,9 +120,18 @@ interface LengthRuleDetail {
   readonly valueMm: number
 }
 
+/** What an opening would overlap on its wall. Each list keeps the order of the floor. */
+interface OpeningOverlapDetail {
+  readonly openingIds: readonly string[]
+  readonly bayIds: readonly string[]
+}
+
 /** The detail that a rejection of each rule carries, under the name of the rule. */
 interface RuleDetails
-  extends Record<RuleNameWithoutDetail, null>, Record<LengthRuleName, LengthRuleDetail> {}
+  extends
+    Record<RuleNameWithoutDetail, null>,
+    Record<LengthRuleName, LengthRuleDetail>,
+    Record<'opening/no-overlap', OpeningOverlapDetail> {}
 
 /** The name of a rule, in the form `area/rule`. */
 export type RuleName = keyof RuleDetails

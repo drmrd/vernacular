@@ -13,6 +13,8 @@ import {
   applyCalibration,
   calibrateUnderlay,
   calibrationScale,
+  distance,
+  isUnderlayScale,
   parseLength,
   UNDERLAY_NODE_PREFIX,
   type AssumedUnit,
@@ -178,11 +180,13 @@ export interface CalibrationCommit {
   notify: NotifyUser
 }
 
-// The two reasons a calibration cannot complete, in the words the user reads.
+// The reasons a calibration cannot complete, in the words the user reads.
 const MISSING_UNDERLAY_MESSAGE =
   'The underlay being calibrated is no longer on this floor. Start the calibration again from the underlay menu.'
 const MISSING_KNOWN_DISTANCE_MESSAGE =
   'Enter the known distance, such as 3 m, before the second click.'
+const NO_SCALE_MESSAGE =
+  'Click two different points on the underlay, with a known distance above 0.'
 
 // The armed underlay's scene node, matched by its raw underlay id against the
 // namespaced node id; null when the armed underlay is no longer present.
@@ -194,7 +198,7 @@ function armedUnderlayNode(graph: SceneGraph, armedUnderlayId: string): Underlay
 /**
  * Complete a calibration: read the entered known distance, convert the measured
  * world segment to pixels, derive the new scale, and dispatch the calibrated
- * placement. Any cancel (no armed node, blank or unparseable entry) dispatches
+ * placement. Any cancel (no armed node, blank or unparseable entry, no usable scale) dispatches
  * nothing and reports why through notify, so the click never fails in silence.
  * Lives here so the plan-view canvas glue stays composition-only.
  * Returns whether a calibration was dispatched, so the caller can tell a
@@ -213,6 +217,10 @@ export function commitCalibration(segment: PreviewSegment, commit: CalibrationCo
   }
   const pixelStart = worldToPixel(segment.start, node.placement)
   const pixelEnd = worldToPixel(segment.end, node.placement)
+  if (!isUnderlayScale(knownMm / distance(pixelStart, pixelEnd))) {
+    commit.notify(NO_SCALE_MESSAGE)
+    return false
+  }
   const scale = calibrationScale({ start: pixelStart, end: pixelEnd }, knownMm)
   const next = applyCalibration(node.placement, scale)
   commit.session.dispatch(calibrateUnderlay(node.floorId, commit.armedUnderlayId, next))
@@ -238,14 +246,15 @@ export interface CalibrationInteraction {
 
 // Advance the two-click tool on each calibrate-tool click and commit on the
 // completing second click, which also disarms the underlay; other tools are
-// inert here.
+// inert here. A second click on the first point commits too, so the user hears
+// why it gives no scale.
 function applyCalibrationClick(world: Point, deps: CalibrationInteractionDeps): void {
   const { session, graph, units, underlay, notify } = deps
-  const { armedUnderlayId } = underlay
-  const result = advanceCalibrationTool(underlay.calibrationToolState, world)
-  underlay.setCalibrationToolState(result.state)
-  if (result.segment && armedUnderlayId !== null) {
-    const calibrated = commitCalibration(result.segment, {
+  const { armedUnderlayId, calibrationToolState } = underlay
+  underlay.setCalibrationToolState(advanceCalibrationTool(calibrationToolState, world).state)
+  if (calibrationToolState.phase === 'measuring' && armedUnderlayId !== null) {
+    const measured = { start: calibrationToolState.start, end: world }
+    const calibrated = commitCalibration(measured, {
       session,
       graph,
       armedUnderlayId,

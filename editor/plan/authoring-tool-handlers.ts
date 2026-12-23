@@ -1,27 +1,24 @@
 import {
   createFurnitureInstance,
-  createOpening,
   distance,
   FURNITURE_KIND_ID,
   placeFurniture,
-  placeOpening,
   type Point,
   type SceneGraph,
   type LibraryItem,
 } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
-import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import type { PlacementRefusal } from './overlay-announce'
-import { placementWouldOverlap, placeOpeningTarget } from './place-opening'
 import { stairPlacementCommand } from './place-stair'
-import { selectPlacedEntity, selectPlacedOpening, selectPlacedStair } from './select-placed-entity'
+import { selectPlacedEntity, selectPlacedStair } from './select-placed-entity'
 import {
   advanceDimensionTool,
   cancelDimensionTool,
   type DimensionToolState,
 } from './dimension-tool'
 import { claimKeystroke } from './keyboard-guard'
+import { placeOpeningNear } from './use-opening-placement'
 
 // core distance() reports spans in millimetres, so dimension announcements name
 // that unit explicitly rather than embedding a bare literal at the callsite.
@@ -161,40 +158,20 @@ export function handleDimensionKey(ctx: DimensionKeyContext): void {
   }
 }
 
-// Place an opening at the candidate by projecting it onto the nearest wall. On a
-// hit, dispatch the same place-opening command the pointer path dispatches for a
-// freshly created opening of the active placement type; on a miss, dispatch
-// nothing. A hit that would overlap an opening already in the wall is refused with
-// the same reason the pointer path gives. Every outcome also goes to the placement
-// notice (a refusal reason, or null when the opening lands), so a keyboard refusal
-// shows on the canvas as a pointer refusal does. A refusal clears the authoring
-// announcement, so the live region speaks the refusal through its own entry and
-// stops when the notice retires.
+// Place an opening of the active placement type at the candidate, on the nearest wall, as the
+// pointer path does. Every outcome also goes to the placement notice (a refusal reason, or null
+// when the opening lands), so a keyboard refusal shows on the canvas as a pointer refusal does. A
+// refusal clears the authoring announcement, so the live region speaks the refusal through its own
+// entry and stops when the notice retires.
 function dropOpening(ctx: OpeningKeyContext): void {
   if (ctx.graph === undefined || ctx.placementType === undefined) {
     return
   }
   ctx.event.preventDefault()
-  const target = placeOpeningTarget(ctx.graph, ctx.candidate, DEFAULT_HIT_TOLERANCE_MM)
-  if (target === null) {
-    ctx.setPlacementRefusal('no-host-wall')
-    ctx.setAnnouncement('')
-    return
-  }
-  const opening = createOpening({
-    type: ctx.placementType,
-    hostWallId: target.hostWallId,
-    position: target.position,
-  })
-  if (placementWouldOverlap(ctx.session.getProject(), target.floorId, opening)) {
-    ctx.setPlacementRefusal('opening-overlap')
-    ctx.setAnnouncement('')
-    return
-  }
-  ctx.setPlacementRefusal(null)
-  ctx.session.dispatch(placeOpening(target.floorId, opening))
-  selectPlacedOpening(ctx.selection, opening.id)
-  ctx.setAnnouncement(openingAnnouncement(ctx.placementType))
+  const plan = { session: ctx.session, selection: ctx.selection, graph: ctx.graph }
+  const refusal = placeOpeningNear(plan, ctx.candidate, ctx.placementType)
+  ctx.setPlacementRefusal(refusal)
+  ctx.setAnnouncement(refusal === null ? openingAnnouncement(ctx.placementType) : '')
 }
 
 // Handle one keystroke while the opening tool is active: arrow keys move the

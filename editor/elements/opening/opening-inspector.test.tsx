@@ -27,8 +27,9 @@ const WALL_LENGTH_MM = 4000
 const DOOR_POSITION_MM = 2000
 const NEIGHBOR_POSITION_MM = 2900
 const NEIGHBOR_WIDTH_MM = 200
-// The neighbor's near edge is at 2800, 800 mm from the door's center.
-const WIDEST_BESIDE_NEIGHBOR_MM = 1600
+// The neighbor's near edge is at 2800, so a door of 8 feet fits only with its middle moved back.
+const EIGHT_FEET_MM = 2438.4
+const SLID_BESIDE_NEIGHBOR_MM = 1580.8
 
 interface FloorSpec {
   id: string
@@ -128,10 +129,11 @@ describe('Opening editor inspector section', () => {
 
     const field = screen.getByLabelText('Width')
     await user.clear(field)
-    await user.type(field, '10{Enter}')
+    await user.type(field, '8{Enter}')
 
     const upper = session.getProject().floors.find((floor) => floor.id === 'u')
-    expect(upper?.openings[0]?.width).toBeCloseTo(WIDEST_BESIDE_NEIGHBOR_MM)
+    expect(upper?.openings[0]?.width).toBeCloseTo(EIGHT_FEET_MM)
+    expect(upper?.openings[0]?.position).toBeCloseTo(SLID_BESIDE_NEIGHBOR_MM)
   })
 
   it('shows nothing when the document holds no opening with the id', () => {

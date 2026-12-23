@@ -1,16 +1,13 @@
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import './opening-inspector.css'
 import {
-  clampOpeningWidth,
   clearMainEntrance,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
-  formatAdaptiveLength,
   inchesToMillimeters,
   markMainEntrance,
   millimetersToInches,
   openingKindOfType,
-  resizeOpening,
   roundToDecimalPlaces,
   setOpeningType,
   type Bay,
@@ -20,13 +17,20 @@ import {
   type OpeningDimensions,
   type UnitPreferences,
   type UnitSystem,
+  type Wall,
 } from '../../core'
 import { Stack } from '../design-system'
 import { OpeningControls } from './opening-controls'
 import { LengthField } from './length-field'
 import { OpeningOptionGroup } from './opening-type-chooser'
 import { groupedOpeningTypes } from './opening-type-options'
-import type { CommitOutcome } from './rejection-message'
+import {
+  explainedByLimit,
+  openingWidthLimit,
+  resizeWithinWall,
+  widthLimitNotice,
+} from './opening-width-limits'
+import { commitRefusal, type CommitOutcome } from './rejection-message'
 
 // Decimal places the rounded millimeter value keeps after the whole-plus-fraction
 // inch conversion below, chosen to erase floating point noise (e.g. 774.6999999999999)
@@ -121,10 +125,12 @@ export interface OpeningInspectorProps {
   floorId: string
   opening: Opening
   units: UnitSystem
-  /** Openings on the same floor; used to clamp a widened opening against same-wall neighbors. */
+  /** Openings on the same floor; a widened opening slides clear of those on its wall. */
   siblingOpenings?: readonly Opening[]
-  /** Bays on the same floor; a widened opening is clamped against them too. */
+  /** Bays on the same floor; a widened opening slides clear of them too. */
   siblingBays?: readonly Bay[]
+  /** Walls on the same floor; a widened opening slides to stay on its own. */
+  siblingWalls?: readonly Wall[]
   /** True when the opening's wall has a room along only one side, which sets a hung window's sashes. */
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
@@ -154,52 +160,44 @@ function openingDimensions(opening: Opening): OpeningDimensions {
   return { width: opening.width, height: opening.height, sillHeight: opening.sillHeight }
 }
 
-interface WallNeighbors {
-  openings: readonly Opening[]
-  bays: readonly Bay[]
+interface DimensionFieldProps {
+  inputId: string
+  label: string
+  valueMm: number
+  preferences: UnitPreferences
+  onCommitMm: (mm: number) => CommitOutcome
+  notice?: string | undefined
 }
 
-/**
- * The explanation the width field carries when a same-wall neighbor is what keeps
- * the opening from growing, and nothing when the opening can still grow freely.
- * Derived from the model on every render rather than remembered from the last
- * resize, so it survives the remount an edit to the opening triggers.
- */
-function widthLimitNotice(
-  opening: Opening,
-  { openings, bays }: WallNeighbors,
-  preferences: UnitPreferences,
-): string | undefined {
-  const limitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, openings, bays)
-  if (!Number.isFinite(limitMm) || opening.width < limitMm) {
-    return undefined
-  }
-  const openingLimitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, openings)
-  const neighbor = openingLimitMm === limitMm ? 'opening' : 'bay'
-  return `Limited to ${formatAdaptiveLength(limitMm, preferences)} by a neighboring ${neighbor} on this wall.`
-}
-
-function clampedToNeighbors(
-  opening: Opening,
-  dimensions: OpeningDimensions,
-  { openings, bays }: WallNeighbors,
-): OpeningDimensions {
-  return { ...dimensions, width: clampOpeningWidth(opening, dimensions.width, openings, bays) }
+/** One dimension, typed or, in an imperial project, set by a fraction chip. */
+function DimensionField({ notice, ...field }: DimensionFieldProps): ReactElement {
+  const { label, valueMm, preferences, onCommitMm } = field
+  // The text of the field stays valid when a chip is refused, so the reason goes in its notice.
+  const [chipRefusal, setChipRefusal] = useState<string | null>(null)
+  const explanation = chipRefusal ?? notice
+  const setFraction = (fraction: number): void =>
+    setChipRefusal(commitRefusal(() => onCommitMm(withFractionSetMm(valueMm, fraction))))
+  return (
+    <Stack gap="space-2">
+      <LengthField {...field} {...(explanation !== undefined ? { notice: explanation } : {})} />
+      {preferences.system === 'imperial' ? (
+        <FractionChips dimensionLabel={label} valueMm={valueMm} onSetFraction={setFraction} />
+      ) : null}
+    </Stack>
+  )
 }
 
 interface DimensionFieldsProps {
   opening: Opening
   preferences: UnitPreferences
-  units: UnitSystem
   onResize: (dimensions: OpeningDimensions) => CommitOutcome
-  // Only the width is clamped against neighbors, so only its field is given a notice.
+  // Only the width has limits on the wall, so only its field is given a notice.
   widthNotice?: string | undefined
 }
 
 function DimensionFields({
   opening,
   preferences,
-  units,
   onResize,
   widthNotice,
 }: DimensionFieldsProps): ReactElement {
@@ -207,25 +205,15 @@ function DimensionFields({
   return (
     <>
       {DIMENSION_DESCRIPTORS.map(({ key, label }) => (
-        <Stack key={key} gap="space-2">
-          <LengthField
-            inputId={`opening-${kebabCase(key)}-${opening.id}`}
-            label={label}
-            valueMm={current[key]}
-            preferences={preferences}
-            onCommitMm={(value) => onResize({ ...current, [key]: value })}
-            {...(key === 'width' && widthNotice !== undefined ? { notice: widthNotice } : {})}
-          />
-          {units === 'imperial' ? (
-            <FractionChips
-              dimensionLabel={label}
-              valueMm={current[key]}
-              onSetFraction={(fraction) =>
-                onResize({ ...current, [key]: withFractionSetMm(current[key], fraction) })
-              }
-            />
-          ) : null}
-        </Stack>
+        <DimensionField
+          key={key}
+          inputId={`opening-${kebabCase(key)}-${opening.id}`}
+          label={label}
+          valueMm={current[key]}
+          preferences={preferences}
+          onCommitMm={(value) => onResize({ ...current, [key]: value })}
+          notice={key === 'width' ? widthNotice : undefined}
+        />
       ))}
     </>
   )
@@ -304,12 +292,18 @@ export function OpeningInspector({
   units,
   siblingOpenings = [],
   siblingBays = [],
+  siblingWalls = [],
   wallHasOneRoomSide = false,
   entranceRole = 'other',
   dispatch,
 }: OpeningInspectorProps): ReactElement {
   const preferences = PREFERENCES_BY_UNITS[units]
-  const neighbors = { openings: siblingOpenings, bays: siblingBays }
+  const surroundings = { walls: siblingWalls, openings: siblingOpenings, bays: siblingBays }
+  const widthLimit = openingWidthLimit(opening, surroundings, preferences)
+  const resize = (dimensions: OpeningDimensions): CommitOutcome => {
+    const outcome = dispatch(resizeWithinWall({ floorId, opening, dimensions }, surroundings))
+    return explainedByLimit(outcome, dimensions.width, widthLimit)
+  }
 
   return (
     <Stack gap="space-2">
@@ -320,13 +314,8 @@ export function OpeningInspector({
       <DimensionFields
         opening={opening}
         preferences={preferences}
-        units={units}
-        widthNotice={widthLimitNotice(opening, neighbors, preferences)}
-        onResize={(dimensions) =>
-          dispatch(
-            resizeOpening(floorId, opening.id, clampedToNeighbors(opening, dimensions, neighbors)),
-          )
-        }
+        widthNotice={widthLimitNotice(opening, widthLimit)}
+        onResize={resize}
       />
       <MainEntranceField {...{ floorId, opening, entranceRole, dispatch }} />
       <OpeningControls

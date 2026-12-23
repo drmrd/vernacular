@@ -19,6 +19,15 @@ export const MAXIMUM_ROOF_PITCH = 5
 export const MAXIMUM_ROOF_OVERHANG_MM = 2000
 export const MAXIMUM_GUTTER_WIDTH_MM = 600
 
+/**
+ * The pitch if a roof may have it, else null. A pitch past the steepest by no more than
+ * `roundingError`, the error of a limit that was printed and typed again, gives the steepest.
+ */
+export function allowedRoofPitch(pitch: number, roundingError = 0): number | null {
+  const isAllowed = pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH + roundingError
+  return isAllowed ? Math.min(pitch, MAXIMUM_ROOF_PITCH) : null
+}
+
 /** Roof paint keys join kind, roof id and edge id with a colon, so no id may contain one. */
 function checkIdsHaveNoColon(roof: Roof): void {
   requireRule(
@@ -85,7 +94,7 @@ function checkGutters(outline: readonly RoofEdge[]): void {
 }
 
 function checkParameters(roof: Roof): void {
-  checkNumber(roof.pitch, (pitch) => pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH, {
+  checkNumber(roof.pitch, (pitch) => allowedRoofPitch(pitch) !== null, {
     rule: 'roof/pitch-range',
     message: `The pitch must be above 0 and at most ${MAXIMUM_ROOF_PITCH}`,
   })

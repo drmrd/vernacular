@@ -6,8 +6,9 @@ import {
   chimneyProject,
   originChimney,
 } from '../commands/testing/chimney-fixture'
+import { boxRoof } from '../commands/testing/box-roof'
 import { addChimney } from '../commands/handlers/chimney-commands'
-import type { Chimney, Point } from '../model/types'
+import type { Chimney, Point, Project } from '../model/types'
 import { chimneyFootprintCorners } from './chimney-footprint'
 import type { ChimneyPose } from './chimney-pose'
 import { chimneyPlacement, placedChimneyFootprint } from './chimney-placement'
@@ -21,6 +22,11 @@ const PLACE_AT: Point = { x: 2000, y: 3000 }
 const BESIDE_WALL: Point = { x: 4000, y: 405 }
 const INSIDE_BESIDE_WALL: Point = { x: 4100, y: 405 }
 const CLEAR_OF_BESIDE_WALL: Point = { x: 4700, y: 405 }
+const UPPER_ELEVATION = 3000
+// Far above the eaves of a low roof on the ground floor.
+const ABOVE_THE_ROOF_ELEVATION = 10_000
+// A gap of 90 mm to the side of a stack, which the corner of a turned one crosses.
+const NEARLY_BESIDE: Point = { x: 700, y: 0 }
 
 function poseAt(position: Point, rotation = 0): ChimneyPose {
   return { position, rotation }
@@ -39,6 +45,11 @@ function refusalAt(chimneys: Chimney[], position: Point, rotation = 0): string |
     poseAt(position, rotation),
   )
   return 'refusal' in placement ? placement.refusal : undefined
+}
+
+function withUpperFloorAt(project: Project, elevation: number): Project {
+  project.floors[1]!.elevation = elevation
+  return project
 }
 
 describe('chimneyPlacement', () => {
@@ -97,10 +108,27 @@ describe('chimneyPlacement', () => {
     expect(refusalAt([originChimney('c1')], { x: STACK_SIZE / 2, y: 0 })).toBe('occupied')
   })
 
-  it('refuses a point inside a stack whose base floor is another floor', () => {
+  it('refuses a point where a standing stack rises from a floor the new one passes through', () => {
     const upperStack = originChimney('c1', { baseFloorId: UPPER_FLOOR_ID })
+    const project = withUpperFloorAt(chimneyProject([upperStack]), UPPER_ELEVATION)
 
-    expect(refusalAt([upperStack], { x: 0, y: 0 })).toBe('occupied')
+    const placement = chimneyPlacement(project, GROUND_FLOOR_ID, poseAt({ x: 0, y: 0 }))
+
+    expect(placement).toEqual({ refusal: 'occupied' })
+  })
+
+  it('places a stack over one that ends below its floor', () => {
+    const project = withUpperFloorAt(
+      chimneyProject([originChimney('c1')]),
+      ABOVE_THE_ROOF_ELEVATION,
+    )
+    project.floors[0]!.roofs = [
+      boxRoof('low', { westMm: -2000, southMm: -2000, widthMm: 4000, depthMm: 4000 }),
+    ]
+
+    const placement = chimneyPlacement(project, UPPER_FLOOR_ID, poseAt({ x: 0, y: 0 }))
+
+    expect(placement).toHaveProperty('chimney')
   })
 
   it('refuses a pose centered inside a standing stack and accepts one centered clear of it', () => {
@@ -119,23 +147,25 @@ describe('chimneyPlacement', () => {
     expect(minX).toBe(standingMaxX)
   })
 
-  it('refuses a center on the edge and accepts one just past it', () => {
-    expect(refusalAt([originChimney('c1')], { x: STACK_SIZE / 2, y: 0 })).toBe('occupied')
-    expect(refusalAt([originChimney('c1')], { x: STACK_SIZE / 2 + 0.001, y: 0 })).toBeUndefined()
+  it.each([
+    ['1 mm from the side', { x: STACK_SIZE - 1, y: 0 }],
+    ['at the corner', { x: ALONG_AXIS_OFFSET, y: ALONG_AXIS_OFFSET }],
+  ])('refuses a stack that would cut into a standing one %s', (_where, position) => {
+    expect(refusalAt([originChimney('c1')], position)).toBe('occupied')
   })
 
-  it('refuses by the pose center and not its rotation', () => {
-    const standing = [originChimney('c1', { position: BESIDE_WALL })]
+  it('refuses a turned stack whose corner would cut into a standing one', () => {
+    const standing = [originChimney('c1')]
 
-    expect(refusalAt(standing, INSIDE_BESIDE_WALL, EIGHTH_TURN)).toBe('occupied')
-    expect(refusalAt(standing, CLEAR_OF_BESIDE_WALL, EIGHTH_TURN)).toBeUndefined()
+    expect(refusalAt(standing, NEARLY_BESIDE)).toBeUndefined()
+    expect(refusalAt(standing, NEARLY_BESIDE, EIGHTH_TURN)).toBe('occupied')
   })
 
   it('tests the footprint of a turned stack, not its bounding box', () => {
     const turned = [originChimney('c1', { rotation: EIGHTH_TURN })]
 
     expect(refusalAt(turned, { x: ALONG_AXIS_OFFSET, y: 0 })).toBe('occupied')
-    expect(refusalAt(turned, { x: ALONG_AXIS_OFFSET, y: ALONG_AXIS_OFFSET })).toBeUndefined()
+    expect(refusalAt(turned, { x: STACK_SIZE - 10, y: STACK_SIZE - 10 })).toBeUndefined()
   })
 
   it('places a stack in a project with no chimneys key', () => {

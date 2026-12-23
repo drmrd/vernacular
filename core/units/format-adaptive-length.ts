@@ -1,5 +1,6 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { formatLength, type FormatLengthOptions } from './format-length'
-import type { Millimeters } from './length-units'
+import { inchesToMillimeters, MM_PER_CENTIMETER, type Millimeters } from './length-units'
 import type { UnitPreferences } from './preferences'
 
 // At or above one meter, read in meters; at or above one centimeter, read in
@@ -36,4 +37,25 @@ export function formatAdaptiveLength(mm: Millimeters, preferences: UnitPreferenc
     })
   }
   return formatLength(mm, metricFormatOptions(Math.abs(mm)))
+}
+
+const DECIMAL_BASE = 10
+
+/** The smallest difference between two readings of `formatAdaptiveLength` at this length. */
+function readingStepMm(mm: Millimeters, preferences: UnitPreferences): Millimeters {
+  if (preferences.system === 'metric') return mm >= METERS_THRESHOLD_MM ? MM_PER_CENTIMETER : 1
+  const precision = preferences.imperialLengthPrecision
+  const partsOfAnInch =
+    precision.kind === 'fraction' ? precision.denominator : DECIMAL_BASE ** precision.places
+  return inchesToMillimeters(1 / partsOfAnInch)
+}
+
+/**
+ * Formats the greatest length that something may have. It reads as `formatAdaptiveLength` does, but
+ * rounds down, so the length that it names is never past the limit.
+ */
+export function formatLengthLimit(limitMm: Millimeters, preferences: UnitPreferences): string {
+  const step = readingStepMm(limitMm, preferences)
+  const wholeSteps = Math.floor((limitMm + LENGTH_TOLERANCE_MM) / step)
+  return formatAdaptiveLength(wholeSteps * step, preferences)
 }

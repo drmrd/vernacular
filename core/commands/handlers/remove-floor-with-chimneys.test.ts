@@ -97,7 +97,8 @@ describe('removing a floor while a chimney stack stands on it', () => {
 
   it('is refused when only one of several stacks is based on the floor', () => {
     const project = standingOn(MIDDLE_ID)
-    dispatcherFor(project).dispatch(addChimney(originChimney('other', { baseFloorId: GROUND_ID })))
+    const other = originChimney('other', { baseFloorId: GROUND_ID, position: { x: 2000, y: 0 } })
+    dispatcherFor(project).dispatch(addChimney(other))
 
     const failure = captureFailure(() => dispatcherFor(project).dispatch(removeFloor(MIDDLE_ID)))
 

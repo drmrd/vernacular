@@ -113,9 +113,10 @@ change to the pass.
 7. **The footprint grows, the porch does not.** The placed body's footprint now reaches past the
    wall. The footprint feeds the bounds of the body, the height of the roof surface where a chimney top
    stands (`roofSurfaceHeightAt`), the hit bounds of the porch, and the check whether a new roof is
-   covered on its floor (`isRoofCoveredOnFloor`). The plan drawing
-   comes from the joined lines, and the deck, columns, beam, and ceiling come from the porch
-   outline. The stored porch, its outline, and the schema do not change, and no command is added.
+   covered on its floor (`isRoofCoveredOnFloor`, removed on 2026-12-23, see the note in ADR-0274).
+   The plan drawing comes from the joined lines, and the deck, columns, beam, and ceiling come from
+   the porch outline. The stored porch, its outline, and the schema do not change, and no command
+   is added.
 
 `placedRoofBodies` places each porch roof through `runOnAbuttingEdge`, against the bodies of the
 roofs of its floor.
