@@ -6,6 +6,7 @@ import { useToolFeedback, type ToolFeedback } from '../tools/tool-feedback-conte
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
 import { ViewModeProvider } from '../viewport/view-mode'
 import { SceneToolStatus } from './scene-tool-status'
+import './scene-pane.css'
 
 const meta: Meta<typeof SceneToolStatus> = {
   title: 'Editor/SceneToolStatus',
