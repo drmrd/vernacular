@@ -4,7 +4,7 @@ import { createEmptyProject, createFloor, createOpening, createWall } from '../.
 import type { Opening, Project } from '../../model/types'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 import { projectDispatcher } from '../testing/sample-results'
-import { placeOpening } from './opening-commands'
+import { moveOpening, placeOpening } from './opening-commands'
 
 const FLOOR = 'ground'
 const HOST_WALL = 'south'
@@ -132,5 +132,62 @@ describe('placing an opening where another stands', () => {
     const outcome = dispatcher.dispatch(placeOpening(FLOOR, added))
 
     expect(outcome.status).toBe('applied')
+  })
+})
+
+/** Two doors that already share a stretch of the wall, as an imported plan may hold them. */
+function houseWithStackedDoors(): Project {
+  return houseWithABay(LONG_WALL, [door('door-under', 1000), door('door-over', 1300)])
+}
+
+describe('moving an opening', () => {
+  it.each([
+    [
+      'onto another',
+      moveOpening(FLOOR, 'door-east', 1000),
+      { openingIds: ['door-west'], bayIds: [] },
+    ],
+    [
+      'partly over another',
+      moveOpening(FLOOR, 'door-east', 1800),
+      { openingIds: ['door-west'], bayIds: [] },
+    ],
+    ['into a bay', moveOpening(FLOOR, 'door-west', 4000), { openingIds: [], bayIds: ['bay-1'] }],
+  ])('%s is refused and keeps the project', (_where, command, inTheWay) => {
+    const project = houseWithTwoDoors()
+    const before = structuredClone(project)
+    const dispatcher = projectDispatcher(project)
+
+    const rejection = rejectionOfOutcome(dispatcher.dispatch(command))
+
+    expect(rejection.rule).toBe('opening/no-overlap')
+    expect(rejection.detail).toEqual(inTheWay)
+    expect(project).toEqual(before)
+    expect(dispatcher.history()).toEqual([])
+  })
+
+  it.each([
+    ['until it touches another', moveOpening(FLOOR, 'door-east', 1900)],
+    ['over the place it leaves', moveOpening(FLOOR, 'door-west', 1200)],
+  ])('%s is applied', (_where, command) => {
+    const dispatcher = projectDispatcher(houseWithTwoDoors())
+
+    expect(dispatcher.dispatch(command).status).toBe('applied')
+  })
+
+  it('clear of a stored overlap is applied', () => {
+    const dispatcher = projectDispatcher(houseWithStackedDoors())
+
+    const outcome = dispatcher.dispatch(moveOpening(FLOOR, 'door-over', 2000))
+
+    expect(outcome.status).toBe('applied')
+  })
+
+  it('that leaves a stored overlap in place is refused', () => {
+    const dispatcher = projectDispatcher(houseWithStackedDoors())
+
+    const outcome = dispatcher.dispatch(moveOpening(FLOOR, 'door-over', 1200))
+
+    expect(rejectionOfOutcome(outcome).detail).toEqual({ openingIds: ['door-under'], bayIds: [] })
   })
 })
