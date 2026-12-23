@@ -33,7 +33,7 @@ sourceFiles:
     editor/elements/porch/use-place-porch-steps.ts,
     editor/elements/porch/use-porch-steps-tool-keys.ts,
     editor/elements/porch/use-keyboard-ghost-feedback.ts,
-    editor/elements/porch/use-kept-steps-feedback.ts,
+    editor/elements/porch/use-armed-steps-feedback.ts,
     editor/elements/porch/use-steps-placement.ts,
     editor/elements/porch/porch-steps-props.ts,
     editor/elements/porch/porch-steps-list.tsx,
@@ -215,21 +215,30 @@ with the plan shown arms with the sentence "Click an open side of the porch to a
 
 ### A measure typed while the placement is armed
 
-The measure fields of the porch apply their value when the typing pauses, before Enter (ADR-0294), so
-the porch can change under an armed placement several times in one edit. The ghost stays at its
-candidate point and is drawn again over the porch as it is, with the marks of that porch, and nothing
-is spoken. The arrow keys and Enter go on from that ghost. An undo while the placement is armed
-does the same. If no ghost shows, or no open side has room any more, the placement shows its start
-again.
+The measure fields of the porch apply their value when the typing pauses, before Enter (ADR-0294),
+so the porch can change under an armed placement several times in one edit. The ghost stays at its
+candidate point and is drawn again over the porch as it is, with the marks of that porch. A change
+of the ground level draws it again too, because its treads go down to the ground, and so does an
+undo.
+
+Nothing is spoken. The redraw goes through `moveGhost`, which replaces the ghost, the marks, and the
+candidate and leaves the rest of the feedback alone. The sentence or the notice on show stays as it
+is, a refusal included, and the live region does not say it again. The next arrow key speaks.
+
+The candidate point is kept as long as the placement goes on over the same porch in the same view.
+When the pointer has left the plan, no ghost shows and a change of the porch draws none, but the
+arrow keys and Enter go on from the candidate. If a change leaves no open side with room, the ghost
+goes and the candidate stays. The ghost comes back at the next arrow key, aim, or pointer move that
+finds room, not at the change that makes the room.
 
 Escape in a field takes back the typed value and leaves the placement armed, because the field owns
 its keys. Escape with the focus outside a field ends the placement.
 
 The typed measure and the added flight are always two undo steps. A press on "Add steps" takes the
-focus from the field, which commits the measure before the tool is armed. A press on the plan reaches
-the tool before the field loses the focus. If the value was applied already, the flight's command
-commits it first (ADR-0282). A value typed less than 300 ms before that press follows the flight as
-the later step.
+focus from the field, which commits the measure before the tool is armed. A press on the plan
+reaches the tool before the field loses the focus. If the value was applied already, the flight's
+command commits it first (ADR-0282). A value typed less than 300 ms before that press follows the
+flight as the later step.
 
 ### Arming with the plan hidden
 
@@ -241,8 +250,8 @@ them and a click adds them". The armed sentence for a click is not used there, b
 orbit camera a click on the 3D pane adds nothing. A switch back to a view with the plan keeps the
 ghost and its candidate point where they stood, keeps the marks, and drops the notice of the 3D
 pane. The ghost stays there until the next aim, pointer move, or arrow key. Escape ends the
-placement in every view, unless a field has the focus. While the canvas holds the pointer, the first Escape frees the pointer and
-the next one ends the placement.
+placement in every view, unless a field has the focus. While the canvas holds the pointer, the first
+Escape frees the pointer and the next one ends the placement.
 
 ### The arrow keys in the 3D-only view
 
@@ -289,6 +298,9 @@ stories and tests render, presses nothing.
 - A check that a flight does not run into another arm or flight at an inside corner (#1678) applies
   to the ghost too. Until then the ghost may show a flight that check would refuse.
 - The 3D pane draws no marks of the free sides (ADR-0292).
+- A changed porch can move the ghost to another side, or from a side to floating, and a screen reader
+  user is not told. Enter adds the flight the ghost shows, which may then be on a side other than
+  the one last heard. An arrow key moves the ghost one step and says where it stands.
 - Moving a placed flight by a handle, and changing a flight's width or tread depth from the ghost,
   are not part of this change.
 - Placing in walk mode needs a pointer the browser can capture. A touch screen places from the plan
