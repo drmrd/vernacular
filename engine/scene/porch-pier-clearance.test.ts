@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Point } from '../../core'
+import { createWall } from '../../core'
+import { dot, leftNormal, subtract } from '../../core/geometry/vector'
 import type { Porch, PorchSupports } from '../../core/model/porch'
+import { withAttachedEdges } from '../../core/porch/porch-attachment'
 import {
   entryBayPorch,
   insideCornerPorch,
@@ -28,7 +30,7 @@ import { meshesOf } from './wall-test-support'
 
 /** A 24-bit depth buffer with its near plane at 100 mm tells planes this far apart at 90 m. */
 const CLEAR_MM = 5
-const ON_LINE_MM = 0.5
+const NEAR_EDGE_MM = 50
 const RAISED_PIER_HEIGHT_MM = 750
 const NARROW_PIER_WIDTH_MM = 20
 const SLIM_PIER_WIDTH_MM = 150
@@ -40,6 +42,9 @@ const FLIGHT_BESIDE_A_CORNER_MM = 1200
 const CANT_MM = 1200
 const TURN_RADIANS = Math.PI / 6
 const WALL_LINE_Y_MM = 2400
+const HOUSE_WIDTH_MM = 6000
+const HOUSE_WALL_THICKNESS_MM = 200
+const PORCH_PAST_THE_HOUSE_MM = 1500
 
 const withSupports = (porch: Porch, overrides: Partial<PorchSupports>): Porch => ({
   ...porch,
@@ -69,6 +74,25 @@ const withCantedCorner = (porch: Porch): Porch => ({
   ),
 })
 
+/** The sample porch 9 m wide, its back on the face of a wall of a 6 m house that leaves both ends open. */
+const widerThanTheHouse = (): Porch => {
+  const porch = samplePorch()
+  const wallLineY = WALL_LINE_Y_MM + HOUSE_WALL_THICKNESS_MM / 2
+  const houseWall = createWall(
+    { x: 0, y: wallLineY },
+    { x: HOUSE_WIDTH_MM, y: wallLineY },
+    { id: 'house', thickness: HOUSE_WALL_THICKNESS_MM },
+  )
+  const widened = porch.outline.map(({ id, start }) => ({
+    id,
+    start: {
+      x: start.x === 0 ? -PORCH_PAST_THE_HOUSE_MM : HOUSE_WIDTH_MM + PORCH_PAST_THE_HOUSE_MM,
+      y: start.y,
+    },
+  }))
+  return { ...porch, outline: withAttachedEdges(widened, [houseWall]) }
+}
+
 const CASES: readonly (readonly [string, Porch])[] = [
   ['straight runs, outside corners, and steps in front', samplePorch()],
   ['steps in front of each open side', porchWithFlightOnEveryOpenSide()],
@@ -80,6 +104,7 @@ const CASES: readonly (readonly [string, Porch])[] = [
   ['an inside corner between two arms', insideCornerPorch()],
   ['a projecting bay', entryBayPorch()],
   ['a wrap-around', wrapAroundPorch()],
+  ['an attached edge that runs past both ends of the house', widerThanTheHouse()],
   ['an outline turned off the axes', turned(samplePorch())],
   ['a canted corner', withCantedCorner(samplePorch())],
   ['narrow piers', withSupports(samplePorch(), { pierWidth: NARROW_PIER_WIDTH_MM })],
@@ -91,49 +116,53 @@ const CASES: readonly (readonly [string, Porch])[] = [
   ],
 ]
 
-const outwardNormalOf = (from: Point, to: Point): Point => {
-  const length = Math.hypot(to.x - from.x, to.y - from.y)
-  return { x: (to.y - from.y) / length, y: (from.x - to.x) / length }
-}
-
-/** Whether a face lies against the house, where the house wall hides it. */
-const liesOnAnAttachedEdge = (porch: Porch, face: PlanTriangle): boolean =>
+/** Whether a face runs along an attached edge, which the house may cover for only part of its length. */
+const runsAlongAnAttachedEdge = (porch: Porch, face: PlanTriangle): boolean =>
   porch.outline.some((edge, index) => {
     const end = porch.outline[(index + 1) % porch.outline.length]!.start
-    const outward = outwardNormalOf(edge.start, end)
-    const facing = planFacing(face.normal)
-    const offLine = (corner: Point): number =>
-      Math.abs((corner.x - edge.start.x) * outward.x + (corner.y - edge.start.y) * outward.y)
+    const inward = leftNormal(edge.start, end)
     return (
       edge.kind === 'attached' &&
-      facing.x * outward.x + facing.y * outward.y > 0 &&
-      face.corners.every((corner) => offLine(corner) < ON_LINE_MM)
+      dot(planFacing(face.normal), inward) < 0 &&
+      face.corners.every(
+        (corner) => Math.abs(dot(subtract(corner, edge.start), inward)) < NEAR_EDGE_MM,
+      )
     )
   })
 
-const visibleLeads = (porch: Porch): number[] => {
+/**
+ * How far each pier face stands clear of the sheets it overlaps: in front of the sheets on the open
+ * edges, and on either side of the sheets on an attached edge.
+ */
+const pierClearances = (porch: Porch): number[] => {
   const node = porchNodeOf(porch)
-  const sheets = deckAndApronFacesOf(node).filter((face) => !liesOnAnAttachedEdge(porch, face))
-  return pierLeadsOver(pierFacesOf(node), sheets)
+  const piers = pierFacesOf(node)
+  const sheets = deckAndApronFacesOf(node)
+  const attached = sheets.filter((face) => runsAlongAnAttachedEdge(porch, face))
+  const open = sheets.filter((face) => !attached.includes(face))
+  return [...pierLeadsOver(piers, open), ...pierLeadsOver(piers, attached).map(Math.abs)]
 }
 
-/** The lead over the sheet whose plane is nearest, below 0 when that sheet stands in front. */
-const nearestLead = (leads: number[]): number =>
-  leads.reduce((nearest, lead) => (Math.abs(lead) < Math.abs(nearest) ? lead : nearest), Infinity)
+/** The clearance to the sheet whose plane is nearest, below 0 when that sheet stands in front. */
+const nearestOf = (clearances: number[]): number =>
+  clearances.reduce(
+    (nearest, clearance) => (Math.abs(clearance) < Math.abs(nearest) ? clearance : nearest),
+    Infinity,
+  )
 
 describe.each(CASES)('the piers of a porch with %s', (_name, porch) => {
   it('keep clear of the apron planes when they stop under the deck', () => {
-    const leads = visibleLeads(withSupports(porch, { pierHeight: 0 }))
+    const clearances = pierClearances(withSupports(porch, { pierHeight: 0 }))
 
-    expect(leads).not.toHaveLength(0)
-    expect(nearestLead(leads)).toBeGreaterThanOrEqual(CLEAR_MM)
+    expect(clearances).not.toHaveLength(0)
+    expect(nearestOf(clearances)).toBeGreaterThanOrEqual(CLEAR_MM)
   })
 
   it('keep clear of the apron planes and the deck sides when they rise above the deck', () => {
-    const leads = visibleLeads(withSupports(porch, { pierHeight: RAISED_PIER_HEIGHT_MM }))
+    const clearances = pierClearances(withSupports(porch, { pierHeight: RAISED_PIER_HEIGHT_MM }))
 
-    expect(leads).not.toHaveLength(0)
-    expect(nearestLead(leads)).toBeGreaterThanOrEqual(CLEAR_MM)
+    expect(clearances).not.toHaveLength(0)
+    expect(nearestOf(clearances)).toBeGreaterThanOrEqual(CLEAR_MM)
   })
 })
 
@@ -148,14 +177,14 @@ const deckExtentOf = (porch: Porch): { west: number; south: number; north: numbe
 }
 
 describe('the drawn edge of the deck', () => {
-  it('stands behind raised piers on the open sides and at the wall on the attached side', () => {
+  it('stands behind raised piers on the open sides and past the wall line on the attached side', () => {
     const { west, south, north } = deckExtentOf(
       withSupports(samplePorch(), { pierHeight: RAISED_PIER_HEIGHT_MM }),
     )
 
     expect(west).toBeGreaterThanOrEqual(CLEAR_MM)
     expect(south).toBeGreaterThanOrEqual(CLEAR_MM)
-    expect(north).toBe(WALL_LINE_Y_MM)
+    expect(north).toBeGreaterThanOrEqual(WALL_LINE_Y_MM + CLEAR_MM)
   })
 
   it.each([

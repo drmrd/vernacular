@@ -88,6 +88,20 @@ describe('porchDeck', () => {
   })
 })
 
+describe('the edge of the solid deck', () => {
+  it('stands 10 mm behind raised piers on open edges and 10 mm past the wall line', () => {
+    const porch = samplePorch()
+    const raised = { ...porch, supports: { ...porch.supports!, pierHeight: 750 } }
+
+    expect(porchDeck(raised, porchLevels(raised, context)).edge).toEqual([
+      { x: 10, y: 10 },
+      { x: 5990, y: 10 },
+      { x: 5990, y: 2410 },
+      { x: 10, y: 2410 },
+    ])
+  })
+})
+
 describe('the line of an apron', () => {
   const southApronOf = (porch: Porch) =>
     porchAprons(porch, porchLevels(porch, context)).find((apron) => apron.edgeId === 'south')
