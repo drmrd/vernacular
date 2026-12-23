@@ -374,9 +374,12 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * whose ground-floor canted bay has its own hip roof against the main wall. The `bay-and-bow` scene
  * is a one-story test house with a canted bay under a head of wall on its front and a bow window on
  * its east wall. The
- * `every-roof-building` scene is a two-story test house that holds every roof case together: the
- * hip roof with a cross gable, the canted bay roof, a one-story wing whose roof meets the main
- * wall, a porch roof joining the wing roof, and a walled courtyard with no roof. The
+ * `every-roof-building` scene is a two-story test house that holds every roof, porch, chimney, and
+ * bay window case together: a gambrel roof with box gutters and a cross gable, a canted bay with a
+ * roof, a garden window, a mansard porch, a one-story wing whose roof meets the main wall and takes
+ * a porch roof along valleys, two chimney stacks, and a walled courtyard with no roof. The
+ * `every-roof-building-rear` scene is the same house from behind, with its oriel, its bow window,
+ * and its wrap-around porch. The
  * `two-plane-roof-house` scene is a two-story test house whose upper floor has a mansard roof with a
  * flat deck and whose one-story wing has a gambrel roof running into the main block. The
  * `edge-courtyard-roof` scene is a one-story test house with a walled yard on its far side, roofed
@@ -406,6 +409,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'canted-bay-roof',
   'bay-and-bow',
   'every-roof-building',
+  'every-roof-building-rear',
   'chimney-breasts',
   'two-plane-roof-house',
   'edge-courtyard-roof',
