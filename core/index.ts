@@ -166,6 +166,18 @@ export {
   builtinRoofPresets,
   roofPresetFor,
 } from './registries/roof-presets'
+export type { GutterLinerEntry } from './registries/gutter-liners'
+export {
+  GUTTER_LINER_REGISTRY_VERSION,
+  builtinGutterLiners,
+  gutterLinerFor,
+} from './registries/gutter-liners'
+export type { BoxGutterPreset } from './registries/box-gutter-presets'
+export {
+  BOX_GUTTER_PRESET_REGISTRY_VERSION,
+  boxGutterPresetFor,
+  builtinBoxGutterPresets,
+} from './registries/box-gutter-presets'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
@@ -307,6 +319,7 @@ export type {
   AddRoofsParams,
   RemoveRoofParams,
   RoofParameters,
+  SetRoofEdgeGuttersParams,
   SetRoofEdgeKindParams,
   SetRoofFormParams,
   SetRoofOutlineParams,
@@ -315,6 +328,7 @@ export type {
 export {
   ADD_ROOFS,
   REMOVE_ROOF,
+  SET_ROOF_EDGE_GUTTERS,
   SET_ROOF_EDGE_KIND,
   SET_ROOF_FORM,
   SET_ROOF_OUTLINE,
@@ -323,6 +337,7 @@ export {
   removeRoof,
   roofParametersOf,
   roofParametersWithoutPlateHeight,
+  setRoofEdgeGutters,
   setRoofEdgeKinds,
   setRoofForm,
   setRoofOutline,
@@ -748,6 +763,7 @@ export {
   MM_PER_INCH,
   MM_PER_METER,
   centimetersToMillimeters,
+  entryRoundingMm,
   feetToMillimeters,
   formatAdaptiveLength,
   formatLengthLimit,
@@ -1248,7 +1264,16 @@ export type { WallUnderEdge } from './scene/wall-under-edge'
 export { wallUnderEdge } from './scene/wall-under-edge'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
 export { exteriorFaceSide, SURFACE_TEXTURE_ROLES, surfaceRefsByRole } from './scene/surface-roles'
-export type { Roof, RoofEdge, RoofEdgeKind, RoofProfile, RoofBreak } from './model/roof'
+export type {
+  BoxGutter,
+  GutterLiner,
+  Roof,
+  RoofBreak,
+  RoofEdge,
+  RoofEdgeKind,
+  RoofGutter,
+  RoofProfile,
+} from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
 export type {
@@ -1266,6 +1291,7 @@ export { rectangleRoof, roofRectangleCorners } from './roof/rectangle-roof'
 export type { OutlineRoof, OutlineRoofRefusal } from './roof/outline-roof'
 export { outlineRoof } from './roof/outline-roof'
 export {
+  MAXIMUM_GUTTER_WIDTH_MM,
   MAXIMUM_ROOF_OVERHANG_MM,
   MAXIMUM_ROOF_PITCH,
   MINIMUM_ROOF_EDGES,
@@ -1303,6 +1329,16 @@ export type {
   RoofSoffit,
 } from './roof/roof-eaves'
 export { roofEaves } from './roof/roof-eaves'
+export type {
+  RoofGutterEnd,
+  RoofGutterFloor,
+  RoofGutterParts,
+  RoofGutterSide,
+} from './roof/roof-gutters'
+export { NO_GUTTER_PARTS } from './roof/roof-gutters'
+export type { RoofGutterFit } from './roof/roof-gutter-fit'
+export { roofGutterFit } from './roof/roof-gutter-fit'
+export { sameRoofGutter } from './scene/overlapping-roof-bodies'
 export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
 export { roofSurfaceHeightAt } from './roof/roof-surface-height'

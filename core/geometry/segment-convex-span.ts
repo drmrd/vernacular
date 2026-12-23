@@ -2,13 +2,8 @@ import type { Point } from '../model/types'
 import { halfPlaneLeftOf, signedDistance } from './convex-clip'
 import { convexHull } from './convex-hull'
 import { nextOf } from './convex-loop-rules'
+import type { SegmentSpan } from './segment-parts'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
-
-/** A part of a segment, as fractions of its length from its start. */
-export interface SegmentSpan {
-  from: number
-  to: number
-}
 
 /** A span of a segment in a convex region, and whether the segment lies on a side of the region. */
 export interface ConvexRegionSpan extends SegmentSpan {

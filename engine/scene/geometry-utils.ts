@@ -81,6 +81,20 @@ export function quadPositions(corners: [FaceCorner, FaceCorner, FaceCorner, Face
   return thicknessSpanningQuad([world[0]!, world[1]!, world[2]!, world[3]!])
 }
 
+/** Two triangles from four roof points ordered around a face; the order sets the facing. */
+export function roofQuadPositions(
+  corners: readonly [RoofPoint, RoofPoint, RoofPoint, RoofPoint],
+): number[] {
+  const [first, second, third, fourth] = corners
+  const faceCorner = (point: RoofPoint): FaceCorner => ({ plan: point, height: point.height })
+  return quadPositions([
+    faceCorner(first),
+    faceCorner(second),
+    faceCorner(third),
+    faceCorner(fourth),
+  ])
+}
+
 /** An upright quad: the plan segment `from` to `to` it stands on, between `bottom` and `top`. */
 export interface UprightQuad {
   from: Point

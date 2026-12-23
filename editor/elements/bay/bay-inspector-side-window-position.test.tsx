@@ -75,3 +75,17 @@ describe('the window position of a side facet of a bay inspector', () => {
     expect(storedBay(session)?.facets?.[2]?.window?.offset).toBeCloseTo(0, 1)
   })
 })
+
+// No command stores a depth of 0, but a file edited by hand can, and the inspector is where the
+// user repairs it.
+describe('the inspector of a bay that a file gives a depth of 0', () => {
+  it.each([southBay({ depth: 0 }), sampleBoxBay({ side: 'negative', depth: 0 })])(
+    'shows the $type with a window position that is a number',
+    (bay) => {
+      renderBayInspector(bay)
+
+      const position = screen.getByLabelText<HTMLInputElement>('Window position').value
+      expect(position).toMatch(/^-?\d+(\.\d+)?$/)
+    },
+  )
+})

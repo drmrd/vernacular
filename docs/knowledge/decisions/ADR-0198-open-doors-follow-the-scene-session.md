@@ -34,7 +34,7 @@ sourceFiles:
     engine/scene/opening-motion.ts,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-23
 ---
 
 # ADR-0198: Open doors and windows follow the scene session, and one control closes them in either camera mode
@@ -178,15 +178,8 @@ Known gaps:
   is open, or undoes its insertion, its id stays in the stored set, so the toolbar control stays
   enabled with nothing to close until one press of the control or of the R key empties the set.
   This was found by reading the code and was not reproduced. Issue #780 tracks this.
-- A rebuilt open door can show shut for one frame. The effect that poses a new root is a plain
-  effect, which runs after paint, and the tick now runs in orbit mode as well. The live runs looked
-  for this flash and did not see it. The first two runs sampled about 10 frames each second, and
-  the repeat run sampled a frame about every 8 ms, so a flash shorter than one sampled frame is not
-  excluded. The journey under Evidence reads the door's region on each animation frame of the
-  page through an edge-overlay rebuild, a paint edit, and a switch to the plan view and back, and
-  fails if a frame it reads shows the door shut. It does not show that it reads every frame the
-  page draws, so the gap stays open. A layout effect should close the gap, but it changes the
-  timing of every rebuild. Issue #778 tracks this.
+- The one-frame gap on a rebuilt open door (issue #778) is closed, as the amendment of
+  2026-12-23 below records.
 - The tick does work in orbit mode even when nothing moves. For each opening the view shows at rest
   on its target, each frame does two lookups (its open state and its openness) and a compare. The
   frame cost is not measured.
@@ -401,10 +394,31 @@ Tests that hold the amendment:
   mutates the original in place".
 - `bridge/react/walk-session.test.ts`: "lets the walker pass a door held open at its primary part".
 
+## Amendment 2026-12-23: the pose runs before the first frame
+
+The follow effect in `useOpeningMotionRefs` and the pose effect in `useRestoreOpenings` were plain
+effects. A frame can run between a commit and the plain effects of that commit, because the canvas
+library subscribes the frame callback in a layout effect. On a rebuilt root such a frame could
+draw a held open door shut, since the tick skips an opening whose openness already equals its target
+(issue #778). A view newly mounted after a switch from the plan view fared worse (issue #1625).
+The door had no openness yet, so the tick took it as shut, moved it one step toward open, and
+stored that step. The pose then kept the stored step, and the whole swing played again where the
+user could watch it.
+
+Both effects are now layout effects, which run during the commit, before any frame. Their order is
+unchanged: the follow comes first, so a root that arrives with a new stored set reads that set.
+The tick is unchanged too. It cannot seat an opening that has no openness straight at its target,
+because a door opened for the first time has none either and has to swing.
+
+Two cases in `bridge/react/use-opening-motion.test.tsx` tick one frame from a layout effect
+declared after the hook, which stands for a frame drawn before the plain effects run. One mounts
+the view with a door held open, and the other hands the hook a rebuilt root.
+
 ## References
 
 - Issue #533, issue #777 for the amendment of 2026-11-18, issue #831 for the amendment of
   2026-11-22, and issue #1099 for the rename of the bridge names that carry open parts.
+- Issues #778 and #1625 for the amendment of 2026-12-23.
 - ADR-0170, which this record extends, and ADR-0128 for the opening motion itself.
 - `bridge/scene-session/interactive-objects.ts`, `bridge/react/use-opening-motion.ts`,
   `bridge/react/use-view-scene-graph.ts`, `bridge/react/walk-interaction.ts`, and

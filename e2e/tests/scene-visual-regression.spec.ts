@@ -17,7 +17,19 @@ import { settledHarnessCanvas } from './scene-helpers'
 const SHELL_THRESHOLD = 0.35
 const SHELL_MAX_DIFF_PIXEL_RATIO = 0.05
 
-async function captureShell(page: Page, query: string, snapshot: string): Promise<void> {
+// A capture names its baseline, and may set a finer per-pixel threshold than the standing one.
+type ShellSnapshot = string | { readonly name: string; readonly threshold: number }
+
+// At the standing threshold copper and roofing compare as one color, so the capture of the box
+// gutter house would pass with the gutters gone.
+const BOX_GUTTER_SNAPSHOT: ShellSnapshot = {
+  name: 'scene-box-gutter-house-webgl.png',
+  threshold: 0.1,
+}
+
+async function captureShell(page: Page, query: string, snapshot: ShellSnapshot): Promise<void> {
+  const { name, threshold } =
+    typeof snapshot === 'string' ? { name: snapshot, threshold: SHELL_THRESHOLD } : snapshot
   // The harness renders a single static frame on mount (no animation). The helper waits until
   // the harness has drawn its ready frame (data-harness-ready), so the screenshot captures that
   // frame and not an earlier one. With preserveDrawingBuffer off a 2D-readback of the canvas
@@ -25,8 +37,8 @@ async function captureShell(page: Page, query: string, snapshot: string): Promis
   // an in-page pixel poll.
   const canvas = await settledHarnessCanvas(page, query, 'scene harness')
 
-  await expect(canvas).toHaveScreenshot(snapshot, {
-    threshold: SHELL_THRESHOLD,
+  await expect(canvas).toHaveScreenshot(name, {
+    threshold,
     maxDiffPixelRatio: SHELL_MAX_DIFF_PIXEL_RATIO,
   })
 }
@@ -236,5 +248,12 @@ test.describe('Three-dimensional scene visual baseline', () => {
   // a level break, the deck, the wing's upper planes and five-corner gable, and the valleys.
   test('renders a mansard house with a gambrel wing to a stable canvas', async ({ page }) => {
     await captureShell(page, '&scene=two-plane-roof-house', 'scene-two-plane-roof-house-webgl.png')
+  })
+
+  // An invented two-story house with copper-lined box gutters on two eaves of its hip roof and
+  // EPDM-lined ones on its one-story wing, seen from close by, down into the corner where the
+  // copper troughs meet.
+  test('renders a house with box gutters to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=box-gutter-house', BOX_GUTTER_SNAPSHOT)
   })
 })

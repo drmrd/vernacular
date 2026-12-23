@@ -1,0 +1,85 @@
+import * as THREE from 'three'
+
+import {
+  leftNormal,
+  type RoofGutterEnd,
+  type RoofGutterFloor,
+  type RoofGutterParts,
+  type RoofGutterSide,
+  type RoofSceneNode,
+} from '../../core'
+import type { MaterialProvider } from '../materials/material-provider'
+import { gutterLiningRole } from '../materials/role-appearance'
+
+import { limitEdgeOverlay } from './edge-overlay'
+import { fanPositions, roofQuadPositions, uprightQuadPositions } from './geometry-utils'
+import { endLinePositions, floorLinePositions, sideLinePositions } from './roof-gutter-drawn-lines'
+import { insetGutterParts } from './roof-gutter-inset'
+import { singleSurfaceMesh, type SingleSurface } from './single-surface-mesh'
+import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
+
+/** One lining face of the trough of an eave edge. */
+interface LiningFace extends Pick<SingleSurface, 'positions' | 'uvsFor'> {
+  edgeId: string
+  /** The edges of the face that the edge overlay draws, two points each. */
+  linePositions: number[]
+}
+
+function floorFace(floor: RoofGutterFloor, parts: RoofGutterParts): LiningFace {
+  const { edgeId, height, corners } = floor
+  const positions = fanPositions(corners.map((corner) => ({ ...corner, height })))
+  return {
+    edgeId,
+    positions,
+    linePositions: floorLinePositions(floor, parts),
+    uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement),
+  }
+}
+
+/** The side faces into the trough: the right-hand side of `from` to `to`. */
+function sideFace(side: RoofGutterSide, parts: RoofGutterParts): LiningFace {
+  const { edgeId, from, to } = side
+  const positions = uprightQuadPositions(side)
+  const normal = leftNormal(to, from)
+  return {
+    edgeId,
+    positions,
+    linePositions: sideLinePositions(side, parts),
+    uvsFor: (placement) => wallFaceUvs(positions, normal, placement),
+  }
+}
+
+/** The end keeps its corner order, so it faces into the trough as a side does. */
+function endFace(end: RoofGutterEnd, parts: RoofGutterParts): LiningFace {
+  const { edgeId, corners } = end
+  const [first, second] = corners
+  const positions = roofQuadPositions(corners)
+  const normal = leftNormal(second, first)
+  return {
+    edgeId,
+    positions,
+    linePositions: endLinePositions(end, parts),
+    uvsFor: (placement) => wallFaceUvs(positions, normal, placement),
+  }
+}
+
+/**
+ * One mesh for each floor, side, and end of the roof's gutters, in the floor group's space. Each
+ * draws the look of its edge's liner until the roof has a finish for its gutter lining.
+ */
+export function buildRoofGutters(node: RoofSceneNode, materials: MaterialProvider): THREE.Group {
+  const parts = insetGutterParts(node.gutters)
+  const faces = [
+    ...parts.floors.map((floor) => floorFace(floor, parts)),
+    ...parts.sides.map((side) => sideFace(side, parts)),
+    ...parts.ends.map((end) => endFace(end, parts)),
+  ]
+  const group = new THREE.Group()
+  for (const { edgeId, positions, linePositions, uvsFor } of faces) {
+    const role = gutterLiningRole(node.gutterLiners[edgeId]!)
+    const mesh = singleSurfaceMesh({ role, positions, ref: node.gutterSurface, uvsFor }, materials)
+    limitEdgeOverlay(mesh, linePositions)
+    group.add(mesh)
+  }
+  return group
+}

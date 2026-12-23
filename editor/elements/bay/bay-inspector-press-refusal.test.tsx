@@ -5,7 +5,7 @@ import { BAY_MESSAGES, type Bay } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
 import { SAMPLE_GLAZING, SAMPLE_WINDOW, sampleBoxBay } from '../../../core/bay/bay-test-support'
 import { bayWithWindowsOfEachKind } from './bay-facet-windows-test-support'
-import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import { enter, lockButton, renderBayInspector, storedBay } from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -44,11 +44,11 @@ const REFUSED_PRESSES: ReadonlyArray<[string, RefusedPress]> = [
     },
   ],
   [
-    'linking side angles that would cross at the angle of the left side',
+    'locking two sides that would cross at the angle of the left side',
     {
       bay: UNEQUAL_SIDES,
       message: BAY_MESSAGES.frontTooShort,
-      press: () => userEvent.setup().click(screen.getByLabelText('Keep side angles equal')),
+      press: () => userEvent.setup().click(lockButton()),
     },
   ],
   [
@@ -88,12 +88,12 @@ describe('a press in a bay inspector that a rule refuses', () => {
     },
   )
 
-  it('leaves the side angles unlinked after a refused link', async () => {
+  it('leaves the lock released after a refused press of it', async () => {
     renderBayInspector(UNEQUAL_SIDES)
 
-    await userEvent.setup().click(screen.getByLabelText('Keep side angles equal'))
+    await userEvent.setup().click(lockButton())
 
-    expect(screen.getByLabelText('Keep side angles equal')).not.toBeChecked()
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
   })
 })
 
@@ -147,5 +147,62 @@ describe('a press in a bay inspector that no rule refuses', () => {
     await enter('Window height', '1200 mm')
 
     expect(storedBay(session)?.facets?.[1]?.window?.height).toBe(1200)
+  })
+})
+
+describe('the alert of a refused side angle when the lock is pressed', () => {
+  it('clears with the refused entry, and the field shows the left angle again', async () => {
+    const user = userEvent.setup()
+    const { session } = renderBayInspector()
+    await user.click(lockButton())
+    await enter('Right side angle', '5')
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await user.click(lockButton())
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('45')
+    expect(session.canUndo()).toBe(false)
+    expect(storedBay(session)?.sideAngle).toBe(45)
+  })
+
+  it('does not stand when the entry is still uncommitted as the lock is pressed', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+    await user.click(lockButton())
+    await user.clear(screen.getByLabelText('Right side angle'))
+    await user.type(screen.getByLabelText('Right side angle'), '5')
+
+    await user.click(lockButton())
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('clears for a bay that stores two side angles', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+    await user.click(lockButton())
+    await enter('Right side angle', '60')
+    await enter('Right side angle', '5')
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await user.click(lockButton())
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('45')
+  })
+
+  it('stays for a refused angle of the left side, whose entry the lock does not drop', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+    await user.click(lockButton())
+    await enter('Left side angle', '5')
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await user.click(lockButton())
+
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Left side angle')).toHaveValue('5')
+    expect(screen.getByRole('alert')).toBeVisible()
   })
 })

@@ -31,7 +31,10 @@ export function builtinMoveGhostOf(...nodes: ElementSceneNode[]): readonly Previ
   return nodes.flatMap((node) => BUILTIN_ELEMENT_EDITORS.editor(node.kind)?.moveGhost?.(node) ?? [])
 }
 
-/** Renders the entry's section on a session of the project, and renders again on a change. */
+/**
+ * Renders the entry's section on a session of the project, and renders again on a change. `select`
+ * shows the same section for another element, as a new selection does.
+ */
 export function renderElementInspector(
   editor: ElementEditor,
   scene: {
@@ -40,22 +43,24 @@ export function renderElementInspector(
     activeFloorId?: string | null
     dispatch?: EditorSession['dispatch']
   },
-): { session: EditorSession } {
+): { session: EditorSession; select: (element: ElementRef) => void } {
   const session = createEditorSession(scene.project)
+  const surfaceSelection = createSurfaceSelectionStore()
   const activeFloorId =
     scene.activeFloorId === undefined ? (scene.project.floors[0]?.id ?? null) : scene.activeFloorId
-  render(
+  const sectionFor = (element: ElementRef) => (
     <EditorSessionProvider session={session}>
-      <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+      <SurfaceSelectionProvider store={surfaceSelection}>
         <ElementInspectorScene
           editor={editor}
           session={session}
-          element={scene.element}
+          element={element}
           activeFloorId={activeFloorId}
           {...(scene.dispatch !== undefined && { dispatch: scene.dispatch })}
         />
       </SurfaceSelectionProvider>
-    </EditorSessionProvider>,
+    </EditorSessionProvider>
   )
-  return { session }
+  const { rerender } = render(sectionFor(scene.element))
+  return { session, select: (element) => rerender(sectionFor(element)) }
 }

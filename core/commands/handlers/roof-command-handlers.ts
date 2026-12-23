@@ -1,9 +1,10 @@
-import type { Roof } from '../../model/roof'
+import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter } from '../../model/roof'
 import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
 import { requireDistinctRoofFootprint } from '../../roof/roof-footprint'
 import { checkedRoof } from '../../roof/roof-rules'
+import { withoutGutter, withoutStrayGutters, withoutStrayGuttersOf } from '../../roof/stray-gutters'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -12,6 +13,7 @@ import { requireFloor } from './require-floor'
 import {
   ADD_ROOFS,
   REMOVE_ROOF,
+  SET_ROOF_EDGE_GUTTERS,
   SET_ROOF_EDGE_KIND,
   SET_ROOF_FORM,
   SET_ROOF_OUTLINE,
@@ -20,6 +22,7 @@ import {
   type AddRoofsParams,
   type RemoveRoofParams,
   type RoofParameters,
+  type SetRoofEdgeGuttersParams,
   type SetRoofEdgeKindParams,
   type SetRoofFormParams,
   type SetRoofOutlineParams,
@@ -105,10 +108,17 @@ const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
   },
 }
 
-function withRoofChanged(floor: Floor, roofId: string, change: (roof: Roof) => Roof): Floor {
+// A gutter that the stored roof has on an edge that is no eave goes away with any change.
+function withRoofChanged(
+  floor: Floor,
+  roofId: string,
+  change: (roof: Roof, stored: Roof) => Roof,
+): Floor {
   return {
     ...floor,
-    roofs: (floor.roofs ?? []).map((roof) => (roof.id === roofId ? change(roof) : roof)),
+    roofs: (floor.roofs ?? []).map((stored) =>
+      stored.id === roofId ? change(withoutStrayGutters(stored), stored) : stored,
+    ),
   }
 }
 
@@ -121,23 +131,40 @@ const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
     mapTargetFloor(state, params.floorId, (floor) =>
-      withRoofChanged(floor, params.roofId, (roof) => {
-        const outlined = checkedRoof({ ...roof, outline: params.outline })
-        requireDistinctRoofFootprint(outlined, otherRoofs(floor, roof))
+      withRoofChanged(floor, params.roofId, (roof, stored) => {
+        const outlined = checkedRoof({
+          ...roof,
+          outline: withoutStrayGuttersOf(stored, params.outline),
+        })
+        requireDistinctRoofFootprint(outlined, otherRoofs(floor, stored))
         return outlined
       }),
     )
   },
 }
 
-function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
-  const unknown = Object.keys(kinds).find((id) => !roof.outline.some((edge) => edge.id === id))
+function requireEdgesOnRoof(roof: Roof, edgeIds: readonly string[]): void {
+  const unknown = edgeIds.find((id) => !roof.outline.some((edge) => edge.id === id))
   requireRule(unknown === undefined, 'roof/no-such-edge', `Roof ${roof.id} has no edge ${unknown}`)
+}
+
+function withGutter(edge: RoofEdge, gutter: RoofGutter | null): RoofEdge {
+  return gutter === null ? withoutGutter(edge) : { ...edge, gutter }
+}
+
+// Only an eave can have a gutter, so an edge that stops being one loses it.
+function withKind(edge: RoofEdge, kind: RoofEdgeKind): RoofEdge {
+  const next: RoofEdge = { ...edge, kind }
+  return kind === 'eave' ? next : withoutGutter(next)
+}
+
+function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
+  requireEdgesOnRoof(roof, Object.keys(kinds))
   return checkedRoof({
     ...roof,
     outline: roof.outline.map((edge) => {
       const kind = Object.hasOwn(kinds, edge.id) ? kinds[edge.id] : undefined
-      return kind === undefined ? edge : { ...edge, kind }
+      return kind === undefined ? edge : withKind(edge, kind)
     }),
   })
 }
@@ -152,6 +179,33 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
     )
     mapTargetFloor(state, params.floorId, (floor) =>
       withRoofChanged(floor, params.roofId, (roof) => withEdgeKinds(roof, params.kinds)),
+    )
+  },
+}
+
+function withEdgeGutters(roof: Roof, gutters: SetRoofEdgeGuttersParams['gutters']): Roof {
+  requireEdgesOnRoof(roof, Object.keys(gutters))
+  return checkedRoof({
+    ...roof,
+    outline: roof.outline.map((edge) => {
+      const gutter = Object.hasOwn(gutters, edge.id) ? gutters[edge.id] : undefined
+      return gutter === undefined ? edge : withGutter(edge, gutter)
+    }),
+  })
+}
+
+// A saved finish of the gutter lining stays when the last gutter goes, so a gutter added later
+// shows it again.
+const setRoofEdgeGuttersHandler: CommandHandler<Project, SetRoofEdgeGuttersParams> = {
+  apply(state, params) {
+    requireRoofOnFloor(state, params.floorId, params.roofId)
+    requireRule(
+      Object.keys(params.gutters).length > 0,
+      'roof/edge-gutters-empty',
+      'A set-roof-edge-gutters command needs an edge',
+    )
+    mapTargetFloor(state, params.floorId, (floor) =>
+      withRoofChanged(floor, params.roofId, (roof) => withEdgeGutters(roof, params.gutters)),
     )
   },
 }
@@ -199,6 +253,7 @@ export function registerRoofCommands(registry: CommandRegistrar<Project, RoofCom
   registry.register(REMOVE_ROOF, removeRoofHandler)
   registry.register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
   registry.register(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
+  registry.register(SET_ROOF_EDGE_GUTTERS, setRoofEdgeGuttersHandler)
   registry.register(SET_ROOF_PARAMETERS, setRoofParametersHandler)
   registry.register(SET_ROOF_FORM, setRoofFormHandler)
 }

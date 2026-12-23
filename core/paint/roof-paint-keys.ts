@@ -7,6 +7,7 @@ const ROOF_KEY_KINDS: ReadonlySet<string> = new Set(
     'roof-deck': true,
     'gable-wall': true,
     'roof-trim': true,
+    'roof-gutter': true,
   } satisfies Record<RoofSurfaceRef['kind'], true>),
 )
 

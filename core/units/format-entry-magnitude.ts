@@ -6,7 +6,7 @@ import {
   millimetersToMeters,
 } from './length-units'
 import type { AssumedUnit } from './parse-length'
-import { roundToDecimalPlaces } from './precision'
+import { DECIMAL_BASE, roundToDecimalPlaces } from './precision'
 
 // The canonical millimeter value is already in millimeters, so its converter is identity.
 const millimetersToMillimeters = (mm: Millimeters): number => mm
@@ -39,4 +39,10 @@ export function formatEntryMagnitude(mm: Millimeters, unit: AssumedUnit): string
   // toFixed avoids float noise at the chosen precision, then Number() drops any
   // trailing zeros and the trailing decimal point that toFixed would leave behind.
   return Number(rounded.toFixed(places)).toString()
+}
+
+/** The most that `formatEntryMagnitude` can round a length in the unit: half of its last digit. */
+export function entryRoundingMm(unit: AssumedUnit): Millimeters {
+  const lastDigit = 1 / DECIMAL_BASE ** DECIMAL_PLACES[unit]
+  return lastDigit / CONVERTERS[unit](1) / 2
 }

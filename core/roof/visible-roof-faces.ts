@@ -9,7 +9,7 @@ import { eaveHeightPlane } from './roof-hidden-regions'
 import { regionsHiddenFrom } from './shared-gable-line'
 
 /** The parts of the face's plane that lie inside any of the other bodies. */
-function hiddenRegionsOfPlane(
+export function hiddenRegionsOfPlane(
   placed: PlacedRoofBody,
   plane: RoofBodyPlane,
   others: readonly PlacedRoofBody[],

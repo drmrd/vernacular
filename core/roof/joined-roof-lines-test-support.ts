@@ -18,6 +18,7 @@ const ALL_LINE_KINDS = {
   hip: true,
   valley: true,
   break: true,
+  gutter: true,
 } satisfies Record<RoofLineKind, true>
 
 const LINE_KINDS = Object.keys(ALL_LINE_KINDS) as readonly RoofLineKind[]

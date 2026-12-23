@@ -569,6 +569,29 @@
       },
       "kind": {
         "kind": "leaf"
+      },
+      "gutter": {
+        "kind": "object",
+        "type": "BoxGutter"
+      }
+    },
+    "optional": [
+      "gutter"
+    ]
+  },
+  "BoxGutter": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "width": {
+        "kind": "leaf"
+      },
+      "depth": {
+        "kind": "leaf"
+      },
+      "liner": {
+        "kind": "leaf"
       }
     },
     "optional": []

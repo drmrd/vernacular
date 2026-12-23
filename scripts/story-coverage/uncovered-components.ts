@@ -398,6 +398,12 @@ export const UNCOVERED_COMPONENTS: {
       'a test harness that mounts the element inspector over a scene so the inspector tests can select elements; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
   },
   {
+    component: 'BaySidePair',
+    file: 'editor/elements/bay/bay-side-lock.tsx',
+    reason:
+      'the two side lengths of a canted bay with the lock button between them, drawn only by the size fields of the bay inspector; the stories of the size fields show the lock on and off (see ADR-0111).',
+  },
+  {
     component: 'OpeningToolChips',
     file: 'editor/elements/opening/opening-tool-chips.tsx',
     reason:

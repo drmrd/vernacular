@@ -76,6 +76,7 @@ describe('surfaceKey', () => {
       'gable-wall:r1:east:outside',
     ],
     ['the trim of a roof', { kind: 'roof-trim', roofId: 'r1' }, 'roof-trim:r1'],
+    ['the gutter lining of a roof', { kind: 'roof-gutter', roofId: 'r1' }, 'roof-gutter:r1'],
   ])('keys %s as its stable string', (_label, ref, key) => {
     expect(surfaceKey(ref)).toBe(key)
   })

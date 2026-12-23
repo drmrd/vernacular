@@ -380,7 +380,10 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * `two-plane-roof-house` scene is a two-story test house whose upper floor has a mansard roof with a
  * flat deck and whose one-story wing has a gambrel roof running into the main block. The
  * `edge-courtyard-roof` scene is a one-story test house with a walled yard on its far side, roofed
- * by the cover of its story over the house rooms only, so the yard and its garden wall stay bare.
+ * by the cover of its story over the house rooms only, so the yard and its garden wall stay bare. The
+ * `box-gutter-house` scene is a two-story test house with copper-lined box gutters on two eaves of
+ * its hip roof and EPDM-lined ones on the eaves of its one-story wing, seen down into the corner
+ * where the copper ones meet.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -406,6 +409,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'chimney-breasts',
   'two-plane-roof-house',
   'edge-courtyard-roof',
+  'box-gutter-house',
 ]
 
 /**

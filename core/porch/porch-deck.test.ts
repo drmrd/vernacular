@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { porchAprons, porchArea, porchDeck } from './porch-deck'
 import { porchLevels, type PorchContext } from './porch-levels'
-import { SAMPLE_PORCH_CONTEXT, samplePorch } from './porch-samples-test-support'
+import {
+  porchWithoutSupports,
+  SAMPLE_PORCH_CONTEXT,
+  samplePorch,
+} from './porch-samples-test-support'
 
 const DECK_TOP_MM = -450
 const DECK_BOTTOM_MM = -600
@@ -83,6 +88,63 @@ describe('porchDeck', () => {
   })
 })
 
+describe('the edge of the solid deck', () => {
+  it('stands 10 mm behind raised piers on open edges and 10 mm past the wall line', () => {
+    const porch = samplePorch()
+    const raised = { ...porch, supports: { ...porch.supports!, pierHeight: 750 } }
+
+    expect(porchDeck(raised, porchLevels(raised, context)).edge).toEqual([
+      { x: 10, y: 10 },
+      { x: 5990, y: 10 },
+      { x: 5990, y: 2410 },
+      { x: 10, y: 2410 },
+    ])
+  })
+})
+
+describe('the line of an apron', () => {
+  const southApronOf = (porch: Porch) =>
+    porchAprons(porch, porchLevels(porch, context)).find((apron) => apron.edgeId === 'south')
+  const withPierWidth = (pierWidth: number): Porch => {
+    const porch = samplePorch()
+    return { ...porch, supports: { ...porch.supports!, pierWidth } }
+  }
+
+  it('stands 25 mm behind the pier faces and meets the next apron at the corner', () => {
+    const south = southApronOf(samplePorch())
+
+    expect([south?.from, south?.to]).toEqual([
+      { x: 25, y: 25 },
+      { x: 5975, y: 25 },
+    ])
+  })
+
+  it('runs to the wall where the next edge is attached', () => {
+    const porch = samplePorch()
+    const east = porchAprons(porch, porchLevels(porch, context)).find(
+      (apron) => apron.edgeId === 'east',
+    )
+
+    expect([east?.from, east?.to]).toEqual([
+      { x: 5975, y: 25 },
+      { x: 5975, y: 2400 },
+    ])
+  })
+
+  it('stands no deeper than the middle of a pier too narrow to hide the setback', () => {
+    expect(southApronOf(withPierWidth(20))?.from).toEqual({ x: 10, y: 10 })
+  })
+
+  it('stays on the edge of the deck when no piers stand under it', () => {
+    const south = southApronOf(porchWithoutSupports())
+
+    expect([south?.from, south?.to]).toEqual([
+      { x: 0, y: 0 },
+      { x: 6000, y: 0 },
+    ])
+  })
+})
+
 describe('porchAprons', () => {
   it('stands on the open edges only, from the deck bottom down to grade', () => {
     const porch = samplePorch()
@@ -92,15 +154,6 @@ describe('porchAprons', () => {
     aprons.forEach((apron) => {
       expect([apron.top, apron.bottom]).toEqual([DECK_BOTTOM_MM, GRADE_MM])
     })
-  })
-
-  it('runs along its edge from the start of the edge to the start of the next', () => {
-    const porch = samplePorch()
-    const aprons = porchAprons(porch, porchLevels(porch, context))
-    const south = aprons.find((apron) => apron.edgeId === 'south')
-
-    expect(south?.from).toEqual({ x: 0, y: 0 })
-    expect(south?.to).toEqual({ x: 6000, y: 0 })
   })
 
   it('is absent when the deck bottom is already below grade', () => {
