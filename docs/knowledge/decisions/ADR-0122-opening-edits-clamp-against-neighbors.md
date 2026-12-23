@@ -20,7 +20,7 @@ sourceFiles:
     editor/shell/inspector.tsx,
   ]
 status: current
-updated: 2026-11-14
+updated: 2026-12-23
 ---
 
 # ADR-0122: Opening edits clamp against same-wall neighbors
@@ -34,9 +34,9 @@ overlapping it.
 
 > Superseded in part by [[ADR-0179-domain-rules-in-command-handlers]] on 2026-11-14. ADR-0179 moves
 > enforcement of the overlap rule from the editor seam into the command handlers, which is the move
-> the last consequence below anticipated. Until the command-layer work of the architecture refactor
-> round lands, the editor seam still enforces the rule. The clamp helpers and the flush stop are
-> unchanged.
+> the last consequence below anticipated. Since 2026-12-23 the handlers for placing, moving, resizing,
+> and pasting openings refuse an overlap, with an opening or with a bay, through
+> `openingOverlapRejection`. The clamp helpers and the flush stop are unchanged.
 
 ## Context
 

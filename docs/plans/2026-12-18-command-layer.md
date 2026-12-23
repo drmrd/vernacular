@@ -534,6 +534,15 @@ The comparison of rows 24 to 26 decided elements by identity and parts and floor
 | 84  | A paste whose openings overlap on one wall, and a translate that would leave an opening over another, are rejected                                                                                      | `core/commands/handlers/transform-commands.test.ts`, `core/commands/handlers/element-translate-command.test.ts` | `core/commands/handlers/transform-commands.ts`, the opening kind's translate edit in `core/scene/opening-kind.ts`                                                                                           | core   |
 | 85  | No path leaves two overlapping openings on one wall: pointer placement, pointer move, pointer resize, keyboard move, paste, and a direct dispatch; the editor clamps as before and shows no new refusal | `tests/cross-layer/no-overlapping-openings.test.tsx`                                                            | `editor/plan/use-opening-placement.ts`, `authoring-tool-handlers.ts`, `use-opening-editing.ts`, `use-opening-resizing.ts`, `opening-inspector.tsx`, only where a path does not yet call the shared function | editor |
 
+Note of 23 December 2026, on what was built and where it differs from the rows above:
+
+- An opening has no translate edit, because it rides its host wall. `elements/translate` cannot put one opening on another, so cycle 84 covers the paste only.
+- `opening/no-overlap` also covers the bays of the wall, each where it is drawn (`drawnBays`). Its detail is `{ openingIds, bayIds }`. The deciding function is `openingOverlapRejection` in `core/model/opening-overlap.ts`, and the handlers call it through `requireClearWall`.
+- Only a new opening and a new position or width are judged. No command changes the wall of an opening. A change of the height, the sill, the swing, or the type of an opening in a stored overlap is applied.
+- The commands that change or remove an opening refuse one that the floor does not hold with `opening/not-on-floor` (#1722). Removing one is refused as well. `markMainEntrance` on a missing target stays a no-op (ADR-0204).
+- Cycle 88 (`opening/host-wall`) was built here, because the overlap rule needs a wall to judge.
+- Cycle 85 needed no change in `editor/`. The pointer paths clamp already, and the arrow keys do not move an opening along its wall.
+
 ### #1462 Enforce the remaining editor-only rules in handlers
 
 Each cycle adds the rule name with its detail type, a sample in the typed table, the check in the handlers, and the editor caller's use of the same `core/` function. The first test file in each row is `core/commands/handlers/<area>-rules.test.ts` unless a file is named.

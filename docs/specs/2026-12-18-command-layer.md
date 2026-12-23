@@ -418,7 +418,7 @@ export type Rejection<Name extends RuleName = RuleName> = {
 }[Name]
 ```
 
-`RuleDetails` is a map from rule name to detail type. The rules with nothing to add to their message are listed in `RuleNameWithoutDetail` and map to `null`; the two length rules map to `{ label, valueMm }`. `RuleDetails` itself is not exported. Rule names have the form `area/rule`, as command types do. Like `CommandOf`, `Rejection` is a union with one member for each rule, so a caller that tests `rejection.rule` gets the detail type of that rule.
+`RuleDetails` is a map from rule name to detail type. The rules with nothing to add to their message are listed in `RuleNameWithoutDetail` and map to `null`; the two length rules map to `{ label, valueMm }`, and `opening/no-overlap` maps to `{ openingIds, bayIds }`, the ids of what stands in the way. `RuleDetails` itself is not exported. Rule names have the form `area/rule`, as command types do. Like `CommandOf`, `Rejection` is a union with one member for each rule, so a caller that tests `rejection.rule` gets the detail type of that rule.
 
 These types sit in `core/model/` beside `require-rule.ts`, because the rule functions live in `core/model/`, `core/roof/`, `core/porch/`, and `core/geometry/`, and none of those may import `core/commands/`.
 
@@ -432,7 +432,7 @@ Two refusals come from the session, not from a handler, and use the same form: `
 
 ### 10.2 One function for each rule
 
-Each rule is one pure function in `core/` that takes the document and the proposed value and says whether the value is allowed, with what the editor needs to clamp to the nearest allowed value where that makes sense. The handler calls it and rejects. The editor calls it before a step, to clamp or to explain (ADR-0179). `core/model/opening-overlap.ts` is the model: `openingWouldOverlap` decides, and `clampOpeningMove` and its siblings clamp.
+Each rule is one pure function in `core/` that takes the document and the proposed value and says whether the value is allowed, with what the editor needs to clamp to the nearest allowed value where that makes sense. The handler calls it and rejects. The editor calls it before a step, to clamp or to explain (ADR-0179). `core/model/opening-overlap.ts` is the model: `openingOverlapRejection` decides and says what stands in the way, `openingWouldOverlap` answers the same question with yes or no, and `clampOpeningMove` and its siblings clamp.
 
 ### 10.3 The inventory
 
@@ -442,10 +442,10 @@ Rules that only the editor enforces today and that move into handlers:
 
 | Rule name                  | What it requires                                                             | Function in `core/`                                                         | Handlers                                                                  | Sub-issue |
 | -------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------- |
-| `opening/no-overlap`       | Two openings on one wall do not share a stretch of it                        | `openingWouldOverlap` (`core/model/opening-overlap.ts`)                     | place, move, resize, resize edge, paste; a mirror command when one exists | #1461     |
+| `opening/no-overlap`       | An opening shares no stretch of its wall with another opening or a drawn bay | `openingOverlapRejection` (`core/model/opening-overlap.ts`)                 | place, move, resize, resize edge, paste; a mirror command when one exists | #1461     |
 | `opening/within-wall`      | An opening's span lies within its host wall                                  | `clampedOpeningPlacement` (`core/topology/openings.ts`)                     | place, move, resize, resize edge                                          | #1462     |
 | `opening/minimum-width`    | An opening is at least `MIN_OPENING_WIDTH_MM` wide                           | new, beside the constant in `core/topology/openings.ts`                     | place, resize, resize edge                                                | #1462     |
-| `opening/host-wall`        | The host wall of a new opening exists on its floor                           | new                                                                         | place                                                                     | #1462     |
+| `opening/host-wall`        | The host wall of a new opening exists on its floor                           | new                                                                         | place                                                                     | #1461     |
 | `wall/minimum-length`      | A wall is longer than the junction tolerance                                 | new, on the tolerance of `core/geometry/tolerance.ts`                       | add wall, move endpoint                                                   | #1462     |
 | `dimension/minimum-length` | A dimension joins two different points                                       | new, on the same tolerance                                                  | add dimension                                                             | #1462     |
 | `stair/floor-above`        | A stair starts on a floor that has a floor above it                          | `floorAboveOf` (`core/model/floor-above.ts`)                                | add stair                                                                 | #1462     |
@@ -481,7 +481,7 @@ Gaps found on the way that are not in this inventory, because nothing in the edi
 
 `ruleBreaksOf(project)` in `core/model/` runs the project-wide form of each rule and returns a list of `{ rule, message, elements }`, with element references. The open step of the handle calls it after the migrations, keeps the list on the handle, and raises one new handle notice, `breaks-rules`, through the notice path that exists. #692 later decides how the list is shown.
 
-Nothing is repaired on open, and loading never refuses a document for a broken rule (ADR-0179). The rule functions run only on the value a command proposes, so a stored break does not block edits elsewhere. An edit to one of the offending elements must leave that element valid: two stored openings that overlap can each be moved clear, and a move that would still overlap is refused, as #1461 says.
+Nothing is repaired on open, and loading never refuses a document for a broken rule (ADR-0179). The rule functions run only on the value a command proposes, so a stored break does not block edits elsewhere. An edit to one of the offending elements must leave that element valid: two stored openings that overlap can each be moved clear, and a move that would still overlap is refused, as #1461 says. The rule for openings judges a new opening and a new position or width. An opening in a stored overlap can still change its height, its sill, its swing, or its type, because none of these changes the stretch of wall it takes up.
 
 Out of scope for this work: the owner wants a later feature that proposes fixes for each break and asks the user which one to apply. It covers the breaks with no single right fix as well, such as two openings that overlap, where either one could move, narrow, or go. This design builds the report only. The list that `ruleBreaksOf` returns is where that feature starts, and a fix the user picks would be a group of commands applied with `session.transact`, so it is one undo step and passes the same rules as any edit. Follow-up issue to be filed.
 
@@ -579,7 +579,7 @@ Each sub-issue is one pull request, built as test-first steps. No step leaves `m
 | 6     | #1457     | The selection move and the wall drags on transactions                                                                 | One drag at a time. A drag not yet moved keeps dispatching on release.                                                                  |
 | 7     | #1458     | The opening, furniture, stair, and underlay drags on transactions                                                     | The same.                                                                                                                               |
 | 8     | #1459     | `coalesceWith` is deleted; committed field edits are one undo step each                                               | Each of the twelve creators loses the member only after the tests that pinned its merge are retrofitted.                                |
-| 9     | #1461     | `opening/no-overlap` in the handlers                                                                                  | The editor keeps clamping with the same function, so the user sees no new refusal.                                                      |
+| 9     | #1461     | `opening/no-overlap` in the handlers                                                                                  | The editor keeps clamping as before. A paste of openings that overlap each other is refused.                                            |
 | 10    | #1462     | The other rules of section 10.3                                                                                       | One rule at a time, each with its editor caller moved to the shared function in the same step.                                          |
 | 11    | #1648     | `ruleBreaksOf` and the `breaks-rules` notice                                                                          | Reporting only. Nothing is repaired or refused.                                                                                         |
 

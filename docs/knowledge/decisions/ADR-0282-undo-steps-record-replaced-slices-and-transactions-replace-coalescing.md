@@ -30,7 +30,7 @@ sourceFiles:
     core/scene/floor-fields.ts,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0282: Undo steps record replaced slices, and transactions replace coalescing
@@ -107,6 +107,15 @@ such a field opens a transaction when it is built. The older specifications that
 are reworded to match. A key run that comes back to where it began also leaves nothing to redo: it
 takes back its own step and then calls `forgetUndone`, which section 9.1 of the specification now
 lists on the session, while an ordinary undo keeps its redo.
+
+Note of 23 December 2026, for issues #1461 and #1722: the handlers now enforce `opening/no-overlap`
+and `opening/host-wall`. The overlap rule covers the bays drawn on the wall as well as the openings,
+since the editor already kept openings out of both. It judges a new opening and a new position or
+width, and nothing else. An opening in a stored overlap can still change its height, its swing, or
+its type. This is how decision 11 applies to openings. A command that changes or removes an opening
+that its floor does not hold is refused with `opening/not-on-floor`. Before, it did nothing and said
+nothing. Marking a main entrance that does not exist still changes nothing, as
+[[ADR-0204-the-main-entrance-and-the-view-from-the-front]] decided.
 
 ## Context
 
