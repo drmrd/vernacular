@@ -3,17 +3,23 @@ import { convexParts } from '../geometry/convex-parts'
 import { polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
+import { PORCH_APRON_SETBACK_MM, PORCH_DECK_SETBACK_MM } from './porch-dimensions'
 import type { PorchLevels } from './porch-levels'
+import { setBackCorners } from './porch-set-back-outline'
+import { columnsStandOnPiers } from './porch-supports'
 
 export interface PorchDeck {
+  /** The outline of the porch, which the plan draws and a click hits. */
   outline: Point[]
-  /** Convex, counterclockwise parts that tile the outline once. */
+  /** The edge of the solid deck: the outline, or a line just behind piers that rise above the deck. */
+  edge: Point[]
+  /** Convex, counterclockwise parts that tile the solid deck once. */
   parts: Point[][]
   top: number
   bottom: number
 }
 
-/** The wall below the deck on one open edge, from the deck bottom down to grade. */
+/** The wall below the deck on one open edge, behind the pier faces, from the deck bottom to grade. */
 export interface PorchApron {
   edgeId: string
   from: Point
@@ -24,9 +30,13 @@ export interface PorchApron {
 
 export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
   const outline = cornersOf(porch.outline)
+  const edge = columnsStandOnPiers(porch, levels)
+    ? setBackCorners(porch, PORCH_DECK_SETBACK_MM)
+    : outline
   return {
     outline,
-    parts: convexParts(outline),
+    edge,
+    parts: convexParts(edge),
     top: levels.deckTop,
     bottom: levels.deckBottom,
   }
@@ -35,14 +45,15 @@ export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
 /** One apron for each open edge, and none where the deck bottom is at or below grade. */
 export function porchAprons(porch: Porch, levels: PorchLevels): PorchApron[] {
   if (levels.deckBottom <= levels.grade) return []
-  return porch.outline.flatMap((edge, index) => {
-    if (edge.kind !== 'open') return []
-    const next = nextOf(porch.outline, index, edge)
+  const corners = setBackCorners(porch, PORCH_APRON_SETBACK_MM)
+  return corners.flatMap((from, index) => {
+    const edge = porch.outline[index]
+    if (edge?.kind !== 'open') return []
     return [
       {
         edgeId: edge.id,
-        from: edge.start,
-        to: next.start,
+        from,
+        to: nextOf(corners, index, from),
         top: levels.deckBottom,
         bottom: levels.grade,
       },

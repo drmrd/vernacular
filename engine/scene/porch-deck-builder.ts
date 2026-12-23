@@ -50,8 +50,8 @@ function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider
 }
 
 function sidesMesh(deck: PorchDeck, trim: SurfaceRef, materials: MaterialProvider): THREE.Mesh {
-  const { outline, parts, bottom, top } = deck
-  const sheets = outlineSheets(outline, bottom, top)
+  const { edge, parts, bottom, top } = deck
+  const sheets = outlineSheets(edge, bottom, top)
   const underside = reversedVertexOrder(levelFans(parts, bottom))
   return trimMesh({ sheets, underside }, trim, materials)
 }
