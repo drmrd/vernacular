@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyProject, createFloor, createOpening, createWall } from '../../model/factories'
-import type { Opening, Point, Project } from '../../model/types'
+import type { Opening, Point, Project, UnitSystem } from '../../model/types'
 import { clampedOpeningPlacement, MIN_OPENING_WIDTH_MM } from '../../topology/openings'
 import type { ProjectCommand } from '../project-command-map'
 import { rejectionOfOutcome } from '../testing/outcome-of'
@@ -180,5 +180,41 @@ describe('the narrowest opening', () => {
     const project = planWith([door('door-1', 4000, MIN_OPENING_WIDTH_MM - 10)])
 
     expect(statusOf(project, moveOpening(FLOOR, 'door-1', 3000))).toBe('applied')
+  })
+})
+
+/** The plan of one wall with a door on it, in the unit system given. */
+function planIn(units: UnitSystem, end: Point, openings: Opening[] = []): Project {
+  const project = planWith(openings, end)
+  return { ...project, meta: { ...project.meta, units } }
+}
+
+function narrowRefusal(project: Project, command: ProjectCommand): string {
+  const rejection = rejectionOfOutcome(projectDispatcher(project).dispatch(command))
+  expect(rejection.rule).toBe('opening/minimum-width')
+  return rejection.message
+}
+
+describe('the sentence of the narrowest width rule', () => {
+  it.each<UnitSystem>(['metric', 'imperial'])(
+    'speaks of the wall when the wall is shorter than any opening, in a %s project',
+    (units) => {
+      const stub = planIn(units, { x: 24, y: 32 })
+
+      const sentence = narrowRefusal(stub, placeOpening(FLOOR, door('door-added', 20, 40)))
+
+      expect(sentence).toBe('This wall is too short for an opening')
+    },
+  )
+
+  it.each<[UnitSystem, string]>([
+    ['metric', 'An opening must be at least 50 mm wide'],
+    ['imperial', 'An opening must be at least 2" wide'],
+  ])('gives the narrowest width in the unit of a %s project on a longer wall', (units, asked) => {
+    const plan = planIn(units, WALL_END, [door('door-1', 4000)])
+    const narrow = MIN_OPENING_WIDTH_MM - 1
+
+    expect(narrowRefusal(plan, resized('door-1', { width: narrow }))).toBe(asked)
+    expect(narrowRefusal(plan, placeOpening(FLOOR, door('added', 2000, narrow)))).toBe(asked)
   })
 })

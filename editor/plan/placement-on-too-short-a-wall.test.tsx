@@ -8,7 +8,7 @@ import { pressKey } from './selection-keyboard-test-support'
 
 afterEach(cleanup)
 
-const TOO_NARROW = 'An opening must be at least 50 mm wide'
+const TOO_SHORT = 'This wall is too short for an opening'
 // Shorter than the narrowest opening, so none fits on it.
 const STUB_LENGTH_MM = 40
 
@@ -35,8 +35,8 @@ describe('an opening placed on a wall that is too short for any opening', () => 
     place(plan)
 
     expect(plan.openings()).toHaveLength(0)
-    expect(planNotice()).toBe(TOO_NARROW)
-    expect(liveRegionText()).toBe(TOO_NARROW)
+    expect(planNotice()).toBe(TOO_SHORT)
+    expect(liveRegionText()).toBe(TOO_SHORT)
     expect(plan.selection.getSelectedElements()).toEqual(plan.selected)
   })
 })
