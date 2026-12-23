@@ -88,8 +88,8 @@ interface ResizeRequest {
 
 /**
  * The one command that gives the opening the size. A new width that does not fit around the center
- * slides the opening along its wall until it does. A width with no room is sent as it was asked for,
- * so the project refuses it.
+ * slides the opening along its wall until it does. A width below the narrowest is raised to it. A
+ * width with no room is sent as it was asked for, so the project refuses it.
  */
 export function resizeWithinWall(
   { floorId, opening, dimensions }: ResizeRequest,

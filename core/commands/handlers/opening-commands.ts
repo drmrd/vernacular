@@ -63,7 +63,7 @@ const placeOpeningHandler: CommandHandler<Project, PlaceOpeningParams> = {
   apply(state, params) {
     const target = requireFloor(state, params.floorId)
     requireHostWall(target, params.opening)
-    requireOpeningWidth(params.opening.width)
+    requireOpeningWidth(params.opening, { walls: target.walls, units: state.meta.units })
     requireWithinWall(params.opening, target.walls)
     requireClearWall(params.opening, target)
     mapTargetFloor(state, params.floorId, (floor) => ({

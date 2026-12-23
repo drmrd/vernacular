@@ -58,8 +58,13 @@ export function changeOpeningStretch(
     const changed = change(opening)
     const keepsStretch = changed.position === opening.position && changed.width === opening.width
     if (keepsStretch) return changed
-    requireOpeningWidth(changed.width, opening.width)
-    requireWithinWall(changed, floor.walls, reachToKeep(opening, changed, floor.walls))
+    const { walls } = floor
+    requireOpeningWidth(changed, {
+      walls,
+      units: state.meta.units,
+      widthBefore: opening.width,
+    })
+    requireWithinWall(changed, walls, reachToKeep(opening, changed, walls))
     requireClearWall(changed, floor)
     return changed
   })
