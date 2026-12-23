@@ -29,6 +29,7 @@ sourceFiles:
     core/commands/same-content.ts,
     session/editor-session/editor-session.ts,
     core/scene/floor-fields.ts,
+    core/model/rule-breaks-of.ts,
   ]
 status: current
 updated: 2026-12-23
@@ -125,6 +126,28 @@ decision 8 has fields do. The handlers still refuse a break and move nothing. Th
 words its sentence from the project: it gives the width in the unit of the project, and on a wall
 shorter than any opening it says that the wall is too short. The rule is still
 `opening/minimum-width`.
+
+Third note of 23 December 2026, for issue #1648: this is how the report of decision 11 was built. No
+ruling changes.
+
+- `ruleBreaksOf` in `core/model/rule-breaks-of.ts` calls the functions that the handlers refuse by, so
+  each rule is decided in one place. The checks that stood inside handlers moved to rule files in
+  `core/`.
+- Each break has the rule, the sentence that a refused command shows, and the elements at fault. A
+  function that checks several things names only the first one that fails. Two things that overlap
+  give one break for each pair, with both elements. A break on a floor, a name, or the site names no
+  element.
+- A bow with no stored facet count is judged by the count it is drawn with. The commands still refuse
+  such a bow.
+- The list describes the project when it opens, and no edit changes it. A restored copy gets its own
+  list and its own notice.
+- The handlers accept some edits that break a rule somewhere else. Removing an upper floor leaves a
+  stair with no floor above it, and a thicker wall can leave its bay with no room. The next open
+  lists these.
+
+The report has two known limits. A check that fails without naming a rule, as for a chimney on a
+floor that is gone, gives no break and does not stop the open. The app shows only the number of
+breaks until #1766 adds a list that leads to each element.
 
 ## Context
 
@@ -392,7 +415,7 @@ For a stored document that breaks a rule:
   27 ms to render against a frame of 8.3 ms. This design keeps the plan from waiting. The cost of
   the 3D update belongs to the scene view work (#689).
 - How a rejection and the report on open are shown belongs to #692. Until then the existing inline
-  messages and handle notices carry them.
+  messages and handle notices carry them. Issue #1766 adds the list of what breaks which rule.
 - The report on open lists the breaks and offers no fix. The owner wants a later feature that
   proposes fixes for each break and asks the user which to apply, including for an overlap, where
   no single fix is right. It is out of scope here; a follow-up issue is to be filed.
