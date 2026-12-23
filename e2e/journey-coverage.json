@@ -164,6 +164,11 @@
       "id": "put-a-mansard-roof-on-a-porch",
       "title": "puts a mansard roof on a porch, edits its values, and keeps them after a reload",
       "status": "required"
+    },
+    {
+      "id": "add-box-gutters-in-the-inspector",
+      "title": "adds a box gutter to an eave, changes its size and lining, and keeps it after a reload",
+      "status": "required"
     }
   ]
 }
