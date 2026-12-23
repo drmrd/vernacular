@@ -8,8 +8,9 @@ import { setSiteGradeElevation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
 import { addDimension } from '../handlers/dimension-commands'
+import { addStair } from '../handlers/stair-commands'
 import { addWall } from '../handlers/wall-commands'
-import { createDimension, createOpening } from '../../model/factories'
+import { createDimension, createOpening, createStair } from '../../model/factories'
 import { boxRoof } from './box-roof'
 import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
@@ -69,6 +70,11 @@ const DIMENSION_OF_NO_LENGTH = createDimension({
   end: CLEAR_OF_THE_WALLS,
 })
 
+const STAIR_FROM_THE_TOP_FLOOR = createStair({
+  id: 'stair-from-the-top',
+  connection: { fromFloorId: FIXTURE_IDS.upperFloor, toFloorId: FIXTURE_IDS.groundFloor },
+})
+
 export const OTHER_RULE_SAMPLES = [
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { width: 0 })),
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { depth: 0 })),
@@ -95,4 +101,5 @@ export const OTHER_RULE_SAMPLES = [
     addWall(ids.groundFloor, CLEAR_OF_THE_WALLS, CLEAR_OF_THE_WALLS),
   ),
   entry('dimension/minimum-length', () => addDimension(ids.groundFloor, DIMENSION_OF_NO_LENGTH)),
+  entry('stair/floor-above', () => addStair(STAIR_FROM_THE_TOP_FLOOR)),
 ]
