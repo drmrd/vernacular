@@ -1,15 +1,16 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { flightGhostPrisms, type Point } from '../../../core'
+import { flightGhostPrisms } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
-  eastOf,
-  mountArmedPorch,
-  mountPorchWithGround,
-  type MountedPorch,
-} from './porch-steps-ghost-test-support'
-import { pressOnAddSteps, startingPoint } from './porch-steps-keyboard-test-support'
+  armedOneStepOn,
+  deckDropField,
+  typeADeckDrop,
+  TYPED_DROP_MM,
+} from './porch-steps-changed-while-armed-test-support'
+import { eastOf, mountArmedPorch, mountPorchWithGround } from './porch-steps-ghost-test-support'
+import { pressOnAddSteps } from './porch-steps-keyboard-test-support'
 import {
   aimInScene,
   candidateForSceneAim,
@@ -25,29 +26,6 @@ vi.mock('../../../bridge', async (importOriginal) => {
 })
 
 const JUST_OUTSIDE_MM = 20
-/** A lower deck, whose flights have fewer treads, so a ghost of the deck as it was shows. */
-const TYPED_DROP = '0.3'
-const TYPED_DROP_MM = 300
-
-const deckDropField = (): HTMLInputElement => screen.getByLabelText<HTMLInputElement>('Deck drop')
-
-/** Types over the deck drop and waits until the porch follows, with the field still focused. */
-async function typeADeckDrop({ storedPorch }: Pick<MountedPorch, 'storedPorch'>): Promise<void> {
-  await userEvent.clear(deckDropField())
-  await userEvent.type(deckDropField(), TYPED_DROP)
-  await waitFor(() => expect(storedPorch()?.deckDrop).toBe(TYPED_DROP_MM))
-}
-
-/** The placement armed from the keyboard, with the ghost one arrow key from the starting place. */
-async function armedOneStepOn() {
-  const mounted = mountPorchWithGround()
-  await pressOnAddSteps('{Enter}')
-  const start = startingPoint(mounted)
-  await pressOnAddSteps('{ArrowUp}')
-  const moved: Point = { x: start.x, y: start.y + CANDIDATE_STEP_MM }
-  mounted.expectGhostToShow(mounted.drawnAt(moved))
-  return { mounted, moved }
-}
 
 describe('a measure typed in the inspector while "Add steps" is armed', () => {
   it('keeps the ghost where the arrow keys put it, on the deck as the typed value makes it', async () => {
