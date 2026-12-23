@@ -4,7 +4,7 @@ import { createEmptyProject, createFloor, createOpening, createWall } from '../.
 import type { Opening, Project } from '../../model/types'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 import { projectDispatcher } from '../testing/sample-results'
-import { moveOpening, placeOpening } from './opening-commands'
+import { moveOpening, placeOpening, resizeOpening, resizeOpeningEdge } from './opening-commands'
 
 const FLOOR = 'ground'
 const HOST_WALL = 'south'
@@ -189,5 +189,56 @@ describe('moving an opening', () => {
     const outcome = dispatcher.dispatch(moveOpening(FLOOR, 'door-over', 1200))
 
     expect(rejectionOfOutcome(outcome).detail).toEqual({ openingIds: ['door-under'], bayIds: [] })
+  })
+})
+
+/** Two doors with 300 mm between them, west of the bay. */
+function houseWithNeighboringDoors(): Project {
+  return houseWithABay(LONG_WALL, [door('door-first', 1000), door('door-second', 2200)])
+}
+
+function widen(openingId: string, width: number) {
+  const { height, sillHeight } = door(openingId, 0)
+  return resizeOpening(FLOOR, openingId, { width, height, sillHeight })
+}
+
+describe('resizing an opening', () => {
+  it.each([
+    [
+      'by its width into another',
+      widen('door-first', 1600),
+      { openingIds: ['door-second'], bayIds: [] },
+    ],
+    ['by its width into a bay', widen('door-second', 1400), { openingIds: [], bayIds: ['bay-1'] }],
+    [
+      'by one edge into another',
+      resizeOpeningEdge(FLOOR, 'door-first', 1500, 1300),
+      { openingIds: ['door-second'], bayIds: [] },
+    ],
+    [
+      'by one edge into a bay',
+      resizeOpeningEdge(FLOOR, 'door-second', 1300, 2400),
+      { openingIds: [], bayIds: ['bay-1'] },
+    ],
+  ])('%s is refused and keeps the project', (_how, command, inTheWay) => {
+    const project = houseWithNeighboringDoors()
+    const before = structuredClone(project)
+    const dispatcher = projectDispatcher(project)
+
+    const rejection = rejectionOfOutcome(dispatcher.dispatch(command))
+
+    expect(rejection.rule).toBe('opening/no-overlap')
+    expect(rejection.detail).toEqual(inTheWay)
+    expect(project).toEqual(before)
+    expect(dispatcher.history()).toEqual([])
+  })
+
+  it.each([
+    ['by its width until it touches another', widen('door-first', 1500)],
+    ['by one edge until it touches another', resizeOpeningEdge(FLOOR, 'door-first', 1200, 1150)],
+  ])('%s is applied', (_how, command) => {
+    const dispatcher = projectDispatcher(houseWithNeighboringDoors())
+
+    expect(dispatcher.dispatch(command).status).toBe('applied')
   })
 })
