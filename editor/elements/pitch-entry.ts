@@ -23,6 +23,11 @@ export function formatPitch(pitch: number, units: UnitSystem): string {
 
 const PLAIN_DECIMAL = /^\d+(\.\d+)?$/
 
+/** Whether the text reads as a number, in range or not. */
+export function isPitchNumber(text: string): boolean {
+  return PLAIN_DECIMAL.test(text.trim())
+}
+
 /** The rise over run for the typed text, or null when it is no plain decimal or out of range. */
 export function parsePitch(text: string, units: UnitSystem): number | null {
   const trimmed = text.trim()

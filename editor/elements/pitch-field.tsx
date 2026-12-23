@@ -2,8 +2,10 @@ import type { KeyboardEvent, ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
 import { commitRefusal, type CommitOutcome } from '../plan/rejection-message'
+import { useLiveEntry, type EntryReading, type LiveEntryEdit } from '../plan/use-live-entry'
 import {
   formatPitch,
+  isPitchNumber,
   parsePitch,
   parsePitchOrLevel,
   pitchOrLevelRangeMessage,
@@ -21,6 +23,8 @@ export interface PitchFieldProps {
   onCommitPitch: (pitch: number) => CommitOutcome
   /** Whether 0, a level plane, is a value of the field. */
   acceptsLevel?: boolean
+  /** Applies the pitch through `onCommitPitch` while it is typed, as one edit that this ends. */
+  liveEdit?: LiveEntryEdit | undefined
 }
 
 interface PitchRules {
@@ -40,17 +44,32 @@ const POSITIVE_OR_LEVEL_PITCH: PitchRules = {
   rangeMessage: pitchOrLevelRangeMessage,
 }
 
-type PitchEntryProps = Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'> & {
+function readPitch(text: string, units: UnitSystem, rules: PitchRules): EntryReading {
+  const value = rules.parse(text, units)
+  if (value !== null) return { value }
+  return { problem: rules.rangeMessage(units), halfTyped: !isPitchNumber(text) }
+}
+
+type PitchEntryProps = Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch' | 'liveEdit'> & {
   rules: PitchRules
 }
 
 // Holds the editable text, which follows the formatted pitch unless an edit is pending. A refused
 // value is settled on blur, so the next outside change shows the stored pitch; the error message
 // (the range hint or a rule rejection) stays until then.
-function usePitchEntry({ pitch, units, onCommitPitch, rules }: PitchEntryProps) {
+function usePitchEntry({ pitch, units, onCommitPitch, rules, liveEdit }: PitchEntryProps) {
   const shown = formatPitch(pitch, units)
-  const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
+  const following = useFollowingText(shown)
+  const { text, edited, followCount, typeText, settle, settleOn } = following
   const [error, setError] = useErrorUntilFollow(followCount)
+  const live = useLiveEntry({
+    liveEdit,
+    storedValue: pitch,
+    draft: { ...following, error, setError, showStored: () => settleOn(shown) },
+    read: (typed) => readPitch(typed, units, rules),
+    // The text is rounded, so a value that prints as the one shown would shift a finer pitch.
+    send: (value) => (formatPitch(value, units) === shown ? undefined : onCommitPitch(value)),
+  })
   const commit = () => {
     if (!edited && error === null) return
     const parsed = rules.parse(text, units)
@@ -71,7 +90,7 @@ function usePitchEntry({ pitch, units, onCommitPitch, rules }: PitchEntryProps) 
     commit()
     settle()
   }
-  return { text, error, commit, blur, typeText }
+  return { text, error, commit, blur, typeText, live }
 }
 
 /**
@@ -80,9 +99,9 @@ function usePitchEntry({ pitch, units, onCommitPitch, rules }: PitchEntryProps) 
  */
 export function PitchField(props: PitchFieldProps): ReactElement {
   const { inputId, label, units } = props
-  const { pitch, onCommitPitch, acceptsLevel = false } = props
+  const { pitch, onCommitPitch, acceptsLevel = false, liveEdit } = props
   const rules = acceptsLevel ? POSITIVE_OR_LEVEL_PITCH : POSITIVE_PITCH
-  const entry = usePitchEntry({ pitch, units, onCommitPitch, rules })
+  const entry = usePitchEntry({ pitch, units, onCommitPitch, rules, liveEdit })
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     // An Enter inside a text composition belongs to the input method.
@@ -91,7 +110,12 @@ export function PitchField(props: PitchFieldProps): ReactElement {
 
   return (
     <Stack direction="horizontal" gap="space-2">
-      <Field htmlFor={inputId} label={label} hint={entry.error ?? undefined}>
+      <Field
+        htmlFor={inputId}
+        label={label}
+        hint={entry.error ?? undefined}
+        hintRole={entry.live.errorRole}
+      >
         <input
           id={inputId}
           type="text"
@@ -100,6 +124,7 @@ export function PitchField(props: PitchFieldProps): ReactElement {
           onChange={(event) => entry.typeText(event.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={entry.blur}
+          {...entry.live.inputHandlers}
         />
       </Field>
       {units === 'imperial' ? <span>in 12</span> : null}
