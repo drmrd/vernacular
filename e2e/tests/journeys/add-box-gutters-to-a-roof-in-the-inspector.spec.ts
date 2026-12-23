@@ -31,6 +31,13 @@ const EDIT_COUNT = 5
 
 configureGpuChromiumOnMac()
 
+// A test takes about four seconds on the development Mac. The limit is the one of the other
+// live-view journeys, because the macOS runner is slower.
+const TEST_TIMEOUT_MS = 120_000
+test.beforeEach(() => {
+  test.setTimeout(TEST_TIMEOUT_MS)
+})
+
 const gutters = (page: Page) => page.getByRole('group', { name: 'Gutters' })
 const allEaves = (page: Page) =>
   page.getByRole('checkbox', { name: 'Box gutters on all eaves', exact: true })
