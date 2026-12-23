@@ -257,19 +257,32 @@ that:
 - When the piers rise above the deck, their faces run unbroken from the grade to the pier top. The
   edge of the solid deck stands 10 mm behind them (`PORCH_DECK_SETBACK_MM`). When the piers stop
   under the deck, the deck edge stays on the outline, above the pier faces.
-- A setback is at most half a pier width, so it never passes the column line.
+- A setback is at most half a pier width.
 - With no supports there is nothing to clear, and the deck edge and the aprons stay on the outline.
-- The attached side of the deck stays on the wall line. There the back of a pier and the side of the
-  deck still share a plane, but both press against the house wall, which hides them.
+- On an attached edge, the deck between raised piers runs 10 mm past the wall line
+  (`PORCH_DECK_WALL_LAP_MM`). An edge counts as attached when it overlaps a wall for any part of its
+  length, so the back of a 9 m porch on a 6 m house is one attached edge with 1.5 m in the open at
+  each end. Out there the pier backs lie on the wall line, and the deck side stands 10 mm in front of
+  them. Against the house, the extra 10 mm is inside the wall.
 
 `PorchDeck.outline` is still the outline of the porch. The plan, the SVG export, and the hit test
-read it, and they draw and answer as before. `PorchDeck.edge` is the new outline of the solid deck, and `parts`
-tiles that. The moved corners snap to `DERIVED_COORDINATE_GRID_MM`.
+read it, and they draw and answer as before. `PorchDeck.edge` is the new outline of the solid deck,
+and `parts` tiles that. The moved corners snap to `DERIVED_COORDINATE_GRID_MM`.
 
 The first tread of a flight still starts on the outline. Where the piers rise above the deck, that
-leaves a gap of 10 mm between the tread and the deck. At an inside corner, 25 mm of the pier shows between the two aprons.
+leaves a gap of 10 mm between the tread and the deck. At an inside corner, 25 mm of the pier shows
+between the two aprons.
 
-Two other fixes were rejected. A depth offset on the material hides the tie for one pair of
+The 10 mm inside the wall is hidden while the deck lies below the finished floor, because the floor
+slab covers it. Two deck drops are exceptions, both with raised piers only. With a drop of 0, the
+deck top and the floor slab top share a plane, and the slab's depth offset (ADR-0102) lets the deck
+win. A doorway that opens down to the floor then shows 10 mm of deck at its outer edge. With a drop
+of 100 mm, the deck and the slab have their undersides in one plane, and a strip 10 mm wide can
+flicker for a camera below the floor. Ending the lap where the wall ends would remove both, but the
+porch would then have to be derived again whenever a wall changes.
+
+Three other fixes were rejected. Leaving the attached side on the wall line keeps the tie wherever
+the porch is wider than the house. A depth offset on the material hides the tie for one pair of
 materials and leaves two solids in one place. Moving the piers outward changes the plan.
 
 ## Alternatives considered
