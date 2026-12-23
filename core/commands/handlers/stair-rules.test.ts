@@ -27,6 +27,7 @@ describe('adding a stair', () => {
     ['the only floor', [GROUND], stairFrom('ground', 'upper')],
     ['the highest floor', [GROUND, UPPER], stairFrom('upper', 'ground')],
     ['the highest floor, listed first', [UPPER, GROUND], stairFrom('upper', 'ground')],
+    ['a floor the project does not have', [GROUND, UPPER], stairFrom('cellar', 'upper')],
   ])('that starts on %s is refused and keeps the project', (_which, floors, command) => {
     const project = planOf(floors)
     const before = structuredClone(project)
