@@ -52,10 +52,14 @@ export interface ToolFeedbackValue {
   /** Takes the outline away and keeps the rest of the feedback, without speaking again. */
   readonly removeOutline: () => void
   /**
-   * Replaces the ghost, removing it when given undefined, and moves the candidate when given one. It
-   * keeps the rest of the feedback and does not raise `attempt`, as `moveOutline` does not.
+   * Replaces the ghost, removing it when given undefined, and the candidate and the marks when given
+   * them. It keeps the rest of the feedback and does not raise `attempt`, as `moveOutline` does not.
    */
-  readonly moveGhost: (ghost: ToolGhost | undefined, candidate?: Point) => void
+  readonly moveGhost: (
+    ghost: ToolGhost | undefined,
+    candidate?: Point,
+    marks?: ToolFeedback['marks'],
+  ) => void
   /** Empties the feedback, outline and candidate included. */
   readonly clear: () => void
 }

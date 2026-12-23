@@ -46,8 +46,8 @@ function useFeedbackMoves(setState: Dispatch<SetStateAction<FeedbackState>>) {
     setState((current) => ({ ...current, feedback: withoutOutline(current.feedback) }))
   }, [setState])
   const moveGhost = useCallback(
-    (ghost: ToolGhost | undefined, candidate?: Point) => {
-      const moved = candidate ? { candidate } : {}
+    (ghost: ToolGhost | undefined, candidate?: Point, marks?: ToolFeedback['marks']) => {
+      const moved = { ...(candidate ? { candidate } : {}), ...(marks ? { marks } : {}) }
       setState((current) => ({
         ...current,
         feedback: { ...withGhost(current.feedback, ghost), ...moved },

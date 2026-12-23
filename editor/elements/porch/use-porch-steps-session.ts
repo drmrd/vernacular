@@ -18,7 +18,13 @@ import {
   porchStepsReadyInSceneSentence,
   porchStepsReadySentence,
 } from './porch-tool-messages'
-import { useKeptStepsFeedback } from './use-kept-steps-feedback'
+import {
+  cameBackToThePlan,
+  goesOn,
+  keptOnThePlan,
+  useSilentRedraw,
+  type ShownOver,
+} from './use-kept-steps-feedback'
 import { useKeyboardGhostFeedback } from './use-keyboard-ghost-feedback'
 import { porchStepsGhost } from './porch-steps-ghost'
 import { usePlaceFlightCandidate, usePlacePorchSteps } from './use-place-porch-steps'
@@ -97,20 +103,45 @@ function asSceneNotice({ announcement, ...rest }: ToolFeedback): ToolFeedback {
 
 type KeyboardGhostFeedback = ReturnType<typeof useKeyboardGhostFeedback>
 
-/** The parts of a porch on a floor, each of which may be missing. */
-type PartsOfPorchOnFloor = { readonly [Part in keyof PorchOnFloor]: PorchOnFloor[Part] | undefined }
-
 /**
  * The ghost at the starting place with the notice that says how to move it, which the 3D-only view
- * shows on arming, or undefined without a porch on a floor or an open side with room.
+ * shows on arming, or undefined without a porch or an open side with room.
  */
 function startingInScene(
   readyAt: KeyboardGhostFeedback,
-  { floorId, floor, porch }: PartsOfPorchOnFloor,
+  selected: PorchOnFloor | undefined,
 ): ToolFeedback | undefined {
-  const start = porch && startingFlightPoint(porch)
-  if (!floorId || !floor || !porch || !start) return undefined
-  return asSceneNotice(readyAt({ floorId, floor, porch }, start, porchStepsReadyInSceneSentence))
+  const start = selected && startingFlightPoint(selected.porch)
+  return start && asSceneNotice(readyAt(selected, start, porchStepsReadyInSceneSentence))
+}
+
+/**
+ * What the placement shows at its start. With the plan hidden the ghost stands at the starting place
+ * and the notice says how to move it. Otherwise a keyboard arm says that the flight at its ghost is
+ * ready, and a pointer arm asks for a click on an open side.
+ */
+function useStartingFeedback(selected: PorchOnFloor | undefined): () => ToolFeedback {
+  const { feedback } = useToolFeedback()
+  const planShown = usePlanShown()
+  const porch = selected?.porch
+  const readyAt = useKeyboardGhostFeedback()
+  // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
+  const [keyboardArm] = useState(() => ({
+    porch,
+    ready:
+      selected &&
+      feedback.candidate &&
+      readyAt(selected, feedback.candidate, porchStepsReadySentence),
+  }))
+  return () => {
+    const inScene = !planShown && startingInScene(readyAt, selected)
+    if (inScene) return inScene
+    if (keyboardArm.ready && keyboardArm.porch === porch) return keyboardArm.ready
+    return {
+      announcement: PORCH_STEPS_ARMED_SENTENCE,
+      ...(porch && { marks: freeOpenEdgeSegments(porch) }),
+    }
+  }
 }
 
 /** A ref to the value of the latest commit, for an effect that must not run again when it changes. */
@@ -123,10 +154,19 @@ function useLatestOf<Value>(value: Value): RefObject<Value> {
 }
 
 /**
- * What the armed tool shows, again whenever the porch or the view changes. With the plan hidden the
- * ghost stands at the starting place and the notice says how to move it. A switch back to the plan
- * and a change of the porch keep the ghost where it stood. Otherwise a keyboard arm says that the flight at its ghost is
- * ready, and a pointer arm asks for a click on an open side.
+ * The view and the porch the armed feedback was last shown over, none before the first time. An
+ * unmount empties it, because strict mode mounts twice and the second mount must show the start.
+ */
+function useLastShownOver(): RefObject<ShownOver | null> {
+  const lastShownOver = useRef<ShownOver | null>(null)
+  useEffect(() => () => void (lastShownOver.current = null), [])
+  return lastShownOver
+}
+
+/**
+ * Shows the start of the placement on arming, on a change of view, and over another porch. A switch
+ * back to the plan keeps the ghost where it stood. While the placement goes on, a change of the
+ * porch or of the ground draws the ghost again in silence.
  */
 function useArmedFeedback(
   selected: PorchOnFloor | undefined,
@@ -134,34 +174,27 @@ function useArmedFeedback(
 ): void {
   const { show, feedback } = useToolFeedback()
   const planShown = usePlanShown()
+  const contextOf = usePorchContext()
   const porch = selected?.porch
-  const readyAtThisRender = useKeyboardGhostFeedback()
-  // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
-  const [keyboardArm] = useState(() => ({
-    porch,
-    ready:
-      selected &&
-      feedback.candidate &&
-      readyAtThisRender(selected, feedback.candidate, porchStepsReadySentence),
-  }))
-  const floorId = selected?.floorId
   const floor = selected?.floor
-  // Read through refs: the keyboard ghost function changes with every zoom of the plan, and the kept
-  // feedback with every move of the ghost, neither of which must show the arm again.
-  const readyAtNow = useLatestOf(readyAtThisRender)
-  const keptNow = useLatestOf(useKeptStepsFeedback(selected, lastSceneAim))
+  const gradeElevation = selected && contextOf(selected).gradeElevation
+  // Read through a ref, because these change with every zoom of the plan and every move of the
+  // ghost, neither of which must show the arm again.
+  const latest = useLatestOf({
+    feedback,
+    startingFeedback: useStartingFeedback(selected),
+    redrawInSilence: useSilentRedraw(selected, lastSceneAim),
+  })
+  const lastShownOver = useLastShownOver()
   useEffect(() => {
-    const kept = keptNow.current()
-    if (kept) return show(kept)
-    const inScene = !planShown && startingInScene(readyAtNow.current, { floorId, floor, porch })
-    if (inScene) return show(inScene)
-    if (keyboardArm.ready && keyboardArm.porch === porch) return show(keyboardArm.ready)
-    // The marks come from the porch as it is, so an undo that changes the porch marks it again.
-    show({
-      announcement: PORCH_STEPS_ARMED_SENTENCE,
-      ...(porch && { marks: freeOpenEdgeSegments(porch) }),
-    })
-  }, [show, floorId, floor, porch, planShown, keyboardArm, readyAtNow, keptNow])
+    const last = lastShownOver.current
+    const now = { planShown, porch }
+    lastShownOver.current = now
+    const { feedback: shown, startingFeedback, redrawInSilence } = latest.current
+    if (last && goesOn(last, now)) return redrawInSilence()
+    if (last && cameBackToThePlan(last, now)) return show(keptOnThePlan(shown, porch))
+    show(startingFeedback())
+  }, [show, floor, porch, gradeElevation, planShown, latest, lastShownOver])
 }
 
 interface PorchStepsHandlers {
