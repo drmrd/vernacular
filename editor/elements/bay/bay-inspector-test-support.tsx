@@ -14,6 +14,13 @@ import { chooseBayMeasureFace } from './bay-measure-face-store'
 
 export const BAY_REF = { kind: BAY_KIND_ID, id: 'bay-1' }
 
+/** The accessible name of the button that keeps the two sides of a canted bay equal. */
+export const LOCK_NAME = 'Keep both sides equal'
+
+export function lockButton(): HTMLElement {
+  return screen.getByRole('button', { name: LOCK_NAME })
+}
+
 /** The inspector of the bay in the middle of the south wall of the sample house, on a live session. */
 export function renderBayInspector(bay: Bay = southBay()): { session: EditorSession } {
   return renderElementInspector(bayEditor, {

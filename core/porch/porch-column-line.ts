@@ -20,3 +20,9 @@ export function movedEdgeLine(start: Point, end: Point, inset: number): Line {
 export function lineCrossing(first: Line, second: Line): Point | null {
   return lineIntersection(first.point, first.direction, second.point, second.direction)
 }
+
+/** The corner between two neighboring edge lines of an accepted outline. */
+export function cornerBetween(first: Line, second: Line): Point {
+  // Neighboring edges of an accepted outline are never parallel; the fallback only satisfies the type.
+  return lineCrossing(first, second) ?? first.point
+}

@@ -15,6 +15,7 @@ import {
   withNewPorchSteps,
   woundStoredPorch,
 } from '../../../core'
+import type { PressRefusal } from '../use-press-refusal'
 import type { PorchStepsListProps } from './porch-steps-list'
 import type { StepsPlacement } from './use-steps-placement'
 import type { CommitOutcome } from '../../plan/rejection-message'
@@ -30,7 +31,7 @@ export interface PorchStepsWiring {
    */
   commit: (command: ProjectCommand) => CommitOutcome
   /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
-  press: (command: ProjectCommand, onApplied?: () => void) => void
+  press: PressRefusal['press']
   /** Absent in a list on its own, with no plan to place steps on. */
   placement?: StepsPlacement
 }
@@ -53,7 +54,9 @@ export function porchStepsListProps({
   const newFlight = withNewPorchSteps(porch)?.at(-1)
   // A hidden plan has no live region, so nothing is said there.
   const addFlight = (flight: PorchSteps) =>
-    press(addPorchSteps(floor.id, porch.id, flight), placement?.arm ? placement.finish : undefined)
+    press(addPorchSteps(floor.id, porch.id, flight), {
+      onApplied: placement?.arm ? placement.finish : undefined,
+    })
   return {
     porch,
     units,
