@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
 import { commitRefusal, type CommitOutcome } from '../plan/rejection-message'
+import { useLiveEdit, type ApplyCommand } from '../plan/use-live-edit'
 import { useLiveEntry, type EntryReading, type LiveEntryEdit } from '../plan/use-live-entry'
 import {
   formatPitch,
@@ -130,5 +131,22 @@ export function PitchField(props: PitchFieldProps): ReactElement {
       </Field>
       {units === 'imperial' ? <span>in 12</span> : null}
     </Stack>
+  )
+}
+
+export type LivePitchFieldProps = Omit<PitchFieldProps, 'onCommitPitch' | 'liveEdit'> & {
+  /** Sends the command for a pitch through `apply`, as the content of this field's own edit. */
+  onApplyPitch: (pitch: number, apply: ApplyCommand) => CommitOutcome
+}
+
+/** A pitch field that holds its own live edit, so the project follows the pitch while it is typed. */
+export function LivePitchField({ onApplyPitch, ...field }: LivePitchFieldProps): ReactElement {
+  const liveEdit = useLiveEdit()
+  return (
+    <PitchField
+      {...field}
+      liveEdit={liveEdit}
+      onCommitPitch={(pitch) => onApplyPitch(pitch, liveEdit.apply)}
+    />
   )
 }

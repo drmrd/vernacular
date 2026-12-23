@@ -6,7 +6,7 @@ import {
   type PorchSupports,
 } from '../../../core'
 import { Segmented } from '../../design-system'
-import { LengthField } from '../../plan/length-field'
+import { LiveLengthField } from '../../plan/length-field'
 import { changedChoice } from './porch-option-choice'
 import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
@@ -44,13 +44,15 @@ function SupportsFields({ porch, units, supports, onCommit, onPress }: SupportsF
         onSelect={chooseShape}
       />
       {SUPPORTS_LENGTH_FIELDS.map(({ key, label, idPart }) => (
-        <LengthField
+        <LiveLengthField
           key={key}
           inputId={`porch-${idPart}-${porch.id}`}
           label={label}
           valueMm={supports[key]}
           preferences={preferencesForUnits(units)}
-          onCommitMm={(value) => onCommit({ ...stored, supports: { ...supports, [key]: value } })}
+          onApplyMm={(value, apply) =>
+            onCommit({ ...stored, supports: { ...supports, [key]: value } }, apply)
+          }
         />
       ))}
     </>

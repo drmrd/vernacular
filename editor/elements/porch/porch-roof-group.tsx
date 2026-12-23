@@ -8,8 +8,9 @@ import {
   type PorchRoof,
   type PorchRoofFormChange,
 } from '../../../core'
-import { LengthField } from '../../plan/length-field'
-import { PitchField } from '../pitch-field'
+import { LiveLengthField } from '../../plan/length-field'
+import type { ApplyCommand } from '../../plan/use-live-edit'
+import { LivePitchField } from '../pitch-field'
 import { RoofProfileFields } from '../roof/roof-profile-fields'
 import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
@@ -47,31 +48,31 @@ function RoofFields({
   onPressOutline,
   onPressForm,
 }: RoofFieldsProps) {
-  const commitRoof = (changes: Partial<PorchRoof>) =>
-    onCommit({ ...porchParametersOf(porch), roof: { ...roof, ...changes } })
+  const commitRoof = (changes: Partial<PorchRoof>, apply: ApplyCommand) =>
+    onCommit({ ...porchParametersOf(porch), roof: { ...roof, ...changes } }, apply)
   return (
     <>
       <PorchRoofForm porch={porch} period={period} onPressForm={onPressForm} />
       <PorchRoofSides porch={porch} northBearing={northBearing} onPressOutline={onPressOutline} />
-      <PitchField
+      <LivePitchField
         inputId={`porch-roof-pitch-${porch.id}`}
         label="Pitch"
         pitch={roof.pitch}
         units={units}
-        onCommitPitch={(pitch) => commitRoof({ pitch })}
+        onApplyPitch={(pitch, apply) => commitRoof({ pitch }, apply)}
       />
       <RoofProfileFields
         inputIds={profileFieldIds(porch.id)}
         profile={roof.profile}
         units={units}
-        onChangeProfile={(profile) => commitRoof({ profile })}
+        onChangeProfile={(profile, apply) => commitRoof({ profile }, apply)}
       />
-      <LengthField
+      <LiveLengthField
         inputId={`porch-roof-overhang-${porch.id}`}
         label="Overhang"
         valueMm={roof.overhang}
         preferences={preferencesForUnits(units)}
-        onCommitMm={(overhang) => commitRoof({ overhang })}
+        onApplyMm={(overhang, apply) => commitRoof({ overhang }, apply)}
       />
     </>
   )

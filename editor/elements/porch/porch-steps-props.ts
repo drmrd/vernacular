@@ -19,6 +19,7 @@ import type { PressRefusal } from '../use-press-refusal'
 import type { PorchStepsListProps } from './porch-steps-list'
 import type { StepsPlacement } from './use-steps-placement'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 
 export interface PorchStepsWiring {
   floor: Floor
@@ -26,10 +27,10 @@ export interface PorchStepsWiring {
   units: UnitSystem
   site: Project['site']
   /**
-   * Dispatches, clears the refusal unless a rule refuses the command, and returns the outcome to the
-   * field.
+   * Sends the command through `apply`, the live edit of a field, clears the refusal unless a rule
+   * refuses the command, and returns the outcome to the field.
    */
-  commit: (command: ProjectCommand) => CommitOutcome
+  commit: (command: ProjectCommand, apply: ApplyCommand) => CommitOutcome
   /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
   press: PressRefusal['press']
   /** Absent in a list on its own, with no plan to place steps on. */
@@ -63,7 +64,7 @@ export function porchStepsListProps({
     northBearing: site?.northBearing,
     noRisers: hasNoRisers(porch, floor, site),
     canAdd: newFlight !== undefined,
-    onCommitSteps: (steps) => commit(setPorchSteps(floor.id, porch.id, steps)),
+    onCommitSteps: (steps, apply) => commit(setPorchSteps(floor.id, porch.id, steps), apply),
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
     onAdd: () => newFlight && addFlight(newFlight),
     onArmPlacement: placement?.arm,

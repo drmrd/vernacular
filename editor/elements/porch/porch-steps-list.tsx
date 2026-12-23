@@ -1,10 +1,11 @@
 import { useRef, type ReactElement, type RefObject } from 'react'
 import { preferencesForUnits, type Porch, type PorchSteps, type UnitSystem } from '../../../core'
 import { Button, Stack } from '../../design-system'
-import { LengthField } from '../../plan/length-field'
+import { LiveLengthField } from '../../plan/length-field'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { porchFlightNames } from './porch-flight-names'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 
 export interface PorchStepsListProps {
   porch: Porch
@@ -14,8 +15,11 @@ export interface PorchStepsListProps {
   noRisers: boolean
   /** False when every open edge holds a flight. */
   canAdd: boolean
-  /** A field commit with the whole list. The field shows the sentence of a rule that refuses it. */
-  onCommitSteps: (steps: PorchSteps[]) => CommitOutcome
+  /**
+   * The value of a field, as the whole list, sent through `apply`, the live edit of that field. The
+   * field shows the sentence of a rule that refuses it.
+   */
+  onCommitSteps: (steps: PorchSteps[], apply: ApplyCommand) => CommitOutcome
   /** Never throws. */
   onRemove: (stepsId: string) => void
   /** Adds a flight at once, for a press from the keyboard. Never throws. Not called while `canAdd` is false. */
@@ -28,7 +32,7 @@ type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
   porchId: string
   flight: PorchSteps
   name: string
-  onCommitFlight: (flight: PorchSteps) => CommitOutcome
+  onCommitFlight: (flight: PorchSteps, apply: ApplyCommand) => CommitOutcome
   onRemove: () => void
 }
 
@@ -46,19 +50,17 @@ function PorchFlightGroup({
   onCommitFlight,
   onRemove,
 }: FlightGroupProps): ReactElement {
-  const change = (key: (typeof FLIGHT_FIELDS)[number]['key'], value: number) =>
-    onCommitFlight({ ...flight, [key]: value })
   return (
     <div role="group" aria-label={name}>
       <Stack gap="space-2">
         {FLIGHT_FIELDS.map(({ key, label }) => (
-          <LengthField
+          <LiveLengthField
             key={key}
             inputId={`porch-steps-${porchId}-${flight.id}-${key}`}
             label={label}
             valueMm={flight[key]}
             preferences={preferencesForUnits(units)}
-            onCommitMm={(value) => change(key, value)}
+            onApplyMm={(value, apply) => onCommitFlight({ ...flight, [key]: value }, apply)}
           />
         ))}
         <Button aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove}>
@@ -88,6 +90,10 @@ function AddStepsButton({
   )
 }
 
+function withFlight(steps: PorchSteps[], updated: PorchSteps): PorchSteps[] {
+  return steps.map((flight) => (flight.id === updated.id ? updated : flight))
+}
+
 export function PorchStepsList({
   porch,
   units,
@@ -110,8 +116,8 @@ export function PorchStepsList({
             flight={flight}
             // The fallback is for a flight on an edge the outline lacks, which the porch rules refuse.
             name={names.get(flight.id) ?? 'Steps'}
-            onCommitFlight={(updated) =>
-              onCommitSteps(porch.steps.map((one) => (one.id === updated.id ? updated : one)))
+            onCommitFlight={(updated, apply) =>
+              onCommitSteps(withFlight(porch.steps, updated), apply)
             }
             onRemove={() => {
               onRemove(flight.id)
