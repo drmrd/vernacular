@@ -17,6 +17,7 @@ import { roomWith } from '../scene/room-cut-test-support'
 const SPAN = 4000
 const AREA = SPAN * SPAN
 const CEILING = 2700
+const SLAB = 362
 const MOVED = 4500
 const HOLE_INSET = 1000
 const HOLE_SIDE = 2000
@@ -200,6 +201,23 @@ describe('roomSceneNodeEqual', () => {
     b.id = 'room:other'
 
     expect(roomSceneNodeEqual(a, b)).toBe(false)
+  })
+})
+
+describe('roomSceneNodeEqual on the floor structure under a room', () => {
+  it('treats a different slabThickness as unequal', () => {
+    const a = { ...roomNode(), slabThickness: SLAB }
+    const b = { ...roomNode(), slabThickness: SLAB + 1 }
+
+    expect(roomSceneNodeEqual(a, b)).toBe(false)
+  })
+
+  it('treats a present slabThickness against an absent one as unequal in both orders', () => {
+    const upper = { ...roomNode(), slabThickness: SLAB }
+    const lowest = roomNode()
+
+    expect(roomSceneNodeEqual(upper, lowest)).toBe(false)
+    expect(roomSceneNodeEqual(lowest, upper)).toBe(false)
   })
 })
 
