@@ -53,6 +53,18 @@ export async function selectAPorchAgainstTheFrontWall(page: Page): Promise<void>
   await expect(porchNamed(page, 'Porch 1')).toHaveAttribute('aria-selected', 'true')
 }
 
+// The same porch with one flight on its south side, added as a person adds it: "Add steps", then
+// a click beside the side. The pointer leaves the plan afterwards.
+export async function selectAPorchWithSouthStepsAgainstTheFrontWall(page: Page): Promise<void> {
+  await selectAPorchAgainstTheFrontWall(page)
+  const south = await besideThe(page, 'South')
+  await addSteps(page).click()
+  await page.mouse.move(south.x, south.y)
+  await page.mouse.click(south.x, south.y)
+  await expect(flightsOn(page, 'South')).toHaveCount(1)
+  await page.mouse.move(0, 0)
+}
+
 // The point just outside a side, where the ghost of a flight snaps to it. The handles of the porch
 // give way to the placement, so a spec reads the point before it arms "Add steps".
 export async function besideThe(

@@ -5,7 +5,7 @@ import {
   allFlights,
   besideThe,
   ghostTreads,
-  selectAPorchAgainstTheFrontWall,
+  selectAPorchWithSouthStepsAgainstTheFrontWall,
   selectToolChip,
 } from './journeys/porch-steps-support'
 import { chooseDrafting, waitForLiveCanvasReady } from './live-pane-frames'
@@ -69,7 +69,7 @@ async function aPorchBesideThePlanAndThe3DPane(page: Page): Promise<Locator> {
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
   await chooseDrafting(page)
   // The plan is drawn full width, where the whole porch shows, and the split view comes after.
-  await selectAPorchAgainstTheFrontWall(page)
+  await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
   await page.getByRole('button', { name: 'Split view' }).click()
   return waitForLiveCanvasReady(page)
 }

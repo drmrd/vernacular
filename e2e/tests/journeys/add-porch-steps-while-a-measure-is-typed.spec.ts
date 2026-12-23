@@ -9,7 +9,7 @@ import {
   focusAddSteps,
   ghostTreads,
   pressTimes,
-  selectAPorchAgainstTheFrontWall,
+  selectAPorchWithSouthStepsAgainstTheFrontWall,
   selectToolChip,
 } from './porch-steps-support'
 
@@ -38,7 +38,7 @@ test.describe('Adding steps while a measure is typed', () => {
     page,
   }) => {
     await gotoEditor(page)
-    await selectAPorchAgainstTheFrontWall(page)
+    await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
     const east = await besideThe(page, 'East')
     const width = flightsOn(page, 'South').getByLabel('Width')
     const firstWidth = await width.inputValue()
@@ -64,7 +64,7 @@ test.describe('Adding steps while a measure is typed', () => {
     page,
   }) => {
     await gotoEditor(page)
-    await selectAPorchAgainstTheFrontWall(page)
+    await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
     const east = await besideThe(page, 'East')
     const width = flightsOn(page, 'South').getByLabel('Width')
     await addSteps(page).click()
@@ -85,7 +85,7 @@ test.describe('Adding steps while a measure is typed', () => {
     page,
   }) => {
     await gotoEditor(page)
-    await selectAPorchAgainstTheFrontWall(page)
+    await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
     await focusAddSteps(page)
     await page.keyboard.press('Enter')
     await pressTimes(page, 'ArrowRight', ARROW_PRESSES)

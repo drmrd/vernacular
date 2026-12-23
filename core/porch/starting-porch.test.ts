@@ -3,13 +3,10 @@ import type { Porch, PorchEdge } from '../model/porch'
 import type { RoofEdgeKind } from '../model/roof'
 import type { Point } from '../model/types'
 import { porchPresetFor } from '../registries/porch-presets'
-import { NEW_PORCH_STEPS_TREAD_DEPTH_MM, NEW_PORCH_STEPS_WIDTH_MM } from './new-porch-steps'
-import { FRONT_FACE_Y_MM, STORY_WIDTH_MM, storyWalls, wall } from './porch-story-test-support'
+import { FRONT_FACE_Y_MM, storyWalls } from './porch-story-test-support'
 import { startingPorch } from './starting-porch'
 
 const PORCH_ID = 'porch-under-test'
-const PORCH_WIDTH_MM = 6000
-const PORCH_DEPTH_MM = 2400
 const DECK_DROP_MM = 50
 
 type Period = Parameters<typeof porchPresetFor>[0]
@@ -75,25 +72,12 @@ function signedArea(porch: Porch): number {
   )
 }
 
-function onlyFlight(porch: Porch): Porch['steps'][number] {
-  expect(porch.steps).toHaveLength(1)
-  return porch.steps[0] as Porch['steps'][number]
-}
-
-function edgeOf(porch: Porch, id: string): EdgeFacts {
-  const found = edgeFactsOf(porch).find((edge) => edge.id === id)
-  if (found === undefined) throw new Error('Expected the flight to stand on an edge of the porch')
-  return found
-}
-
 function comparable(porch: Porch): unknown {
-  const flight = onlyFlight(porch)
-  const flightEdge = edgeOf(porch, flight.edgeId)
   const shape = (edge: EdgeFacts): string =>
     `${edge.from.x},${edge.from.y}>${edge.to.x},${edge.to.y} ${edge.kind} ${edge.roofKind}`
   return {
     edges: edgeFactsOf(porch).map(shape).sort(),
-    flight: [shape(flightEdge), flight.position, flight.width, flight.treadDepth],
+    steps: porch.steps,
     deckDrop: porch.deckDrop,
     supports: porch.supports,
     railing: porch.railing,
@@ -158,14 +142,14 @@ describe('startingPorch values', () => {
     expect(sides.map((edge) => edge.roofKind)).toEqual(['gable', 'gable'])
   })
 
-  it('gives a postwar porch no supports, railing, or roof, and still one flight', () => {
+  it('gives a postwar porch no supports, railing, roof, or steps', () => {
     const porch = front('postwar')
 
     expect(porch.deckDrop).toBe(DECK_DROP_MM)
     expect(porch.supports).toBeUndefined()
     expect(porch.railing).toBeUndefined()
     expect(porch.roof).toBeUndefined()
-    expect(porch.steps).toHaveLength(1)
+    expect(porch.steps).toEqual([])
   })
 
   it('copies the preset so that changing the porch leaves the preset as it was', () => {
@@ -189,110 +173,13 @@ describe('startingPorch values', () => {
   })
 })
 
-describe('startingPorch flight and winding', () => {
-  it('puts one flight centered on the edge opposite the wall', () => {
-    const porch = front('victorian')
-    const far = edgeAlong(porch, FAR_EDGE_START, FAR_EDGE_END)
-    const flight = onlyFlight(porch)
-
-    expect(flight.edgeId).toBe(far.id)
-    expect(flight.position).toBe(PORCH_WIDTH_MM / 2)
-    expect(flight.width).toBe(NEW_PORCH_STEPS_WIDTH_MM)
-    expect(flight.treadDepth).toBe(NEW_PORCH_STEPS_TREAD_DEPTH_MM)
-  })
-
-  it('keeps the flight on the edge opposite the wall of a porch deeper than it is wide', () => {
-    const corners: Point[] = [
-      { x: 1000, y: FRONT_FACE_Y_MM },
-      { x: 1000 + PORCH_DEPTH_MM, y: FRONT_FACE_Y_MM },
-      { x: 1000 + PORCH_DEPTH_MM, y: FRONT_FACE_Y_MM - PORCH_WIDTH_MM },
-      { x: 1000, y: FRONT_FACE_Y_MM - PORCH_WIDTH_MM },
-    ]
-    const porch = front('victorian', corners)
-    const far = edgeAlong(porch, corners[2] as Point, corners[3] as Point)
-    const flight = onlyFlight(porch)
-
-    expect(flight.edgeId).toBe(far.id)
-    expect(flight.position).toBe(PORCH_DEPTH_MM / 2)
-  })
-
-  it('puts the flight on the longer free edge of a porch in an inside corner', () => {
-    const wingWall = wall('wing', { x: 3000, y: 0 }, { x: 3000, y: -4000 })
-    const frontWall = wall('front', { x: 3000, y: 0 }, { x: STORY_WIDTH_MM, y: 0 })
-    const corners: Point[] = [
-      { x: 3100, y: FRONT_FACE_Y_MM },
-      { x: 3100, y: -3500 },
-      { x: 5100, y: -3500 },
-      { x: 5100, y: FRONT_FACE_Y_MM },
-    ]
-
-    const porch = startingPorch({
-      id: PORCH_ID,
-      corners,
-      walls: [frontWall, wingWall],
-      period: 'victorian',
-    })
-    const longerFree = edgeAlong(porch, corners[2] as Point, corners[3] as Point)
-    const flight = onlyFlight(porch)
-
-    expect(edgeFactsOf(porch).filter((edge) => edge.kind === 'attached')).toHaveLength(2)
-    expect(flight.edgeId).toBe(longerFree.id)
-    expect(flight.position).toBe(1700)
-  })
-
-  it('keeps the flight off a short chamfer of a bay porch and on the longest edge clear of the house', () => {
-    const corners: Point[] = [
-      { x: 0, y: FRONT_FACE_Y_MM },
-      { x: 6000, y: FRONT_FACE_Y_MM },
-      { x: 6000, y: -1500 },
-      { x: 4000, y: -3500 },
-      { x: 3000, y: -3500 },
-      { x: 0, y: -1500 },
-    ]
-
-    const porch = front('victorian', corners)
-    const longestClear = edgeAlong(porch, corners[5] as Point, corners[4] as Point)
-    const flight = onlyFlight(porch)
-
-    expect(flight.edgeId).toBe(longestClear.id)
-    expect(flight.position).toBeCloseTo(Math.hypot(3000, 2000) / 2, 1)
-    expect(flight.width).toBe(NEW_PORCH_STEPS_WIDTH_MM)
-  })
-
-  it('prefers a shorter open edge that touches no attached edge over a longer one that does', () => {
-    const corners: Point[] = [
-      { x: 0, y: FRONT_FACE_Y_MM },
-      { x: 6000, y: FRONT_FACE_Y_MM },
-      { x: 6000, y: -5100 },
-      { x: 4000, y: -5600 },
-      { x: 2000, y: -5600 },
-      { x: 0, y: -5000 },
-    ]
-
-    const porch = front('victorian', corners)
-    const longestClear = edgeAlong(porch, corners[4] as Point, corners[5] as Point)
-    const flight = onlyFlight(porch)
-
-    expect(flight.edgeId).toBe(longestClear.id)
-    expect(flight.position).toBeCloseTo(Math.hypot(2000, 600) / 2, 1)
-  })
-
-  it('puts the flight on the longest edge when no edge is attached', () => {
-    const corners: Point[] = [
-      { x: 0, y: -5000 },
-      { x: 6000, y: -5000 },
-      { x: 5000, y: -7000 },
-      { x: 1000, y: -7000 },
-    ]
-
-    const porch = startingPorch({ id: PORCH_ID, corners, walls: [], period: 'victorian' })
-    const longest = edgeAlong(porch, corners[0] as Point, corners[1] as Point)
-    const flight = onlyFlight(porch)
-
-    expect(edgeFactsOf(porch).every((edge) => edge.kind === 'open')).toBe(true)
-    expect(flight.edgeId).toBe(longest.id)
-    expect(flight.position).toBe(3000)
-  })
+describe('startingPorch steps and winding', () => {
+  it.each<Period>(['victorian', 'contemporary', 'postwar'])(
+    'gives a %s porch no steps',
+    (period) => {
+      expect(front(period).steps).toEqual([])
+    },
+  )
 
   it('gives the same porch for clockwise and counterclockwise corners, apart from ids', () => {
     const clockwise = front('victorian', FRONT_PORCH_CLOCKWISE)
@@ -303,9 +190,9 @@ describe('startingPorch flight and winding', () => {
     expect(comparable(clockwise)).toEqual(comparable(counterclockwise))
   })
 
-  it('gives every edge and the flight a distinct id', () => {
+  it('gives the porch and every edge a distinct id', () => {
     const porch = front('victorian')
-    const ids = [PORCH_ID, ...porch.outline.map((edge) => edge.id), onlyFlight(porch).id]
+    const ids = [PORCH_ID, ...porch.outline.map((edge) => edge.id)]
 
     expect(new Set(ids).size).toBe(ids.length)
   })

@@ -11,6 +11,7 @@ import {
   moveFarFromThePorch,
   pressTimes,
   selectAPorchAgainstTheFrontWall,
+  selectAPorchWithSouthStepsAgainstTheFrontWall,
   selectToolChip,
 } from './porch-steps-support'
 
@@ -34,7 +35,7 @@ test.describe('Adding steps where the ghost shows', () => {
   }) => {
     await gotoEditor(page)
     await selectAPorchAgainstTheFrontWall(page)
-    await expect(flightsOn(page, 'East')).toHaveCount(0)
+    await expect(allFlights(page)).toHaveCount(0)
 
     const east = await besideThe(page, 'East')
     await addSteps(page).click()
@@ -46,17 +47,18 @@ test.describe('Adding steps where the ghost shows', () => {
 
     await page.mouse.click(east.x, east.y)
     await expect(selectors.liveRegion(page)).toHaveText('Steps added')
-    await expect(flightsOn(page, 'East')).toHaveCount(1)
+    await expect(page.getByRole('group', { name: 'East steps', exact: true })).toBeVisible()
+    await expect(allFlights(page)).toHaveCount(1)
     await expect(ghostTreads(page)).toHaveCount(0)
   })
 
-  // The south side is the long one and holds the flight the porch started with, so a second flight
-  // has room beside it. The east side is shorter than the first flight is wide, so it holds one.
+  // The south side is the long one, so a second flight has room beside the first. The east side is
+  // shorter than the first flight is wide, so it holds one.
   test('adds a second flight beside the first on one side, and one undo takes it away', async ({
     page,
   }) => {
     await gotoEditor(page)
-    await selectAPorchAgainstTheFrontWall(page)
+    await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
     await expect(flightsOn(page, 'South')).toHaveCount(1)
 
     const south = await besideThe(page, 'South')
@@ -78,7 +80,7 @@ test.describe('Adding steps where the ghost shows', () => {
       page,
     }) => {
       await gotoEditor(page)
-      await selectAPorchAgainstTheFrontWall(page)
+      await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
       await expect(allFlights(page)).toHaveCount(1)
 
       await focusAddSteps(page)
@@ -100,7 +102,7 @@ test.describe('Adding steps where the ghost shows', () => {
 
   test('Escape ends the placement with nothing added', async ({ page }) => {
     await gotoEditor(page)
-    await selectAPorchAgainstTheFrontWall(page)
+    await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
 
     await focusAddSteps(page)
     await page.keyboard.press('Enter')
@@ -118,7 +120,7 @@ test.describe('Adding steps where the ghost shows', () => {
     page,
   }) => {
     await gotoEditor(page)
-    await selectAPorchAgainstTheFrontWall(page)
+    await selectAPorchWithSouthStepsAgainstTheFrontWall(page)
     await selectors.viewModeButton(page, '3D view').click()
     await expect(selectors.planCanvas(page)).toHaveCount(0)
 

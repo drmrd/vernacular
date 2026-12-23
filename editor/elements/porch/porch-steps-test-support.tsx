@@ -51,6 +51,7 @@ import {
   type Probed,
 } from '../roof/roof-tool-plan-test-support'
 import { GROUND_FLOOR_ID, rectangleWalls, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
+import { withOneFlight } from './porch-one-flight-test-support'
 import { EAST_OUT, WEST_ON_FACE } from './porch-tool-test-support'
 import { recordSentCommands } from '../../plan/sent-commands-test-support'
 
@@ -76,9 +77,12 @@ export function porchAgainstTheFrontWall(corners: readonly Point[]): Porch {
   return placement.porch
 }
 
-/** The porch the Porch tool places against the front wall: one flight, three open sides. */
+/**
+ * The porch the Porch tool places against the front wall, with three open sides, after one flight
+ * is added on the side opposite the wall.
+ */
 export function frontPorch(): Porch {
-  return porchAgainstTheFrontWall(FRONT_PORCH_CORNERS)
+  return withOneFlight(porchAgainstTheFrontWall(FRONT_PORCH_CORNERS))
 }
 
 /** The two flights that fill the west side of `porch`, a front porch, which runs 2400 mm along x = 1000. */

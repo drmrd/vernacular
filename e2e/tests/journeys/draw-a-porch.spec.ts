@@ -1,8 +1,8 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { armTool, boxOf, CLOSED_ROOM, drawClosedRoom, gotoEditor, selectors } from './support'
 
-// A person draws a porch against the front wall of a drawn room with two presses, adds a second
-// flight of steps by clicking an open side, and reshapes the porch with a handle, each in one undo
+// A person draws a porch against the front wall of a drawn room with two presses, adds a flight of
+// steps to it by clicking an open side, and reshapes the porch with a handle, each in one undo
 // step. Then a second porch comes from the keyboard, and the handles of the selected porch answer
 // the arrow keys with the new size.
 
@@ -67,13 +67,17 @@ test('draws a porch against a wall, adds steps, and reshapes it with a handle', 
   await selectors.redoButton(page).click()
   await expect(porchNamed(page, 'Porch 1')).toBeVisible()
 
-  // The flight that the porch starts with is on the far side; a second goes on an open side.
+  // The porch comes with no steps; a flight goes where the person puts it, on an open side.
   await selectors.selectTool(page).click()
   await expect(porchNamed(page, 'Porch 1')).toHaveAttribute('aria-selected', 'true')
+  const flights = page.getByRole('group', { name: /^\w+ steps( \d+)?$/ })
+  await expect(flights).toHaveCount(0)
   const eastSide = await centerOf(handleOf(page, 'East edge'))
   await page.getByRole('button', { name: 'Add steps' }).click()
   await page.mouse.click(eastSide.x, eastSide.y + SIDE_OFFSET_PX)
   await expect(selectors.liveRegion(page)).toHaveText('Steps added')
+  await expect(page.getByRole('group', { name: 'East steps', exact: true })).toBeVisible()
+  await expect(flights).toHaveCount(1)
 
   // One drag of the east handle is one undo step.
   const east = handleOf(page, 'East edge')

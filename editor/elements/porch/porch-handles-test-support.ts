@@ -8,6 +8,7 @@ import {
   type Project,
 } from '../../../core'
 import { GROUND_FLOOR_ID, lShapedWalls } from '../roof/roof-tool-test-support'
+import { withOneFlight } from './porch-one-flight-test-support'
 import { porchCorners } from './porch-tool-test-support'
 
 /** The middle of the front porch's far edge, which is 2400 mm out from the wall. */
@@ -54,8 +55,8 @@ export function edgeStartingAt(porch: Porch, start: Point) {
 
 /**
  * A porch in the notch of the invented L-shaped story, against the north face of the wall at
- * y = 3000 and 500 mm east of the face of the wing wall: the placement's flight on its far side and
- * one more on its west side, so dragging the west side onto the wing wall has a flight to drop.
+ * y = 3000 and 500 mm east of the face of the wing wall: one flight on its far side and one more
+ * on its west side, so dragging the west side onto the wing wall has a flight to drop.
  */
 export function notchPorch(): Porch {
   const project = createEmptyProject({
@@ -67,13 +68,14 @@ export function notchPorch(): Porch {
   project.floors = [createFloor('Ground', { id: GROUND_FLOOR_ID, walls: lShapedWalls() })]
   const placement = porchPlacement(project, GROUND_FLOOR_ID, NOTCH_CORNERS)
   if (!('porch' in placement)) throw new Error(`The notch porch was refused: ${placement.refusal}`)
-  const west = edgeStartingAt(placement.porch, { x: 4600, y: 5000 })
-  const steps = withNewPorchSteps(placement.porch, {
+  const porch = withOneFlight(placement.porch)
+  const west = edgeStartingAt(porch, { x: 4600, y: 5000 })
+  const steps = withNewPorchSteps(porch, {
     edgeId: west.id,
     position: WEST_FLIGHT_POSITION_MM,
   })
   if (steps === undefined) throw new Error('The west side of the notch porch has no room')
-  return { ...placement.porch, steps }
+  return { ...porch, steps }
 }
 
 /** How far the porch of `notchPorchOnTheWingWall` stands west of `notchPorch`. */
