@@ -320,8 +320,8 @@ describe('resolveHarnessScene', () => {
 })
 
 describe('the building with every roof shape', () => {
-  it('resolves every-roof-building to its own geometry fixture', () => {
-    expect(resolveHarnessScene('every-roof-building')).toBe('every-roof-building')
+  it.each(['every-roof-building', 'every-roof-building-rear'])('resolves %s to itself', (key) => {
+    expect(resolveHarnessScene(key)).toBe(key)
   })
 })
 

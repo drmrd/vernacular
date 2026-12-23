@@ -855,6 +855,7 @@ export {
   WALL_BOUNDARY_MATCH_MM,
   WALL_FACE_DEGENERATE_LENGTH_MM,
   pointsCoincide,
+  snapPointToDerivedGrid,
 } from './geometry/tolerance'
 export type { LinePath, WallPath } from './geometry/wall-path'
 export { linePath, pathEnd, pathStart, pointAlong, wallPath } from './geometry/wall-path'
