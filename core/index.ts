@@ -72,6 +72,7 @@ export {
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
+export { floorAboveOf } from './model/floor-above'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
   DEFAULT_FLOOR_TO_FLOOR_MM,

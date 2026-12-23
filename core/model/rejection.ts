@@ -16,6 +16,7 @@ export type RuleNameWithoutDetail =
   | 'wall/minimum-length'
   | 'session/closed'
   | 'session/transaction-ended'
+  | 'stair/floor-above'
 
 type RoofRuleName =
   | 'roof/id-separator'
