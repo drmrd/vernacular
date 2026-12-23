@@ -8,6 +8,7 @@ import {
   type UnitSystem,
 } from '../../core'
 import { Field, isComposingKey, Segmented, type SegmentedOption } from '../design-system'
+import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import { commitRefusal, rejectionMessage, type CommitOutcome } from './rejection-message'
 
@@ -109,12 +110,7 @@ function useUnitChoice(system: UnitSystem) {
   }
 }
 
-interface LengthActions {
-  onCommitMm: (mm: number) => CommitOutcome
-  onClear?: (() => CommitOutcome) | undefined
-}
-
-interface CommitSinks extends LengthActions {
+interface CommitSinks extends Pick<LengthFieldProps, 'onCommitMm' | 'onClear'> {
   setError: (message: string | null) => void
 }
 
@@ -164,15 +160,14 @@ function settledUnlessRefused(outcome: CommitOutcome, settle: () => void): Commi
 
 // Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
 // undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
-// selected entry unit.
+// selected entry unit. A field that turns read-only shows its value and drops the edit.
 function entryText(mm: number | undefined, unit: AssumedUnit): string {
   return mm === undefined ? '' : formatEntryMagnitude(mm, unit)
 }
 
 function useEntryText(
-  valueMm: number | undefined,
+  { valueMm, onCommitMm, onClear, readOnly }: LengthFieldProps,
   entryUnit: AssumedUnit,
-  { onCommitMm, onClear }: LengthActions,
 ) {
   const [text, setText] = useState(() => entryText(valueMm, entryUnit))
   const [edited, setEdited] = useState(false)
@@ -185,43 +180,48 @@ function useEntryText(
   }
   const valueChanged = seenMm !== valueMm
   if (valueChanged) setSeenMm(valueMm)
-  if (valueChanged && !edited) showValue(valueMm, entryUnit)
+  const turnedReadOnly = useTurnedReadOnly(readOnly)
+  if (turnedReadOnly || (valueChanged && !edited)) showValue(valueMm, entryUnit)
+  const settle = (): void => setEdited(false)
+  const sinks: CommitSinks = {
+    onCommitMm: (mm) => settledUnlessRefused(onCommitMm(mm), settle),
+    onClear:
+      onClear && (() => settledUnlessRefused(onClear(), () => showValue(valueMm, entryUnit))),
+    setError,
+  }
   return {
     text,
     edited,
     error,
-    setError,
     showValue,
-    settle: () => setEdited(false),
+    settle,
     typeText: (typed: string) => {
       setText(typed)
       setEdited(true)
     },
-    commitMm: (mm: number) => settledUnlessRefused(onCommitMm(mm), () => setEdited(false)),
-    clearValue:
-      onClear && (() => settledUnlessRefused(onClear(), () => showValue(valueMm, entryUnit))),
+    commit: (): void => {
+      if (!readOnly) commitText(text, entryUnit, sinks)
+    },
   }
 }
 
 // Drives the editable text and selected entry unit. Pressing a unit button steals
 // focus from the input; the switching flag turns that blur into a re-express rather
 // than a commit, so a unit switch never dispatches a resize.
-function useLengthEntry(
-  system: UnitSystem,
-  valueMm: number | undefined,
-  actions: LengthActions,
-): LengthEntry {
+function useLengthEntry(props: LengthFieldProps): LengthEntry {
+  const { valueMm, preferences } = props
+  const { system } = preferences
   const switchingUnit = useRef(false)
   const { entryUnit, outdated, pickUnit, adoptSystemDefault } = useUnitChoice(system)
-  const { text, edited, error, setError, showValue, settle, typeText, commitMm, clearValue } =
-    useEntryText(valueMm, entryUnit, actions)
+  const { text, edited, error, showValue, settle, typeText, commit } = useEntryText(
+    props,
+    entryUnit,
+  )
   if (outdated) {
     // The project switched unit systems, so the picked unit no longer applies.
     adoptSystemDefault()
     showValue(valueMm, entryUnit)
   }
-  const commit = (): void =>
-    commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
 
   function changeUnit(next: string): void {
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
@@ -258,21 +258,13 @@ function useLengthEntry(
  * keeps its text. Shared by the opening, furniture, wall, and room inspectors and the site
  * panel's ground level field. The text follows `valueMm` unless it holds an uncommitted edit.
  */
-export function LengthField({
-  inputId,
-  label,
-  valueMm,
-  preferences,
-  onCommitMm,
-  onClear,
-  notice,
-  readOnly,
-}: LengthFieldProps): ReactElement {
-  const entry = useLengthEntry(preferences.system, valueMm, { onCommitMm, onClear })
+export function LengthField(props: LengthFieldProps): ReactElement {
+  const { inputId, label, preferences, notice, readOnly } = props
+  const entry = useLengthEntry(props)
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     // An Enter inside a text composition belongs to the input method.
-    if (!readOnly && event.key === 'Enter' && !isComposingKey(event)) entry.commit()
+    if (event.key === 'Enter' && !isComposingKey(event)) entry.commit()
   }
 
   return (

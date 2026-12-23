@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactElement } from 'react'
 import { Field, isComposingKey } from '../design-system'
 import { useErrorUntilFollow } from '../elements/use-error-until-follow'
 import { useFollowingText } from '../elements/use-following-text'
+import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEG_TO_RAD, formatDegrees } from './angles'
 
 export interface AngleFieldProps {
@@ -34,15 +35,15 @@ function angleOf(text: string): number | undefined {
 }
 
 // A refused entry is settled on blur, so the next outside change shows the stored angle; the hint
-// stays until then, or until the text reads as an angle.
-function useAngleEntry({
-  rotation,
-  onCommit,
-  onTypedAngle,
-}: Pick<AngleFieldProps, 'rotation' | 'onCommit' | 'onTypedAngle'>) {
+// stays until then, or until the text reads as an angle. A field that turns read-only drops both.
+function useAngleEntry({ rotation, onCommit, onTypedAngle, readOnly }: AngleFieldProps) {
   const shown = formatDegrees(rotation)
   const { text, edited, followCount, typeText, settle, settleOn } = useFollowingText(shown)
   const [error, setError] = useErrorUntilFollow(followCount)
+  if (useTurnedReadOnly(readOnly)) {
+    settleOn(shown)
+    setError(null)
+  }
 
   function typeEntry(typed: string): void {
     typeText(typed)
