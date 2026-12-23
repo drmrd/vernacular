@@ -14,6 +14,7 @@ import {
 } from '../../core'
 import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
 import { useAssetRegistry } from './asset-registry-context'
+import { BOX_GUTTER_CAMERA_POSE } from './box-gutter-harness-fixtures'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
 import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
 import type { SceneView } from '../../engine'
@@ -157,21 +158,26 @@ export interface HarnessEnvironment {
   cameraPose?: CameraPose
 }
 
+// The geometries whose subject does not show in the standing auto-frame, each with its own pose.
+const GEOMETRY_CAMERA_POSES = new Map<HarnessScene, CameraPose>([
+  ['adjacent-rooms', ADJACENT_ROOMS_CAMERA_POSE],
+  ['box-gutter-house', BOX_GUTTER_CAMERA_POSE],
+])
+
 /**
  * The single place the harness camera is chosen. Precedence: a named environment
  * state's own `cameraPose` (an interior view through a window) wins; failing that, a
  * per-geometry override (the adjacent-rooms view of the shared slab underside from
- * below the floor datum, which the standing auto-frame does not show, ADR-0150);
- * failing both, undefined, so the state auto-frames its own bounds. Every other
- * geometry frames its own bounds.
+ * below the floor datum, ADR-0150, or the view down into a box gutter); failing both,
+ * undefined, so the state auto-frames its own bounds. Every other geometry frames its own
+ * bounds.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the pure camera resolver ships beside the component that frames with it and this slice's test imports resolveHarnessCameraPose from ./scene-harness-view
 export function resolveHarnessCameraPose(
   scene: HarnessScene,
   environment?: HarnessEnvironment,
 ): CameraPose | undefined {
-  const geometryOverride = scene === 'adjacent-rooms' ? ADJACENT_ROOMS_CAMERA_POSE : undefined
-  return environment?.cameraPose ?? geometryOverride
+  return environment?.cameraPose ?? GEOMETRY_CAMERA_POSES.get(scene)
 }
 
 // Forwards the canonical environment override, when present, so its site,
