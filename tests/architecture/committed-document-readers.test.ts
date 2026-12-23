@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { readLayerSources } from './import-graph'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
+// Parsing every source file outlasts the default limit under load.
+const SOURCE_SCAN_TIMEOUT_MS = 30_000
 
 const READ_LAYERS = ['session/', 'app/']
 const WORKING_READER = 'getProject'
@@ -67,9 +69,13 @@ describe('the files that read the working document of a session', () => {
     expect(workingDocumentReaders(sources)).toEqual(['app/screen.tsx'])
   })
 
-  it('in the session and the app are only the files on the short list', () => {
-    expect(workingDocumentReaders(readLayerSources(repositoryRoot))).toEqual(
-      WORKING_DOCUMENT_READERS,
-    )
-  })
+  it(
+    'in the session and the app are only the files on the short list',
+    { timeout: SOURCE_SCAN_TIMEOUT_MS },
+    () => {
+      expect(workingDocumentReaders(readLayerSources(repositoryRoot))).toEqual(
+        WORKING_DOCUMENT_READERS,
+      )
+    },
+  )
 })

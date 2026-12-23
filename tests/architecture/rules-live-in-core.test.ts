@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { readLayerSources } from './import-graph'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
+// Parsing every source file outlasts the default limit under load.
+const SOURCE_SCAN_TIMEOUT_MS = 30_000
 
 const EDITOR_DIRECTORY = 'editor/'
 const TEST_ASSET_PATTERN = /\.(test|spec|stories)\.tsx?$|-test-support\.tsx?$|(^|\/)testing\//
@@ -123,7 +125,7 @@ describe('the project rules are decided in core', () => {
     expect(editorRefusals(sources)).toEqual(['editor/plan/field.ts: MAXIMUM_ROOF_PITCH'])
   })
 
-  it('holds no refusal of its own in the editor', () => {
+  it('holds no refusal of its own in the editor', { timeout: SOURCE_SCAN_TIMEOUT_MS }, () => {
     expect(editorRefusals(readLayerSources(repositoryRoot))).toEqual([])
   })
 })

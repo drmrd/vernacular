@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { readLayerSources } from './import-graph'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
+// Parsing every source file outlasts the default limit under load.
+const SOURCE_SCAN_TIMEOUT_MS = 30_000
 
 const EDITOR_DIRECTORY = 'editor/'
 const CAUSE = 'cause'
@@ -87,7 +89,7 @@ describe('no file in the editor reads the cause of an error', () => {
     expect(editorProductionReaders(sources)).toEqual(['editor/plan/field.tsx'])
   })
 
-  it('holds for every production source of the editor', () => {
+  it('holds for every production source of the editor', { timeout: SOURCE_SCAN_TIMEOUT_MS }, () => {
     expect(editorProductionReaders(readLayerSources(repositoryRoot))).toEqual([])
   })
 })
