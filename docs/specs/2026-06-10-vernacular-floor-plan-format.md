@@ -175,9 +175,10 @@ surface of the format.
   stores that counterclockwise form. An application at revision 5 or lower reads a Document with
   a gutter tolerantly (section 7). It draws the roof without the gutter and keeps the field when
   it saves. It does not know that only an eave has a gutter, so an edit there that turns a
-  guttered eave into a gable or an abutting edge leaves the field on that edge. The roof then
-  breaks a rule: a reader at revision 6 keeps it as it is and derives no geometry from it until a
-  command makes it valid.
+  guttered eave into a gable or an abutting edge leaves the field on that edge. A reader at
+  revision 6 reads a gutter on an edge that is not an eave as absent and uses the rest of the roof. This is
+  the one broken rule that does not cost the roof its geometry. The field stays in the Document until a command changes the outline,
+  the edge kinds, the gutters, or the parameters of the roof, which removes it.
 - **Porch**: `id`, an `outline`, `deckDrop`, and a `steps` list, with an optional `name`,
   `plateHeight`, `wallTie`, `supports`, `railing`, `roof`, and `extensions`. The `outline` is a
   loop of at least three edges, stored counterclockwise, that is convex, or right-angled with one

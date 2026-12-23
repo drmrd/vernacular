@@ -23,8 +23,8 @@
 > change. Every other cycle keeps its number and its tests.
 
 Branch `feat/add-box-gutters-to-roof-eaves`, on `main` at 384eb2580, worktree
-`/Users/dan/workspace/vernacular.wt/box-gutters`. The branch is not pushed. Decision record:
-ADR-0291 (revised with this plan, still Proposed). It amends
+`/Users/dan/workspace/vernacular.wt/box-gutters`. Decision record: ADR-0291 (revised
+with this plan). It amends
 `docs/specs/2026-12-04-roofs-and-porches.md` (the roofs spec) sections 1.3, 4.1, 6.1, 6.3, 6.6,
 9.1, 10, 11, 12.2, 13, and 16, and the Roof entry of
 `docs/specs/2026-06-10-vernacular-floor-plan-format.md` (the format spec). Prior rulings: ADR-0245
@@ -261,21 +261,23 @@ Record<RoofSurfaceRef['kind'], true>`, so a new roof kind fails the typecheck un
   floor's finished floor. US English, no em-dashes, no other product names.
 - Nothing under `core/porch/` changes in this stage.
 
-## The seven test commits already on the branch
+## History: the seven tests written before the design changed
 
-The branch holds seven `test:` commits written for the first version of the plan. The branch is
-not pushed, so a commit that needs a change is rewritten in place by the test author before its
-GREEN runs.
+The branch held seven `test:` commits written for the first version of the plan. It was not
+pushed at that time, so the test author rewrote each commit that needed a change before its GREEN
+ran. The branch was later rebuilt, and none of those commits is in its history. This section
+records what became of each test. Below, "on the branch" means that a test already existed when
+this plan was written.
 
-| Commit    | Pins                                 | Fate                                                                                                                                                                                                                                                                                                     |
-| --------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| c89cd8314 | Document validates and round-trips   | **Amend.** The gutter moves from `Roof.gutter` to an edge of `outline` and gains `liner`. Build the roof with `NewRoofEdge.gutter`. Add the damaged cases "no liner", "a liner that is not in the list", and "a `gutter` key on the roof itself". Keep the helpers, the revision pin, and the old cases. |
-| ea1bd50b3 | Width and depth rules                | **Amend.** The sample roofs carry the gutter on an eave edge. Add the rule `roof/gutter-on-eave` and its sample to `roof-rule-samples.ts`. The two sentences and `MAXIMUM_GUTTER_WIDTH_MM` stay.                                                                                                         |
-| 81b429eda | Period width and depth               | **Amend.** Each row gains its `liner`; the sample roof carries the preset on its eave edges. Sizes stay.                                                                                                                                                                                                 |
-| 85b9928b2 | Mitered troughs of a hip             | **Keep the test.** Amend only `roof-gutter-samples-test-support.ts`: the builders put the same gutter (with `liner: 'terne'`) on every eave edge and on no other edge, and `withoutGutter` strips the gutter from every edge. Every expected number holds.                                               |
-| fafad0111 | Ends at rakes and abutting edges     | **Keep.** Unchanged; it reads the amended builders.                                                                                                                                                                                                                                                      |
-| 4fcb03c7e | Overhang narrows or removes a trough | **Keep the test.** Its addition to the support file (`gutteredShortEaveRoof`) takes the same builder change.                                                                                                                                                                                             |
-| 20e8054ed | Faces stop at the back line          | **Keep.** Unchanged.                                                                                                                                                                                                                                                                                     |
+| Pins                                 | Fate                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Document validates and round-trips   | **Amend.** The gutter moves from `Roof.gutter` to an edge of `outline` and gains `liner`. Build the roof with `NewRoofEdge.gutter`. Add the damaged cases "no liner", "a liner that is not in the list", and "a `gutter` key on the roof itself". Keep the helpers, the revision pin, and the old cases. |
+| Width and depth rules                | **Amend.** The sample roofs carry the gutter on an eave edge. Add the rule `roof/gutter-on-eave` and its sample to `roof-rule-samples.ts`. The two sentences and `MAXIMUM_GUTTER_WIDTH_MM` stay.                                                                                                         |
+| Period width and depth               | **Amend.** Each row gains its `liner`; the sample roof carries the preset on its eave edges. Sizes stay.                                                                                                                                                                                                 |
+| Mitered troughs of a hip             | **Keep the test.** Amend only `roof-gutter-samples-test-support.ts`: the builders put the same gutter (with `liner: 'terne'`) on every eave edge and on no other edge, and `withoutGutter` strips the gutter from every edge. Every expected number holds.                                               |
+| Ends at rakes and abutting edges     | **Keep.** Unchanged; it reads the amended builders.                                                                                                                                                                                                                                                      |
+| Overhang narrows or removes a trough | **Keep the test.** Its addition to the support file (`gutteredShortEaveRoof`) takes the same builder change.                                                                                                                                                                                             |
+| Faces stop at the back line          | **Keep.** Unchanged.                                                                                                                                                                                                                                                                                     |
 
 None is dropped. The kept tests stay valid because a roof with the same gutter on all its eaves
 derives the same troughs in both designs; the new behavior (gutters on some eaves, or of two
@@ -692,7 +694,7 @@ Public surface: `RoofGutter`, `BoxGutter`, `GutterLiner`, the optional `RoofEdge
 `NewRoofEdge.gutter`, `CURRENT_SCHEMA_REVISION` (at least 6), and the helpers that
 `core/format/codec/encode-document-roof-profile.test.ts` uses.
 
-RED: amend c89cd8314 as the table above says.
+RED: amend the round-trip test as the table above says.
 
 GREEN: the types with doc comments citing ADR-0291; `createRoofEdge` copies `gutter` when given;
 revision 6 and its line in the revision doc comment; `pnpm schema:generate` publishes
@@ -716,8 +718,8 @@ hip with a gutter on one eave only. `MAXIMUM_GUTTER_WIDTH_MM` is 600.
 
 Public surface: `checkedRoof`, `MAXIMUM_GUTTER_WIDTH_MM`.
 
-RED: amend ea1bd50b3. `core/commands/testing/roof-rule-samples.ts` holds a sample for each of
-`roof/gutter-width`, `roof/gutter-depth`, and `roof/gutter-on-eave` (the sweep wants one per
+RED: amend the test of the rules. `core/commands/testing/roof-rule-samples.ts` holds a sample for
+each of `roof/gutter-width`, `roof/gutter-depth`, and `roof/gutter-on-eave` (the sweep wants one per
 rule name).
 
 ### Cycle 3: box gutter presets (core, registries)
@@ -738,7 +740,7 @@ liner }`), `builtinBoxGutterPresets`, `BOX_GUTTER_PRESET_REGISTRY_VERSION` (1). 
 `core/registries/roof-presets.ts`. The registry's doc comment names the sources of ADR-0291 and
 says the values are starting points for the owner to check.
 
-RED: amend 81b429eda.
+RED: amend the test of the presets.
 
 ### Cycle 4: a hip roof with the gutter on every eave gives mitered troughs (core)
 
@@ -749,7 +751,7 @@ with no gutter gives `NO_GUTTER_PARTS`, and its soffits, fascias, and eave ends 
 Public surface: `RoofGutterParts`, `RoofGutterFloor`, `RoofGutterSide`, `RoofGutterEnd`,
 `NO_GUTTER_PARTS`, `RoofGeometry.gutters`, `deriveRoofGeometry`.
 
-RED: on the branch (85b9928b2), with the support file amended. Its retrofit of
+RED: on the branch, with the support file amended. Its retrofit of
 `core/roof/roof-geometry.test.ts` stays.
 
 GREEN: new `core/roof/roof-gutters.ts` with `roofGutters(body, faces, fascias)`, which reads each
@@ -762,18 +764,16 @@ decision 4, so cycle 8 only adds the test for the hip end.
 
 Behavior: the guttered gable gives troughs on `south` and `north` only, each with two ends at the
 rake outset lines; the lean-to gives troughs on `south`, `east`, and `west`, with an end where
-`east` and `west` meet the abutting line, and none on the abutting edge. RED: on the branch
-(fafad0111).
+`east` and `west` meet the abutting line, and none on the abutting edge. RED: on the branch.
 
 ### Cycle 6: the overhang narrows or removes a trough (core)
 
 Behavior: the narrow eave gives troughs 150 wide; `overhang: 0` gives `NO_GUTTER_PARTS`; the
-short eave with no fascia gets no trough while the other eaves keep theirs. RED: on the branch
-(4fcb03c7e).
+short eave with no fascia gets no trough while the other eaves keep theirs. RED: on the branch.
 
 ### Cycle 7: the faces of eaves with a trough stop at the back line (core)
 
-Behavior: as pinned on the branch (20e8054ed): the clipped faces of the hip, gable, mansard,
+Behavior: as pinned on the branch: the clipped faces of the hip, gable, mansard,
 decked mansard, and narrow-eaved hip; the upper faces untouched; and the faces of each roof with
 no gutter equal to today's.
 

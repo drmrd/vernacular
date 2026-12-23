@@ -17,26 +17,35 @@ sourceFiles:
     docs/specs/2026-06-10-vernacular-floor-plan-format.md,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0291: A box gutter is a lined trough set into the top of a roof along an eave edge
 
 ## Status
 
-Proposed on 21 December 2026 for issue #1650, and revised on 22 December 2026 after the owner
-reviewed the first version. That version gave a roof one gutter setting for all its eaves and
-placed the gutter at the foot of the roof, where it would make the cornice look deeper. The owner
-corrected both points. It was revised again the same day, because the owner's choice of a finish
+Current, and in force with the branch that builds the gutters of roof bodies (issue #1650). It was
+proposed on 21 December 2026 and revised on 22 December 2026 after the owner reviewed the first
+version. That version gave a roof one gutter setting for all its eaves and placed the gutter at the
+foot of the roof, where it would make the cornice look deeper. The owner corrected both points. It was revised again the same day, because the owner's choice of a finish
 for the lining meant a "Gutter lining" target in the roof's Finish section from the start
 (decision 8). A third revision that day changed decision 5. The first joined rule cut a trough
 floor at its own height, which leaves a hole where two guttered eaves meet at an inside corner.
 A fourth revision that day rewrote decision 5 around one rule. A review of the first eleven
-cycles had found end faces across gutters that run on, and open stops, among joined roofs.
+cycles had found end faces across gutters that run on, and open stops, among joined roofs. On
+23 December 2026, decision 11 gained the rule for a gutter that a file stores on an edge that is no
+eave.
 
-The plan is `docs/plans/2026-12-21-add-box-gutters-to-roof-eaves.md`. It ends with three questions
-for the owner. The work goes on with the recommended answer of each as its working default, and
-this record states those answers. It is revised if a ruling differs.
+The plan is `docs/plans/2026-12-21-add-box-gutters-to-roof-eaves.md`. Three questions at
+its end are still open for the owner:
+
+- when porch roofs get box gutters (question 1; working default: next, in a pull request of their
+  own);
+- when outlets and the fall come (question 3; working default: after porch roofs);
+- whether the detailed way of editing gutters stays in the inspector or becomes a plan tool
+  (question 4; working default: it stays in the inspector).
+
+This record states the working defaults, and it is revised if a ruling differs.
 
 It amends sections 1.3, 4.1, 6.1, 6.2, 6.3, 6.6, 9.1, 10, 11, 12.2, 13, and 16 of
 `docs/specs/2026-12-04-roofs-and-porches.md` (the roofs spec) and the Roof entry of
@@ -281,7 +290,16 @@ These are starting values for the owner to check. They do not describe any one b
     one edge or all of them. It does not coalesce, so a gutter change is always its own undo
     step, even straight after a pitch edit of the same roof. The edge kind and form commands drop
     the gutter of an edge that stops being an eave, and one undo gives back the kind and the
-    gutter together. The parameter and outline commands leave gutters as they are.
+    gutter together. The parameter and outline commands leave the gutters of eaves as they are.
+
+    A file can still store a gutter on an edge that is no eave. A build that does not know gutters
+    keeps the field when it turns a guttered eave into a gable. Every reader of a stored roof takes
+    such a gutter as absent, so the roof is drawn and can be selected and edited. The next command
+    that changes the roof in place removes the field, and one undo gives it back. Moving the roof
+    leaves it there. An edge that a command turns back into an eave starts without a gutter. The
+    rule of decision 9 still holds for what a command asks for: it refuses a gutter on a gable.
+    Refusing such a stored roof instead would hide it in the plan and in the 3D view, and then no
+    control could select it to repair it.
 
 12. **The change is additive.** `schemaRevision` of version 19 goes up by one, with no migration
     (ADR-0178). That is revision 6. Revision 5 went to the bays of a floor and the projection of
