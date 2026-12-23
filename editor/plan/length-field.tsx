@@ -4,6 +4,7 @@ import type { AssumedUnit, UnitPreferences, UnitSystem } from '../../core'
 import { Field, Segmented, type SegmentedOption } from '../design-system'
 import type { CommitOutcome } from './rejection-message'
 import { ENTRY_UNITS, useLengthEntry } from './use-length-entry'
+import { useLiveEdit, type ApplyCommand } from './use-live-edit'
 import type { LiveEntryEdit } from './use-live-entry'
 
 function entryOptions(system: UnitSystem): SegmentedOption[] {
@@ -107,5 +108,22 @@ export function LengthField(props: LengthFieldProps): ReactElement {
         onPress={entry.pressUnit}
       />
     </div>
+  )
+}
+
+export type LiveLengthFieldProps = Omit<LengthFieldProps, 'onCommitMm' | 'onClear' | 'liveEdit'> & {
+  /** Sends the command for a value through `apply`, as the content of this field's own edit. */
+  onApplyMm: (mm: number, apply: ApplyCommand) => CommitOutcome
+}
+
+/** A length field that holds its own live edit, so the project follows the value while it is typed. */
+export function LiveLengthField({ onApplyMm, ...field }: LiveLengthFieldProps): ReactElement {
+  const liveEdit = useLiveEdit()
+  return (
+    <LengthField
+      {...field}
+      liveEdit={liveEdit}
+      onCommitMm={(mm) => onApplyMm(mm, liveEdit.apply)}
+    />
   )
 }

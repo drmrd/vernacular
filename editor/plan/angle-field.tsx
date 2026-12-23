@@ -4,6 +4,7 @@ import { useErrorUntilFollow } from '../elements/use-error-until-follow'
 import { useFollowingText } from '../elements/use-following-text'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEG_TO_RAD, formatDegrees } from './angles'
+import { useLiveEdit, type ApplyCommand } from './use-live-edit'
 import { useLiveEntry, type EntryReading, type LiveEntryEdit } from './use-live-entry'
 
 export interface AngleFieldProps {
@@ -139,5 +140,22 @@ export function AngleField(props: AngleFieldProps): ReactElement {
         {...entry.live.inputHandlers}
       />
     </Field>
+  )
+}
+
+export type LiveAngleFieldProps = Pick<AngleFieldProps, 'inputId' | 'label' | 'rotation'> & {
+  /** Sends the command for an angle through `apply`, as the content of this field's own edit. */
+  onApply: (rotation: number, apply: ApplyCommand) => void
+}
+
+/** An angle field that holds its own live edit, so the project follows the angle while it is typed. */
+export function LiveAngleField({ onApply, ...field }: LiveAngleFieldProps): ReactElement {
+  const liveEdit = useLiveEdit()
+  return (
+    <AngleField
+      {...field}
+      liveEdit={liveEdit}
+      onCommit={(rotation) => onApply(rotation, liveEdit.apply)}
+    />
   )
 }
