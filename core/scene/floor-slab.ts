@@ -27,3 +27,10 @@ export function floorStructureDepth(floors: readonly Floor[], floorId: string): 
   const depth = floor.elevation - (below.elevation + below.defaultCeilingHeight)
   return depth < MINIMUM_FLOOR_STRUCTURE_DEPTH_MM ? floorSlabThickness() : depth
 }
+
+/** The `floorStructureDepth` of a floor that has a floor below it; absent on the lowest floor. */
+export function depthToFloorBelow(floors: readonly Floor[], floor: Floor): number | undefined {
+  return floorBelowOf(floors, floor) === undefined
+    ? undefined
+    : floorStructureDepth(floors, floor.id)
+}

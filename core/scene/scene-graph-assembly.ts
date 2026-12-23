@@ -8,6 +8,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { depthToFloorBelow } from './floor-slab'
 import type { PlacedBodiesOfProject } from './overlapping-roof-bodies'
 import type {
   DimensionSceneNode,
@@ -22,6 +23,14 @@ import type {
 } from './scene-graph'
 import { sceneGraphOf } from './scene-graph-of'
 
+/** What the room nodes of one floor are derived from. */
+export interface FloorRoomSource {
+  readonly floor: Floor
+  readonly geometry: FloorPlanGeometry
+  /** The `depthToFloorBelow` of the floor. */
+  readonly slabThickness: number | undefined
+}
+
 /**
  * How the scene graph derives each kind of node. The pure projection supplies one
  * function per kind; the memoized deriver replaces members with cached ones.
@@ -31,8 +40,7 @@ export interface SceneNodeDerivations {
   readonly wallNodes: (floor: Floor) => WallSceneNode[]
   readonly planGeometry: (floor: Floor, records: Project['roomRecords']) => FloorPlanGeometry
   readonly roomNodes: (
-    floor: Floor,
-    geometry: FloorPlanGeometry,
+    source: FloorRoomSource,
     cutShapes: readonly RoomCutShape[],
   ) => RoomSceneNode[]
   readonly underlayNodes: (floor: Floor) => UnderlaySceneNode[]
@@ -102,6 +110,7 @@ export function assembleSceneGraph(
   const floorsWithGeometry = project.floors.map((floor) => ({
     floor,
     geometry: derive.planGeometry(floor, project.roomRecords),
+    slabThickness: depthToFloorBelow(project.floors, floor),
   }))
   const planGeometry = floorsWithGeometry.map(({ geometry }) => geometry)
   const elements = deriveElementsOfKinds(project, kindDerivers, {
@@ -109,8 +118,8 @@ export function assembleSceneGraph(
     placedBodies: derive.placedBodies(project),
   })
   const roomCuts = roomCutsOf(elements, kindDerivers)
-  const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
-    derive.roomNodes(floor, geometry, cutShapesOn(floor, roomCuts)),
+  const roomsByFloor = floorsWithGeometry.map((source) =>
+    derive.roomNodes(source, cutShapesOn(source.floor, roomCuts)),
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),

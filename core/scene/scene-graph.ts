@@ -95,6 +95,8 @@ export interface RoomSceneNode extends ElementSceneNode {
    */
   outerPolygon?: Point[]
   area: number
+  /** The depth of the floor structure under the room; absent when no floor lies below. */
+  slabThickness?: number
   name?: string
   /** The id of the room record the room is bound to; absent for a room with no record. */
   recordId?: string
@@ -376,8 +378,10 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNodes: deriveWallNodesForFloor,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
-  roomNodes: (floor, geometry, cutShapes) =>
-    roomNodesFromPlanGeometry(floor, geometry).map((room) => cutRoomNode(room, cutShapes)),
+  roomNodes: ({ floor, geometry, slabThickness }, cutShapes) =>
+    roomNodesFromPlanGeometry(floor, geometry, slabThickness).map((room) =>
+      cutRoomNode(room, cutShapes),
+    ),
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
   dimensionNodes: deriveDimensionNodesForFloor,

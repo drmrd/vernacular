@@ -18,7 +18,7 @@ import {
 } from './scene-graph'
 import { roomNodesFromPlanGeometry } from './room-nodes'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
-import type { SceneNodeDerivations } from './scene-graph-assembly'
+import type { FloorRoomSource, SceneNodeDerivations } from './scene-graph-assembly'
 import type { Floor, Opening, Project, Stair, Wall } from '../model/types'
 import { getOrCreate } from '../topology/get-or-create'
 import { createPlanGeometryDeriver, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
@@ -41,14 +41,15 @@ const WALL_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
  * Cached uncut room nodes plus the inputs they were built from. The room cache is
  * keyed on `floor.walls`, not the floor, so an edit that yields a new `Floor`
  * but keeps the same walls array (such as an opening edit) reuses the rooms.
- * Two inputs are not captured by the walls key: the plan geometry's `rooms`
+ * Three inputs are not captured by the walls key: the plan geometry's `rooms`
  * reference (a new records list binds new ids over the same walls, and a bay
- * changes the room behind it), and the floor's id and ceiling height, which each
- * room node copies.
+ * changes the room behind it), the floor's id and ceiling height, which each
+ * room node copies, and the depth of the floor structure under the floor.
  */
 interface CachedRoomNodes {
   floor: FloorFields<(typeof ROOM_FLOOR_FIELDS)[number]>
   rooms: FloorPlanGeometry['rooms']
+  slabThickness: number | undefined
   nodes: RoomSceneNode[]
 }
 
@@ -112,25 +113,26 @@ function cachedOpeningNodes(): SceneNodeDerivations['openingNodes'] {
 
 /**
  * Derives a floor's room nodes before any element cuts them, reusing the cached
- * nodes while the floor's walls array, the plan geometry's `rooms` reference, and
- * the floor's id and ceiling height are all unchanged. Keying on `floor.walls` lets an
- * edit that yields a new floor with the same walls (an opening edit) reuse the
- * rooms, while a record edit still rebuilds them.
+ * nodes while the floor's walls array, the plan geometry's `rooms` reference,
+ * the floor's id and ceiling height, and the depth under the floor are all unchanged.
+ * Keying on `floor.walls` lets an edit that yields a new floor with the same walls
+ * (an opening edit) reuse the rooms, while a record edit still rebuilds them.
  */
-function cachedRoomNodes(): (floor: Floor, geometry: FloorPlanGeometry) => RoomSceneNode[] {
+function cachedRoomNodes(): (source: FloorRoomSource) => RoomSceneNode[] {
   const cache = new WeakMap<readonly Wall[], CachedRoomNodes>()
-  return (floor, geometry) => {
+  return ({ floor, geometry, slabThickness }) => {
     const cached = cache.get(floor.walls)
     if (
       cached !== undefined &&
       cached.rooms === geometry.rooms &&
+      cached.slabThickness === slabThickness &&
       sameFloorFields(cached.floor, floor, ROOM_FLOOR_FIELDS)
     ) {
       return cached.nodes
     }
     const copy = copyFloorFields(floor, ROOM_FLOOR_FIELDS)
-    const nodes = roomNodesFromPlanGeometry(copy, geometry)
-    cache.set(floor.walls, { floor: copy, rooms: geometry.rooms, nodes })
+    const nodes = roomNodesFromPlanGeometry(copy, geometry, slabThickness)
+    cache.set(floor.walls, { floor: copy, rooms: geometry.rooms, slabThickness, nodes })
     return nodes
   }
 }
@@ -206,8 +208,9 @@ function cachedWallNodes(): WallNodeDeriver {
  * cache compares those fields by value. The derivation reads a copy of them, so it cannot read a
  * field that the cache does not compare: a node is never stale, and a node whose inputs did not
  * change keeps its identity, with no notice from whoever changed the project. The room entry also
- * compares the plan geometry's rooms, the wall entry the open stretches of its wall, and the
- * opening entry its host wall, the owning wall's thickness, and the room side.
+ * compares the plan geometry's rooms and the depth under the floor, the wall entry the open
+ * stretches of its wall, and the opening entry its host wall, the owning wall's thickness, and the
+ * room side.
  *
  * Each registered element kind's node deriver is made once here, so a kind that caches its
  * nodes, such as the chimney kind, keeps its cache from one project to the next.
@@ -234,8 +237,8 @@ export function createSceneGraphDeriver(
     floorNode: (floor) => getOrCreate(floorCache, floor, () => deriveFloorNode(floor)),
     wallNodes: (floor) => deriveWallNodesForFloor(floor, wallNode),
     planGeometry: (floor, records) => planGeometryOfFloor(floor, records),
-    roomNodes: (floor, geometry, cutShapes) =>
-      cutRoomNodesFor(cutRoomCache, uncutRoomNodes(floor, geometry), cutShapes),
+    roomNodes: (source, cutShapes) =>
+      cutRoomNodesFor(cutRoomCache, uncutRoomNodes(source), cutShapes),
     openingNodes: cachedOpeningNodes(),
     underlayNodes: (floor) => floor.underlays.map((underlay) => underlayNode(floor, underlay)),
     dimensionNodes: (floor) => floor.dimensions.map((item) => dimensionNode(floor, item)),
