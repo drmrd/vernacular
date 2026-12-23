@@ -117,8 +117,8 @@ the house.
 
 The tool works from the keyboard (ADR-0115): the arrow keys move the corner candidate, the
 activation key sets a corner, and the cancel key drops a half-drawn rectangle. A pointer move and a
-press move the candidate too. ADR-0274 states the rule, which the Roof tool follows as well. The porch
-has a proxy in the accessible overlay, so it can be selected without a pointer.
+press move the candidate too. ADR-0274 states the rule, which the Roof tool follows as well. The
+porch has a proxy in the accessible overlay, so it can be selected without a pointer.
 
 ### 3.4 The inspector
 
@@ -227,10 +227,10 @@ the node id. Heights on the node are above the host floor's finished floor, as
 `derivePorchGeometry` gives them, and the floor group places them in the world.
 
 The parts (`deck`, `aprons`, `columns`, `piers`, `beams`, `railings`, `flights`, `ceiling`,
-`levels`, `area`) are the fields of `PorchGeometry` unchanged. The node adds what a view needs
-and the geometry does not have: the element reference, the surface references, the axis, the
-roof as a node, the top, and the top with the roof left out (`partsTop`). The axis is the direction of the first attached edge, or of the
-first edge when none is attached.
+`levels`, `area`) are the fields of `PorchGeometry` unchanged. The node adds what a view needs and
+the geometry does not have: the element reference, the surface references, the axis, the roof as a
+node, the top, and the top with the roof left out (`partsTop`). The axis is the direction of the
+first attached edge, or of the first edge when none is attached.
 
 ### 4.2 The roof rides on the porch node
 
@@ -274,9 +274,10 @@ report geometry that nothing draws (ADR-0260).
 
 ### 5.1 One per-node builder
 
-`porchBuilder` is `perNodeBuilder({ kind: 'porch', build, top })`. `build` returns one group for
-the porch, and the helper sets `userData.element` on it. An unchanged node object keeps its
-group, and a changed porch rebuilds only its own group. `top` is `node.top`. The builder also gives `uncoveredTop`, which is `node.partsTop`.
+`porchBuilder` is `perNodeBuilder({ kind: 'porch', build, top })`. `build` returns one group for the
+porch, and the helper sets `userData.element` on it. An unchanged node object keeps its group, and a
+changed porch rebuilds only its own group. `top` is `node.top`. The builder also gives
+`uncoveredTop`, which is `node.partsTop`.
 
 Each part has its own pure build function in `engine/scene/`, so each stays small and has its
 own tests:
@@ -428,14 +429,18 @@ From the keyboard, Enter or Space on the button arms the placement with the flig
 starting place, the middle of the longest free stretch of any open edge. The arrow keys move it
 100 mm per press, each press says where it stands, and Enter adds it.
 
-The 3D pane shows the same flight in both camera modes. In walk mode the pointer aims it there too,
-and a click places it without capturing the pointer. With the orbit camera the 3D pane only shows
-it (ADR-0292). In the 3D-only view the placement stays armed: arming there, or switching there
-while armed, puts the flight at the starting place and shows a sentence that names the keys. A
-switch back to a view with the plan keeps the flight where it stood. In the 3D-only view the arrow
-keys follow the camera, so Up moves the flight away from the viewer (a default the owner has yet to
-confirm, ADR-0293). The button never adds a flight at a place of its own choosing. When no open edge
-has room for a flight, the button is unavailable and says why.
+The 3D pane shows the same flight in both camera modes. In walk mode it places the flight too
+(ADR-0292). A click on the pane captures the pointer, as it does with no tool. While the pointer is
+captured the mouse turns the head, W, A, S, and D walk, and the flight sits where the dot at the
+center of the view aims: snapped to an open edge in reach, or floating. A click adds a snapped
+flight, as a click on the plan does. Escape frees the pointer and leaves the placement armed, and
+the cancel key then ends it. With the orbit camera the 3D pane only shows the flight. In the 3D-only
+view the placement stays armed: arming there, or switching there while armed, puts the flight at the
+starting place and shows a sentence that names the keys. A switch back to a view with the plan keeps
+the flight where it stood. In the 3D-only view the arrow keys follow the camera, so Up moves the
+flight away from the viewer (ADR-0293). They work together with W, A, S, and D, which walk. The
+button never adds a flight at a place of its own choosing. When no open edge has room for a flight,
+the button is unavailable and says why.
 
 The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
 its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges
@@ -448,12 +453,12 @@ Core gains four pure functions, so that the tool and the inspector hold no geome
 
 ### 9.1 Attached edges
 
-`withAttachedEdges(edges, walls)` takes the edges of an outline, each with its id and start
-corner, and returns them with each edge marked `attached` or `open`. An edge is attached when it
-lies on a face line of a straight wall of the host floor, within the join distance, and overlaps
-the wall along its length. A face line lies half of `effectiveWallThickness` from the center line
-of the wall, so a wall with a construction profile attaches at the thickness of its assembly. A rectangle drawn away from every wall has four open edges and is a
-free-standing deck, which the model allows.
+`withAttachedEdges(edges, walls)` takes the edges of an outline, each with its id and start corner,
+and returns them with each edge marked `attached` or `open`. An edge is attached when it lies on a
+face line of a straight wall of the host floor, within the join distance, and overlaps the wall
+along its length. A face line lies half of `effectiveWallThickness` from the center line of the
+wall, so a wall with a construction profile attaches at the thickness of its assembly. A rectangle
+drawn away from every wall has four open edges and is a free-standing deck, which the model allows.
 
 Only a wall attaches an edge. An edge that lies on the edge of another porch stays open
 (section 11.1).
@@ -512,9 +517,10 @@ which is when the button is unavailable.
 `flightCandidate(porch, aim, context)` gives what the placement shows for an aim: a flight snapped
 to the open edge within the aim's snap radius plus the run of a new flight, or the flight of the
 nearest open edge with room, floating with its foot at the aim. The plan pointer, the keyboard, and
-the 3D pane in walk mode each make an aim, and a placement adds the flight of the candidate that is
-shown (ADR-0293). When a rule refuses that flight, the placement adds nothing. The tool shows the
-rule's sentence as its notice and in the live region, and stays armed with the flight where it was.
+the center of the view of the 3D pane in walk mode each make an aim, and a placement adds the flight
+of the candidate that is shown (ADR-0293). When a rule refuses that flight, the placement adds
+nothing. The tool shows the rule's sentence as its notice and in the live region, and stays armed
+with the flight where it was.
 
 ## 10. Tests and baselines
 

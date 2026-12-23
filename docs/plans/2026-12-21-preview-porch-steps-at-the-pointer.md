@@ -19,10 +19,14 @@ tool contract and the keyboard router), ADR-0115 (the keyboard candidate), ADR-0
 ladder), ADR-0276 (the steps commands), ADR-0281 (outlines with inside corners), ADR-0170 (the scene
 session outlives the 3D pane), ADR-0111 (story coverage), ADR-0225 (the proof of a GREEN).
 
+> **Changed on 2026-12-22:** walk mode now places at the center of the view with the pointer
+> captured, and the owner answered the one open question. Where an earlier section says otherwise,
+> "Addendum of 2026-12-22" at the end of this plan holds.
+
 ## Goal
 
 While "Add steps" is armed, a see-through flight of steps follows the pointer in the plan, and the
-3D pane shows the same flight. In walk mode the pointer aims the flight in the 3D pane too. Near an
+3D pane shows the same flight. In walk mode the center of the captured view aims the flight in the 3D pane too. Near an
 open side of the selected porch that has room it snaps to that side and shows the whole flight, from
 the deck edge down to where its lowest step meets the ground. Away from every open side it floats at
 the pointer. A click, in the plan or in the 3D pane in walk mode, sets the flight exactly where the
@@ -47,7 +51,7 @@ arbitrary location. Several flights on one edge must stay possible.
 | 3. Reach                    | "Snap radius + flight run"                                                                                                                                                                                                                                 | A snap takes within the snap radius plus the run of the flight, in both views (cycles 5, 10, 15).                                                                                                                     |
 | 4. 3D-only view             | "Stay in 3D with semi-transparent, snapping-to-nearby steps floating in front of you until you're close enough to a wall for a snap."                                                                                                                      | "Add steps" arms in the 3D-only view and switches no view. In walk mode the ghost floats at the pointer and snaps in reach. With the orbit camera it starts on the starting place and the keyboard moves it (Part 8). |
 | 5. After placing            | "Back to Select"                                                                                                                                                                                                                                           | A placement returns to Select with "Steps added" and keeps the porch selected (cycles 9, 26).                                                                                                                         |
-| 6. A click in walk mode     | "IIUC, I believe #1." Option 1 of the question was: while "Add steps" is armed, a click places and does not capture.                                                                                                                                       | In walk mode, while a placement is held, a click on the 3D pane places the flight where the pointer aims and does not capture the pointer (cycle 21).                                                                 |
+| 6. A click in walk mode     | "IIUC, I believe #1." Option 1 of the question was: while "Add steps" is armed, a click places and does not capture.                                                                                                                                       | Replaced by ruling 8 on 2026-12-22: walk mode places at the center of the view with the pointer captured. See the addendum of 2026-12-22.                                                                             |
 | 7. Camera modes             | "Also, this feels like something super awkward to include in Orbit mode. Feel free to push back if I'm being overly sensitive. Otherwise, I'd restrict it to walk mode." Asked again with a mild pushback, the owner chose: "Walk mode only (Recommended)" | Aiming and placing in the 3D pane work only in walk mode. With the orbit camera the 3D pane shows the ghost that the plan pointer or the keyboard moves, and takes no aim and no placing click (cycles 20, 21).       |
 
 Three readings of the rulings, recorded so a reviewer can check them:
@@ -61,7 +65,7 @@ Three readings of the rulings, recorded so a reviewer can check them:
   in the plan. This version floats the ghost at the pointer in both views, so one rule holds
   everywhere (decision 6 under "Decisions this plan makes").
 - **Rulings 2 and 4 are read through ruling 7.** "Also place from 3D" holds in walk mode, and
-  "floating in front of you" describes walk mode, where the pointer aims. With the orbit camera
+  "floating in front of you" describes walk mode, where the center of the view aims. With the orbit camera
   the 3D pane only shows the ghost. In the 3D-only view with the orbit camera no pointer aims the
   ghost, so it starts snapped at the starting place and the keyboard moves and places it (decision
   12 under "Decisions this plan makes").
@@ -230,8 +234,8 @@ keyboard candidate -> plan point, snap radius ----------/
 far above the ground the point floats, 0 in the plan). The plan makes it from the pointer and
 `useSnapRadiusMm()`. The keyboard makes it from the candidate point.
 
-**The pointer ray in 3D.** In walk mode the bridge turns the pointer position into NDC, as the
-selection click does, and calls `SceneView.aim`. The engine's `aimSceneAt` casts the ray at the
+**The center ray in 3D.** In walk mode, with the pointer captured, the bridge calls `SceneView.aim`
+at the center of the view (NDC 0, 0). The engine's `aimSceneAt` casts the ray at the
 scene root with the filter and the tie rule of picking (`isPickable`, `decidingHit`), so a wall the
 near-wall fade has hidden and a drawing-aid line are passed through, and the ground loses a near tie. It returns plain
 data, a `SceneAim`: the ray's origin and direction, the deciding hit's point and distance when
@@ -289,23 +293,22 @@ its span, from the ground to the deck top, so it still shows where it goes. The 
   framing do not see it, and the reconciler does not build or dispose it.
 
 **The channel.** A new bridge store, `ScenePlacementStore`, holds what the editor wants from the 3D
-pane while a tool is armed: the ghost to draw and the handlers `onAim`, `onLeave`, and `onPlace`.
+pane while a tool is armed: the ghost to draw and the handlers `onAim` and `onPlace`.
 `ScenePlacement`, a component inside the canvas, reconciles the ghost group and requests a frame in
 every camera mode, so the ghost the plan pointer or the keyboard moves shows in the 3D pane with the
-orbit camera too. It listens on the canvas element only while the store holds a placement and the
-camera mode is walk (`placementTakesPointer`): a pointer move aims, a pointer leave calls `onLeave`,
-and a click within the 6 pixel tolerance places with the aim at the click, so a touch tap places
-where it lands. It aims again when the eye moves under a still pointer.
+orbit camera too. It takes pointer input only while the store holds a placement, the camera
+mode is walk, and the canvas holds the pointer (`placementTakesPointer`). It then aims through the
+center of the view, again after each walk or turn, and a primary press and release places with that
+aim.
 
 **The two camera modes.** The walk-only rule is one gate in the bridge. The editor's session and
 the store's contract do not know the camera mode.
 
-- _Walk._ While a placement is held, the walk session's click does not capture the pointer (ruling
-  6), and a placement that starts while the pointer is captured frees it. The pointer is free, the
-  ghost follows it, and W, A, S, and D still walk. To turn the head the user presses Escape, looks,
-  and arms "Add steps" again. The pane shows the crosshair cursor, and the first line of the walk
-  controls hint reads "Click to place" in place of "Drag to look". When the placement ends,
-  click-to-capture is back.
+- _Walk._ A canvas click captures the pointer, as with no placement, and places nothing. With the
+  pointer captured the mouse turns the head, W, A, S, and D walk, the ghost follows the center of
+  the view, and a click places. Escape frees the pointer and the placement stays armed; the next
+  Escape ends it. The pane shows the aim dot, and the first line of the walk controls hint reads
+  "Click to place" while captured and "Click to aim" while free.
 - _Orbit._ The pane takes no aim and no placing click. Every gesture works as it does today: a drag
   orbits, and a click selects when the selection toggle allows it. A click that selects something
   other than the porch ends the placement, as it does today (`usePorchOfTool`), and the ghost goes.
@@ -372,8 +375,7 @@ These are engineering choices inside the owner's rulings. The owner can overrule
    the orbit camera a drag orbits and a click selects as today, so `selectionAllowed` does not
    change, and a selection that leaves the porch ends the placement as it does today. The other
    choice, a click that does nothing while armed, would keep the placement through a stray click
-   and would make the 3D pane ignore a click it takes today. In walk mode a click places and does
-   not capture (ruling 6), with a crosshair cursor and "Click to place" in the controls hint.
+   and would make the 3D pane ignore a click it takes today. In walk mode a click places with the pointer captured, at the center of the view (ruling 8), with the aim dot and "Click to place" in the controls hint.
 10. **A switch of view keeps the placement armed.** It replaces the return to Select of ADR-0287,
     for a tool that places in the scene. Other tools that keep the selection still return to
     Select.
@@ -382,7 +384,7 @@ These are engineering choices inside the owner's rulings. The owner can overrule
 12. **With the plan hidden, arming shows the ghost at the starting place and a visible sentence.**
     A pointer click and a key on "Add steps" do the same there, and so does a switch to the 3D-only
     view while armed. The sentence is "South steps 1 ready. Arrow keys move them, Enter adds them.
-    In Walk, the pointer aims them" for the front porch. The name comes from `porchFlightNames`
+    In Walk, the center dot aims them and a click adds them" for the front porch. The name comes from `porchFlightNames`
     through `newFlightName`: the starting place lies west of the front porch's south flight, so the
     new flight is "South steps 1". It is a notice, so a mouse user reads it:
     with the orbit camera the keyboard is the one way to place in the 3D-only view, and the pane
@@ -394,6 +396,8 @@ One question remains. The first option is the recommendation. The walk-mode ques
 version is ruled (rulings 6 and 7) and is gone from this list.
 
 ### Decision 1: which way the arrow keys move the ghost in the 3D-only view (cycle 29)
+
+Answered on 2026-12-22 (ruling 9): option A.
 
 The arrow keys move the candidate 100 mm per press along the plan's axes. In the 3D-only view the
 camera can look from any side, so "right" on the plan can be left on screen. Ruling 7 gives this
@@ -524,8 +528,7 @@ export function reconcilePlacementGhost(group: THREE.Group, ghost: PlacementGhos
 export interface ScenePlacement {
   readonly ghost: PlacementGhost | null
   readonly onAim: (aim: SceneAim) => void
-  readonly onLeave: () => void
-  /** A click in the 3D pane, with the aim at the click. */
+  /** A click in the 3D pane, with the aim through its center. */
   readonly onPlace: (aim: SceneAim) => void
 }
 export interface ScenePlacementStore {
@@ -542,17 +545,17 @@ export function ScenePlacementProvider(props: {
 /** Null when no provider is mounted, as in the harness. */
 export function useScenePlacementStore(): ScenePlacementStore | null
 // bridge/react/scene-placement-gate.ts (new)
-/** True only while a placement is held and the camera mode is walk (ruling 7). */
+/** True only while a placement is held, the camera mode is walk, and the canvas holds the pointer. */
 export function placementTakesPointer(state: {
   readonly held: boolean
   readonly mode: 'orbit' | 'walk'
+  readonly locked: boolean
 }): boolean
 // bridge/react/scene-selection-gate.ts: selectionAllowed is unchanged.
 
 // editor/tools/tool-entry.ts
 export interface ToolSceneHandlers {
   readonly onAim: (aim: SceneAim) => void
-  readonly onLeave: () => void
   readonly onPlace: (aim: SceneAim) => void
 }
 export interface ToolSession {
@@ -593,7 +596,7 @@ export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open side within reach'
 export function porchStepsGhostSentence(name: string, position: number, units: UnitSystem): string
 /** "South steps 1 ready. Arrow keys move them, Enter adds them, Escape cancels" */
 export function porchStepsReadySentence(name: string): string
-/** "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the pointer aims them" */
+/** "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the center dot aims them and a click adds them" */
 export function porchStepsReadyInSceneSentence(name: string): string
 ```
 
@@ -943,6 +946,9 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
 
 ### Cycle 20: The 3D pane draws the held ghost in every camera mode, and aims and places in walk mode only
 
+Changed on 2026-12-22: the pointer-move, pointer-leave, and click-tolerance cases below are gone.
+The addendum lists the cases that replaced them.
+
 - **Tests.**
   - `bridge/react/scene-placement-gate.test.ts` (new): `placementTakesPointer` is true only while a
     placement is held and the mode is walk.
@@ -968,6 +974,10 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   copy.
 
 ### Cycle 21: The live 3D pane mounts the placement, and in walk mode a click places and does not capture the pointer
+
+Changed on 2026-12-22: `walk-placement-click.test.tsx` now expects a click to capture while a
+placement is held, `bridge/react/walk-pointer-capture.ts` is deleted, and the pane has no
+`crosshair` cursor. The addendum lists the files.
 
 - **Tests.**
   - `bridge/react/live-scene-view-placement.test.tsx` (new): with a placement in the store and the
@@ -1058,7 +1068,7 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   - An aim at the ground far from the porch shows both ghosts floating, the plan one at the aim's
     plan point; an aim at the sky gives prisms lifted above the ground and a floating plan ghost.
   - A plan pointer move shows the same candidate in the store's ghost.
-  - `onLeave` takes the ghost from both views; so does leaving the plan.
+  - Leaving the plan takes the plan pointer's ghost from both views (the scene handlers have no leave since 2026-12-22).
   - `onPlace` with a snapping aim adds the flight of that candidate with one command, says "Steps
     added", returns to Select, keeps the porch selected, and empties the store; one undo removes it.
   - `onPlace` with a floating aim shows "Steps go on an open side", adds nothing, and stays armed.
@@ -1166,12 +1176,12 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
     grid of points on the 3D canvas and expect the plan's ghost not to move. Click the 3D canvas
     on the ground away from the porch, and expect no "Steps added" and no new flight in the
     inspector.
-  - _Walk._ Select the porch, press "Walk", and click "Add steps". Read `scene-navigation.spec.ts`
-    first for where the walk view starts, and draw the porch where that view sees it. Sweep the
-    mouse over a grid of points on the 3D canvas until the plan's ghost is snapped (the plan mirrors
-    the 3D aim, which gives a DOM signal with no pixel baseline), click there, and expect "Steps
-    added", one flight in the inspector, and `document.pointerLockElement` null. After the
-    placement a click on the canvas captures the pointer again.
+  - _Walk._ With a stand-in for the pointer lock, select the porch, press "Walk", and click "Add
+    steps". A click on the 3D canvas captures the pointer and adds nothing. Turn the head until the
+    plan's ghost is snapped (the plan mirrors the 3D aim, which gives a DOM signal with no pixel
+    baseline), click, and expect "Steps added", one more flight in the inspector, and the pointer
+    still captured. Two more cases pin the arrow keys and Enter after the capture click, and a freed
+    pointer that keeps the placement armed until Escape.
 - **Stories.** `GhostOfAFlight` (cycle 6). `StepsGhostBesideAFlight` in
   `editor/plan/porch-plan-symbol.stories.tsx` (in the RED of cycle 8): the porch plan symbol with one
   placed east flight and the feedback layer with the snapped ghost beside it, so the faint look is
@@ -1196,8 +1206,8 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
 
 1. **The click lands on the ghost.** The plan press, the 3D click in walk mode, and Enter add the
    flight of the candidate the session holds. Check that no path recomputes the place with a
-   different tolerance or a stale porch, and that a 3D click uses the aim at the click, not the
-   last move.
+   different tolerance or a stale porch, and that a 3D click adds the flight of the last aim
+   the pane reported, which the press takes.
 2. **One snap function.** `openEdgeAt` with the snap radius plus the run is called in one place,
    `flightCandidate`. The plan, the 3D pane, and the keyboard differ only in how they make the aim.
 3. **Layers.** No Three.js type leaves the engine: `SceneAim` and `PlacementGhost` are plain core
@@ -1207,12 +1217,12 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
    casts no shadow, and does not move the camera framing. Its geometries are disposed.
 5. **Silence.** No `show()` on a pointer move or a 3D aim; `moveGhost` only. A refusal notice
    survives the moves after it. In the split view one region speaks.
-6. **Walk mode only (rulings 6 and 7).** `placementTakesPointer` is the one place that reads the
+6. **Walk mode only (rulings 7 and 8).** `placementTakesPointer` is the one place that reads the
    camera mode for a placement, and the editor reads none. With the orbit camera a held placement
    changes no gesture of the pane: a drag orbits, a click selects as today, and no handler of the
-   store is called. In walk mode a click places and never captures while a placement is held, the
-   walk session is not restarted, and click-to-capture is back when the placement ends. No pointer
-   listener does work while no placement is held.
+   store is called. In walk mode every pointer capture request stays inside the canvas click, a
+   press and release place only while the pointer is captured, a lost capture calls no handler, and
+   an aim that moves the ghost does not make the pane aim again.
 7. **Escape and the shell moves.** `useEscapeToSelect` runs once, in the shell. The order of the
    Escape ladder is unchanged in the plan and split views.
 8. **Several flights on one edge.** Cycles 9 and 26 and the journey pin two and three flights on
@@ -1227,12 +1237,12 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
 
 ## Done when
 
-- The ghost follows the pointer in the plan, and in the 3D pane in walk mode. It snaps to the free
+- The ghost follows the pointer in the plan, and the center of the captured view in walk mode. It snaps to the free
   side a click would use within the snap radius plus the run, and floats elsewhere. The 3D pane
   shows it in both camera modes.
 - A click in the plan, a click in the 3D pane in walk mode, and Enter add the flight exactly where
   the snapped ghost shows it, with the run, rise, and width the added flight gets, in one undo
-  step, and return to Select. In walk mode the click does not capture the pointer.
+  step, and return to Select. In walk mode a click places only while the pointer is captured.
 - With the orbit camera the 3D pane takes no aim and no placing click, and every gesture it has
   today works while "Add steps" is armed.
 - A side that holds a flight takes another beside it.
@@ -1253,8 +1263,8 @@ Part 8 is built, so they record what was built. Use no other ADR number. Propose
    and a session hosted in the shell". It records `SceneAim` and `SceneView.aim` beside picking, the
    ghost group on the persistent scene and why it is depth-tested and unlit, the
    `ScenePlacementStore`, the rule that the pane takes the pointer for a placement only in walk mode
-   and draws the ghost in every mode (rulings 6 and 7, `placementTakesPointer`, the walk click that
-   does not capture), `ToolEntry.useSession` and `placesInScene`, the tool status in the scene pane,
+   and draws the ghost in every mode (rulings 7 and 8, `placementTakesPointer`, placing at the center of
+   the captured view), `ToolEntry.useSession` and `placesInScene`, the tool status in the scene pane,
    and the move of the Escape rung to the shell. It relates to ADR-0283 (the host that absorbs the
    session, and the scene aim as an input of its vocabulary), ADR-0273, and ADR-0155.
 2. **ADR-0293:** "Add steps previews its flight at the pointer, and the keyboard places it too". It
@@ -1275,13 +1285,62 @@ seven rulings.
 
 - Marks of the free open sides in the 3D pane while armed. The plan has them; the 3D pane has only
   the snap. File an issue if the owner wants them.
-- Turning the head in walk mode while "Add steps" is armed. Under ruling 6 the pointer stays free,
-  so the user presses Escape, looks, and arms again. A look gesture that keeps the placement armed
-  (a drag, or a held key) is not planned. File an issue if the owner misses it.
+- Capture the pointer at the click that arms a placement in the 3D-only view, which would save one
+  click. File an issue.
+- Place from the 3D pane on a touch screen in walk mode. A touch screen has no pointer capture, so
+  it places from the plan or with the keyboard. File an issue.
 - A check that a flight does not run into another arm or flight at an inside corner (#1678) also
   applies to the ghost: today the ghost may show a flight that #1678 would refuse.
 - Other placing tools (Porch, Bay window, Chimney) can take the same scene aim once they have a
   session. Not planned here.
+
+## Addendum of 2026-12-22: first-person placing at the center of the view
+
+The owner gave two more rulings. Ruling 8, "Crosshair, now (Recommended)": in walk mode the pointer
+stays captured, the mouse turns the head, the ghost sits where the center of the view aims and snaps
+to the nearest porch side, W, A, S, and D walk, and a click places. It replaces ruling 6. Ruling 9,
+"Camera-relative (Recommended)": the arrow keys of the 3D-only view follow the camera and work
+together with W, A, S, and D.
+
+### The walk contract
+
+Orbit mode is unchanged. In walk mode, while a placement is held:
+
+- Pointer free: no aim and no placing. A canvas click captures the pointer, as with no tool, and
+  places nothing.
+- Pointer captured: the pane aims through the center of the view when the gate opens and after each
+  walk or turn. A primary press aims again, and its release calls `onPlace` with the last aim. A
+  secondary button places nothing.
+
+- Only a canvas click captures the pointer, never arming. A placement that starts under capture
+  keeps it, and the pointer stays captured after a placing click.
+- Escape frees the pointer and the placement stays armed with the ghost where it stood. The next
+  Escape ends it. A lost capture calls no handler.
+- The aim dot shows whenever the pane aims for a placement, whatever the aim guide says.
+- The controls hint reads "Click to place" while captured and "Click to aim" while free (the hint
+  mode `capturing`).
+- The sentence of the 3D-only view is "South steps 1 ready. Arrow keys move them, Enter adds them.
+  In Walk, the center dot aims them and a click adds them".
+- `placementTakesPointer({ held, mode, locked })` is the gate. `usePointerLockedWithin(element)`
+  (`bridge/react/use-pointer-locked-within.ts`) reads the capture.
+- The aim at the opening of the gate depends on the boolean gate value only. An aim moves the
+  ghost, which replaces the held placement, so an aim on that change would never stop.
+- The scene handlers are `onAim` and `onPlace`.
+
+### Cycles
+
+Each was a `test:`, a `feat:` or `fix:`, and a `refactor:` commit, followed by the end-to-end and
+document commits.
+
+1. `usePointerLockedWithin`.
+2. A walk click captures while a placement is held, and `walk-pointer-capture.ts` goes.
+3. The gate opens only when held, walk, and captured.
+4. The center aim, on the opening of the gate and on each eye move, in place of the pointer aim.
+5. A primary press and release under capture places once.
+6. The "Click to aim" hint and `placementHintMode`.
+7. The shell shows the aim dot and drops the `crosshair` cursor.
+8. The sentence of the 3D-only view.
+9. The scene handlers lose `onLeave`.
 
 ## Not in this plan
 

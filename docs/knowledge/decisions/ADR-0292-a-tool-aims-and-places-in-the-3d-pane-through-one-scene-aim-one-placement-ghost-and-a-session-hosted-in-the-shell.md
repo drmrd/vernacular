@@ -28,10 +28,9 @@ sourceFiles:
     bridge/react/scene-placement-gate.ts,
     bridge/react/use-placement-ghost-group.ts,
     bridge/react/walk-camera-controls.tsx,
-    bridge/react/walk-pointer-capture.ts,
+    bridge/react/use-pointer-locked-within.ts,
     bridge/react/camera-controls-hint.tsx,
     bridge/react/scene-pane-shell.tsx,
-    bridge/react/pointer-click.ts,
     bridge/react/live-scene-view.tsx,
     editor/tools/tool-entry.ts,
     editor/tools/armed-tool-session.tsx,
@@ -57,7 +56,9 @@ updated: 2026-12-22
 Current. Built with the plan `docs/plans/2026-12-21-preview-porch-steps-at-the-pointer.md`, for
 issue #1714. The owner ruled on the plan's questions on 2026-12-21. "Add steps" on a porch is the
 first tool to use this path. What that tool does with it is
-[[ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too]].
+[[ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too]]. Amended on
+2026-12-22: walk mode places at the center of the view with the pointer captured (ADR-0293, ruling
+8).
 
 ## Context
 
@@ -72,9 +73,10 @@ the pointer but no hit point. It had no placement and no hover. In walk mode a c
 captured the pointer for looking.
 
 The owner asked for porch steps that can be placed from the 3D pane, with a see-through preview
-that shows in both views (ADR-0293, rulings 2 and 4). Two later rulings narrowed this. A click in
-walk mode places and does not capture the pointer (ruling 6). Aiming and placing in the 3D pane
-work in walk mode only, because the owner found them awkward with the orbit camera (ruling 7).
+that shows in both views (ADR-0293, rulings 2 and 4). Later rulings narrowed this. Aiming and
+placing in the 3D pane work in walk mode only, because the owner found them awkward with the orbit
+camera (ruling 7). In walk mode the pointer stays captured, the center of the view aims, and a click
+places (ruling 8, which replaced the free pointer of ruling 6).
 
 ## Decision
 
@@ -130,48 +132,47 @@ fallback for a token that reads empty, and the scene harness draws its baselines
 ### The channel to the 3D pane
 
 `ScenePlacementStore` (`bridge/scene-placement/scene-placement-store.ts`) holds what the editor
-wants from the 3D pane while a tool is armed: the ghost, and the handlers `onAim`, `onLeave`, and
-`onPlace`, each given a `SceneAim`. It also holds the plan direction the camera looks along while a
-placement is held, for keys that follow the camera (ADR-0293). The shell makes one store and gives
-it through `ScenePlacementProvider`, beside the other bridge stores (ADR-0170).
+wants from the 3D pane while a tool is armed: the ghost, and the handlers `onAim` and `onPlace`,
+each given a `SceneAim`. It also holds the plan direction the camera looks along while a placement
+is held, for keys that follow the camera (ADR-0293). The shell makes one store and gives it through
+`ScenePlacementProvider`, beside the other bridge stores (ADR-0170).
 
 `ScenePlacement` (`bridge/react/scene-placement.tsx`) runs inside the canvas. It draws the held
 ghost in every camera mode, so the ghost that the plan pointer or the keyboard moves shows in the 3D
-pane with the orbit camera too. Only while the gate below is open does it listen on the canvas:
+pane with the orbit camera too. Only while the gate below is open does it aim and listen for a
+placing click on the canvas:
 
-- a pointer move aims and records where the pointer rests;
-- a pointer leave calls `onLeave`;
-- a primary press and release within `CLICK_TOLERANCE_PX` (6 pixels, the tolerance the selection
-  click now shares) calls `onPlace` with the aim at the release, so a touch tap places where it
-  lands;
-- when the eye moves under a resting pointer (a walk, or a frame after a look), it aims again.
+- when the gate opens, and on each frame after the eye walked or turned, it aims through the center
+  of the view;
+- a primary press aims through the center again, and its release calls `onPlace` with the last aim
+  the pane reported. A secondary button places nothing.
 
-The viewport height is read at the aim, so a resize of the pane keeps the listeners and the resting
-pointer. No pointer listener does work while no placement is held.
+The press aims first because an undo or an arrow key can move the ghost away from the center while
+the eye stands still, and the release must add the flight that shows. The viewport height is read at
+the aim, so a resize of the pane does not aim by itself. The placement listens to no pointer move,
+and no press or release listener is attached while the gate is closed.
 
 ### Walk mode only
 
-`placementTakesPointer({ held, mode })` (`bridge/react/scene-placement-gate.ts`) is the one place
-that reads the camera mode for a placement. It is true only while a placement is held and the
-camera mode is walk. The editor's session and the store's contract know no camera mode.
+`placementTakesPointer({ held, mode, locked })` (`bridge/react/scene-placement-gate.ts`) is the one
+place that reads the camera mode for a placement. It is true only while a placement is held, the
+camera mode is walk, and the canvas holds the pointer (`usePointerLockedWithin`). The editor's
+session and the store's contract know no camera mode and no pointer capture.
 
 In walk mode, while a placement is held:
 
-- A click places and does not capture the pointer. The walk session asks `placing()`, a ref read,
-  so the session is not restarted. It decides at the press, not at the click
-  (`bridge/react/walk-pointer-capture.ts`). A release that places returns the tool to Select, and
-  Select empties the store before the browser sends the `click`, so a check at the click would
-  capture the pointer after every placement. A click with no press before it goes by whether a
-  placement is held at the click.
-- A placement that starts while the pointer is captured frees it.
-- W, A, S, and D still walk, and the ghost follows the eye.
-- No drag looks. The only look path is the pointer-locked move, and nothing locks while a placement
-  is held. To turn the head, the user presses Escape, looks, and arms again. A review raised a drag
-  look, and the plan's rule was kept.
-- The pane shows the crosshair cursor, and the first line of the walk controls hint reads "Click to
-  place" in place of "Drag to look".
-
-When the placement ends, click-to-capture is back.
+- A click on the canvas with the pointer free captures it, as with no placement, and places nothing.
+  Every capture request stays inside that click, so it always has a user gesture.
+- With the pointer captured the mouse turns the head, the aim follows the center of the view, and a
+  click places. A placement that starts while the pointer is captured keeps it, and the pointer stays
+  captured after a click that places.
+- Escape frees the pointer and the placement stays armed, with the ghost where it stood. The browser
+  takes that key press, and the page cannot tell it from a window that lost focus, so a lost capture
+  never ends the tool. The next Escape reaches the shell and returns to Select.
+- W, A, S, and D walk, and the ghost follows the eye.
+- The pane shows the aim dot while it aims, with the aim guide on or off. The first line of the walk
+  controls hint reads "Click to place" while the pointer is captured and "Click to aim" while it is
+  free.
 
 With the orbit camera the pane takes no aim and no placing click. Every gesture works as it did: a
 drag orbits, and a click selects when the selection toggle allows it. `selectionAllowed` did not
@@ -240,16 +241,16 @@ ladder (ADR-0155) is the same in the plan and split views.
 ## Known limits and follow-ups
 
 - The aim holds for a perspective camera only. An orthographic camera would need a choice of what
-  the pane does (no aim, or a leave) before the cast in the bridge can go.
-- In walk mode the user cannot turn the head while a placement is held. A look gesture that keeps
-  the placement armed (a drag, or a held key) is not planned. It needs an issue if the owner misses
-  it.
+  the pane does before the cast in the bridge can go.
 - The 3D pane draws no marks of where a placement may go. The plan does, and the 3D pane has only
   the snap.
-- On each ghost move the link sets the store to null and then to the new value, so subscribers see
-  a passing null. Nothing reads that state today, because the walk capture decides at the press.
+- On each ghost move the link sets the store to null and then to the new value, so subscribers see a
+  passing null. The pane reads the held state through React, where the null never shows, and its aim
+  at the opening of the gate depends on that state alone.
 - Other placing tools (Porch, Bay window, Chimney) can take the same scene aim once they have a
   session.
+- Placing in walk mode needs a pointer the browser can capture. A touch screen places from the plan
+  or with the keyboard.
 
 ## References
 

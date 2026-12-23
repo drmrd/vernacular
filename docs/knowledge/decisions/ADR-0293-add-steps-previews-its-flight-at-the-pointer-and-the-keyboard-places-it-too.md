@@ -49,17 +49,17 @@ updated: 2026-12-22
 ## Status
 
 Current. Built with the plan `docs/plans/2026-12-21-preview-porch-steps-at-the-pointer.md`, for
-issue #1714. The owner ruled on seven questions on 2026-12-21. One more question, which way the
-arrow keys move the ghost in the 3D-only view, was built with the recommended answer as a default
-that the owner has not yet confirmed (see "The arrow keys in the 3D-only view").
+issue #1714. The owner ruled on seven questions on 2026-12-21 and on two more on 2026-12-22. The
+later rulings replace ruling 6 with first-person placing at the center of the view in walk mode, and
+confirm that the arrow keys follow the camera in the 3D-only view.
 
 This record amends
 [[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]].
 In the section "'Add steps' arms a second porch tool" it replaces the keyboard activation that adds
 a flight at once, the reach of a click, and the paragraph "The tool needs the plan". To the section
-"The plan marks the open edges" it adds a ghost of the flight, drawn beside the marks. The
-edits to sections 8 and 9.4 of `docs/specs/2026-12-11-porch-views.md` landed with this record. The
-3D path this tool uses is
+"The plan marks the open edges" it adds a ghost of the flight, drawn beside the marks. The edits to
+sections 8 and 9.4 of `docs/specs/2026-12-11-porch-views.md` landed with this record. The 3D path
+this tool uses is
 [[ADR-0292-a-tool-aims-and-places-in-the-3d-pane-through-one-scene-aim-one-placement-ghost-and-a-session-hosted-in-the-shell]].
 
 ## Context
@@ -83,7 +83,7 @@ location. Several flights on one edge must stay possible.
 | 3. Reach                    | "Snap radius + flight run"                                                                                                                                                                                                                |
 | 4. 3D-only view             | "Stay in 3D with semi-transparent, snapping-to-nearby steps floating in front of you until you're close enough to a wall for a snap."                                                                                                     |
 | 5. After placing            | "Back to Select"                                                                                                                                                                                                                          |
-| 6. A click in walk mode     | "IIUC, I believe #1." Option 1 was: while "Add steps" is armed, a click places and does not capture the pointer.                                                                                                                          |
+| 6. A click in walk mode     | "IIUC, I believe #1." Option 1 was: while "Add steps" is armed, a click places and does not capture the pointer. Replaced by ruling 8 on 2026-12-22.                                                                                      |
 | 7. Camera modes             | "Also, this feels like something super awkward to include in Orbit mode. Feel free to push back if I'm being overly sensitive. Otherwise, I'd restrict it to walk mode." Asked again with a mild pushback: "Walk mode only (Recommended)" |
 
 Three readings of these rulings shape what was built:
@@ -94,9 +94,20 @@ Three readings of these rulings shape what was built:
 - **The ghost floats in the plan too.** The words of 2026-12-20 put the steps "to the cursor", and
   ruling 4 has them float until a snap, so one rule holds in both views.
 - **Rulings 2 and 4 are read through ruling 7.** "Also place from 3D" holds in walk mode, and
-  "floating in front of you" describes walk mode, where the pointer aims. With the orbit camera the
-  3D pane only shows the ghost. In the 3D-only view with the orbit camera no pointer aims, so the
-  ghost starts at the starting place and the keyboard moves and places it.
+  "floating in front of you" describes walk mode, where the center of the view aims. With the orbit
+  camera the 3D pane only shows the ghost. In the 3D-only view with the orbit camera no pointer
+  aims, so the ghost starts at the starting place and the keyboard moves and places it.
+
+## The owner's rulings of 2026-12-22
+
+| Question                          | The owner's words                                                                                                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 8. Placing in walk mode           | "Crosshair, now (Recommended)". The option read: the pointer stays captured, the mouse turns the head, the ghost sits where the crosshair at the center of the view aims and snaps to the nearest porch side, W, A, S, and D walk, and a click places. |
+| 9. Arrow keys in the 3D-only view | "Camera-relative (Recommended)". The arrow keys work together with W, A, S, and D.                                                                                                                                                                     |
+
+Ruling 8 replaces ruling 6. Under ruling 6 the pointer was free while the placement was armed, so
+the user had to press Escape, look, and arm again to turn the head. The owner wanted to place steps
+while walking around, as a first-person view does.
 
 ## Decision
 
@@ -151,7 +162,7 @@ nothing.
 `flightAimFromScene` (`core/porch/flight-aim-from-scene.ts`) turns a scene aim into a flight aim:
 
 1. The anchor is the hit point when the ray hits something: the ground, the deck, a placed flight,
-   a column, the porch roof, or a house wall. The anchor is what the pointer is over.
+   a column, the porch roof, or a house wall. The anchor is what the aim is over.
 2. With no hit, the anchor is the point on the ray at the float distance: the distance from the eye
    to the middle of the deck, and at least `FLOAT_MIN_DISTANCE_MM` (2000). The ghost then floats at
    about the size the porch has on screen, "in front of you".
@@ -164,8 +175,14 @@ snap feels the same on screen near and far, as it does at every zoom of the plan
 porch roof above an open side snaps to that side. A hit on the house wall lands on the attached edge
 and floats.
 
-Under ruling 7 this aim runs in walk mode only, through the gate of ADR-0292. With the orbit camera
-the 3D pane shows the ghost that the plan pointer or the keyboard moves.
+Under ruling 7 this aim runs in walk mode only, through the gate of ADR-0292. Under ruling 8 it
+runs only while the canvas holds the pointer, and it is the ray through the center of the view,
+where the aim dot sits. A click on the canvas with the pointer free captures it, as in walk mode
+with no tool, and adds nothing. With the pointer captured the mouse turns the head, the ghost
+follows the center of the view, and a click adds the flight of a snapped ghost. Escape frees the
+pointer and leaves the placement armed with the ghost where it stood, so Enter still adds it. A
+second Escape ends the placement. With the orbit camera the 3D pane shows the ghost that the plan
+pointer or the keyboard moves.
 
 ### The keyboard path
 
@@ -191,30 +208,34 @@ with the plan shown arms with the sentence "Click an open side of the porch to a
 
 ### Arming with the plan hidden
 
-The tool sets `placesInScene`, so it stays armed in every view (ADR-0292). Whenever the placement
-is armed while the plan is hidden, by a click or a key on "Add steps" in the 3D-only view or by a
+The tool sets `placesInScene`, so it stays armed in every view (ADR-0292). Whenever the placement is
+armed while the plan is hidden, by a click or a key on "Add steps" in the 3D-only view or by a
 switch to that view while armed, the ghost goes to the starting place, and the scene pane shows and
-speaks "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the pointer aims them".
-The armed sentence for a click is not used there, because with the orbit camera a click on the 3D
-pane adds nothing. A switch back to a view with the plan keeps the ghost and its candidate point
-where they stood, keeps the marks, and drops the notice of the 3D pane. The ghost stays there until
-the next aim, pointer move, or arrow key. Escape ends the placement in every view.
+speaks "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the center dot aims
+them and a click adds them". The armed sentence for a click is not used there, because with the
+orbit camera a click on the 3D pane adds nothing. A switch back to a view with the plan keeps the
+ghost and its candidate point where they stood, keeps the marks, and drops the notice of the 3D
+pane. The ghost stays there until the next aim, pointer move, or arrow key. Escape ends the
+placement in every view. While the canvas holds the pointer, the first Escape frees the pointer and
+the next one ends the placement.
 
 ### The arrow keys in the 3D-only view
 
-The question the owner has not yet answered: in the 3D-only view the camera can look from any
-side, so "right" on the plan can be left on screen. With the orbit camera the arrow keys are the
-only way to move the ghost there. Two options were offered:
+In the 3D-only view the camera can look from any side, so "right" on the plan can be left on screen.
+With the orbit camera the arrow keys are the only way to move the ghost there. Two options were
+offered:
 
 - **A. The arrow keys follow the camera in the 3D-only view (recommended).**
 - **B. The arrow keys follow the plan in every view.**
 
-Option A is built as the default. While a placement is held, the 3D pane writes the plan direction
-its camera looks along to the placement store each frame. In the 3D-only view, Up moves the ghost
-away from the viewer and Right to the viewer's right, along the plan axis nearest to each, with a
-tie going to the north-south axis (`nudgeCandidateInView`). A camera that looks straight down
-reports no direction, and the arrows then keep the plan directions. In the plan and split views the
-arrows follow the plan, as in every other tool. Option B would drop this rule and nothing else.
+The owner chose option A on 2026-12-22 (ruling 9). The arrow keys work together with W, A, S, and D:
+the letter keys walk and the arrow keys move the ghost. In walk mode with the pointer captured, the
+next walk or turn puts the ghost back at the center of the view. While a placement is held, the 3D
+pane writes the plan direction its camera looks along to the placement store each frame. In the
+3D-only view, Up moves the ghost away from the viewer and Right to the viewer's right, along the
+plan axis nearest to each, with a tie going to the north-south axis (`nudgeCandidateInView`). A
+camera that looks straight down reports no direction, and the arrows then keep the plan directions.
+In the plan and split views the arrows follow the plan, as in every other tool.
 
 ### No flight at a place the button chose
 
@@ -231,21 +252,24 @@ stories and tests render, presses nothing.
 - The keyboard has a path equal to the pointer's in the plan, the split view, and the 3D-only view.
 - Core exports `newFlightPreview`, `newFlightRun`, `flightCandidate`, `candidateFlight`,
   `flightAimFromScene`, `flightGhostPrisms`, `porchFlightPrimitives`, `startingFlightPlace`, and
-  `startingFlightPoint`. The place argument of `withNewPorchSteps` is required. There is no schema change and no new command.
+  `startingFlightPoint`. The place argument of `withNewPorchSteps` is required. There is no schema
+  change and no new command.
 - `usePorchStepsTool` is gone. The tool is a `useSession` hook, `usePorchStepsSession`, hosted by
   the shell. It moves to the tool host of ADR-0283 with the other porch tools.
 
 ## Known limits and follow-ups
 
-- The owner has not confirmed option A for the arrow keys in the 3D-only view.
 - Whether a steps list with no tool context should show "Add steps" unavailable, not as a button
   that presses nothing, is an open question for the owner.
 - A check that a flight does not run into another arm or flight at an inside corner (#1678) applies
   to the ghost too. Until then the ghost may show a flight that check would refuse.
-- The 3D pane draws no marks of the free sides, and the user cannot turn the head in walk mode while
-  the placement is armed (ADR-0292).
+- The 3D pane draws no marks of the free sides (ADR-0292).
 - Moving a placed flight by a handle, and changing a flight's width or tread depth from the ghost,
   are not part of this change.
+- Placing in walk mode needs a pointer the browser can capture. A touch screen places from the plan
+  or with the keyboard.
+- Arming does not capture the pointer. A click on the canvas does. Capturing at the click that arms,
+  in the 3D-only view, would save one click and needs an issue.
 
 ## References
 
