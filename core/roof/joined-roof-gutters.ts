@@ -2,17 +2,16 @@ import { cornerOnNeighborLine } from '../geometry/convex-loop-rules'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { distance } from '../geometry/point'
 import { spanInside } from '../geometry/segment-convex-span'
+import { segmentPartsOutside } from '../geometry/segment-parts'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { leftNormal, shift } from '../geometry/vector'
 import { joinedInPairs } from './joined-in-pairs'
-import { pointAt, spansOutside } from './joined-roof-eaves'
 import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { eavePlanes, type RoofBody } from './roof-body'
+import { atHeight, eavePlanes, type RoofBody } from './roof-body'
 import { roofEaves } from './roof-eaves'
 import { type RoofFace, roofFaces } from './roof-faces'
 import {
-  atHeight,
   endAlong,
   isAlongTrough,
   type RoofGutterEnd,
@@ -108,10 +107,7 @@ function partsWithNoFloorOutside(
   const spansBesideFloor = floorPieces.flatMap(
     ({ corners }) => spanInside(outsideFrom, outsideTo, corners) ?? [],
   )
-  return spansOutside(from, to, spansBesideFloor).map((span) => ({
-    from: pointAt(from, to, span.from),
-    to: pointAt(from, to, span.to),
-  }))
+  return segmentPartsOutside({ from, to }, spansBesideFloor)
 }
 
 /**

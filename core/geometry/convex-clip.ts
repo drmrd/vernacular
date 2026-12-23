@@ -2,7 +2,7 @@ import type { Point } from '../model/types'
 import { nextOf } from './convex-loop-rules'
 import { isDegeneratePolygon } from './polygon'
 import { LENGTH_TOLERANCE_MM, snappedPointBetween } from './tolerance'
-import { dot, leftPerp, subtract } from './vector'
+import { dot, leftPerp, negate, subtract } from './vector'
 
 /** The plan points where `dot(point, normal) >= offset`. The normal need not be a unit vector. */
 export interface HalfPlane {
@@ -14,6 +14,11 @@ export interface HalfPlane {
 export function halfPlaneLeftOf(from: Point, to: Point): HalfPlane {
   const normal = leftPerp(subtract(to, from))
   return { normal, offset: dot(from, normal) }
+}
+
+/** The other side of the half-plane's boundary. */
+export function reversed({ normal, offset }: HalfPlane): HalfPlane {
+  return { normal: negate(normal), offset: -offset }
 }
 
 /** The signed distance, in millimeters, of the point inside the half-plane; negative is outside. */
@@ -46,8 +51,9 @@ function crossing(from: MeasuredCorner, to: MeasuredCorner): Point {
 
 /**
  * Clips a convex polygon to a half-plane, in one pass over its edges. A corner within the length
- * tolerance of the boundary counts as on it, so it makes no new corner. The winding is kept. A result with fewer than three
- * corners, or a degenerate one, comes back as `[]`.
+ * tolerance of the boundary counts as on it, so it makes no new corner. The winding is kept, and
+ * each corner of the polygon that stays comes back as the same object. A result with fewer than
+ * three corners, or a degenerate one, comes back as `[]`.
  */
 export function clipConvexPolygon(polygon: readonly Point[], halfPlane: HalfPlane): Point[] {
   const corners = polygon.map((point) => ({ point, distance: signedDistance(point, halfPlane) }))

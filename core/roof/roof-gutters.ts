@@ -1,11 +1,15 @@
-import { clipConvexPolygon, type HalfPlane, signedDistance } from '../geometry/convex-clip'
+import {
+  clipConvexPolygon,
+  type HalfPlane,
+  reversed,
+  signedDistance,
+} from '../geometry/convex-clip'
 import { nextOf } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
-import { negate } from '../geometry/vector'
 import type { Point } from '../model/types'
-import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
+import { atHeight, outsetHalfPlane, type RoofBody } from './roof-body'
 import type { RoofEaveEndCorners, RoofFascia } from './roof-eaves'
-import type { RoofFace } from './roof-faces'
+import { lowerFaceOf, type RoofFace } from './roof-faces'
 import type { RoofLine } from './roof-lines'
 import { eaveLineHeight } from './soffit-height'
 
@@ -68,10 +72,6 @@ export interface Trough {
   backTop: number
 }
 
-function outerSideOf({ normal, offset }: HalfPlane): HalfPlane {
-  return { normal: negate(normal), offset: -offset }
-}
-
 export function troughsOf(
   body: RoofBody,
   faces: readonly RoofFace[],
@@ -80,9 +80,7 @@ export function troughsOf(
   const { roof } = body
   return roof.outline.flatMap((edge, index) => {
     const { id: edgeId, gutter } = edge
-    const face = faces.find(
-      (candidate) => candidate.edgeId === edgeId && candidate.tier === undefined,
-    )
+    const face = lowerFaceOf(faces, edgeId)
     const hasFascia = fascias.some((fascia) => fascia.edgeId === edgeId)
     if (gutter === undefined || face === undefined || !hasFascia) return []
     const width = Math.min(gutter.width, roof.overhang)
@@ -92,7 +90,7 @@ export function troughsOf(
     return [
       {
         edgeId,
-        region: clipConvexPolygon(facePlan, outerSideOf(backLine)),
+        region: clipConvexPolygon(facePlan, reversed(backLine)),
         width,
         eaveLine,
         backLine,
@@ -144,10 +142,6 @@ export function sidesOf(
     ...sidesOn(eaveLine, 'front', eaveLineHeight(body)),
     ...sidesOn(backLine, 'back', backTop),
   ]
-}
-
-export function atHeight({ x, y }: Point, height: number): RoofPoint {
-  return { x, y, height }
 }
 
 /** The height, over the point, of the roof plane that the trough is set into. */
