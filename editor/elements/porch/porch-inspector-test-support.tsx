@@ -2,7 +2,11 @@
 import { render, screen } from '@testing-library/react'
 import { expect } from 'vitest'
 import userEvent from '@testing-library/user-event'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
+import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../../bridge'
 import type { EditorSession } from '../../../bridge'
 import {
   BUILTIN_ELEMENT_KINDS,
@@ -87,16 +91,18 @@ export function renderPorchWithProject(project: Project, activeFloorId: string =
   const nodes = singleSelectedElement([PORCH_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
   expect(nodes).not.toHaveLength(0)
   render(
-    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-      <PorchInspector
-        element={PORCH_REF}
-        nodes={nodes}
-        project={project}
-        graph={graph}
-        activeFloorId={activeFloorId}
-        dispatch={() => undefined}
-      />
-    </SurfaceSelectionProvider>,
+    <EditorSessionProvider session={session}>
+      <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+        <PorchInspector
+          element={PORCH_REF}
+          nodes={nodes}
+          project={project}
+          graph={graph}
+          activeFloorId={activeFloorId}
+          dispatch={() => undefined}
+        />
+      </SurfaceSelectionProvider>
+    </EditorSessionProvider>,
   )
 }
 

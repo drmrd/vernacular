@@ -3,6 +3,7 @@ import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   DEFAULT_PORCH_SUPPORTS,
+  checkedPorch,
   createFloor,
   formatArea,
   porchArea,
@@ -27,6 +28,16 @@ import {
 } from './porch-inspector-test-support'
 
 afterEach(cleanup)
+
+/** The sentence the porch rules give for a plate height of zero. */
+function plateHeightRuleSentence(): string {
+  try {
+    checkedPorch({ ...samplePorch(), plateHeight: 0 })
+  } catch (error) {
+    if (error instanceof Error) return error.message
+  }
+  throw new Error('The porch rules accepted a plate height of zero')
+}
 
 const SAMPLE_DECK_DROP_MM = samplePorch().deckDrop
 const NEW_DECK_DROP_MM = 600
@@ -133,19 +144,23 @@ describe('Porch inspector plate height', () => {
   })
 })
 
+describe('Porch inspector typed value the rules refuse', () => {
+  it('marks "Plate height" invalid and shows the sentence of the rule that refused the typed height', async () => {
+    const { session } = renderPorch(samplePorch())
+
+    await enterLength('Plate height', 0)
+
+    expect(screen.getByText(plateHeightRuleSentence())).toBeInTheDocument()
+    expect(screen.getByLabelText('Plate height')).toHaveAttribute('aria-invalid', 'true')
+    expect(storedPorch(session)).toStrictEqual(samplePorch())
+    expect(session.canUndo()).toBe(false)
+  })
+})
+
 describe('Porch inspector given a dispatch that returns a rejected outcome', () => {
   const REFUSAL_SENTENCE = 'The porch roof must be steeper than the eave.'
   const refusing = () =>
     rejectedOutcome({ rule: 'roof/pitch-range', message: REFUSAL_SENTENCE, detail: null })
-
-  it('marks "Plate height" invalid and shows the sentence of the rejection that the commit returned', async () => {
-    renderPorch(samplePorch(), undefined, refusing)
-
-    await enterLength('Plate height', NEW_PLATE_HEIGHT_MM)
-
-    expect(screen.getByText(REFUSAL_SENTENCE)).toBeInTheDocument()
-    expect(screen.getByLabelText('Plate height')).toHaveAttribute('aria-invalid', 'true')
-  })
 
   it('shows the sentence of the rejection that a press returned, in an alert', async () => {
     const user = userEvent.setup()

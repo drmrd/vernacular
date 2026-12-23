@@ -1,7 +1,11 @@
 // editor/elements/porch/porch-roof-controls-test-support.tsx
 import { render, screen, within } from '@testing-library/react'
 import { expect } from 'vitest'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
+import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../../bridge'
 import type { EditorSession } from '../../../bridge'
 import { BUILTIN_ELEMENT_KINDS, type Porch } from '../../../core'
 import { createEditorSession } from '../../../session/testing'
@@ -88,15 +92,17 @@ export function renderPorchRefusingEveryChange(porch: Porch, sentence: string): 
   const refuse = () =>
     rejectedOutcome({ rule: 'porch/roof-side-kind', message: sentence, detail: null })
   render(
-    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-      <PorchInspector
-        element={PORCH_REF}
-        nodes={nodes}
-        project={session.getProject()}
-        graph={graph}
-        activeFloorId="ground"
-        dispatch={refuse}
-      />
-    </SurfaceSelectionProvider>,
+    <EditorSessionProvider session={session}>
+      <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+        <PorchInspector
+          element={PORCH_REF}
+          nodes={nodes}
+          project={session.getProject()}
+          graph={graph}
+          activeFloorId="ground"
+          dispatch={refuse}
+        />
+      </SurfaceSelectionProvider>
+    </EditorSessionProvider>,
   )
 }
