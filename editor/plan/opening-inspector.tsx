@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import './opening-inspector.css'
 import {
   clearMainEntrance,
@@ -24,8 +24,13 @@ import { OpeningControls } from './opening-controls'
 import { LengthField } from './length-field'
 import { OpeningOptionGroup } from './opening-type-chooser'
 import { groupedOpeningTypes } from './opening-type-options'
-import { resizeWithinWall, widthLimitNotice } from './opening-width-limits'
-import type { CommitOutcome } from './rejection-message'
+import {
+  explainedByLimit,
+  openingWidthLimit,
+  resizeWithinWall,
+  widthLimitNotice,
+} from './opening-width-limits'
+import { commitRefusal, type CommitOutcome } from './rejection-message'
 
 // Decimal places the rounded millimeter value keeps after the whole-plus-fraction
 // inch conversion below, chosen to erase floating point noise (e.g. 774.6999999999999)
@@ -155,10 +160,36 @@ function openingDimensions(opening: Opening): OpeningDimensions {
   return { width: opening.width, height: opening.height, sillHeight: opening.sillHeight }
 }
 
+interface DimensionFieldProps {
+  inputId: string
+  label: string
+  valueMm: number
+  preferences: UnitPreferences
+  onCommitMm: (mm: number) => CommitOutcome
+  notice?: string | undefined
+}
+
+/** One dimension, typed or, in an imperial project, set by a fraction chip. */
+function DimensionField({ notice, ...field }: DimensionFieldProps): ReactElement {
+  const { label, valueMm, preferences, onCommitMm } = field
+  // The text of the field stays valid when a chip is refused, so the reason goes in its notice.
+  const [chipRefusal, setChipRefusal] = useState<string | null>(null)
+  const explanation = chipRefusal ?? notice
+  const setFraction = (fraction: number): void =>
+    setChipRefusal(commitRefusal(() => onCommitMm(withFractionSetMm(valueMm, fraction))))
+  return (
+    <Stack gap="space-2">
+      <LengthField {...field} {...(explanation !== undefined ? { notice: explanation } : {})} />
+      {preferences.system === 'imperial' ? (
+        <FractionChips dimensionLabel={label} valueMm={valueMm} onSetFraction={setFraction} />
+      ) : null}
+    </Stack>
+  )
+}
+
 interface DimensionFieldsProps {
   opening: Opening
   preferences: UnitPreferences
-  units: UnitSystem
   onResize: (dimensions: OpeningDimensions) => CommitOutcome
   // Only the width has limits on the wall, so only its field is given a notice.
   widthNotice?: string | undefined
@@ -167,7 +198,6 @@ interface DimensionFieldsProps {
 function DimensionFields({
   opening,
   preferences,
-  units,
   onResize,
   widthNotice,
 }: DimensionFieldsProps): ReactElement {
@@ -175,25 +205,15 @@ function DimensionFields({
   return (
     <>
       {DIMENSION_DESCRIPTORS.map(({ key, label }) => (
-        <Stack key={key} gap="space-2">
-          <LengthField
-            inputId={`opening-${kebabCase(key)}-${opening.id}`}
-            label={label}
-            valueMm={current[key]}
-            preferences={preferences}
-            onCommitMm={(value) => onResize({ ...current, [key]: value })}
-            {...(key === 'width' && widthNotice !== undefined ? { notice: widthNotice } : {})}
-          />
-          {units === 'imperial' ? (
-            <FractionChips
-              dimensionLabel={label}
-              valueMm={current[key]}
-              onSetFraction={(fraction) =>
-                onResize({ ...current, [key]: withFractionSetMm(current[key], fraction) })
-              }
-            />
-          ) : null}
-        </Stack>
+        <DimensionField
+          key={key}
+          inputId={`opening-${kebabCase(key)}-${opening.id}`}
+          label={label}
+          valueMm={current[key]}
+          preferences={preferences}
+          onCommitMm={(value) => onResize({ ...current, [key]: value })}
+          notice={key === 'width' ? widthNotice : undefined}
+        />
       ))}
     </>
   )
@@ -279,6 +299,11 @@ export function OpeningInspector({
 }: OpeningInspectorProps): ReactElement {
   const preferences = PREFERENCES_BY_UNITS[units]
   const surroundings = { walls: siblingWalls, openings: siblingOpenings, bays: siblingBays }
+  const widthLimit = openingWidthLimit(opening, surroundings, preferences)
+  const resize = (dimensions: OpeningDimensions): CommitOutcome => {
+    const outcome = dispatch(resizeWithinWall({ floorId, opening, dimensions }, surroundings))
+    return explainedByLimit(outcome, dimensions.width, widthLimit)
+  }
 
   return (
     <Stack gap="space-2">
@@ -289,11 +314,8 @@ export function OpeningInspector({
       <DimensionFields
         opening={opening}
         preferences={preferences}
-        units={units}
-        widthNotice={widthLimitNotice(opening, surroundings, preferences)}
-        onResize={(dimensions) =>
-          dispatch(resizeWithinWall({ floorId, opening, dimensions }, surroundings))
-        }
+        widthNotice={widthLimitNotice(opening, widthLimit)}
+        onResize={resize}
       />
       <MainEntranceField {...{ floorId, opening, entranceRole, dispatch }} />
       <OpeningControls

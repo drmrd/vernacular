@@ -86,18 +86,6 @@ export function reachPastHostWall(opening: OpeningStretch, walls: readonly Wall[
 }
 
 /**
- * The widest the opening can become around the center where the wall holds it, and never less than
- * its width. Unbounded when the wall is not among those given.
- */
-export function widestOnHostWall(opening: OpeningStretch, walls: readonly Wall[]): number {
-  const hostWall = walls.find((wall) => wall.id === opening.hostWallId)
-  if (hostWall === undefined) return Infinity
-  const { position } = keptOnHostWall(opening, walls)
-  const toNearestEnd = Math.min(position, pathLength(wallPath(hostWall)) - position)
-  return Math.max(opening.width, toNearestEnd * 2)
-}
-
-/**
  * Resolve the opening's plan geometry against its host wall, clamping the center
  * so the opening stays on the wall. A zero-length host wall yields a degenerate
  * geometry at the wall start rather than NaN coordinates.
