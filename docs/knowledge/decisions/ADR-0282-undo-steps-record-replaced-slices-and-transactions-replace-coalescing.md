@@ -14,6 +14,7 @@ related:
     decisions/ADR-0186-performance-gated-on-counts-and-reported-as-times,
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
     decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
+    decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field,
   ]
 sourceFiles:
   [
@@ -126,6 +127,15 @@ decision 8 has fields do. The handlers still refuse a break and move nothing. Th
 words its sentence from the project: it gives the width in the unit of the project, and on a wall
 shorter than any opening it says that the wall is too short. The rule is still
 `opening/minimum-width`.
+
+Note of 23 December 2026, for issue #1723: the measure fields of a roof, a porch, and a chimney now
+apply their value while the user types.
+[[ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field]]
+says when a typed text is applied and what ends an edit. Each field holds its own transaction, so
+decision 6 applies between two fields: the first value of the second one commits the edit of the
+first. This closes the first known limit below for those fields. The other inspector fields still
+send one command when the edit is committed, and the opacity slider still makes one undo step for
+each value. No ruling changes.
 
 Third note of 23 December 2026, for issue #1648: this is how the report of decision 11 was built. No
 ruling changes.

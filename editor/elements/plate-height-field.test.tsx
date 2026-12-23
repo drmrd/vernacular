@@ -63,27 +63,22 @@ describe('PlateHeightField', () => {
     expect(onCommit).toHaveBeenCalledWith(TYPED_HEIGHT_MM)
   })
 
-  it('commits nothing when the plate follows the walls and the height is unchanged', async () => {
-    const user = userEvent.setup()
-    const { onCommit } = renderField(true)
+  it.each([
+    { state: 'follows the walls', followsWalls: true },
+    { state: 'is set by hand', followsWalls: false },
+  ])(
+    'commits nothing when the plate $state and the height is unchanged',
+    async ({ followsWalls }) => {
+      const user = userEvent.setup()
+      const { onCommit } = renderField(followsWalls)
 
-    await user.click(plateHeightInput())
-    await user.keyboard('{Enter}')
-    await user.tab()
+      await user.click(plateHeightInput())
+      await user.keyboard('{Enter}')
+      await user.tab()
 
-    expect(onCommit).not.toHaveBeenCalled()
-  })
-
-  it('commits an unchanged height on Enter when the plate is set by hand', async () => {
-    const user = userEvent.setup()
-    const { onCommit } = renderField(false)
-
-    await user.click(plateHeightInput())
-    await user.keyboard('{Enter}')
-
-    expect(onCommit).toHaveBeenCalledTimes(1)
-    expect(onCommit).toHaveBeenCalledWith(SHOWN_HEIGHT_MM)
-  })
+      expect(onCommit).not.toHaveBeenCalled()
+    },
+  )
 
   it('commits a changed height while the plate follows the walls', async () => {
     const user = userEvent.setup()

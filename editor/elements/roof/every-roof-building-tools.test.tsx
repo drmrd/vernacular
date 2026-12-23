@@ -2,12 +2,13 @@ import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { everyRoofProject } from '../../../bridge/react/every-roof-harness-fixtures'
 import {
+  boxGutterPresetFor,
   deriveRoomNodesForFloor,
   edgeKindsForForm,
   pointInPolygon,
   roomTarget,
   setRoofEdgeKinds,
-  setRoofParameters,
+  setRoofEdgeGutters,
   addRoofs,
   BUILTIN_ELEMENT_KINDS,
   createRoof,
@@ -16,9 +17,12 @@ import {
   type Point,
   type Project,
   type Roof,
+  type RoofEdge,
+  type RoofGutter,
   type ProjectCommand,
 } from '../../../core'
 import { planHitTest } from '../../plan/plan-hit-test'
+import { roofShapeChangeCommand } from './roof-shape-change'
 import { chooseShape } from './roof-tool-sides-test-support'
 import {
   armRoofTool,
@@ -29,44 +33,48 @@ import {
   UPPER_FLOOR_ID,
 } from './roof-tool-test-support'
 
-const BUILT_BY_TOOLS = ['main-hip', 'cross-gable', 'wing-roof', 'bay-roof', 'covered-roof']
+const BUILT_BY_TOOLS = ['main-gambrel', 'cross-gable', 'wing-roof', 'bay-roof', 'covered-roof']
 const CROSS_GABLE_FRONT_LEFT: Point = { x: 3000, y: -1000 }
 const CROSS_GABLE_BACK_RIGHT: Point = { x: 7000, y: 3500 }
 const WING_FRONT_LEFT: Point = { x: 10_000, y: 0 }
 const WING_BACK_RIGHT: Point = { x: 14_000, y: 5000 }
 const BAY_CORNERS: readonly Point[] = [
-  { x: 400, y: 0 },
-  { x: 1000, y: -600 },
-  { x: 2200, y: -600 },
-  { x: 2800, y: 0 },
+  { x: 360, y: 0 },
+  { x: 960, y: -600 },
+  { x: 2240, y: -600 },
+  { x: 2840, y: 0 },
 ]
-const BAY_PITCH = 0.5
-const BAY_OVERHANG_MM = 300
 const COURT_CENTER: Point = { x: 12_000, y: 7000 }
 const MAIN_EAST_WALL_FACE_MM = 10_000
 const BAY_ROOF_ID = 'bay-roof'
 const WING_ROOF_ID = 'wing-roof'
 const CROSS_GABLE_ID = 'cross-gable'
-const MAIN_HIP_ID = 'main-hip'
+const MAIN_ROOF_ID = 'main-gambrel'
 const COVERED_ROOF_ID = 'covered-roof'
+const PERIOD = 'victorian'
 const PERIOD_PITCH = 0.75
 const PERIOD_OVERHANG_MM = 400
 const HIT_TOLERANCE_MM = 50
 
-interface NormalRoof {
-  readonly pitch: number
-  readonly overhang: number
-  readonly rakeOverhang: number
-  readonly plateHeight: number | undefined
-  readonly edges: readonly { readonly x: number; readonly y: number; readonly kind: string }[]
+interface NormalEdge extends Point {
+  readonly kind: RoofEdge['kind']
+  readonly gutter: RoofEdge['gutter']
 }
 
-/** A roof with ids dropped, corners in whole millimeters, and the outline started at its southwest corner. */
+interface NormalRoof extends Pick<Roof, 'pitch' | 'overhang' | 'rakeOverhang'> {
+  readonly plateHeight: Roof['plateHeight']
+  readonly profile: Roof['profile']
+  readonly edges: readonly NormalEdge[]
+}
+
+/** What gives a roof its shape and its gutters, without ids, with the outline started at its southwest corner. */
 function normalized(roof: Roof): NormalRoof {
-  const edges = roof.outline.map((edge) => ({
-    x: Math.round(edge.start.x) + 0,
-    y: Math.round(edge.start.y) + 0,
-    kind: edge.kind,
+  const { pitch, overhang, rakeOverhang, plateHeight, profile, outline } = roof
+  const edges = outline.map(({ start, kind, gutter }) => ({
+    x: start.x + 0,
+    y: start.y + 0,
+    kind,
+    gutter,
   }))
   const first = edges.reduce(
     (best, edge, index) =>
@@ -75,13 +83,8 @@ function normalized(roof: Roof): NormalRoof {
         : best,
     0,
   )
-  return {
-    pitch: roof.pitch,
-    overhang: roof.overhang,
-    rakeOverhang: roof.rakeOverhang,
-    plateHeight: roof.plateHeight,
-    edges: [...edges.slice(first), ...edges.slice(0, first)],
-  }
+  const fromSouthwest = [...edges.slice(first), ...edges.slice(0, first)]
+  return { pitch, overhang, rakeOverhang, plateHeight, profile, edges: fromSouthwest }
 }
 
 function roofsOf(project: Project, floorId: string): readonly Roof[] {
@@ -110,14 +113,14 @@ function withoutPurpose(record: RoomRecord): RoomRecord {
   return copy
 }
 
-/** The fixture without the roofs the tools build and without the court's purpose. */
+/** The fixture without its roofs and without the court's purpose. */
 function withoutToolBuiltRoofs(): Project {
   const project = everyRoofProject()
   return {
     ...project,
     floors: project.floors.map((floor) => ({
       ...floor,
-      roofs: (floor.roofs ?? []).filter((roof) => !BUILT_BY_TOOLS.includes(roof.id)),
+      roofs: [],
     })),
     roomRecords: (project.roomRecords ?? []).map((record) => withoutPurpose(record)),
   }
@@ -133,6 +136,21 @@ type Mounted = Awaited<ReturnType<typeof mountArmed>>
 
 function dispatch(mounted: Mounted, command: ProjectCommand): void {
   act(() => mounted.session.dispatch(command))
+}
+
+/** Covers the upper story, then sends the commands of the Gambrel button and of the box gutters. */
+async function coverWithTheMainRoof(mounted: Mounted): Promise<void> {
+  mounted.changeActiveFloor(UPPER_FLOOR_ID)
+  await coverStory()
+  const [covering] = mounted.roofsOn(UPPER_FLOOR_ID)
+  const host = { floorId: UPPER_FLOOR_ID, roof: covering!, period: PERIOD }
+  dispatch(mounted, roofShapeChangeCommand(host, 'gambrel'))
+  const [gambrel] = mounted.roofsOn(UPPER_FLOOR_ID)
+  const eaves = gambrel!.outline.filter(({ kind }) => kind === 'eave')
+  const { width, depth, liner } = boxGutterPresetFor(PERIOD)
+  const gutter: RoofGutter = { kind: 'box', width, depth, liner }
+  const gutters = Object.fromEntries(eaves.map(({ id }) => [id, gutter]))
+  dispatch(mounted, setRoofEdgeGutters(UPPER_FLOOR_ID, gambrel!.id, gutters))
 }
 
 async function drawCrossGable(mounted: Mounted): Promise<void> {
@@ -161,24 +179,13 @@ async function drawWingRoof(mounted: Mounted): Promise<void> {
 }
 
 /**
- * The bay roof's back corners lie on the outer face of the upper wall in front of it, so snapping
- * is off, and its back side goes against that wall by itself. The tool places the period's pitch
- * and overhang, and the fixture's bay roof has its own, so the test sets those two.
+ * Each press is within the catch radius of an outer corner of the bay window, and snapping sets the
+ * roof on that corner. Its back side goes against the main wall by itself.
  */
 async function drawBayRoof(mounted: Mounted): Promise<void> {
   await chooseShape('Corners')
   mounted.changeActiveFloor(GROUND_FLOOR_ID)
-  mounted.turnSnappingOff()
   for (const corner of [...BAY_CORNERS, BAY_CORNERS[0]!]) mounted.pressAt(corner)
-  const [roof] = mounted.roofsOn(GROUND_FLOOR_ID).slice(-1)
-  dispatch(
-    mounted,
-    setRoofParameters(GROUND_FLOOR_ID, roof!.id, {
-      pitch: BAY_PITCH,
-      overhang: BAY_OVERHANG_MM,
-      rakeOverhang: BAY_OVERHANG_MM,
-    }),
-  )
 }
 
 /**
@@ -220,14 +227,13 @@ function builtRoofs(mounted: Mounted, floorId: string): NormalRoof[] {
   return normalizedRoofs(mounted.roofsOn(floorId))
 }
 
-describe('the Roof tool, with edge kind and purpose commands, builds the roofs of the building with every roof shape', () => {
-  it('covers the upper story with one hip equal to the main hip', async () => {
+describe('the Roof tool, with form, gutter, and purpose commands, builds the roofs of the building with every roof shape', () => {
+  it('covers the upper story with one roof that a gambrel form and box gutters make the main roof', async () => {
     const mounted = await mountArmed()
-    mounted.changeActiveFloor(UPPER_FLOOR_ID)
 
-    await coverStory()
+    await coverWithTheMainRoof(mounted)
 
-    expect(builtRoofs(mounted, UPPER_FLOOR_ID)).toEqual([normalized(fixtureRoof(MAIN_HIP_ID))])
+    expect(builtRoofs(mounted, UPPER_FLOOR_ID)).toEqual([normalized(fixtureRoof(MAIN_ROOF_ID))])
   })
 
   it('draws the cross gable with the Roof tool and gables it like the fixture', async () => {
@@ -260,22 +266,23 @@ describe('the Roof tool, with edge kind and purpose commands, builds the roofs o
     expect(builtRoofs(mounted, GROUND_FLOOR_ID)).toEqual([normalized(fixtureRoof(BAY_ROOF_ID))])
   })
 
-  it('builds roofs on every floor equal to the fixture roofs and refuses nothing', async () => {
+  it('builds these roofs together on both floors equal to the fixture roofs and refuses nothing', async () => {
     const mounted = await mountArmed()
     const fixture = everyRoofProject()
 
-    mounted.changeActiveFloor(UPPER_FLOOR_ID)
-    await coverStory()
+    await coverWithTheMainRoof(mounted)
     await drawCrossGable(mounted)
     addCoveredRoof(mounted)
     mounted.changeActiveFloor(GROUND_FLOOR_ID)
     setCourtyardPurpose(mounted)
-    await drawWingRoof(mounted)
     await drawBayRoof(mounted)
+    await drawWingRoof(mounted)
 
     for (const floorId of [UPPER_FLOOR_ID, GROUND_FLOOR_ID]) {
       expect(builtRoofs(mounted, floorId), floorId).toEqual(
-        normalizedRoofs(roofsOf(fixture, floorId)),
+        normalizedRoofs(
+          roofsOf(fixture, floorId).filter((roof) => BUILT_BY_TOOLS.includes(roof.id)),
+        ),
       )
     }
     expect(planNotice()).toBeNull()

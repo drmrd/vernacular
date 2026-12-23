@@ -6,8 +6,8 @@ import {
   type PorchWallTie,
 } from '../../../core'
 import { Segmented } from '../../design-system'
-import { LengthField } from '../../plan/length-field'
-import { PlateHeightField } from '../plate-height-field'
+import { LiveLengthField } from '../../plan/length-field'
+import { LivePlateHeightField } from '../plate-height-field'
 import { changedChoice } from './porch-option-choice'
 import type { PorchPartProps } from './porch-part-props'
 
@@ -36,19 +36,19 @@ export function PorchDeckFields({
   }
   return (
     <>
-      <LengthField
+      <LiveLengthField
         inputId={`porch-deck-drop-${porch.id}`}
         label="Deck drop"
         valueMm={porch.deckDrop}
         preferences={preferencesForUnits(units)}
-        onCommitMm={(deckDrop) => onCommit({ ...stored, deckDrop })}
+        onApplyMm={(deckDrop, apply) => onCommit({ ...stored, deckDrop }, apply)}
       />
-      <PlateHeightField
+      <LivePlateHeightField
         inputId={`porch-plate-height-${porch.id}`}
         units={units}
         plateHeight={plateHeight}
         followsWalls={porch.plateHeight === undefined}
-        onCommit={(committed) => onCommit({ ...stored, plateHeight: committed })}
+        onApply={(typed, apply) => onCommit({ ...stored, plateHeight: typed }, apply)}
         onUseWallHeight={() => onPress(porchParametersWithout(porch, 'plateHeight'))}
       />
       <Segmented

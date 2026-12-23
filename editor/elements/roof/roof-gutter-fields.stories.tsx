@@ -6,6 +6,7 @@ import {
   hipRoofWithGutters,
   HOUSE_GUTTER,
 } from '../../../core/roof/roof-gutter-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { gutteredEaves } from './guttered-eaves'
 import { SharedGutterFields } from './roof-gutter-fields'
@@ -20,7 +21,7 @@ const meta: Meta<typeof SharedGutterFields> = {
   title: 'Editor/Elements/SharedGutterFields',
   component: SharedGutterFields,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: { roofId: 'story-roof', units: 'metric', onChange: fn() },
 }
 

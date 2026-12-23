@@ -14,13 +14,14 @@ const TEST_ASSET_PATTERN = /\.(test|spec|stories)\.tsx?$|-test-(support|kit)\.ts
 /**
  * The files of the session and the app that read the working document, the one that shows the
  * steps of an open transaction. Each of them needs the steps: the list of used assets must not let
- * an asset go that a step uses, and the three screens show or compare the project that the
- * person is editing. Every other reader, the saves, the record, and every export, reads the
+ * an asset go that a step uses, the leave warning asks whether a transaction is open, and the
+ * three screens show or compare the project that the person is editing. Every other reader, the saves, the record, and every export, reads the
  * committed document with `getCommittedProject`.
  */
 const WORKING_DOCUMENT_READERS = [
   'app/app.tsx',
   'app/projects-screen.tsx',
+  'app/use-before-unload-guard.ts',
   'app/use-workspace-state.ts',
   'session/flows/asset-users.ts',
 ]

@@ -5,15 +5,16 @@ import {
   type RoofProfile,
   type UnitSystem,
 } from '../../../core'
-import { LengthField } from '../../plan/length-field'
+import { LiveLengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
-import { PitchField } from '../pitch-field'
+import type { ApplyCommand } from '../../plan/use-live-edit'
+import { LivePitchField } from '../pitch-field'
 
 interface RoofProfileFieldsProps {
   inputIds: { breakHeight: string; upperPitch: string }
   profile: RoofProfile | undefined
   units: UnitSystem
-  onChangeProfile: (profile: RoofProfile) => CommitOutcome
+  onChangeProfile: (profile: RoofProfile, apply: ApplyCommand) => CommitOutcome
 }
 
 // The break height and the pitch above it, from the profile of a house or porch roof, not from a
@@ -26,24 +27,24 @@ export function RoofProfileFields({
 }: RoofProfileFieldsProps): ReactElement | null {
   const [firstBreak] = profile?.breaks ?? []
   if (firstBreak === undefined) return null
-  const changeBreak = (changes: Partial<RoofBreak>): CommitOutcome =>
-    onChangeProfile({ breaks: [{ ...firstBreak, ...changes }] })
+  const changeBreak = (changes: Partial<RoofBreak>, apply: ApplyCommand): CommitOutcome =>
+    onChangeProfile({ breaks: [{ ...firstBreak, ...changes }] }, apply)
   return (
     <>
-      <LengthField
+      <LiveLengthField
         inputId={inputIds.breakHeight}
         label="Break height"
         valueMm={firstBreak.height}
         preferences={preferencesForUnits(units)}
-        onCommitMm={(height) => changeBreak({ height })}
+        onApplyMm={(height, apply) => changeBreak({ height }, apply)}
       />
-      <PitchField
+      <LivePitchField
         inputId={inputIds.upperPitch}
         label="Upper pitch"
         pitch={firstBreak.pitchAbove}
         units={units}
         acceptsLevel
-        onCommitPitch={(pitchAbove) => changeBreak({ pitchAbove })}
+        onApplyPitch={(pitchAbove, apply) => changeBreak({ pitchAbove }, apply)}
       />
     </>
   )

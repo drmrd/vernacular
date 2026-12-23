@@ -8,47 +8,46 @@ import {
   type UnitPreferences,
 } from '../../../core'
 import { Field, Stack } from '../../design-system'
-import { AngleField } from '../../plan/angle-field'
-import { LengthField } from '../../plan/length-field'
+import { LiveAngleField } from '../../plan/angle-field'
+import { LiveLengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
 import { ChimneyFinishSection } from './chimney-finish-section'
-import { rejectionMessage, type CommitOutcome } from '../../plan/rejection-message'
+import { rejectionMessage } from '../../plan/rejection-message'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 
 interface ChimneyMeasureFieldsProps {
   chimney: Chimney
   preferences: UnitPreferences
-  onChange: (changes: ChimneyChanges) => CommitOutcome
 }
 
-function ChimneyMeasureFields({ chimney, preferences, onChange }: ChimneyMeasureFieldsProps) {
+function ChimneyMeasureFields({ chimney, preferences }: ChimneyMeasureFieldsProps) {
   return (
     <>
-      <LengthField
+      <LiveLengthField
         inputId={`chimney-width-${chimney.id}`}
         label="Width"
         valueMm={chimney.width}
         preferences={preferences}
-        onCommitMm={(width) => onChange({ width })}
+        onApplyMm={(width, apply) => apply(setChimney(chimney.id, { width }))}
       />
-      <LengthField
+      <LiveLengthField
         inputId={`chimney-depth-${chimney.id}`}
         label="Depth"
         valueMm={chimney.depth}
         preferences={preferences}
-        onCommitMm={(depth) => onChange({ depth })}
+        onApplyMm={(depth, apply) => apply(setChimney(chimney.id, { depth }))}
       />
-      <AngleField
+      <LiveAngleField
         inputId={`chimney-angle-${chimney.id}`}
         rotation={chimney.rotation}
-        onCommit={(rotation) => onChange({ rotation })}
+        onApply={(rotation, apply) => apply(setChimney(chimney.id, { rotation }))}
       />
-      <LengthField
+      <LiveLengthField
         inputId={`chimney-height-above-roof-${chimney.id}`}
         label="Height above roof"
         valueMm={chimney.heightAboveRoof}
         preferences={preferences}
-        onCommitMm={(heightAboveRoof) => onChange({ heightAboveRoof })}
+        onApplyMm={(heightAboveRoof, apply) => apply(setChimney(chimney.id, { heightAboveRoof }))}
       />
     </>
   )
@@ -57,7 +56,7 @@ function ChimneyMeasureFields({ chimney, preferences, onChange }: ChimneyMeasure
 interface BaseFloorFieldProps {
   chimney: Chimney
   floors: readonly Floor[]
-  onChange: (changes: ChimneyChanges) => CommitOutcome
+  onChange: (changes: ChimneyChanges) => void
 }
 
 function BaseFloorField({ chimney, floors, onChange }: BaseFloorFieldProps) {
@@ -103,7 +102,6 @@ export function ChimneyInspector({ element, nodes, project, dispatch }: ElementI
       <ChimneyMeasureFields
         chimney={chimney}
         preferences={preferencesForUnits(project.meta.units)}
-        onChange={change}
       />
       <ChimneyFinishSection
         chimney={chimney}

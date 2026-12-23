@@ -8,6 +8,7 @@ import {
 } from '../../../core'
 import { Stack } from '../../design-system'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 import { matchedToOthers, sharedGutter, type GutteredEave } from './guttered-eaves'
 import { GutterFields } from './roof-gutter-fields'
 import { roofSideNames } from './roof-side-names'
@@ -20,7 +21,7 @@ interface GutterSideProps {
   newGutter: RoofGutter
   /** The other eaves of the roof with a gutter. */
   others: readonly GutteredEave[]
-  onChange: (gutter: RoofGutter | null) => CommitOutcome
+  onChange: (gutter: RoofGutter | null, apply?: ApplyCommand) => CommitOutcome
 }
 
 function GutterSide(props: GutterSideProps) {
@@ -46,9 +47,9 @@ function GutterSide(props: GutterSideProps) {
           }}
           gutter={gutter}
           units={units}
-          onChange={(changes) => {
+          onChange={(changes, apply) => {
             const changed = { ...gutter, ...matchedToOthers(changes, others, units) }
-            return sameRoofGutter(changed, gutter) ? undefined : onChange(changed)
+            return sameRoofGutter(changed, gutter) ? undefined : onChange(changed, apply)
           }}
         />
       )}
@@ -65,7 +66,7 @@ interface RoofGutterSidesProps {
   northBearing: number | undefined
   /** The gutter that a side gets when its box is checked. */
   newGutter: RoofGutter
-  onChange: (gutters: Record<string, RoofGutter | null>) => CommitOutcome
+  onChange: (gutters: Record<string, RoofGutter | null>, apply?: ApplyCommand) => CommitOutcome
 }
 
 /**
@@ -100,7 +101,7 @@ export function RoofGutterSides({
             units={units}
             newGutter={newGutter}
             others={guttered.filter(({ id }) => id !== eave.id)}
-            onChange={(gutter) => onChange({ [eave.id]: gutter })}
+            onChange={(gutter, apply) => onChange({ [eave.id]: gutter }, apply)}
           />
         ))}
       </Stack>

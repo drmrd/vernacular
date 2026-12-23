@@ -169,6 +169,11 @@
       "id": "add-box-gutters-in-the-inspector",
       "title": "adds a box gutter to an eave, changes its size and lining, and keeps it after a reload",
       "status": "required"
+    },
+    {
+      "id": "follow-a-typed-measure",
+      "title": "types a chimney width that the plan follows, takes it back with Escape, and undoes it as one step",
+      "status": "required"
     }
   ]
 }
