@@ -1,4 +1,5 @@
 import type { PlanContext, PlanPrimitive, PlanStyle } from '../elements/plan-primitive'
+import type { Point } from '../model/types'
 import type { RoofLineKind } from '../roof/roof-lines'
 import type { RoofSceneNode } from './roof-scene-node'
 
@@ -34,17 +35,17 @@ function linePrimitives(
   }))
 }
 
-/** A roof below the floor, seen from above: each plane piece filled, and every line solid. */
+/** A roof below the floor, seen from above: each plane piece and gutter floor filled, and every line solid. */
 function lowerRoofPrimitives(node: RoofSceneNode): PlanPrimitive[] {
-  const pieces: PlanPrimitive[] = node.planes.flatMap((plane) =>
-    plane.pieces.map((piece) => ({
-      shape: 'polygon',
-      points: piece.map(({ x, y }) => ({ x, y })),
-      layer: 'aboveWalls',
-      style: LOWER_ROOF_FILL_STYLE,
-    })),
-  )
-  return [...pieces, ...linePrimitives(node, () => LOWER_ROOF_LINE_STYLE)]
+  const planePieces: readonly (readonly Point[])[] = node.planes.flatMap(({ pieces }) => pieces)
+  const gutterFloors = node.gutters.floors.map(({ corners }) => corners)
+  const fills: PlanPrimitive[] = [...planePieces, ...gutterFloors].map((corners) => ({
+    shape: 'polygon',
+    points: corners.map(({ x, y }) => ({ x, y })),
+    layer: 'aboveWalls',
+    style: LOWER_ROOF_FILL_STYLE,
+  }))
+  return [...fills, ...linePrimitives(node, () => LOWER_ROOF_LINE_STYLE)]
 }
 
 /**
