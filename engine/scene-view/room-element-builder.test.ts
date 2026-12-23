@@ -1,9 +1,10 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { WIDE_ROOM, stackAt } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildRoomShell } from '../scene/room-builder'
-import { roomWith } from '../scene/room-cut-test-support'
+import { floorMeshesOf, roomWith } from '../scene/room-cut-test-support'
 import {
   floorContext,
   onlyObject,
@@ -12,6 +13,9 @@ import {
   WIDENED_ROOM_SPAN,
 } from './element-builder-test-support'
 import { roomBuilder } from './room-element-builder'
+
+const SLAB_MM = 362
+const DEEPER_SLAB_MM = 562
 
 describe('roomBuilder', () => {
   it('has the room kind', () => {
@@ -65,6 +69,23 @@ describe('roomBuilder', () => {
     expect(onlyObject(next)).not.toBe(onlyObject(previous))
     expect(next.retired).toEqual([onlyObject(previous)])
     expect(structureOf(onlyObject(next))).toEqual(structureOf(buildRoomShell(after, materials)))
+  })
+
+  it('deepens the slab of a room whose slab thickness alone changed', () => {
+    const context = floorContext(new NeutralMaterialProvider())
+    const shallow = { ...squareRoomNode(), slabThickness: SLAB_MM }
+    const previous = roomBuilder.reconcile([shallow], context, undefined)
+
+    const next = roomBuilder.reconcile(
+      [{ ...shallow, slabThickness: DEEPER_SLAB_MM }],
+      context,
+      previous,
+    )
+
+    const slab = new THREE.Box3()
+    for (const mesh of floorMeshesOf(onlyObject(next))) slab.expandByObject(mesh)
+    expect(next.retired).toEqual([onlyObject(previous)])
+    expect(slab.min.y).toBeCloseTo(-DEEPER_SLAB_MM)
   })
 
   it('has a top of 0', () => {
