@@ -182,7 +182,7 @@ const setUnitsHandler: CommandHandler<Project, SetUnitsParams> = {
 const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
   apply(state, params) {
     const { floor } = params
-    requireCeilingHeight(floor.defaultCeilingHeight)
+    requireCeilingHeight(floor.defaultCeilingHeight, state.meta.units)
     requireFloorElevation(floor.elevation)
     state.floors = [
       ...state.floors,
@@ -226,7 +226,7 @@ const reorderFloorHandler: CommandHandler<Project, ReorderFloorParams> = {
 
 const setFloorCeilingHeightHandler: CommandHandler<Project, SetFloorCeilingHeightParams> = {
   apply(state, params) {
-    requireCeilingHeight(params.height)
+    requireCeilingHeight(params.height, state.meta.units)
     state.floors = state.floors.map((floor) =>
       floor.id === params.floorId ? { ...floor, defaultCeilingHeight: params.height } : floor,
     )
