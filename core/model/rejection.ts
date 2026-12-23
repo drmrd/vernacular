@@ -24,6 +24,7 @@ export type RuleNameWithoutDetail =
   | 'underlay/opacity'
 
 type RoofRuleName =
+  | 'roof/distinct-footprint'
   | 'roof/id-separator'
   | 'roof/none-given'
   | 'roof/id-taken'
