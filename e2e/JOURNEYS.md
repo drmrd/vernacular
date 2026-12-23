@@ -35,3 +35,4 @@ adds the journey test.
 | make-a-mansard-roof-in-the-inspector | picks Mansard in the inspector, edits its break, gives it a deck, and undoes the changes              | required |
 | draw-a-porch                         | draws a porch against a wall, adds steps, and reshapes it with a handle                               | required |
 | add-box-gutters-in-the-inspector     | adds a box gutter to an eave, changes its size and lining, and keeps it after a reload                | required |
+| follow-a-typed-measure               | types a chimney width that the plan follows, takes it back with Escape, and undoes it as one step     | required |

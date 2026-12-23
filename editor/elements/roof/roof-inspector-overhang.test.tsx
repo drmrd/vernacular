@@ -1,18 +1,15 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { describe, it, expect, afterEach } from 'vitest'
+import { act, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
+import type { EditorSession } from '../../../bridge'
 import {
-  BUILTIN_ELEMENT_KINDS,
   MAXIMUM_ROOF_OVERHANG_MM,
   ROOF_KIND_ID,
-  SET_ROOF_PARAMETERS,
   checkedRoof,
   createEmptyProject,
   createFloor,
   type Project,
   type Roof,
-  type ProjectCommand,
 } from '../../../core'
 import {
   SAMPLE_OVERHANG_MM,
@@ -22,11 +19,8 @@ import {
   sampleRoof,
   sampleRoofWithoutPlateHeight,
 } from '../../../core/roof/roof-samples-test-support'
-import { createEditorSession } from '../../../session/testing'
 import { renderElementInspector } from '../element-editor-test-support'
-import { singleSelectedElement } from '../selected-element'
 import { roofEditor } from './roof-editor'
-import { RoofInspector } from './roof-inspector'
 
 afterEach(cleanup)
 
@@ -129,86 +123,42 @@ describe('Roof inspector overhang fields', () => {
   })
 })
 
-function renderWithDispatch(roof: Roof = sampleRoof()) {
-  const project = projectWith([roof])
-  const session = createEditorSession(project)
-  const graph = session.getSceneGraph()
-  const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
-  const dispatch = vi.fn<(command: ProjectCommand) => void>()
-  render(
-    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-      <RoofInspector
-        element={ROOF_REF}
-        nodes={nodes}
-        project={project}
-        graph={graph}
-        activeFloorId="upper"
-        dispatch={dispatch}
-      />
-    </SurfaceSelectionProvider>,
-  )
-  return dispatch
+/** The roof as typing left it: what the session commits, and that one undo gives all of it back. */
+function expectOneStep(session: EditorSession, original: Roof, stored: Roof): void {
+  expect(storedRoof(session.getCommittedProject())).toStrictEqual(stored)
+  act(() => session.undo())
+  expect(storedRoof(session.getCommittedProject())).toStrictEqual(original)
+  expect(session.canUndo()).toBe(false)
 }
 
-describe('Roof inspector overhang command', () => {
-  it('dispatches only the four roof parameters', async () => {
-    const dispatch = renderWithDispatch()
+describe('Roof inspector overhang changes in the stored roof', () => {
+  it('stores the overhang and changes nothing else of the roof, in one undo step', async () => {
+    const { session } = renderRoof(sampleRoof())
 
     await enterLength('Overhang', NEW_OVERHANG_MM)
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0]
-    expect(command?.type).toBe(SET_ROOF_PARAMETERS)
-    expect(command?.params).toStrictEqual({
-      floorId: 'upper',
-      roofId: ROOF_REF.id,
-      parameters: {
-        pitch: SAMPLE_PITCH,
-        overhang: NEW_OVERHANG_MM,
-        rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
-        plateHeight: SAMPLE_PLATE_HEIGHT_MM,
-      },
-    })
+    expectOneStep(session, sampleRoof(), { ...sampleRoof(), overhang: NEW_OVERHANG_MM })
   })
 
-  it('dispatches only the four roof parameters when the pitch is committed', async () => {
-    const dispatch = renderWithDispatch()
+  it('stores a committed pitch and changes nothing else of the roof, in one undo step', async () => {
+    const { session } = renderRoof(sampleRoof())
     const user = userEvent.setup()
     const input = screen.getByLabelText('Pitch')
 
     await user.clear(input)
     await user.type(input, `${NEW_PITCH_DEGREES}{Enter}`)
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0]
-    expect(command?.type).toBe(SET_ROOF_PARAMETERS)
-    expect(command?.params).toStrictEqual({
-      floorId: 'upper',
-      roofId: ROOF_REF.id,
-      parameters: {
-        pitch: NEW_PITCH,
-        overhang: SAMPLE_OVERHANG_MM,
-        rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
-        plateHeight: SAMPLE_PLATE_HEIGHT_MM,
-      },
-    })
+    expectOneStep(session, sampleRoof(), { ...sampleRoof(), pitch: NEW_PITCH })
   })
 
-  it('dispatches no plate height when the roof has none stored', async () => {
-    const dispatch = renderWithDispatch(sampleRoofWithoutPlateHeight())
+  it('stores no plate height when the roof has none stored', async () => {
+    const { session } = renderRoof(sampleRoofWithoutPlateHeight())
 
     await enterLength('Overhang', NEW_OVERHANG_MM)
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0]
-    expect(command?.params).toStrictEqual({
-      floorId: 'upper',
-      roofId: ROOF_REF.id,
-      parameters: {
-        pitch: SAMPLE_PITCH,
-        overhang: NEW_OVERHANG_MM,
-        rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
-      },
+    expectOneStep(session, sampleRoofWithoutPlateHeight(), {
+      ...sampleRoofWithoutPlateHeight(),
+      overhang: NEW_OVERHANG_MM,
     })
   })
 })

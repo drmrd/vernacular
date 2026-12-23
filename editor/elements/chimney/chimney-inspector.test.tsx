@@ -43,7 +43,7 @@ describe('Chimney editor inspector section', () => {
       entry: '1500 mm',
       changed: { heightAboveRoof: 1500 },
     },
-  ])('dispatches one change with the $what only when it is committed', async (entered) => {
+  ])('records one change with the $what only when it is committed', async (entered) => {
     const user = userEvent.setup()
     const { session } = renderStack()
 
@@ -51,11 +51,11 @@ describe('Chimney editor inspector section', () => {
     await user.clear(field)
     await user.type(field, entered.entry)
 
-    expect(session.getProject().chimneys).toEqual([stack()])
+    expect(session.getCommittedProject().chimneys).toEqual([stack()])
 
     await user.keyboard('{Enter}')
 
-    expect(session.getProject().chimneys).toEqual([{ ...stack(), ...entered.changed }])
+    expect(session.getCommittedProject().chimneys).toEqual([{ ...stack(), ...entered.changed }])
     act(() => session.undo())
     expect(session.getProject().chimneys).toEqual([stack()])
     expect(session.canUndo()).toBe(false)
