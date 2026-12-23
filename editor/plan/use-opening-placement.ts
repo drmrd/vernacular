@@ -5,7 +5,7 @@ import type { ToolId } from '../tools/active-tool-context'
 import { eventToWorld } from './plan-pointer'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { useOpeningTool } from './opening-tool-context'
-import { placementWouldOverlap, placeOpeningTarget } from './place-opening'
+import { placementOverlap, placeOpeningTarget } from './place-opening'
 import { selectPlacedOpening } from './select-placed-entity'
 import type { Viewport } from './viewport'
 
@@ -31,7 +31,7 @@ export interface OpeningPlacement {
  * flows are untouched. A click that places nothing reports why through the
  * placement context, so the refusal reaches the overlay instead of looking
  * like a click that never registered. The decisions live in the pure modules
- * (`placeOpeningTarget`, `createOpening`, `placementWouldOverlap`); this hook
+ * (`placeOpeningTarget`, `createOpening`, `placementOverlap`); this hook
  * only wires them.
  */
 export function useOpeningPlacement(deps: OpeningPlacementDeps): OpeningPlacement {
@@ -53,8 +53,9 @@ export function useOpeningPlacement(deps: OpeningPlacementDeps): OpeningPlacemen
         hostWallId: target.hostWallId,
         position: target.position,
       })
-      if (placementWouldOverlap(session.getProject(), target.floorId, opening)) {
-        setPlacementRefusal('opening-overlap')
+      const overlap = placementOverlap(session.getProject(), target.floorId, opening)
+      if (overlap !== null) {
+        setPlacementRefusal(overlap)
         return
       }
       setPlacementRefusal(null)

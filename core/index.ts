@@ -85,6 +85,7 @@ export {
   clampOpeningMove,
   clampOpeningResizeJamb,
   clampOpeningWidth,
+  openingOverlapRejection,
   openingWouldOverlap,
 } from './model/opening-overlap'
 export type {

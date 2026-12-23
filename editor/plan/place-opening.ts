@@ -1,6 +1,6 @@
 import {
   distance,
-  openingWouldOverlap,
+  openingOverlapRejection,
   pathEnd,
   pathStart,
   WALL_NODE_PREFIX,
@@ -12,6 +12,7 @@ import {
 import { hitTestWalls } from './hit-test'
 import { projectPointOntoWall } from './opening-geometry'
 import { floorBays, floorOpenings } from './opening-inspector-context'
+import type { PlacementRefusal } from './overlay-announce'
 
 export interface OpeningPlacement {
   floorId: string
@@ -49,14 +50,29 @@ export function placeOpeningTarget(
 }
 
 /**
- * Whether placing `opening` on `floorId` would overlap an opening or a drawn bay
- * already on the same wall. Every placement path asks this before it dispatches, so that a refused
+ * What keeps `opening` from standing where it is on `floorId`, an opening or a drawn bay already
+ * on the same wall, or null. Every placement path asks this before it dispatches, so that a refused
  * press shows its reason and selects nothing. The place-opening command refuses the same openings.
  */
+export function placementOverlap(
+  project: Project,
+  floorId: string,
+  opening: Opening,
+): PlacementRefusal | null {
+  const rejection = openingOverlapRejection(
+    opening,
+    floorOpenings(project, floorId),
+    floorBays(project, floorId),
+  )
+  if (rejection === null) return null
+  return rejection.detail.openingIds.length > 0 ? 'opening-overlap' : 'bay-overlap'
+}
+
+/** Whether `opening` would overlap an opening or a drawn bay already on its wall. */
 export function placementWouldOverlap(
   project: Project,
   floorId: string,
   opening: Opening,
 ): boolean {
-  return openingWouldOverlap(opening, floorOpenings(project, floorId), floorBays(project, floorId))
+  return placementOverlap(project, floorId, opening) !== null
 }

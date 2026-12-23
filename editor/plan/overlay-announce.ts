@@ -38,11 +38,11 @@ export function snapAnnouncement(snap: SnapResult | null): string {
 }
 
 /** Why a placement put nothing on the plan. */
-export type PlacementRefusal = 'no-host-wall' | 'opening-overlap' | 'no-floor-above'
+export type PlacementRefusal = 'no-host-wall' | 'opening-overlap' | 'bay-overlap' | 'no-floor-above'
 
 /**
  * Plain text for a refused placement, naming the cause rather than the rule, so
- * the two ways an opening can be refused do not read alike and the stair refusal
+ * the ways an opening can be refused do not read alike and the stair refusal
  * names the floor that would fix it. Shown on the canvas and announced.
  */
 export function placementRefusalMessage(refusal: PlacementRefusal): string {
@@ -51,13 +51,15 @@ export function placementRefusalMessage(refusal: PlacementRefusal): string {
       return 'No wall here to host the opening'
     case 'opening-overlap':
       return 'That would overlap an opening already in this wall'
+    case 'bay-overlap':
+      return 'That would overlap a bay window in this wall'
     case 'no-floor-above':
       return 'Add a floor above to place stairs'
   }
 }
 
 // The tool a refusal can only have come from: the stair tool raises the missing
-// floor above, and both opening causes come from the opening tool.
+// floor above, and the other causes come from the opening tool.
 function refusingTool(refusal: PlacementRefusal): ToolId {
   return refusal === 'no-floor-above' ? 'place-stair' : 'place-opening'
 }

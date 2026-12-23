@@ -13,7 +13,7 @@ import type { EditorSession, SelectionStore } from '../../bridge'
 import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import type { PlacementRefusal } from './overlay-announce'
-import { placementWouldOverlap, placeOpeningTarget } from './place-opening'
+import { placementOverlap, placeOpeningTarget } from './place-opening'
 import { stairPlacementCommand } from './place-stair'
 import { selectPlacedEntity, selectPlacedOpening, selectPlacedStair } from './select-placed-entity'
 import {
@@ -164,7 +164,7 @@ export function handleDimensionKey(ctx: DimensionKeyContext): void {
 // Place an opening at the candidate by projecting it onto the nearest wall. On a
 // hit, dispatch the same place-opening command the pointer path dispatches for a
 // freshly created opening of the active placement type; on a miss, dispatch
-// nothing. A hit that would overlap an opening already in the wall is refused with
+// nothing. A hit that would overlap an opening or a bay already in the wall is refused with
 // the same reason the pointer path gives. Every outcome also goes to the placement
 // notice (a refusal reason, or null when the opening lands), so a keyboard refusal
 // shows on the canvas as a pointer refusal does. A refusal clears the authoring
@@ -186,8 +186,9 @@ function dropOpening(ctx: OpeningKeyContext): void {
     hostWallId: target.hostWallId,
     position: target.position,
   })
-  if (placementWouldOverlap(ctx.session.getProject(), target.floorId, opening)) {
-    ctx.setPlacementRefusal('opening-overlap')
+  const overlap = placementOverlap(ctx.session.getProject(), target.floorId, opening)
+  if (overlap !== null) {
+    ctx.setPlacementRefusal(overlap)
     ctx.setAnnouncement('')
     return
   }
