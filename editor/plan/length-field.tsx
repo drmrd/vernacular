@@ -111,7 +111,10 @@ export function LengthField(props: LengthFieldProps): ReactElement {
   )
 }
 
-export type LiveLengthFieldProps = Omit<LengthFieldProps, 'onCommitMm' | 'onClear' | 'liveEdit'> & {
+export type LiveLengthFieldProps = Omit<
+  LengthFieldProps,
+  'onCommitMm' | 'onClear' | 'liveEdit' | 'readOnly'
+> & {
   /** Sends the command for a value through `apply`, as the content of this field's own edit. */
   onApplyMm: (mm: number, apply: ApplyCommand) => CommitOutcome
 }
