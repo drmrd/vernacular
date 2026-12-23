@@ -108,12 +108,12 @@ from all of them.
 
 The plan refuses an outline in four cases. The corners stay, so the user can fix the outline.
 
-| Case                                     | Notice                                |
-| ---------------------------------------- | ------------------------------------- |
-| Fewer than three corners after the drops | "A roof needs at least three corners" |
-| The outline turns inward at any corner   | "A roof outline cannot turn inward"   |
-| Existing roofs would hide the whole roof | "A roof already covers that outline"  |
-| The roof rules refuse the roof           | "No roof fits that outline"           |
+| Case                                                                     | Notice                                |
+| ------------------------------------------------------------------------ | ------------------------------------- |
+| Fewer than three corners after the drops                                 | "A roof needs at least three corners" |
+| The outline turns inward at any corner                                   | "A roof outline cannot turn inward"   |
+| Another roof on the floor has the outline (ADR-0274, note of 2026-12-23) | "A roof already covers that outline"  |
+| The roof rules refuse the roof                                           | "No roof fits that outline"           |
 
 The refusal "This story has a slanted side. Draw its roof by corners" now names a way that exists.
 

@@ -20,13 +20,12 @@ sourceFiles:
     core/roof/floor-story-cover.ts,
     core/roof/rectangle-roof.ts,
     core/roof/roof-on-corners.ts,
-    core/roof/roof-covered.ts,
+    core/roof/roof-footprint.ts,
     core/roof/placed-roof-bodies.ts,
     core/geometry/outline-snap.ts,
     editor/elements/roof/roof-tool.ts,
     editor/elements/roof/roof-tool-options.tsx,
     editor/elements/roof/roof-tool-messages.ts,
-    editor/elements/roof/roof-covered-on-floor.ts,
     editor/elements/roof/use-roof-tool.ts,
     editor/elements/roof/use-roof-outline-tool.ts,
     editor/plan/outline-corners.ts,
@@ -38,7 +37,7 @@ sourceFiles:
     e2e/tests/journeys/draw-a-roof.spec.ts,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # ADR-0274: The Roof tool covers a story in one step or draws a rectangle by two corners that snap to wall faces
@@ -59,6 +58,27 @@ land with it.
 
 Note, 2026-12-17: `floorStoryCover` now leaves a Courtyard or Light Well room open
 ([[ADR-0277-a-room-purpose-can-mark-a-room-open-to-the-sky-and-cover-this-story-leaves-it-open]]).
+
+Note, 2026-12-23: decisions 2 and 5 are narrowed. A roof is refused only when it has the same outline
+as another roof on its floor. The project now holds that as a rule, `roof/distinct-footprint`
+(decision 10 of
+[[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]), and the commands
+that add a roof, set its outline, or move it enforce the rule. Two outlines are the same when they
+have the same corners, wherever each one starts. Pitch, overhang, edge kinds, and plate height do not
+count. For the user this means:
+
+- A rectangle or an outline under a roof with another outline is placed. It may show no line of its
+  own in the plan. It is selected and announced, and one undo removes it. "A roof already covers that
+  rectangle" now appears only for a rectangle that repeats a roof.
+- "Cover this story" works on a story that has a roof drawn by hand. "This story already has a roof"
+  appears when one of the new roofs would repeat one that stands, so a second cover is still refused.
+  That reason is now checked last, after the five from `storyCover`.
+- After a cover with several roofs, deleting one of them and covering again is refused, because the
+  others would repeat. Undo, or a rectangle drawn in the gap, brings the missing roof back.
+
+The tool and the cover both ask `repeatsRoofFootprint` in `core/roof/roof-footprint.ts`, the function
+behind the rule. `isRoofCovered`, its file, and `roof-covered-on-floor.ts` are gone. The text below
+describes the tool as first built.
 
 ## Context
 

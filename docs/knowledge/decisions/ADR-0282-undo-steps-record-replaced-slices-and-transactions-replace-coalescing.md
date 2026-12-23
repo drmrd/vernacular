@@ -221,8 +221,11 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
 11. **A stored document that breaks a rule is reported and not repaired.** Opening lists the breaks
     with their element references and raises one handle notice. Rules are checked only on the value
     a command proposes, so such a document stays editable, and an edit to an offending element must
-    leave that element valid. A feature that proposes fixes and asks the user which to apply is
-    later work with its own issue.
+    leave that element valid. As built on 2026-12-23, an edit that does not make the break worse is
+    also applied where the rule can measure it: an opening that reaches past its wall can be made
+    narrower in place, one below the narrowest width can be widened by any amount, and two stacks
+    that overlap can be edited or moved apart. A feature that proposes fixes and asks the user
+    which to apply is later work with its own issue.
 
 12. **A wall run opens no transaction.** Each wall is committed as its own undo entry when it is
     placed, as [[ADR-0060-immediate-commit-wall-drawing]] decided. Undo after a run removes one
@@ -351,12 +354,11 @@ For a stored document that breaks a rule:
 - The Roof tool refuses less than it did. A rectangle under a roof with a different footprint is
   placed, and a story whose roofs have other footprints can be covered. Decisions 2 and 5 of
   [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
-  are narrowed to the new rule, and that record gets a dated note when #1462 lands.
+  are narrowed to the new rule, and that record has a dated note.
 - The Chimney tool and the chimney edits refuse more than they did. A move or an inspector edit
   that makes two stacks overlap on a shared floor is refused, and a press beside a stack is refused
   when the new stack would cut into it. A compound stack is drawn as stacks that touch.
-  [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]] gets a dated note
-  when #1462 lands.
+  [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]] has a dated note.
 - A stored plan with two roofs on one footprint, or two chimney stacks that overlap on a shared
   floor, is listed when it opens.
 - A tool cannot assume that its transaction is still open. The tool host checks before each input

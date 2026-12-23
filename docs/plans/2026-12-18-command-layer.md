@@ -568,6 +568,18 @@ Each cycle adds the rule name with its detail type, a sample in the typed table,
 
 No tool habit of section 10.3 stays in `editor/`, so the architecture test has no allow list. Cycles 97 to 100 change what the shipped Roof and Chimney tools refuse, so the pull request text says so in plain words: a rectangle under a roof with another footprint is placed, a story with a hand-drawn roof can be covered, and a move, an inspector edit, or a press that makes two stacks overlap on a shared floor is refused.
 
+Note of 23 December 2026, on what was built and where it differs from the rows above:
+
+- Three cycles came before cycle 86. A refused paste, a refused drag or resize of an opening, and a refused placement each say what stands in the way, and a bay window is named as one. `useDragRefusal` in `editor/plan/` shows the sentence of a refused drag.
+- The deciding functions are listed in the table of specification section 10.3. The files `core/model/wall-rules.ts` and `core/model/dimension-rules.ts` were not needed, because `core/geometry/tolerance.ts` decides both. `core/model/floor-rules.ts` and `core/model/underlay-rules.ts` are new.
+- Cycle 86: the inspector clamps a typed width at the wall end and says so. An opening that keeps its place may keep its reach past the end, and a moved one must land on the wall.
+- Cycle 91: a start floor that the project does not hold is not judged, because the stair fixture of an older test names such a floor.
+- Cycle 95: the north bearing is checked for being finite. Any number of degrees is a bearing.
+- Cycle 96 covers the ceiling height and the elevation of `addFloor` as well.
+- Cycle 98: `has-roofs` is decided after the cover is worked out, so it is the last reason and not the first.
+- Cycle 99: two stacks that already overlap are refused only when the change makes the overlap larger. An overlap of up to 1 square millimeter counts as touching.
+- Row 104 has to allow an edit that leaves a break no worse, as specification section 10.4 now says.
+
 ### #1648 Report rule breaks when a project opens
 
 | #   | Behavior                                                                                                                                                                                                                                                                                      | Test files                                                                                                               | Production files                                                                                                                                    | Layer   |
