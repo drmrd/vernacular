@@ -14,7 +14,7 @@ export function setbackOf(wallThickness: number, turn: number): number {
 }
 
 /**
- * How far the shorter face of the host wall end of a bow stands back from the centerline corner, in
+ * How far the shorter face of the host wall end of a bay stands back from the centerline corner, in
  * millimeters. The host piece and the end facet meet at a deflection of `turn`: the exterior face
  * is the shorter one when the host wall is the thicker, and the room face otherwise.
  */
@@ -51,4 +51,34 @@ export function miterFloors(
   return cornerSetbacks(bow, wallThickness, hostThickness).map(
     (setback) => setback + FACE_PAST_MITER_MM,
   )
+}
+
+/** The sides of a box bay stand square to its host wall. */
+const SQUARE_SIDE_DEGREES = 90
+const DEGREES_PER_HALF_TURN = 180
+
+export interface BayWallThicknesses {
+  facetThickness: number
+  hostThickness: number
+}
+
+/**
+ * The miter floor at each corner of a canted or box bay, from the host wall at its start to the host
+ * wall at its end. The front runs parallel to the host wall, so each side turns by its own angle
+ * both where it leaves the wall and where it meets the front.
+ */
+export function threeFacetMiterFloors(
+  bay: Bay,
+  { facetThickness, hostThickness }: BayWallThicknesses,
+): number[] {
+  const startDegrees = bay.sideAngle ?? SQUARE_SIDE_DEGREES
+  const endDegrees = bay.endSideAngle ?? startDegrees
+  const radians = (degrees: number) => (degrees * Math.PI) / DEGREES_PER_HALF_TURN
+  const [start, end] = [radians(startDegrees), radians(endDegrees)]
+  return [
+    hostEndSetbackOf(hostThickness, facetThickness, start),
+    setbackOf(facetThickness, start),
+    setbackOf(facetThickness, end),
+    hostEndSetbackOf(hostThickness, facetThickness, end),
+  ].map((setback) => setback + FACE_PAST_MITER_MM)
 }
