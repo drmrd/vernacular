@@ -11,6 +11,8 @@ export interface FieldProps {
   children: ReactNode
   /** Optional below-control slot for hint/validation text. */
   hint?: ReactNode
+  /** Announces the hint when it appears, for text that comes up while the control holds focus. */
+  hintRole?: 'status' | 'alert' | undefined
 }
 
 const ARIA_DESCRIBED_BY = 'aria-describedby'
@@ -30,7 +32,7 @@ function describeControl(control: ReactNode, hintId: string): ReactNode {
   return cloneElement(control, { [ARIA_DESCRIBED_BY]: describedBy })
 }
 
-export function Field({ htmlFor, label, children, hint }: FieldProps) {
+export function Field({ htmlFor, label, children, hint, hintRole }: FieldProps) {
   const hintId = hint ? `${htmlFor}-hint` : undefined
   return (
     <div className="ds-field">
@@ -39,7 +41,8 @@ export function Field({ htmlFor, label, children, hint }: FieldProps) {
       </label>
       {hintId ? describeControl(children, hintId) : children}
       {hintId ? (
-        <span className="ds-field__hint" id={hintId}>
+        // A new role makes a new element, because a changed role on the old one announces nothing.
+        <span key={hintRole} className="ds-field__hint" id={hintId} role={hintRole}>
           {hint}
         </span>
       ) : null}
