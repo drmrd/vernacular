@@ -1,6 +1,7 @@
 // The commands that break the rules that belong to no one family: the measures of a chimney, the
 // delta of a move, a floor that the document does not have, an opening that the floor does not
-// hold, and a new opening on a wall that the floor does not hold.
+// hold, a new opening on a wall that the floor does not hold, and a new opening where a bay
+// takes up its wall.
 
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
@@ -19,12 +20,20 @@ const BEYOND_A_HUNDRED_METERS_MM = 200_000
 const NO_SUCH_FLOOR = 'floor-nobody'
 const SAMPLE_PROJECTION_MM = 300
 const SAMPLE_POSITION_MM = 500
+const IN_THE_MAIN_BAY_MM = 2900
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
   type: FIXTURE_DOOR_TYPE,
   hostWallId: 'wall-nobody',
   position: SAMPLE_POSITION_MM,
+})
+
+const OPENING_IN_THE_BAY = createOpening({
+  id: 'opening-added',
+  type: FIXTURE_DOOR_TYPE,
+  hostWallId: FIXTURE_IDS.mainWall,
+  position: IN_THE_MAIN_BAY_MM,
 })
 
 export const OTHER_RULE_SAMPLES = [
@@ -45,4 +54,5 @@ export const OTHER_RULE_SAMPLES = [
     setOpeningProjection(ids.groundFloor, 'opening-nobody', SAMPLE_PROJECTION_MM),
   ),
   entry('opening/host-wall', () => placeOpening(ids.groundFloor, OPENING_ON_NO_WALL)),
+  entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_IN_THE_BAY)),
 ]
