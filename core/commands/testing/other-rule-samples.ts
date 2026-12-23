@@ -9,6 +9,7 @@ import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
 import { addDimension } from '../handlers/dimension-commands'
 import { addStair } from '../handlers/stair-commands'
+import { renameProject } from '../handlers/project-commands'
 import { addWall } from '../handlers/wall-commands'
 import { createDimension, createOpening, createStair } from '../../model/factories'
 import { boxRoof } from './box-roof'
@@ -102,4 +103,5 @@ export const OTHER_RULE_SAMPLES = [
   ),
   entry('dimension/minimum-length', () => addDimension(ids.groundFloor, DIMENSION_OF_NO_LENGTH)),
   entry('stair/floor-above', () => addStair(STAIR_FROM_THE_TOP_FLOOR)),
+  entry('name/not-empty', () => renameProject('   ')),
 ]
