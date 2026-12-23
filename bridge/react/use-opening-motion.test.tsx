@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, type ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, renderHook } from '@testing-library/react'
 
@@ -27,6 +27,8 @@ const DOOR_POSITION_MM = 2000
 
 // A whole-second tick covers the full swing in one step.
 const FULL_STEP = 1
+// One frame at 60 frames a second, a small part of the swing.
+const ONE_FRAME_S = 1 / 60
 
 // A project whose ground floor holds one wall with one door in it.
 function sessionWithOneDoor() {
@@ -105,7 +107,53 @@ function builtAndOpenPoses(env: ReturnType<typeof hookEnvironment>) {
   return { shutPose, openPose }
 }
 
+// The frame loop subscribes in a layout effect, so a frame can run before React runs the passive
+// effects of the same commit. A layout effect after the hook stands for that frame: it ticks,
+// then records the door pose the frame would draw.
+function renderMotionWithEarlyFrames(env: ReturnType<typeof hookEnvironment>, initial: HookProps) {
+  const drawn: ReturnType<typeof fillGroupPose>[] = []
+  const view = renderHook(
+    ({ root, stored }: HookProps) => {
+      const refs = useOpeningMotion(root, stored)
+      useLayoutEffect(() => {
+        tickOpeningMotion(root, refs, ONE_FRAME_S)
+        drawn.push(fillGroupPose(root, env.doorId))
+      }, [root, refs])
+      return refs
+    },
+    { wrapper: env.wrapper, initialProps: initial },
+  )
+  return { ...view, drawn }
+}
+
 describe('useOpeningMotion', () => {
+  it('shows a stored open door fully open in a frame drawn as soon as the view mounts', () => {
+    const env = hookEnvironment()
+    const { openPose } = builtAndOpenPoses(env)
+    const root = env.buildRoot()
+
+    const { drawn } = renderMotionWithEarlyFrames(env, {
+      root,
+      stored: openPartsWith({ [env.doorId]: ['primary'] }),
+    })
+
+    expect(drawn[0]).toEqual(openPose)
+    expect(fillGroupPose(root, env.doorId)).toEqual(openPose)
+  })
+
+  it('shows a held open door open in the first frame drawn on a rebuilt root', () => {
+    const env = hookEnvironment()
+    const { openPose } = builtAndOpenPoses(env)
+    const rootA = env.buildRoot()
+    const stored = openPartsWith({ [env.doorId]: ['primary'] })
+    const { result, rerender, drawn } = renderMotionWithEarlyFrames(env, { root: rootA, stored })
+    tickOpeningMotion(rootA, result.current, FULL_STEP)
+
+    rerender({ root: env.buildRoot(), stored })
+
+    expect(drawn.at(-1)).toEqual(openPose)
+  })
+
   it('poses a new root at the open pose its door carried, before any tick', () => {
     const env = hookEnvironment()
     const { openPose } = builtAndOpenPoses(env)
