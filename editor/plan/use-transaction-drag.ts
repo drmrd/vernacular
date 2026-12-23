@@ -32,7 +32,8 @@ export interface TransactionDragOptions<Held> {
   step: (held: Held, at: Point) => DragStep<Held>
   /**
    * Runs after each send to the session, a step or the commit at the release, with what the send
-   * did. What it shows then comes after the change, which ends a sentence that stood before it.
+   * did. What it shows then comes after the change, which ends a sentence that stood before it. A
+   * drag that another write has ended sends nothing more, so it shows nothing more.
    */
   shown?: (held: Held, outcome: DispatchOutcome) => void
   /** Runs when Escape or a pointer cancel ends the drag. */
@@ -101,6 +102,22 @@ function useDiscardOutOfScope(
 }
 
 /**
+ * The drag after a step to this point. A drag that another write has ended takes no more steps; the
+ * copy makes the plan render again without what the drag showed.
+ */
+function sendStep<Held>(
+  holding: Holding<Held>,
+  at: Point,
+  { step, shown }: Pick<TransactionDragOptions<Held>, 'step' | 'shown'>,
+): Holding<Held> {
+  if (isEndedElsewhere(holding)) return { ...holding }
+  const next = step(holding.held, at)
+  const outcome = holding.transaction.update(next.commands)
+  shown?.(next.held, outcome)
+  return { ...holding, held: next.held, at }
+}
+
+/**
  * One drag on the plan as one undo step: the press opens a drag transaction, each step sends the
  * whole drag so far into it, and the release commits it. Escape, a pointer cancel, a change of the
  * scope, and an unmount discard it.
@@ -108,13 +125,8 @@ function useDiscardOutOfScope(
 export function useTransactionDrag<Held>(
   options: TransactionDragOptions<Held>,
 ): TransactionDrag<Held> {
-  const { session, description, viewport, scope, grab, step, shown, cancelled } = options
-  const sendStep = (holding: Holding<Held>, at: Point): Holding<Held> => {
-    const next = step(holding.held, at)
-    const outcome = holding.transaction.update(next.commands)
-    shown?.(next.held, outcome)
-    return { ...holding, held: next.held, at }
-  }
+  const { session, description, viewport, scope, grab, shown, cancelled } = options
+  const stepTo = (holding: Holding<Held>, at: Point) => sendStep(holding, at, options)
   const { held, update, letGo, handlers } = usePlanDrag<Holding<Held>>({
     viewport,
     grab: (at) => {
@@ -122,9 +134,10 @@ export function useTransactionDrag<Held>(
       if (grabbed === null) return null
       return { held: grabbed, transaction: createDragTransaction(session, description) }
     },
-    move: sendStep,
+    move: stepTo,
     drop: (holding, at) => {
-      const last = sendStep(holding, at)
+      const last = stepTo(holding, at)
+      if (isEndedElsewhere(last)) return
       const outcome = holding.transaction.commit()
       shown?.(last.held, outcome)
     },
@@ -141,7 +154,7 @@ export function useTransactionDrag<Held>(
   useDiscardOutOfScope(held?.transaction, letGo, scope)
   return {
     held: held === null || isEndedElsewhere(held) ? null : held.held,
-    stepAgain: () => update((holding) => (holding.at ? sendStep(holding, holding.at) : holding)),
+    stepAgain: () => update((holding) => (holding.at ? stepTo(holding, holding.at) : holding)),
     handlers,
   }
 }
