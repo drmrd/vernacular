@@ -1,14 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within, expect } from 'storybook/test'
+import type { Roof } from '../../../core'
 import {
   gutteredHipRoof,
   hipRoofWithGutters,
   HOUSE_GUTTER,
 } from '../../../core/roof/roof-gutter-samples-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
+import { gutteredEaves } from './guttered-eaves'
 import { RoofGutterSides } from './roof-gutter-sides'
 
 const SMALL_GUTTER = { ...HOUSE_GUTTER, width: 150, depth: 100 }
+
+function sidesOf(roof: Roof) {
+  const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
+  return { roof, eaves, guttered: gutteredEaves(eaves) }
+}
 
 const meta: Meta<typeof RoofGutterSides> = {
   title: 'Editor/Elements/RoofGutterSides',
@@ -23,7 +30,7 @@ export default meta
 type Story = StoryObj<typeof RoofGutterSides>
 
 export const ClosedWhileTheGuttersAgree: Story = {
-  args: { roof: gutteredHipRoof() },
+  args: sidesOf(gutteredHipRoof()),
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     await expect(screen.getByText('By side')).toBeVisible()
@@ -32,7 +39,7 @@ export const ClosedWhileTheGuttersAgree: Story = {
 }
 
 export const OpenWhileTheGuttersDiffer: Story = {
-  args: { roof: hipRoofWithGutters({ south: HOUSE_GUTTER, east: SMALL_GUTTER }) },
+  args: sidesOf(hipRoofWithGutters({ south: HOUSE_GUTTER, east: SMALL_GUTTER })),
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     await expect(screen.getByRole('checkbox', { name: 'South side' })).toBeChecked()
