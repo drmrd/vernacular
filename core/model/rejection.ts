@@ -19,6 +19,7 @@ export type RuleNameWithoutDetail =
   | 'session/transaction-ended'
   | 'stair/floor-above'
   | 'underlay/calibration'
+  | 'underlay/opacity'
 
 type RoofRuleName =
   | 'roof/id-separator'

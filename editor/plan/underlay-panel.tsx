@@ -2,13 +2,12 @@ import {
   removeUnderlay,
   setUnderlayOpacity,
   setUnderlayVisibility,
+  UNDERLAY_OPACITY_RANGE,
   type ProjectCommand,
   type Underlay,
 } from '../../core'
 import { Button, Field } from '../design-system'
 
-const OPACITY_MIN = 0
-const OPACITY_MAX = 1
 const OPACITY_STEP = 0.05
 const PERCENT = 100
 
@@ -45,8 +44,8 @@ export function UnderlayRow(props: UnderlayRowProps) {
         <input
           id={opacityInputId}
           type="range"
-          min={OPACITY_MIN}
-          max={OPACITY_MAX}
+          min={UNDERLAY_OPACITY_RANGE.min}
+          max={UNDERLAY_OPACITY_RANGE.max}
           step={OPACITY_STEP}
           value={underlay.opacity}
           onChange={(event) =>
