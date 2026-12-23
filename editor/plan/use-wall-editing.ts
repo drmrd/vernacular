@@ -16,6 +16,7 @@ import type { EditorSession } from '../../bridge'
 import { dragReadout, type DragReadout } from './drag-readout'
 import type { DrawPlanOptions, PreviewSegment } from './draw-plan'
 import { pickWallEndpoint } from './wall-editing'
+import { useDragRefusal } from './use-drag-refusal'
 import { useHeldAltKey } from './use-held-alt-key'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
@@ -135,7 +136,7 @@ function wallsAtPress(
  * handle takes that endpoint, motion snaps the moving cursor (with the fixed endpoint
  * as the origin) and shows a `moveWallEndpoint` in the session, and release commits it
  * as one undo step. Pressing or releasing Alt settles the preview onto (or off of)
- * the free angle in place, as the wall tool does.
+ * the free angle in place, as the wall tool does. A step that a rule refuses says why over the plan.
  */
 export function useWallEditing({
   session,
@@ -159,6 +160,7 @@ export function useWallEditing({
     scope,
     grab: (press) => selectedWall && grabEndpoint(selectedWall, press, viewport.scale),
     step: follow,
+    ...useDragRefusal(),
   })
   const freeAngle = useHeldAltKey(selectedWall !== null)
   const origin = held?.preview.start
