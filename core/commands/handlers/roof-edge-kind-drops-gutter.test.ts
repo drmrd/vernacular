@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import type { Roof, RoofEdge, RoofEdgeKind } from '../../model/roof'
 import type { Project } from '../../model/types'
-import { gutteredHipRoof } from '../../roof/roof-gutter-samples-test-support'
-import { setRoofEdgeKinds, setRoofForm } from './roof-commands'
-import { GROUND_FLOOR_ID, projectWithRoofs, roofDispatcher } from './roof-commands-test-support'
+import {
+  gutteredHipRoof,
+  HOUSE_GUTTER,
+  roofWithGutterLeftOnGable,
+  roofWithNoGutterOnGable,
+} from '../../roof/roof-gutter-samples-test-support'
+import {
+  setRoofEdgeGutters,
+  setRoofEdgeKinds,
+  setRoofForm,
+  setRoofParameters,
+} from './roof-commands'
+import {
+  GROUND_FLOOR_ID,
+  projectWithRoofs,
+  refusalOf,
+  roofDispatcher,
+} from './roof-commands-test-support'
 
 const ROOF_ID = 'gutter-hip'
 const GABLE_ENDS: Record<string, RoofEdgeKind> = { east: 'gable', west: 'gable' }
@@ -83,5 +98,63 @@ describe('a roof edge that is set to eave again', () => {
     dispatcher.dispatch(setKinds({ east: 'eave' }))
 
     expect(groundRoof(project)).toStrictEqual(gutteredHipRoof())
+  })
+})
+
+describe('a roof whose gable stores a gutter', () => {
+  const LEFT_ID = 'gutter-left'
+  const STEEPER = { ...PARAMETERS, pitch: 0.75 }
+
+  function houseWithGutterLeftOnGable() {
+    const project = projectWithRoofs([roofWithGutterLeftOnGable()])
+    return { project, dispatcher: roofDispatcher(project) }
+  }
+
+  it('loses that gutter at the next pitch change, and one undo gives the stored roof back', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+
+    const outcome = dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, LEFT_ID, STEEPER))
+
+    expect(outcome.status).toBe('applied')
+    expect(groundRoof(project)).toStrictEqual(roofWithNoGutterOnGable({ pitch: 0.75 }))
+
+    dispatcher.undo()
+
+    expect(groundRoof(project)).toStrictEqual(roofWithGutterLeftOnGable())
+  })
+
+  it('loses that gutter when another edge changes its kind', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+
+    dispatcher.dispatch(setRoofEdgeKinds(GROUND_FLOOR_ID, LEFT_ID, { east: 'eave' }))
+
+    expect(groundRoof(project)).toStrictEqual(roofWithNoGutterOnGable())
+  })
+
+  it('has no gutter on the gable that a command makes an eave', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+
+    dispatcher.dispatch(setRoofEdgeKinds(GROUND_FLOOR_ID, LEFT_ID, { west: 'eave' }))
+
+    const west = groundRoof(project)?.outline.find((edge) => edge.id === 'west')
+    expect(west?.kind).toBe('eave')
+    expect(west).not.toHaveProperty('gutter')
+  })
+
+  it('loses that gutter when an eave loses its own', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+
+    dispatcher.dispatch(setRoofEdgeGutters(GROUND_FLOOR_ID, LEFT_ID, { south: null }))
+
+    const guttered = groundRoof(project)?.outline.filter((edge) => 'gutter' in edge)
+    expect(guttered?.map(({ id }) => id)).toEqual(['east', 'north'])
+  })
+
+  it('still takes no gutter on that gable from a command', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+    const command = setRoofEdgeGutters(GROUND_FLOOR_ID, LEFT_ID, { west: HOUSE_GUTTER })
+
+    expect(refusalOf(dispatcher, command).rule).toBe('roof/gutter-on-eave')
+    expect(groundRoof(project)).toStrictEqual(roofWithGutterLeftOnGable())
   })
 })

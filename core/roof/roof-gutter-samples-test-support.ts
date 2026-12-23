@@ -61,6 +61,13 @@ function houseHip(edges: NewRoofEdge[], overrides: Overrides): Roof {
   })
 }
 
+function withWestGable(roof: Roof, change: (edge: RoofEdge) => RoofEdge): Roof {
+  const outline = roof.outline.map((edge) =>
+    edge.id === 'west' ? { ...change(edge), kind: 'gable' as const } : edge,
+  )
+  return { ...roof, outline }
+}
+
 /** A 10 m by 8 m hip roof with a 200 by 125 mm box gutter on every eave. */
 export function gutteredHipRoof(overrides: Overrides = {}): Roof {
   return houseHip(withEaveGutters(HOUSE_EDGES, HOUSE_GUTTER), overrides)
@@ -87,6 +94,19 @@ export function gutteredGableRoof(): Roof {
       : edge,
   )
   return { ...roof, outline }
+}
+
+/**
+ * The 10 m by 8 m house after a build that does not know gutters made its west side a gable: the
+ * gable still stores the gutter it had as an eave.
+ */
+export function roofWithGutterLeftOnGable(overrides: Overrides = {}): Roof {
+  return withWestGable(gutteredHipRoof({ id: 'gutter-left', ...overrides }), (edge) => edge)
+}
+
+/** The same roof with no gutter on its west gable. */
+export function roofWithNoGutterOnGable(overrides: Overrides = {}): Roof {
+  return withWestGable(gutteredHipRoof({ id: 'gutter-left', ...overrides }), withoutEdgeGutter)
 }
 
 const LEAN_TO_EDGES: NewRoofEdge[] = [

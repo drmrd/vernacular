@@ -15,7 +15,7 @@ import {
   pressedOptions,
   renderSection,
 } from './roof-finish-section-two-plane-test-support'
-import { withGutters } from './roof-gutter-inspector-test-support'
+import { roofWithGutters, withGutters } from './roof-gutter-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -58,6 +58,14 @@ describe('RoofFinishSection "Gutter lining" option', () => {
     renderSection(hipRoofWithGutters({}))
 
     expect(optionLabels()).toEqual(['Whole roof', ...PLANES])
+  })
+
+  it('is not there when only a gable still stores a gutter', () => {
+    const roof = roofWithGutters({ west: HOUSE_GUTTER }, { west: 'gable' })
+
+    renderSection(roof)
+
+    expect(optionLabels()).not.toContain(LINING)
   })
 
   it('makes the gutter lining of the roof the active surface when chosen', async () => {

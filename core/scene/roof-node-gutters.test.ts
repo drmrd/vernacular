@@ -19,10 +19,13 @@ import {
   gutteredShortEaveRoof,
   HOUSE_GUTTER,
   hipRoofWithGutters,
+  roofWithGutterLeftOnGable,
+  roofWithNoGutterOnGable,
 } from '../roof/roof-gutter-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { projectOf } from './overlapping-roof-bodies-test-support'
 import { porchKind } from './porch-kind'
+import { roofHit } from './roof-hit'
 import { roofKind } from './roof-kind'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
@@ -175,5 +178,32 @@ describe('the roof nodes of two joined roofs after a gutter edit', () => {
 
     expect(byRoofId(second, MAIN).gutterLiners['south']).toBe('copper')
     expect(byRoofId(second, WING).gutterLiners['west']).toBe('terne')
+  })
+})
+
+describe('the node of a roof whose gable stores a gutter', () => {
+  const HIT_TOLERANCE_MM = 50
+  const SOUTH_EAVE_MIDPOINT = { x: 5000, y: -400 }
+
+  function roofNodesOf(roofs: Roof[]): readonly RoofSceneNode[] {
+    return nodesOf(createSceneGraphDeriver(registry)(projectOf(oneStory(roofs))), roofKind)
+  }
+
+  it('is there, can be selected, and has the troughs of the eaves alone', () => {
+    const [node] = roofNodesOf([roofWithGutterLeftOnGable()])
+    if (node === undefined) throw new Error('no roof node')
+
+    expect(roofHit.hitTest(node, SOUTH_EAVE_MIDPOINT, HIT_TOLERANCE_MM)).toBe(0)
+    expect(node).toEqual(roofNodesOf([roofWithNoGutterOnGable()])[0])
+    expect(Object.keys(node.gutterLiners).sort()).toEqual(['east', 'north', 'south'])
+  })
+
+  it('joins the roof beside it as it does with no gutter on the gable', () => {
+    const wing = gutteredOnEveryEave(crossGableRoof())
+
+    const nodes = roofNodesOf([roofWithGutterLeftOnGable(), wing])
+
+    expect(nodes).toHaveLength(2)
+    expect(nodes).toEqual(roofNodesOf([roofWithNoGutterOnGable(), wing]))
   })
 })

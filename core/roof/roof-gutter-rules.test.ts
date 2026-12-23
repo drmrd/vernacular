@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { MAXIMUM_GUTTER_WIDTH_MM, checkedRoof } from '../index'
 import type { Roof, RoofGutter } from '../index'
+import {
+  roofWithGutterLeftOnGable,
+  roofWithNoGutterOnGable,
+} from './roof-gutter-samples-test-support'
+import { acceptedRoof } from './roof-rules'
 import { sampleRoof } from './roof-samples-test-support'
 
 const LARGEST_WIDTH_MM = 600
@@ -64,5 +69,29 @@ describe('checkedRoof with a box gutter', () => {
     const roof = withGutterOn(sampleRoof({ west: kind }), LAST_SIDE)
 
     expect(() => checkedRoof(roof)).toThrow(EAVE_RULE)
+  })
+})
+
+describe('acceptedRoof with a gutter stored on an edge that is no eave', () => {
+  it('accepts a roof whose gable stores a gutter and reads that gable without it', () => {
+    expect(acceptedRoof(roofWithGutterLeftOnGable())).toStrictEqual(roofWithNoGutterOnGable())
+  })
+
+  it('leaves the stored roof as it is', () => {
+    const stored = roofWithGutterLeftOnGable()
+
+    acceptedRoof(stored)
+
+    expect(stored).toStrictEqual(roofWithGutterLeftOnGable())
+  })
+
+  it('gives back the very roof that has gutters on eaves only', () => {
+    const roof = roofWithNoGutterOnGable()
+
+    expect(acceptedRoof(roof)).toBe(roof)
+  })
+
+  it('still rejects a roof with a gutter too wide for its eave', () => {
+    expect(acceptedRoof(gutteredOnOneEave({ width: LARGEST_WIDTH_MM + 1 }))).toBeUndefined()
   })
 })
