@@ -1,8 +1,19 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { ROOF_KIND_ID, type SurfaceRef } from '../../core'
+import {
+  colorFromHex,
+  ROOF_KIND_ID,
+  solidTreatment,
+  surfaceKey,
+  type RoofSceneNode,
+  type SurfaceRef,
+} from '../../core'
+import { HOUSE_GUTTER } from '../../core/roof/roof-gutter-samples-test-support'
+import type { MaterialProvider } from '../materials/material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
+import { gutteredHipRoofNode } from '../scene/roof-gutter-node-test-support'
 import { meshesOf } from '../scene/opening-motion-test-support'
 import { sampleGableRoofNode, sampleHipRoofNode } from '../scene/roof-node-test-support'
 import { surfaceTableOf } from '../scene/wall-surface-table'
@@ -87,5 +98,66 @@ describe('roofBuilder', () => {
     const build = roofBuilder.reconcile([sampleHipRoofNode()], context, undefined)
 
     expect(build.uncoveredTop).toBe(0)
+  })
+})
+
+const LINING_PAINT_HEX = '#2f6f4f'
+
+/** A new node on each call, so that the builder sees a node it has not built. */
+const gutteredNode = (): RoofSceneNode =>
+  gutteredHipRoofNode({
+    south: { ...HOUSE_GUTTER, liner: 'copper' },
+    east: { ...HOUSE_GUTTER, liner: 'epdm' },
+  })
+
+function builtMeshes(
+  node: RoofSceneNode,
+  materials: MaterialProvider = new NeutralMaterialProvider(),
+) {
+  return meshesOf(onlyObject(roofBuilder.reconcile([node], floorContext(materials), undefined)))
+}
+
+function kindOf(mesh: THREE.Mesh): SurfaceRef['kind'] | undefined {
+  return (mesh.userData.surface as SurfaceRef | undefined)?.kind
+}
+
+const liningOf = (meshes: readonly THREE.Mesh[]) =>
+  meshes.filter((mesh) => kindOf(mesh) === 'roof-gutter')
+
+describe('roofBuilder with box gutters', () => {
+  it('adds one lining mesh for each gutter part, and none for a roof without gutters', () => {
+    const node = gutteredNode()
+    const { floors, sides, ends } = node.gutters
+    const partCount = floors.length + sides.length + ends.length
+    const bare = { ...node, gutters: { floors: [], sides: [], ends: [] }, gutterLiners: {} }
+
+    const meshes = builtMeshes(node)
+
+    expect(partCount).toBeGreaterThan(0)
+    expect(liningOf(meshes)).toHaveLength(partCount)
+    expect(liningOf(builtMeshes(bare))).toEqual([])
+    expect(meshes).toHaveLength(builtMeshes(bare).length + partCount)
+  })
+
+  it('draws every lining mesh with one material in the saved lining color, and no trim', () => {
+    const node = gutteredNode()
+    expect(liningOf(builtMeshes(node)).length).toBeGreaterThan(0)
+    const treatment = solidTreatment(colorFromHex(LINING_PAINT_HEX), 'matte')
+    const paint = { [surfaceKey(node.gutterSurface)]: treatment }
+    const provider = new PhysicalMaterialProvider({ paint })
+
+    const meshes = builtMeshes(gutteredNode(), provider)
+
+    const [lining, ...others] = new Set(liningOf(meshes).map((mesh) => mesh.material))
+    expect(others).toEqual([])
+    expect((lining as THREE.MeshStandardMaterial | undefined)?.color.getHex()).toBe(
+      new THREE.Color(LINING_PAINT_HEX).getHex(),
+    )
+    const trim = meshes.filter((mesh) => kindOf(mesh) === 'roof-trim')
+    expect(trim.length).toBeGreaterThan(0)
+    for (const mesh of trim) {
+      expect(mesh.material).toBe(provider.material('trim', node.trimSurface))
+      expect(mesh.material).not.toBe(lining)
+    }
   })
 })
