@@ -3,7 +3,7 @@
 
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
-import { setChimney } from '../handlers/chimney-commands'
+import { addChimney, setChimney } from '../handlers/chimney-commands'
 import { setSiteGradeElevation, setSiteLocation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
@@ -12,7 +12,13 @@ import { addStair } from '../handlers/stair-commands'
 import { renameProject, setFloorCeilingHeight } from '../handlers/project-commands'
 import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-commands'
 import { addWall } from '../handlers/wall-commands'
-import { createDimension, createOpening, createStair, createUnderlay } from '../../model/factories'
+import {
+  createChimney,
+  createDimension,
+  createOpening,
+  createStair,
+  createUnderlay,
+} from '../../model/factories'
 import { boxRoof } from './box-roof'
 import {
   FIXTURE_DOOR_TYPE,
@@ -96,6 +102,12 @@ const ROOF_ON_THE_MAIN_ROOF = boxRoof('roof-added', {
   depthMm: SIDE_WALL_LENGTH_MM,
 })
 
+const STACK_ON_THE_MAIN_STACK = createChimney({
+  id: 'chimney-added',
+  position: { x: 0, y: 0 },
+  baseFloorId: FIXTURE_IDS.groundFloor,
+})
+
 export const OTHER_RULE_SAMPLES = [
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { width: 0 })),
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { depth: 0 })),
@@ -131,4 +143,5 @@ export const OTHER_RULE_SAMPLES = [
   entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
   entry('floor/height', () => setFloorCeilingHeight(ids.groundFloor, 0)),
   entry('roof/distinct-footprint', () => addRoofs(ids.groundFloor, [ROOF_ON_THE_MAIN_ROOF])),
+  entry('chimney/no-overlap', () => addChimney(STACK_ON_THE_MAIN_STACK)),
 ]
