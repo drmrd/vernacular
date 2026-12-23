@@ -1,4 +1,4 @@
-import type { Roof, RoofEdge, RoofGutter } from '../../model/roof'
+import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter } from '../../model/roof'
 import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
@@ -127,13 +127,27 @@ function requireEdgesOnRoof(roof: Roof, edgeIds: readonly string[]): void {
   requireRule(unknown === undefined, 'roof/no-such-edge', `Roof ${roof.id} has no edge ${unknown}`)
 }
 
+// An edge with no gutter has no `gutter` key, as in a saved file.
+function withGutter(edge: RoofEdge, gutter: RoofGutter | null): RoofEdge {
+  const next: RoofEdge = { ...edge }
+  if (gutter === null) delete next.gutter
+  else next.gutter = gutter
+  return next
+}
+
+// Only an eave can have a gutter, so an edge that stops being one loses it.
+function withKind(edge: RoofEdge, kind: RoofEdgeKind): RoofEdge {
+  const next: RoofEdge = { ...edge, kind }
+  return kind === 'eave' ? next : withGutter(next, null)
+}
+
 function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
   requireEdgesOnRoof(roof, Object.keys(kinds))
   return checkedRoof({
     ...roof,
     outline: roof.outline.map((edge) => {
       const kind = Object.hasOwn(kinds, edge.id) ? kinds[edge.id] : undefined
-      return kind === undefined ? edge : { ...edge, kind }
+      return kind === undefined ? edge : withKind(edge, kind)
     }),
   })
 }
@@ -150,14 +164,6 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
       withRoofChanged(floor, params.roofId, (roof) => withEdgeKinds(roof, params.kinds)),
     )
   },
-}
-
-// An edge with no gutter has no `gutter` key, as in a saved file.
-function withGutter(edge: RoofEdge, gutter: RoofGutter | null): RoofEdge {
-  const next: RoofEdge = { ...edge }
-  if (gutter === null) delete next.gutter
-  else next.gutter = gutter
-  return next
 }
 
 function withEdgeGutters(roof: Roof, gutters: SetRoofEdgeGuttersParams['gutters']): Roof {
