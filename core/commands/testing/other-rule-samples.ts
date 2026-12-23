@@ -4,7 +4,7 @@
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
 import { setChimney } from '../handlers/chimney-commands'
-import { setSiteGradeElevation } from '../handlers/site-commands'
+import { setSiteGradeElevation, setSiteLocation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
 import { addDimension } from '../handlers/dimension-commands'
@@ -118,4 +118,5 @@ export const OTHER_RULE_SAMPLES = [
     calibrateUnderlay(ids.groundFloor, ids.mainUnderlay, PLACEMENT_WITH_NO_SCALE),
   ),
   entry('underlay/opacity', () => setUnderlayOpacity(ids.groundFloor, ids.mainUnderlay, 2)),
+  entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
 ]
