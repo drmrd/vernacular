@@ -29,6 +29,14 @@ describe('advanceDimensionTool', () => {
     })
   })
 
+  it('cancels a measurement shorter than the length tolerance', () => {
+    const measuring = advanceDimensionTool(IDLE_DIMENSION_TOOL, { x: 100, y: 100 }, 'floor-1').state
+    const result = advanceDimensionTool(measuring, { x: 100.0005, y: 100 }, 'floor-1')
+
+    expect(result.state).toEqual(IDLE_DIMENSION_TOOL)
+    expect(result.command).toBeUndefined()
+  })
+
   it('emits a command whose type and parameters belong together', () => {
     expectTypeOf<NonNullable<DimensionToolResult['command']>>().toEqualTypeOf<
       ProjectCommand<typeof ADD_DIMENSION>

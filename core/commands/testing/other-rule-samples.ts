@@ -7,8 +7,9 @@ import { setChimney } from '../handlers/chimney-commands'
 import { setSiteGradeElevation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
+import { addDimension } from '../handlers/dimension-commands'
 import { addWall } from '../handlers/wall-commands'
-import { createOpening } from '../../model/factories'
+import { createDimension, createOpening } from '../../model/factories'
 import { boxRoof } from './box-roof'
 import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
@@ -62,6 +63,12 @@ const OPENING_PAST_THE_END = createOpening({
   position: BEYOND_THE_MAIN_WALL_MM,
 })
 
+const DIMENSION_OF_NO_LENGTH = createDimension({
+  id: 'dimension-of-no-length',
+  start: CLEAR_OF_THE_WALLS,
+  end: CLEAR_OF_THE_WALLS,
+})
+
 export const OTHER_RULE_SAMPLES = [
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { width: 0 })),
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { depth: 0 })),
@@ -87,4 +94,5 @@ export const OTHER_RULE_SAMPLES = [
   entry('wall/minimum-length', () =>
     addWall(ids.groundFloor, CLEAR_OF_THE_WALLS, CLEAR_OF_THE_WALLS),
   ),
+  entry('dimension/minimum-length', () => addDimension(ids.groundFloor, DIMENSION_OF_NO_LENGTH)),
 ]
