@@ -3,6 +3,8 @@
 
 import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from '../commands/testing/extensions-fixture'
 import type { ElementRef } from '../elements/element-ref'
+import { elementRefOf } from '../elements/element-ref-test-support'
+import { roomIdFromRecord } from '../topology/room-ids'
 import { createChimney, createDimension, createOpening, createStair, createWall } from './factories'
 import { groundFloorOf, itemOf, storedBreak, type StoredBreak } from './stored-break-test-support'
 import type { Opening, Project } from './types'
@@ -40,6 +42,7 @@ const mainOpening = (project: Project) => itemOf(groundFloorOf(project).openings
 const furniture = (project: Project) => itemOf(groundFloorOf(project).furniture, ids.furniture)
 const underlay = (project: Project) => itemOf(groundFloorOf(project).underlays, ids.mainUnderlay)
 const chimney = (project: Project) => itemOf(project.chimneys, ids.mainChimney)
+const roomRecord = (project: Project) => itemOf(project.roomRecords, ids.mainRoomRecord)
 
 const OPENING_PLACE_BREAKS = [
   storedBreak('opening/host-wall', 'an opening on no wall', {
@@ -72,6 +75,10 @@ function onElement<Name extends StoredBreak['rule']>(
 
 const mainDoor = (change: Change) => ({ kind: 'opening', id: ids.mainOpening, change })
 const theFurniture = (change: Change) => ({ kind: 'furniture', id: ids.furniture, change })
+const theRoom = (change: Change) => ({
+  ...elementRefOf(roomIdFromRecord(ids.mainRoomRecord)),
+  change,
+})
 
 const LENGTH_BREAKS = [
   onElement('length/positive', 'a wall of no thickness', {
@@ -130,6 +137,20 @@ const LENGTH_BREAKS = [
     'a negative projection',
     mainDoor((project) => {
       mainOpening(project).projection = -1
+    }),
+  ),
+  onElement(
+    'length/positive',
+    'a room with no ceiling height',
+    theRoom((project) => {
+      roomRecord(project).ceilingHeight = 0
+    }),
+  ),
+  onElement(
+    'length/positive',
+    'a room with a ceiling below its floor',
+    theRoom((project) => {
+      roomRecord(project).ceilingHeight = -1
     }),
   ),
 ]

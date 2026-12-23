@@ -18,6 +18,7 @@ const ADDED = 'bay-added'
 const FREE_POSITION_MM = 600
 const FREE_WIDTH_MM = 600
 const FREE_DEPTH_MM = 400
+const OVER_THE_FREE_BAY_MM = 700
 const NARROW_WIDTH_MM = 100
 const PAST_THE_END_MM = 3900
 const JOINT_IN_THE_BAY_MM = 500
@@ -133,4 +134,21 @@ const BAY_ACROSS_A_WALL_END = storedBreak('bay/clear-span', 'a wall that joins i
   elements: [{ kind: 'bay', id: ADDED }],
 })
 
-export const STORED_BAY_BREAKS = [...BAY_SIZE_BREAKS, ...BAY_WINDOW_BREAKS, BAY_ACROSS_A_WALL_END]
+/** Two bays from 300 to 900 and from 400 to 1000 of the main wall, on the same side of it. */
+const TWO_BAYS_IN_ONE_PLACE = storedBreak('bay/clear-span', 'two bays that overlap on one wall', {
+  change: (project) => {
+    const over = freeBay({ id: 'bay-over', position: OVER_THE_FREE_BAY_MM })
+    groundFloorOf(project).bays = [freeBay(), over]
+  },
+  elements: [
+    { kind: 'bay', id: ADDED },
+    { kind: 'bay', id: 'bay-over' },
+  ],
+})
+
+export const STORED_BAY_BREAKS = [
+  ...BAY_SIZE_BREAKS,
+  ...BAY_WINDOW_BREAKS,
+  BAY_ACROSS_A_WALL_END,
+  TWO_BAYS_IN_ONE_PLACE,
+]
