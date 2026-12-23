@@ -30,6 +30,8 @@ export interface LiveEntryOptions {
   /** Absent for a field that applies its value only when the edit ends. */
   liveEdit: LiveEntryEdit | undefined
   storedValue: number | undefined
+  /** The text of the stored value, which can be rounded. */
+  storedText: string
   draft: EntryDraft
   read: (text: string) => EntryReading
   send: (value: number) => CommitOutcome
@@ -63,25 +65,47 @@ interface SentValue {
   refusal: string | null
 }
 
+/** A stored value and the text that shows it. */
+interface ShownValue {
+  value: number | undefined
+  text: string
+}
+
 /**
- * The value last sent. A stored value that turns into another one was written elsewhere: that ends
- * the refusal under the field, and the value last sent no longer counts as sent.
+ * The value last sent, and the value from before the edit. A stored value that turns into another
+ * one was written elsewhere: that ends the refusal under the field, the value last sent no longer
+ * counts as sent, and the edit goes on from the new value.
  */
-function useSentValue({ liveEdit, storedValue, draft }: LiveEntryOptions) {
+function useEditValues({ liveEdit, storedValue, storedText, draft }: LiveEntryOptions) {
+  const stored: ShownValue = { value: storedValue, text: storedText }
   const [sent, setSent] = useState<SentValue>()
+  const [first, setFirst] = useState(stored)
   const [seenValue, setSeenValue] = useState(storedValue)
   if (seenValue !== storedValue) {
     setSeenValue(storedValue)
-    if (storedValue !== sent?.value) setSent(undefined)
+    if (storedValue !== sent?.value) {
+      setSent(undefined)
+      setFirst(stored)
+    }
     if (liveEdit) draft.setError(null)
   }
-  return [sent, setSent] as const
+  return { sent, setSent, first, startFromStored: () => setFirst(stored) }
+}
+
+/** The text of the value from before the edit stands for that value, not for its rounded number. */
+function readExactly(
+  text: string,
+  first: ShownValue,
+  read: LiveEntryOptions['read'],
+): EntryReading {
+  const { value } = first
+  return value !== undefined && text.trim() === first.text ? { value } : read(text)
 }
 
 /** Reads the text and sends its value. Each reader returns what stands against the text, if any. */
 function useEntrySending(options: LiveEntryOptions) {
   const { draft, read, send } = options
-  const [sent, setSent] = useSentValue(options)
+  const { sent, setSent, first, startFromStored } = useEditValues(options)
   // The text has changed since it was last read.
   const [heldBack, setHeldBack] = useState(false)
 
@@ -98,18 +122,23 @@ function useEntrySending(options: LiveEntryOptions) {
 
   function readWith(sendReading: (value: number) => string | null): string | null {
     setHeldBack(false)
-    const reading = read(draft.text)
+    const reading = readExactly(draft.text, first, read)
     return 'value' in reading ? sendReading(reading.value) : reading.problem
   }
 
+  function holdBack(): void {
+    if (!draft.edited) startFromStored()
+    setHeldBack(true)
+  }
+
   function isHalfTyped(): boolean {
-    const reading = read(draft.text)
+    const reading = readExactly(draft.text, first, read)
     return 'problem' in reading && reading.halfTyped
   }
 
   return {
     heldBack: heldBack && draft.edited,
-    holdBack: () => setHeldBack(true),
+    holdBack,
     isHalfTyped,
     readOnce: () => readWith(sendIfNew),
     // A refused value goes out again on request, because another field may have made room for it.

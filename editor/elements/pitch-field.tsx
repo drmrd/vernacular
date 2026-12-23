@@ -65,6 +65,7 @@ function usePitchEntry({ pitch, units, onCommitPitch, rules, liveEdit }: PitchEn
   const live = useLiveEntry({
     liveEdit,
     storedValue: pitch,
+    storedText: shown,
     draft: { ...following, error, setError, showStored: () => settleOn(shown) },
     read: (typed) => readPitch(typed, units, rules),
     // The text is rounded, so a value that prints as the one shown would shift a finer pitch.

@@ -180,6 +180,7 @@ function useLiveLengthEntry(
   return useLiveEntry({
     liveEdit,
     storedValue: valueMm,
+    storedText: entryText(valueMm, entry.entryUnit),
     draft: { ...entry, showStored: () => entry.showValue(valueMm, entry.entryUnit) },
     read: (text) => readLength(text, entry.entryUnit),
     send: onCommitMm,

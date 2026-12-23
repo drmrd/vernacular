@@ -65,6 +65,7 @@ function useAngleEntry(props: AngleFieldProps) {
   const live = useLiveEntry({
     liveEdit,
     storedValue: rotation,
+    storedText: shown,
     draft,
     read: readAngle,
     send: (angle) => (formatDegrees(angle) === shown ? undefined : onCommit(angle)),
