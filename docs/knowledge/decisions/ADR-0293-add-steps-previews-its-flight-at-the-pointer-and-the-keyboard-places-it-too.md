@@ -255,11 +255,12 @@ speaks "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the
 them and a click adds them". With the orbit camera a click on the 3D pane adds nothing, so the
 armed sentence for a click is used there only while no open side has room. The placement then has no
 candidate for the keys to go on from, so the change of the porch that makes the room shows and
-speaks the start. Later changes are silent again. A switch back to a view with the plan keeps the
-ghost and its candidate point where they stood, keeps the marks, and drops the notice of the 3D
-pane. The ghost stays there until the next aim, pointer move, or arrow key. Escape ends the
-placement in every view, unless a field has the focus. While the canvas holds the pointer, the first
-Escape frees the pointer and the next one ends the placement.
+speaks the start. Later changes are silent again. An aim in Walk sets a candidate, and then the
+first Enter shows the steps when room returns. A switch back to a view with the plan keeps the ghost
+and its candidate point where they stood, keeps the marks, and drops the notice of the 3D pane. The
+ghost stays there until the next aim, pointer move, or arrow key. Escape ends the placement in every
+view, unless a field has the focus. While the canvas holds the pointer, the first Escape frees the
+pointer and the next one ends the placement.
 
 ### The arrow keys in the 3D-only view
 
