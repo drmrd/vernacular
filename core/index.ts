@@ -759,6 +759,7 @@ export {
   MM_PER_INCH,
   MM_PER_METER,
   centimetersToMillimeters,
+  entryRoundingMm,
   feetToMillimeters,
   formatAdaptiveLength,
   formatArea,

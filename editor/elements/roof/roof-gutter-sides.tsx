@@ -1,8 +1,14 @@
 import { useState } from 'react'
-import type { Roof, RoofEdge, RoofGutter, UnitSystem } from '../../../core'
+import {
+  sameRoofGutter,
+  type Roof,
+  type RoofEdge,
+  type RoofGutter,
+  type UnitSystem,
+} from '../../../core'
 import { Stack } from '../../design-system'
 import type { CommitOutcome } from '../../plan/rejection-message'
-import { gutteredEaves, sharedGutter } from './guttered-eaves'
+import { gutteredEaves, matchedToOthers, sharedGutter, type GutteredEave } from './guttered-eaves'
 import { GutterFields } from './roof-gutter-fields'
 import { roofSideNames } from './roof-side-names'
 
@@ -12,10 +18,13 @@ interface GutterSideProps {
   name: string
   units: UnitSystem
   newGutter: RoofGutter
+  /** The other eaves of the roof with a gutter. */
+  others: readonly GutteredEave[]
   onChange: (gutter: RoofGutter | null) => CommitOutcome
 }
 
-function GutterSide({ roofId, eave, name, units, newGutter, onChange }: GutterSideProps) {
+function GutterSide(props: GutterSideProps) {
+  const { roofId, eave, name, units, newGutter, others, onChange } = props
   const { id, gutter } = eave
   return (
     <>
@@ -37,7 +46,10 @@ function GutterSide({ roofId, eave, name, units, newGutter, onChange }: GutterSi
           }}
           gutter={gutter}
           units={units}
-          onChange={(changes) => onChange({ ...gutter, ...changes })}
+          onChange={(changes) => {
+            const changed = { ...gutter, ...matchedToOthers(changes, others, units) }
+            return sameRoofGutter(changed, gutter) ? undefined : onChange(changed)
+          }}
         />
       )}
     </>
@@ -84,6 +96,7 @@ export function RoofGutterSides({
             name={names.get(eave.id) ?? ''}
             units={units}
             newGutter={newGutter}
+            others={guttered.filter(({ id }) => id !== eave.id)}
             onChange={(gutter) => onChange({ [eave.id]: gutter })}
           />
         ))}
