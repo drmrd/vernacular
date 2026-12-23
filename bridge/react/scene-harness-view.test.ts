@@ -65,6 +65,8 @@ const ENVIRONMENT_WITH_POSE: HarnessEnvironment = {
   cameraPose: ENVIRONMENT_CAMERA_POSE,
 }
 
+const EVERY_ROOF_BACK_WALL_Z = -7000
+
 describe('resolveHarnessCameraPose', () => {
   it('prefers the environment camera pose for a geometry with no override', () => {
     expect(resolveHarnessCameraPose('shell', ENVIRONMENT_WITH_POSE)).toBe(ENVIRONMENT_CAMERA_POSE)
@@ -89,6 +91,15 @@ describe('resolveHarnessCameraPose', () => {
       near: 100,
       far: 40000,
     })
+  })
+
+  it('looks at the building with every roof shape from its front and from behind', () => {
+    const front = resolveHarnessCameraPose('every-roof-building')
+    const rear = resolveHarnessCameraPose('every-roof-building-rear')
+
+    // World z is the negative of plan y, and the front of the building is on plan y = 0.
+    expect(front?.position.z).toBeGreaterThan(0)
+    expect(rear?.position.z).toBeLessThan(EVERY_ROOF_BACK_WALL_Z)
   })
 
   it('auto-frames (undefined) with neither an environment pose nor a geometry override', () => {
