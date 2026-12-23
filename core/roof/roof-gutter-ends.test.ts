@@ -59,6 +59,7 @@ describe('the box gutter of a gable roof', () => {
 
     expect(ends).toHaveLength(GABLE_ENDS.length)
     expect(ends.every((end) => end.roofId === 'gutter-gable')).toBe(true)
+    expect(ends.every((end) => end.atRake)).toBe(true)
     for (const expected of GABLE_ENDS) {
       expectFacing(endAt(ends, expected, GABLE_HEIGHTS), expected.faces)
     }
@@ -123,6 +124,7 @@ describe('the box gutter of a lean-to against a wall', () => {
     const { ends } = parts()
 
     expect(edgeIdsOf(ends)).toEqual(['east', 'west'])
+    expect(ends.some((end) => end.atRake)).toBe(false)
     for (const expected of LEAN_TO_ENDS) {
       expectFacing(endAt(ends, expected, LEAN_TO_HEIGHTS), expected.faces)
     }

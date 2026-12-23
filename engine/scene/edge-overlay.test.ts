@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { addEdgeOverlay, applyEdgeOverlay } from './edge-overlay'
+import { addEdgeOverlay, applyEdgeOverlay, limitEdgeOverlay } from './edge-overlay'
 
 const edgeChildren = (object: THREE.Object3D): THREE.LineSegments[] =>
   object.children.filter(
@@ -56,5 +56,27 @@ describe('applyEdgeOverlay', () => {
     applyEdgeOverlay(root, { edgeOverlay: true })
 
     expect(edgeChildren(mesh)).toHaveLength(1)
+  })
+})
+
+describe('limitEdgeOverlay', () => {
+  const ONE_LINE_ON_THE_FRONT_FACE = [-50, -50, 50, 50, -50, 50]
+
+  it('draws the limited lines after their mesh, so they show at an equal depth', () => {
+    const { root, mesh } = boxMeshInGroup()
+    limitEdgeOverlay(mesh, ONE_LINE_ON_THE_FRONT_FACE)
+
+    addEdgeOverlay(root)
+
+    expect(mesh.renderOrder).toBe(0)
+    expect(edgeChildren(mesh).map((lines) => lines.renderOrder)).toEqual([1])
+  })
+
+  it('leaves the lines of a mesh without a limit in the order of the mesh', () => {
+    const { root, mesh } = boxMeshInGroup()
+
+    addEdgeOverlay(root)
+
+    expect(edgeChildren(mesh).map((lines) => lines.renderOrder)).toEqual([0])
   })
 })

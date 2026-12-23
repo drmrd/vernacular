@@ -319,4 +319,14 @@ describe('a box gutter of a low wing that runs into a gable wall of another body
       expect(joinedGeometryOf(project, ROW_MAIN).gutters).toEqual(NO_PARTS)
     },
   )
+
+  it.each(bothOrders(rowMain, gutteredOnEveryEave(lowWingRoof())))(
+    'marks the ends at its own rake and not those at the wall, in order %#',
+    (project) => {
+      const { ends } = joinedGeometryOf(project, LOW_WING).gutters
+
+      const isAtWall = ({ corners }: (typeof ends)[number]) => Math.abs(corners[0].x) < 1
+      expect(ends.map((end) => end.atRake)).toEqual(ends.map((end) => !isAtWall(end)))
+    },
+  )
 })

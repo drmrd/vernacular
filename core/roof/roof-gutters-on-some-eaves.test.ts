@@ -104,6 +104,7 @@ describe('a box gutter on the south eave of a hip roof alone', () => {
       [SOUTH_END_WEST, HOUSE_HEIGHTS],
       [SOUTH_END_EAST, HOUSE_HEIGHTS],
     ])
+    expect(geometryOf(roof()).gutters.ends.some((end) => end.atRake)).toBe(false)
   })
 
   it('cuts the south face only, and leaves the trim as it is', () => {
