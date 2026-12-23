@@ -5,7 +5,7 @@ import { BAY_MESSAGES, type Bay } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
 import { SAMPLE_GLAZING, SAMPLE_WINDOW, sampleBoxBay } from '../../../core/bay/bay-test-support'
 import { bayWithWindowsOfEachKind } from './bay-facet-windows-test-support'
-import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import { enter, lockButton, renderBayInspector, storedBay } from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -44,11 +44,11 @@ const REFUSED_PRESSES: ReadonlyArray<[string, RefusedPress]> = [
     },
   ],
   [
-    'linking side angles that would cross at the angle of the left side',
+    'locking two sides that would cross at the angle of the left side',
     {
       bay: UNEQUAL_SIDES,
       message: BAY_MESSAGES.frontTooShort,
-      press: () => userEvent.setup().click(screen.getByLabelText('Keep side angles equal')),
+      press: () => userEvent.setup().click(lockButton()),
     },
   ],
   [
@@ -88,12 +88,12 @@ describe('a press in a bay inspector that a rule refuses', () => {
     },
   )
 
-  it('leaves the side angles unlinked after a refused link', async () => {
+  it('leaves the lock released after a refused press of it', async () => {
     renderBayInspector(UNEQUAL_SIDES)
 
-    await userEvent.setup().click(screen.getByLabelText('Keep side angles equal'))
+    await userEvent.setup().click(lockButton())
 
-    expect(screen.getByLabelText('Keep side angles equal')).not.toBeChecked()
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
   })
 })
 

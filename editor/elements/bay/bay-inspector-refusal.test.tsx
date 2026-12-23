@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { BAY_MESSAGES } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
 import { bayWithWindowsOfEachKind } from './bay-facet-windows-test-support'
-import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import { enter, lockButton, renderBayInspector, storedBay } from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -51,25 +51,23 @@ describe('a value of a bay inspector that a rule refuses', () => {
   )
 })
 
-describe('the link of the side angles of a bay inspector', () => {
-  const LINK = 'Keep side angles equal'
-
-  it('shows the link off and stores nothing when it is switched off', async () => {
+describe('the lock of the two sides of a bay inspector', () => {
+  it('shows itself released and stores nothing when it is pressed off', async () => {
     const { session } = renderBayInspector()
 
-    await userEvent.setup().click(screen.getByLabelText(LINK))
+    await userEvent.setup().click(lockButton())
 
-    expect(screen.getByLabelText(LINK)).not.toBeChecked()
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
     expect(storedBay(session)).toEqual(southBay())
     expect(session.canUndo()).toBe(false)
   })
 
-  it('gives both sides the angle of the left side when it is switched on again', async () => {
+  it('gives both sides the angle of the left side when it is pressed on again', async () => {
     const { session } = renderBayInspector(southBay({ endSideAngle: 60 }))
 
-    await userEvent.setup().click(screen.getByLabelText(LINK))
+    await userEvent.setup().click(lockButton())
 
     expect(storedBay(session)).toEqual(southBay({ sideAngle: 60 }))
-    expect(screen.getByLabelText(LINK)).toBeChecked()
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
   })
 })

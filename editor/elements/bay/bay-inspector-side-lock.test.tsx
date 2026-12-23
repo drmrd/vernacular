@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { act, cleanup, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Bay } from '../../../core'
+import { southBay } from '../../../core/bay/bay-house-test-support'
+import { enter, lockButton, renderBayInspector, storedBay } from './bay-inspector-test-support'
+
+afterEach(cleanup)
+
+const HINT = 'Follows the left side while both sides are kept equal'
+const CAPTION = 'Left and right are as seen from inside the room, facing the bay.'
+const LEFT_FIELDS = ['Left side', 'Left side angle']
+const RIGHT_FIELDS = ['Right side', 'Right side angle']
+
+async function pressLock(): Promise<void> {
+  await userEvent.setup().click(lockButton())
+}
+
+function expectEditableWithNoHint(label: string): void {
+  const field = screen.getByLabelText(label)
+  expect(field, label).not.toHaveAttribute('readonly')
+  expect(field, label).not.toHaveAccessibleDescription(HINT)
+}
+
+describe('the lock of the two sides of a canted bay', () => {
+  it.each<{ given: string; bay: Bay; pressed: string }>([
+    { given: 'one stored angle', bay: southBay(), pressed: 'true' },
+    { given: 'two stored angles', bay: southBay({ endSideAngle: 60 }), pressed: 'false' },
+  ])('is a toggle button with aria-pressed $pressed for a bay with $given', (shown) => {
+    renderBayInspector(shown.bay)
+
+    expect(lockButton()).toHaveAttribute('aria-pressed', shown.pressed)
+  })
+
+  it('says from where left and right are seen, above the side fields', () => {
+    renderBayInspector()
+
+    const caption = screen.getByText(CAPTION)
+
+    const left = screen.getByLabelText('Left side')
+    expect(caption.compareDocumentPosition(left) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows the right side and its angle read-only, with the values of the left side and the reason', () => {
+    renderBayInspector(southBay({ sideAngle: 60 }))
+
+    RIGHT_FIELDS.forEach((label) => {
+      const field = screen.getByLabelText(label)
+      expect(field, label).toHaveAttribute('readonly')
+      expect(field, label).not.toBeDisabled()
+      expect(field, label).toHaveAccessibleDescription(HINT)
+    })
+    expect(screen.getByLabelText('Right side')).toHaveValue('0.693')
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('60')
+    LEFT_FIELDS.forEach(expectEditableWithNoHint)
+  })
+
+  it('shows all four side fields editable, with no hint, for a bay with two stored angles', () => {
+    renderBayInspector(southBay({ endSideAngle: 60 }))
+    ;[...LEFT_FIELDS, ...RIGHT_FIELDS].forEach(expectEditableWithNoHint)
+  })
+
+  it('makes the right side and its angle editable, with no hint, when it is released', async () => {
+    renderBayInspector()
+
+    await pressLock()
+
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
+    ;[...LEFT_FIELDS, ...RIGHT_FIELDS].forEach(expectEditableWithNoHint)
+  })
+
+  it('stores nothing that is typed into a read-only right side or angle', async () => {
+    const user = userEvent.setup()
+    const { session } = renderBayInspector()
+
+    await user.type(screen.getByLabelText('Right side'), '9{Enter}')
+    await user.type(screen.getByLabelText('Right side angle'), '9{Enter}')
+
+    expect(screen.getByLabelText('Right side')).toHaveValue('0.849')
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('45')
+    expect(storedBay(session)).toEqual(southBay())
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('leaves the read-only right side and angle open to focus, the side next after the button', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+
+    lockButton().focus()
+    await user.tab()
+    expect(screen.getByLabelText('Right side')).toHaveFocus()
+
+    await user.click(screen.getByLabelText('Right side angle'))
+    expect(screen.getByLabelText('Right side angle')).toHaveFocus()
+  })
+
+  it('is released with Space and pressed again with Enter, and keeps the focus', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+    lockButton().focus()
+
+    await user.keyboard(' ')
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
+    expect(lockButton()).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(lockButton()).toHaveFocus()
+  })
+
+  it('keeps the focus after a press that changes the right side', async () => {
+    const { session } = renderBayInspector(southBay({ endSideAngle: 60 }))
+    lockButton().focus()
+
+    await userEvent.setup().keyboard('{Enter}')
+
+    expect(storedBay(session)).toEqual(southBay({ sideAngle: 60 }))
+    expect(lockButton()).toHaveFocus()
+  })
+
+  // The left side of a bay on the negative side of its wall is the one at the end of the wall, and
+  // on the positive side it is the one at the start.
+  it.each([
+    { side: 'negative', left: 60, bay: southBay({ endSideAngle: 60 }), locked: { sideAngle: 60 } },
+    {
+      side: 'positive',
+      left: 45,
+      bay: southBay({ side: 'positive', endSideAngle: 60 }),
+      locked: { side: 'positive', sideAngle: 45 },
+    },
+  ] as const)(
+    'gives both sides the angle of the left side, $left degrees, when it is pressed for a bay on the $side side',
+    async ({ bay, locked }) => {
+      const { session } = renderBayInspector(bay)
+
+      await pressLock()
+
+      expect(storedBay(session)).toEqual(southBay(locked))
+      expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
+    },
+  )
+
+  it('shows itself released after one undo brings the second side angle back', async () => {
+    const bay = southBay({ endSideAngle: 60 })
+    const { session } = renderBayInspector(bay)
+    await pressLock()
+
+    act(() => session.undo())
+
+    expect(storedBay(session)).toEqual(bay)
+    expect(session.canUndo()).toBe(false)
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('leaves the angle of the right side to be typed by itself once it is released', async () => {
+    const { session } = renderBayInspector()
+    await pressLock()
+
+    await enter('Right side angle', '60')
+
+    expect(storedBay(session)).toEqual(southBay({ sideAngle: 60, endSideAngle: 45 }))
+  })
+})

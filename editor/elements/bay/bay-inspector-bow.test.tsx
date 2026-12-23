@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BOW_WINDOW, sampleBowBay } from '../../../core/bay/bay-test-support'
-import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import { enter, LOCK_NAME, renderBayInspector, storedBay } from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -22,12 +22,13 @@ describe('the inspector of a bow', () => {
     expect(screen.getByLabelText('Width')).toBeInTheDocument()
   })
 
-  it('shows no side angles, no link between them, and no length for either side', () => {
+  it('shows no side angles, no lock of the sides, and no length for either side', () => {
     renderBayInspector(NEGATIVE_SIDE_BOW)
 
     expect(screen.queryByLabelText('Left side angle')).toBeNull()
     expect(screen.queryByLabelText('Right side angle')).toBeNull()
-    expect(screen.queryByLabelText('Keep side angles equal')).toBeNull()
+    expect(screen.queryByRole('button', { name: LOCK_NAME })).toBeNull()
+    expect(screen.queryByText(/as seen from inside the room/)).toBeNull()
     expect(screen.queryByLabelText('Left side')).toBeNull()
     expect(screen.queryByLabelText('Right side')).toBeNull()
   })

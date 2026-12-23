@@ -3,7 +3,13 @@ import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { southBay } from '../../../core/bay/bay-house-test-support'
 import { sampleBoxBay } from '../../../core/bay/bay-test-support'
-import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import {
+  enter,
+  LOCK_NAME,
+  lockButton,
+  renderBayInspector,
+  storedBay,
+} from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -14,8 +20,9 @@ const FIELD_ORDER = [
   'Type',
   'Depth',
   'Left side',
-  'Front',
+  LOCK_NAME,
   'Right side',
+  'Front',
   'Width',
   'Left side angle',
   'Right side angle',
@@ -25,18 +32,23 @@ function textOf(label: string): string {
   return (screen.getByLabelText(label) as HTMLInputElement).value
 }
 
+/** A field by its label, and the lock by its name. */
+function controlNamed(name: string): HTMLElement {
+  return name === LOCK_NAME ? lockButton() : screen.getByLabelText(name)
+}
+
 describe('the inspector of a bay', () => {
-  it('shows the type, the depth, the facet lengths, the width, and the side angles in that order', () => {
+  it('shows the type, the depth, the sides and their lock, the front, the width, and the side angles in that order', () => {
     renderBayInspector()
 
-    const fields = FIELD_ORDER.map((label) => screen.getByLabelText(label))
+    const fields = FIELD_ORDER.map(controlNamed)
     fields.slice(1).forEach((field, index) => {
       const before = fields[index] as HTMLElement
       expect(before.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
   })
 
-  it('shows the sample bay at its outer face, with its side angles linked', () => {
+  it('shows the sample bay at its outer face, with both sides kept equal', () => {
     renderBayInspector()
 
     expect(screen.getByLabelText('Type')).toHaveDisplayValue('Canted bay')
@@ -47,7 +59,7 @@ describe('the inspector of a bay', () => {
     expect(textOf('Width')).toBe('2.462')
     expect(textOf('Left side angle')).toBe('45')
     expect(textOf('Right side angle')).toBe('45')
-    expect(screen.getByLabelText('Keep side angles equal')).toBeChecked()
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
   })
 
   it.each([
@@ -62,7 +74,7 @@ describe('the inspector of a bay', () => {
       expect(textOf('Right side')).toBe(shown.right)
       expect(textOf('Left side angle')).toBe(shown.leftAngle)
       expect(textOf('Right side angle')).toBe(shown.rightAngle)
-      expect(screen.getByLabelText('Keep side angles equal')).not.toBeChecked()
+      expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
     },
   )
 
@@ -77,7 +89,8 @@ describe('the inspector of a bay', () => {
     expect(screen.queryByLabelText('Right side')).toBeNull()
     expect(screen.queryByLabelText('Left side angle')).toBeNull()
     expect(screen.queryByLabelText('Right side angle')).toBeNull()
-    expect(screen.queryByLabelText('Keep side angles equal')).toBeNull()
+    expect(screen.queryByRole('button', { name: LOCK_NAME })).toBeNull()
+    expect(screen.queryByText(/as seen from inside the room/)).toBeNull()
   })
 
   // The table of section 9.2 of the spec: a typed value is read at the outer face, holds the values
@@ -97,10 +110,18 @@ describe('the inspector of a bay', () => {
       changed: { width: expect.closeTo(2637.87, 1) },
     },
     {
-      what: 'side nearer the start of the wall, which is the right side of this bay',
+      what: 'side nearer the start of the wall, which is the right side of this bay, released',
       label: 'Right side',
       entry: '1200 mm',
+      released: true,
       changed: { sideAngle: expect.closeTo(30, 5), endSideAngle: 45 },
+    },
+    {
+      what: 'side nearer the end of the wall, which is the left side of this bay, released',
+      label: 'Left side',
+      entry: '1200 mm',
+      released: true,
+      changed: { sideAngle: 45, endSideAngle: expect.closeTo(30, 5) },
     },
     {
       what: 'side nearer the end of the wall, which is the left side of this bay',
@@ -110,13 +131,16 @@ describe('the inspector of a bay', () => {
     },
   ])('stores the $what typed at the outer face and keeps the rest', async (typed) => {
     const { session } = renderBayInspector()
+    if (typed.released) {
+      await userEvent.setup().click(lockButton())
+    }
 
     await enter(typed.label, typed.entry)
 
     expect(storedBay(session)).toEqual({ ...southBay(), ...typed.changed })
   })
 
-  it('sets both side angles from one while they are linked', async () => {
+  it('sets both side angles from one while both sides are kept equal', async () => {
     const { session } = renderBayInspector()
 
     await enter('Left side angle', '60')
@@ -124,11 +148,11 @@ describe('the inspector of a bay', () => {
     expect(storedBay(session)).toEqual(southBay({ sideAngle: 60 }))
   })
 
-  it('sets the angle of one side only after the link is switched off', async () => {
+  it('sets the angle of one side only after the lock is released', async () => {
     const user = userEvent.setup()
     const { session } = renderBayInspector()
 
-    await user.click(screen.getByLabelText('Keep side angles equal'))
+    await user.click(lockButton())
     await enter('Left side angle', '60')
 
     expect(storedBay(session)).toEqual(southBay({ sideAngle: 45, endSideAngle: 60 }))
