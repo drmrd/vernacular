@@ -1,6 +1,7 @@
 import { requireRule } from './require-rule'
+import { breaksOf, refsTo, type RuleBreak } from './rule-break'
 import type { Roof } from './roof'
-import type { Project } from './types'
+import type { Floor, Project } from './types'
 
 type StandingFloors = Pick<Project, 'floors'>
 
@@ -55,4 +56,32 @@ export function requireNoBayIdTaken(state: StandingFloors, bayId: string): void 
       `Bay id ${bayId} is already on floor ${floor.id}`,
     )
   }
+}
+
+/** The breaks of the stored roofs, porches, and bays, each asked as if it came after those before it. */
+export function takenIdBreaks({ floors }: StandingFloors): RuleBreak[] {
+  return floors.flatMap((floor, floorIndex) => {
+    const earlier = floors.slice(0, floorIndex)
+    const { roofs = [], porches = [], bays = [] } = floor
+    return [
+      ...roofs.flatMap((roof, index) => {
+        const before: Floor = { ...floor, roofs: roofs.slice(0, index), porches: [] }
+        return breaksOf(refsTo('roof', roof), () =>
+          requireNoRoofIdTaken({ floors: [...earlier, before] }, [roof]),
+        )
+      }),
+      ...porches.flatMap((porch, index) => {
+        const before: Floor = { ...floor, porches: porches.slice(0, index) }
+        return breaksOf(refsTo('porch', porch), () =>
+          requireNoPorchIdTaken({ floors: [...earlier, before] }, porch.id),
+        )
+      }),
+      ...bays.flatMap((bay, index) => {
+        const before: Floor = { ...floor, bays: bays.slice(0, index) }
+        return breaksOf(refsTo('bay', bay), () =>
+          requireNoBayIdTaken({ floors: [...earlier, before] }, bay.id),
+        )
+      }),
+    ]
+  })
 }
