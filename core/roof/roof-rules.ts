@@ -11,6 +11,7 @@ import type { Roof, RoofEdge, RoofGutter } from '../model/roof'
 import { centeredSquare, roofFootprint } from './roof-body'
 import { roofFaces } from './roof-faces'
 import { roofThickness } from './roof-thickness'
+import { withoutStrayGutters } from './stray-gutters'
 
 export const MINIMUM_ROOF_EDGES = MINIMUM_LOOP_EDGES
 export const MINIMUM_ROOF_EDGE_LENGTH_MM = MINIMUM_LOOP_EDGE_LENGTH_MM
@@ -140,7 +141,7 @@ export function checkedRoof(roof: Roof): Roof {
 
 function checkedOrUndefined(roof: Roof): Roof | undefined {
   try {
-    return checkedRoof(roof)
+    return checkedRoof(withoutStrayGutters(roof))
   } catch {
     return undefined
   }
@@ -152,7 +153,10 @@ function checkedOrUndefined(roof: Roof): Roof | undefined {
  */
 const acceptedByRoof = new WeakMap<Roof, Roof | undefined>()
 
-/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
+/**
+ * The stored roof as `checkedRoof` winds it, or undefined for a roof that it rejects. A gutter on an
+ * edge that is no eave is read as absent, where `checkedRoof` refuses it.
+ */
 export function acceptedRoof(roof: Roof): Roof | undefined {
   if (!acceptedByRoof.has(roof)) acceptedByRoof.set(roof, checkedOrUndefined(roof))
   return acceptedByRoof.get(roof)

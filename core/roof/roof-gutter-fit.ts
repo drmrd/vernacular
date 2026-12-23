@@ -4,7 +4,9 @@ import type { Roof } from '../model/roof'
 export type RoofGutterFit = 'none' | 'no-overhang' | 'narrowed' | 'fits'
 
 export function roofGutterFit({ outline, overhang }: Roof): RoofGutterFit {
-  const gutters = outline.flatMap(({ gutter }) => (gutter === undefined ? [] : [gutter]))
+  const gutters = outline.flatMap(({ kind, gutter }) =>
+    kind === 'eave' && gutter !== undefined ? [gutter] : [],
+  )
   if (gutters.length === 0) return 'none'
   if (overhang === 0) return 'no-overhang'
   return gutters.some(({ width }) => width > overhang) ? 'narrowed' : 'fits'

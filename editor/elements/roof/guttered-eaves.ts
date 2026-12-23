@@ -10,8 +10,11 @@ import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 /** An eave edge that has a gutter. */
 export type GutteredEave = RoofEdge & { gutter: RoofGutter }
 
-export function gutteredEaves(eaves: readonly RoofEdge[]): GutteredEave[] {
-  return eaves.filter((eave): eave is GutteredEave => eave.gutter !== undefined)
+/** The eaves among the edges that have a gutter. One that a file stores on a gable does not count. */
+export function gutteredEaves(edges: readonly RoofEdge[]): GutteredEave[] {
+  return edges.filter(
+    (edge): edge is GutteredEave => edge.kind === 'eave' && edge.gutter !== undefined,
+  )
 }
 
 /** The gutter that all of these eaves have, or undefined when there is none or two differ. */

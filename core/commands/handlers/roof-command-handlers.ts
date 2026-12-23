@@ -3,6 +3,7 @@ import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
 import { checkedRoof } from '../../roof/roof-rules'
+import { withoutGutter, withoutStrayGutters } from '../../roof/stray-gutters'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -103,10 +104,13 @@ const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
   },
 }
 
+// A gutter that the stored roof has on an edge that is no eave goes away with any change.
 function withRoofChanged(floor: Floor, roofId: string, change: (roof: Roof) => Roof): Floor {
   return {
     ...floor,
-    roofs: (floor.roofs ?? []).map((roof) => (roof.id === roofId ? change(roof) : roof)),
+    roofs: (floor.roofs ?? []).map((roof) =>
+      roof.id === roofId ? change(withoutStrayGutters(roof)) : roof,
+    ),
   }
 }
 
@@ -127,18 +131,14 @@ function requireEdgesOnRoof(roof: Roof, edgeIds: readonly string[]): void {
   requireRule(unknown === undefined, 'roof/no-such-edge', `Roof ${roof.id} has no edge ${unknown}`)
 }
 
-// An edge with no gutter has no `gutter` key, as in a saved file.
 function withGutter(edge: RoofEdge, gutter: RoofGutter | null): RoofEdge {
-  const next: RoofEdge = { ...edge }
-  if (gutter === null) delete next.gutter
-  else next.gutter = gutter
-  return next
+  return gutter === null ? withoutGutter(edge) : { ...edge, gutter }
 }
 
 // Only an eave can have a gutter, so an edge that stops being one loses it.
 function withKind(edge: RoofEdge, kind: RoofEdgeKind): RoofEdge {
   const next: RoofEdge = { ...edge, kind }
-  return kind === 'eave' ? next : withGutter(next, null)
+  return kind === 'eave' ? next : withoutGutter(next)
 }
 
 function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
