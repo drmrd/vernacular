@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { LENGTH_RULE_SITES, RULE_BREAKING_SAMPLES } from '../commands/testing/rule-breaking-samples'
+import { checkCurrentSchema } from '../format/current-schema'
+import { createDimension } from './factories'
+import type { RuleName } from './rejection'
+import { ruleBreaksOf } from './rule-breaks-of'
+import { STORED_BAY_BREAKS } from './stored-bay-breaks-test-support'
+import { groundFloorOf, storedProject } from './stored-break-test-support'
+import { STORED_OTHER_BREAKS } from './stored-other-breaks-test-support'
+import { STORED_PORCH_BREAKS } from './stored-porch-breaks-test-support'
+import { STORED_ROOF_BREAKS } from './stored-roof-breaks-test-support'
+
+const STORED_BREAKS = [
+  ...STORED_OTHER_BREAKS,
+  ...STORED_ROOF_BREAKS,
+  ...STORED_PORCH_BREAKS,
+  ...STORED_BAY_BREAKS,
+]
+
+/** The rules that no stored project can break, each with the reason. */
+const CANNOT_BE_STORED = new Map<RuleName, string>([
+  ['element/translation-finite', 'judges the distance that a command moves elements'],
+  ['floor/missing', 'judges the floor that a command names'],
+  ['roof/none-given', 'judges the list of roofs that a command adds'],
+  ['roof/not-on-floor', 'judges the roof that a command names'],
+  ['roof/no-such-edge', 'judges the edge that a command names'],
+  ['roof/edge-kinds-empty', 'judges the edge kinds that a command sets'],
+  ['roof/edge-gutters-empty', 'judges the gutters that a command sets'],
+  ['roof/break-height', 'the schema requires a break height above zero'],
+  ['loop/finite-corners', 'the schema requires finite numbers'],
+  ['porch/not-on-floor', 'judges the porch that a command names'],
+  ['porch/no-such-steps', 'judges the steps that a command names'],
+  ['porch/steps-id-taken', 'judges an added flight; a stored pair breaks porch/steps-unique-ids'],
+  ['porch/steps-position', 'only a position that is no number breaks it, which the schema refuses'],
+  ['bay/not-on-floor', 'judges the bay that a command names'],
+  ['bay/no-such-facet', 'judges the facet that a command names'],
+  ['bay/facet-named-once', 'judges the facets that a command lists'],
+  ['opening/not-on-floor', 'judges the opening that a command names'],
+  ['session/closed', 'judges the session, not the project'],
+  ['session/transaction-ended', 'judges the session, not the project'],
+])
+
+describe('the rules that a stored project breaks, rule by rule', () => {
+  it.each(STORED_BREAKS)('are one $rule break for $what', ({ rule, change, elements }) => {
+    const project = storedProject(change)
+    expect(checkCurrentSchema(project, 'strict')).toEqual([])
+
+    expect(ruleBreaksOf(project)).toEqual([
+      { rule, message: expect.stringMatching(/\S/), elements },
+    ])
+  })
+
+  it('account for every rule that the command handlers know', () => {
+    const known = [...RULE_BREAKING_SAMPLES, ...LENGTH_RULE_SITES].map((sample) => sample.rule)
+    const reported = new Set<RuleName>(STORED_BREAKS.map((stored) => stored.rule))
+    const excused = [...CANNOT_BE_STORED.keys()]
+
+    expect(known.filter((rule) => !reported.has(rule) && !excused.includes(rule))).toEqual([])
+    expect(excused.filter((rule) => reported.has(rule))).toEqual([])
+  })
+
+  it('include the others when a stored chimney stands on a floor that the project lacks', () => {
+    const project = storedProject((stored) => {
+      const [chimney] = stored.chimneys ?? []
+      if (chimney !== undefined) chimney.baseFloorId = 'floor-nobody'
+      const point = { x: -5000, y: -5000 }
+      const dimension = createDimension({ id: 'dimension-added', start: point, end: point })
+      groundFloorOf(stored).dimensions.push(dimension)
+    })
+
+    expect(ruleBreaksOf(project)).toContainEqual(
+      expect.objectContaining({ rule: 'dimension/minimum-length' }),
+    )
+  })
+})

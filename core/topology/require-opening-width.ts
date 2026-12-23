@@ -1,10 +1,10 @@
-import { LENGTH_TOLERANCE_MM } from '../../geometry/tolerance'
-import { pathLength, wallPath } from '../../geometry/wall-path'
-import { requireRule } from '../../model/require-rule'
-import type { Opening, UnitSystem, Wall } from '../../model/types'
-import { MIN_OPENING_WIDTH_MM, narrowestOpeningWidth } from '../../topology/openings'
-import { formatAdaptiveLength } from '../../units/format-adaptive-length'
-import { preferencesForUnits } from '../../units/preferences-for-units'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { pathLength, wallPath } from '../geometry/wall-path'
+import { requireRule } from '../model/require-rule'
+import type { Opening, UnitSystem, Wall } from '../model/types'
+import { MIN_OPENING_WIDTH_MM, narrowestOpeningWidth } from './openings'
+import { formatAdaptiveLength } from '../units/format-adaptive-length'
+import { preferencesForUnits } from '../units/preferences-for-units'
 
 interface OpeningWidthContext {
   readonly walls: readonly Wall[]

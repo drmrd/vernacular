@@ -1,4 +1,5 @@
-import { requireRule } from './require-rule'
+import { MAX_LENGTH_MM } from '../units/length-bounds'
+import { checkNumber, requireRule } from './require-rule'
 import type { LatLong } from './site'
 
 const MAXIMUM_LATITUDE = 90
@@ -29,4 +30,11 @@ export function requireNorthBearing(northBearing: number): void {
     'site/location',
     'The north bearing must be a number of degrees',
   )
+}
+
+export function requireGroundLevel(gradeElevation: number): void {
+  checkNumber(gradeElevation, (value) => Math.abs(value) <= MAX_LENGTH_MM, {
+    rule: 'site/ground-level',
+    message: 'The ground level must be a number within 100 m of floor zero.',
+  })
 }

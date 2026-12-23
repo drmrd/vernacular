@@ -6,9 +6,11 @@ import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchParameters, PorchSteps, PorchSupports } from '../model/porch'
 import { checkNumber, requireRule } from '../model/require-rule'
 import type { Roof } from '../model/roof'
-import type { Point } from '../model/types'
+import { refusalOf } from '../model/rule-break'
+import type { Floor, Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
+import { porchBeamBottom, porchPierTop } from './porch-dimensions'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
 import { porchRoofEdge } from './porch-roof'
@@ -215,6 +217,17 @@ export function checkedPorch(porch: Porch): Porch {
   return woundPorch
 }
 
+// Pier top and beam bottom both measure from the floor's finished floor, so the elevation cancels.
+export function requirePierBelowBeam(floor: Floor, porch: Porch): void {
+  if (porch.supports === undefined) return
+  const pierTop = porchPierTop(porch.supports.pierHeight, porch)
+  requireRule(
+    pierTop < porchBeamBottom(porch, floor),
+    'porch/pier-below-beam',
+    'Porch pier top is at or above the bottom of the porch beam',
+  )
+}
+
 /**
  * The porch with a new outline, checked. Stored flight positions are measured along the stored
  * edges, which a file may store clockwise, so the stored porch is wound first and the new outline
@@ -268,4 +281,9 @@ export function acceptedPorch(porch: Porch): Porch | undefined {
   } catch {
     return undefined
   }
+}
+
+/** The sentence of the first rule that `checkedPorch` refuses the porch by, or undefined for none. */
+export function porchRuleRefusal(porch: Porch): string | undefined {
+  return refusalOf(() => checkedPorch(porch))?.message
 }

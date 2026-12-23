@@ -33,13 +33,14 @@ sourceFiles:
     editor/plan/selection-key-actions.ts,
     core/porch/porch-handles.ts,
     core/porch/porch-house-overlap.ts,
+    core/porch/porch-rules.ts,
     core/porch/porch-steps-fit.ts,
     core/porch/porch-attachment.ts,
     core/scene/porch-edit.ts,
     core/commands/handlers/porch-commands.ts,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0289: A selected element shows the handles its element editor defines
@@ -190,6 +191,17 @@ its overlap does not get larger than at the start of the drag or the key press, 
 it out in steps or move a side that is clear of the house. `porchHandleChangeRefusal` in
 `core/porch/porch-house-overlap.ts` holds the rule. The rooms of a floor are kept between pointer
 moves, so a drag does not derive them again.
+
+A handle also stops at an outline that the rules of the porch refuse. The editor then says the
+sentence of the first rule that refuses it, for example "The column line must keep every porch edge
+at least one pier width long". A move that would flip a side stops with no sentence.
+
+The house and a porch rule can both refuse a move, and the order in which they are asked depends on
+the outline. For a rectangle whose sides stay longer than 1 mm, the house is asked first, so its
+sentence wins. On an outline with inside corners, `porchResized` asks the porch rules about the
+outline, without the flights of steps, before the house is asked, so the rule's sentence wins. For
+example, a drag that takes the south edge of a porch on three sides of a house 300 mm into the house
+says "A porch outline must not cross itself".
 
 The handles are those of the outline wound counterclockwise, as the command stores it. A file can
 store a porch clockwise. Its handles have the same ids, in the same order, before and after its first

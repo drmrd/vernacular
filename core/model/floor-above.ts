@@ -1,8 +1,19 @@
-import type { Floor } from './types'
+import { requireRule } from './require-rule'
+import type { Floor, Stair } from './types'
 
 /** The id of the floor with the lowest elevation above `floor`, the first in the list on a tie. */
 export function floorAboveOf(floors: readonly Floor[], floor: Floor): string | undefined {
   const higher = floors.filter((candidate) => candidate.elevation > floor.elevation)
   const lowestElevation = Math.min(...higher.map((candidate) => candidate.elevation))
   return higher.find((candidate) => candidate.elevation === lowestElevation)?.id
+}
+
+/** Requires that the stair starts on one of the floors, and that a floor lies above that one. */
+export function requireFloorAbove({ connection }: Stair, floors: readonly Floor[]): void {
+  const startFloor = floors.find((floor) => floor.id === connection.fromFloorId)
+  requireRule(
+    startFloor !== undefined && floorAboveOf(floors, startFloor) !== undefined,
+    'stair/floor-above',
+    'A stair must start on a floor that has a floor above it',
+  )
 }

@@ -3,12 +3,18 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { NotificationProvider, useNotifications, type Notification } from '../editor/design-system'
 import { renameProject } from '../core'
+import { schemaFixture } from '../core/commands/testing/schema-fixture'
 import type { DocumentHandle } from '../session'
 import {
   currentBytes,
   documentOfHigherRevision,
   faultyProject,
 } from '../tests/storage/conformance/conformance-documents'
+import {
+  NARROW_OPENING_ID,
+  placeProject,
+  ruleBreakingProject,
+} from '../tests/session/rule-breaking-document-test-support'
 import {
   createTestPorts,
   openOrThrow,
@@ -211,5 +217,49 @@ describe('useHandleNotices for a project with a second file', () => {
     })
 
     expect(shown(result.current)).toEqual([UNREADABLE_FILE_NOTIFICATION])
+  })
+})
+
+/** The stored project that breaks two rules, without its too narrow opening: one break is left. */
+function projectWithOneBreak() {
+  const project = ruleBreakingProject()
+  for (const floor of project.floors) {
+    floor.openings = floor.openings.filter((opening) => opening.id !== NARROW_OPENING_ID)
+  }
+  return project
+}
+
+async function openStored(project: ReturnType<typeof ruleBreakingProject>) {
+  const ports = createTestPorts()
+  await placeProject(ports, 'stored', project)
+  return openOrThrow(ports, workspaceRequest('stored'))
+}
+
+describe('useHandleNotices for a project that breaks rules', () => {
+  it.each([
+    [
+      'one problem',
+      projectWithOneBreak,
+      'This project opened unchanged. It has 1 problem that needs your attention.',
+    ],
+    [
+      'two problems',
+      ruleBreakingProject,
+      'This project opened unchanged. It has 2 problems that need your attention.',
+    ],
+  ])('warns once of %s and says nothing changed, under StrictMode', async (_, project, message) => {
+    const handle = await openStored(project())
+
+    const { result } = renderNotices(handle, WithNotificationsInStrictMode)
+
+    expect(shown(result.current)).toEqual([{ severity: 'warning', message }])
+  })
+
+  it('shows nothing for a stored project that breaks none', async () => {
+    const handle = await openStored(schemaFixture())
+
+    const { result } = renderNotices(handle, WithNotificationsInStrictMode)
+
+    expect(shown(result.current)).toEqual([])
   })
 })

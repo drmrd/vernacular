@@ -1,4 +1,5 @@
 import type { BayRuleName, Rejection } from '../model/rejection'
+import { RuleError } from '../model/require-rule'
 import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 
 /** The rule that each message of a bay names when a command that breaks it is rejected. */
@@ -30,4 +31,8 @@ const RULE_OF_MESSAGE: { readonly [Message in BayMessage]: BayRuleName } = {
 /** The rejection of the bay rule that gives `message`. */
 export function bayRejection(message: BayMessage): Rejection {
   return { rule: RULE_OF_MESSAGE[message], message, detail: null }
+}
+
+export function requireNoRefusal(refusal: BayMessage | undefined): void {
+  if (refusal !== undefined) throw new RuleError(bayRejection(refusal))
 }

@@ -1,7 +1,7 @@
-import { LENGTH_TOLERANCE_MM } from '../../geometry/tolerance'
-import { requireRule } from '../../model/require-rule'
-import type { Opening, Wall } from '../../model/types'
-import { reachPastHostWall } from '../../topology/openings'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { requireRule } from '../model/require-rule'
+import type { Opening, Wall } from '../model/types'
+import { reachPastHostWall } from './openings'
 
 /** Requires that the opening reaches no more than `allowedReachMm` past the end of its host wall. */
 export function requireWithinWall(

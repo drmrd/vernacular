@@ -1,4 +1,5 @@
-import { checkNumber } from './require-rule'
+import { isUnderlayScale } from '../geometry/calibration'
+import { checkNumber, requireRule } from './require-rule'
 
 /** The opacity of an underlay runs from one that does not show to one that hides what is under it. */
 export const UNDERLAY_OPACITY_RANGE = { min: 0, max: 1 } as const
@@ -10,4 +11,12 @@ export function checkUnderlayOpacity(opacity: number): void {
     rule: 'underlay/opacity',
     message: 'The opacity of an underlay must be between 0 and 100 percent',
   })
+}
+
+export function requireUnderlayScale(millimetersPerPixel: number): void {
+  requireRule(
+    isUnderlayScale(millimetersPerPixel),
+    'underlay/calibration',
+    'The scale of an underlay must be a number above 0',
+  )
 }

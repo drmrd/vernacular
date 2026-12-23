@@ -1,7 +1,7 @@
+import { requireFurnitureFootprint, requireFurnitureHeight } from '../../model/furniture-rules'
 import type { FurnitureFootprint, FurnitureInstance, Point, Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
-import { assertPositiveLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
 import { mapTargetFurniture } from './map-target-furniture'
 
@@ -122,8 +122,7 @@ export function resizeFurniture(
 
 const resizeFurnitureHandler: CommandHandler<Project, ResizeFurnitureParams> = {
   apply(state, params) {
-    assertPositiveLength(params.footprint.width, 'Width')
-    assertPositiveLength(params.footprint.depth, 'Depth')
+    requireFurnitureFootprint(params.footprint)
     mapTargetFloor(state, params.floorId, (floor) =>
       mapTargetFurniture(floor, params.furnitureId, (furniture) => ({
         ...furniture,
@@ -155,7 +154,7 @@ export function setFurnitureHeight(
 
 const setFurnitureHeightHandler: CommandHandler<Project, SetFurnitureHeightParams> = {
   apply(state, params) {
-    assertPositiveLength(params.height, 'Height')
+    requireFurnitureHeight(params.height)
     mapTargetFloor(state, params.floorId, (floor) =>
       mapTargetFurniture(floor, params.furnitureId, (furniture) => ({
         ...furniture,

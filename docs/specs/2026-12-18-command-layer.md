@@ -440,22 +440,22 @@ Each rule is one pure function in `core/` that takes the document and the propos
 
 Rules that only the editor enforced before this work and that move into handlers. #1461 and #1462 built them, and the table names the functions as built:
 
-| Rule name                  | What it requires                                                             | Function in `core/`                                                                 | Handlers                                                                  | Sub-issue |
-| -------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------- |
-| `opening/no-overlap`       | An opening shares no stretch of its wall with another opening or a drawn bay | `openingOverlapRejection` (`core/model/opening-overlap.ts`)                         | place, move, resize, resize edge, paste; a mirror command when one exists | #1461     |
-| `opening/within-wall`      | An opening's span lies within its host wall                                  | `reachPastHostWall`, `keptOnHostWall` (`core/topology/openings.ts`)                 | place, move, resize, resize edge                                          | #1462     |
-| `opening/minimum-width`    | An opening is at least `MIN_OPENING_WIDTH_MM` wide                           | `narrowestOpeningWidth` (`core/topology/openings.ts`)                               | place, resize, resize edge                                                | #1462     |
-| `opening/host-wall`        | The host wall of a new opening exists on its floor                           | new                                                                                 | place                                                                     | #1461     |
-| `wall/minimum-length`      | A wall is longer than the junction tolerance                                 | `pathLength` of the wall path, `LENGTH_TOLERANCE_MM` (`core/geometry/tolerance.ts`) | add wall, move endpoint                                                   | #1462     |
-| `dimension/minimum-length` | A dimension joins two different points                                       | `pointsCoincide` (`core/geometry/tolerance.ts`)                                     | add dimension                                                             | #1462     |
-| `stair/floor-above`        | A stair starts on a floor that has a floor above it                          | `floorAboveOf` (`core/model/floor-above.ts`)                                        | add stair                                                                 | #1462     |
-| `name/not-empty`           | The name of a project, a floor, or an environment scene is not blank         | `isBlankName` (`core/model/name-rules.ts`)                                          | rename project, rename floor, add and rename environment scene            | #1462     |
-| `underlay/calibration`     | The scale of an underlay is positive and finite                              | `isUnderlayScale` (`core/geometry/calibration.ts`)                                  | calibrate underlay                                                        | #1462     |
-| `underlay/opacity`         | Opacity is between 0 and 1                                                   | `checkUnderlayOpacity` (`core/model/underlay-rules.ts`)                             | set underlay opacity                                                      | #1462     |
-| `site/location`            | Latitude and longitude are in range; the north bearing is finite             | `isSiteLocation`, `requireNorthBearing` (`core/model/site-rules.ts`)                | set site location, set north bearing                                      | #1462     |
-| `floor/height`             | A floor's ceiling height is a positive length; its elevation is finite       | `requireCeilingHeight`, `requireFloorElevation` (`core/model/floor-rules.ts`)       | add floor, set floor ceiling height, set floor elevation                  | #1462     |
-| `roof/distinct-footprint`  | Two roofs on one floor do not have the same footprint                        | `repeatsRoofFootprint` (`core/roof/roof-footprint.ts`)                              | add roofs, set roof outline, translate                                    | #1462     |
-| `chimney/no-overlap`       | Two chimney stacks that stand on a shared floor may touch and do not overlap | `cutsIntoAnotherStack` (`core/chimney/chimney-overlap.ts`)                          | add chimney, set chimney, translate                                       | #1462     |
+| Rule name                  | What it requires                                                             | Function in `core/`                                                           | Handlers                                                                  | Sub-issue |
+| -------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------- |
+| `opening/no-overlap`       | An opening shares no stretch of its wall with another opening or a drawn bay | `requireClearWall` (`core/topology/require-clear-wall.ts`)                    | place, move, resize, resize edge, paste; a mirror command when one exists | #1461     |
+| `opening/within-wall`      | An opening's span lies within its host wall                                  | `requireWithinWall` (`core/topology/require-within-wall.ts`)                  | place, move, resize, resize edge                                          | #1462     |
+| `opening/minimum-width`    | An opening is at least `MIN_OPENING_WIDTH_MM` wide                           | `requireOpeningWidth` (`core/topology/require-opening-width.ts`)              | place, resize, resize edge                                                | #1462     |
+| `opening/host-wall`        | The host wall of a new opening exists on its floor                           | `requireHostWall` (`core/topology/require-host-wall.ts`)                      | place                                                                     | #1461     |
+| `wall/minimum-length`      | A wall is longer than the junction tolerance                                 | `requireWallLength` (`core/model/wall-rules.ts`)                              | add wall, move endpoint                                                   | #1462     |
+| `dimension/minimum-length` | A dimension joins two different points                                       | `requireDimensionLength` (`core/model/dimension-rules.ts`)                    | add dimension                                                             | #1462     |
+| `stair/floor-above`        | A stair starts on a floor that has a floor above it                          | `requireFloorAbove` (`core/model/floor-above.ts`)                             | add stair                                                                 | #1462     |
+| `name/not-empty`           | The name of a project, a floor, or an environment scene is not blank         | `requireName` (`core/model/name-rules.ts`)                                    | rename project, rename floor, add and rename environment scene            | #1462     |
+| `underlay/calibration`     | The scale of an underlay is positive and finite                              | `requireUnderlayScale` (`core/model/underlay-rules.ts`)                       | calibrate underlay                                                        | #1462     |
+| `underlay/opacity`         | Opacity is between 0 and 1                                                   | `checkUnderlayOpacity` (`core/model/underlay-rules.ts`)                       | set underlay opacity                                                      | #1462     |
+| `site/location`            | Latitude and longitude are in range; the north bearing is finite             | `requireSiteLocation`, `requireNorthBearing` (`core/model/site-rules.ts`)     | set site location, set north bearing                                      | #1462     |
+| `floor/height`             | A floor's ceiling height is a positive length; its elevation is finite       | `requireCeilingHeight`, `requireFloorElevation` (`core/model/floor-rules.ts`) | add floor, set floor ceiling height, set floor elevation                  | #1462     |
+| `roof/distinct-footprint`  | Two roofs on one floor do not have the same footprint                        | `requireDistinctRoofFootprint` (`core/roof/roof-footprint.ts`)                | add roofs, set roof outline, translate                                    | #1462     |
+| `chimney/no-overlap`       | Two chimney stacks that stand on a shared floor may touch and do not overlap | `requireStackApart` (`core/chimney/chimney-overlap.ts`)                       | add chimney, set chimney, translate                                       | #1462     |
 
 What was built on 23 December 2026 adds these points to the table:
 
@@ -464,7 +464,7 @@ What was built on 23 December 2026 adds these points to the table:
 - The latitude and the longitude are set by one command. `site/location` judges only the one that changes, so one stored out of range does not stop a change to the other.
 - A typed width that does not fit around the center of an opening slides the opening along its wall (note in ADR-0122). One below the narrowest width is refused at the field, and the stored width stays. The sentence of `opening/minimum-width` gives the width in the unit of the project, and on a wall shorter than any opening it says that the wall is too short.
 - Pasted openings are held to `opening/no-overlap` and not to `opening/within-wall`. Placing an underlay does not check its scale or opacity, and adding a floor does not check its name.
-- A refusal shows the sentence of the rule on the plan and speaks it. This holds for a paste, a placed opening, a drag of an opening, a wall end, or the selection, a resize of an opening by its jamb, a move by arrow key, a turn with R, and a base floor choice of a chimney.
+- A refusal shows the sentence of the rule on the plan and speaks it. This holds for a paste, a placed opening, a drag of an opening, a wall end, or the selection, a resize of an opening by its jamb, a move by arrow key, a turn with R, a base floor choice of a chimney, and a porch handle that a rule of the porch stops, by drag or by arrow key.
 
 The last two rows come from four refusals that only a tool or a field made before. The owner ruled that the project must enforce each of them, and gave the test: a roof over another roof is fine, and a roof in the same place as another roof is not. This is what becomes of the four.
 
@@ -478,7 +478,7 @@ Overlap almost never makes sense in a building, which is why the owner chose thi
 - A stack ends only above the roof over it, so it crosses every floor between its base and that roof. Two stacks one above the other therefore share the upper floor in nearly every building, and a stack that narrows above a floor cannot yet be drawn as two stacked records. That needs a stack that can end at a floor, a model change with its own issue. The floor scope already holds for the rare pair whose ranges are apart.
 - The floors a stack crosses follow the roofs and the floor elevations. A roof or floor edit does not check this rule, so it can leave two stacks overlapping on a floor they now share. Such a project is listed when it opens (section 10.4).
 
-No refusal stays the habit of one tool: every refusal the editor made has a project rule beneath it.
+Each of these refusals now has a project rule beneath it. One refusal of the editor still has none: that a porch stands clear of the house. The Porch tool asks it when a porch is placed, and a porch handle asks it by drag and by arrow key (ADR-0289). A command accepts a porch that overlaps the house, and the report of section 10.4 does not list it.
 
 Conditions that stay faults and keep throwing a plain error, because only a programming mistake can cause them: an element kind that is not registered, a duplicate id in a new element, a room record that does not exist, and a furniture fit that is not known.
 
@@ -488,7 +488,18 @@ Gaps found on the way that are not in this inventory, because nothing in the edi
 
 **Decision (owner item 6).** Opening a plan that breaks a rule succeeds. It lists what breaks which rule and changes nothing.
 
-`ruleBreaksOf(project)` in `core/model/` runs the project-wide form of each rule and returns a list of `{ rule, message, elements }`, with element references. The open step of the handle calls it after the migrations, keeps the list on the handle, and raises one new handle notice, `breaks-rules`, through the notice path that exists. #692 later decides how the list is shown.
+`ruleBreaksOf(project)` in `core/model/` calls the functions that the handlers refuse by and returns a list of `{ rule, message, elements }`, with element references. `createDocumentHandle` calls it once for each new handle, after the migrations. It keeps the list as `DocumentHandle.ruleBreaks` and raises one handle notice, `breaks-rules`, when the list is not empty. The list describes the project when it opens, and an edit does not change it. A restored copy gets a new handle, with its own list and notice.
+
+What one break stands for:
+
+- Two openings, two bays, or two chimney stacks that overlap give one break for each pair, with both elements. So do an opening and a bay on the same stretch of wall, and two roofs with the same footprint.
+- One rule function gives one break, for the first thing it refuses. A roof with a bad pitch and a bad overhang is listed once.
+- `elements` is empty when the break is on a floor, a name, or the site.
+- A room is named by the id of its record. A bow with no facet count is judged by the count it is drawn with.
+
+A check that throws without naming a rule, as for a chimney on a floor that is gone, gives no break and does not stop the open.
+
+The app shows a warning with the number of breaks: "This project opened unchanged. It has 1 problem that needs your attention." or "This project opened unchanged. It has 2 problems that need your attention." It does not say which elements are at fault. Issue #1766 adds a list that leads to each one.
 
 Nothing is repaired on open, and loading never refuses a document for a broken rule (ADR-0179). The rule functions run only on the value a command proposes, so a stored break does not block edits elsewhere. An edit to one of the offending elements must leave that element valid or, for the rules listed under the table of section 10.3, make the break no worse. Two stored openings that overlap can each be moved clear, and a move that would still overlap is refused, as #1461 says. The rule for openings judges a new opening and a new position or width. An opening in a stored overlap can still change its height, its sill, its swing, or its type, because none of these changes the stretch of wall it takes up.
 

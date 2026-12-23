@@ -7,7 +7,7 @@ import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { Point } from '../model/types'
 import { porchOutlineCarriedOver } from './porch-outline-carried-over'
-import { acceptedPorch } from './porch-rules'
+import { acceptedPorch, porchRuleRefusal } from './porch-rules'
 
 export interface PorchHandle {
   readonly kind: 'corner' | 'edge'
@@ -123,14 +123,11 @@ function withoutFoldedArms(outline: readonly PorchEdge[]): PorchEdge[] | undefin
 }
 
 /**
- * The outline with the handle moved to the point, its corners still square. An edge handle moves
- * its edge along its normal, and a corner handle moves the two edges that meet there. Edges keep
- * their ids and kinds. An arm whose end comes in line with the edges beside it is gone, and the
- * edges in line become one. It is undefined when a side would flip, when the handle names no edge,
- * for an outline with no handles, and when the porch rules refuse what becomes of an outline with
- * inside corners. The result for a rectangle is a rectangle, which the caller checks.
+ * The outline as the handle at the point leaves it, before an arm with no length left is taken out
+ * and before any porch rule is asked. It is undefined when a side would flip, when the handle names
+ * no edge, and for an outline with no handles.
  */
-export function porchResized(
+function movedOutline(
   porch: Porch,
   handle: Pick<PorchHandle, 'kind' | 'edgeId'>,
   point: Point,
@@ -145,12 +142,41 @@ export function porchResized(
     point,
   )
   if (!sidesHold(corners, moved)) return undefined
-  const outline = withoutFoldedArms(
-    porch.outline.map((edge, at) => ({ ...edge, start: moved[at] ?? edge.start })),
-  )
+  return porch.outline.map((edge, at) => ({ ...edge, start: moved[at] ?? edge.start }))
+}
+
+/**
+ * The outline with the handle moved to the point, its corners still square. An edge handle moves
+ * its edge along its normal, and a corner handle moves the two edges that meet there. Edges keep
+ * their ids and kinds. An arm whose end comes in line with the edges beside it is gone, and the
+ * edges in line become one. It is undefined when a side would flip, when the handle names no edge,
+ * for an outline with no handles, and when the porch rules refuse what becomes of an outline with
+ * inside corners. The result for a rectangle is a rectangle, which the caller checks.
+ */
+export function porchResized(
+  porch: Porch,
+  handle: Pick<PorchHandle, 'kind' | 'edgeId'>,
+  point: Point,
+): PorchEdge[] | undefined {
+  const moved = movedOutline(porch, handle, point)
+  const outline = moved && withoutFoldedArms(moved)
   const isRefused =
     outline !== undefined &&
-    hasInsideCorner(corners) &&
+    hasInsideCorner(cornersOf(porch.outline)) &&
     acceptedPorch({ ...porch, outline, steps: [] }) === undefined
   return isRefused ? undefined : outline
+}
+
+/**
+ * The sentence of the first porch rule that refuses the outline with the handle at the point, its
+ * steps aside. It is about the outline as it was dragged, not about what is left once a thin arm is
+ * taken out. It is undefined when the rules allow the outline and when `movedOutline` gives none.
+ */
+export function porchResizeRefusal(
+  porch: Porch,
+  handle: Pick<PorchHandle, 'kind' | 'edgeId'>,
+  point: Point,
+): string | undefined {
+  const outline = movedOutline(porch, handle, point)
+  return outline && porchRuleRefusal({ ...porch, outline, steps: [] })
 }

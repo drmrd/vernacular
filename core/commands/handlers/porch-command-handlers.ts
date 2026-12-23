@@ -1,8 +1,8 @@
 import type { Porch } from '../../model/porch'
 import { requireRule } from '../../model/require-rule'
+import { requireNoPorchIdTaken } from '../../model/taken-ids'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
-import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
 import { woundStoredPorch } from '../../porch/porch-winding'
 import {
   checkedPorch,
@@ -10,6 +10,7 @@ import {
   porchWithOutlineAndSteps,
   porchWithParameters,
   porchWithSteps,
+  requirePierBelowBeam,
 } from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -35,33 +36,6 @@ import {
 } from './porch-commands'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
-
-// A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
-function requireNoPorchIdTaken(state: Project, porchId: string): void {
-  for (const floor of state.floors) {
-    requireRule(
-      !floor.porches?.some((existing) => existing.id === porchId),
-      'porch/id-taken',
-      `Porch id ${porchId} is already on floor ${floor.id}`,
-    )
-    requireRule(
-      !floor.roofs?.some((roof) => roof.id === porchId),
-      'porch/id-taken',
-      `Porch id ${porchId} is already a roof on floor ${floor.id}`,
-    )
-  }
-}
-
-// Pier top and beam bottom both measure from the floor's finished floor, so the elevation cancels.
-function requirePierBelowBeam(floor: Floor, porch: Porch): void {
-  if (porch.supports === undefined) return
-  const pierTop = porchPierTop(porch.supports.pierHeight, porch)
-  requireRule(
-    pierTop < porchBeamBottom(porch, floor),
-    'porch/pier-below-beam',
-    'Porch pier top is at or above the bottom of the porch beam',
-  )
-}
 
 // A floor that had no `porches` key loses it again on undo.
 const addPorchHandler: CommandHandler<Project, AddPorchParams> = {

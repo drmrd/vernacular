@@ -1,5 +1,4 @@
-import { pointsCoincide } from '../../geometry/tolerance'
-import { requireRule } from '../../model/require-rule'
+import { requireDimensionLength } from '../../model/dimension-rules'
 import type { Dimension, Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -25,11 +24,7 @@ export function addDimension(
 
 const addDimensionHandler: CommandHandler<Project, AddDimensionParams> = {
   apply(state, params) {
-    requireRule(
-      !pointsCoincide(params.dimension.start, params.dimension.end),
-      'dimension/minimum-length',
-      'A dimension must measure between two different points',
-    )
+    requireDimensionLength(params.dimension)
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       dimensions: [...floor.dimensions, params.dimension],

@@ -1,10 +1,12 @@
 import type { LatLong, Obstruction, Site } from '../../model/site'
 import type { Project } from '../../model/types'
-import { checkNumber } from '../../model/require-rule'
-import { requireNorthBearing, requireSiteLocation } from '../../model/site-rules'
+import {
+  requireGroundLevel,
+  requireNorthBearing,
+  requireSiteLocation,
+} from '../../model/site-rules'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
-import { MAX_LENGTH_MM } from '../../units/length-bounds'
 
 export const SET_SITE_LOCATION = 'site/set-location'
 
@@ -87,10 +89,7 @@ export function setSiteGradeElevation(
 
 const setSiteGradeElevationHandler: CommandHandler<Project, SetSiteGradeElevationParams> = {
   apply(state, params) {
-    checkNumber(params.gradeElevation, (value) => Math.abs(value) <= MAX_LENGTH_MM, {
-      rule: 'site/ground-level',
-      message: 'The ground level must be a number within 100 m of floor zero.',
-    })
+    requireGroundLevel(params.gradeElevation)
     state.site = { ...state.site, gradeElevation: params.gradeElevation }
   },
 }

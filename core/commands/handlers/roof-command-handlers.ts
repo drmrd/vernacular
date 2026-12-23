@@ -2,6 +2,7 @@ import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter } from '../../model/roof'
 import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
+import { requireNoRoofIdTaken } from '../../model/taken-ids'
 import { requireDistinctRoofFootprint } from '../../roof/roof-footprint'
 import { checkedRoof } from '../../roof/roof-rules'
 import { withoutGutter, withoutStrayGutters, withoutStrayGuttersOf } from '../../roof/stray-gutters'
@@ -29,34 +30,6 @@ import {
   type SetRoofParametersParams,
   type RoofCommands,
 } from './roof-commands'
-
-function firstDuplicate(ids: readonly string[]): string | undefined {
-  return ids.find((id, index) => ids.indexOf(id) !== index)
-}
-
-// A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
-function requireNoRoofIdTaken(state: Project, roofs: readonly Roof[]): void {
-  const duplicate = firstDuplicate(roofs.map((roof) => roof.id))
-  requireRule(
-    duplicate === undefined,
-    'roof/id-taken',
-    `Roof id ${duplicate} appears twice in one command`,
-  )
-  for (const floor of state.floors) {
-    const taken = roofs.find((roof) => floor.roofs?.some((existing) => existing.id === roof.id))
-    requireRule(
-      taken === undefined,
-      'roof/id-taken',
-      `Roof id ${taken?.id} is already on floor ${floor.id}`,
-    )
-    const porchClash = roofs.find((roof) => floor.porches?.some((porch) => porch.id === roof.id))
-    requireRule(
-      porchClash === undefined,
-      'roof/id-taken',
-      `Roof id ${porchClash?.id} is already a porch on floor ${floor.id}`,
-    )
-  }
-}
 
 function checkedNewRoofs(state: Project, params: AddRoofsParams): Roof[] {
   const { roofs: standing = [] } = requireFloor(state, params.floorId)

@@ -1,4 +1,4 @@
-import type { DecodeFailure, Project, RepairOffer } from '../../core'
+import type { DecodeFailure, Project, RepairOffer, RuleBreak } from '../../core'
 import type { ProjectLocation, ProjectSnapshots, TwoDocumentFiles } from '../../storage'
 import type { AutosaveStatus } from '../autosave/create-autosave'
 import type { EditorSession } from '../editor-session/editor-session'
@@ -36,6 +36,7 @@ export type HandleNotice =
   | 'recovery-copy-kept'
   | 'saved-in-second-file'
   | 'unreadable-file-replaced'
+  | 'breaks-rules'
   | 'edit-refused-after-close'
 
 /** One open project: its session, its save state, and the lock that keeps it in this tab. */
@@ -46,6 +47,8 @@ export interface DocumentHandle {
   readonly durable: boolean
   readonly session: EditorSession
   readonly snapshots: ProjectSnapshots
+  /** The rules that the project broke when it opened. An edit does not change the list. */
+  readonly ruleBreaks: readonly RuleBreak[]
   /** The present save status. */
   saveStatus(): SaveStatus
   /** Calls the listener each time the save status changes. Returns a function that removes it. */

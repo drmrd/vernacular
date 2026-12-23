@@ -1,5 +1,4 @@
-import { floorAboveOf } from '../../model/floor-above'
-import { requireRule } from '../../model/require-rule'
+import { requireFloorAbove } from '../../model/floor-above'
 import type { Point, Project, Stair, StairRunType } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -87,13 +86,7 @@ export function setStairRunType(
 // change; mutating the array in place would leave the change invisible to undo.
 const addStairHandler: CommandHandler<Project, AddStairParams> = {
   apply(state, params) {
-    const { fromFloorId } = params.stair.connection
-    const startFloor = state.floors.find((floor) => floor.id === fromFloorId)
-    requireRule(
-      startFloor !== undefined && floorAboveOf(state.floors, startFloor) !== undefined,
-      'stair/floor-above',
-      'A stair must start on a floor that has a floor above it',
-    )
+    requireFloorAbove(params.stair, state.floors)
     state.stairs = [...state.stairs, params.stair]
   },
 }

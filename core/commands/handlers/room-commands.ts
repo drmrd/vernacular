@@ -1,3 +1,4 @@
+import { requireRoomCeilingHeight } from '../../model/room-rules'
 import type {
   PeriodId,
   Point,
@@ -14,7 +15,6 @@ import { floorNetworkFor } from '../../topology/wall-network-memo'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { newRoomRecordId } from '../room-record-binding'
-import { assertPositiveLength } from '../../units/length-bounds'
 
 /** The room a room command edits: its id now, and the id of the record that holds its fields. */
 export interface RoomTarget {
@@ -234,7 +234,7 @@ export function setRoomCeilingHeight(
 const setRoomCeilingHeightHandler: CommandHandler<Project, SetRoomCeilingHeightParams> = {
   apply(state, params) {
     if (params.height !== undefined) {
-      assertPositiveLength(params.height, 'Ceiling height')
+      requireRoomCeilingHeight(params.height)
     }
     updateRoomRecord(state, params.target, { ceilingHeight: params.height })
   },
