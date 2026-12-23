@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { flightGhostPrisms, setSiteGradeElevation } from '../../../core'
+import { addPorch, flightGhostPrisms, PORCH_KIND_ID, setSiteGradeElevation } from '../../../core'
+import { GROUND_FLOOR_ID } from '../roof/roof-tool-test-support'
 import {
   armedOneStepOn,
   listenTo,
@@ -8,14 +9,14 @@ import {
   sceneLiveRegion,
 } from './porch-steps-changed-while-armed-test-support'
 import { eastOf, mountPorchWithGround } from './porch-steps-ghost-test-support'
-import { pressOnAddSteps } from './porch-steps-keyboard-test-support'
+import { pressOnAddSteps, startingPoint } from './porch-steps-keyboard-test-support'
 import {
   aimInScene,
   candidateForSceneAim,
   groundAimAt,
   sceneGhost,
 } from './porch-steps-scene-aim-test-support'
-import { activeToolName, switchToView } from './porch-steps-test-support'
+import { activeToolName, frontPorch, switchToView } from './porch-steps-test-support'
 
 vi.mock('../../../bridge', async (importOriginal) => {
   const { withStubbedSceneCanvas } = await import('./porch-steps-scene-pane-test-support')
@@ -60,5 +61,23 @@ describe('the ghost of "Add steps" when the ground level of the site changes whi
       snapped: true,
     })
     expect(listener.spoken()).toEqual([])
+  })
+})
+
+describe('the first ghost of a keyboard arm when the ground level changed since the arming', () => {
+  it('goes down to the new ground when the porch is selected again after another one', async () => {
+    const mounted = mountPorchWithGround()
+    const other = frontPorch()
+    act(() => void mounted.session.dispatch(addPorch(GROUND_FLOOR_ID, other)))
+    const select = (id: string) =>
+      act(() => mounted.selection.setSelection([{ kind: PORCH_KIND_ID, id }]))
+    await pressOnAddSteps('{Enter}')
+    lowerTheGround(mounted)
+
+    select(other.id)
+    select(mounted.porch.id)
+
+    expect(activeToolName()).toBe('Add steps')
+    mounted.expectGhostToShow(mounted.drawnAt(startingPoint(mounted)))
   })
 })

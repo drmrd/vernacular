@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect } from 'vitest'
 import type { Point } from '../../../core'
@@ -23,6 +23,32 @@ export async function typeADeckDrop(
   await userEvent.type(deckDropField(), String(dropMm / MILLIMETERS_PER_METER))
   await waitFor(() => expect(storedPorch()?.deckDrop).toBe(dropMm))
 }
+
+/** The far side is 6 m long, so a flight this wide in its middle leaves no room on either side. */
+export const WIDTH_THAT_TAKES_THE_ROOM_MM = 4500
+export const WIDTH_THAT_LEAVES_ROOM_MM = 1300
+
+/**
+ * Replaces a measure of the flight on the far side and waits until the porch follows. The text goes
+ * in at once, so that a slow run does not rest on a part of it, which would be a width of its own.
+ */
+export async function typeOnTheFarFlight(
+  { storedPorch }: Pick<MountedPorch, 'storedPorch'>,
+  measure: 'width' | 'position',
+  mm: number,
+): Promise<void> {
+  const flight = within(screen.getByRole('group', { name: 'South steps' }))
+  const field = flight.getByLabelText(measure === 'width' ? 'Width' : 'Position')
+  await userEvent.clear(field)
+  await userEvent.paste(String(mm / MILLIMETERS_PER_METER))
+  await waitFor(() => expect(storedPorch()?.steps[0]?.[measure]).toBe(mm))
+}
+
+/** The point `steps` presses of ArrowRight further on. */
+export const eastwardOf = (point: Point, steps = 1): Point => ({
+  x: point.x + steps * CANDIDATE_STEP_MM,
+  y: point.y,
+})
 
 /** The point `steps` presses of ArrowUp further on. */
 export const northOf = (point: Point, steps = 1): Point => ({
