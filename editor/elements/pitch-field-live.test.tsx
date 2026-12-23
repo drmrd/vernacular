@@ -95,6 +95,16 @@ describe('a live pitch field while its value is typed', () => {
     expect(field.current()).toBe(finerThanShown)
   })
 
+  it('sends nothing when the shown text of a finer stored pitch is typed again', async () => {
+    const field = renderLivePitchField(6.001 / 12)
+
+    await field.retype(STORED_TEXT)
+    elapse(LIVE_ENTRY_PAUSE_MS)
+    await field.user.keyboard('{Enter}')
+
+    expect(field.sent()).toEqual([])
+  })
+
   it('says nothing and sends nothing more for an emptied field', async () => {
     const field = await fieldWithOneValueApplied()
 

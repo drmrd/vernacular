@@ -85,6 +85,16 @@ describe('a live angle field while its value is typed', () => {
     expect(field.current()).toBe(finerThanShown)
   })
 
+  it('sends nothing when the shown text of a finer stored angle is typed again', async () => {
+    const field = renderLiveAngleField(30.456 * DEG_TO_RAD)
+
+    await field.retype('30.46')
+    elapse(LIVE_ENTRY_PAUSE_MS)
+    await field.user.keyboard('{Enter}')
+
+    expect(field.sent()).toEqual([])
+  })
+
   it('says nothing and sends nothing more for a text that is no angle yet', async () => {
     const field = await fieldWithOneValueApplied()
 
