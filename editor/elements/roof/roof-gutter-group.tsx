@@ -12,7 +12,7 @@ import {
 } from '../../../core'
 import { SectionLabel, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
-import { gutteredEaves, sharedGutter } from './guttered-eaves'
+import { gutteredEaves, newGutterLike } from './guttered-eaves'
 import { SharedGutterFields } from './roof-gutter-fields'
 import { RoofGutterSides } from './roof-gutter-sides'
 
@@ -81,7 +81,7 @@ export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutter
   const hintId = useId()
   const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
   const guttered = gutteredEaves(eaves)
-  const newGutter = sharedGutter(guttered) ?? gutterOfPeriod(project, floorId)
+  const newGutter = newGutterLike(guttered, gutterOfPeriod(project, floorId))
   const changeGutters = (gutters: Record<string, RoofGutter | null>) =>
     dispatch(setRoofEdgeGutters(floorId, roof.id, gutters))
   return (

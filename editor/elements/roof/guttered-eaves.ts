@@ -20,6 +20,17 @@ export function sharedGutter(eaves: readonly GutteredEave[]): RoofGutter | undef
   return eaves.every((eave) => sameRoofGutter(eave.gutter, gutter)) ? gutter : undefined
 }
 
+/**
+ * A new gutter for a roof with these: the size they share and the liner they share, and the
+ * preset's where they have none or differ.
+ */
+export function newGutterLike(eaves: readonly GutteredEave[], preset: RoofGutter): RoofGutter {
+  const { width, depth, liner } = eaves[0]?.gutter ?? preset
+  const shareSize = eaves.every(({ gutter }) => gutter.width === width && gutter.depth === depth)
+  const shareLiner = eaves.every(({ gutter }) => gutter.liner === liner)
+  return { ...preset, ...(shareSize && { width, depth }), ...(shareLiner && { liner }) }
+}
+
 /** The nearest of the lengths that are within the rounding of the typed one, if any are. */
 function nearestWithin(
   roundingMm: number,
