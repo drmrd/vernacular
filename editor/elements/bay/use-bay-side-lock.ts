@@ -8,6 +8,7 @@ import {
   type UnitSystem,
 } from '../../../core'
 import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
+import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
 
 const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal'
@@ -56,7 +57,7 @@ function rightSideMessage({ lengthMm, system }: LeftSide): string {
 // gives both sides the angle of the left side. A change to a type with no side angles ends a release.
 export function useBaySideLock(
   bay: Bay,
-  onPress: (changes: BayChanges, onApplied?: () => void) => void,
+  onPress: (changes: BayChanges, options?: PressOptions) => void,
   leftSide: LeftSide,
 ): BaySideLock {
   const [released, setReleased] = useState(false)
@@ -69,10 +70,11 @@ export function useBaySideLock(
     if (bay.endSideAngle === undefined) return setReleased(false)
     const sideAngle = angleOf(bay, leftSideEnd(bay))
     const changesASide = angleOf(bay, 'start') !== angleOf(bay, 'end')
-    onPress({ sideAngle, endSideAngle: null }, () => {
+    const onApplied = () => {
       setReleased(false)
       if (changesASide) say(rightSideMessage(leftSide))
-    })
+    }
+    onPress({ sideAngle, endSideAngle: null }, { onApplied })
   }
   const follower = locked ? { readOnly: true, notice: FOLLOWS_LEFT_SIDE } : {}
   return { locked, follower, status: message, toggle }

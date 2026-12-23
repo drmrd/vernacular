@@ -3,10 +3,14 @@ import type { ProjectCommand } from '../../core'
 import { commitRefusal, rejectionMessage, type CommitOutcome } from '../plan/rejection-message'
 import type { ElementInspectorProps } from './element-editor'
 
+export interface PressOptions {
+  onApplied?: (() => void) | undefined
+}
+
 export interface PressRefusal {
   refusal: string | null
   commit: (command: ProjectCommand) => CommitOutcome
-  press: (command: ProjectCommand, onApplied?: () => void) => void
+  press: (command: ProjectCommand, options?: PressOptions) => void
 }
 
 interface RefusedPress {
@@ -34,7 +38,7 @@ export function usePressRefusal(
     if (rejectionMessage(outcome) === null) setRefused(null)
     return outcome
   }
-  const press = (command: ProjectCommand, onApplied?: () => void) => {
+  const press = (command: ProjectCommand, { onApplied }: PressOptions = {}) => {
     const message = commitRefusal(() => commit(command))
     if (message === null) onApplied?.()
     else setRefused({ message, records })

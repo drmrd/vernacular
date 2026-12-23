@@ -18,6 +18,7 @@ import { AngleField, type AngleFieldProps } from '../../plan/angle-field'
 import { DEG_TO_RAD, RAD_TO_DEG } from '../../plan/angles'
 import { LengthField, type LengthFieldProps } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 import { BaySidePair } from './bay-side-lock'
 import { angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
@@ -32,7 +33,7 @@ export interface BaySizeFieldsProps {
   /** A refused change gives back its rejection, and the field shows the message of the rule. */
   onChange: (changes: BayChanges) => CommitOutcome
   /** A refused press leaves the bay as it was, and the inspector shows the message of the rule. */
-  onPress: (changes: BayChanges, onApplied?: () => void) => void
+  onPress: (changes: BayChanges, options?: PressOptions) => void
 }
 
 // Enough places to keep any angle a person types, and few enough to drop the noise of the radians.

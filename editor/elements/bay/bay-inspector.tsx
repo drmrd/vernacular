@@ -17,7 +17,7 @@ import {
 import { Field, Stack } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
-import { usePressRefusal } from '../use-press-refusal'
+import { usePressRefusal, type PressOptions } from '../use-press-refusal'
 import { BayDefaultWindowFields } from './bay-default-window-fields'
 import { BayFacetWindowFields } from './bay-facet-window-fields'
 import { BayMeasureFaceChoice } from './bay-measure-face'
@@ -81,8 +81,8 @@ function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): Rea
   const preferences = preferencesForUnits(units)
   const atFace = { bay, hostThickness, face: useBayMeasureFace(), preferences }
   const change = (changes: BayChanges) => commit(setBay(floorId, bay.id, changes))
-  const pressChange = (changes: BayChanges, onApplied?: () => void) =>
-    press(setBay(floorId, bay.id, changes), onApplied)
+  const pressChange = (changes: BayChanges, options?: PressOptions) =>
+    press(setBay(floorId, bay.id, changes), options)
   const windows = (changes: FacetWindowChange[]) => setBayFacetWindows(floorId, bay.id, changes)
   return (
     <Stack gap="space-2">
