@@ -4,7 +4,7 @@
  * toward those parts. It runs in both camera modes, so a change made outside a walk still reaches
  * the live scene.
  */
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import {
   keepOpenPartsOfTypes,
   sceneGraphForFloor,
@@ -82,7 +82,7 @@ function useOpeningMotionRefs(
   shownOpeningsRef.current = shownOpenings
   const interactionRef = useRef<OpeningInteractionState>({ openParts: new Map(storedOpenDoorIds) })
   const opennessRef = useRef<Map<string, OpeningPose>>(new Map())
-  useEffect(() => {
+  useLayoutEffect(() => {
     const typedOpenDoorIds = keepOpenPartsOfTypes(storedOpenDoorIds, graphOpenings)
     interactionRef.current = followStoredOpenings(interactionRef.current, typedOpenDoorIds)
     settleUnshownOpenings({
@@ -114,7 +114,7 @@ function useRestoreOpenings(
   refs: OpeningMotionRefs,
 ): void {
   const { interaction, openness } = refs
-  useEffect(() => {
+  useLayoutEffect(() => {
     settleUnshownOpenings({
       openings: shownOpenings,
       interaction: interaction.current,
@@ -134,6 +134,8 @@ function useRestoreOpenings(
  * holds open, and each newly built scene root or newly shown list is posed where the session left
  * them. The follow effect is declared before the pose effect, so a root that arrives in the same
  * render as a new open-parts map reads that map, and a return to a floor reads the settled openness.
+ * Both are layout effects because the frame loop can draw between a commit and its passive effects,
+ * and that frame would take a held open door with no openness yet as shut and swing it open again.
  * The caller swings the openings each frame with tickOpeningMotion.
  */
 export function useOpeningMotion(root: SceneRoot, storedOpenDoorIds: OpenParts): OpeningMotionRefs {
