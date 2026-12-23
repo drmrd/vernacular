@@ -6,8 +6,9 @@ import {
   type UnitSystem,
 } from '../../../core'
 import { Field } from '../../design-system'
-import { LengthField } from '../../plan/length-field'
+import { LiveLengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 import { sharedGutter, type GutteredEave } from './guttered-eaves'
 
 const GUTTERS_DIFFER = 'The gutters differ by side. Edit each one under "By side".'
@@ -56,26 +57,27 @@ interface GutterFieldsProps {
   labels: GutterFieldLabels
   gutter: RoofGutter
   units: UnitSystem
-  onChange: (changes: Partial<RoofGutter>) => CommitOutcome
+  /** Changes a size through `apply`, the live edit of its field. A liner is dispatched. */
+  onChange: (changes: Partial<RoofGutter>, apply?: ApplyCommand) => CommitOutcome
 }
 
 export function GutterFields({ idSuffix, labels, gutter, units, onChange }: GutterFieldsProps) {
   const preferences = preferencesForUnits(units)
   return (
     <>
-      <LengthField
+      <LiveLengthField
         inputId={`roof-gutter-width-${idSuffix}`}
         label={labels.width}
         valueMm={gutter.width}
         preferences={preferences}
-        onCommitMm={(width) => onChange({ width })}
+        onApplyMm={(width, apply) => onChange({ width }, apply)}
       />
-      <LengthField
+      <LiveLengthField
         inputId={`roof-gutter-depth-${idSuffix}`}
         label={labels.depth}
         valueMm={gutter.depth}
         preferences={preferences}
-        onCommitMm={(depth) => onChange({ depth })}
+        onApplyMm={(depth, apply) => onChange({ depth }, apply)}
       />
       <LinerField
         selectId={`roof-gutter-liner-${idSuffix}`}
@@ -91,7 +93,7 @@ interface SharedGutterFieldsProps {
   roofId: string
   eaves: readonly GutteredEave[]
   units: UnitSystem
-  onChange: (gutters: Record<string, RoofGutter>) => CommitOutcome
+  onChange: (gutters: Record<string, RoofGutter>, apply?: ApplyCommand) => CommitOutcome
 }
 
 /** Edits every gutter of a roof at once, while they are all the same. */
@@ -99,8 +101,8 @@ export function SharedGutterFields({ roofId, eaves, units, onChange }: SharedGut
   if (eaves.length === 0) return null
   const gutter = sharedGutter(eaves)
   if (gutter === undefined) return <p className="ds-field__hint">{GUTTERS_DIFFER}</p>
-  const changeEach = (changes: Partial<RoofGutter>) =>
-    onChange(Object.fromEntries(eaves.map(({ id }) => [id, { ...gutter, ...changes }])))
+  const changeEach = (changes: Partial<RoofGutter>, apply?: ApplyCommand) =>
+    onChange(Object.fromEntries(eaves.map(({ id }) => [id, { ...gutter, ...changes }])), apply)
   return (
     <GutterFields
       idSuffix={roofId}
