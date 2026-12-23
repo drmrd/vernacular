@@ -29,6 +29,11 @@ export function sortedCorners(porch: Porch): Point[] {
   return porchCorners(porch).sort((a, b) => a.x - b.x || a.y - b.y)
 }
 
+/** The element that holds the spoken sentence. A new one is spoken again, with the same words too. */
+export function spokenSentence(): Element | null {
+  return document.querySelector('.plan-overlay__live > span')
+}
+
 /** The middle of the west side of the notch porch. */
 export const NOTCH_WEST_HANDLE: Point = { x: 4600, y: 4050 }
 /** The face of the wing wall that the west side of the notch porch can be dragged onto. */

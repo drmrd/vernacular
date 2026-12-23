@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
 import { planNotice } from '../roof/roof-tool-test-support'
 import { pressOnHandle } from './porch-handle-keys-test-support'
+import { spokenSentence } from './porch-handles-test-support'
 import { NEAR_SIDE_HANDLE, nearAndFarY, porchStandingInTheHouse } from './porch-house-test-support'
 import { mountSelectedPorch } from './porch-steps-test-support'
 
@@ -36,11 +37,6 @@ describe('a handle of a porch that already stands 600 mm inside the house', () =
     expect(mounted.session.canUndo()).toBe(false)
   })
 })
-
-/** The element that holds the spoken sentence. A new one is spoken again, with the same words too. */
-function spokenSentence(): Element | null {
-  return document.querySelector('.plan-overlay__live > span')
-}
 
 describe('the release of a handle drag whose last step a rule refused', () => {
   it('keeps the sentence and does not say it again', () => {
