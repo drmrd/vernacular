@@ -183,6 +183,25 @@ describe('the narrowest opening', () => {
   })
 })
 
+describe('an opening whose place on the wall is not a number', () => {
+  it.each([
+    ['placed at no number', placeOpening(FLOOR, door('door-added', Number.NaN))],
+    ['placed at an endless distance', placeOpening(FLOOR, door('door-added', Infinity))],
+    ['placed with an endless width', placeOpening(FLOOR, door('door-added', 2000, Infinity))],
+    ['moved to no number', moveOpening(FLOOR, 'door-1', Number.NaN)],
+    ['resized to no position', resizeOpeningEdge(FLOOR, 'door-1', 1000, Number.NaN)],
+  ])('is refused as no number when it is %s', (_how, command) => {
+    const project = planWith([door('door-1', 4000)])
+    const before = structuredClone(project)
+
+    const rejection = rejectionOfOutcome(projectDispatcher(project).dispatch(command))
+
+    expect(rejection.rule).toBe('opening/within-wall')
+    expect(rejection.message).toBe('The position and the width of an opening must be numbers')
+    expect(project).toEqual(before)
+  })
+})
+
 /** The plan of one wall with a door on it, in the unit system given. */
 function planIn(units: UnitSystem, end: Point, openings: Opening[] = []): Project {
   const project = planWith(openings, end)
