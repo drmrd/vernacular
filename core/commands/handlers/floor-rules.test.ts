@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyProject, createFloor } from '../../model/factories'
-import type { Project } from '../../model/types'
+import type { Project, UnitSystem } from '../../model/types'
 import type { ProjectCommand } from '../project-command-map'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 import { projectDispatcher } from '../testing/sample-results'
@@ -9,10 +9,10 @@ import { addFloor, setFloorCeilingHeight, setFloorElevation } from './project-co
 const FLOOR = 'ground'
 const ABSURD_MM = 1_000_000_000
 
-function planOfOneFloor(): Project {
+function planOfOneFloor(units: UnitSystem = 'metric'): Project {
   const project = createEmptyProject({
     name: 'Sample plan',
-    units: 'metric',
+    units,
     period: 'victorian',
     appVersion: '0.0.0',
   })
@@ -60,5 +60,18 @@ describe('the heights of a floor', () => {
     ['a new floor below the ground', addFloor('Cellar', { elevation: -2400 })],
   ])('take %s', (_what, command) => {
     expect(projectDispatcher(planOfOneFloor()).dispatch(command).status).toBe('applied')
+  })
+})
+
+describe('the sentence of the ceiling height rule', () => {
+  it.each<[UnitSystem, string]>([
+    ['metric', 'The ceiling height must be above 0 and at most 100.00 m'],
+    ['imperial', `The ceiling height must be above 0 and at most 328'1"`],
+  ])('gives the greatest height in the unit of a %s project', (units, sentence) => {
+    const refusalOf = (command: ProjectCommand) =>
+      rejectionOfOutcome(projectDispatcher(planOfOneFloor(units)).dispatch(command)).message
+
+    expect(refusalOf(setFloorCeilingHeight(FLOOR, ABSURD_MM))).toBe(sentence)
+    expect(refusalOf(addFloor('Attic', { defaultCeilingHeight: ABSURD_MM }))).toBe(sentence)
   })
 })
