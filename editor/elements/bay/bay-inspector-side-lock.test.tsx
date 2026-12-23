@@ -168,6 +168,32 @@ describe('the lock of the two sides of a canted bay', () => {
   })
 })
 
+// The sample bay is 600 deep, so no side of it can be 10000 mm long.
+describe('an entry left in the right side of a bay when the lock makes it read-only', () => {
+  it.each([
+    { label: 'Right side angle', entry: '5', stored: '45' },
+    { label: 'Right side', entry: 'abc', stored: '0.849' },
+    { label: 'Right side', entry: '10000 mm', stored: '0.849' },
+  ])(
+    'gives way to the stored value, unmarked, after $entry was refused in $label',
+    async ({ label, entry, stored }) => {
+      const { session } = renderBayInspector()
+      await pressLock()
+      await enter(label, entry)
+      expect(screen.getByLabelText(label)).toHaveValue(entry)
+
+      await pressLock()
+
+      const field = screen.getByLabelText(label)
+      expect(field).toHaveValue(stored)
+      expect(field).not.toHaveAttribute('aria-invalid', 'true')
+      expect(field).toHaveAccessibleDescription(HINT)
+      expect(storedBay(session)).toEqual(southBay())
+      expect(session.canUndo()).toBe(false)
+    },
+  )
+})
+
 // The sample bay is 600 deep, so a side 1200 mm long stands at 30 degrees to the wall.
 describe('a side length typed while both sides of a canted bay are kept equal', () => {
   it.each(['negative', 'positive'] as const)(
