@@ -19,6 +19,7 @@ sourceFiles:
     e2e/tests/journeys/close-doors-and-windows.spec.ts,
     e2e/tests/scene-live-view-startup.spec.ts,
     e2e/tests/journeys/add-box-gutters-to-a-roof-in-the-inspector.spec.ts,
+    e2e/tests/journeys/scene-view-switch-keeps-state.spec.ts,
     scripts/ci/decide.mjs,
   ]
 status: current
@@ -68,6 +69,14 @@ Current. Rendering-realism lane 3 (issue #469), decided in the gates-first spec 
 > on the Linux end-to-end runner, which has no adapter; the other test runs there too. The job now
 > has nine test steps, and each writes its own report. No amendment here records the steps that
 > were added between the start-up spec and this one.
+
+> Amended on 2026-12-23 (issue #1338). The job also runs the view-switch journey
+> (`e2e/tests/journeys/scene-view-switch-keeps-state.spec.ts`), in its own step after the edge
+> overlay spec. The step uses the `scene-webgl` project, sets `E2E_REQUIRE_WEBGPU=1`, and has a time
+> limit of 37 minutes, which covers four tests with their retries. The Linux `scene-visual` job runs
+> the journey on three's WebGL 2 fallback, where the fault it caught here cannot happen (ADR-0217).
+> The journey compares frames taken within one run and commits no baseline. The job now has ten test
+> steps.
 
 ## Context
 

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './support'
+import { guardLiveSceneSupport } from '../live-webgpu'
 import {
   captureLiveFrame,
   chooseDrafting,
@@ -44,11 +45,12 @@ import {
 // says why).
 //
 // The file name starts with "scene-" so that the configuration routes it to the scene-webgl
-// project and keeps it out of the chromium project. Like the neighbours the cases self-skip only
-// without navigator.gpu. In CI only the linux job runs this file, and there the pane draws through
-// three's WebGL 2 fallback (navigator.gpu is present and requestAdapter resolves to null). The
-// macOS job runs named specs only and does not run it. The WebGPU path runs only where someone
-// runs the scene-webgl project on a development Mac, which has a real adapter.
+// project and keeps it out of the chromium project. Two CI jobs run it, on two paths. In the linux
+// job navigator.gpu is present and requestAdapter resolves to null, so the pane draws through
+// three's WebGL 2 fallback. The macOS live-view job draws on a real WebGPU adapter, the only path
+// on which renderer pipelines can carry a polygon offset (ADR-0217). That job sets
+// E2E_REQUIRE_WEBGPU=1, so a runner with no adapter fails it instead of passing on the fallback.
+// Without the variable a case skips only in a browser with no navigator.gpu.
 
 // Every case opens the empty floor, draws a room, and then takes settled frames across a view
 // switch. A software renderer draws each frame slowly, and the default time limit is too short
@@ -59,6 +61,17 @@ const SLOW_RENDERER_TIMEOUT_MS = 120_000
 // rate, which is fine: the cases compare the pose before and after the switch, not a distance. The
 // scene-navigation spec holds the key for the same time and also has no event to wait for.
 const WALK_HOLD_MS = 600
+
+const REQUIRE_REAL_ADAPTER = process.env.E2E_REQUIRE_WEBGPU === '1'
+
+async function skipOrRequireLivePane(page: Page): Promise<void> {
+  if (REQUIRE_REAL_ADAPTER) {
+    await guardLiveSceneSupport(page, 'the view-switch journey')
+    return
+  }
+  const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
+  test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+}
 
 // The orbit drag the other way round, which turns the camera back to where it was.
 async function dragOrbitCameraBack(page: Page): Promise<void> {
@@ -99,8 +112,7 @@ async function openDrawnRoom(
 ): Promise<NamedFrame> {
   await page.goto('/')
   await webFontsSettled(page)
-  const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
-  test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+  await skipOrRequireLivePane(page)
 
   if (!realisticLighting) await chooseDrafting(page)
   await page.getByRole('button', { name: 'Split view' }).click()
