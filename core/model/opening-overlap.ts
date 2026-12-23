@@ -87,7 +87,7 @@ export function openingOverlapRejection(
  * side, so it contributes no bound; this keeps a pre-existing overlap from
  * spuriously trapping the opening.
  */
-function neighborEdgeLimits(
+export function neighborEdgeLimits(
   opening: HostedSpan,
   others: readonly HostedSpan[],
 ): { leftLimit: number; rightLimit: number } {

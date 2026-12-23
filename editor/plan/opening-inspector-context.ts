@@ -23,7 +23,7 @@ export function openingWallHasOneRoomSide(graph: SceneGraph, openingId: string):
 }
 
 // The openings on the given floor, or an empty list when the floor is gone; handed to
-// the opening inspector so it can clamp a widened opening against same-wall neighbors.
+// the opening inspector so a widened opening slides clear of same-wall neighbors.
 export function floorOpenings(project: Readonly<Project>, floorId: string): readonly Opening[] {
   return project.floors.find((floor) => floor.id === floorId)?.openings ?? []
 }
@@ -33,7 +33,7 @@ export function floorWalls(project: Readonly<Project>, floorId: string): readonl
   return project.floors.find((floor) => floor.id === floorId)?.walls ?? []
 }
 
-/** The bays drawn on the given floor, which a widened opening is clamped against too. */
+/** The bays drawn on the given floor, which a widened opening slides clear of too. */
 export function floorBays(project: Readonly<Project>, floorId: string): readonly Bay[] {
   const floor = project.floors.find((candidate) => candidate.id === floorId)
   return floor === undefined ? [] : drawnBays(floor)

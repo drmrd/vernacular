@@ -8,7 +8,6 @@ import {
   markMainEntrance,
   millimetersToInches,
   openingKindOfType,
-  resizeOpening,
   roundToDecimalPlaces,
   setOpeningType,
   type Bay,
@@ -18,13 +17,14 @@ import {
   type OpeningDimensions,
   type UnitPreferences,
   type UnitSystem,
+  type Wall,
 } from '../../core'
 import { Stack } from '../design-system'
 import { OpeningControls } from './opening-controls'
 import { LengthField } from './length-field'
 import { OpeningOptionGroup } from './opening-type-chooser'
 import { groupedOpeningTypes } from './opening-type-options'
-import { widthLimitNotice, withinWidthLimits } from './opening-width-limits'
+import { resizeWithinWall, widthLimitNotice } from './opening-width-limits'
 import type { CommitOutcome } from './rejection-message'
 
 // Decimal places the rounded millimeter value keeps after the whole-plus-fraction
@@ -120,12 +120,12 @@ export interface OpeningInspectorProps {
   floorId: string
   opening: Opening
   units: UnitSystem
-  /** Openings on the same floor; used to clamp a widened opening against same-wall neighbors. */
+  /** Openings on the same floor; a widened opening slides clear of those on its wall. */
   siblingOpenings?: readonly Opening[]
-  /** Bays on the same floor; a widened opening is clamped against them too. */
+  /** Bays on the same floor; a widened opening slides clear of them too. */
   siblingBays?: readonly Bay[]
-  /** The widest the opening's wall lets it become; a widened opening stops there too. */
-  wallLimitMm?: number
+  /** Walls on the same floor; a widened opening slides to stay on its own. */
+  siblingWalls?: readonly Wall[]
   /** True when the opening's wall has a room along only one side, which sets a hung window's sashes. */
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
@@ -272,13 +272,13 @@ export function OpeningInspector({
   units,
   siblingOpenings = [],
   siblingBays = [],
-  wallLimitMm = Infinity,
+  siblingWalls = [],
   wallHasOneRoomSide = false,
   entranceRole = 'other',
   dispatch,
 }: OpeningInspectorProps): ReactElement {
   const preferences = PREFERENCES_BY_UNITS[units]
-  const limits = { openings: siblingOpenings, bays: siblingBays, wallLimitMm }
+  const surroundings = { walls: siblingWalls, openings: siblingOpenings, bays: siblingBays }
 
   return (
     <Stack gap="space-2">
@@ -290,11 +290,9 @@ export function OpeningInspector({
         opening={opening}
         preferences={preferences}
         units={units}
-        widthNotice={widthLimitNotice(opening, limits, preferences)}
+        widthNotice={widthLimitNotice(opening, surroundings, preferences)}
         onResize={(dimensions) =>
-          dispatch(
-            resizeOpening(floorId, opening.id, withinWidthLimits(opening, dimensions, limits)),
-          )
+          dispatch(resizeWithinWall({ floorId, opening, dimensions }, surroundings))
         }
       />
       <MainEntranceField {...{ floorId, opening, entranceRole, dispatch }} />

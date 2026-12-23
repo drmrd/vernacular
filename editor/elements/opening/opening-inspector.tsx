@@ -3,7 +3,6 @@ import {
   openingProjection,
   preferencesForUnits,
   setOpeningProjection,
-  widestOnHostWall,
   type Opening,
   type ProjectCommand,
   type UnitSystem,
@@ -73,7 +72,7 @@ export function OpeningInspector({
         units={project.meta.units}
         siblingOpenings={floorOpenings(project, selectedOpening.floorId)}
         siblingBays={floorBays(project, selectedOpening.floorId)}
-        wallLimitMm={widestOnHostWall(opening, floorWalls(project, selectedOpening.floorId))}
+        siblingWalls={floorWalls(project, selectedOpening.floorId)}
         dispatch={dispatch}
       />
       <ProjectionField

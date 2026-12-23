@@ -2,17 +2,22 @@ import {
   clampOpeningWidth,
   formatAdaptiveLength,
   narrowestOpeningWidth,
+  positionForWidth,
+  resizeOpening,
+  resizeOpeningEdge,
+  widestOnHostWall,
   type Bay,
   type Opening,
   type OpeningDimensions,
+  type OpeningSurroundings,
+  type ProjectCommand,
   type UnitPreferences,
 } from '../../core'
 
-/** What an opening shares its wall with, and how wide the wall itself lets it become. */
-export interface OpeningWidthLimits {
+/** What an opening shares its floor with, which its width has to fit between. */
+interface WallNeighbors extends OpeningSurroundings {
   openings: readonly Opening[]
   bays: readonly Bay[]
-  wallLimitMm: number
 }
 
 /**
@@ -23,9 +28,10 @@ export interface OpeningWidthLimits {
  */
 export function widthLimitNotice(
   opening: Opening,
-  { openings, bays, wallLimitMm }: OpeningWidthLimits,
+  { walls, openings, bays }: WallNeighbors,
   preferences: UnitPreferences,
 ): string | undefined {
+  const wallLimitMm = widestOnHostWall(opening, walls)
   const neighborLimitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, openings, bays)
   const limitMm = Math.min(neighborLimitMm, wallLimitMm)
   if (!Number.isFinite(limitMm) || opening.width < limitMm) {
@@ -40,13 +46,26 @@ export function widthLimitNotice(
   return `${limitedTo} by a neighboring ${neighbor} on this wall.`
 }
 
-/** The dimensions with the width raised to the narrowest, kept clear of the neighbors, and on the wall. */
-export function withinWidthLimits(
-  opening: Opening,
-  dimensions: OpeningDimensions,
-  { openings, bays, wallLimitMm }: OpeningWidthLimits,
-): OpeningDimensions {
-  const wideEnough = Math.max(dimensions.width, narrowestOpeningWidth(opening.width))
-  const clearWidth = clampOpeningWidth(opening, wideEnough, openings, bays)
-  return { ...dimensions, width: Math.min(clearWidth, wallLimitMm) }
+/** A new size for an opening on a floor. */
+interface ResizeRequest {
+  floorId: string
+  opening: Opening
+  dimensions: OpeningDimensions
+}
+
+/**
+ * The one command that gives the opening the size. A new width that does not fit around the center
+ * slides the opening along its wall until it does. A width with no room is sent as it was asked for,
+ * so the project refuses it and says why.
+ */
+export function resizeWithinWall(
+  { floorId, opening, dimensions }: ResizeRequest,
+  surroundings: OpeningSurroundings,
+): ProjectCommand {
+  if (dimensions.width === opening.width) return resizeOpening(floorId, opening.id, dimensions)
+  const width = Math.max(dimensions.width, narrowestOpeningWidth(opening.width))
+  const position = positionForWidth(opening, width, surroundings) ?? opening.position
+  return position === opening.position
+    ? resizeOpening(floorId, opening.id, { ...dimensions, width })
+    : resizeOpeningEdge(floorId, opening.id, width, position)
 }
