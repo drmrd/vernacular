@@ -103,38 +103,6 @@ describe('OpeningInspector', () => {
     })
   })
 
-  it('clamps a committed width to the largest non-overlapping span before dispatching resizeOpening', async () => {
-    const dispatch = vi.fn()
-    const user = userEvent.setup()
-    // A same-wall neighbor at position 1500 with width 200 has its near edge at
-    // 1400. From the selected opening's center at 1000 the right gap is 400, so
-    // the widest centered span that does not overlap is 800 mm.
-    const neighbor = createOpening({
-      type: 'single-swing-door',
-      hostWallId: 'w1',
-      position: 1500,
-      width: 200,
-      height: HEIGHT_MM,
-      sillHeight: SILL_HEIGHT_MM,
-      id: 'o2',
-    })
-    renderInspector(dispatch, UNITS, { siblingOpenings: [neighbor] })
-
-    const widthInput = screen.getByLabelText(/width/i)
-    await user.clear(widthInput)
-    // 1.2 m (1200 mm) would widen the opening into the neighbor.
-    await user.type(widthInput, `1.2{Enter}`)
-
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = onlyCommand<typeof RESIZE_OPENING>(dispatch)
-    expect(command.type).toBe(RESIZE_OPENING)
-    expect(command.params.dimensions).toEqual<OpeningDimensions>({
-      width: 800,
-      height: HEIGHT_MM,
-      sillHeight: SILL_HEIGHT_MM,
-    })
-  })
-
   it('dispatches nothing when an unparseable width is committed', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()

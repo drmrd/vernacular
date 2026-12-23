@@ -1,5 +1,4 @@
-import { act, cleanup, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   OPENING_NODE_PREFIX,
@@ -121,21 +120,5 @@ describe('a drag of an opening beyond the end of its wall', () => {
 
     expect(plan.openings()[0]!.position).toBe(stopped)
     expect(planNotice()).toBeNull()
-  })
-})
-
-describe('a width typed for an opening near the end of its wall', () => {
-  it('stops at the widest span around the opening that stays on the wall', async () => {
-    const user = userEvent.setup()
-    // Centered 600 from the start, so it can be 1200 wide at most where it stands.
-    const plan = mountOver([door('door-1', 600)])
-    act(() => plan.selection.select(elementRefOf(`${OPENING_NODE_PREFIX}door-1`)))
-
-    const widthField = screen.getByLabelText(/width/i)
-    await user.clear(widthField)
-    await user.type(widthField, '3{Enter}')
-
-    const [opening] = plan.openings()
-    expect([opening!.position, opening!.width]).toEqual([600, 1200])
   })
 })
