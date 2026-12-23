@@ -460,9 +460,11 @@ Rules that only the editor enforced before this work and that move into handlers
 What was built on 23 December 2026 adds these points to the table:
 
 - A stored break does not get in the way of an edit that leaves it no worse. An opening that a shortened wall left past its end can become narrower where it is, and a move must put it on the wall. An opening below the narrowest width may keep its width or grow. Two stacks in overlap can be edited, moved together, or moved apart, and only a change that makes the overlap larger is refused.
-- A stair whose start floor the project does not hold is not judged by `stair/floor-above`.
+- A stair whose start floor the project does not hold is refused by `stair/floor-above`.
+- The latitude and the longitude are set by one command. `site/location` judges only the one that changes, so one stored out of range does not stop a change to the other.
+- A typed width that does not fit around the center of an opening slides the opening along its wall (note in ADR-0122). The sentence of `opening/minimum-width` gives the width in the unit of the project, and on a wall shorter than any opening it says that the wall is too short.
 - Pasted openings are held to `opening/no-overlap` and not to `opening/within-wall`. Placing an underlay does not check its scale or opacity, and adding a floor does not check its name.
-- A paste, and a drag or resize of an opening, that the handlers refuse shows the sentence of the rule on the plan. A drag of a selection and a move by arrow key stop without a sentence for now.
+- A refusal shows the sentence of the rule on the plan and speaks it. This holds for a paste, a placed opening, a drag of an opening, a wall end, or the selection, a resize of an opening by its jamb, a move by arrow key, a turn with R, and a base floor choice of a chimney.
 
 The last two rows come from four refusals that only a tool or a field made before. The owner ruled that the project must enforce each of them, and gave the test: a roof over another roof is fine, and a roof in the same place as another roof is not. This is what becomes of the four.
 

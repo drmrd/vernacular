@@ -75,6 +75,8 @@ count. For the user this means:
   That reason is now checked last, after the five from `storyCover`.
 - After a cover with several roofs, deleting one of them and covering again is refused, because the
   others would repeat. Undo, or a rectangle drawn in the gap, brings the missing roof back.
+- A drag or an arrow key that would put a roof on the outline of another is refused, and the plan shows
+  and speaks "Another roof on this floor already has this outline".
 
 The tool and the cover both ask `repeatsRoofFootprint` in `core/roof/roof-footprint.ts`, the function
 behind the rule. `isRoofCovered`, its file, and `roof-covered-on-floor.ts` are gone. The text below

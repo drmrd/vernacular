@@ -10,13 +10,16 @@ related:
     decisions/ADR-0038-openings-as-typed-wall-hosted-entities,
     decisions/ADR-0073-opening-resize-handles,
     decisions/ADR-0179-domain-rules-in-command-handlers,
+    decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
   ]
 sourceFiles:
   [
     core/model/opening-overlap.ts,
+    core/topology/opening-room.ts,
     editor/plan/use-opening-editing.ts,
     editor/plan/use-opening-resizing.ts,
     editor/plan/opening-inspector.tsx,
+    editor/plan/opening-width-limits.ts,
     editor/shell/inspector.tsx,
   ]
 status: current
@@ -36,7 +39,26 @@ overlapping it.
 > enforcement of the overlap rule from the editor seam into the command handlers, which is the move
 > the last consequence below anticipated. Since 2026-12-23 the handlers for placing, moving, resizing,
 > and pasting openings refuse an overlap, with an opening or with a bay, through
-> `openingOverlapRejection`. The clamp helpers and the flush stop are unchanged.
+> `openingOverlapRejection`. The clamp helpers and the flush stop of the two drags are unchanged.
+
+Note, 2026-12-23: a typed width no longer clamps. An opening that touched a wall end or a
+neighbor could not be made wider by typing at all, because the width was cut to what fits around the
+center. Now the opening slides:
+
+- When the new width fits around the center, the center stays.
+- When it does not, the opening moves along its wall, away from the neighbor or the wall end in the
+  way, until they touch. It moves no farther than that, and it never jumps over a neighbor.
+- When the free stretch between the neighbors or the wall ends is too short, the opening stays as it
+  is. The width field names the widest width that fits there, in the unit of the project and rounded
+  down, for example "Limited to 1.60 m by a neighboring opening on this wall."
+
+The fraction chips go the same way. A width typed below the narrowest is raised to it, as before.
+`positionForWidth` in `core/topology/opening-room.ts` works out the position, and any later path
+that brings a new width can ask it. When the opening slides, the inspector sends the width and the
+position in one `floor/resize-opening-edge` command, so they are one undo step. The handler does not
+slide anything. It judges the width and the position it is given, and a command replayed on a copy
+of the project gives the same project. The text below describes the clamp as first built, and
+`clampOpeningWidth` has no caller in the editor any more.
 
 ## Context
 

@@ -572,9 +572,10 @@ Note of 23 December 2026, on what was built and where it differs from the rows a
 
 - Three cycles came before cycle 86. A refused paste, a refused drag or resize of an opening, and a refused placement each say what stands in the way, and a bay window is named as one. `useDragRefusal` in `editor/plan/` shows the sentence of a refused drag.
 - The deciding functions are listed in the table of specification section 10.3. The files `core/model/wall-rules.ts` and `core/model/dimension-rules.ts` were not needed, because `core/geometry/tolerance.ts` decides both. `core/model/floor-rules.ts` and `core/model/underlay-rules.ts` are new.
-- Cycle 86: the inspector clamps a typed width at the wall end and says so. An opening that keeps its place may keep its reach past the end, and a moved one must land on the wall.
-- Cycle 91: a start floor that the project does not hold is not judged, because the stair fixture of an older test names such a floor.
-- Cycle 95: the north bearing is checked for being finite. Any number of degrees is a bearing.
+- Cycle 86: a typed width that does not fit around the center slides the opening along its wall. When the free stretch is too short, the opening stays as it is and the field names the widest width that fits (note in ADR-0122). An opening that keeps its place may keep its reach past the end, and a moved one must land on the wall.
+- Cycle 87: the sentence gives the narrowest width in the unit of the project. On a wall shorter than any opening it says that the wall is too short.
+- Cycle 91: a start floor that the project does not hold is refused too.
+- Cycle 95: the north bearing is checked for being finite. Any number of degrees is a bearing. A latitude or longitude that keeps its stored value is not judged, so one stored out of range does not stop a change to the other.
 - Cycle 96 covers the ceiling height and the elevation of `addFloor` as well.
 - Cycle 98: `has-roofs` is decided after the cover is worked out, so it is the last reason and not the first.
 - Cycle 99: two stacks that already overlap are refused only when the change makes the overlap larger. An overlap of up to 1 square millimeter counts as touching.

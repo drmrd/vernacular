@@ -7,6 +7,7 @@ related:
   [
     decisions/ADR-0005-command-pattern-framework-captured-inverse,
     decisions/ADR-0060-immediate-commit-wall-drawing,
+    decisions/ADR-0122-opening-edits-clamp-against-neighbors,
     decisions/ADR-0176-commands-as-data-and-session-undo-history,
     decisions/ADR-0177-open-transactions-for-changes-in-progress,
     decisions/ADR-0179-domain-rules-in-command-handlers,
@@ -116,6 +117,14 @@ its type. This is how decision 11 applies to openings. A command that changes or
 that its floor does not hold is refused with `opening/not-on-floor`. Before, it did nothing and said
 nothing. Marking a main entrance that does not exist still changes nothing, as
 [[ADR-0204-the-main-entrance-and-the-view-from-the-front]] decided.
+
+Second note of 23 December 2026, for issue #1462: a width typed for an opening slides the opening when
+it does not fit around the center ([[ADR-0122-opening-edits-clamp-against-neighbors]]). The editor
+works out the position with a function in `core/` and sends it with the width in one command, as
+decision 8 has fields do. The handlers still refuse a break and move nothing. The narrowest width rule
+words its sentence from the project: it gives the width in the unit of the project, and on a wall
+shorter than any opening it says that the wall is too short. The rule is still
+`opening/minimum-width`.
 
 ## Context
 

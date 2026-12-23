@@ -68,10 +68,10 @@ enforce it.
   only touches another is placed.
 - Two stacks that share no floor may overlap in plan, so a press over a stack that ends below the
   active floor places one.
-- An inspector edit, a turn, or a move that would put one stack on another is refused. The size
-  fields show "The chimney would cut into another chimney". A refused drag, a refused turn with R, and
-  a refused choice of base floor do not say why yet. The last statement of "The refusal" below, that
-  such an edit may do so, no longer holds.
+- An inspector edit, a turn, or a move that would put one stack on another is refused with "The
+  chimney would cut into another chimney". The size fields show it under the field. A drag, an arrow
+  key, a turn with R, and a choice of base floor show it over the plan and in the live region. The last
+  statement of "The refusal" below, that such an edit may do so, no longer holds.
 - Two stacks that a stored plan already holds in overlap can still be edited, moved together, and
   moved apart. Only a change that makes the overlap larger is refused.
 
@@ -206,8 +206,6 @@ The plan took six product decisions as defaults, and the owner may revisit any o
 
 - #1311: a chimney breast and any cut in a wall, room, or roof.
 - Handles on a selected stack, a snap on placement, and a key that turns the ghost.
-- A sentence for a drag, a turn, or a base floor that is refused because one stack would cut into
-  another.
 - #1528 and #1512: moving this tool onto the tool contract and the keyboard router.
 
 ## References
