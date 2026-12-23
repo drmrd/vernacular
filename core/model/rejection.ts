@@ -9,6 +9,7 @@ export type RuleNameWithoutDetail =
   | 'floor/missing'
   | 'opening/host-wall'
   | 'opening/not-on-floor'
+  | 'opening/within-wall'
   | 'site/ground-level'
   | 'session/closed'
   | 'session/transaction-ended'

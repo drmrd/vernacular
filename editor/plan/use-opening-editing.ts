@@ -1,6 +1,7 @@
 import {
   clampOpeningMove,
   drawnBays,
+  keptOnHostWall,
   moveOpening,
   pointInPolygon,
   type Bay,
@@ -31,6 +32,7 @@ interface OpeningEditingDeps {
 
 interface MoveTarget {
   node: OpeningSceneNode
+  // The opening where its wall holds it, which is where the plan draws it.
   opening: Opening
   hostWall: Wall
   // The openings and the drawn bays on the dragged opening's floor, used to clamp the move against
@@ -49,18 +51,22 @@ function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): 
   if (floor === undefined || opening === undefined || hostWall === undefined) {
     return null
   }
-  return { node, opening, hostWall, siblings: floor.openings, bays: drawnBays(floor) }
+  return {
+    node,
+    opening: keptOnHostWall(opening, [hostWall]),
+    hostWall,
+    siblings: floor.openings,
+    bays: drawnBays(floor),
+  }
 }
 
-// The along-wall move of the dragged opening to the cursor, clamped so it cannot slide on top of
-// a same-wall neighbor.
+// The along-wall move of the dragged opening to the cursor, clamped so it cannot pass the end of its
+// wall or slide on top of a same-wall neighbor.
 function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
-  const position = clampOpeningMove(
-    target.opening,
-    openingDragPosition(target.hostWall, world),
-    target.siblings,
-    target.bays,
-  )
+  const { opening, hostWall, siblings, bays } = target
+  const atCursor = { ...opening, position: openingDragPosition(hostWall, world) }
+  const onWall = keptOnHostWall(atCursor, [hostWall])
+  const position = clampOpeningMove(opening, onWall.position, siblings, bays)
   const { node } = target
   return { held: target, commands: [moveOpening(node.floorId, rawOpeningId(node), position)] }
 }

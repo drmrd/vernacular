@@ -1,8 +1,10 @@
 import { requireRule } from '../../model/require-rule'
-import type { Floor, Opening, Project } from '../../model/types'
+import type { Floor, Opening, Project, Wall } from '../../model/types'
+import { reachPastHostWall } from '../../topology/openings'
 import { mapTargetFloor } from './map-target-floor'
 import { requireClearWall } from './require-clear-wall'
 import { requireFloor } from './require-floor'
+import { requireWithinWall } from './require-within-wall'
 
 /** The opening that a command names, and the floor that has to hold it. */
 export interface NamedOpening {
@@ -34,8 +36,17 @@ export function changeOpening(
 }
 
 /**
- * Changes the stretch of wall that the named opening takes up, and refuses one that is not clear.
- * An opening that keeps its stretch is not asked, so a stored overlap blocks no other change to it.
+ * How far past its wall a changed opening may reach. One that stays in its place may reach as far as
+ * it did, so an opening that a shortened wall left past its end can still become narrower.
+ */
+function reachToKeep(before: Opening, changed: Opening, walls: readonly Wall[]): number {
+  return changed.position === before.position ? reachPastHostWall(before, walls) : 0
+}
+
+/**
+ * Changes the stretch of wall that the named opening takes up, and refuses one that is not clear or
+ * that leaves the wall. An opening that keeps its stretch is not asked, so a stored break of either
+ * rule blocks no other change to it.
  */
 export function changeOpeningStretch(
   state: Project,
@@ -45,7 +56,9 @@ export function changeOpeningStretch(
   changeOpening(state, named, (opening, floor) => {
     const changed = change(opening)
     const keepsStretch = changed.position === opening.position && changed.width === opening.width
-    if (!keepsStretch) requireClearWall(changed, floor)
+    if (keepsStretch) return changed
+    requireWithinWall(changed, floor.walls, reachToKeep(opening, changed, floor.walls))
+    requireClearWall(changed, floor)
     return changed
   })
 }

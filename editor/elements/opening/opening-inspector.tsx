@@ -3,6 +3,7 @@ import {
   openingProjection,
   preferencesForUnits,
   setOpeningProjection,
+  widestOnHostWall,
   type Opening,
   type ProjectCommand,
   type UnitSystem,
@@ -14,6 +15,7 @@ import type { CommitOutcome } from '../../plan/rejection-message'
 import {
   floorBays,
   floorOpenings,
+  floorWalls,
   modelOpeningById,
   selectedOpeningContext,
 } from '../../plan/opening-inspector-context'
@@ -71,6 +73,7 @@ export function OpeningInspector({
         units={project.meta.units}
         siblingOpenings={floorOpenings(project, selectedOpening.floorId)}
         siblingBays={floorBays(project, selectedOpening.floorId)}
+        wallLimitMm={widestOnHostWall(opening, floorWalls(project, selectedOpening.floorId))}
         dispatch={dispatch}
       />
       <ProjectionField

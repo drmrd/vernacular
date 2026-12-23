@@ -1,4 +1,5 @@
 import { distance } from '../geometry/point'
+import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Opening, Point, Wall } from '../model/types'
 
 // The narrowest an opening may be dragged before its jambs would cross. A drag floor,
@@ -51,6 +52,41 @@ export function clampedOpeningPlacement(
   const clampedWidth = Math.min(width, wallLength)
   const half = clampedWidth / 2
   return { position: Math.max(half, Math.min(position, wallLength - half)), width: clampedWidth }
+}
+
+/** The stretch that an opening takes of its host wall. */
+type OpeningStretch = Pick<Opening, 'hostWallId' | 'position' | 'width'>
+
+/**
+ * The opening moved along its host wall, and narrowed if the wall is shorter, so that both jambs
+ * stay on the wall. As it is when the wall is not among those given.
+ */
+export function keptOnHostWall<Stretch extends OpeningStretch>(
+  opening: Stretch,
+  walls: readonly Wall[],
+): Stretch {
+  const hostWall = walls.find((wall) => wall.id === opening.hostWallId)
+  if (hostWall === undefined) return opening
+  const wallLength = pathLength(wallPath(hostWall))
+  return { ...opening, ...clampedOpeningPlacement(opening.position, opening.width, wallLength) }
+}
+
+/** How far the opening reaches past an end of its host wall, or 0 when it lies within the wall. */
+export function reachPastHostWall(opening: OpeningStretch, walls: readonly Wall[]): number {
+  const kept = keptOnHostWall(opening, walls)
+  return Math.abs(kept.position - opening.position) + (opening.width - kept.width) / 2
+}
+
+/**
+ * The widest the opening can become around the center where the wall holds it, and never less than
+ * its width. Unbounded when the wall is not among those given.
+ */
+export function widestOnHostWall(opening: OpeningStretch, walls: readonly Wall[]): number {
+  const hostWall = walls.find((wall) => wall.id === opening.hostWallId)
+  if (hostWall === undefined) return Infinity
+  const { position } = keptOnHostWall(opening, walls)
+  const toNearestEnd = Math.min(position, pathLength(wallPath(hostWall)) - position)
+  return Math.max(opening.width, toNearestEnd * 2)
 }
 
 /**

@@ -1,11 +1,11 @@
 import { useCallback, type PointerEvent } from 'react'
-import { createOpening, placeOpening, type SceneGraph } from '../../core'
+import { placeOpening, type SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { eventToWorld } from './plan-pointer'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { useOpeningTool } from './opening-tool-context'
-import { placementOverlap, placeOpeningTarget } from './place-opening'
+import { openingAtTarget, placementOverlap, placeOpeningTarget } from './place-opening'
 import { selectPlacedOpening } from './select-placed-entity'
 import type { Viewport } from './viewport'
 
@@ -31,7 +31,7 @@ export interface OpeningPlacement {
  * flows are untouched. A click that places nothing reports why through the
  * placement context, so the refusal reaches the overlay instead of looking
  * like a click that never registered. The decisions live in the pure modules
- * (`placeOpeningTarget`, `createOpening`, `placementOverlap`); this hook
+ * (`placeOpeningTarget`, `openingAtTarget`, `placementOverlap`); this hook
  * only wires them.
  */
 export function useOpeningPlacement(deps: OpeningPlacementDeps): OpeningPlacement {
@@ -48,12 +48,9 @@ export function useOpeningPlacement(deps: OpeningPlacementDeps): OpeningPlacemen
         setPlacementRefusal('no-host-wall')
         return
       }
-      const opening = createOpening({
-        type: placementType,
-        hostWallId: target.hostWallId,
-        position: target.position,
-      })
-      const overlap = placementOverlap(session.getProject(), target.floorId, opening)
+      const project = session.getProject()
+      const opening = openingAtTarget(project, target, placementType)
+      const overlap = placementOverlap(project, target.floorId, opening)
       if (overlap !== null) {
         setPlacementRefusal(overlap)
         return

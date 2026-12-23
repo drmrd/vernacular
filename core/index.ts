@@ -851,7 +851,13 @@ export type {
 } from './geometry/wall-face'
 export { wallFaceGeometry } from './geometry/wall-face'
 export type { OpeningGeometry } from './topology/openings'
-export { deriveOpeningGeometry, openingFootprint, MIN_OPENING_WIDTH_MM } from './topology/openings'
+export {
+  deriveOpeningGeometry,
+  keptOnHostWall,
+  openingFootprint,
+  widestOnHostWall,
+  MIN_OPENING_WIDTH_MM,
+} from './topology/openings'
 export type { GraphEdge, PlanarGraph } from './topology/wall-graph'
 export { buildWallGraph, buildWallGraphWithCoverage } from './topology/wall-graph'
 export type { WallCoverage } from './topology/register-wall-stretches'

@@ -1,6 +1,5 @@
 import {
   createFurnitureInstance,
-  createOpening,
   distance,
   FURNITURE_KIND_ID,
   placeFurniture,
@@ -13,7 +12,7 @@ import type { EditorSession, SelectionStore } from '../../bridge'
 import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import type { PlacementRefusal } from './overlay-announce'
-import { placementOverlap, placeOpeningTarget } from './place-opening'
+import { openingAtTarget, placementOverlap, placeOpeningTarget } from './place-opening'
 import { stairPlacementCommand } from './place-stair'
 import { selectPlacedEntity, selectPlacedOpening, selectPlacedStair } from './select-placed-entity'
 import {
@@ -181,12 +180,9 @@ function dropOpening(ctx: OpeningKeyContext): void {
     ctx.setAnnouncement('')
     return
   }
-  const opening = createOpening({
-    type: ctx.placementType,
-    hostWallId: target.hostWallId,
-    position: target.position,
-  })
-  const overlap = placementOverlap(ctx.session.getProject(), target.floorId, opening)
+  const project = ctx.session.getProject()
+  const opening = openingAtTarget(project, target, ctx.placementType)
+  const overlap = placementOverlap(project, target.floorId, opening)
   if (overlap !== null) {
     ctx.setPlacementRefusal(overlap)
     ctx.setAnnouncement('')

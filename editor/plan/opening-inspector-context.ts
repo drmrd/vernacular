@@ -8,6 +8,7 @@ import {
   type Opening,
   type Project,
   type SceneGraph,
+  type Wall,
 } from '../../core'
 
 /**
@@ -25,6 +26,11 @@ export function openingWallHasOneRoomSide(graph: SceneGraph, openingId: string):
 // the opening inspector so it can clamp a widened opening against same-wall neighbors.
 export function floorOpenings(project: Readonly<Project>, floorId: string): readonly Opening[] {
   return project.floors.find((floor) => floor.id === floorId)?.openings ?? []
+}
+
+/** The walls on the given floor, which its openings have to stay on. */
+export function floorWalls(project: Readonly<Project>, floorId: string): readonly Wall[] {
+  return project.floors.find((floor) => floor.id === floorId)?.walls ?? []
 }
 
 /** The bays drawn on the given floor, which a widened opening is clamped against too. */

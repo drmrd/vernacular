@@ -1,5 +1,7 @@
 import {
+  createOpening,
   distance,
+  keptOnHostWall,
   openingOverlapRejection,
   pathEnd,
   pathStart,
@@ -11,7 +13,7 @@ import {
 } from '../../core'
 import { hitTestWalls } from './hit-test'
 import { projectPointOntoWall } from './opening-geometry'
-import { floorBays, floorOpenings } from './opening-inspector-context'
+import { floorBays, floorOpenings, floorWalls } from './opening-inspector-context'
 import type { PlacementRefusal } from './overlay-announce'
 
 export interface OpeningPlacement {
@@ -47,6 +49,16 @@ export function placeOpeningTarget(
   const length = distance(start, end)
   const position = Math.max(0, Math.min(projectPointOntoWall(start, end, world), length))
   return { floorId: wall.floorId, hostWallId, position }
+}
+
+/** A new opening of the type at the target, slid along the wall so that both jambs stay on it. */
+export function openingAtTarget(
+  project: Project,
+  { floorId, hostWallId, position }: OpeningPlacement,
+  type: string,
+): Opening {
+  const opening = createOpening({ type, hostWallId, position })
+  return keptOnHostWall(opening, floorWalls(project, floorId))
 }
 
 /**

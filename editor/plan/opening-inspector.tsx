@@ -1,11 +1,9 @@
 import type { ReactElement } from 'react'
 import './opening-inspector.css'
 import {
-  clampOpeningWidth,
   clearMainEntrance,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
-  formatAdaptiveLength,
   inchesToMillimeters,
   markMainEntrance,
   millimetersToInches,
@@ -26,6 +24,7 @@ import { OpeningControls } from './opening-controls'
 import { LengthField } from './length-field'
 import { OpeningOptionGroup } from './opening-type-chooser'
 import { groupedOpeningTypes } from './opening-type-options'
+import { widthLimitNotice, withinWidthLimits } from './opening-width-limits'
 import type { CommitOutcome } from './rejection-message'
 
 // Decimal places the rounded millimeter value keeps after the whole-plus-fraction
@@ -125,6 +124,8 @@ export interface OpeningInspectorProps {
   siblingOpenings?: readonly Opening[]
   /** Bays on the same floor; a widened opening is clamped against them too. */
   siblingBays?: readonly Bay[]
+  /** The widest the opening's wall lets it become; a widened opening stops there too. */
+  wallLimitMm?: number
   /** True when the opening's wall has a room along only one side, which sets a hung window's sashes. */
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
@@ -154,45 +155,12 @@ function openingDimensions(opening: Opening): OpeningDimensions {
   return { width: opening.width, height: opening.height, sillHeight: opening.sillHeight }
 }
 
-interface WallNeighbors {
-  openings: readonly Opening[]
-  bays: readonly Bay[]
-}
-
-/**
- * The explanation the width field carries when a same-wall neighbor is what keeps
- * the opening from growing, and nothing when the opening can still grow freely.
- * Derived from the model on every render rather than remembered from the last
- * resize, so it survives the remount an edit to the opening triggers.
- */
-function widthLimitNotice(
-  opening: Opening,
-  { openings, bays }: WallNeighbors,
-  preferences: UnitPreferences,
-): string | undefined {
-  const limitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, openings, bays)
-  if (!Number.isFinite(limitMm) || opening.width < limitMm) {
-    return undefined
-  }
-  const openingLimitMm = clampOpeningWidth(opening, Number.POSITIVE_INFINITY, openings)
-  const neighbor = openingLimitMm === limitMm ? 'opening' : 'bay'
-  return `Limited to ${formatAdaptiveLength(limitMm, preferences)} by a neighboring ${neighbor} on this wall.`
-}
-
-function clampedToNeighbors(
-  opening: Opening,
-  dimensions: OpeningDimensions,
-  { openings, bays }: WallNeighbors,
-): OpeningDimensions {
-  return { ...dimensions, width: clampOpeningWidth(opening, dimensions.width, openings, bays) }
-}
-
 interface DimensionFieldsProps {
   opening: Opening
   preferences: UnitPreferences
   units: UnitSystem
   onResize: (dimensions: OpeningDimensions) => CommitOutcome
-  // Only the width is clamped against neighbors, so only its field is given a notice.
+  // Only the width has limits on the wall, so only its field is given a notice.
   widthNotice?: string | undefined
 }
 
@@ -304,12 +272,13 @@ export function OpeningInspector({
   units,
   siblingOpenings = [],
   siblingBays = [],
+  wallLimitMm = Infinity,
   wallHasOneRoomSide = false,
   entranceRole = 'other',
   dispatch,
 }: OpeningInspectorProps): ReactElement {
   const preferences = PREFERENCES_BY_UNITS[units]
-  const neighbors = { openings: siblingOpenings, bays: siblingBays }
+  const limits = { openings: siblingOpenings, bays: siblingBays, wallLimitMm }
 
   return (
     <Stack gap="space-2">
@@ -321,10 +290,10 @@ export function OpeningInspector({
         opening={opening}
         preferences={preferences}
         units={units}
-        widthNotice={widthLimitNotice(opening, neighbors, preferences)}
+        widthNotice={widthLimitNotice(opening, limits, preferences)}
         onResize={(dimensions) =>
           dispatch(
-            resizeOpening(floorId, opening.id, clampedToNeighbors(opening, dimensions, neighbors)),
+            resizeOpening(floorId, opening.id, withinWidthLimits(opening, dimensions, limits)),
           )
         }
       />
