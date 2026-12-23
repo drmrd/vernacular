@@ -170,6 +170,15 @@ describe('paintTargetForSelection with a selected roof', () => {
     })
   })
 
+  it('keeps an active gutter lining of the selected roof, and of no other', () => {
+    const liningOf = (roofId: string): SurfaceRef => ({ kind: 'roof-gutter', roofId })
+    const target = (roofId: string) => paintTargetForSelection(selected, liningOf(roofId), [])
+
+    expect(target('r1')).toEqual({ kind: 'keep' })
+    expect(target('r2')).toEqual({ kind: 'select', surface: wholeRoofR1 })
+    expect(target('r10')).toEqual({ kind: 'select', surface: wholeRoofR1 })
+  })
+
   it('keeps the target when the selection holds more than the roof', () => {
     const mixed = new Set([`${ROOF_NODE_PREFIX}r1`, 'wall:w1'])
     expect(paintTargetForSelection(mixed, null, [])).toEqual({ kind: 'keep' })
