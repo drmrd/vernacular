@@ -89,18 +89,18 @@ view follows the drag. A press off every handle falls through to the rest of the
 `editor/plan/` names no kind.
 
 The handle keeps its distance from the press during the drag, so a press a little way off it makes no
-jump. A drag belongs to the pointer that started it, and another finger on the plan does nothing
-until it ends. It ends at the release, at a move with no button held (the release was lost), at the
-next primary press of any pointer (a lost release of a finger sends no move, and the next touch has a
-new pointer id), and at a move after its handle has left the plan: the element was deleted or undone,
-or the floor, the selection, or the tool changed. The last outline then stays, as one undo step. A
-primary press that ends a drag goes on as a new press, so it can select or start another drag; a
-press that is not primary does nothing while the drag lasts.
+jump. A drag belongs to the pointer that started it, and a press by another pointer does nothing until
+the drag ends. The release records the drag. A change of the tool or the active floor discards it, and
+so does the plan unmounting, Escape, a pointer cancel, or a move with no button held (the release was
+lost). A new press by the same pointer also discards it and counts as a press of its own. A change of
+the selection does not end the drag: the pointer goes on moving the handle it took, and the release
+records the move.
 
 ### One undo step per drag
 
 Each drag runs in a drag transaction, so a drag is one undo step and two drags in a row are two.
-A press without a move sends nothing and makes no undo step.
+A press without a move sends nothing and makes no undo step, and a drag released back at the press
+makes none either.
 
 A move that changes nothing in the element sends nothing either. The drag of an edge handle along
 its own edge is one: the edge stays where it is. `sendMove` in `editor/plan/handle-move.ts` builds the
@@ -110,15 +110,15 @@ for each drag, so a move costs one `moveHandle` call. Once a drag has changed th
 move is sent, also one that returns to the press, so that the element follows the pointer and the
 drag stays one undo step. The keys use the same function.
 
-Escape during a drag, or a pointer cancel, undoes that step. The element is then as it was at the
-press, and later moves of the same press send nothing. This is why the step must belong to one drag:
-if it had merged with an earlier drag, the undo would take the earlier one back too. The hook stops
-the Escape before any other listener gets it, so the element stays selected.
+Escape during a drag, or a pointer cancel, discards the transaction. The element is then as it was at
+the press, the history gets no step, so Redo cannot bring the dragged shape back, and later moves of
+the same press send nothing. The hook stops the Escape before any other listener gets it, so the
+element stays selected.
 
-Something else can change the project during a drag, for example an undo from the keyboard. The
-undo takes the element back, so the next move sends its command even when that command equals the
-last one sent, which puts the element under the pointer again. That command opens a new step, and an
-Escape before that move undoes nothing.
+Something else can write to the project during a drag, for example an undo from the keyboard. The
+session commits the drag's transaction first. An undo therefore takes back the drag so far, and any
+other write leaves the drag so far as an undo step of its own, before the write. Either way the rest
+of the drag changes nothing and opens no new step.
 
 ### A refused move
 
@@ -216,7 +216,6 @@ porch with an inside corner also gives its floor area, as in "Porch 12.00 m by 8
   `editor/plan/`.
 - #1528, which moves handle edits into the select tool machine, can move this one hook along with
   the older ones.
-- Unlike the older handle edits, which send one command on release, this hook sends one per move.
 
 ## Known limits and follow-ups
 
@@ -228,7 +227,6 @@ porch with an inside corner also gives its floor area, as in "Porch 12.00 m by 8
   whole, or a wall that is moved, can still leave one there.
 - A courtyard that is open to the sky counts as a part of the house, so a porch in one is refused
   (#1706).
-- Escape uses the session's undo, so Redo after it brings the dragged shape back.
 - An L-shaped or wrap-around porch (#1569) has no handles until its own reshaping rule exists.
 
 ## References
