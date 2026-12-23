@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within, expect } from 'storybook/test'
 import { DEFAULT_PORCH_SUPPORTS } from '../../../core'
 import { porchWithoutSupports, samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { PorchSupportsGroup } from './porch-supports-group'
 
@@ -11,7 +12,7 @@ const meta: Meta<typeof PorchSupportsGroup> = {
   title: 'Editor/Elements/PorchSupportsGroup',
   component: PorchSupportsGroup,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: {
     porch: samplePorch(),
     units: 'imperial',

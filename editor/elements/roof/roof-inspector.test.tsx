@@ -1,7 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
+import {
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+} from '../../../bridge'
 import {
   BUILTIN_ELEMENT_KINDS,
   ROOF_KIND_ID,
@@ -300,16 +304,18 @@ describe('Roof inspector given a project that disagrees with the scene', () => {
     const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
     expect(nodes).not.toHaveLength(0)
     render(
-      <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-        <RoofInspector
-          element={ROOF_REF}
-          nodes={nodes}
-          project={project}
-          graph={graph}
-          activeFloorId="upper"
-          dispatch={() => undefined}
-        />
-      </SurfaceSelectionProvider>,
+      <EditorSessionProvider session={session}>
+        <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+          <RoofInspector
+            element={ROOF_REF}
+            nodes={nodes}
+            project={project}
+            graph={graph}
+            activeFloorId="upper"
+            dispatch={() => undefined}
+          />
+        </SurfaceSelectionProvider>
+      </EditorSessionProvider>,
     )
   }
 

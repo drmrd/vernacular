@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { Roof } from '../../../core'
 import { fn, within, expect } from 'storybook/test'
 import { SAMPLE_PLATE_HEIGHT_MM, sampleRoof } from '../../../core/roof/roof-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { RoofPlateHeight } from './roof-plate-height'
 
@@ -17,7 +18,7 @@ const meta: Meta<typeof RoofPlateHeight> = {
   title: 'Editor/Elements/RoofPlateHeight',
   component: RoofPlateHeight,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: {
     roof: sampleRoof(),
     units: 'imperial',

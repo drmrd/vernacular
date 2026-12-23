@@ -11,7 +11,8 @@ export interface PressOptions {
 
 export interface PressRefusal {
   refusal: string | null
-  commit: (command: ProjectCommand) => CommitOutcome
+  /** Sends the command through `apply`, the live edit of a field, or else dispatches it. */
+  commit: (command: ProjectCommand, apply?: ElementInspectorProps['dispatch']) => CommitOutcome
   press: (command: ProjectCommand, options?: PressOptions) => void
   /** Ends a refusal of the named entry, for a press that drops the entry and dispatches nothing. */
   dismissRefusal: (entry: string) => void
@@ -38,8 +39,8 @@ export function usePressRefusal(
   const [refused, setRefused] = useState<RefusedPress | null>(null)
   const stands = refused !== null && sameRecords(refused.records, records)
   if (refused !== null && !stands) setRefused(null)
-  const commit = (command: ProjectCommand) => {
-    const outcome = dispatch(command)
+  const commit: PressRefusal['commit'] = (command, apply = dispatch) => {
+    const outcome = apply(command)
     if (rejectionMessage(outcome) === null) setRefused(null)
     return outcome
   }

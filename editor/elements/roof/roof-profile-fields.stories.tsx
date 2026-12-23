@@ -4,6 +4,7 @@ import {
   MANSARD_BREAK_HEIGHT_MM,
   MANSARD_UPPER_PITCH,
 } from '../../../core/roof/two-plane-roof-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { RoofProfileFields } from './roof-profile-fields'
 
@@ -11,7 +12,7 @@ const meta: Meta<typeof RoofProfileFields> = {
   title: 'Editor/Elements/RoofProfileFields',
   component: RoofProfileFields,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: {
     inputIds: { breakHeight: 'story-break-height', upperPitch: 'story-upper-pitch' },
     profile: { breaks: [{ height: MANSARD_BREAK_HEIGHT_MM, pitchAbove: MANSARD_UPPER_PITCH }] },

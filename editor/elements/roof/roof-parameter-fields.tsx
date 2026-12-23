@@ -1,16 +1,18 @@
 import { preferencesForUnits, type Roof, type RoofParameters, type UnitSystem } from '../../../core'
-import { LengthField } from '../../plan/length-field'
-import { PitchField } from '../pitch-field'
+import { LiveLengthField } from '../../plan/length-field'
+import { LivePitchField } from '../pitch-field'
 import { RoofPlateHeight } from './roof-plate-height'
 import { RoofProfileFields } from './roof-profile-fields'
 import type { CommitOutcome } from '../../plan/rejection-message'
+import type { ApplyCommand } from '../../plan/use-live-edit'
 
 interface RoofParameterFieldsProps {
   roof: Roof
   units: UnitSystem
   plateHeight: number
   plateBelowWalls: boolean
-  onChange: (changes: Partial<RoofParameters>) => CommitOutcome
+  /** Changes a measure through `apply`, the live edit of the field that shows it. */
+  onChange: (changes: Partial<RoofParameters>, apply: ApplyCommand) => CommitOutcome
   onUseWallHeight: () => void
 }
 
@@ -22,19 +24,19 @@ function RoofOverhangFields({
   const preferences = preferencesForUnits(units)
   return (
     <>
-      <LengthField
+      <LiveLengthField
         inputId={`roof-overhang-${roof.id}`}
         label="Overhang"
         valueMm={roof.overhang}
         preferences={preferences}
-        onCommitMm={(overhang) => onChange({ overhang })}
+        onApplyMm={(overhang, apply) => onChange({ overhang }, apply)}
       />
-      <LengthField
+      <LiveLengthField
         inputId={`roof-rake-overhang-${roof.id}`}
         label="Rake overhang"
         valueMm={roof.rakeOverhang}
         preferences={preferences}
-        onCommitMm={(rakeOverhang) => onChange({ rakeOverhang })}
+        onApplyMm={(rakeOverhang, apply) => onChange({ rakeOverhang }, apply)}
       />
     </>
   )
@@ -50,12 +52,12 @@ export function RoofParameterFields({
 }: RoofParameterFieldsProps) {
   return (
     <>
-      <PitchField
+      <LivePitchField
         inputId={`roof-pitch-${roof.id}`}
         label="Pitch"
         pitch={roof.pitch}
         units={units}
-        onCommitPitch={(pitch) => onChange({ pitch })}
+        onApplyPitch={(pitch, apply) => onChange({ pitch }, apply)}
       />
       <RoofProfileFields
         inputIds={{
@@ -64,7 +66,7 @@ export function RoofParameterFields({
         }}
         profile={roof.profile}
         units={units}
-        onChangeProfile={(profile) => onChange({ profile })}
+        onChangeProfile={(profile, apply) => onChange({ profile }, apply)}
       />
       <RoofOverhangFields roof={roof} units={units} onChange={onChange} />
       <RoofPlateHeight
@@ -72,7 +74,7 @@ export function RoofParameterFields({
         units={units}
         plateHeight={plateHeight}
         belowWalls={plateBelowWalls}
-        onCommit={(committed) => onChange({ plateHeight: committed })}
+        onCommit={(committed, apply) => onChange({ plateHeight: committed }, apply)}
         onUseWallHeight={onUseWallHeight}
       />
     </>

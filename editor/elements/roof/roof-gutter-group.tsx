@@ -82,8 +82,10 @@ export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutter
   const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
   const guttered = gutteredEaves(eaves)
   const newGutter = newGutterLike(guttered, gutterOfPeriod(project, floorId))
-  const changeGutters = (gutters: Record<string, RoofGutter | null>) =>
-    dispatch(setRoofEdgeGutters(floorId, roof.id, gutters))
+  const changeGutters = (
+    gutters: Record<string, RoofGutter | null>,
+    apply: ElementInspectorProps['dispatch'] = dispatch,
+  ) => apply(setRoofEdgeGutters(floorId, roof.id, gutters))
   return (
     <div role="group" aria-label={GUTTERS} aria-describedby={hintId}>
       <Stack gap="space-1">

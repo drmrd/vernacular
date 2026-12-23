@@ -84,7 +84,7 @@ function PorchInspectorBody(props: PorchInspectorBodyProps) {
   const partProps: PorchPartProps = {
     porch,
     units,
-    onCommit: (parameters) => commit(parametersCommand(parameters)),
+    onCommit: (parameters, apply) => commit(parametersCommand(parameters), apply),
     onPress: (parameters) => press(parametersCommand(parameters)),
   }
   const pressOutline = (outline: PorchEdge[]) => press(setPorchOutline(floor.id, porch.id, outline))

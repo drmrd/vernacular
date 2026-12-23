@@ -6,6 +6,7 @@ import {
   hipRoofWithGutters,
   HOUSE_GUTTER,
 } from '../../../core/roof/roof-gutter-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { RoofGutterGroup } from './roof-gutter-group'
 
@@ -39,7 +40,7 @@ const meta: Meta<typeof RoofGutterGroup> = {
   title: 'Editor/Elements/RoofGutterGroup',
   component: RoofGutterGroup,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: { floorId: FLOOR_ID, dispatch: fn() },
 }
 
