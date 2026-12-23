@@ -1,3 +1,4 @@
+import { requireStackApart } from '../../chimney/chimney-overlap'
 import { requireRule } from '../../model/require-rule'
 import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Floor, Project } from '../../model/types'
@@ -91,6 +92,7 @@ const addChimneyHandler: CommandHandler<Project, AddChimneyParams> = {
     if (existing.some((chimney) => chimney.id === params.chimney.id)) {
       throw new Error(`Chimney id already in use: ${params.chimney.id}`)
     }
+    requireStackApart(params.chimney, state)
     state.chimneys = [...existing, params.chimney]
   },
 }
@@ -126,6 +128,7 @@ const setChimneyHandler: CommandHandler<Project, SetChimneyParams> = {
     }
     const changed: Chimney = { ...current, ...params.changes }
     assertValidChimney(changed, state.floors)
+    requireStackApart(changed, state)
     state.chimneys = existing.map((chimney) => (chimney === current ? changed : chimney))
   },
 }

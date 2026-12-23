@@ -103,7 +103,10 @@ export type BayRuleName =
   | 'bay/window-projects'
   | 'bay/support'
 
-type ChimneyRuleName = 'chimney/footprint-measure' | 'chimney/height-above-roof'
+type ChimneyRuleName =
+  | 'chimney/footprint-measure'
+  | 'chimney/height-above-roof'
+  | 'chimney/no-overlap'
 
 type LengthRuleName = 'length/positive' | 'length/non-negative'
 
