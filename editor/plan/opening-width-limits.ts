@@ -1,6 +1,7 @@
 import {
   clampOpeningWidth,
   formatAdaptiveLength,
+  narrowestOpeningWidth,
   type Bay,
   type Opening,
   type OpeningDimensions,
@@ -39,12 +40,13 @@ export function widthLimitNotice(
   return `${limitedTo} by a neighboring ${neighbor} on this wall.`
 }
 
-/** The dimensions with the width kept clear of the neighbors and on the wall. */
+/** The dimensions with the width raised to the narrowest, kept clear of the neighbors, and on the wall. */
 export function withinWidthLimits(
   opening: Opening,
   dimensions: OpeningDimensions,
   { openings, bays, wallLimitMm }: OpeningWidthLimits,
 ): OpeningDimensions {
-  const clearWidth = clampOpeningWidth(opening, dimensions.width, openings, bays)
+  const wideEnough = Math.max(dimensions.width, narrowestOpeningWidth(opening.width))
+  const clearWidth = clampOpeningWidth(opening, wideEnough, openings, bays)
   return { ...dimensions, width: Math.min(clearWidth, wallLimitMm) }
 }

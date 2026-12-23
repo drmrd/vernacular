@@ -6,6 +6,14 @@ import type { Opening, Point, Wall } from '../model/types'
 // not a building code: it keeps a jamb-resize from collapsing the opening to zero width.
 export const MIN_OPENING_WIDTH_MM = 50
 
+/**
+ * The narrowest that an opening may become: the smallest width of an opening, or the width it has
+ * when a stored one is narrower still. A new opening has no width yet.
+ */
+export function narrowestOpeningWidth(currentWidth = Infinity): number {
+  return Math.min(MIN_OPENING_WIDTH_MM, currentWidth)
+}
+
 /** Resolved plan geometry of an opening against its host wall. */
 export interface OpeningGeometry {
   /** Center point of the opening, on the host wall centerline. */

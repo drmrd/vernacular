@@ -8,6 +8,7 @@ export type RuleNameWithoutDetail =
   | 'element/translation-finite'
   | 'floor/missing'
   | 'opening/host-wall'
+  | 'opening/minimum-width'
   | 'opening/not-on-floor'
   | 'opening/within-wall'
   | 'site/ground-level'

@@ -854,6 +854,7 @@ export type { OpeningGeometry } from './topology/openings'
 export {
   deriveOpeningGeometry,
   keptOnHostWall,
+  narrowestOpeningWidth,
   openingFootprint,
   widestOnHostWall,
   MIN_OPENING_WIDTH_MM,

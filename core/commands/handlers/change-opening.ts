@@ -4,6 +4,7 @@ import { reachPastHostWall } from '../../topology/openings'
 import { mapTargetFloor } from './map-target-floor'
 import { requireClearWall } from './require-clear-wall'
 import { requireFloor } from './require-floor'
+import { requireOpeningWidth } from './require-opening-width'
 import { requireWithinWall } from './require-within-wall'
 
 /** The opening that a command names, and the floor that has to hold it. */
@@ -44,9 +45,9 @@ function reachToKeep(before: Opening, changed: Opening, walls: readonly Wall[]):
 }
 
 /**
- * Changes the stretch of wall that the named opening takes up, and refuses one that is not clear or
- * that leaves the wall. An opening that keeps its stretch is not asked, so a stored break of either
- * rule blocks no other change to it.
+ * Changes the stretch of wall that the named opening takes up, and refuses one that is too
+ * narrow, that is not clear, or that leaves the wall. An opening that keeps its stretch is not asked,
+ * so a stored break of these rules blocks no other change to it.
  */
 export function changeOpeningStretch(
   state: Project,
@@ -57,6 +58,7 @@ export function changeOpeningStretch(
     const changed = change(opening)
     const keepsStretch = changed.position === opening.position && changed.width === opening.width
     if (keepsStretch) return changed
+    requireOpeningWidth(changed.width, opening.width)
     requireWithinWall(changed, floor.walls, reachToKeep(opening, changed, floor.walls))
     requireClearWall(changed, floor)
     return changed
