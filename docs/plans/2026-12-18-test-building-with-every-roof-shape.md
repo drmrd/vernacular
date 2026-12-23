@@ -96,3 +96,19 @@ Each was read on this branch at 2ce1ca014.
 - **New:** "Leave the rooms under the story above out of Cover this story." Cover this story roofs every room of a floor, so on the ground floor of a two-story block with a one-story wing and court it also roofs the rooms under the upper story. Today the wing must be drawn rectangle by rectangle. Once Cover skips those rooms, the proof can cover the ground floor in one press and see the Courtyard left open by Cover itself.
 - **Already filed, referenced, not filed again:** #1659 (a control that sets an edge to abutting, and a bay roof drawn with the Roof tool), #1515 (Porch tool), #1603 (Gable on a covered wing body also gables its joined end; this building avoids it by drawing the cross gable as its own rectangle), #1657 (the later combined-building sub-issue, which can extend this fixture).
 - **Base gap:** the porch roof join scene has no Linux baseline at 2ce1ca014 (Task 3, Step 2).
+
+## Later change: porches, chimneys, bay windows, and gutters (#1657)
+
+The building now also holds the porch, chimney, bay window, and gutter cases, and nothing in it comes from data that the tools cannot make. Where this section differs from the text above, this section is right.
+
+- **Main block:** a gambrel roof with gables east and west and box gutters on both eaves in place of the hip, still with the cross gable on its front and the covered roof under it. The front has a canted bay with a roof, a garden window, and a mansard porch. The back has a bow window with a roof. The west wall of the upper story has an oriel with a roof.
+- **Wing:** the same roof against the main wall, now with a porch drawn by the Porch tool whose hip roof joins the wing roof along two valleys.
+- **North-west corner:** a porch that wraps the corner, with an arm on its north side whose roof joins along two valleys.
+- **Chimneys:** one stack through both stories of the main block and its roof, and one through the wing roof. Each stands flush against a wall, so its breast is cut from the room.
+- **Ceilings:** 2438, the height the editor gives a new floor. No control changes the ceiling height of a floor.
+
+`editor/shell/build-the-test-building.test.tsx` renders the whole editor over an empty project and builds the house with the rail, the plan, and the inspector. It sends no command itself. It fails on any refusal that shows along the way. It then compares the whole project with `everyRoofProject()`, to the last stored digit, apart from ids, names, and the order of the elements. The one thing it starts with is the Victorian period, which no control sets (#1702). The build steps, in order, are the functions of `editor/shell/test-building-steps-test-support.ts`. `every-roof-building-tools.test.tsx` still covers the Roof tool alone.
+
+The covered roof can be drawn with the Roof tool if it is drawn before the main roof, because the tool refuses only a new roof that another one covers.
+
+The scene harness renders the front (`every-roof-building`) and the back (`every-roof-building-rear`), each from its own camera pose.
