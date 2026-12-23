@@ -34,6 +34,7 @@ export const SameGutterOnEveryEave: Story = {
     const screen = within(canvasElement)
     await expect(screen.getByLabelText('Gutter width')).toHaveValue('0.2')
     await expect(screen.getByLabelText('Gutter depth')).toHaveValue('0.125')
+    await expect(screen.getByLabelText('Liner')).toHaveDisplayValue('Terne (tin)')
   },
 }
 

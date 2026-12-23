@@ -1,9 +1,40 @@
-import { preferencesForUnits, type RoofGutter, type UnitSystem } from '../../../core'
+import {
+  builtinGutterLiners,
+  preferencesForUnits,
+  type GutterLiner,
+  type RoofGutter,
+  type UnitSystem,
+} from '../../../core'
+import { Field } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import { sharedGutter, type GutteredEave } from './guttered-eaves'
 
 const GUTTERS_DIFFER = 'The gutters differ by side. Edit each one under "By side".'
+
+interface LinerFieldProps {
+  selectId: string
+  liner: GutterLiner
+  onChange: (liner: GutterLiner) => void
+}
+
+function LinerField({ selectId, liner, onChange }: LinerFieldProps) {
+  return (
+    <Field htmlFor={selectId} label="Liner">
+      <select
+        id={selectId}
+        value={liner}
+        onChange={(event) => onChange(event.target.value as GutterLiner)}
+      >
+        {Object.values(builtinGutterLiners.entries).map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  )
+}
 
 interface GutterFieldsProps {
   /** Ends the id of each field, so it differs from the fields of another gutter. */
@@ -30,6 +61,11 @@ function GutterFields({ idSuffix, gutter, units, onChange }: GutterFieldsProps) 
         valueMm={gutter.depth}
         preferences={preferences}
         onCommitMm={(depth) => onChange({ depth })}
+      />
+      <LinerField
+        selectId={`roof-gutter-liner-${idSuffix}`}
+        liner={gutter.liner}
+        onChange={(liner) => onChange({ liner })}
       />
     </>
   )
