@@ -13,12 +13,7 @@ import {
 import type { MaterialProvider } from '../materials/material-provider'
 import { gutterLiningRole } from '../materials/role-appearance'
 
-import {
-  type FaceCorner,
-  fanPositions,
-  quadPositions,
-  uprightQuadPositions,
-} from './geometry-utils'
+import { fanPositions, roofQuadPositions, uprightQuadPositions } from './geometry-utils'
 import { singleSurfaceMesh, type SingleSurface } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 
@@ -58,16 +53,11 @@ function sideFace(side: RoofGutterSide): LiningFace {
 function endFace({ edgeId, corners }: RoofGutterEnd): LiningFace {
   const [first, second, third, fourth] = corners
   const normal = leftNormal(second, first)
-  const faceCorner = (point: RoofPoint): FaceCorner => ({
-    plan: shift(point, normal, LINING_INSET_MM),
+  const inset = (point: RoofPoint): RoofPoint => ({
+    ...shift(point, normal, LINING_INSET_MM),
     height: point.height,
   })
-  const positions = quadPositions([
-    faceCorner(first),
-    faceCorner(second),
-    faceCorner(third),
-    faceCorner(fourth),
-  ])
+  const positions = roofQuadPositions([inset(first), inset(second), inset(third), inset(fourth)])
   return { edgeId, positions, uvsFor: (placement) => wallFaceUvs(positions, normal, placement) }
 }
 
