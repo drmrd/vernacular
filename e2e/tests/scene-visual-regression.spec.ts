@@ -14,22 +14,25 @@ import { settledHarnessCanvas } from './scene-helpers'
 // different-pixel ratio absorb graphics-driver and antialiasing variation on the wall
 // shell, since the deterministic geometry is already proven by the Node geometry tests
 // (ADR-0061) and the lighting math by the engine and core tests (ADR-0065).
-const SHELL_THRESHOLD = 0.35
-const SHELL_MAX_DIFF_PIXEL_RATIO = 0.05
+const SHELL_TOLERANCE = { threshold: 0.35, maxDiffPixelRatio: 0.05 }
 
-// A capture names its baseline, and may set a finer per-pixel threshold than the standing one.
-type ShellSnapshot = string | { readonly name: string; readonly threshold: number }
+// The standing tolerance lets 3840 pixels change, and it compares copper and roofing as one color,
+// so a house passes it with a chimney or its gutters gone. A capture that guards the pieces of a
+// house takes this one instead. The smallest piece in view is the garden window, and 41 pixels
+// change when it goes. A repeated capture changes none, on the development Mac and on the CI runner
+// alike, so 20 stands midway between the two.
+const PIECE_TOLERANCE = { threshold: 0.1, maxDiffPixels: 20 }
 
-// At the standing threshold copper and roofing compare as one color, so the capture of the box
-// gutter house would pass with the gutters gone.
-const BOX_GUTTER_SNAPSHOT: ShellSnapshot = {
-  name: 'scene-box-gutter-house-webgl.png',
-  threshold: 0.1,
+type Tolerance = typeof SHELL_TOLERANCE | typeof PIECE_TOLERANCE
+type ShellSnapshot = string | { readonly name: string; readonly tolerance: Tolerance }
+
+function snapshotOfPieces(name: string): ShellSnapshot {
+  return { name, tolerance: PIECE_TOLERANCE }
 }
 
 async function captureShell(page: Page, query: string, snapshot: ShellSnapshot): Promise<void> {
-  const { name, threshold } =
-    typeof snapshot === 'string' ? { name: snapshot, threshold: SHELL_THRESHOLD } : snapshot
+  const { name, tolerance } =
+    typeof snapshot === 'string' ? { name: snapshot, tolerance: SHELL_TOLERANCE } : snapshot
   // The harness renders a single static frame on mount (no animation). The helper waits until
   // the harness has drawn its ready frame (data-harness-ready), so the screenshot captures that
   // frame and not an earlier one. With preserveDrawingBuffer off a 2D-readback of the canvas
@@ -37,10 +40,7 @@ async function captureShell(page: Page, query: string, snapshot: ShellSnapshot):
   // an in-page pixel poll.
   const canvas = await settledHarnessCanvas(page, query, 'scene harness')
 
-  await expect(canvas).toHaveScreenshot(name, {
-    threshold,
-    maxDiffPixelRatio: SHELL_MAX_DIFF_PIXEL_RATIO,
-  })
+  await expect(canvas).toHaveScreenshot(name, tolerance)
 }
 
 test.describe('Three-dimensional scene visual baseline', () => {
@@ -236,13 +236,6 @@ test.describe('Three-dimensional scene visual baseline', () => {
     )
   })
 
-  // The invented building that combines every roof shape: a two-story house with a hip roof and
-  // a cross gable, a canted bay roof, a one-story wing roof against the main wall, a porch roof
-  // joined to the wing roof along valleys, and an open walled court with no roof.
-  test('renders a building with every roof shape to a stable canvas', async ({ page }) => {
-    await captureShell(page, '&scene=every-roof-building', 'scene-every-roof-building-webgl.png')
-  })
-
   // An invented two-story house whose upper floor has a mansard roof with a flat deck and whose
   // one-story south wing has a gambrel roof running into the main block: four steep lower planes,
   // a level break, the deck, the wing's upper planes and five-corner gable, and the valleys.
@@ -254,6 +247,38 @@ test.describe('Three-dimensional scene visual baseline', () => {
   // EPDM-lined ones on its one-story wing, seen from close by, down into the corner where the
   // copper troughs meet.
   test('renders a house with box gutters to a stable canvas', async ({ page }) => {
-    await captureShell(page, '&scene=box-gutter-house', BOX_GUTTER_SNAPSHOT)
+    await captureShell(
+      page,
+      '&scene=box-gutter-house',
+      snapshotOfPieces('scene-box-gutter-house-webgl.png'),
+    )
+  })
+})
+
+test.describe('The building with every roof shape', () => {
+  // The invented building that holds every roof, porch, chimney, and bay window together, from its
+  // front: the gambrel roof with its box gutters and a cross gable, the canted bay roof, the garden
+  // window, the mansard porch, the wing with a porch roof joined to its roof along valleys, both
+  // chimney stacks, and the open walled court.
+  test('renders the front of a building with every roof shape to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=every-roof-building',
+      snapshotOfPieces('scene-every-roof-building-webgl.png'),
+    )
+  })
+
+  // The same building from behind: the oriel under its roof on the upper story, the porch that
+  // wraps the corner and takes an arm between two valleys, and the bow window under its roof.
+  test('renders the back of a building with every roof shape to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=every-roof-building-rear',
+      snapshotOfPieces('scene-every-roof-building-rear-webgl.png'),
+    )
   })
 })
