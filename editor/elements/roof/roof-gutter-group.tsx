@@ -2,11 +2,13 @@ import { useId } from 'react'
 import {
   boxGutterPresetFor,
   resolvePeriod,
+  roofGutterFit,
   setRoofEdgeGutters,
   type Project,
   type Roof,
   type RoofEdge,
   type RoofGutter,
+  type RoofGutterFit,
 } from '../../../core'
 import { SectionLabel, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
@@ -17,6 +19,14 @@ import { RoofGutterSides } from './roof-gutter-sides'
 const GUTTERS = 'Gutters'
 const GUTTERS_HINT =
   'A box gutter is a lined trough set into the top of the roof along an eave. It does not show from the ground.'
+
+const FIT_NOTICES = new Map<RoofGutterFit, string>([
+  [
+    'narrowed',
+    'The overhang is narrower than the gutter, so the gutter is narrowed to the overhang.',
+  ],
+  ['no-overhang', 'The eaves have no overhang, so the roof shows no gutter.'],
+])
 
 function gutterOfPeriod(project: Project, floorId: string): RoofGutter {
   const { width, depth, liner } = boxGutterPresetFor(resolvePeriod(project, floorId))
@@ -54,6 +64,11 @@ function AllEavesCheckbox({ eaves, newGutter, onChange }: AllEavesCheckboxProps)
   )
 }
 
+function GutterFitNotice({ roof }: { roof: Roof }) {
+  const notice = FIT_NOTICES.get(roofGutterFit(roof))
+  return notice === undefined ? null : <p role="status">{notice}</p>
+}
+
 interface RoofGutterGroupProps {
   roof: Roof
   floorId: string
@@ -77,6 +92,7 @@ export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutter
           {GUTTERS_HINT}
         </p>
         <AllEavesCheckbox eaves={eaves} newGutter={newGutter} onChange={changeGutters} />
+        <GutterFitNotice roof={roof} />
         <SharedGutterFields
           key={roof.id}
           roofId={roof.id}

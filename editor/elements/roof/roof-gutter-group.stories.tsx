@@ -28,6 +28,8 @@ function roofArgs(roof: Roof) {
 const WITHOUT_GUTTERS = roofArgs(hipRoofWithGutters({}))
 const ON_ALL_EAVES = roofArgs(gutteredHipRoof())
 const ON_ONE_EAVE = roofArgs(hipRoofWithGutters({ south: HOUSE_GUTTER }))
+const NARROWED = roofArgs(gutteredHipRoof({ overhang: HOUSE_GUTTER.width / 2 }))
+const NO_OVERHANG = roofArgs(gutteredHipRoof({ overhang: 0 }))
 
 function allEavesCheckbox(canvasElement: HTMLElement): HTMLElement {
   return within(canvasElement).getByRole('checkbox', { name: 'Box gutters on all eaves' })
@@ -64,5 +66,23 @@ export const GutterOnOneEave: Story = {
   args: ON_ONE_EAVE,
   play: async ({ canvasElement }) => {
     await expect(allEavesCheckbox(canvasElement)).toBePartiallyChecked()
+  },
+}
+
+export const GuttersNarrowedByTheOverhang: Story = {
+  args: NARROWED,
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
+      'The overhang is narrower than the gutter, so the gutter is narrowed to the overhang.',
+    )
+  },
+}
+
+export const GuttersOnEavesWithNoOverhang: Story = {
+  args: NO_OVERHANG,
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole('status')).toHaveTextContent(
+      'The eaves have no overhang, so the roof shows no gutter.',
+    )
   },
 }
