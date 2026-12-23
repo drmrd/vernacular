@@ -63,8 +63,7 @@ export function openingAtTarget(
 
 /**
  * What keeps `opening` from standing where it is on `floorId`, an opening or a drawn bay already
- * on the same wall, or null. Every placement path asks this before it dispatches, so that a refused
- * press shows its reason and selects nothing. The place-opening command refuses the same openings.
+ * on the same wall, or null. The place-opening command refuses the same openings.
  */
 export function placementOverlap(
   project: Project,
