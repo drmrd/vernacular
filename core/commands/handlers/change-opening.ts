@@ -44,7 +44,7 @@ export function changeOpeningStretch(
 ): void {
   changeOpening(state, named, (opening, floor) => {
     const changed = change(opening)
-    const keepsStretch = changed.position === opening.position
+    const keepsStretch = changed.position === opening.position && changed.width === opening.width
     if (!keepsStretch) requireClearWall(changed, floor)
     return changed
   })

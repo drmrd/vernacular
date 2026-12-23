@@ -120,7 +120,7 @@ const resizeOpeningHandler: CommandHandler<Project, ResizeOpeningParams> = {
     assertPositiveLength(params.dimensions.width, 'Width')
     assertPositiveLength(params.dimensions.height, 'Height')
     assertNonNegativeLength(params.dimensions.sillHeight, 'Sill height')
-    changeOpening(state, params, (opening) => ({
+    changeOpeningStretch(state, params, (opening) => ({
       ...opening,
       width: params.dimensions.width,
       height: params.dimensions.height,
@@ -155,7 +155,7 @@ export function resizeOpeningEdge(
 const resizeOpeningEdgeHandler: CommandHandler<Project, ResizeOpeningEdgeParams> = {
   apply(state, params) {
     assertPositiveLength(params.width, 'Width')
-    changeOpening(state, params, (opening) => ({
+    changeOpeningStretch(state, params, (opening) => ({
       ...opening,
       width: params.width,
       position: params.position,
