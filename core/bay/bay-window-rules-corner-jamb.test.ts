@@ -18,6 +18,7 @@ import { HOUSE_WALL_THICKNESS_MM, houseFloor, southBay } from './bay-house-test-
 import { BAY_MESSAGES } from './bay-messages'
 import { FACE_PAST_MITER_MM, threeFacetMiterFloors } from './bay-miter-test-support'
 import { SAMPLE_GLAZING, SAMPLE_WINDOW, sampleBoxBay } from './bay-test-support'
+import { facetClearSpan } from './bay-window-rules'
 
 const GLAZING_JAMB_MM = SAMPLE_GLAZING.jamb
 const POSITION_DIGITS = 2
@@ -168,6 +169,22 @@ describe('the windows of an ordinary canted or box bay on 150 mm walls', () => {
     'keep the jamb of the glazing at every corner of the $type',
     (bay) => {
       expectJambs(houseFloor([bay]), bay, Array<number>(4).fill(GLAZING_JAMB_MM))
+    },
+  )
+})
+
+// No command stores a depth of 0, but a file edited by hand can. Its corners stand on one line.
+describe('the clear span of each facet of a bay that a file gives a depth of 0', () => {
+  it.each([southBay({ depth: 0 }), sampleBoxBay({ depth: 0 })])(
+    'keeps the jamb of the glazing at both ends on the $type',
+    (bay) => {
+      facetLengths(bay).forEach((length, index) => {
+        const hosted = { bay, hostThickness: HOUSE_WALL_THICKNESS_MM }
+        const clear = facetClearSpan(hosted, index, length)
+
+        expect(clear.width, `width on facet ${index}`).toBeCloseTo(length - 2 * GLAZING_JAMB_MM)
+        expect(clear.middle, `middle on facet ${index}`).toBeCloseTo(length / 2)
+      })
     },
   )
 })
