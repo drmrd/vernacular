@@ -21,6 +21,7 @@ import { nodeForFloor } from '../selected-element'
 import { RoofFinishSection } from './roof-finish-section'
 import { RoofFormButtons } from './roof-form-buttons'
 import { RoofGableNotices } from './roof-gable-notices'
+import { RoofGutterGroup } from './roof-gutter-group'
 import { RoofParameterFields } from './roof-parameter-fields'
 import { roofShapeChangeCommand, type RoofShapeChoice } from './roof-shape-change'
 import { RoofWallSides } from './roof-wall-sides'
@@ -102,6 +103,7 @@ export function RoofInspector(props: ElementInspectorProps) {
         onChange={changeParameters}
         onUseWallHeight={useWallHeight}
       />
+      <RoofGutterGroup roof={roof} floorId={floor.id} project={project} dispatch={dispatch} />
       <RoofGableNotices
         roof={roof}
         edgeIds={edgesAboveAnotherRoof}
