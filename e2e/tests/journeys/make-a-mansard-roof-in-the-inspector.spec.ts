@@ -3,8 +3,9 @@ import { armTool, drawClosedRoom, gotoEditor, selectors } from './support'
 
 // The owner roofs a drawn room, picks Mansard in the inspector, edits the break, and gives the
 // roof a flat deck by setting the pitch above the break to 0. The finish list then offers the
-// deck. The break height and the pitch above it are one undo step, and the form change is another:
-// two undos give back the preset values and then the hip. A third would remove the roof itself.
+// deck. The break height, the pitch above it, and the form change are one undo step each: three
+// undos give back the preset pitch, the preset break height, and then the hip. A fourth would
+// remove the roof itself.
 
 const NEW_BREAK_HEIGHT = '1.5'
 const LEVEL_UPPER_PITCH = '0'
@@ -59,10 +60,13 @@ test('picks Mansard in the inspector, edits its break, gives it a deck, and undo
   await expect(appliesTo(page, 'Deck')).toBeVisible()
 
   await selectors.undoButton(page).click()
-  await expect(breakHeight).toHaveValue(presetBreakHeight)
   await expect(upperPitch).toHaveValue(presetUpperPitch)
-  await expect(formButton(page, 'Mansard')).toHaveAttribute('aria-pressed', 'true')
+  await expect(breakHeight).toHaveValue(NEW_BREAK_HEIGHT)
   await expect(appliesTo(page, 'Deck')).toHaveCount(0)
+
+  await selectors.undoButton(page).click()
+  await expect(breakHeight).toHaveValue(presetBreakHeight)
+  await expect(formButton(page, 'Mansard')).toHaveAttribute('aria-pressed', 'true')
 
   await selectors.undoButton(page).click()
   await expect(formButton(page, 'Hip')).toHaveAttribute('aria-pressed', 'true')
