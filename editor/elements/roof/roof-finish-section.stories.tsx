@@ -1,7 +1,14 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
-import { builtinRoofingPatterns, getEntry, motifUnitSize, patternTreatment } from '../../../core'
+import {
+  builtinRoofingPatterns,
+  colorFromHex,
+  getEntry,
+  motifUnitSize,
+  patternTreatment,
+  solidTreatment,
+} from '../../../core'
 import { gutteredHipRoof } from '../../../core/roof/roof-gutter-samples-test-support'
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { RoofFinishSection } from './roof-finish-section'
@@ -12,6 +19,7 @@ const SLATE_SCALE_MM = motifUnitSize(SLATE.motif)
 const SLATE_COLORS = SLATE.colors
 
 const GUTTERED_ROOF = gutteredHipRoof()
+const LINING_FINISH = solidTreatment(colorFromHex('#4b5d57'), 'matte')
 
 // The surface selection starts on the gutter lining of the guttered roof.
 const liningChosen: Decorator = (story) => {
@@ -103,5 +111,19 @@ export const GutterLiningChosen: Story = {
       'true',
     )
     await expect(screen.queryByRole('group', { name: 'Roofing' })).toBeNull()
+  },
+}
+
+export const GutterLiningWithItsOwnFinish: Story = {
+  args: {
+    roof: GUTTERED_ROOF,
+    treatmentFor: (ref) => (ref.kind === 'roof-gutter' ? LINING_FINISH : undefined),
+    recent: [],
+    dispatch: fn(),
+  },
+  decorators: [liningChosen],
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Same as the liner' }))
+    await expect(args.dispatch).toHaveBeenCalledTimes(1)
   },
 }

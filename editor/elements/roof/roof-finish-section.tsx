@@ -112,6 +112,12 @@ function shownTreatment(
   return treatmentFor({ kind: 'roof-plane', roofId: roof.id })
 }
 
+// The button that clears a surface's own finish, named after what then shows; the whole roof has none.
+function clearFinishLabel(surface: SurfaceRef): string | undefined {
+  if (surface.kind === 'roof-gutter') return 'Same as the liner'
+  return isPlane(surface) ? 'Same as the roof' : undefined
+}
+
 function selectScope(
   options: ScopeOptions,
   selected: string,
@@ -132,6 +138,7 @@ export function RoofFinishSection({
   const activeSurface = useActiveSurface()
   const { value, surface } = selectedOption(options, activeSurface)
   const hasOwnFinish = treatmentFor(surface) !== undefined
+  const clearLabel = clearFinishLabel(surface)
   const treatment = shownTreatment(roof, surface, treatmentFor)
   const finishId = finishIdOf(treatment)
   const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
@@ -153,8 +160,8 @@ export function RoofFinishSection({
         dispatch={dispatch}
       />
       <PatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
-      {isPlane(surface) && hasOwnFinish && (
-        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>Same as the roof</Button>
+      {clearLabel !== undefined && hasOwnFinish && (
+        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{clearLabel}</Button>
       )}
     </section>
   )
