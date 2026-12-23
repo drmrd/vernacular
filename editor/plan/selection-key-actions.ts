@@ -41,7 +41,7 @@ export interface SelectionKeyContext {
   kinds: ElementKindRegistry
   /** The floor the clipboard keys read and write; null before any floor is selected. */
   activeFloorId: string | null
-  /** Shows the sentence of the rule that refused a paste. */
+  /** Shows the sentence of the rule that refused a paste or a nudge. */
   showRefusal?: (message: string) => void
 }
 
@@ -161,7 +161,8 @@ function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
   const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())
   if (delta !== null && movable.length > 0) {
     event.preventDefault()
-    ctx.session.dispatch(translateElements(movable, delta))
+    const refusal = rejectionMessage(ctx.session.dispatch(translateElements(movable, delta)))
+    if (refusal !== null) ctx.showRefusal?.(refusal)
   }
 }
 
