@@ -8,6 +8,13 @@ export function floorAboveOf(floors: readonly Floor[], floor: Floor): string | u
   return higher.find((candidate) => candidate.elevation === lowestElevation)?.id
 }
 
+/** The id of the floor with the highest elevation below `floor`, the first in the list on a tie. */
+export function floorBelowOf(floors: readonly Floor[], floor: Floor): string | undefined {
+  const lower = floors.filter((candidate) => candidate.elevation < floor.elevation)
+  const highestElevation = Math.max(...lower.map((candidate) => candidate.elevation))
+  return lower.find((candidate) => candidate.elevation === highestElevation)?.id
+}
+
 /** Requires that the stair starts on one of the floors, and that a floor lies above that one. */
 export function requireFloorAbove({ connection }: Stair, floors: readonly Floor[]): void {
   const startFloor = floors.find((floor) => floor.id === connection.fromFloorId)
