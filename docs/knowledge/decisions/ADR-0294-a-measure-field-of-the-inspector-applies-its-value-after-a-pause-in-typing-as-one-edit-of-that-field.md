@@ -2,10 +2,11 @@
 slug: decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field
 title: 'ADR-0294: A measure field of the inspector applies its value after a pause in typing, as one edit of that field'
 type: decision
-tags: [inspector, transactions, undo, editor, accessibility, roofs, porches, chimneys]
+tags: [inspector, transactions, undo, editor, accessibility, roofs, porches, chimneys, beforeunload]
 related:
   [
     decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
+    decisions/ADR-0104-unsaved-changes-guard-and-dirty-state-model,
     decisions/ADR-0177-open-transactions-for-changes-in-progress,
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines,
@@ -23,7 +24,9 @@ sourceFiles:
     editor/elements/plate-height-field.tsx,
     editor/elements/chimney/chimney-inspector.tsx,
     editor/elements/roof/roof-inspector.tsx,
+    editor/elements/roof/roof-gutter-fields.tsx,
     editor/elements/porch/porch-inspector.tsx,
+    app/use-before-unload-guard.ts,
   ]
 status: current
 updated: 2026-12-23
@@ -48,8 +51,8 @@ each try. Plan drags already show their change in every view through an open tra
 A typed value differs from a drag in two ways. Most of the texts on the way to a number are numbers
 too: typing 2400 passes 2, 24, and 240. A porch with its largest spacing at 2 mm would get about
 3000 columns on a 6 m side, so a number that nobody meant could freeze the editor. A drag also has a
-release, while a field can be left through Enter, a click elsewhere, a change of the selection, or, on a touch
-screen, a second field with no blur of the first.
+release, while a field can be left through Enter, a click elsewhere, a change of the selection, or, on a
+touch screen, a second field with no blur of the first.
 
 ## Decision
 
@@ -84,11 +87,23 @@ screen, a second field with no blur of the first.
 6. **The shown text stands for the stored number.** A field rounds what it shows: 804.8 mm shows as
    0.805 m. When the text is again exactly what the field showed for the value from before the edit,
    that value comes back and not the 805 mm that the text reads as. If it is the stored value already,
-   nothing is sent. This holds for length fields that are not live as well.
+   nothing is sent. This holds for length fields that are not live as well. Three of those show a
+   default while nothing is stored: the ceiling height of a room, the ground level of the site, and the
+   projection of an opening. Enter over the untouched text used to store that default as the element's
+   own value. Now it stores nothing, and the element keeps following the default.
 
-7. **The measures of a roof, a porch, and a chimney are live.** Buttons, choices, and checkboxes
-   dispatch as before. The fields of bays, stairs, openings, walls, rooms, furniture, and the site
-   still apply their value at Enter or blur.
+7. **The measures of a roof, a porch, and a chimney are live.** For a roof that includes the width and
+   depth of its box gutters, in the fields that all gutters share and in the fields of one side.
+   Buttons, choices, and checkboxes dispatch as before. The fields of bays, stairs, openings, walls,
+   rooms, furniture, and the site still apply their value at Enter or blur.
+
+8. **The browser asks before the page is left while a change in progress is open.** The plan shows the
+   typed value, but no save writes an open transaction (ADR-0282, decision 5), so a reload before Enter
+   would drop it without a word. The leave warning of
+   [[ADR-0104-unsaved-changes-guard-and-dirty-state-model]] now stands in that case too. It ends
+   nothing: a user who stays goes on with the same edit. A user who leaves anyway loses the value, as
+   with any change whose save has not finished. A plan drag is a change in progress as well, so a reload
+   during a drag asks the same question.
 
 ## Alternatives considered
 
@@ -103,6 +118,10 @@ screen, a second field with no blur of the first.
   before was gone. Rejected.
 - **A transaction in React context that `dispatch` finds by itself.** A reader of a field could not
   see whether a call commits or only shows a value. Rejected.
+- **Commit the edit as the page is left.** The save would come too late. It takes several steps, and an
+  unloading page does not wait for them: in Chromium and Firefox, even a width committed with Enter
+  right before a reload was gone afterwards. The commit would also have to raise the leave warning
+  within the same event, and in Chromium the warning did not come. Rejected.
 - **An alert for each refused value.** It would interrupt the user in the middle of a number. Rejected.
 
 ## Consequences
@@ -121,11 +140,21 @@ screen, a second field with no blur of the first.
   it was before the edit.
 - The opacity slider of an underlay still makes one undo step for each value it passes through. It can
   use `useLiveEdit`.
+- A refused angle is not shown at its field (#1740).
 - Fields that are not live show a refusal with no `status` or `alert` role.
 - A plate height that follows the walls becomes a set height once another height was applied, even if
   the user types the wall height again before Enter. Escape or "Use wall height" gives the link back.
 - A value typed less than 300 ms before the field is taken away with no blur is lost. It was never
   shown.
+- A page that goes to the background with no blur of the field keeps the edit open, and nothing saves
+  it. If the browser then discards the page, the value is lost. A phone that switches to another app
+  could do this. Nobody has tried it on a device.
+- On a touch screen, an undo in the middle of an edit leaves the typed text in the field until the next
+  blur. By the code, a drag on the plan that starts within the pause becomes two undo steps. Nobody has
+  tried that on a device.
+- A side gutter takes the exact size of another gutter when the typed one rounds to it. The field then
+  treats that size as the value from before the edit, so the first text typed again reads as its
+  rounded number. Escape still gives back the exact one.
 - No field changes its value by dragging or with the arrow keys.
 - Nobody has checked with a screen reader how the `status` message is read.
 
@@ -133,6 +162,7 @@ screen, a second field with no blur of the first.
 
 - `docs/specs/2026-12-18-command-layer.md`, section 9.6.
 - [[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]], decisions 6 to 8.
+- [[ADR-0104-unsaved-changes-guard-and-dirty-state-model]]
 - [[ADR-0177-open-transactions-for-changes-in-progress]]
 - [[ADR-0179-domain-rules-in-command-handlers]]
 - Issues #1723, #1735, #689, and #1740.
