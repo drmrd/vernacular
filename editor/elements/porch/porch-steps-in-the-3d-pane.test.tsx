@@ -194,20 +194,21 @@ describe('a click in the 3D pane while the aim snaps', () => {
   })
 })
 
-describe('a press and release in the 3D pane after an undo took the ghost away', () => {
-  it('shows the ghost again at the aim of the press, and the release adds that flight', async () => {
+describe('a press and release in the 3D pane after an undo took back the flight beside the ghost', () => {
+  it('keep the ghost at the aim over the porch as the undo left it, and the release adds that flight', async () => {
     const mounted = await mountArmedInSplit()
     act(() => heldPlacement(mounted).onPlace(groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))))
     await clickAddSteps()
     const aim = groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))
     aimInScene(mounted, aim)
     act(() => mounted.session.undo())
-    expect(sceneGhost(mounted)).toBeNull()
     const candidate = candidateForSceneAim(mounted, aim)
     if (candidate.kind !== 'snapped') throw new Error('Expected the aim to snap')
+    const ghost = { prisms: flightGhostPrisms(candidate, mounted.context()), snapped: true }
+    expect(sceneGhost(mounted)).toMatchObject(ghost)
 
     aimInScene(mounted, aim)
-    expect(sceneGhost(mounted)).toMatchObject({ snapped: true })
+    expect(sceneGhost(mounted)).toMatchObject(ghost)
     act(() => heldPlacement(mounted).onPlace(aim))
 
     expect({ ...mounted.storedPorch()?.steps.at(-1), id: '' }).toEqual({
