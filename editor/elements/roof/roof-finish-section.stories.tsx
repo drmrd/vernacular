@@ -1,7 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
 import { builtinRoofingPatterns, getEntry, motifUnitSize, patternTreatment } from '../../../core'
+import { gutteredHipRoof } from '../../../core/roof/roof-gutter-samples-test-support'
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { RoofFinishSection } from './roof-finish-section'
 
@@ -9,6 +10,15 @@ const SLATE = getEntry(builtinRoofingPatterns, 'slate')
 if (SLATE === undefined) throw new Error('slate is missing from the roofing registry')
 const SLATE_SCALE_MM = motifUnitSize(SLATE.motif)
 const SLATE_COLORS = SLATE.colors
+
+const GUTTERED_ROOF = gutteredHipRoof()
+
+// The surface selection starts on the gutter lining of the guttered roof.
+const liningChosen: Decorator = (story) => {
+  const store = createSurfaceSelectionStore()
+  store.select({ kind: 'roof-gutter', roofId: GUTTERED_ROOF.id })
+  return <SurfaceSelectionProvider store={store}>{story()}</SurfaceSelectionProvider>
+}
 
 const meta: Meta<typeof RoofFinishSection> = {
   title: 'Editor/Elements/RoofFinishSection',
@@ -75,5 +85,23 @@ export const PlaneWithItsOwnFinish: Story = {
 
     await userEvent.click(screen.getByRole('button', { name: 'Same as the roof' }))
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
+  },
+}
+
+export const GutterLiningChosen: Story = {
+  args: {
+    roof: GUTTERED_ROOF,
+    treatmentFor: () => undefined,
+    recent: [],
+    dispatch: fn(),
+  },
+  decorators: [liningChosen],
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('button', { name: 'Gutter lining' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(screen.queryByRole('group', { name: 'Roofing' })).toBeNull()
   },
 }

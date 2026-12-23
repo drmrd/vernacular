@@ -20,6 +20,7 @@ import { ColorPicker } from '../../paint/color-picker'
 import { finishIdOf } from '../../paint/finish-id'
 import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
+import { gutteredEaves } from './guttered-eaves'
 
 const WHOLE_ROOF_VALUE = 'whole-roof'
 
@@ -64,8 +65,15 @@ function planesOnRoof(roof: Roof): RoofBodyPlane[] {
   )
 }
 
+// The lining of the box gutters, on a roof that stores at least one.
+function liningOptions(roof: Roof): ScopeOption[] {
+  if (gutteredEaves(roof.outline).length === 0) return []
+  const surface: SurfaceRef = { kind: 'roof-gutter', roofId: roof.id }
+  return [{ value: surfaceKey(surface), label: 'Gutter lining', surface }]
+}
+
 // One option for the whole roof, then the lower planes in outline order, then the planes above
-// each break, which end in the deck when the roof has one.
+// each break, which end in the deck when the roof has one, then the gutter lining.
 function scopeOptions(roof: Roof): ScopeOptions {
   const edgeIds = eavePlanes(roof).map(({ edgeId }) => edgeId)
   const planes = planesOnRoof(roof).map((plane) => planeOption(roof, edgeIds, plane))
@@ -74,11 +82,11 @@ function scopeOptions(roof: Roof): ScopeOptions {
     label: 'Whole roof',
     surface: { kind: 'roof-plane', roofId: roof.id } satisfies SurfaceRef,
   }
-  return [whole, ...planes]
+  return [whole, ...planes, ...liningOptions(roof)]
 }
 
-// The plane the active surface names on this roof, by edge and tier; the whole roof for any other
-// surface.
+// The plane the active surface names on this roof, by edge and tier, or its gutter lining; the whole
+// roof for any other surface.
 function selectedOption(options: ScopeOptions, active: SurfaceRef | null): ScopeOption {
   const [whole] = options
   if (active === null) return whole
