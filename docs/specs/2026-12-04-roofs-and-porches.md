@@ -679,7 +679,9 @@ height profile that would fix it is future work (section 16).
 All heights come from the host floor and the site grade (`resolveGradeElevation`).
 
 - **Deck.** The outline polygon at the floor's finished floor minus `deckDrop`, with a
-  placeholder thickness. Below the deck a plain apron closes the sides down to grade.
+  placeholder thickness. Below the deck a plain apron closes the sides down to grade. On a porch
+  with supports the apron stands a little behind the pier faces, and so does the edge of the deck
+  when the piers rise above it (ADR-0259, update of 2026-12-23).
 - **Columns.** One at each corner between two open edges, and one at the end of an open edge
   that meets an attached edge, set in half a pier width from the wall line, when `wallTie` is
   `column`. With `ledger`, no column stands at the wall end of an open edge that meets an

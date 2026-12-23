@@ -4,7 +4,7 @@ import { LENGTH_TOLERANCE_MM, countToCover, snapPointToDerivedGrid } from '../ge
 import { dot, shift, subtract } from '../geometry/vector'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { Point } from '../model/types'
-import { lineCrossing, movedEdgeLine, type Line } from './porch-column-line'
+import { cornerBetween, movedEdgeLine, type Line } from './porch-column-line'
 import { PORCH_RAILING_INSET_MM } from './porch-dimensions'
 
 /** The stations along one open edge, from its start, on the column line. */
@@ -48,11 +48,6 @@ function outlineLines(porch: Porch): EdgeLines[] {
   })
 }
 
-function crossing(first: Line, second: Line): Point {
-  // Neighboring edges of an accepted outline are never parallel; the fallback only satisfies the type.
-  return lineCrossing(first, second) ?? first.point
-}
-
 /** Where an open edge ends at its neighbor: a column line corner, or a wall end under a ledger. */
 function edgeEnd(
   porch: Porch,
@@ -60,7 +55,10 @@ function edgeEnd(
   neighbor: EdgeLines,
 ): { point: Point; atWall: boolean } {
   const atWall = porch.wallTie === 'ledger' && neighbor.edge.kind === 'attached'
-  return { point: crossing(own.stationLine, atWall ? neighbor.own : neighbor.stationLine), atWall }
+  return {
+    point: cornerBetween(own.stationLine, atWall ? neighbor.own : neighbor.stationLine),
+    atWall,
+  }
 }
 
 /** Distances along an edge are measured from its start, the same reference as a flight position. */
