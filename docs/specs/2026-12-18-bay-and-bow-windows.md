@@ -179,8 +179,9 @@ each facet. An entry holds an optional `window` and optional `extensions`. An en
 | `offset`     | Optional. Millimeters from the middle of the clear span between the posts of the facet to the middle of the window, along the facet centerline, positive toward the end of the host wall. Where both posts are equal, that is the middle of the facet. Absent means centered. |
 
 `glazing` is the default window of the bay. It holds a `type`, a `height`, a `sillHeight`, and a
-`jamb`, which is the least solid wall kept at each end of a facet of a canted or box bay. A bow
-sizes its posts by sash type instead (section 11). New facets take the default:
+`jamb`, which is the least solid wall kept at each end of a facet of a canted or box bay. Where a
+corner needs more wall than that to clear its miter, that end keeps the miter floor instead. A bow
+sizes its posts by sash type. Section 11 gives both rules. New facets take the default:
 every facet when a bay is placed, the added facets when the facet count of a bow rises, and every
 facet after a change to or from a bow. The default is copied into the facet. A later change of the
 default leaves the existing facets as they are, and the inspector has an action that applies the
@@ -220,7 +221,8 @@ The command handlers hold the rules (ADR-0179). Each refusal has its own message
 7. No other wall meets the host wall inside the span of the bay.
 8. An oriel is not on the lowest floor.
 9. A facet window that a command sets fits its facet: it is at least as wide as the smallest
-   opening, and it leaves the jamb at each end. Only a window with its own `width` can be refused
+   opening, and it leaves the jamb at each end, or the miter floor of that corner where the floor
+   is larger (section 11). Only a window with its own `width` can be refused
    for its width. A window with no `width` on a facet too short for the smallest opening is kept
    in the record, and nothing is drawn for it (section 4.4).
 
@@ -567,13 +569,34 @@ wall:
 
 - Between two facets both walls are `t` thick and the room face is the shorter one. The setback
   is `(t / 2) * tan(turn / 2)`, where `turn` is the change of direction at the corner.
-- At the host wall the end facet leaves the line of the host wall at the angle `a`, half the angle
-  of the arc less half the turn between facets. The setback is
+- At the host wall the end facet leaves the line of the host wall at the angle `a`. For a bow, `a`
+  is half the angle of the arc less half the turn between facets. For a canted bay it is the side
+  angle at that end, and for a box bay it is 90 degrees. The setback is
   `|h - t * cos(a)| / (2 * sin(a))`. The shorter face is the exterior face when `h` is greater
   than `t * cos(a)` and the room face otherwise. When `h` equals `t`, this comes to
   `(t / 2) * tan(a / 2)`, the same form as between facets.
 - `h` is the effective thickness of the host wall: the total of its construction profile where it
   has one, as the wall footprint and the inspector read it. The stored `thickness` can differ.
+
+Canted and box bays keep the miter floor too. Each end of a facet keeps the larger of the `jamb` of
+the `glazing` and the floor of that corner. The two sides of a canted bay can stand at different
+angles, so each corner takes the angle of its own side. Without the floor, the wall beside a window
+of a thick-walled bay folds over into the window frame in the 3D view. A bay on 150 mm walls whose
+facets take the thickness of the wall is not affected, because its floor stays under 150 mm at every
+side angle.
+
+On thick walls the floor narrows a window, and a facet can lose its window. Where less than the
+smallest opening, 50 mm, is left between the two floors, nothing is drawn and the record keeps the
+setting (section 4.4). A box bay 450 mm deep, the depth of its preset, draws no side windows once its
+walls and the host wall pass 375 mm.
+
+Every corner takes the floor, including one that would not fold. The wall footprint cuts a wall end
+square where the mitered corner would lie farther from the corner of the centerlines than twice the
+thickness of the thinner wall. That happens at the host wall when the two thicknesses are far apart
+or the side is shallow, for example at a 30 degree side with 100 mm facet walls on a 316 mm host
+wall. A window there is narrower than it has to be, and it can be lost. Only facet walls with a
+`wallThickness` of their own reach this case, and no field in the app sets one. ADR-0280 records why
+this is accepted.
 
 On a 150 mm wall the three bow presets have setbacks of about 11 mm between facets and 17 to 28 mm
 at the host wall. Each floor stays under its post jamb (23.5 against 25 mm, and at most 41 against
@@ -593,8 +616,8 @@ The width of a window here is the void in the wall, and its sash stiles, 60 mm e
 that width. Glass to glass across a post is the post plus two stiles: 220 mm across a box post and
 170 mm across a solid one. The first draft kept 150 mm at each facet end, 300 mm of solid wall
 between two windows. At that width the sample bow has 222 mm of clear span per light and an 8 or
-9 facet bow has none. The 150 mm jamb stays for the canted and box bays. A bow does not read the
-`jamb` of its `glazing`.
+9 facet bow has none. The 150 mm jamb stays for the canted and box bays, and the miter floor
+raises it only where a corner needs more. A bow does not read the `jamb` of its `glazing`.
 
 Most real bow windows are built from flat sashes set at small angles, so the faceted form matches
 how they are made. A bow with curved glass waits for
@@ -642,8 +665,9 @@ face of walls 150 mm thick.
 | Bow window, 6 lights   | 2800  | 650   | 6 facets        | `casement-window`    | 750  | 1350   | Wide bows of larger town houses and Colonial Revival houses          |
 | Garden window          | 900   | 350   | box             | `garden-window`      | 1050 | 900    | Postwar kitchens, above the counter                                  |
 
-The jamb default is 150 mm for the canted and box bays. A bow does not take it; its jamb follows
-the post rule of section 11, half a post at a shared end. The three bow presets keep the width of
+The jamb default is 150 mm for the canted and box bays, and the miter floor of section 11 can
+raise it at a corner. A bow does not take it; its jamb follows the post rule of section 11, half a
+post at a shared end. The three bow presets keep the width of
 one light, about 520 to 530 mm on the centerline, so a bow of more lights is wider and deeper: a
 period bow keeps one light size and one curve. Every bay default puts the window head at 2100 mm.
 Every facet of a new bay takes the window of its preset, and the user can then change or remove
@@ -752,8 +776,10 @@ Each item that is not already tracked gets an issue now that the design is appro
   bring this within reach on 150 mm walls: a 3 facet casement bow deeper than 0.26 of its width, a
   4 facet one deeper than 0.375, and the sample casement bow once its facet walls pass 346 mm.
   The three bow presets are clear, with setbacks of about 11 mm against 25 mm. The miter floor of
-  section 11 keeps each facet end at least 12.5 mm past the miter setback of its corner, at the
-  host wall as well as between facets.
+  section 11 keeps each facet end of every bay form at least 12.5 mm past the miter setback of its
+  corner, at the host wall as well as between facets. It does not cover a corner where two bays
+  touch. The floor there reads the host wall as the neighbor, but the end facet meets a facet of the
+  other bay, so a window near that corner can still fold.
 - A measure at a wall face depends on the wall thickness. When the facet walls and the host wall
   differ in thickness, a change of either thickness changes what the inspector shows and leaves
   the stored values alone. A test pins the sample numbers of section 9.2 at both faces.

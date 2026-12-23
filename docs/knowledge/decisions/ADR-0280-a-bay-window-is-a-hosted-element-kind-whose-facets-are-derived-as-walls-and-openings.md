@@ -327,6 +327,41 @@ windows, since their floors stay under the post jambs. The canted and box bays k
 jamb and take no floor yet; the same fold can reach a box bay on a very thick wall, which is left
 for a follow-up. The stored record does not change, so no schema revision follows.
 
+## Note (2026-12-23): canted and box bay jambs keep clear of the miter too
+
+The two notes above say that canted and box bays keep a 150 mm jamb, and the note of 2026-12-22 says
+they take no miter floor yet. Both statements are out of date (issue #1720). On thick walls the wall
+beside a window at a corner folded over into the window frame in the 3D view. This happened to a box
+bay with 400 mm facet walls, to a box bay on a 316 mm host wall, and to a 45 degree canted bay with
+100 mm facet walls on that host wall.
+
+Each end of a facet of a canted or box bay now keeps the larger of the `jamb` of its `glazing` and
+the miter floor of that corner, which is the miter setback plus 12.5 mm. The setbacks are those of
+the note of 2026-12-22. The two sides of a canted bay can differ, so each corner reads its own side.
+Core takes the setback from the face spans of the facets (`facetFaceSpans`), which the inspector
+already measures from: it is where the shorter of the two faces starts or ends. All bay forms share
+that one calculation, and bow windows do not change. The spans read the stored side angles, so a bay
+that a file gives a depth of 0 still has a jamb and opens in the inspector, where the user can
+correct it.
+
+A bay on 150 mm walls whose facets take the thickness of the wall does not change, because the floor
+stays under 150 mm at every side angle.
+
+Some corners take the floor without needing it. The wall footprint cuts a wall end square where the
+mitered corner would lie farther from the corner of the centerlines than twice the thickness of the
+thinner wall, and nothing folds at a square end. Between a facet and the host wall this takes two
+thicknesses far apart or a shallow side: 30 degrees with 100 mm facet walls on a 316 mm host wall,
+45 or 90 degrees with 100 mm on 400 mm, or 15 degrees with 300 mm on 150 mm. The loss can be large. At
+15 degrees with 100 mm on 316 mm, one window goes from 473 to 186 mm wide, and others are not drawn
+at all. It needs facet walls with a `wallThickness` of their own, which no field in the app sets
+today. We accept the loss to keep one rule for every corner.
+
+As for bows, a command refuses a window `width` that reaches into the floor, and a stored window that
+is now too wide is narrowed when it is drawn. A facet with less than 50 mm left between its floors
+keeps its window setting but draws no window. A box bay 450 mm deep, the depth of its preset, draws
+no side windows once its walls and the host wall pass 375 mm. The stored record does not change, so
+no schema revision follows. The specification says the same in sections 4.4, 4.5, 11, 14, and 19.
+
 ## References
 
 - `docs/specs/2026-12-18-bay-and-bow-windows.md`
