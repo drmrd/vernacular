@@ -40,7 +40,10 @@ export interface TransactionDragOptions<Held> {
 }
 
 export interface TransactionDrag<Held> {
-  /** What the press took, as the last step left it, or null when no drag is in progress. */
+  /**
+   * What the press took, as the last step left it, or null when no drag is in progress. Another
+   * write ends the drag, although the pointer stays held until the release.
+   */
   held: Held | null
   /** Takes the last step again where the pointer stands, for a change the pointer did not make. */
   stepAgain: () => void
@@ -53,6 +56,11 @@ interface Holding<Held> {
   transaction: DragTransaction
   /** Where the pointer last moved the drag to, or undefined before the first move. */
   at?: Point
+}
+
+/** Whether another write has ended the drag, whose transaction opens at the first step. */
+function isEndedElsewhere<Held>({ at, transaction }: Holding<Held>): boolean {
+  return at !== undefined && !transaction.isActive()
 }
 
 /**
@@ -132,7 +140,7 @@ export function useTransactionDrag<Held>(
   useCancelOnEscape(held?.transaction, letGoUnfinished)
   useDiscardOutOfScope(held?.transaction, letGo, scope)
   return {
-    held: held?.held ?? null,
+    held: held === null || isEndedElsewhere(held) ? null : held.held,
     stepAgain: () => update((holding) => (holding.at ? sendStep(holding, holding.at) : holding)),
     handlers,
   }
