@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { sideAngles, type Bay, type BayChanges } from '../../../core'
+import {
+  formatEntryMagnitude,
+  sideAngles,
+  type Bay,
+  type BayChanges,
+  type BayFace,
+  type UnitSystem,
+} from '../../../core'
+import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
 
 const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal'
@@ -13,7 +21,34 @@ export interface BaySideLock {
   locked: boolean
   /** What a field of the right side takes while it follows the left side. */
   follower: { readOnly?: boolean; notice?: string }
+  /** What the last press changed, until the bay or the face changes. Empty for nothing. */
+  status: string
   toggle: () => void
+}
+
+// A message stands for one change of the bay, the one that the press makes. The next change, undo
+// and redo included, ends it, and so does another face, because the message gives a length at one.
+function useMessageOfOneChange(bay: Bay, face: BayFace) {
+  const [seen, setSeen] = useState({ bay, face, changes: 0 })
+  if (seen.bay !== bay || seen.face !== face) setSeen({ bay, face, changes: seen.changes + 1 })
+  const [said, setSaid] = useState({ message: '', changes: 0 })
+  return {
+    message: said.changes === seen.changes ? said.message : '',
+    say: (message: string) => setSaid({ message, changes: seen.changes + 1 }),
+  }
+}
+
+/** The left side as it is before a press, whose length the right side takes from the press. */
+interface LeftSide {
+  lengthMm: number
+  /** The face that the length is read at. */
+  face: BayFace
+  system: UnitSystem
+}
+
+function rightSideMessage({ lengthMm, system }: LeftSide): string {
+  const unit = DEFAULT_ENTRY_UNIT[system]
+  return `Right side set to ${formatEntryMagnitude(lengthMm, unit)} ${unit} to match the left side.`
 }
 
 // The lock is editor state of the selected bay, not a stored field. A bay that stores two angles,
@@ -22,15 +57,23 @@ export interface BaySideLock {
 export function useBaySideLock(
   bay: Bay,
   onPress: (changes: BayChanges, onApplied?: () => void) => void,
+  leftSide: LeftSide,
 ): BaySideLock {
   const [released, setReleased] = useState(false)
   if (released && sideAngles(bay) === undefined) setReleased(false)
   const locked = !released && bay.endSideAngle === undefined
+  const { message, say } = useMessageOfOneChange(bay, leftSide.face)
   const toggle = () => {
+    say('')
     if (locked) return setReleased(true)
+    if (bay.endSideAngle === undefined) return setReleased(false)
     const sideAngle = angleOf(bay, leftSideEnd(bay))
-    onPress({ sideAngle, endSideAngle: null }, () => setReleased(false))
+    const changesASide = angleOf(bay, 'start') !== angleOf(bay, 'end')
+    onPress({ sideAngle, endSideAngle: null }, () => {
+      setReleased(false)
+      if (changesASide) say(rightSideMessage(leftSide))
+    })
   }
   const follower = locked ? { readOnly: true, notice: FOLLOWS_LEFT_SIDE } : {}
-  return { locked, follower, toggle }
+  return { locked, follower, status: message, toggle }
 }

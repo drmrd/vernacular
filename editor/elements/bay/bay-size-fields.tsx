@@ -145,12 +145,16 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
   const measures = bayFaceMeasures(bay, hostThickness, face)
   const isCanted = sideAngles(bay) !== undefined
   const isBow = bayForm(bay) === 'bow'
-  const lock = useBaySideLock(bay, onPress)
+  const left = leftSideEnd(bay)
+  const right = rightSideEnd(bay)
+  const lock = useBaySideLock(bay, onPress, {
+    lengthMm: sideLength(measures.facetLengths, left),
+    face,
+    system: preferences.system,
+  })
   const field = measuredLengthFields(props)
   const sideField = (label: string, end: BaySideEnd, measure: TypedBayMeasure['measure']) =>
     field(label, sideLength(measures.facetLengths, end), measure)
-  const left = leftSideEnd(bay)
-  const right = rightSideEnd(bay)
   return (
     <>
       <LengthField {...field('Depth', measures.depth, 'depth')} />

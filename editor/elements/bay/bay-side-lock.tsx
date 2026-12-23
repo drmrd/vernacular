@@ -22,6 +22,7 @@ export function BaySidePair({ lock, left, right }: BaySidePairProps): ReactEleme
           <Padlock size={16} aria-hidden="true" />
           <span>Keep both sides equal</span>
         </IconButton>
+        <div role="status">{lock.status}</div>
       </div>
       <LengthField {...right} {...lock.follower} />
     </>
