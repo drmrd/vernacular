@@ -36,6 +36,10 @@ const L_SHAPE = [
   at(10000, 4000),
 ]
 const BOW_TIE = [at(10000, 0), at(14000, 4000), at(14000, 0), at(10000, 4000)]
+const THE_SAME_ROOF_BEGUN_ELSEWHERE = [
+  ...ROOF_ALREADY_THERE.slice(2),
+  ...ROOF_ALREADY_THERE.slice(0, 2),
+]
 const INSIDE_THE_ROOF_ALREADY_THERE = [at(12000, 2000), at(15000, 2000), at(13500, 4000)]
 // The apex lies 2 mm off the long side, which leaves the roof no face.
 const THIN_TRIANGLE = [at(10000, 1000), at(16000, 1000), at(13000, 1002)]
@@ -55,9 +59,9 @@ const REFUSALS: readonly Refusal[] = [
   { label: 'an L of six corners', sentence: TURNS_INWARD, corners: L_SHAPE },
   { label: 'four corners that cross', sentence: TURNS_INWARD, corners: BOW_TIE },
   {
-    label: 'a triangle inside a roof',
+    label: 'the outline of a standing roof, begun at another corner',
     sentence: ALREADY_COVERED,
-    corners: INSIDE_THE_ROOF_ALREADY_THERE,
+    corners: THE_SAME_ROOF_BEGUN_ELSEWHERE,
     roofAlreadyThere: ROOF_ALREADY_THERE,
   },
   { label: 'a triangle too thin to roof', sentence: NO_ROOF_FITS, corners: THIN_TRIANGLE },
@@ -111,6 +115,19 @@ function rounded(points: readonly Point[]): Point[] {
   // Adding 0 turns a rounded -0 into 0, which `toEqual` tells apart.
   return points.map(({ x, y }) => ({ x: Math.round(x) + 0, y: Math.round(y) + 0 }))
 }
+
+describe('an outline the Roof tool in Corners draws inside a standing roof', () => {
+  it.each(INPUTS)('places a second roof when closed by $label', async (input) => {
+    const mounted = await mountInCorners()
+    pressAll(mounted, [...ROOF_ALREADY_THERE, ROOF_ALREADY_THERE[0]!])
+
+    pressAll(mounted, INSIDE_THE_ROOF_ALREADY_THERE)
+    await input.setCornerAt(mounted, INSIDE_THE_ROOF_ALREADY_THERE[0]!)
+
+    expect(mounted.roofs()).toHaveLength(2)
+    expect(planNotice()).toBeNull()
+  })
+})
 
 describe('an outline the Roof tool in Corners refuses', () => {
   it.each(EVERY_REFUSAL_BY_EVERY_INPUT)(

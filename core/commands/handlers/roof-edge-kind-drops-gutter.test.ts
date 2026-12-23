@@ -170,6 +170,16 @@ describe('a roof whose gable stores a gutter', () => {
     expect(groundRoof(project)).toStrictEqual(roofWithGutterLeftOnGable())
   })
 
+  it('does not count as another roof in its place when its own corners come back', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+    const { outline } = roofWithGutterLeftOnGable()
+
+    const outcome = dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, LEFT_ID, outline))
+
+    expect(outcome.status).toBe('applied')
+    expect(groundRoof(project)).toStrictEqual(roofWithNoGutterOnGable())
+  })
+
   it('takes no outline with a gutter on a gable that stores none', () => {
     const { project, dispatcher } = houseWithGutterLeftOnGable()
     const outline = roofWithGutterLeftOnGable().outline.map((edge) =>

@@ -1,4 +1,5 @@
 import type { EnvironmentScene } from '../../model/environment-scene'
+import { requireName } from '../../model/name-rules'
 import type { Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -17,6 +18,7 @@ export function addEnvironmentScene(
 
 const addEnvironmentSceneHandler: CommandHandler<Project, AddEnvironmentSceneParams> = {
   apply(state, params) {
+    requireName(params.scene.name)
     // Reassign the whole array so the inverse-capture proxy records the root-level
     // change and undo restores the prior array reference.
     state.environmentScenes = [...(state.environmentScenes ?? []), params.scene]
@@ -64,6 +66,7 @@ export function renameEnvironmentScene(
 
 const renameEnvironmentSceneHandler: CommandHandler<Project, RenameEnvironmentSceneParams> = {
   apply(state, params) {
+    requireName(params.name)
     state.environmentScenes = (state.environmentScenes ?? []).map((scene) =>
       scene.id === params.id ? { ...scene, name: params.name } : scene,
     )

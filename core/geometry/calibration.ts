@@ -7,6 +7,11 @@ export interface PixelSegment {
   end: Point
 }
 
+/** Whether an image can be drawn at the scale: it is a positive, finite number. */
+export function isUnderlayScale(millimetersPerPixel: number): boolean {
+  return Number.isFinite(millimetersPerPixel) && millimetersPerPixel > 0
+}
+
 /**
  * Returns the millimeters-per-pixel scale factor such that the drawn
  * pixel segment represents `knownDistanceMm` in world space.

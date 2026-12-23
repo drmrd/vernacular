@@ -14,17 +14,18 @@ import { openingEditor } from './opening-editor'
 
 afterEach(cleanup)
 
-// The door stands at 2000 on a wall 8000 long; the bay starts at 3000, so the widest span
-// centered on the door that stays clear of the bay is 2000 mm. The project is metric, so a
-// bare number is read as meters.
+// The door stands at 2000 on a wall 8000 long and the bay starts at 3000, so a door 2500 wide
+// fits only with its middle at 1750 or before. The project is metric, so a bare number is read
+// as meters.
 const DOOR_POSITION_MM = 2000
 const BAY_POSITION_MM = 3500
 const BAY_WIDTH_MM = 1000
 const BAY_DEPTH_MM = 300
-const WIDEST_BESIDE_BAY_MM = 2000
+const TYPED_WIDTH_MM = 2500
+const SLID_POSITION_MM = 1750
 
 describe('Opening editor inspector beside a bay', () => {
-  it('clamps a committed width to the largest span that stays clear of a bay on the same wall', async () => {
+  it('slides the door clear of a bay on the same wall to make a committed width fit', async () => {
     const user = userEvent.setup()
     const project = createEmptyProject({
       name: 'T',
@@ -61,8 +62,9 @@ describe('Opening editor inspector beside a bay', () => {
 
     const field = screen.getByLabelText('Width')
     await user.clear(field)
-    await user.type(field, '5{Enter}')
+    await user.type(field, '2.5{Enter}')
 
-    expect(session.getProject().floors[0]?.openings[0]?.width).toBeCloseTo(WIDEST_BESIDE_BAY_MM)
+    const [edited] = session.getProject().floors[0]!.openings
+    expect([edited!.width, edited!.position]).toEqual([TYPED_WIDTH_MM, SLID_POSITION_MM])
   })
 })

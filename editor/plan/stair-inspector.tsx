@@ -2,10 +2,11 @@ import type { ReactElement } from 'react'
 import { rotateStair, type ProjectCommand, type Stair } from '../../core'
 import { Stack } from '../design-system'
 import { AngleField } from './angle-field'
+import type { CommitOutcome } from './rejection-message'
 
 export interface StairInspectorProps {
   stair: Stair
-  dispatch: (command: ProjectCommand) => void
+  dispatch: (command: ProjectCommand) => CommitOutcome
 }
 
 /**

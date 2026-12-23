@@ -122,7 +122,7 @@ function doorAfterDrag(
   return session.getProject().floors[0]?.openings[0]
 }
 
-async function widthAfterTyping(place: ShortenedWall, door: Opening, meters: string) {
+async function doorAfterTyping(place: ShortenedWall, door: Opening, meters: string) {
   const user = userEvent.setup()
   const { session } = renderElementInspector(openingEditor, {
     project: projectOf(place, [door]),
@@ -131,7 +131,7 @@ async function widthAfterTyping(place: ShortenedWall, door: Opening, meters: str
   const field = screen.getByLabelText('Width')
   await user.clear(field)
   await user.type(field, `${meters}{Enter}`)
-  return session.getProject().floors[0]?.openings[0]?.width
+  return session.getProject().floors[0]?.openings[0]
 }
 
 describe('an opening beside a bay that slid along its shortened wall', () => {
@@ -157,9 +157,11 @@ describe('an opening beside a bay that slid along its shortened wall', () => {
     expect(doorAfterDrag(SLID_BAY, doorAt(700, 900), drag)?.width).toBe(1200)
   })
 
-  it('grows to the bay as it is drawn when a width is typed', async () => {
-    // From its middle at 900 to the bay at 1450 there is room for half a door of 550.
-    expect(await widthAfterTyping(SLID_BAY, doorAt(900, 900), '1.6')).toBeCloseTo(1100)
+  it('slides clear of the bay as it is drawn when a width is typed', async () => {
+    // The bay is drawn from 1450, so the middle of a door 1200 wide can be at 850 at most.
+    const door = await doorAfterTyping(SLID_BAY, doorAt(900, 900), '1.2')
+
+    expect([door?.width, door?.position]).toEqual([1200, 850])
   })
 })
 
@@ -181,6 +183,8 @@ describe('an opening on the wall of a bay that is set aside', () => {
   })
 
   it('grows past the place where the bay is stored when a width is typed', async () => {
-    expect(await widthAfterTyping(BAY_SET_ASIDE, doorAt(700, 100), '1.2')).toBeCloseTo(1200)
+    const door = await doorAfterTyping(BAY_SET_ASIDE, doorAt(700, 100), '1.2')
+
+    expect(door?.width).toBeCloseTo(1200)
   })
 })

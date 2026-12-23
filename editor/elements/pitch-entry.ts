@@ -1,7 +1,8 @@
-import { MAXIMUM_ROOF_PITCH, type UnitSystem } from '../../core'
+import { allowedRoofPitch, MAXIMUM_ROOF_PITCH, type UnitSystem } from '../../core'
 
 const INCHES_PER_FOOT = 12
 const DEGREES_PER_HALF_TURN = 180
+const DEGREES_PER_QUARTER_TURN = 90
 const RISE_DECIMALS = 2
 const DEGREE_DECIMALS = 1
 
@@ -9,7 +10,9 @@ function toDegrees(pitch: number): number {
   return (Math.atan(pitch) * DEGREES_PER_HALF_TURN) / Math.PI
 }
 
+/** From a quarter turn on, a plane has no rise over run: it is steeper than every pitch. */
 function fromDegrees(degrees: number): number {
+  if (degrees >= DEGREES_PER_QUARTER_TURN) return Infinity
   return Math.tan((degrees * Math.PI) / DEGREES_PER_HALF_TURN)
 }
 
@@ -33,14 +36,13 @@ export function parsePitch(text: string, units: UnitSystem): number | null {
   const trimmed = text.trim()
   if (!PLAIN_DECIMAL.test(trimmed)) return null
   const typed = Number(trimmed)
-  if (units === 'imperial') {
-    const pitch = typed / INCHES_PER_FOOT
-    return pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH ? pitch : null
-  }
-  const printedLimit = Number(formatPitch(MAXIMUM_ROOF_PITCH, 'metric'))
-  return typed > 0 && typed <= printedLimit
-    ? Math.min(fromDegrees(typed), MAXIMUM_ROOF_PITCH)
-    : null
+  if (units === 'imperial') return allowedRoofPitch(typed / INCHES_PER_FOOT)
+  return allowedRoofPitch(fromDegrees(typed), printedLimitError())
+}
+
+/** How far the steepest pitch, as the field prints it in degrees, is past the steepest pitch. */
+function printedLimitError(): number {
+  return fromDegrees(Number(formatPitch(MAXIMUM_ROOF_PITCH, 'metric'))) - MAXIMUM_ROOF_PITCH
 }
 
 function maximumPitchText(units: UnitSystem): string {

@@ -18,6 +18,7 @@ sourceFiles:
     docs/plans/2026-12-17-chimney-tool.md,
     docs/specs/2026-12-04-roofs-and-porches.md,
     core/chimney/chimney-placement.ts,
+    core/chimney/chimney-overlap.ts,
     core/chimney/chimney-footprint.ts,
     core/commands/handlers/chimney-commands.ts,
     editor/elements/chimney/chimney-tool.ts,
@@ -31,7 +32,7 @@ sourceFiles:
     e2e/tests/journeys/place-chimney-stack.spec.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-23
 ---
 
 # ADR-0275: The Chimney tool places one stack for each press on the active floor
@@ -55,6 +56,27 @@ does. It places the stacks that
 [[ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses]] derives, and the
 keyboard follows [[ADR-0115-keyboard-plan-authoring]]. It supersedes none of them. The six owner
 decisions below are defaults the owner may revisit. The spec change lands with this record.
+
+Note, 2026-12-23: the refusal below is replaced by a rule of the project, `chimney/no-overlap`
+(decision 10 of
+[[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]). Two stacks that
+stand on a shared floor may touch and may not overlap. The commands that add, change, or move a stack
+enforce it.
+
+- A press is refused when the new stack would cut into a standing one, also when the pressed point
+  lies beside that stack. The sentence is still "A chimney already stands there". A new stack that
+  only touches another is placed.
+- Two stacks that share no floor may overlap in plan, so a press over a stack that ends below the
+  active floor places one.
+- An inspector edit, a turn, or a move that would put one stack on another is refused with "The
+  chimney would cut into another chimney". The size fields show it under the field. A drag, an arrow
+  key, a turn with R, and a choice of base floor show it over the plan and in the live region. The last
+  statement of "The refusal" below, that such an edit may do so, no longer holds.
+- Two stacks that a stored plan already holds in overlap can still be edited, moved together, and
+  moved apart. Only a change that makes the overlap larger is refused.
+
+`chimneyPlacement` asks `cutsIntoAnotherStack` in `core/chimney/chimney-overlap.ts`, the function
+behind the rule, and has no test of its own.
 
 ## Context
 
@@ -184,7 +206,6 @@ The plan took six product decisions as defaults, and the owner may revisit any o
 
 - #1311: a chimney breast and any cut in a wall, room, or roof.
 - Handles on a selected stack, a snap on placement, and a key that turns the ghost.
-- A refusal when a move or an inspector edit puts one stack on another.
 - #1528 and #1512: moving this tool onto the tool contract and the keyboard router.
 
 ## References

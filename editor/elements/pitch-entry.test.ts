@@ -45,6 +45,12 @@ describe('parsePitch', () => {
     expect(parsePitch('90', 'metric')).toBeNull()
   })
 
+  it('takes degrees just below the limit and refuses the first step past it', () => {
+    expect(parsePitch('78.6', 'metric')).toBeCloseTo(4.959, 3)
+    expect(parsePitch('78.8', 'metric')).toBeNull()
+    expect(parsePitch('89.9', 'metric')).toBeNull()
+  })
+
   it('accepts the metric limit as the field prints it and commits exactly the maximum pitch', () => {
     const printedLimit = formatPitch(MAXIMUM_ROOF_PITCH, 'metric')
 

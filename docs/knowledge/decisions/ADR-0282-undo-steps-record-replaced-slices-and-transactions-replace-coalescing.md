@@ -7,6 +7,7 @@ related:
   [
     decisions/ADR-0005-command-pattern-framework-captured-inverse,
     decisions/ADR-0060-immediate-commit-wall-drawing,
+    decisions/ADR-0122-opening-edits-clamp-against-neighbors,
     decisions/ADR-0176-commands-as-data-and-session-undo-history,
     decisions/ADR-0177-open-transactions-for-changes-in-progress,
     decisions/ADR-0179-domain-rules-in-command-handlers,
@@ -108,6 +109,23 @@ such a field opens a transaction when it is built. The older specifications that
 are reworded to match. A key run that comes back to where it began also leaves nothing to redo: it
 takes back its own step and then calls `forgetUndone`, which section 9.1 of the specification now
 lists on the session, while an ordinary undo keeps its redo.
+
+Note of 23 December 2026, for issues #1461 and #1722: the handlers now enforce `opening/no-overlap`
+and `opening/host-wall`. The overlap rule covers the bays drawn on the wall as well as the openings,
+since the editor already kept openings out of both. It judges a new opening and a new position or
+width, and nothing else. An opening in a stored overlap can still change its height, its swing, or
+its type. This is how decision 11 applies to openings. A command that changes or removes an opening
+that its floor does not hold is refused with `opening/not-on-floor`. Before, it did nothing and said
+nothing. Marking a main entrance that does not exist still changes nothing, as
+[[ADR-0204-the-main-entrance-and-the-view-from-the-front]] decided.
+
+Second note of 23 December 2026, for issue #1462: a width typed for an opening slides the opening when
+it does not fit around the center ([[ADR-0122-opening-edits-clamp-against-neighbors]]). The editor
+works out the position with a function in `core/` and sends it with the width in one command, as
+decision 8 has fields do. The handlers still refuse a break and move nothing. The narrowest width rule
+words its sentence from the project: it gives the width in the unit of the project, and on a wall
+shorter than any opening it says that the wall is too short. The rule is still
+`opening/minimum-width`.
 
 Note of 23 December 2026, for issue #1723: the measure fields of a roof, a porch, and a chimney now
 apply their value while the user types.
@@ -222,8 +240,11 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
 11. **A stored document that breaks a rule is reported and not repaired.** Opening lists the breaks
     with their element references and raises one handle notice. Rules are checked only on the value
     a command proposes, so such a document stays editable, and an edit to an offending element must
-    leave that element valid. A feature that proposes fixes and asks the user which to apply is
-    later work with its own issue.
+    leave that element valid. As built on 2026-12-23, an edit that does not make the break worse is
+    also applied where the rule can measure it: an opening that reaches past its wall can be made
+    narrower in place, one below the narrowest width can be widened by any amount, and two stacks
+    that overlap can be edited or moved apart. A feature that proposes fixes and asks the user
+    which to apply is later work with its own issue.
 
 12. **A wall run opens no transaction.** Each wall is committed as its own undo entry when it is
     placed, as [[ADR-0060-immediate-commit-wall-drawing]] decided. Undo after a run removes one
@@ -352,12 +373,11 @@ For a stored document that breaks a rule:
 - The Roof tool refuses less than it did. A rectangle under a roof with a different footprint is
   placed, and a story whose roofs have other footprints can be covered. Decisions 2 and 5 of
   [[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]
-  are narrowed to the new rule, and that record gets a dated note when #1462 lands.
+  are narrowed to the new rule, and that record has a dated note.
 - The Chimney tool and the chimney edits refuse more than they did. A move or an inspector edit
   that makes two stacks overlap on a shared floor is refused, and a press beside a stack is refused
   when the new stack would cut into it. A compound stack is drawn as stacks that touch.
-  [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]] gets a dated note
-  when #1462 lands.
+  [[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]] has a dated note.
 - A stored plan with two roofs on one footprint, or two chimney stacks that overlap on a shared
   floor, is listed when it opens.
 - A tool cannot assume that its transaction is still open. The tool host checks before each input

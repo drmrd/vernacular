@@ -17,6 +17,8 @@ const OCCUPIED = 'A chimney already stands there'
 const INSIDE_SOUTH: Point = { x: 4000, y: 150 }
 const FLUSH_ON_SOUTH: Point = { x: 4000, y: 405 }
 const IN_THE_SOUTH_WALL: Point = { x: 4000, y: 50 }
+// Clear of a stack centered on the point in the wall, and over the one snapped to the wall face.
+const BEYOND_THE_FACE: Point = { x: 4000, y: 670 }
 const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
 
 function loseWindowFocus(): void {
@@ -52,7 +54,7 @@ describe('a press with the Chimney tool while Alt is held', () => {
     const { pressAt, chimneys, session } = await mountArmed()
     act(() =>
       session.dispatch(
-        addChimney(createChimney({ position: FLUSH_ON_SOUTH, baseFloorId: GROUND_FLOOR_ID })),
+        addChimney(createChimney({ position: BEYOND_THE_FACE, baseFloorId: GROUND_FLOOR_ID })),
       ),
     )
 

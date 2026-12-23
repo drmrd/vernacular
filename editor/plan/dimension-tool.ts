@@ -1,5 +1,5 @@
 import type { ADD_DIMENSION, Point, ProjectCommand } from '../../core'
-import { addDimension, createDimension } from '../../core'
+import { addDimension, createDimension, pointsCoincide } from '../../core'
 import type { PreviewSegment } from './draw-plan'
 
 export type DimensionToolState = { phase: 'idle' } | { phase: 'measuring'; start: Point }
@@ -11,12 +11,6 @@ export interface DimensionToolResult {
   command?: ProjectCommand<typeof ADD_DIMENSION>
 }
 
-// Exact equality is intentional: a zero-length measurement only arises from clicking the
-// same point twice, which maps to identical world coordinates. Snap tolerance is later.
-function samePoint(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y
-}
-
 export function advanceDimensionTool(
   state: DimensionToolState,
   point: Point,
@@ -25,7 +19,7 @@ export function advanceDimensionTool(
   if (state.phase === 'idle') {
     return { state: { phase: 'measuring', start: point } }
   }
-  if (samePoint(state.start, point)) {
+  if (pointsCoincide(state.start, point)) {
     return { state: IDLE_DIMENSION_TOOL }
   }
   const command = addDimension(floorId, createDimension({ start: state.start, end: point }))

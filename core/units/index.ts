@@ -24,7 +24,7 @@ export {
 } from './preferences'
 export { preferencesForUnits } from './preferences-for-units'
 export { formatArea } from './format-area'
-export { formatAdaptiveLength } from './format-adaptive-length'
+export { formatAdaptiveLength, formatLengthLimit } from './format-adaptive-length'
 export { entryRoundingMm, formatEntryMagnitude } from './format-entry-magnitude'
 export type { FormatLengthOptions } from './format-length'
 export { formatLength } from './format-length'

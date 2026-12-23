@@ -106,7 +106,7 @@ describe('moveOpening', () => {
     const project = projectWithTwoFloors()
     const dispatcher = dispatcherFor(project)
     const target = newOpening()
-    const sibling = newOpening()
+    const sibling = newOpening(2500)
     dispatcher.dispatch(placeOpening('g', target))
     dispatcher.dispatch(placeOpening('g', sibling))
 
@@ -152,7 +152,7 @@ describe('resizeOpening', () => {
     const project = projectWithTwoFloors()
     const dispatcher = dispatcherFor(project)
     const target = newOpening()
-    const sibling = newOpening()
+    const sibling = newOpening(2500)
     dispatcher.dispatch(placeOpening('g', target))
     dispatcher.dispatch(placeOpening('g', sibling))
 
@@ -341,7 +341,7 @@ describe('removeOpening', () => {
     const project = projectWithTwoFloors()
     const dispatcher = dispatcherFor(project)
     const target = newOpening()
-    const sibling = newOpening()
+    const sibling = newOpening(2500)
     dispatcher.dispatch(placeOpening('g', target))
     dispatcher.dispatch(placeOpening('g', sibling))
 
@@ -353,9 +353,9 @@ describe('removeOpening', () => {
   it('restores the removed opening at its original index on undo', () => {
     const project = projectWithTwoFloors()
     const dispatcher = dispatcherFor(project)
-    const first = newOpening()
-    const middle = newOpening()
-    const last = newOpening()
+    const first = newOpening(500)
+    const middle = newOpening(1500)
+    const last = newOpening(2500)
     dispatcher.dispatch(placeOpening('g', first))
     dispatcher.dispatch(placeOpening('g', middle))
     dispatcher.dispatch(placeOpening('g', last))

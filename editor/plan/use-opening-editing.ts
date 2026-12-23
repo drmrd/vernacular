@@ -1,6 +1,7 @@
 import {
   clampOpeningMove,
   drawnBays,
+  keptOnHostWall,
   moveOpening,
   pointInPolygon,
   type Bay,
@@ -13,6 +14,7 @@ import {
 import type { EditorSession } from '../../bridge'
 import { openingCorners, rawOpeningId } from './opening-geometry'
 import { openingDragPosition } from './opening-drag'
+import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -30,6 +32,7 @@ interface OpeningEditingDeps {
 
 interface MoveTarget {
   node: OpeningSceneNode
+  // The opening where its wall holds it, which is where the plan draws it.
   opening: Opening
   hostWall: Wall
   // The openings and the drawn bays on the dragged opening's floor, used to clamp the move against
@@ -48,18 +51,22 @@ function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): 
   if (floor === undefined || opening === undefined || hostWall === undefined) {
     return null
   }
-  return { node, opening, hostWall, siblings: floor.openings, bays: drawnBays(floor) }
+  return {
+    node,
+    opening: keptOnHostWall(opening, [hostWall]),
+    hostWall,
+    siblings: floor.openings,
+    bays: drawnBays(floor),
+  }
 }
 
-// The along-wall move of the dragged opening to the cursor, clamped so it cannot slide on top of
-// a same-wall neighbor.
+// The along-wall move of the dragged opening to the cursor, clamped so it cannot pass the end of its
+// wall or slide on top of a same-wall neighbor.
 function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
-  const position = clampOpeningMove(
-    target.opening,
-    openingDragPosition(target.hostWall, world),
-    target.siblings,
-    target.bays,
-  )
+  const { opening, hostWall, siblings, bays } = target
+  const atCursor = { ...opening, position: openingDragPosition(hostWall, world) }
+  const onWall = keptOnHostWall(atCursor, [hostWall])
+  const position = clampOpeningMove(opening, onWall.position, siblings, bays)
   const { node } = target
   return { held: target, commands: [moveOpening(node.floorId, rawOpeningId(node), position)] }
 }
@@ -67,7 +74,7 @@ function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
 /**
  * The footprint drag of the single selected opening under the select tool: a press inside the
  * opening footprint takes it, each step moves it along its wall in the session, and the release
- * commits the move as one undo step.
+ * commits the move as one undo step. A step that a rule refuses says why over the plan.
  */
 export function useOpeningEditing({
   session,
@@ -86,5 +93,6 @@ export function useOpeningEditing({
         ? resolveMoveTarget(session.getProject(), selectedOpening)
         : null,
     step: moveStep,
+    ...useDragRefusal(),
   }).handlers
 }

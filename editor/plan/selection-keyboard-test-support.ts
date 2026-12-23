@@ -58,7 +58,7 @@ export function buildEditorWithSelectedWallDoorAndDimension(): Editor {
       type: 'single-swing-door',
       hostWallId: wallId,
       position: 250,
-      width: 900,
+      width: 400,
       height: 2100,
       sillHeight: 0,
       orientation: { hinge: 'start', facing: 'positive' },

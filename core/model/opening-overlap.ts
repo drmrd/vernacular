@@ -1,5 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Bay } from './bay'
+import type { Rejection } from './rejection'
 import type { Opening } from './types'
 
 // An opening's along-wall span is centered on `position`, so each half-span is
@@ -10,17 +11,25 @@ const HALF = 2
 export type HostedSpan = Pick<Opening, 'id' | 'hostWallId' | 'position' | 'width'>
 
 /**
- * Whether the candidate overlaps another of the spans on its host wall by more than the length
- * tolerance. Inch sizes leave a rounding error between two spans that stand flush.
+ * The other spans on its host wall that the candidate overlaps by more than the length tolerance.
+ * Inch sizes leave a rounding error between two spans that stand flush.
  */
-export function overlapsAnySpan(candidate: HostedSpan, spans: readonly HostedSpan[]): boolean {
-  return spans.some(
+function overlappedSpans(
+  candidate: HostedSpan,
+  spans: readonly HostedSpan[],
+): readonly HostedSpan[] {
+  return spans.filter(
     (other) =>
       other.id !== candidate.id &&
       other.hostWallId === candidate.hostWallId &&
       Math.abs(other.position - candidate.position) <
         (other.width + candidate.width) / HALF - LENGTH_TOLERANCE_MM,
   )
+}
+
+/** Whether the candidate overlaps another of the spans on its host wall. */
+export function overlapsAnySpan(candidate: HostedSpan, spans: readonly HostedSpan[]): boolean {
+  return overlappedSpans(candidate, spans).length > 0
 }
 
 /**
@@ -39,6 +48,33 @@ export function openingWouldOverlap(
   return overlapsAnySpan(candidate, [...existing, ...bays])
 }
 
+function overlapMessage(isOverOpening: boolean, isOverBay: boolean): string {
+  const inTheWay = [
+    ...(isOverOpening ? ['another opening'] : []),
+    ...(isOverBay ? ['a bay window'] : []),
+  ]
+  return `The opening would cross ${inTheWay.join(' and ')} on its wall`
+}
+
+/**
+ * Why the opening cannot stand where it is, with the openings and bays that it would overlap, or
+ * null if it can.
+ */
+export function openingOverlapRejection(
+  opening: HostedSpan,
+  openings: readonly HostedSpan[],
+  bays: readonly HostedSpan[],
+): Rejection<'opening/no-overlap'> | null {
+  const openingIds = overlappedSpans(opening, openings).map((other) => other.id)
+  const bayIds = overlappedSpans(opening, bays).map((bay) => bay.id)
+  if (openingIds.length === 0 && bayIds.length === 0) return null
+  return {
+    rule: 'opening/no-overlap',
+    message: overlapMessage(openingIds.length > 0, bayIds.length > 0),
+    detail: { openingIds, bayIds },
+  }
+}
+
 /**
  * The raw jamb-coordinate bounds the opening's current span imposes from its
  * same-wall neighbors, openings and bays alike. `leftLimit` is the far edge of the nearest neighbor whose
@@ -51,7 +87,7 @@ export function openingWouldOverlap(
  * side, so it contributes no bound; this keeps a pre-existing overlap from
  * spuriously trapping the opening.
  */
-function neighborEdgeLimits(
+export function neighborEdgeLimits(
   opening: HostedSpan,
   others: readonly HostedSpan[],
 ): { leftLimit: number; rightLimit: number } {

@@ -23,6 +23,7 @@ import {
   type SelectionStore,
 } from '../../bridge'
 import { ownsKeystroke } from './keyboard-guard'
+import { rejectionMessage } from './rejection-message'
 import { selectedEntityIds } from './selection-entities'
 
 // A plain arrow nudge moves by a grid step; holding shift moves by a coarse step.
@@ -40,6 +41,8 @@ export interface SelectionKeyContext {
   kinds: ElementKindRegistry
   /** The floor the clipboard keys read and write; null before any floor is selected. */
   activeFloorId: string | null
+  /** Shows the sentence of the rule that refused a paste or a nudge. */
+  showRefusal?: (message: string) => void
 }
 
 // The floor the clipboard keys target: the active floor, falling back to the
@@ -116,13 +119,18 @@ function cutSelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): vo
 
 // Prefers a valid operating-system payload, falling back to the in-app store, so
 // paste works within a session and across tabs when clipboard access is granted.
+// A refused paste adds nothing, so the selection stays on what it was.
 async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promise<void> {
   const snapshot = (await readSystemClipboard()) ?? ctx.clipboard.read()
   if (snapshot === undefined) {
     return
   }
   const entities = instantiateClipboard(snapshot, PASTE_OFFSET)
-  ctx.session.dispatch(pasteEntities(floorId, entities))
+  const refusal = rejectionMessage(ctx.session.dispatch(pasteEntities(floorId, entities)))
+  if (refusal !== null) {
+    ctx.showRefusal?.(refusal)
+    return
+  }
   ctx.selection.setSelection(elementRefsOf(entities))
 }
 
@@ -153,7 +161,8 @@ function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
   const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())
   if (delta !== null && movable.length > 0) {
     event.preventDefault()
-    ctx.session.dispatch(translateElements(movable, delta))
+    const refusal = rejectionMessage(ctx.session.dispatch(translateElements(movable, delta)))
+    if (refusal !== null) ctx.showRefusal?.(refusal)
   }
 }
 

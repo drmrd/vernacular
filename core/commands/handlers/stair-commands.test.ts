@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import type { ProjectCommandMap } from '../project-command-map'
-import { createEmptyProject, createStair } from '../../model/factories'
+import { createEmptyProject, createFloor, createStair } from '../../model/factories'
 import type { Project } from '../../model/types'
 import {
   addStair,
@@ -16,13 +16,19 @@ import {
 // Stair rotation is in radians, so a quarter turn is a right angle in that unit.
 const QUARTER_TURN = Math.PI / 2
 
+/** An invented plan with the two floors that the stairs below connect. */
 function newProject(): Project {
-  return createEmptyProject({
-    name: 'House',
+  const project = createEmptyProject({
+    name: 'Sample plan',
     units: 'metric',
     period: 'victorian',
     appVersion: '0.1.0',
   })
+  project.floors = [
+    createFloor('Ground', { id: 'f1', elevation: 0 }),
+    createFloor('Upper', { id: 'f2', elevation: 2700 }),
+  ]
+  return project
 }
 
 function stairDispatcher(state: Project): Dispatcher<Project, ProjectCommandMap> {

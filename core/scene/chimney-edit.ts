@@ -1,3 +1,4 @@
+import { requireStackApart } from '../chimney/chimney-overlap'
 import type { ElementEditFields } from '../elements/element-edit'
 import { mapIds, withoutIds, withoutUnsetKeys } from '../elements/project-slices'
 import { translatePoint } from '../geometry/point'
@@ -23,10 +24,16 @@ export const chimneyEdit: ElementEditFields = {
   },
   translate(project: Project, ids: readonly string[], delta: Point): Project {
     const chimneys = project.chimneys ?? []
-    const moved = mapIds(chimneys, new Set(ids), (chimney) => ({
+    const named = new Set(ids)
+    const chimneysAfter = mapIds(chimneys, named, (chimney) => ({
       ...chimney,
       position: translatePoint(chimney.position, delta),
     }))
-    return moved === chimneys ? project : { ...project, chimneys: moved }
+    if (chimneysAfter === chimneys) return project
+    const moved = { ...project, chimneys: chimneysAfter }
+    for (const chimney of chimneysAfter) {
+      if (named.has(chimney.id)) requireStackApart(chimney, moved, project)
+    }
+    return moved
   },
 }

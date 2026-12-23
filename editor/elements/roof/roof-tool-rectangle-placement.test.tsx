@@ -43,9 +43,17 @@ describe('the Roof tool in Rectangle, beside its Corners shape', () => {
     expect(planNotice()).toBe('No roof fits that rectangle')
   })
 
-  it('says that a roof covers a rectangle inside it, and places no second roof', async () => {
+  it('places a second roof on a rectangle inside the first', async () => {
     const mounted = await mountInRectangle()
     pressAll(mounted, [FIRST, OPPOSITE, INSIDE_FIRST, INSIDE_OPPOSITE])
+
+    expect(mounted.roofs()).toHaveLength(2)
+    expect(planNotice()).toBeNull()
+  })
+
+  it('says that a roof covers the same rectangle drawn again, and places no second roof', async () => {
+    const mounted = await mountInRectangle()
+    pressAll(mounted, [FIRST, OPPOSITE, FIRST, OPPOSITE])
 
     expect(mounted.roofs()).toHaveLength(1)
     expect(planNotice()).toBe('A roof already covers that rectangle')

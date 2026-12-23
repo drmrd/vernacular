@@ -31,7 +31,12 @@ import { ViewToggles } from '../../shell/view-toggles'
 import type { ViewMode } from '../../viewport/view-mode'
 import { ActiveToolProvider } from '../../tools/active-tool-provider'
 import { EditLayerProvider } from '../../tools/edit-layer-provider'
-import { planPointer, planProbeElement, type Probed } from './roof-tool-plan-test-support'
+import {
+  heldPointer,
+  planPointer,
+  planProbeElement,
+  type Probed,
+} from './roof-tool-plan-test-support'
 import { recordSentCommands } from '../../plan/sent-commands-test-support'
 
 export const GROUND_FLOOR_ID = 'ground'
@@ -219,6 +224,7 @@ export function mountRoofTool({
     /** The commands the plan dispatched, in order. */
     dispatched: sent.commands,
     ...planPointer(probed, activeFloor),
+    ...heldPointer(probed),
   }
 }
 

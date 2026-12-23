@@ -7,6 +7,7 @@ import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
 import { mapTargetFloor } from './map-target-floor'
+import { requireClearWall } from './require-clear-wall'
 
 // Moves the start/end of every wall and dimension whose id is in `idSet` through `move`,
 // leaving openings and every unselected entity reference-equal so dirty tracking stays
@@ -93,17 +94,24 @@ export function pasteEntities(
   }
 }
 
-// No rule refuses a pasted bay, as none refuses a pasted opening. Derivation sets aside a bay that
-// does not fit on its new wall.
+function withPastedOpening(floor: Floor, opening: Opening): Floor {
+  requireClearWall(opening, floor)
+  return { ...floor, openings: [...floor.openings, withoutEntranceMark(opening)] }
+}
+
+// The openings come last, one by one, so each has to keep clear of the pasted bays and of the
+// openings pasted before it. No rule refuses a pasted bay: derivation sets aside one that does not
+// fit on its new wall.
 const pasteEntitiesHandler: CommandHandler<Project, PasteEntitiesParams> = {
   apply(state, params) {
-    mapTargetFloor(state, params.floorId, (floor) => ({
-      ...floor,
-      walls: [...floor.walls, ...params.walls],
-      openings: [...floor.openings, ...params.openings.map(withoutEntranceMark)],
-      dimensions: [...floor.dimensions, ...params.dimensions],
-      ...(params.bays && { bays: [...(floor.bays ?? []), ...params.bays] }),
-    }))
+    mapTargetFloor(state, params.floorId, (floor) =>
+      params.openings.reduce(withPastedOpening, {
+        ...floor,
+        walls: [...floor.walls, ...params.walls],
+        dimensions: [...floor.dimensions, ...params.dimensions],
+        ...(params.bays && { bays: [...(floor.bays ?? []), ...params.bays] }),
+      }),
+    )
   },
 }
 

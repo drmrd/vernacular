@@ -123,7 +123,7 @@ const STAIR_SAMPLES: CommandSamples<stairs.StairCommands> = {
 
 const ADDED_CHIMNEY = createChimney({
   id: 'chimney-added',
-  position: { x: 0, y: 0 },
+  position: { x: 3000, y: 0 },
   baseFloorId: ids.groundFloor,
 })
 

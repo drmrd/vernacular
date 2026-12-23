@@ -2,6 +2,7 @@ import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ElementEditorRegistry } from '../elements/element-editor'
 import { isTextEntry } from './keyboard-guard'
 import { recordRunStep, type KeyRun } from './key-run'
+import { rejectionMessage } from './rejection-message'
 import { turnDirectionOf } from './turn-key'
 
 /** The presses of R on one element, which are one undo step until another change ends the run. */
@@ -15,6 +16,8 @@ export interface SelectionTurnContext {
   readonly editors: ElementEditorRegistry
   /** Says one sentence in the plan's live region. */
   readonly announce: (sentence: string) => void
+  /** Shows the sentence of the rule that refused a turn over the plan, and speaks it. */
+  readonly showRefusal: (sentence: string) => void
   /** The run that the last turn made or went on with. */
   readonly runRef: { current: TurnRun | null }
 }
@@ -40,6 +43,8 @@ export function handleSelectionTurnKey(event: KeyboardEvent, ctx: SelectionTurnC
   const turn = ctx.editors.editor(element.kind)?.turn?.({ element, direction, project })
   if (turn === undefined) return
   event.preventDefault()
-  recordRunStep(ctx.session, runOfTurn(ctx, element.id), turn.command)
-  ctx.announce(turn.announcement)
+  const outcome = recordRunStep(ctx.session, runOfTurn(ctx, element.id), turn.command)
+  const refusal = rejectionMessage(outcome)
+  if (refusal === null) ctx.announce(turn.announcement)
+  else ctx.showRefusal(refusal)
 }

@@ -1,9 +1,18 @@
 import { distance } from '../geometry/point'
+import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Opening, Point, Wall } from '../model/types'
 
 // The narrowest an opening may be dragged before its jambs would cross. A drag floor,
 // not a building code: it keeps a jamb-resize from collapsing the opening to zero width.
 export const MIN_OPENING_WIDTH_MM = 50
+
+/**
+ * The narrowest that an opening may become: the smallest width of an opening, or the width it has
+ * when a stored one is narrower still. A new opening has no width yet.
+ */
+export function narrowestOpeningWidth(currentWidth = Infinity): number {
+  return Math.min(MIN_OPENING_WIDTH_MM, currentWidth)
+}
 
 /** Resolved plan geometry of an opening against its host wall. */
 export interface OpeningGeometry {
@@ -51,6 +60,29 @@ export function clampedOpeningPlacement(
   const clampedWidth = Math.min(width, wallLength)
   const half = clampedWidth / 2
   return { position: Math.max(half, Math.min(position, wallLength - half)), width: clampedWidth }
+}
+
+/** The stretch that an opening takes of its host wall. */
+type OpeningStretch = Pick<Opening, 'hostWallId' | 'position' | 'width'>
+
+/**
+ * The opening moved along its host wall, and narrowed if the wall is shorter, so that both jambs
+ * stay on the wall. As it is when the wall is not among those given.
+ */
+export function keptOnHostWall<Stretch extends OpeningStretch>(
+  opening: Stretch,
+  walls: readonly Wall[],
+): Stretch {
+  const hostWall = walls.find((wall) => wall.id === opening.hostWallId)
+  if (hostWall === undefined) return opening
+  const wallLength = pathLength(wallPath(hostWall))
+  return { ...opening, ...clampedOpeningPlacement(opening.position, opening.width, wallLength) }
+}
+
+/** How far the opening reaches past an end of its host wall, or 0 when it lies within the wall. */
+export function reachPastHostWall(opening: OpeningStretch, walls: readonly Wall[]): number {
+  const kept = keptOnHostWall(opening, walls)
+  return Math.abs(kept.position - opening.position) + (opening.width - kept.width) / 2
 }
 
 /**

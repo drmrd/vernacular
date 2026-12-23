@@ -2,6 +2,7 @@ import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter } from '../../model/roof'
 import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
 import { requireRule } from '../../model/require-rule'
+import { requireDistinctRoofFootprint } from '../../roof/roof-footprint'
 import { checkedRoof } from '../../roof/roof-rules'
 import { withoutGutter, withoutStrayGutters, withoutStrayGuttersOf } from '../../roof/stray-gutters'
 import type { CommandHandler } from '../command'
@@ -58,7 +59,7 @@ function requireNoRoofIdTaken(state: Project, roofs: readonly Roof[]): void {
 }
 
 function checkedNewRoofs(state: Project, params: AddRoofsParams): Roof[] {
-  requireFloor(state, params.floorId)
+  const { roofs: standing = [] } = requireFloor(state, params.floorId)
   requireRule(
     params.roofs.length > 0,
     'roof/none-given',
@@ -66,6 +67,9 @@ function checkedNewRoofs(state: Project, params: AddRoofsParams): Roof[] {
   )
   const roofs = params.roofs.map(checkedRoof)
   requireNoRoofIdTaken(state, roofs)
+  roofs.forEach((roof, index) =>
+    requireDistinctRoofFootprint(roof, [...standing, ...roofs.slice(0, index)]),
+  )
   return roofs
 }
 
@@ -118,14 +122,23 @@ function withRoofChanged(
   }
 }
 
+function otherRoofs(floor: Floor, roof: Roof): Roof[] {
+  return (floor.roofs ?? []).filter((candidate) => candidate !== roof)
+}
+
 // Paint keys of an edge that left the outline stay, so an edit never changes `state.paint`.
 const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
     mapTargetFloor(state, params.floorId, (floor) =>
-      withRoofChanged(floor, params.roofId, (roof, stored) =>
-        checkedRoof({ ...roof, outline: withoutStrayGuttersOf(stored, params.outline) }),
-      ),
+      withRoofChanged(floor, params.roofId, (roof, stored) => {
+        const outlined = checkedRoof({
+          ...roof,
+          outline: withoutStrayGuttersOf(stored, params.outline),
+        })
+        requireDistinctRoofFootprint(outlined, otherRoofs(floor, stored))
+        return outlined
+      }),
     )
   },
 }

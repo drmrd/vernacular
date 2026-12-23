@@ -20,6 +20,7 @@ function renderLayer(feedback: ToolFeedback): HTMLElement {
     feedback,
     attempt: 1,
     show: () => {},
+    showOnce: () => {},
     clear: () => {},
     moveOutline: () => {},
     removeOutline: () => {},

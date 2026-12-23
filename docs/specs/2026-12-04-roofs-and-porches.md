@@ -653,13 +653,15 @@ between rooms a long trough. Any other story gets none, and so does a story wher
 refuse any one body. A story with a slanted side gets none either. The result is one command, so
 one undo step removes it.
 
-When a story gets no bodies, the button says why (ADR-0274). A story that already has a roof is
-refused first, with "This story already has a roof", because a second cover would stack equal
-bodies on the first. The other reasons are a story with no rooms ("This story has no rooms to
-cover"), a slanted side ("This story has a slanted side. Draw its roof by corners"), rooms that do
-not form one outline ("The rooms of this story do not form one outline"), a side shorter than the
-minimum ("A side of this story is too short to roof"), and a body the roof rules refuse ("No roof
-fits this story"). The starting pitch and overhang come from the floor's period (section 13).
+When a story gets no bodies, the button says why (ADR-0274). A story where one of the bodies would
+have the outline of a roof that already stands is refused with "This story already has a roof",
+because a second cover would stack equal bodies on the first. A story whose roofs all have other
+outlines, such as one drawn by hand over a bay, is covered. The other reasons are a story with no
+rooms ("This story has no rooms to cover"), a slanted side ("This story has a slanted side. Draw
+its roof by corners"), rooms that do not form one outline ("The rooms of this story do not form one
+outline"), a side shorter than the minimum ("A side of this story is too short to roof"), and a
+body the roof rules refuse ("No roof fits this story"). The starting pitch and overhang come from
+the floor's period (section 13).
 
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
@@ -950,9 +952,10 @@ selected edge is open as #1592.
   field for a typed rotation. R and Shift+R turn a selected stack the same way. The inspector has
   the size, rotation, base floor, height above the roof, and a Finish section with the color
   picker. A ghost, the outline of the stack a press would place, follows the last input:
-  the pointer, or the keyboard candidate once an arrow key has moved it. A press whose stack center
-  falls inside a stack that already stands is refused with "A chimney already stands there". Two
-  stacks may touch or partly overlap, as long as the new center lies outside every standing stack.
+  the pointer, or the keyboard candidate once an arrow key has moved it. A press whose stack would
+  cut into a stack that already stands is refused with "A chimney already stands there". Two stacks
+  that stand on a shared floor may touch and may not overlap, and the commands that add, change, or
+  move a stack enforce that. Stacks that share no floor may overlap in plan.
   The tool handles no Escape, so Escape returns to Select. The chip is in the Period group between
   Fireplace and Stairs, and it is available (ADR-0275, ADR-0288).
 

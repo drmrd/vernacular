@@ -33,6 +33,9 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const show = useCallback((feedback: ToolFeedback) => {
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
+  const showOnce = useCallback((feedback: ToolFeedback) => {
+    setState((current) => ({ ...current, feedback }))
+  }, [])
   const moveOutline = useCallback((outline: readonly Point[] | undefined, candidate?: Point) => {
     const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
     setState((current) => ({ ...current, feedback: { ...current.feedback, ...moved } }))
@@ -40,9 +43,7 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const removeOutline = useCallback(() => {
     setState((current) => ({ ...current, feedback: withoutOutline(current.feedback) }))
   }, [])
-  const clear = useCallback(() => {
-    setState((current) => ({ ...current, feedback: {} }))
-  }, [])
+  const clear = useCallback(() => showOnce({}), [showOnce])
   const returnToSelect = useCallback(
     (feedback: ToolFeedback) => {
       setTool(DEFAULT_TOOL)
@@ -53,8 +54,8 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
     [setTool, show],
   )
   const value = useMemo(
-    () => ({ ...state, show, moveOutline, removeOutline, clear }),
-    [state, show, moveOutline, removeOutline, clear],
+    () => ({ ...state, show, showOnce, moveOutline, removeOutline, clear }),
+    [state, show, showOnce, moveOutline, removeOutline, clear],
   )
   return (
     <ReturnToSelectContext.Provider value={returnToSelect}>

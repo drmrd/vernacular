@@ -130,8 +130,8 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 
 12. **The rules hold in the command handlers** (ADR-0179): the host exists, the bay fits, the
     facets close, the span overlaps no opening and no other bay, and no other wall meets the host
-    inside the span. Opening edits clamp against bays as they clamp against other openings
-    (ADR-0122).
+    inside the span. A dragged opening stops at a bay as it stops at another opening, and one
+    given a wider width slides clear of it (ADR-0122).
 
 13. **The schema change is a revision.** `Floor.bays` and `Opening.projection` are both
     published in revision 5 of schema version 19 (ADR-0178). Revision 4 holds the profile of a

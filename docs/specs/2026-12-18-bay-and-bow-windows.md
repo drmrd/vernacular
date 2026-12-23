@@ -230,8 +230,8 @@ A change to a bay is refused only for a rule that the change breaks or breaks fu
 another edit left in a bad place can still be edited.
 
 The opening rules gain the mirror of rule 6: an opening cannot be placed, moved, or widened into
-the span of a bay. Opening edits clamp against bays as they clamp against neighboring openings
-(ADR-0122).
+the span of a bay. A dragged opening stops at a bay as it stops at a neighboring opening, and one
+given a wider width slides clear of it (ADR-0122).
 
 ### 4.6 Commands
 

@@ -1,3 +1,4 @@
+import { requireRule } from '../../model/require-rule'
 import type { Floor, Opening, Project } from '../../model/types'
 import { builtinElementTypes } from '../../registries/element-types'
 import { openingKindOfType } from '../../registries/opening-kind'
@@ -6,33 +7,23 @@ import { assertNonNegativeLength, assertPositiveLength } from '../../units/lengt
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
+import { changeOpening, changeOpeningStretch, requireOpening } from './change-opening'
 import { mapTargetFloor } from './map-target-floor'
 import {
   SET_OPENING_PROJECTION,
   setOpeningProjectionHandler,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
+import { requireClearWall } from './require-clear-wall'
+import { requireFloor } from './require-floor'
+import { requireOpeningWidth } from './require-opening-width'
+import { requireWithinWall } from './require-within-wall'
 
 export {
   SET_OPENING_PROJECTION,
   setOpeningProjection,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
-
-// Returns a new floor whose opening matching `openingId` is replaced by `update(opening)`;
-// all other openings are reference-equal.
-function mapTargetOpening(
-  floor: Floor,
-  openingId: string,
-  update: (opening: Opening) => Opening,
-): Floor {
-  return {
-    ...floor,
-    openings: floor.openings.map((opening) =>
-      opening.id === openingId ? update(opening) : opening,
-    ),
-  }
-}
 
 export type OpeningOrientationAxis = 'hinge' | 'facing'
 
@@ -60,8 +51,21 @@ export function placeOpening(
   }
 }
 
+function requireHostWall(floor: Floor, opening: Opening): void {
+  requireRule(
+    floor.walls.some((wall) => wall.id === opening.hostWallId),
+    'opening/host-wall',
+    'The wall of the opening is not on this floor',
+  )
+}
+
 const placeOpeningHandler: CommandHandler<Project, PlaceOpeningParams> = {
   apply(state, params) {
+    const target = requireFloor(state, params.floorId)
+    requireHostWall(target, params.opening)
+    requireOpeningWidth(params.opening, { walls: target.walls, units: state.meta.units })
+    requireWithinWall(params.opening, target.walls)
+    requireClearWall(params.opening, target)
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       openings: [...floor.openings, withoutEntranceMark(params.opening)],
@@ -91,12 +95,7 @@ export function moveOpening(
 
 const moveOpeningHandler: CommandHandler<Project, MoveOpeningParams> = {
   apply(state, params) {
-    mapTargetFloor(state, params.floorId, (floor) =>
-      mapTargetOpening(floor, params.openingId, (opening) => ({
-        ...opening,
-        position: params.position,
-      })),
-    )
+    changeOpeningStretch(state, params, (opening) => ({ ...opening, position: params.position }))
   },
 }
 
@@ -125,14 +124,12 @@ const resizeOpeningHandler: CommandHandler<Project, ResizeOpeningParams> = {
     assertPositiveLength(params.dimensions.width, 'Width')
     assertPositiveLength(params.dimensions.height, 'Height')
     assertNonNegativeLength(params.dimensions.sillHeight, 'Sill height')
-    mapTargetFloor(state, params.floorId, (floor) =>
-      mapTargetOpening(floor, params.openingId, (opening) => ({
-        ...opening,
-        width: params.dimensions.width,
-        height: params.dimensions.height,
-        sillHeight: params.dimensions.sillHeight,
-      })),
-    )
+    changeOpeningStretch(state, params, (opening) => ({
+      ...opening,
+      width: params.dimensions.width,
+      height: params.dimensions.height,
+      sillHeight: params.dimensions.sillHeight,
+    }))
   },
 }
 
@@ -162,13 +159,11 @@ export function resizeOpeningEdge(
 const resizeOpeningEdgeHandler: CommandHandler<Project, ResizeOpeningEdgeParams> = {
   apply(state, params) {
     assertPositiveLength(params.width, 'Width')
-    mapTargetFloor(state, params.floorId, (floor) =>
-      mapTargetOpening(floor, params.openingId, (opening) => ({
-        ...opening,
-        width: params.width,
-        position: params.position,
-      })),
-    )
+    changeOpeningStretch(state, params, (opening) => ({
+      ...opening,
+      width: params.width,
+      position: params.position,
+    }))
   },
 }
 
@@ -213,11 +208,7 @@ function flipOpeningOrientation(opening: Opening, axis: OpeningOrientationAxis):
 
 const flipOpeningHandler: CommandHandler<Project, FlipOpeningParams> = {
   apply(state, params) {
-    mapTargetFloor(state, params.floorId, (floor) =>
-      mapTargetOpening(floor, params.openingId, (opening) =>
-        flipOpeningOrientation(opening, params.axis),
-      ),
-    )
+    changeOpening(state, params, (opening) => flipOpeningOrientation(opening, params.axis))
   },
 }
 
@@ -263,9 +254,7 @@ function retypeOpening(opening: Opening, type: string): Opening {
 
 const setOpeningTypeHandler: CommandHandler<Project, SetOpeningTypeParams> = {
   apply(state, params) {
-    mapTargetFloor(state, params.floorId, (floor) =>
-      mapTargetOpening(floor, params.openingId, (opening) => retypeOpening(opening, params.type)),
-    )
+    changeOpening(state, params, (opening) => retypeOpening(opening, params.type))
   },
 }
 
@@ -289,6 +278,7 @@ export function removeOpening(
 
 const removeOpeningHandler: CommandHandler<Project, RemoveOpeningParams> = {
   apply(state, params) {
+    requireOpening(state, params)
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       openings: floor.openings.filter((opening) => opening.id !== params.openingId),

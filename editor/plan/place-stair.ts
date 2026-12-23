@@ -1,6 +1,7 @@
 import {
   addStair,
   createStair,
+  floorAboveOf,
   type ADD_STAIR,
   type Floor,
   type Point,
@@ -43,25 +44,6 @@ function stairConnectionAbove(
   if (active === undefined) {
     return null
   }
-  const above = floorAbove(floors, active)
-  if (above === null) {
-    return null
-  }
-  return { fromFloorId: active.id, toFloorId: above.id }
-}
-
-// The floor a stair rises to: the lowest floor whose elevation sits strictly
-// above the active floor. Equal elevations are not "above", so a stair never
-// connects two floors that share one elevation.
-function floorAbove(floors: readonly Floor[], active: Floor): Floor | null {
-  let nearest: Floor | null = null
-  for (const candidate of floors) {
-    if (candidate.elevation <= active.elevation) {
-      continue
-    }
-    if (nearest === null || candidate.elevation < nearest.elevation) {
-      nearest = candidate
-    }
-  }
-  return nearest
+  const toFloorId = floorAboveOf(floors, active)
+  return toFloorId === undefined ? null : { fromFloorId: active.id, toFloorId }
 }

@@ -11,6 +11,7 @@ import {
   applyEnvironmentScene,
   captureEnvironmentScene,
   formatObservationDateTime,
+  isBlankName,
   parseObservationInstant,
   removeEnvironmentScene,
   renameEnvironmentScene,
@@ -35,17 +36,17 @@ interface SaveSceneFormProps {
 // freshly generated id (the factories convention) and dispatched to the model.
 function SaveSceneForm({ environment, dispatch }: SaveSceneFormProps): ReactElement {
   const [name, setName] = useState('')
-  const trimmedName = name.trim()
+  const isBlank = isBlankName(name)
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     setName(event.target.value)
   }
   const handleSave = () => {
-    if (trimmedName === '') {
+    if (isBlank) {
       return
     }
     const scene = captureEnvironmentScene(environment, {
       id: globalThis.crypto.randomUUID(),
-      name: trimmedName,
+      name: name.trim(),
     })
     dispatch(addEnvironmentScene(scene))
     setName('')
@@ -55,7 +56,7 @@ function SaveSceneForm({ environment, dispatch }: SaveSceneFormProps): ReactElem
       <Field htmlFor={SCENE_NAME_INPUT_ID} label="Scene name">
         <input id={SCENE_NAME_INPUT_ID} type="text" value={name} onChange={handleChange} />
       </Field>
-      <Button type="button" onClick={handleSave} disabled={trimmedName === ''}>
+      <Button type="button" onClick={handleSave} disabled={isBlank}>
         Save scene
       </Button>
     </Stack>
@@ -77,7 +78,6 @@ interface SceneRenameFormProps {
 // it and restores the row's normal Apply and Remove buttons.
 function SceneRenameForm({ scene, onCommit, onCancel }: SceneRenameFormProps): ReactElement {
   const [draft, setDraft] = useState(scene.name)
-  const trimmedDraft = draft.trim()
   const inputId = sceneRenameInputId(scene.id)
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -99,7 +99,7 @@ function SceneRenameForm({ scene, onCommit, onCancel }: SceneRenameFormProps): R
           onKeyDown={handleKeyDown}
         />
       </Field>
-      <Button type="submit" disabled={trimmedDraft === ''}>
+      <Button type="submit" disabled={isBlankName(draft)}>
         Save name
       </Button>
     </form>
@@ -153,9 +153,8 @@ function SceneRow({
 }: SceneRowProps): ReactElement {
   const [renaming, setRenaming] = useState(false)
   const handleRenameCommit = (name: string) => {
-    const trimmedName = name.trim()
-    if (trimmedName !== '') {
-      dispatch(renameEnvironmentScene(scene.id, trimmedName))
+    if (!isBlankName(name)) {
+      dispatch(renameEnvironmentScene(scene.id, name.trim()))
     }
     setRenaming(false)
   }

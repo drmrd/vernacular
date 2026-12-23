@@ -1,4 +1,7 @@
+import { LENGTH_TOLERANCE_MM } from '../../geometry/tolerance'
+import { pathLength, wallPath } from '../../geometry/wall-path'
 import { createWall } from '../../model/factories'
+import { requireRule } from '../../model/require-rule'
 import type { Floor, Point, Project, Wall, WallEnd } from '../../model/types'
 import { uncoveredParts } from '../../topology/uncovered-parts'
 import { assertPositiveLength } from '../../units/length-bounds'
@@ -50,8 +53,17 @@ export function addWall(
   }
 }
 
+function requireWallLength(wall: Wall): void {
+  requireRule(
+    pathLength(wallPath(wall)) > LENGTH_TOLERANCE_MM,
+    'wall/minimum-length',
+    'A wall must run between two different points',
+  )
+}
+
 const addWallHandler: CommandHandler<Project, AddWallParams> = {
   apply(state, { floorId, wall }) {
+    requireWallLength(wall)
     const floor = state.floors.find((candidate) => candidate.id === floorId)
     if (floor === undefined) return
 
@@ -114,10 +126,11 @@ function updateWall(
 
 const moveWallEndpointHandler: CommandHandler<Project, MoveWallEndpointParams> = {
   apply(state, params) {
-    state.floors = updateWall(state.floors, params.floorId, params.wallId, (wall) => ({
-      ...wall,
-      [params.end]: params.to,
-    }))
+    state.floors = updateWall(state.floors, params.floorId, params.wallId, (wall) => {
+      const moved = { ...wall, [params.end]: params.to }
+      requireWallLength(moved)
+      return moved
+    })
   },
 }
 
