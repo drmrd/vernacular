@@ -11,6 +11,7 @@ import {
   setRoofEdgeGutters,
   setRoofEdgeKinds,
   setRoofForm,
+  setRoofOutline,
   setRoofParameters,
 } from './roof-commands'
 import {
@@ -48,6 +49,10 @@ function gutteredHouse() {
 
 function groundRoof(project: Project): Roof | undefined {
   return project.floors[0]?.roofs?.[0]
+}
+
+function outlineMovedEast({ outline }: Roof): RoofEdge[] {
+  return outline.map((edge) => ({ ...edge, start: { ...edge.start, x: edge.start.x + 10 } }))
 }
 
 const setKinds = (kinds: Record<string, RoofEdgeKind>) =>
@@ -148,6 +153,33 @@ describe('a roof whose gable stores a gutter', () => {
 
     const guttered = groundRoof(project)?.outline.filter((edge) => 'gutter' in edge)
     expect(guttered?.map(({ id }) => id)).toEqual(['east', 'north'])
+  })
+
+  it('loses that gutter when the stored outline comes back with its corners moved', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+    const moved = outlineMovedEast(roofWithGutterLeftOnGable())
+
+    const outcome = dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, LEFT_ID, moved))
+
+    expect(outcome.status).toBe('applied')
+    const clean = roofWithNoGutterOnGable()
+    expect(groundRoof(project)).toStrictEqual({ ...clean, outline: outlineMovedEast(clean) })
+
+    dispatcher.undo()
+
+    expect(groundRoof(project)).toStrictEqual(roofWithGutterLeftOnGable())
+  })
+
+  it('takes no outline with a gutter on a gable that stores none', () => {
+    const { project, dispatcher } = houseWithGutterLeftOnGable()
+    const outline = roofWithGutterLeftOnGable().outline.map((edge) =>
+      edge.id === 'east' ? { ...edge, kind: 'gable' as const } : edge,
+    )
+
+    const refusal = refusalOf(dispatcher, setRoofOutline(GROUND_FLOOR_ID, LEFT_ID, outline))
+
+    expect(refusal.rule).toBe('roof/gutter-on-eave')
+    expect(groundRoof(project)).toStrictEqual(roofWithGutterLeftOnGable())
   })
 
   it('still takes no gutter on that gable from a command', () => {
