@@ -122,9 +122,13 @@ const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
   },
 }
 
-function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
-  const unknown = Object.keys(kinds).find((id) => !roof.outline.some((edge) => edge.id === id))
+function requireEdgesOnRoof(roof: Roof, edgeIds: readonly string[]): void {
+  const unknown = edgeIds.find((id) => !roof.outline.some((edge) => edge.id === id))
   requireRule(unknown === undefined, 'roof/no-such-edge', `Roof ${roof.id} has no edge ${unknown}`)
+}
+
+function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
+  requireEdgesOnRoof(roof, Object.keys(kinds))
   return checkedRoof({
     ...roof,
     outline: roof.outline.map((edge) => {
@@ -157,8 +161,7 @@ function withGutter(edge: RoofEdge, gutter: RoofGutter | null): RoofEdge {
 }
 
 function withEdgeGutters(roof: Roof, gutters: SetRoofEdgeGuttersParams['gutters']): Roof {
-  const unknown = Object.keys(gutters).find((id) => !roof.outline.some((edge) => edge.id === id))
-  requireRule(unknown === undefined, 'roof/no-such-edge', `Roof ${roof.id} has no edge ${unknown}`)
+  requireEdgesOnRoof(roof, Object.keys(gutters))
   return checkedRoof({
     ...roof,
     outline: roof.outline.map((edge) => {
