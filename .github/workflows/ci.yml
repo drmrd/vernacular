@@ -446,6 +446,11 @@ jobs:
     # adapter. This step runs them on the WebGPU path with a real adapter, and it sets
     # E2E_REQUIRE_WEBGPU so that a runner that loses its adapter fails the step instead of
     # falling back.
+    # The view-switch journey is a fourth step of that kind in the scene-webgl project. It
+    # compares frames of the live pane before and after a switch to the plan view. The linux
+    # scene-visual job runs it too, through the WebGL 2 fallback, which sets the polygon offset
+    # for each draw. Only a WebGPU run can show a surface drawn with the offset of another
+    # material (ADR-0217).
     if: needs.decide.outputs.e2e == 'true'
     steps:
       - name: Checkout
@@ -543,7 +548,15 @@ jobs:
           E2E_REQUIRE_WEBGPU: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-edge-overlay.json
         run: pnpm exec playwright test --project=scene-webgl e2e/tests/scene-edge-overlay-resources.spec.ts --reporter=list,json --output=test-results/edge-overlay
-      # In a green run with no retry pass, the summary of this step must say `Reports read: 9`, one
+      - name: View-switch journey (scene-webgl project)
+        # Four tests, each with a limit of two minutes (six for the first, which is marked slow)
+        # and up to two retries.
+        timeout-minutes: 37
+        env:
+          E2E_REQUIRE_WEBGPU: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-view-switch.json
+        run: pnpm exec playwright test --project=scene-webgl e2e/tests/journeys/scene-view-switch-keeps-state.spec.ts --reporter=list,json --output=test-results/view-switch
+      # In a green run with no retry pass, the summary of this step must say `Reports read: 10`, one
       # report for each test step above. A smaller number there means a step wrote no JSON report.
       # In a red run, the steps after the failed one are skipped, so the count is lower.
       # The condition names the first test step only. If it was skipped, no test step ran
