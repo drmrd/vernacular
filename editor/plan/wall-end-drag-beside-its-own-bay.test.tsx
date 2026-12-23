@@ -1,10 +1,18 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
-import type { PointerEvent } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_METRIC_PREFERENCES, type Bay, type Point, type Project } from '../../core'
-import { houseFloor, houseProject, southBay } from '../../core/bay/bay-house-test-support'
+import {
+  expectPoint,
+  houseFloor,
+  houseProject,
+  SAMPLE_BAY_CENTER_CORNERS,
+  southBay,
+} from '../../core/bay/bay-house-test-support'
 import { sampleBowBay } from '../../core/bay/bay-test-support'
 import { createEditorSession } from '../../session/testing'
+import { SnapPreferencesProvider } from './snap-preferences-provider'
+import { createSnapPreferencesStore } from './snap-preferences-store'
 import { useWallEditing } from './use-wall-editing'
 import { worldToScreen, type Viewport } from './viewport'
 
@@ -35,38 +43,53 @@ function pointerAt(world: Point): PointerEvent<HTMLCanvasElement> {
 }
 
 function southEndOf(project: Project): Point {
-  const { end } = project.floors[0]!.walls.find((wall) => wall.id === 'south')!
-  return { x: Math.round(end.x), y: Math.round(end.y) }
+  return project.floors[0]!.walls.find((wall) => wall.id === 'south')!.end
+}
+
+function toWholeMillimeters({ x, y }: Point): Point {
+  return { x: Math.round(x), y: Math.round(y) }
 }
 
 /**
  * The drag of the east end of the south wall of an invented house with these bays, under the
- * default snapping, with the walls read from the session at each render as the plan reads them.
+ * default snapping unless it is turned off, with the walls read from the session at each render as the plan reads them.
  */
-function pressSouthEnd(bays: readonly Bay[]) {
+function pressSouthEnd(bays: readonly Bay[], { snapping = true } = {}) {
   const session = createEditorSession(houseProject(houseFloor(bays)))
-  const hook = renderHook(() => {
-    const { walls } = session.getSceneGraph()
-    return useWallEditing({
-      session,
-      selectedWall: walls.find((wall) => wall.id === 'wall:south')!,
-      walls,
-      viewport: VIEWPORT,
-      preferences: DEFAULT_METRIC_PREFERENCES,
-      scope: { tool: 'select', activeFloorId: 'ground' },
-    })
-  })
+  const snapStore = createSnapPreferencesStore()
+  snapStore.setEnabled(snapping)
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <SnapPreferencesProvider store={snapStore}>{children}</SnapPreferencesProvider>
+  )
+  const hook = renderHook(
+    () => {
+      const { walls } = session.getSceneGraph()
+      return useWallEditing({
+        session,
+        selectedWall: walls.find((wall) => wall.id === 'wall:south')!,
+        walls,
+        viewport: VIEWPORT,
+        preferences: DEFAULT_METRIC_PREFERENCES,
+        scope: { tool: 'select', activeFloorId: 'ground' },
+      })
+    },
+    { wrapper },
+  )
   act(() => void hook.result.current.onPointerDown(pointerAt(SOUTH_END)))
+  const releaseExactlyAt = (point: Point): Point => {
+    act(() => void hook.result.current.onPointerUp(pointerAt(point)))
+    return southEndOf(session.getCommittedProject())
+  }
   return {
     walls: () => session.getSceneGraph().walls,
     moveTo(point: Point): Point {
       act(() => void hook.result.current.onPointerMove(pointerAt(point)))
-      return southEndOf(session.getProject())
+      return toWholeMillimeters(southEndOf(session.getProject()))
     },
     releaseAt(point: Point): Point {
-      act(() => void hook.result.current.onPointerUp(pointerAt(point)))
-      return southEndOf(session.getCommittedProject())
+      return toWholeMillimeters(releaseExactlyAt(point))
     },
+    releaseExactlyAt,
   }
 }
 
@@ -88,6 +111,14 @@ describe('a drag of the end of a wall that carries a bay', () => {
       expect(drag.releaseAt(BESIDE_THE_BAY)).toEqual(ON_THE_WALL_LINE)
     },
   )
+
+  it('keeps an end released 0.5 mm from a corner of its own bay where it was released', () => {
+    const drag = pressSouthEnd([southBay()], { snapping: false })
+    const [, , , bayEastCorner] = SAMPLE_BAY_CENTER_CORNERS
+    const besideTheCorner = { x: bayEastCorner!.x + 0.4, y: bayEastCorner!.y + 0.3 }
+
+    expectPoint(drag.releaseExactlyAt(besideTheCorner), besideTheCorner)
+  })
 
   it('still snaps to a corner of a facet of a bay on another wall', () => {
     const eastBow = sampleBowBay({
