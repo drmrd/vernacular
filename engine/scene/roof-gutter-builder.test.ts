@@ -16,6 +16,10 @@ import { meshesOf } from './wall-test-support'
 const TRIANGLE_CORNERS = 3
 /** Two floors, a front and a back side on each, and four ends on the hips. */
 const PIECE_COUNT = 10
+/** How far a face must stand from a plane so that it and its edge lines do not share it. */
+const CLEAR_MM = 0.5
+/** A lining piece further than this from its part would no longer close its trough. */
+const NEAR_MM = 2
 
 interface Corner {
   x: number
@@ -73,13 +77,20 @@ function worldVerticesOf(mesh: THREE.Mesh): THREE.Vector3[] {
   )
 }
 
-const keysOf = (points: readonly THREE.Vector3[]): string =>
-  [...new Set(points.map(({ x, y, z }) => [x, y, z].map(Math.round).join(',')))].sort().join('|')
+const isNearOneOf = (point: THREE.Vector3, others: readonly THREE.Vector3[]): boolean =>
+  others.some((other) => point.distanceTo(other) < NEAR_MM)
 
+/** The mesh of a piece: each stands within a clearance of the other, corner for corner. */
 function meshOf(group: THREE.Group, piece: Piece): THREE.Mesh {
-  const corners = keysOf(piece.corners.map(toWorld))
-  const mesh = meshesOf(group).find((candidate) => keysOf(worldVerticesOf(candidate)) === corners)
-  if (mesh === undefined) throw new Error(`no ${piece.edgeId} mesh with the corners ${corners}`)
+  const corners = piece.corners.map(toWorld)
+  const mesh = meshesOf(group).find((candidate) => {
+    const vertices = worldVerticesOf(candidate)
+    return (
+      vertices.every((vertex) => isNearOneOf(vertex, corners)) &&
+      corners.every((corner) => isNearOneOf(corner, vertices))
+    )
+  })
+  if (mesh === undefined) throw new Error(`no mesh for a piece of the ${piece.edgeId} trough`)
   return mesh
 }
 
@@ -107,6 +118,30 @@ function expectFacing(group: THREE.Group, pieces: readonly Piece[]): void {
     expect(normals.length).toBeGreaterThan(0)
     for (const normal of normals) {
       expect(normal.dot(piece.normal)).toBeCloseTo(1, PRECISION)
+    }
+  }
+}
+
+/** How far each vertex of a piece stands from the plane of its part, toward the way it faces. */
+function standOffsOf(group: THREE.Group, piece: Piece): number[] {
+  const onPlane = toWorld(piece.corners[0]!)
+  return worldVerticesOf(meshOf(group, piece)).map((vertex) =>
+    vertex.sub(onPlane).dot(piece.normal),
+  )
+}
+
+function expectClearOfItsPlane(group: THREE.Group, pieces: readonly Piece[]): void {
+  expect(pieces.length).toBeGreaterThan(0)
+  for (const piece of pieces) {
+    expect(Math.min(...standOffsOf(group, piece))).toBeGreaterThan(CLEAR_MM)
+  }
+}
+
+function expectOnItsPlane(group: THREE.Group, pieces: readonly Piece[]): void {
+  expect(pieces.length).toBeGreaterThan(0)
+  for (const piece of pieces) {
+    for (const standOff of standOffsOf(group, piece)) {
+      expect(standOff).toBeCloseTo(0, PRECISION)
     }
   }
 }
@@ -148,6 +183,19 @@ describe('buildRoofGutters', () => {
       expect(colorOf(meshOf(group, piece))).toBe(linerColorOf(piece.edgeId))
     }
     expect(linerColorOf('south')).not.toBe(linerColorOf('east'))
+  })
+
+  it('stands each front side inside its trough, and no floor or back side off its line', () => {
+    const { gutters } = node
+    const sidesOf = (kind: 'front' | 'back'): Piece[] =>
+      sidePieces({ ...gutters, sides: gutters.sides.filter((side) => side.kind === kind) })
+
+    expectClearOfItsPlane(group, sidesOf('front'))
+    expectOnItsPlane(group, [...floorPieces(gutters), ...sidesOf('back')])
+  })
+
+  it('stands each end inside its trough, out of the plane of a wall or of the eave end', () => {
+    expectClearOfItsPlane(group, endPieces(node.gutters))
   })
 
   it('builds no mesh for a roof with no gutter', () => {
