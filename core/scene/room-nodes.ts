@@ -6,7 +6,7 @@ import type { RoomSceneNode } from './scene-graph'
 export function roomNodesFromPlanGeometry(
   floor: FloorFields<'id' | 'defaultCeilingHeight'>,
   geometry: FloorPlanGeometry,
-  slabThickness?: number,
+  floorStructureDepth?: number,
 ): RoomSceneNode[] {
   return geometry.rooms.map((room) => ({
     // room.id already carries the `room:` namespace prefix from the topology
@@ -21,7 +21,7 @@ export function roomNodesFromPlanGeometry(
     outerPolygon: room.outerPolygon,
     area: room.area,
     ceilingHeight: room.ceilingHeight ?? floor.defaultCeilingHeight,
-    ...(slabThickness !== undefined && { slabThickness }),
+    ...(floorStructureDepth !== undefined && { slabThickness: floorStructureDepth }),
     // Omit the optional name when absent under exactOptionalPropertyTypes.
     ...(room.name !== undefined && { name: room.name }),
     ...(room.recordId !== undefined && { recordId: room.recordId }),

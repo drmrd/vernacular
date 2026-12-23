@@ -43,7 +43,7 @@ function cutsEqual(a: RoomCut | undefined, b: RoomCut | undefined): boolean {
   )
 }
 
-function heightsEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
+function verticalMeasuresEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
   return a.ceilingHeight === b.ceilingHeight && a.slabThickness === b.slabThickness
 }
 
@@ -52,7 +52,7 @@ export function roomSceneNodeEqual(a: RoomSceneNode, b: RoomSceneNode): boolean 
     a.id === b.id &&
     a.area === b.area &&
     a.name === b.name &&
-    heightsEqual(a, b) &&
+    verticalMeasuresEqual(a, b) &&
     a.openToSky === b.openToSky &&
     pointsEqual(a.polygon, b.polygon) &&
     pointsEqual(a.clearPolygon, b.clearPolygon) &&

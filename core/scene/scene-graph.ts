@@ -95,7 +95,12 @@ export interface RoomSceneNode extends ElementSceneNode {
    */
   outerPolygon?: Point[]
   area: number
-  /** The depth of the floor structure under the room; absent when no floor lies below. */
+  /**
+   * The depth in millimeters of the floor structure under the room, down to the wall tops of the
+   * floor below; a gap under 50 mm gives the `DEFAULT_FLOOR_SLAB_THICKNESS_MM` placeholder. A
+   * project's scene graph omits it when no floor lies below. `deriveRoomNodesForFloor` omits it
+   * for every floor.
+   */
   slabThickness?: number
   name?: string
   /** The id of the room record the room is bound to; absent for a room with no record. */
@@ -346,7 +351,11 @@ export function deriveFurnitureNode(
   }
 }
 
-/** The floor's room nodes before any element cuts them, so `area` is the uncut area. */
+/**
+ * The floor's room nodes before any element cuts them, so `area` is the uncut area. It sees one
+ * floor, so it omits `slabThickness` for every floor, also one with a floor below. A project's scene
+ * graph sets it there, in millimeters, with the placeholder for a gap under 50 mm.
+ */
 export function deriveRoomNodesForFloor(
   floor: Floor,
   records?: Project['roomRecords'],
@@ -378,8 +387,8 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNodes: deriveWallNodesForFloor,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
-  roomNodes: ({ floor, geometry, slabThickness }, cutShapes) =>
-    roomNodesFromPlanGeometry(floor, geometry, slabThickness).map((room) =>
+  roomNodes: ({ floor, geometry, floorStructureDepth }, cutShapes) =>
+    roomNodesFromPlanGeometry(floor, geometry, floorStructureDepth).map((room) =>
       cutRoomNode(room, cutShapes),
     ),
   underlayNodes: deriveUnderlayNodesForFloor,

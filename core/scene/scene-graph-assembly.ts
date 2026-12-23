@@ -8,7 +8,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
-import { depthToFloorBelow } from './floor-slab'
+import { floorStructureDepthOverFloorBelow } from './floor-slab'
 import type { PlacedBodiesOfProject } from './overlapping-roof-bodies'
 import type {
   DimensionSceneNode,
@@ -27,8 +27,8 @@ import { sceneGraphOf } from './scene-graph-of'
 export interface FloorRoomSource {
   readonly floor: Floor
   readonly geometry: FloorPlanGeometry
-  /** The `depthToFloorBelow` of the floor. */
-  readonly slabThickness: number | undefined
+  /** The `floorStructureDepthOverFloorBelow` of the floor. */
+  readonly floorStructureDepth: number | undefined
 }
 
 /**
@@ -110,7 +110,7 @@ export function assembleSceneGraph(
   const floorsWithGeometry = project.floors.map((floor) => ({
     floor,
     geometry: derive.planGeometry(floor, project.roomRecords),
-    slabThickness: depthToFloorBelow(project.floors, floor),
+    floorStructureDepth: floorStructureDepthOverFloorBelow(project.floors, floor),
   }))
   const planGeometry = floorsWithGeometry.map(({ geometry }) => geometry)
   const elements = deriveElementsOfKinds(project, kindDerivers, {

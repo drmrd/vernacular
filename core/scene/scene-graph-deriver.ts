@@ -49,7 +49,7 @@ const WALL_FLOOR_FIELDS = ['id', 'defaultCeilingHeight'] as const
 interface CachedRoomNodes {
   floor: FloorFields<(typeof ROOM_FLOOR_FIELDS)[number]>
   rooms: FloorPlanGeometry['rooms']
-  slabThickness: number | undefined
+  floorStructureDepth: number | undefined
   nodes: RoomSceneNode[]
 }
 
@@ -120,19 +120,19 @@ function cachedOpeningNodes(): SceneNodeDerivations['openingNodes'] {
  */
 function cachedRoomNodes(): (source: FloorRoomSource) => RoomSceneNode[] {
   const cache = new WeakMap<readonly Wall[], CachedRoomNodes>()
-  return ({ floor, geometry, slabThickness }) => {
+  return ({ floor, geometry, floorStructureDepth }) => {
     const cached = cache.get(floor.walls)
     if (
       cached !== undefined &&
       cached.rooms === geometry.rooms &&
-      cached.slabThickness === slabThickness &&
+      cached.floorStructureDepth === floorStructureDepth &&
       sameFloorFields(cached.floor, floor, ROOM_FLOOR_FIELDS)
     ) {
       return cached.nodes
     }
     const copy = copyFloorFields(floor, ROOM_FLOOR_FIELDS)
-    const nodes = roomNodesFromPlanGeometry(copy, geometry, slabThickness)
-    cache.set(floor.walls, { floor: copy, rooms: geometry.rooms, slabThickness, nodes })
+    const nodes = roomNodesFromPlanGeometry(copy, geometry, floorStructureDepth)
+    cache.set(floor.walls, { floor: copy, rooms: geometry.rooms, floorStructureDepth, nodes })
     return nodes
   }
 }

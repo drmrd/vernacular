@@ -16,21 +16,24 @@ export function floorSlabThickness(): number {
   return DEFAULT_FLOOR_SLAB_THICKNESS_MM
 }
 
-/** The depth in millimeters from a floor's elevation down to the wall tops of the floor below.
- *  No floor below, an unknown id, or a gap under the minimum gives the placeholder. */
-export function floorStructureDepth(floors: readonly Floor[], floorId: string): number {
-  const floor = floors.find((candidate) => candidate.id === floorId)
-  const belowId = floor && floorBelowOf(floors, floor)
+/** The depth in millimeters from a floor's elevation down to the wall tops of the floor below, or
+ *  the placeholder for a gap under the minimum. Undefined when no floor lies below. */
+export function floorStructureDepthOverFloorBelow(
+  floors: readonly Floor[],
+  floor: Floor,
+): number | undefined {
+  const belowId = floorBelowOf(floors, floor)
   const below = floors.find((candidate) => candidate.id === belowId)
-  if (floor === undefined || below === undefined) return floorSlabThickness()
+  if (below === undefined) return undefined
 
   const depth = floor.elevation - (below.elevation + below.defaultCeilingHeight)
   return depth < MINIMUM_FLOOR_STRUCTURE_DEPTH_MM ? floorSlabThickness() : depth
 }
 
-/** The `floorStructureDepth` of a floor that has a floor below it; absent on the lowest floor. */
-export function depthToFloorBelow(floors: readonly Floor[], floor: Floor): number | undefined {
-  return floorBelowOf(floors, floor) === undefined
-    ? undefined
-    : floorStructureDepth(floors, floor.id)
+/** `floorStructureDepthOverFloorBelow` by floor id, with the placeholder for the lowest floor and
+ *  for an unknown id. */
+export function floorStructureDepth(floors: readonly Floor[], floorId: string): number {
+  const floor = floors.find((candidate) => candidate.id === floorId)
+  const depth = floor && floorStructureDepthOverFloorBelow(floors, floor)
+  return depth ?? floorSlabThickness()
 }
