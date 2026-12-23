@@ -125,7 +125,7 @@ test.describe('Adding steps where the ghost shows', () => {
     await focusAddSteps(page)
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('scene-tool-notice')).toContainText(
-      'Arrow keys move them, Enter adds them. In Walk, the pointer aims them',
+      'Arrow keys move them, Enter adds them. In Walk, the center dot aims them and a click adds them',
     )
 
     await page.keyboard.press('Enter')
