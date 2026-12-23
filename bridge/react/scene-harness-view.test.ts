@@ -82,6 +82,15 @@ describe('resolveHarnessCameraPose', () => {
     )
   })
 
+  it('looks into the box gutter house from close above the south-east corner of its main roof', () => {
+    expect(resolveHarnessCameraPose('box-gutter-house')).toEqual({
+      position: { x: 10800, y: 5950, z: 500 },
+      target: { x: 10250, y: 5250, z: 150 },
+      near: 100,
+      far: 40000,
+    })
+  })
+
   it('auto-frames (undefined) with neither an environment pose nor a geometry override', () => {
     expect(resolveHarnessCameraPose('shell', ENVIRONMENT_WITHOUT_POSE)).toBeUndefined()
     expect(resolveHarnessCameraPose('shell')).toBeUndefined()

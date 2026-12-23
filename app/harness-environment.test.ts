@@ -325,10 +325,14 @@ describe('the building with every roof shape', () => {
   })
 })
 
-describe('the house with two-plane roofs', () => {
-  it('resolves two-plane-roof-house to its own geometry fixture', () => {
-    expect(resolveHarnessScene('two-plane-roof-house')).toBe('two-plane-roof-house')
-  })
+describe('the houses with two-plane roofs and with box gutters', () => {
+  it.each(['two-plane-roof-house', 'box-gutter-house'])(
+    'resolves %s to its own geometry fixture',
+    (key) => {
+      expect(resolveHarnessScene(key)).toBe(key)
+      expect(HARNESS_GEOMETRY_SCENE_KEYS).toContain(key)
+    },
+  )
 })
 
 describe('HARNESS_GEOMETRY_SCENE_KEYS', () => {
