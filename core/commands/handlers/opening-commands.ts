@@ -1,4 +1,5 @@
-import type { Opening, Project } from '../../model/types'
+import { requireRule } from '../../model/require-rule'
+import type { Floor, Opening, Project } from '../../model/types'
 import { builtinElementTypes } from '../../registries/element-types'
 import { openingKindOfType } from '../../registries/opening-kind'
 import { getEntry } from '../../registries/registry'
@@ -13,6 +14,7 @@ import {
   setOpeningProjectionHandler,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
+import { requireFloor } from './require-floor'
 
 export {
   SET_OPENING_PROJECTION,
@@ -46,8 +48,17 @@ export function placeOpening(
   }
 }
 
+function requireHostWall(floor: Floor, opening: Opening): void {
+  requireRule(
+    floor.walls.some((wall) => wall.id === opening.hostWallId),
+    'opening/host-wall',
+    'The wall of the opening is not on this floor',
+  )
+}
+
 const placeOpeningHandler: CommandHandler<Project, PlaceOpeningParams> = {
   apply(state, params) {
+    requireHostWall(requireFloor(state, params.floorId), params.opening)
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       openings: [...floor.openings, withoutEntranceMark(params.opening)],
