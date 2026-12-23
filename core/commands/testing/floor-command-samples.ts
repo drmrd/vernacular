@@ -221,6 +221,10 @@ const ROOF_SAMPLES: CommandSamples<roofs.RoofCommands> = {
       rakeOverhang: EDITED_ROOF_RAKE_OVERHANG_MM,
       plateHeight: EDITED_ROOF_PLATE_HEIGHT_MM,
     }).params,
+  [roofs.SET_ROOF_EDGE_GUTTERS]: () =>
+    roofs.setRoofEdgeGutters(floor, ids.mainRoof, {
+      [`${ids.mainRoof}-east`]: { kind: 'box', width: 200, depth: 125, liner: 'terne' },
+    }).params,
   [roofs.SET_ROOF_FORM]: () =>
     roofs.setRoofForm(floor, ids.mainRoof, {
       kinds: { [`${ids.mainRoof}-east`]: 'gable', [`${ids.mainRoof}-west`]: 'gable' },

@@ -25,6 +25,7 @@ describe('the roof commands', () => {
       [
         roofs.ADD_ROOFS,
         roofs.REMOVE_ROOF,
+        roofs.SET_ROOF_EDGE_GUTTERS,
         roofs.SET_ROOF_EDGE_KIND,
         roofs.SET_ROOF_FORM,
         roofs.SET_ROOF_OUTLINE,
@@ -37,6 +38,7 @@ describe('the roof commands', () => {
     interface Returned {
       [roofs.ADD_ROOFS]: ReturnType<typeof roofs.addRoofs>
       [roofs.REMOVE_ROOF]: ReturnType<typeof roofs.removeRoof>
+      [roofs.SET_ROOF_EDGE_GUTTERS]: ReturnType<typeof roofs.setRoofEdgeGutters>
       [roofs.SET_ROOF_EDGE_KIND]: ReturnType<typeof roofs.setRoofEdgeKinds>
       [roofs.SET_ROOF_FORM]: ReturnType<typeof roofs.setRoofForm>
     }

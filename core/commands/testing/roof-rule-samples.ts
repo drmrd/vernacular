@@ -5,6 +5,7 @@ import type { Roof, RoofEdgeKind, RoofGutter } from '../../model/roof'
 import { createRoof } from '../../roof/create-roof'
 import {
   addRoofs,
+  setRoofEdgeGutters,
   setRoofEdgeKinds,
   setRoofForm,
   setRoofParameters,
@@ -88,6 +89,7 @@ export const ROOF_RULE_SAMPLES = [
     addRoofs(FLOOR, [boxRoof('roof-far', { westMm: BEYOND_THE_SUPPORTED_EXTENT_MM })]),
   ),
   entry('roof/has-face', () => addRoofs(FLOOR, [sliverRoof()])),
+  entry('roof/edge-gutters-empty', () => setRoofEdgeGutters(FLOOR, ROOF, {})),
   entry('roof/gutter-width', () => addGuttered({ ...GUTTER, width: TOO_WIDE_GUTTER_MM })),
   entry('roof/gutter-depth', () => addGuttered({ ...GUTTER, depth: AS_DEEP_AS_THE_EAVE_MM })),
   entry('roof/gutter-on-eave', () => addGuttered(GUTTER, 'gable')),
