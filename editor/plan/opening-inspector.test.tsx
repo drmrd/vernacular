@@ -7,6 +7,7 @@ import {
   RESIZE_OPENING,
   SET_OPENING_TYPE,
   createOpening,
+  createWall,
   parseLength,
   type Opening,
   type OpeningDimensions,
@@ -33,6 +34,8 @@ const METRIC_ASSUMED_UNIT = 'm' as const
 const NEW_WIDTH_ENTRY = '0.9'
 const EXPECTED_NEW_WIDTH_MM = parseLength(NEW_WIDTH_ENTRY, { assumeUnit: METRIC_ASSUMED_UNIT })
 const UNPARSEABLE_ENTRY = 'abc'
+// The wall of the opening, from 0 to 4000.
+const HOST_WALL = createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'w1' })
 
 function buildNeighbor(hostWallId: string, position: number, width: number): Opening {
   return createOpening({
@@ -53,6 +56,7 @@ function renderInspectorForOpening(opening: Opening, siblingOpenings: readonly O
       opening={opening}
       units={UNITS}
       siblingOpenings={siblingOpenings}
+      siblingWalls={[HOST_WALL]}
       dispatch={vi.fn() as never}
     />,
   )
@@ -144,16 +148,17 @@ describe('OpeningInspector', () => {
 
 describe('OpeningInspector width limit notice', () => {
   // A same-wall neighbor centered at 1700 with width 200 has its near edge at
-  // 1600. From the selected opening's center at 1000 that leaves a 600 mm gap,
-  // so the widest centered span clear of the neighbor is 1200 mm. An opening
-  // already 1200 mm wide is sitting on that limit.
+  // 1600, so the widest opening between the start of the wall and the neighbor is
+  // 1600 mm, wherever the opening stands now. One that wide sits on that limit.
   const NEIGHBOR_POSITION_MM = 1700
   const NEIGHBOR_WIDTH_MM = 200
-  const LIMIT_MM = 1200
-  const LIMIT_NOTICE = 'Limited to 1.20 m by a neighboring opening on this wall.'
+  const LIMIT_MM = 1600
+  const LIMIT_NOTICE = 'Limited to 1.60 m by a neighboring opening on this wall.'
+  // As wide as fits around the center at 1000, with room left between it and the wall start.
+  const WIDE_AROUND_CENTER_MM = 1200
 
   it('names the neighboring opening that caps the width when the opening is already as wide as it can be', () => {
-    renderInspectorForOpening(buildOpeningOfWidth(LIMIT_MM), [
+    renderInspectorForOpening({ ...buildOpeningOfWidth(LIMIT_MM), position: LIMIT_MM / 2 }, [
       buildNeighbor('w1', NEIGHBOR_POSITION_MM, NEIGHBOR_WIDTH_MM),
     ])
 
@@ -165,14 +170,22 @@ describe('OpeningInspector width limit notice', () => {
     )
   })
 
+  it('says nothing about a limit when the opening could slide away from the neighbor to grow', () => {
+    renderInspectorForOpening(buildOpeningOfWidth(WIDE_AROUND_CENTER_MM), [
+      buildNeighbor('w1', NEIGHBOR_POSITION_MM, NEIGHBOR_WIDTH_MM),
+    ])
+
+    expect(screen.queryByText(/Limited to/i)).toBeNull()
+  })
+
   it('says nothing about a limit when no other opening shares the host wall', () => {
-    renderInspectorForOpening(buildOpeningOfWidth(LIMIT_MM), [])
+    renderInspectorForOpening(buildOpeningOfWidth(WIDE_AROUND_CENTER_MM), [])
 
     expect(screen.queryByText(/Limited to/i)).toBeNull()
   })
 
   it('says nothing about a limit for an opening on another wall, which cannot crowd this one', () => {
-    renderInspectorForOpening(buildOpeningOfWidth(LIMIT_MM), [
+    renderInspectorForOpening(buildOpeningOfWidth(WIDE_AROUND_CENTER_MM), [
       buildNeighbor('w2', NEIGHBOR_POSITION_MM, NEIGHBOR_WIDTH_MM),
     ])
 
