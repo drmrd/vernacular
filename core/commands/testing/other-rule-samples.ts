@@ -45,6 +45,16 @@ const OPENING_ON_AN_OPENING = createOpening({
   position: ON_THE_MAIN_OPENING_MM,
 })
 
+const NARROWER_THAN_ANY_OPENING_MM = 10
+
+const TOO_NARROW_OPENING = createOpening({
+  id: 'opening-too-narrow',
+  type: FIXTURE_DOOR_TYPE,
+  hostWallId: FIXTURE_IDS.mainWall,
+  position: SAMPLE_POSITION_MM,
+  width: NARROWER_THAN_ANY_OPENING_MM,
+})
+
 const OPENING_PAST_THE_END = createOpening({
   id: 'opening-added',
   type: FIXTURE_DOOR_TYPE,
@@ -73,4 +83,5 @@ export const OTHER_RULE_SAMPLES = [
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_IN_THE_BAY)),
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_ON_AN_OPENING)),
   entry('opening/within-wall', () => placeOpening(ids.groundFloor, OPENING_PAST_THE_END)),
+  entry('opening/minimum-width', () => placeOpening(ids.groundFloor, TOO_NARROW_OPENING)),
 ]

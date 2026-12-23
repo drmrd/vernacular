@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyProject, createFloor, createOpening, createWall } from '../../model/factories'
 import type { Opening, Point, Project } from '../../model/types'
-import { clampedOpeningPlacement } from '../../topology/openings'
+import { clampedOpeningPlacement, MIN_OPENING_WIDTH_MM } from '../../topology/openings'
 import type { ProjectCommand } from '../project-command-map'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 import { projectDispatcher } from '../testing/sample-results'
@@ -141,5 +141,44 @@ describe('an opening stored past the end of its wall', () => {
 
   it('cannot move to another place past the end', () => {
     expectRefused(planWithDoorPastTheEnd(), moveOpening(FLOOR, 'door-1', WALL_LENGTH_MM - 300))
+  })
+})
+
+function expectTooNarrow(project: Project, command: ProjectCommand): void {
+  const before = structuredClone(project)
+  const dispatcher = projectDispatcher(project)
+
+  const rejection = rejectionOfOutcome(dispatcher.dispatch(command))
+
+  expect(rejection.rule).toBe('opening/minimum-width')
+  expect(rejection.message).toMatch(/wide|width|narrow/i)
+  expect(project).toEqual(before)
+  expect(dispatcher.history()).toEqual([])
+}
+
+describe('the narrowest opening', () => {
+  it.each([0, MIN_OPENING_WIDTH_MM - 1, -900])('is not one %s wide when placed', (width) => {
+    expectTooNarrow(planWith(), placeOpening(FLOOR, door('door-added', 4000, width)))
+  })
+
+  it.each([
+    ['by its width', resized('door-1', { width: MIN_OPENING_WIDTH_MM - 1 })],
+    ['by one edge', resizeOpeningEdge(FLOOR, 'door-1', MIN_OPENING_WIDTH_MM - 1, 4000)],
+  ])('is not passed by a resize %s', (_how, command) => {
+    expectTooNarrow(planWith([door('door-1', 4000)]), command)
+  })
+
+  it.each([
+    ['placed', placeOpening(FLOOR, door('door-added', 2000, MIN_OPENING_WIDTH_MM))],
+    ['resized to by width', resized('door-1', { width: MIN_OPENING_WIDTH_MM })],
+    ['resized to by one edge', resizeOpeningEdge(FLOOR, 'door-1', MIN_OPENING_WIDTH_MM, 4000)],
+  ])('can be %s', (_how, command) => {
+    expect(statusOf(planWith([door('door-1', 4000)]), command)).toBe('applied')
+  })
+
+  it('does not stop an opening stored narrower from moving', () => {
+    const project = planWith([door('door-1', 4000, MIN_OPENING_WIDTH_MM - 10)])
+
+    expect(statusOf(project, moveOpening(FLOOR, 'door-1', 3000))).toBe('applied')
   })
 })
