@@ -18,6 +18,8 @@ import { isSamePointSet } from './roof-samples-test-support'
 const SMALLER_GUTTER: RoofGutter = { ...HOUSE_GUTTER, width: 150, depth: 100 }
 const WIDER_GUTTER: RoofGutter = { ...HOUSE_GUTTER, width: 300 }
 const NARROW_OVERHANG_MM = 150
+/** A depth difference under the 0.001 mm length tolerance. */
+const DEPTH_ROUNDING_MM = 0.0002
 
 const HOUSE_HEIGHTS: Heights = { floor: 2675, eaveLine: 2800, backTop: 2900 }
 const SMALLER_HEIGHTS: Heights = { floor: 2700, eaveLine: 2800, backTop: 2875 }
@@ -135,6 +137,18 @@ describe('box gutters on two eaves that share a hip', () => {
 
     expect(edgeIdsOf(floors)).toEqual(['east', 'south'])
     expect(edgeIdsOf(sides)).toEqual(['east', 'east', 'south', 'south'])
+    expectEnds(roof, [
+      [SOUTH_END_WEST, HOUSE_HEIGHTS],
+      [EAST_END_NORTH, HOUSE_HEIGHTS],
+    ])
+  })
+
+  it('leaves an open miter where the two depths differ only by rounding', () => {
+    const roof = hipRoofWithGutters({
+      south: HOUSE_GUTTER,
+      east: { ...HOUSE_GUTTER, depth: HOUSE_GUTTER.depth + DEPTH_ROUNDING_MM },
+    })
+
     expectEnds(roof, [
       [SOUTH_END_WEST, HOUSE_HEIGHTS],
       [EAST_END_NORTH, HOUSE_HEIGHTS],
