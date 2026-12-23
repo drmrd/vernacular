@@ -26,6 +26,7 @@ import {
   type OpeningResize,
   type OpeningResizeEdge,
 } from './opening-resize'
+import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -154,6 +155,7 @@ export function useOpeningResizing(deps: OpeningResizingDeps): OpeningResizing {
     scope: deps.scope,
     grab: (press) => grabJamb(deps, press),
     step,
+    ...useDragRefusal(),
   })
   return { readout: held?.readout, ...handlers }
 }

@@ -3,6 +3,7 @@ import type { DispatchOutcome, Point, ProjectCommand } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { createDragTransaction, type DragTransaction } from './drag-transaction'
+import { rejectionMessage } from './rejection-message'
 import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
 import type { Viewport } from './viewport'
 
@@ -33,9 +34,10 @@ export interface TransactionDragOptions<Held> {
   /**
    * Runs after each send to the session, a step or the commit at the release, with what the send
    * did. What it shows then comes after the change, which ends a sentence that stood before it. A
-   * drag that another write has ended sends nothing more, so it shows nothing more.
+   * drag that another write has ended sends nothing more, so it shows nothing more. `refusal` is the
+   * sentence of the rule that refused the last step, which a commit of the steps before it keeps.
    */
-  shown?: (held: Held, outcome: DispatchOutcome) => void
+  shown?: (held: Held, outcome: DispatchOutcome, refusal: string | null) => void
   /** Runs when Escape or a pointer cancel ends the drag. */
   cancelled?: () => void
 }
@@ -57,6 +59,8 @@ interface Holding<Held> {
   transaction: DragTransaction
   /** Where the pointer last moved the drag to, or undefined before the first move. */
   at?: Point
+  /** The sentence of the rule that refused the last step, or null. */
+  refusal: string | null
 }
 
 /** Whether another write has ended the drag, whose transaction opens at the first step. */
@@ -113,8 +117,9 @@ function sendStep<Held>(
   if (isEndedElsewhere(holding)) return { ...holding }
   const next = step(holding.held, at)
   const outcome = holding.transaction.update(next.commands)
-  shown?.(next.held, outcome)
-  return { ...holding, held: next.held, at }
+  const refusal = rejectionMessage(outcome)
+  shown?.(next.held, outcome, refusal)
+  return { ...holding, held: next.held, at, refusal }
 }
 
 /**
@@ -132,14 +137,15 @@ export function useTransactionDrag<Held>(
     grab: (at) => {
       const grabbed = grab(at)
       if (grabbed === null) return null
-      return { held: grabbed, transaction: createDragTransaction(session, description) }
+      const transaction = createDragTransaction(session, description)
+      return { held: grabbed, transaction, refusal: null }
     },
     move: stepTo,
     drop: (holding, at) => {
       const last = stepTo(holding, at)
       if (isEndedElsewhere(last)) return
       const outcome = holding.transaction.commit()
-      shown?.(last.held, outcome)
+      shown?.(last.held, outcome, last.refusal)
     },
     cancel: ({ transaction }) => {
       transaction.cancel()

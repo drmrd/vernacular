@@ -13,6 +13,7 @@ import {
 import type { EditorSession } from '../../bridge'
 import { openingCorners, rawOpeningId } from './opening-geometry'
 import { openingDragPosition } from './opening-drag'
+import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -67,7 +68,7 @@ function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
 /**
  * The footprint drag of the single selected opening under the select tool: a press inside the
  * opening footprint takes it, each step moves it along its wall in the session, and the release
- * commits the move as one undo step.
+ * commits the move as one undo step. A step that a rule refuses says why over the plan.
  */
 export function useOpeningEditing({
   session,
@@ -86,5 +87,6 @@ export function useOpeningEditing({
         ? resolveMoveTarget(session.getProject(), selectedOpening)
         : null,
     step: moveStep,
+    ...useDragRefusal(),
   }).handlers
 }
