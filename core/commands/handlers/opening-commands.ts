@@ -14,6 +14,7 @@ import {
   setOpeningProjectionHandler,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
+import { requireClearWall } from './require-clear-wall'
 import { requireFloor } from './require-floor'
 
 export {
@@ -58,7 +59,9 @@ function requireHostWall(floor: Floor, opening: Opening): void {
 
 const placeOpeningHandler: CommandHandler<Project, PlaceOpeningParams> = {
   apply(state, params) {
-    requireHostWall(requireFloor(state, params.floorId), params.opening)
+    const target = requireFloor(state, params.floorId)
+    requireHostWall(target, params.opening)
+    requireClearWall(params.opening, target)
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       openings: [...floor.openings, withoutEntranceMark(params.opening)],

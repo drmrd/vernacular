@@ -102,9 +102,18 @@ interface LengthRuleDetail {
   readonly valueMm: number
 }
 
+/** What an opening would overlap on its wall. Each list keeps the order of the floor. */
+interface OpeningOverlapDetail {
+  readonly openingIds: readonly string[]
+  readonly bayIds: readonly string[]
+}
+
 /** The detail that a rejection of each rule carries, under the name of the rule. */
 interface RuleDetails
-  extends Record<RuleNameWithoutDetail, null>, Record<LengthRuleName, LengthRuleDetail> {}
+  extends
+    Record<RuleNameWithoutDetail, null>,
+    Record<LengthRuleName, LengthRuleDetail>,
+    Record<'opening/no-overlap', OpeningOverlapDetail> {}
 
 /** The name of a rule, in the form `area/rule`. */
 export type RuleName = keyof RuleDetails

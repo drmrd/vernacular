@@ -1,5 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Bay } from './bay'
+import type { Rejection } from './rejection'
 import type { Opening } from './types'
 
 // An opening's along-wall span is centered on `position`, so each half-span is
@@ -10,17 +11,25 @@ const HALF = 2
 export type HostedSpan = Pick<Opening, 'id' | 'hostWallId' | 'position' | 'width'>
 
 /**
- * Whether the candidate overlaps another of the spans on its host wall by more than the length
- * tolerance. Inch sizes leave a rounding error between two spans that stand flush.
+ * The other spans on its host wall that the candidate overlaps by more than the length tolerance.
+ * Inch sizes leave a rounding error between two spans that stand flush.
  */
-export function overlapsAnySpan(candidate: HostedSpan, spans: readonly HostedSpan[]): boolean {
-  return spans.some(
+function overlappedSpans(
+  candidate: HostedSpan,
+  spans: readonly HostedSpan[],
+): readonly HostedSpan[] {
+  return spans.filter(
     (other) =>
       other.id !== candidate.id &&
       other.hostWallId === candidate.hostWallId &&
       Math.abs(other.position - candidate.position) <
         (other.width + candidate.width) / HALF - LENGTH_TOLERANCE_MM,
   )
+}
+
+/** Whether the candidate overlaps another of the spans on its host wall. */
+export function overlapsAnySpan(candidate: HostedSpan, spans: readonly HostedSpan[]): boolean {
+  return overlappedSpans(candidate, spans).length > 0
 }
 
 /**
@@ -37,6 +46,20 @@ export function openingWouldOverlap(
   bays: readonly Bay[] = [],
 ): boolean {
   return overlapsAnySpan(candidate, [...existing, ...bays])
+}
+
+/** Why the opening cannot stand where it is, with the bays it would overlap, or null if it can. */
+export function openingOverlapRejection(
+  opening: HostedSpan,
+  bays: readonly HostedSpan[],
+): Rejection<'opening/no-overlap'> | null {
+  const bayIds = overlappedSpans(opening, bays).map((bay) => bay.id)
+  if (bayIds.length === 0) return null
+  return {
+    rule: 'opening/no-overlap',
+    message: 'The opening would cross a bay window on its wall',
+    detail: { openingIds: [], bayIds },
+  }
 }
 
 /**
