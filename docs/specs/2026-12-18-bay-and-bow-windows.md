@@ -238,7 +238,7 @@ the span of a bay. Opening edits clamp against bays as they clamp against neighb
   it.
 - `floor/set-bay-facet-windows` sets or clears the window of one or more facets of a bay. The
   inspector uses it for one facet and for the apply-to-all action.
-- `floor/move-bay` sets the position along the wall. Moves of one drag collapse into one undo
+- `floor/move-bay` sets the position along the wall. A run of moves in one transaction is one undo
   step.
 - `floor/set-bay-type` converts the type (section 4.2).
 - Removal goes through the shared remove operation of the element kinds (ADR-0263).

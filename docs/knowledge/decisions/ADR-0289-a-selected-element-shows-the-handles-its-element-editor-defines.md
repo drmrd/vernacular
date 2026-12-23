@@ -103,12 +103,13 @@ A press without a move sends nothing and makes no undo step, and a drag released
 makes none either.
 
 A move that changes nothing in the element sends nothing either. The drag of an edge handle along
-its own edge is one: the edge stays where it is. `sendMove` in `editor/plan/handle-move.ts` builds the
-command for the new point and compares its parameters, to the length tolerance, with those of the
-command that the element already answers to. It builds the command for the handle's first point once
-for each drag, so a move costs one `moveHandle` call. Once a drag has changed the element, each later
-move is sent, also one that returns to the press, so that the element follows the pointer and the
-drag stays one undo step. The keys use the same function.
+its own edge is one: the edge stays where it is. `dragTo` in `editor/plan/use-element-handles.ts`
+builds the command for the new point and compares its parameters, to the length tolerance, with those
+of the command that the drag holds. The press builds the command for the handle's first point once,
+so a move costs one `moveHandle` call. When the parameters differ, the new command replaces the one
+in the transaction, also when the pointer is back at the press. When they are the same, or the rules
+refuse the point, the transaction keeps the command it holds. A key press makes the same comparison
+through `sendMove` in `editor/plan/handle-move.ts`.
 
 Escape during a drag, or a pointer cancel, discards the transaction. The element is then as it was at
 the press, the history gets no step, so Redo cannot bring the dragged shape back, and later moves of
@@ -118,7 +119,7 @@ element stays selected.
 Something else can write to the project during a drag, for example an undo from the keyboard. The
 session commits the drag's transaction first. An undo therefore takes back the drag so far, and any
 other write leaves the drag so far as an undo step of its own, before the write. Either way the rest
-of the drag changes nothing and opens no new step.
+of the drag changes nothing, opens no new step, and shows no refusal.
 
 ### A refused move
 

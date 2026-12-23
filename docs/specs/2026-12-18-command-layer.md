@@ -396,7 +396,7 @@ A field that applies its value while the user scrubs or types opens a transactio
 
 This fixes the two faults of section 2.4: a scrub has an end, so two scrubs are two undo steps, and it can be canceled.
 
-When #1459 was built, no inspector field applied a value before it was committed, so no field transaction was built. `coalesceWith` is removed, and each committed field edit is one undo step. A run of R turns on a chimney stack stays one undo step through the key-run helper that handle keys use. The transaction pattern above applies to a live field when one is built (#1723).
+When #1459 was built, each inspector field whose command merged applied its value only when the edit was committed, so no field transaction was built. `coalesceWith` is removed, and each committed field edit is one undo step. The opacity slider of an underlay is the one control that applies its value while it moves. Its command never merged, so each value it passes through is an undo step until the slider opens a transaction. A run of R turns on a chimney stack stays one undo step through the key-run helper that handle keys use. The transaction pattern above applies to a live field when one is built (#1723).
 
 ## 10. Rules and rejections
 

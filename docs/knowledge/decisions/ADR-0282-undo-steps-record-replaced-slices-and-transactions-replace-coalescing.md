@@ -96,8 +96,10 @@ is the same object. This reverses the sentence "identity still decides for eleme
 amendment of 20 December. The rest stands: an undo step is the record of replaced slices, the
 change set is worked out by one comparison, and a command with an empty change set is `unchanged`.
 
-Note of 22 December 2026, for issue #1459: no inspector field applies its value before the edit is
-committed, so there was nothing for a field transaction to group, and none was built. The twelve
+Note of 22 December 2026, for issue #1459: the inspector fields whose commands merged send one
+command when the edit is committed, so there was nothing for a field transaction to group, and none
+was built. One control does apply its value while it moves: the opacity slider of an underlay. Its
+command never merged, so each value it passes through is an undo step, as before. The twelve
 command creators that merged have lost `coalesceWith`. Two committed edits in a row are two undo
 steps. A run of R turns on a chimney stack is still one undo step, through the same key-run helper
 that handle keys use. Fields that apply a value while the user scrubs or types are issue #1723, and
@@ -181,8 +183,9 @@ commands)` applies a group as one undo step or not at all. Views keep reading `g
 
 8. **`coalesceWith` is removed.** A field that applies its value while the user scrubs or types
    opens a transaction, replaces its content on each change, commits on blur, Enter, or release,
-   and discards on Escape. No field does this today: fields commit on blur, Enter, or submit and
-   send one command, and the helper for a live field comes with the first such field (#1723).
+   and discards on Escape. No field does this today. Fields commit on blur, Enter, or submit and
+   send one command, except the opacity slider of an underlay, which sends one for each value it
+   passes through. The helper for a live field comes with the first field that uses it (#1723).
    `Command` holds no function.
 
 9. **A rejection names its rule.** It carries a rule name of the form `area/rule`, a message a
@@ -359,8 +362,9 @@ For a stored document that breaks a rule:
 
 ## Known limits and follow-ups
 
-- No inspector field applies its value while the user scrubs or types. Issue #1723 covers that,
-  with the field helper that opens the transaction.
+- No inspector field applies its value while the user types or drags it. Issue #1723 covers that,
+  with the field helper that opens the transaction. The opacity slider in the underlay panel does
+  apply its value as it moves, with one undo step for each value. It can use the same helper.
 - Neither two windows nor editing by more than one person is built. Section 14 of the specification
   shows why this design leaves both open. An identity for each window or person, an order for
   commands from two sources, and merging need their own decision record.
