@@ -13,6 +13,7 @@ related:
     decisions/ADR-0186-performance-gated-on-counts-and-reported-as-times,
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
     decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
+    decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field,
   ]
 sourceFiles:
   [
@@ -30,7 +31,7 @@ sourceFiles:
     core/scene/floor-fields.ts,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0282: Undo steps record replaced slices, and transactions replace coalescing
@@ -107,6 +108,15 @@ such a field opens a transaction when it is built. The older specifications that
 are reworded to match. A key run that comes back to where it began also leaves nothing to redo: it
 takes back its own step and then calls `forgetUndone`, which section 9.1 of the specification now
 lists on the session, while an ordinary undo keeps its redo.
+
+Note of 23 December 2026, for issue #1723: the measure fields of a roof, a porch, and a chimney now
+apply their value while the user types.
+[[ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field]]
+says when a typed text is applied and what ends an edit. Each field holds its own transaction, so
+decision 6 applies between two fields: the first value of the second one commits the edit of the
+first. This closes the first known limit below for those fields. The other inspector fields still
+send one command when the edit is committed, and the opacity slider still makes one undo step for
+each value. No ruling changes.
 
 ## Context
 
