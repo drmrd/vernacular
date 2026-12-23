@@ -161,3 +161,25 @@ describe('the lock of the two sides of a canted bay', () => {
     expect(storedBay(session)).toEqual(southBay({ sideAngle: 60, endSideAngle: 45 }))
   })
 })
+
+// The sample bay is 600 deep, so a side 1200 mm long stands at 30 degrees to the wall.
+describe('a side length typed while both sides of a canted bay are kept equal', () => {
+  it.each(['negative', 'positive'] as const)(
+    'gives both sides the length in one undo step, on a bay on the %s side of its wall',
+    async (side) => {
+      const bay = southBay({ side })
+      const { session } = renderBayInspector(bay)
+
+      await enter('Left side', '1200 mm')
+
+      expect(storedBay(session)).toEqual(southBay({ side, sideAngle: expect.closeTo(30, 5) }))
+      expect(storedBay(session)).not.toHaveProperty('endSideAngle')
+      expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByLabelText('Right side')).toHaveValue('1.2')
+      expect(screen.getByLabelText('Right side angle')).toHaveValue('30')
+      act(() => session.undo())
+      expect(storedBay(session)).toEqual(bay)
+      expect(session.canUndo()).toBe(false)
+    },
+  )
+})

@@ -124,10 +124,10 @@ describe('the inspector of a bay', () => {
       changed: { sideAngle: 45, endSideAngle: expect.closeTo(30, 5) },
     },
     {
-      what: 'side nearer the end of the wall, which is the left side of this bay',
+      what: 'side nearer the end of the wall, which is the left side of this bay, for both sides',
       label: 'Left side',
       entry: '1200 mm',
-      changed: { sideAngle: 45, endSideAngle: expect.closeTo(30, 5) },
+      changed: { sideAngle: expect.closeTo(30, 5) },
     },
   ])('stores the $what typed at the outer face and keeps the rest', async (typed) => {
     const { session } = renderBayInspector()
