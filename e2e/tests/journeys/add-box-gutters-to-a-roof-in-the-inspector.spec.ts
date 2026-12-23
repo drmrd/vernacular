@@ -18,7 +18,8 @@ import {
 // The owner roofs a drawn room, gives one eave a box gutter in the inspector, changes its size and
 // its lining, and gives the lining a color. The plan draws the back edge of the trough. Five undos
 // take the gutter away again, five redos bring it back, and it is still there after a reload. A
-// second journey looks at the gutters in the 3D view.
+// second journey looks at the gutters in the 3D view. It needs a WebGPU adapter, so it skips on the
+// Linux runners, and the macOS live-view job runs it.
 
 const SIDE = 'South side'
 const NEW_WIDTH = '0.75'

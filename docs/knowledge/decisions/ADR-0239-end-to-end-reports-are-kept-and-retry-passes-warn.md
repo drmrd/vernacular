@@ -16,7 +16,7 @@ sourceFiles:
     scripts/ci/retry-warning.mjs,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-23
 ---
 
 # ADR-0239: Every end-to-end report is kept, and a retry pass only warns
@@ -66,7 +66,7 @@ that has neither this line nor the retry warning points to a fault in the wiring
 could be read, the script writes `Retry check: not done. No Playwright JSON report could be read.`
 instead.
 
-The report and retry-check steps are skipped when the job's test step (the first of the seven in
+The report and retry-check steps are skipped when the job's test step (the first of the nine in
 `live-view-visual`) never ran, so an install or build failure adds no noise (the conditions use
 `steps.<id>.conclusion != 'skipped'`).
 
@@ -75,7 +75,7 @@ The details:
 - Under `CI`, both Playwright configs add the `json` reporter beside `github` and `html`. The JSON
   file goes to `reports/playwright/`, not into `playwright-report/`, because the HTML reporter
   empties its own folder.
-- `live-view-visual` passes `--reporter=list,json` on each of its seven steps, which keeps the
+- `live-view-visual` passes `--reporter=list,json` on each of its nine test steps, which keeps the
   readable log on the macOS runner. Each step gets its own `--output` folder and its own JSON file
   through `PLAYWRIGHT_JSON_OUTPUT_FILE`. Playwright empties the output folder at the start of each
   run, so without separate folders a green run would delete the evidence of every step but the
@@ -113,7 +113,7 @@ there is for a hard failure.
 
 ## Consequences
 
-Every end-to-end run adds one artifact, and the macOS job adds the JSON files of seven steps. A
+Every end-to-end run adds one artifact, and the macOS job adds the JSON files of nine steps. A
 person reading a green job can see a retry pass in its summary and open the report to read the
 failed attempt. The cost is storage for 7 days.
 

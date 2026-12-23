@@ -418,7 +418,7 @@ jobs:
     # The image is pinned by number so that a move to a newer one is a deliberate change.
     # macOS minutes bill at 10x linux, so the job shares the e2e gate: it runs only when the
     # PR touches a path that can move the live frame (ADR-0171).
-    # The same adapter also runs four journeys under the chromium project. The perceived-color
+    # The same adapter also runs six journeys under the chromium project. The perceived-color
     # journey clicks a painted wall face in the live pane and checks that the inspector shows the
     # sampled color for that face. The close-openings journey opens doors and windows in walk
     # mode, closes them from the 3D toolbar, and reads the opening's region of the live canvas on
@@ -430,9 +430,13 @@ jobs:
     # checks that the walker's view afterward matches the first one. The journey of the walker
     # and the active floor makes another floor active during a walk, and checks that the walker's
     # view stays the same and that E opens the door of the upper floor in sight. A third test walks
-    # on a basement that the whole-building view hides and checks that the basement is drawn. All four
-    # self-skip on the linux e2e runner, so this job is where they actually run, and each step
-    # sets E2E_REQUIRE_WEBGPU so that a runner with no adapter fails it instead of skipping it.
+    # on a basement that the whole-building view hides and checks that the basement is drawn. The
+    # wall-number journey checks that a wall has the same number in the plan and in the list of 3D
+    # entities. The box gutter journey puts gutters on a roof in the inspector and checks that the
+    # live canvas changes, and that undo brings back the first frame; its other test needs no
+    # adapter. Every test that draws in the live pane self-skips on the linux e2e runner, so this
+    # job is where those tests actually run, and each step sets E2E_REQUIRE_WEBGPU so that a runner
+    # with no adapter fails it instead of skipping it.
     # The specs take the scene-webgl project's browser channel and GPU flags themselves, so they
     # run under the chromium project with the browsers installed below.
     # The live-view start-up spec runs here too, in the scene-webgl project. Its last test is the
@@ -511,6 +515,15 @@ jobs:
           E2E_REQUIRE_WEBGPU: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-wall-numbers.json
         run: pnpm exec playwright test --project=chromium e2e/tests/journeys/a-wall-has-one-number-in-both-views.spec.ts --reporter=list,json --output=test-results/wall-numbers
+      - name: Box gutter journey (chromium project)
+        # Two tests that take about four seconds each on the development Mac. Each may take up to
+        # 30 s, and retries: 2 can run a failed test three times, so five minutes ends a hung run
+        # early.
+        timeout-minutes: 5
+        env:
+          E2E_REQUIRE_WEBGPU: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-box-gutters.json
+        run: pnpm exec playwright test --project=chromium e2e/tests/journeys/add-box-gutters-to-a-roof-in-the-inspector.spec.ts --reporter=list,json --output=test-results/box-gutters
       - name: Live-view start-up spec (scene-webgl project)
         # The run takes about eight seconds on the development Mac. The visual-regression step
         # and the perceived-color journey step take 10 to 21 seconds on this runner. Each test
@@ -532,7 +545,7 @@ jobs:
           E2E_REQUIRE_WEBGPU: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/playwright/live-view-edge-overlay.json
         run: pnpm exec playwright test --project=scene-webgl e2e/tests/scene-edge-overlay-resources.spec.ts --reporter=list,json --output=test-results/edge-overlay
-      # In a green run with no retry pass, the summary of this step must say `Reports read: 7`, one
+      # In a green run with no retry pass, the summary of this step must say `Reports read: 9`, one
       # report for each test step above. A smaller number there means a step wrote no JSON report.
       # In a red run, the steps after the failed one are skipped, so the count is lower.
       # The condition names the first test step only. If it was skipped, no test step ran
