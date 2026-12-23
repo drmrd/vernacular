@@ -12,6 +12,8 @@ related:
     decisions/ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys,
     decisions/ADR-0283-a-tool-is-a-state-machine-behind-one-host-and-one-keyboard-router-owns-every-key,
     decisions/ADR-0115-keyboard-plan-authoring,
+    decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field,
+    decisions/ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body,
   ]
 sourceFiles:
   [
@@ -31,6 +33,7 @@ sourceFiles:
     editor/elements/porch/use-place-porch-steps.ts,
     editor/elements/porch/use-porch-steps-tool-keys.ts,
     editor/elements/porch/use-keyboard-ghost-feedback.ts,
+    editor/elements/porch/use-kept-steps-feedback.ts,
     editor/elements/porch/use-steps-placement.ts,
     editor/elements/porch/porch-steps-props.ts,
     editor/elements/porch/porch-steps-list.tsx,
@@ -41,7 +44,7 @@ sourceFiles:
     editor/plan/keyboard-guard.ts,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0293: "Add steps" previews its flight at the pointer, and the keyboard places it too
@@ -132,6 +135,10 @@ candidate, the same call for every source:
   than the snap radius when a snap takes.
 - **None** when no open side has room for a flight.
 
+The edge of a flight is an edge of the porch outline, for the ghost and for a placed flight. Where
+the piers rise above the deck, the solid deck stands 10 mm behind that line (ADR-0259), so both show
+the same narrow gap at the deck.
+
 The plan point of an aim decides the snap, not its height. Over a side that already holds a flight,
 `withNewPorchSteps` moves the new one into the nearest free stretch, so one side can take several
 flights.
@@ -206,6 +213,24 @@ pointer or the keyboard moves.
 Pointer moves are silent in both views, and a snap is not spoken. A pointer click on "Add steps"
 with the plan shown arms with the sentence "Click an open side of the porch to add steps".
 
+### A measure typed while the placement is armed
+
+The measure fields of the porch apply their value when the typing pauses, before Enter (ADR-0294), so
+the porch can change under an armed placement several times in one edit. The ghost stays at its
+candidate point and is drawn again over the porch as it is, with the marks of that porch, and nothing
+is spoken. The arrow keys and Enter go on from that ghost. An undo while the placement is armed
+does the same. If no ghost shows, or no open side has room any more, the placement shows its start
+again.
+
+Escape in a field takes back the typed value and leaves the placement armed, because the field owns
+its keys. Escape with the focus outside a field ends the placement.
+
+The typed measure and the added flight are always two undo steps. A press on "Add steps" takes the
+focus from the field, which commits the measure before the tool is armed. A press on the plan reaches
+the tool before the field loses the focus. If the value was applied already, the flight's command
+commits it first (ADR-0282). A value typed less than 300 ms before that press follows the flight as
+the later step.
+
 ### Arming with the plan hidden
 
 The tool sets `placesInScene`, so it stays armed in every view (ADR-0292). Whenever the placement is
@@ -216,7 +241,7 @@ them and a click adds them". The armed sentence for a click is not used there, b
 orbit camera a click on the 3D pane adds nothing. A switch back to a view with the plan keeps the
 ghost and its candidate point where they stood, keeps the marks, and drops the notice of the 3D
 pane. The ghost stays there until the next aim, pointer move, or arrow key. Escape ends the
-placement in every view. While the canvas holds the pointer, the first Escape frees the pointer and
+placement in every view, unless a field has the focus. While the canvas holds the pointer, the first Escape frees the pointer and
 the next one ends the placement.
 
 ### The arrow keys in the 3D-only view

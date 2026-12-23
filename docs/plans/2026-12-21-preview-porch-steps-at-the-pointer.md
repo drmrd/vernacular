@@ -771,7 +771,8 @@ with `ghostTreads()` and `ghostSpan()` (plan millimeters read back from the DOM)
   sentence, the marks, the last candidate, the plan handlers through `usePlanGesture`), a new
   `porch-steps-ghost.ts` (candidate to `ToolGhost`), a new `use-porch-steps-candidate.ts` (the
   candidate at a plan point), and `use-porch-steps-tool.ts` reduced or removed. A porch change (an
-  undo while armed) takes the ghost away, and it is drawn again at the next pointer move.
+  undo while armed) takes the ghost away, and it is drawn again at the next pointer move. (Since
+  2026-12-23 the ghost stays and is drawn again over the changed porch, see ADR-0293.)
 
 ### Cycle 9: A click adds the flight the ghost shows, and an open side takes several
 

@@ -11,7 +11,8 @@ Revised 2026-12-18 for the Porch tool (#1515): ADR-0287 (the tool, the starting 
 steps") and ADR-0289 (handles that an element editor defines) explain the edits to sections 3.3,
 3.5, 8, 9.2, and decisions 4 and 5. Revised 2026-12-22 for the steps preview (#1714): ADR-0293
 (the flight that follows the pointer and the keyboard path) and ADR-0292 (placing from the 3D
-pane) explain the edits to sections 8 and 9.4.
+pane) explain the edits to sections 8 and 9.4. Revised 2026-12-23: ADR-0293 also explains what an armed
+placement does while a measure is typed (section 8).
 
 ## 1. Purpose
 
@@ -423,7 +424,12 @@ edge and shows whole, from the deck edge down to the ground. Elsewhere it floats
 click while it is snapped adds exactly that flight, moved into the nearest free stretch when the
 edge already holds one (9.4). The live region says "Steps added", the Select tool returns, and
 the porch stays selected. A click while the flight floats adds nothing, says "Steps go on an open
-side", and leaves the placement armed. The cancel key ends it in every view.
+side", and leaves the placement armed. The cancel key ends it in every view, except in a field, where
+it takes back the typed value.
+
+When the porch changes while the placement is armed, for example by a measure typed in the
+inspector, the flight stays where it stands and is drawn again over the changed porch. The measure
+and the added flight are two undo steps (ADR-0293).
 
 From the keyboard, Enter or Space on the button arms the placement with the flight snapped at the
 starting place, the middle of the longest free stretch of any open edge. The arrow keys move it
