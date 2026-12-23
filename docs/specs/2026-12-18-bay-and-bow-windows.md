@@ -473,12 +473,14 @@ the plan file.
 The size fields come in this order:
 
 1. The depth, from the chosen face of the host wall to the same face of the front.
-2. The length of each facet along the chosen face: left side, front, and right side, as seen from
-   inside the room. A bow shows one length, which all its facets share, and it cannot be typed.
+2. The length of each facet along the chosen face. A canted bay shows the left side, a lock button,
+   the right side, and then the front. Left and right are as seen from inside the room, facing the
+   bay, and a line above the two side fields says so. A box bay shows only the front. A bow shows
+   one length, which all its facets share, and it cannot be typed.
 3. The width. At the outer face it is the distance between the two outside corners where the bay
    meets the wall. At the inner face it is the clear opening in the room wall.
-4. The side angles, left and right, with a link that keeps them equal. The link is on for a bay
-   with one stored angle. A bow shows the facet count here.
+4. On a canted bay, the left side angle and the right side angle. A bow shows the facet count
+   here.
 
 A pure function in `core/bay/` gives these measures from the record and the host wall. It uses the
 mitered corners that the wall footprints use, so a measure in the inspector matches the drawn
@@ -491,10 +493,34 @@ values and lets others follow:
 | A side length | The depth, the width, and the other side | The angle of that side, and the front length        |
 | Front length  | The depth and both sides                 | The width. The middle of the bay stays where it is. |
 | Width         | The depth and both sides                 | The front length                                    |
-| A side angle  | The depth and the width                  | The length of that side, and the front length       |
+| A side angle  | The depth, the width, and the other side | The length of that side, and the front length       |
+
+With the lock on, a left side length or a left side angle sets both sides, so the other side
+follows too.
 
 A depth change keeps the angles, so it changes the side lengths. A user who enters tape measurements
 types the depth first, then the sides, then the front, which is why the fields stand in that order.
+
+The lock button is labeled "Keep both sides equal". It is on for a canted bay with one stored
+angle. While it is on, the right side and the right side angle are read-only and say that they
+follow the left side. They still take focus. When the lock turns on, an unfinished or refused
+entry in either field is dropped.
+
+A press while the lock is on releases it. That stores nothing and makes all four side fields
+editable, and the next typed side stores two angles. A bay that stores two angles shows the lock
+off, even when the two are equal, whether they came from the file, a typed value, or an undo. A
+press then gives both sides the angle of the left side, in one undo step. If the right side angle
+was different, a status line under the button gives the new length, for example "Right side set to
+0.693 m to match the left side." If a rule refuses the press, the lock stays off and the inspector
+shows the message of the rule. On a released bay that still stores one angle, a press turns the
+lock on and stores nothing. That press also ends the message about a refused right side angle, whose
+entry it drops. The message about any other refused entry stays.
+
+The status line empties at the next change of the bay, undo and redo included, at the next press
+of the lock, and when "Measure at" changes, because its length belongs to one face. A release
+lasts while the bay stays selected. A change to a box bay or a bow also ends it, so the lock is on
+when the bay is a canted bay again. The lock is not stored: the file already has `sideAngle` and
+the optional `endSideAngle` (section 4.1), so it needs no schema change.
 
 For the sample bay with walls 150 mm thick, the inspector shows a width of 2462 mm, a front of
 1262 mm, and sides of 849 mm at the outer face, and a width of 2338 mm, a front of 1138 mm, and

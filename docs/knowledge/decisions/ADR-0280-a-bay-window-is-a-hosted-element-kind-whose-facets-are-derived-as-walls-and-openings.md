@@ -30,7 +30,7 @@ sourceFiles:
     core/topology/room-records.ts,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0280: A bay window is a hosted element kind whose facets are derived as walls and openings
@@ -326,6 +326,32 @@ post drops wherever the floor would leave less than 100 mm of glass. The three p
 windows, since their floors stay under the post jambs. The canted and box bays keep their 150 mm
 jamb and take no floor yet; the same fold can reach a box bay on a very thick wall, which is left
 for a follow-up. The stored record does not change, so no schema revision follows.
+
+## Note (2026-12-23): a lock button keeps the two sides of a canted bay equal
+
+Section 9.2 of the design specification changed, and this note records why. The inspector of a
+canted bay had a link that kept the two side angles equal. It did not cover the side lengths: a
+length typed for one side changed that side alone and switched the link off without saying so,
+and a tape measure gives lengths, not angles.
+
+The link is now a lock button, "Keep both sides equal", between the fields "Left side" and "Right
+side". With the lock on, a length or an angle typed for the left side sets both sides, and the
+right side and its angle are read-only. A press then releases the lock and stores nothing. A bay that
+stores two angles shows the lock off, and a press gives both sides the angle of the left side in
+one undo step. The left side was taken because it is read and typed first. The press changes the
+right side, so a status line gives its new length, and a rule can refuse the press, which leaves
+the bay as it was. A change of "Measure at" empties the status line, since the length in it was
+read at the other face. A change to a box bay or a bow ends a release, so the lock is on again
+when the bay is canted once more.
+
+The lock is editor state and is not stored. `sideAngle` and the optional `endSideAngle` of ruling
+2 already hold equal and unequal sides, so there is no schema change. A release is lost when the
+bay is deselected, and a bay with one stored angle then shows the lock on.
+
+Tests: `editor/elements/bay/bay-inspector-side-lock.test.tsx`,
+`editor/elements/bay/bay-inspector-side-lock-status.test.tsx`,
+`editor/elements/bay/bay-inspector-side-lock-changes.test.tsx`, and
+`editor/elements/bay/bay-inspector-press-refusal.test.tsx`.
 
 ## References
 
