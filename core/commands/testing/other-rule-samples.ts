@@ -1,7 +1,5 @@
-// The commands that break the rules that belong to no one family: the measures of a chimney, the
-// delta of a move, a floor that the document does not have, an opening that the floor does not
-// hold, a new opening on a wall that the floor does not hold, a new opening where a bay or
-// another opening takes up its wall, and a new opening that reaches past the end of its wall.
+// The commands that break the rules that belong to no one family, with one command or more for
+// each rule. The schema fixture is the project that they are sent against.
 
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
@@ -9,6 +7,7 @@ import { setChimney } from '../handlers/chimney-commands'
 import { setSiteGradeElevation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
+import { addWall } from '../handlers/wall-commands'
 import { createOpening } from '../../model/factories'
 import { boxRoof } from './box-roof'
 import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from './extensions-fixture'
@@ -23,6 +22,7 @@ const SAMPLE_POSITION_MM = 500
 const IN_THE_MAIN_BAY_MM = 2900
 const ON_THE_MAIN_OPENING_MM = 1500
 const BEYOND_THE_MAIN_WALL_MM = 5000
+const CLEAR_OF_THE_WALLS = { x: -5000, y: -5000 }
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
@@ -84,4 +84,7 @@ export const OTHER_RULE_SAMPLES = [
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_ON_AN_OPENING)),
   entry('opening/within-wall', () => placeOpening(ids.groundFloor, OPENING_PAST_THE_END)),
   entry('opening/minimum-width', () => placeOpening(ids.groundFloor, TOO_NARROW_OPENING)),
+  entry('wall/minimum-length', () =>
+    addWall(ids.groundFloor, CLEAR_OF_THE_WALLS, CLEAR_OF_THE_WALLS),
+  ),
 ]
