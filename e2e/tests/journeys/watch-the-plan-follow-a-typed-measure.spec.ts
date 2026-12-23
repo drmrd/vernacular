@@ -3,6 +3,7 @@ import {
   armTool,
   CLOSED_ROOM,
   drawClosedRoom,
+  editAndWaitForTheSave,
   gotoEditor,
   openPlantedProject,
   selectors,
@@ -10,7 +11,8 @@ import {
 
 // A person types a measure in the inspector and watches the plan follow before Enter. Escape gives
 // back the drawing from before the edit and leaves nothing to undo. Enter makes the whole edit one
-// undo step. A value that a rule refuses says why, and the field stays open.
+// undo step. A value that a rule refuses says why, and the field stays open. A reload before Enter
+// asks first, and a person who stays can go on with the edit.
 
 const TYPED_WIDTH = '1.2'
 const REFUSED_WIDTH = '0'
@@ -39,6 +41,16 @@ async function select(page: Page, name: string): Promise<void> {
   await proxy.focus()
   await page.keyboard.press('Enter')
   await expect(proxy).toHaveAttribute('aria-selected', 'true')
+}
+
+/** Reloads as a person does who then chooses to stay, and gives the kind of question that was asked. */
+async function reloadAndStay(page: Page): Promise<string> {
+  const question = page.waitForEvent('dialog')
+  const reload = page.evaluate(() => window.location.reload())
+  const dialog = await question
+  await dialog.dismiss()
+  await reload
+  return dialog.type()
 }
 
 async function placeAPorchAgainstTheRoom(page: Page): Promise<void> {
@@ -98,6 +110,29 @@ test.describe('Watching the plan follow a typed measure', () => {
     // The edit that Escape took back left no step, so there is nothing more to undo and one redo.
     await selectors.undoButton(page).click()
     await selectors.redoButton(page).click()
+    await expect(width).toHaveValue(TYPED_WIDTH)
+  })
+
+  test('asks before a reload in the middle of an edit, and keeps the value for a person who stays', async ({
+    page,
+  }) => {
+    await openPlantedProject(page)
+    await select(page, 'Chimney 1')
+    const width = page.getByLabel('Width')
+    await width.click()
+    const firstPlan = await drawnPlan(page)
+    await typeOver(width, TYPED_WIDTH)
+    await expect.poll(() => drawnPlan(page)).not.toBe(firstPlan)
+    const typedPlan = await drawnPlan(page)
+
+    expect(await reloadAndStay(page)).toBe('beforeunload')
+
+    await expect(width).toHaveValue(TYPED_WIDTH)
+    expect(await drawnPlan(page)).toBe(typedPlan)
+    await editAndWaitForTheSave(page, () => width.press('Enter'))
+    // Playwright's Firefox reports no load for a second reload after one that was called off.
+    await page.goto('/')
+    await select(page, 'Chimney 1')
     await expect(width).toHaveValue(TYPED_WIDTH)
   })
 
