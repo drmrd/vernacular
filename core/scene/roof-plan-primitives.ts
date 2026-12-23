@@ -13,6 +13,7 @@ const STYLE_OF_LINE_KIND: Readonly<Record<RoofLineKind, Readonly<PlanStyle>>> = 
   hip: CREASE_STYLE,
   valley: CREASE_STYLE,
   break: CREASE_STYLE,
+  gutter: CREASE_STYLE,
 }
 
 const LOWER_ROOF_FILL_STYLE: Readonly<PlanStyle> = { fill: 'surfaceFill' }

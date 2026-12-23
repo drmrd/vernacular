@@ -4,7 +4,15 @@ import { dot } from '../geometry/vector'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import { hasEdge, type RoofFace, roofFaces } from './roof-faces'
 
-export type RoofLineKind = 'eave' | 'rake' | 'abutment' | 'ridge' | 'hip' | 'valley' | 'break'
+export type RoofLineKind =
+  | 'eave'
+  | 'rake'
+  | 'abutment'
+  | 'ridge'
+  | 'hip'
+  | 'valley'
+  | 'break'
+  | 'gutter'
 
 export interface RoofLine {
   kind: RoofLineKind

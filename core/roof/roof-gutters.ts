@@ -6,6 +6,7 @@ import type { Point } from '../model/types'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import type { RoofEaveEndCorners, RoofFascia } from './roof-eaves'
 import type { RoofFace } from './roof-faces'
+import type { RoofLine } from './roof-lines'
 import { eaveLineHeight } from './soffit-height'
 
 /** The level floor of a trough. The corners run counterclockwise seen from above; it faces up. */
@@ -132,20 +133,23 @@ function sidesOf(body: RoofBody, trough: Trough): RoofGutterSide[] {
   ]
 }
 
+function atHeight({ x, y }: Point, height: number): RoofPoint {
+  return { x, y, height }
+}
+
 /** The face that closes the trough along the edge, from the floor up to the roof surface. */
 function endAlong(body: RoofBody, trough: Trough, { from, to }: TroughEdge): RoofGutterEnd {
   const { edgeId, eaveLine, floorHeight } = trough
-  const at = ({ x, y }: Point, height: number): RoofPoint => ({ x, y, height })
   const surfaceHeight = (point: Point): number =>
     eaveLineHeight(body) + body.roof.pitch * signedDistance(point, eaveLine)
   return {
     roofId: body.roof.id,
     edgeId,
     corners: [
-      at(from, floorHeight),
-      at(to, floorHeight),
-      at(to, surfaceHeight(to)),
-      at(from, surfaceHeight(from)),
+      atHeight(from, floorHeight),
+      atHeight(to, floorHeight),
+      atHeight(to, surfaceHeight(to)),
+      atHeight(from, surfaceHeight(from)),
     ],
   }
 }
@@ -217,4 +221,15 @@ export function facesBehindTroughs(
     )
     return { ...face, corners }
   })
+}
+
+/** A line along the top of the back side of each trough, where the roof face starts. */
+export function gutterLines({ sides }: RoofGutterParts): RoofLine[] {
+  return sides
+    .filter(({ kind }) => kind === 'back')
+    .map(({ from, to, top }) => ({
+      kind: 'gutter',
+      from: atHeight(from, top),
+      to: atHeight(to, top),
+    }))
 }
