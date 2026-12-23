@@ -215,7 +215,10 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
     return { project, dispatcher, derive, graph, oldHeight: wallHeights(graph, GROUND_FLOOR_ID) }
   }
 
-  function expectGroundRoomsAndWallsRebuiltAndTheRestKept(next: SceneGraph, previous: SceneGraph) {
+  function expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(
+    next: SceneGraph,
+    previous: SceneGraph,
+  ) {
     for (const kindId of ['wall', 'room']) {
       expectOtherNodes({ next: next, previous: previous }, kindId, GROUND_FLOOR_ID)
     }
@@ -235,7 +238,7 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
 
     expect(new Set(wallHeights(next, GROUND_FLOOR_ID))).toEqual(new Set([NEW_CEILING_HEIGHT_MM]))
     expect(wallHeights(next, UPPER_FLOOR_ID)).toEqual(wallHeights(graph, UPPER_FLOOR_ID))
-    expectGroundRoomsAndWallsRebuiltAndTheRestKept(next, graph)
+    expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(next, graph)
     expect(next).toEqual(deriveSceneGraph(project))
   })
 
@@ -248,7 +251,7 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
     const next = derive(project)
 
     expect(wallHeights(next, GROUND_FLOOR_ID)).toEqual(oldHeight)
-    expectGroundRoomsAndWallsRebuiltAndTheRestKept(next, raised)
+    expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(next, raised)
     expect(next).toEqual(deriveSceneGraph(project))
   })
 
@@ -263,7 +266,7 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
     const next = derive(project)
 
     expect(new Set(wallHeights(next, GROUND_FLOOR_ID))).toEqual(new Set([NEW_CEILING_HEIGHT_MM]))
-    expectGroundRoomsAndWallsRebuiltAndTheRestKept(next, undone)
+    expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(next, undone)
     expect(next).toEqual(deriveSceneGraph(project))
   })
 })

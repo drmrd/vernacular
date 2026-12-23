@@ -110,6 +110,38 @@ describe('a warm scene graph deriver after an edit that changes the floor struct
     expect(next).not.toHaveProperty('slabThickness')
   })
 
+  it('takes the depth away when the floor comes down to the elevation of the floor below', () => {
+    const level = houseWith(ground, { ...upper, elevation: ground.elevation })
+
+    const { next } = roomAcross(houseWith(ground, upper), level, 'upper')
+
+    expect(next).not.toHaveProperty('slabThickness')
+  })
+
+  it('follows the first of two floors below at one elevation when the list is reordered', () => {
+    const annex = { ...roomFloor('annex', ground.elevation), defaultCeilingHeight: 2600 }
+    const before = houseWith(ground, annex, upper)
+
+    const { previous, next } = roomAcross(before, houseWith(annex, ground, upper), 'upper')
+
+    expect(previous).toHaveProperty('slabThickness', DEPTH)
+    expect(next).toHaveProperty('slabThickness', 200)
+  })
+
+  it('tells no depth apart from the placeholder, in both directions', () => {
+    const alone = houseWith(upper)
+    const crowded = houseWith({ ...ground, defaultCeilingHeight: 2780 }, upper)
+    const derive = createSceneGraphDeriver()
+
+    const absent = roomOf(derive(alone), 'upper')
+    const placeholder = roomOf(derive(crowded), 'upper')
+    const absentAgain = roomOf(derive(alone), 'upper')
+
+    expect(absent).not.toHaveProperty('slabThickness')
+    expect(placeholder).toHaveProperty('slabThickness', PLACEHOLDER_DEPTH)
+    expect(absentAgain).not.toHaveProperty('slabThickness')
+  })
+
   it.each([
     ['ceiling height', setFloorCeilingHeight('ground', 2600), 200],
     ['elevation', setFloorElevation('ground', 100), 262],
@@ -139,6 +171,11 @@ describe('a warm scene graph deriver after an edit that leaves the floor structu
     [
       'a wall of the floor below changes',
       [{ ...ground, walls: ground.walls.slice(1) }, upper, attic],
+    ],
+    ['the floor list is reordered', [attic, upper, ground]],
+    [
+      'the floor and the floor below are raised together',
+      [{ ...ground, elevation: 100 }, { ...upper, elevation: UPPER_ELEVATION + 100 }, attic],
     ],
   ])('keeps the room node, with its depth, when %s', (_edit, floors) => {
     const { previous, next } = roomAcross(
