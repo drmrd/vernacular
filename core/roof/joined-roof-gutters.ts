@@ -15,7 +15,6 @@ import {
   atHeight,
   endAlong,
   isAlongTrough,
-  NO_GUTTER_PARTS,
   type RoofGutterEnd,
   type RoofGutterParts,
   sharesEdge,
@@ -29,7 +28,7 @@ import { facesSplitAtCorners } from './roof-line-segments'
 import { hiddenRegionsOfPlane } from './visible-roof-faces'
 
 /** The troughs of the body on its own, not cut by any other body. */
-export function troughsOfBody(body: RoofBody): Trough[] {
+function troughsOfBody(body: RoofBody): Trough[] {
   if (body.roof.outline.every(({ gutter }) => gutter === undefined)) return []
   const faces = roofFaces(body)
   return troughsOf(body, faces, roofEaves(body, faces).fascias)
@@ -39,7 +38,7 @@ export function troughsOfBody(body: RoofBody): Trough[] {
 const GUTTER_END_MIN_LENGTH_MM = 1
 
 /** A trough of a body among others. */
-interface CutTrough {
+export interface CutTrough {
   placed: PlacedRoofBody
   trough: Trough
   /** The convex pieces of the floor that no other body hides, at the height of the floor. */
@@ -69,7 +68,10 @@ function edgesAround(pieces: readonly RoofFace[]): TroughEdge[] {
  * At an inside corner the floors of both bodies lie inside the eave of the other, so a cut at the
  * height of the floor would leave a hole there (ADR-0291).
  */
-function cutTroughsOf(placed: PlacedRoofBody, others: readonly PlacedRoofBody[]): CutTrough[] {
+export function cutTroughsOf(
+  placed: PlacedRoofBody,
+  others: readonly PlacedRoofBody[],
+): CutTrough[] {
   const { roof } = placed.body
   const planes = eavePlanes(roof)
   return troughsOfBody(placed.body).map((trough) => {
@@ -129,20 +131,16 @@ function endsOf(cut: CutTrough, cutTroughs: readonly CutTrough[]): RoofGutterEnd
 }
 
 /**
- * The troughs of the placed body with the parts inside any other body removed. Every side and end
- * comes from the edges of a cut floor, so a trough is closed exactly where its floor stops.
+ * The gutter parts of the placed body, from the cut troughs of every joined body, its own included.
+ * Every side and end comes from the edges of a cut floor, so a trough is closed exactly where its
+ * floor stops.
  */
 export function joinedRoofGutters(
   placed: PlacedRoofBody,
-  others: readonly PlacedRoofBody[],
+  cutTroughs: readonly CutTrough[],
 ): RoofGutterParts {
   const { body } = placed
-  const ownTroughs = cutTroughsOf(placed, others)
-  if (ownTroughs.length === 0) return NO_GUTTER_PARTS
-  const troughsOfOthers = others.flatMap((other) =>
-    cutTroughsOf(other, [placed, ...others.filter((candidate) => candidate !== other)]),
-  )
-  const cutTroughs = [...ownTroughs, ...troughsOfOthers]
+  const ownTroughs = cutTroughs.filter((cut) => cut.placed === placed)
   return {
     floors: ownTroughs.flatMap(({ trough: { edgeId, floorHeight }, floorPieces }) =>
       floorPieces.map(({ corners }) => ({

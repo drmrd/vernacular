@@ -1,7 +1,7 @@
 import { facesIn, joinedBodySetOf, type JoinedBodySet } from './joined-body-set'
 import { joinedGableEndWalls } from './joined-gable-end-walls'
 import { joinedRoofEaves } from './joined-roof-eaves'
-import { joinedRoofGutters, troughsOfBody } from './joined-roof-gutters'
+import { joinedRoofGutters } from './joined-roof-gutters'
 import { linesAmong } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofFootprint } from './roof-body'
@@ -20,12 +20,14 @@ export function deriveJoinedRoofGeometry(
 ): RoofGeometry {
   const { body } = placed
   const { soffits, fascias, eaveEnds } = joinedRoofEaves(placed, others, roofEaves(body))
-  const gutters = joinedRoofGutters(placed, others)
+  const cutTroughs = set.flatMap((joined) => joined.cutTroughs)
+  const gutters = joinedRoofGutters(placed, cutTroughs)
+  const ownTroughs = cutTroughs.filter((cut) => cut.placed === placed).map(({ trough }) => trough)
   return {
     roofId: body.roof.id,
     plateHeight: body.plateHeight,
     footprint: roofFootprint(body.roof),
-    faces: facesBehindTroughs(facesIn(set, placed), troughsOfBody(body)),
+    faces: facesBehindTroughs(facesIn(set, placed), ownTroughs),
     lines: [...linesAmong(set, placed), ...gutterLines(gutters)],
     gableEndWalls: joinedGableEndWalls(placed, others),
     soffits,
