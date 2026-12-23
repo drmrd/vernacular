@@ -8,6 +8,7 @@ import {
   DOOR_WIDTH_MM,
   type DraggableKind,
   mountDragPlan,
+  readoutText,
   STAIR_CENTER,
   UPPER,
   WALL_END,
@@ -87,6 +88,30 @@ describe('a drag in progress when its tool is put away or the active floor chang
 
     expect(wallStart(plan)).toEqual(WALL_START)
     expect(plan.session.canUndo()).toBe(false)
+  })
+})
+
+describe('the readout and the wall guide of a wall end drag that its scope discards', () => {
+  it.each([
+    {
+      change: 'another tool becomes the active one',
+      happen: (plan: ReturnType<typeof mountDragPlan>) => plan.changeTool('draw-wall'),
+    },
+    {
+      change: 'the active floor changes',
+      happen: (plan: ReturnType<typeof mountDragPlan>) => plan.changeActiveFloor(UPPER),
+    },
+  ])('go away when $change, with the pointer still held', ({ happen }) => {
+    const plan = draggedWallEnd()
+    expect(readoutText()).not.toBeNull()
+    expect(plan.wallGuide()).not.toEqual([])
+
+    happen(plan)
+
+    expect({ readout: readoutText(), guide: plan.wallGuide() }).toEqual({
+      readout: null,
+      guide: [],
+    })
   })
 })
 
