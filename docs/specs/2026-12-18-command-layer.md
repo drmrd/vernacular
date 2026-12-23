@@ -478,7 +478,7 @@ Overlap almost never makes sense in a building, which is why the owner chose thi
 - A stack ends only above the roof over it, so it crosses every floor between its base and that roof. Two stacks one above the other therefore share the upper floor in nearly every building, and a stack that narrows above a floor cannot yet be drawn as two stacked records. That needs a stack that can end at a floor, a model change with its own issue. The floor scope already holds for the rare pair whose ranges are apart.
 - The floors a stack crosses follow the roofs and the floor elevations. A roof or floor edit does not check this rule, so it can leave two stacks overlapping on a floor they now share. Such a project is listed when it opens (section 10.4).
 
-No refusal stays the habit of one tool: every refusal the editor made has a project rule beneath it.
+Each of these refusals now has a project rule beneath it. One refusal of the editor still has none: that a porch stands clear of the house. The Porch tool asks it when a porch is placed, and a porch handle asks it by drag and by arrow key (ADR-0289). A command accepts a porch that overlaps the house, and the report of section 10.4 does not list it.
 
 Conditions that stay faults and keep throwing a plain error, because only a programming mistake can cause them: an element kind that is not registered, a duplicate id in a new element, a room record that does not exist, and a furniture fit that is not known.
 
