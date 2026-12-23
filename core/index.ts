@@ -1269,6 +1269,7 @@ export {
   MAXIMUM_ROOF_PITCH,
   MINIMUM_ROOF_EDGES,
   MINIMUM_ROOF_EDGE_LENGTH_MM,
+  allowedRoofPitch,
   checkedRoof,
 } from './roof/roof-rules'
 export type { RoofBodyPlane, RoofBody, RoofPoint } from './roof/roof-body'
