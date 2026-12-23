@@ -5,10 +5,13 @@ import {
   setRoofEdgeGutters,
   type Project,
   type Roof,
+  type RoofEdge,
   type RoofGutter,
 } from '../../../core'
 import { SectionLabel, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
+import { gutteredEaves } from './guttered-eaves'
+import { SharedGutterFields } from './roof-gutter-fields'
 
 const GUTTERS = 'Gutters'
 const GUTTERS_HINT =
@@ -19,6 +22,37 @@ function gutterOfPeriod(project: Project, floorId: string): RoofGutter {
   return { kind: 'box', width, depth, liner }
 }
 
+interface AllEavesCheckboxProps {
+  eaves: readonly RoofEdge[]
+  newGutter: RoofGutter
+  onChange: (gutters: Record<string, RoofGutter | null>) => void
+}
+
+/** One checkbox for all eaves: partly checked while some of them have a gutter. */
+function AllEavesCheckbox({ eaves, newGutter, onChange }: AllEavesCheckboxProps) {
+  const bareEaves = eaves.filter(({ gutter }) => gutter === undefined)
+  const everyEaveHasGutter = bareEaves.length === 0
+  const toggle = () => {
+    const changed = everyEaveHasGutter ? eaves : bareEaves
+    const gutter = everyEaveHasGutter ? null : newGutter
+    onChange(Object.fromEntries(changed.map(({ id }) => [id, gutter])))
+  }
+  return (
+    <label>
+      <input
+        type="checkbox"
+        ref={(checkbox) => {
+          if (checkbox === null) return
+          checkbox.indeterminate = !everyEaveHasGutter && bareEaves.length < eaves.length
+        }}
+        checked={everyEaveHasGutter}
+        onChange={toggle}
+      />
+      Box gutters on all eaves
+    </label>
+  )
+}
+
 interface RoofGutterGroupProps {
   roof: Roof
   floorId: string
@@ -26,18 +60,12 @@ interface RoofGutterGroupProps {
   dispatch: ElementInspectorProps['dispatch']
 }
 
-/** One checkbox for all eaves: partly checked while some of them have a gutter. */
+/** The box gutters of a roof: on all eaves at once, and the size they share. */
 export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutterGroupProps) {
   const hintId = useId()
   const eaves = roof.outline.filter(({ kind }) => kind === 'eave')
-  const bareEaves = eaves.filter(({ gutter }) => gutter === undefined)
-  const everyEaveHasGutter = bareEaves.length === 0
-  const toggle = () => {
-    const changed = everyEaveHasGutter ? eaves : bareEaves
-    const gutter = everyEaveHasGutter ? null : gutterOfPeriod(project, floorId)
-    const gutters = Object.fromEntries(changed.map(({ id }) => [id, gutter]))
+  const changeGutters = (gutters: Record<string, RoofGutter | null>) =>
     dispatch(setRoofEdgeGutters(floorId, roof.id, gutters))
-  }
   return (
     <div role="group" aria-label={GUTTERS} aria-describedby={hintId}>
       <Stack gap="space-1">
@@ -45,18 +73,18 @@ export function RoofGutterGroup({ roof, floorId, project, dispatch }: RoofGutter
         <p id={hintId} className="ds-field__hint">
           {GUTTERS_HINT}
         </p>
-        <label>
-          <input
-            type="checkbox"
-            ref={(checkbox) => {
-              if (checkbox === null) return
-              checkbox.indeterminate = !everyEaveHasGutter && bareEaves.length < eaves.length
-            }}
-            checked={everyEaveHasGutter}
-            onChange={toggle}
-          />
-          Box gutters on all eaves
-        </label>
+        <AllEavesCheckbox
+          eaves={eaves}
+          newGutter={gutterOfPeriod(project, floorId)}
+          onChange={changeGutters}
+        />
+        <SharedGutterFields
+          key={roof.id}
+          roofId={roof.id}
+          eaves={gutteredEaves(eaves)}
+          units={project.meta.units}
+          onChange={changeGutters}
+        />
       </Stack>
     </div>
   )

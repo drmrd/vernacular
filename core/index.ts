@@ -1322,6 +1322,7 @@ export type {
 export { NO_GUTTER_PARTS } from './roof/roof-gutters'
 export type { RoofGutterFit } from './roof/roof-gutter-fit'
 export { roofGutterFit } from './roof/roof-gutter-fit'
+export { sameRoofGutter } from './scene/overlapping-roof-bodies'
 export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
 export { roofSurfaceHeightAt } from './roof/roof-surface-height'

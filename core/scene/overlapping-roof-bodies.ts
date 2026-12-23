@@ -105,7 +105,11 @@ const ROOF_COMPARISONS = {
   plateHeight: IRRELEVANT,
 } satisfies Record<keyof Roof, Comparison<Roof>>
 
-function sameRoofGutter(first: RoofGutter | undefined, second: RoofGutter | undefined): boolean {
+/** Whether two gutters agree in every field, or neither is there. */
+export function sameRoofGutter(
+  first: RoofGutter | undefined,
+  second: RoofGutter | undefined,
+): boolean {
   if (first === undefined || second === undefined) return first === second
   return sameByTable(ROOF_GUTTER_COMPARISONS, first, second)
 }
