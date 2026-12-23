@@ -5,14 +5,15 @@ import { DEFAULT_BAY_JAMB_MM } from '../registries/bay-types'
 import { builtinElementTypes, openingTypeProjects } from '../registries/element-types'
 import { getEntry } from '../registries/registry'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
+import { facetFaceSpans, type BayFace, type FacetFaceSpan } from './bay-face-measures'
 import { bayForm, facetLengths } from './bay-facets'
 import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 import { checkWindowHeights } from './bay-value-rules'
-import { bowArc } from './bow-arc'
 
 /** The least solid wall at the start and at the end of a facet, in millimeters. */
 export type FacetJambs = readonly [start: number, end: number]
 
+const BAY_FACES: readonly BayFace[] = ['outer', 'inner']
 const BOX_POST_MM = 100
 const SOLID_POST_MM = 50
 const LEAST_GLASS_MM = 100
@@ -101,19 +102,18 @@ function isHostWall(bay: Bay, neighbor: number): boolean {
 
 /**
  * How far the corner of the shorter face of a mitered corner stands back from the corner of the
- * centerline. Between two facets the shorter face is the room face. At the host wall it is the
- * exterior face when the host wall is the thicker, and the room face otherwise.
+ * centerline. The shorter face is the one of the two that stands back the farther.
  */
 function miterSetback({ bay, hostThickness }: HostedBay, index: number, side: -1 | 1): number {
-  const { halfAngle, turn } = bowArc(bay)
-  const facetThickness = bay.wallThickness ?? hostThickness
-  if (!isHostWall(bay, index + side)) return (facetThickness / 2) * Math.tan(turn / 2)
-  const cornerTurn = halfAngle - turn / 2
-  const across = hostThickness - facetThickness * Math.cos(cornerTurn)
-  return Math.abs(across) / (2 * Math.sin(cornerTurn))
+  const length = facetLengths(bay)[index] as number
+  const setbacks = BAY_FACES.map((face) => {
+    const { start, end } = facetFaceSpans(bay, hostThickness, face)[index] as FacetFaceSpan
+    return side === -1 ? start : length - end
+  })
+  return Math.max(...setbacks)
 }
 
-/** The least jamb at an end of a facet of a bow: the window keeps clear of the mitered corner. */
+/** The least jamb at an end of a facet: the window keeps clear of the mitered corner. */
 function miterJamb(hosted: HostedBay, index: number, side: -1 | 1): number {
   return miterSetback(hosted, index, side) + LEAST_JAMB_PAST_MITER_MM
 }
@@ -154,16 +154,17 @@ function droppedPostJamb(hosted: HostedBay, index: number, side: -1 | 1): number
 }
 
 function jambAt(hosted: HostedBay, index: number, side: -1 | 1): number {
-  return Math.max(droppedPostJamb(hosted, index, side), miterJamb(hosted, index, side))
+  const isBow = bayForm(hosted.bay) === 'bow'
+  const jamb = isBow ? droppedPostJamb(hosted, index, side) : jambOf(hosted.bay)
+  return Math.max(jamb, miterJamb(hosted, index, side))
 }
 
 /**
  * The jambs of a facet. A bow gives each facet half of the post that it shares with its neighbor,
- * and the whole jamb of its own sash at the host wall, and never less than its miter asks. Other
- * bays keep the jamb of their glazing.
+ * and the whole jamb of its own sash at the host wall. Other bays keep the jamb of their glazing.
+ * No end of any bay has less than its miter asks.
  */
 function facetJambs(hosted: HostedBay, index: number): FacetJambs {
-  if (bayForm(hosted.bay) !== 'bow') return [jambOf(hosted.bay), jambOf(hosted.bay)]
   return [jambAt(hosted, index, -1), jambAt(hosted, index, 1)]
 }
 
