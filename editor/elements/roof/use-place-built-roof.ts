@@ -1,7 +1,12 @@
-import { addRoofs, resolvePeriod, roofPresetFor, ROOF_KIND_ID } from '../../../core'
+import {
+  addRoofs,
+  repeatsRoofFootprint,
+  resolvePeriod,
+  roofPresetFor,
+  ROOF_KIND_ID,
+} from '../../../core'
 import { useEditorSession, useSelection } from '../../../bridge'
 import type { PlacementResult } from '../../plan/outline-corners'
-import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
 import type { RoofRequest } from './roof-request'
 import { roofPlacedSentence } from './roof-tool-messages'
 import { roofsAgainstWalls } from './roofs-against-walls'
@@ -18,7 +23,8 @@ export function usePlaceBuiltRoof(): PlaceBuiltRoof {
     if ('notice' in built) return { refusal: built.notice }
     const { roof } = built
     const placed = roofsAgainstWalls(project, targetFloorId, [roof])
-    if (placed.roofs.some((set) => isRoofCoveredOnFloor(project, targetFloorId, set))) {
+    const standing = project.floors.find((floor) => floor.id === targetFloorId)?.roofs ?? []
+    if (placed.roofs.some((set) => repeatsRoofFootprint(set, standing))) {
       return { refusal: coveredNotice }
     }
     const outcome = session.dispatch(addRoofs(targetFloorId, placed.roofs))
