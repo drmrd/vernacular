@@ -18,7 +18,6 @@ const meta: Meta<typeof BaySizeFields> = {
     preferences: preferencesForUnits('metric'),
     onChange: fn(),
     onPress: fn(),
-    dismissRefusal: fn(),
   },
 }
 
