@@ -90,7 +90,7 @@ const addStairHandler: CommandHandler<Project, AddStairParams> = {
     const { fromFloorId } = params.stair.connection
     const startFloor = state.floors.find((floor) => floor.id === fromFloorId)
     requireRule(
-      startFloor === undefined || floorAboveOf(state.floors, startFloor) !== undefined,
+      startFloor !== undefined && floorAboveOf(state.floors, startFloor) !== undefined,
       'stair/floor-above',
       'A stair must start on a floor that has a floor above it',
     )
