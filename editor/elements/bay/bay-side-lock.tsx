@@ -15,14 +15,18 @@ export function BaySidePair({ lock, left, right }: BaySidePairProps): ReactEleme
   const Padlock = lock.locked ? Lock : LockOpen
   return (
     <>
-      <p>Left and right are as seen from inside the room, facing the bay.</p>
+      <div className="ds-field__hint">
+        Left and right are as seen from inside the room, facing the bay.
+      </div>
       <LengthField {...left} />
       <div>
         <IconButton labeled aria-pressed={lock.locked} onClick={lock.toggle}>
           <Padlock size={16} aria-hidden="true" />
           <span>Keep both sides equal</span>
         </IconButton>
-        <div role="status">{lock.status}</div>
+        <div role="status" className="ds-field__hint">
+          {lock.status}
+        </div>
       </div>
       <LengthField {...right} {...lock.follower} />
     </>
