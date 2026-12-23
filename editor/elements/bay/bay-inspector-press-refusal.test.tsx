@@ -149,3 +149,60 @@ describe('a press in a bay inspector that no rule refuses', () => {
     expect(storedBay(session)?.facets?.[1]?.window?.height).toBe(1200)
   })
 })
+
+describe('the alert of a refused side angle when the lock is pressed', () => {
+  it('clears with the refused entry, and the field shows the left angle again', async () => {
+    const user = userEvent.setup()
+    const { session } = renderBayInspector()
+    await user.click(lockButton())
+    await enter('Right side angle', '5')
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await user.click(lockButton())
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('45')
+    expect(session.canUndo()).toBe(false)
+    expect(storedBay(session)?.sideAngle).toBe(45)
+  })
+
+  it('does not stand when the entry is still uncommitted as the lock is pressed', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+    await user.click(lockButton())
+    await user.clear(screen.getByLabelText('Right side angle'))
+    await user.type(screen.getByLabelText('Right side angle'), '5')
+
+    await user.click(lockButton())
+
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('clears for a bay that stores two side angles', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+    await user.click(lockButton())
+    await enter('Right side angle', '60')
+    await enter('Right side angle', '5')
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await user.click(lockButton())
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('45')
+  })
+
+  it('stays for a refused angle of the left side, whose entry the lock does not drop', async () => {
+    const user = userEvent.setup()
+    renderBayInspector()
+    await user.click(lockButton())
+    await enter('Left side angle', '5')
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await user.click(lockButton())
+
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('Left side angle')).toHaveValue('5')
+    expect(screen.getByRole('alert')).toBeVisible()
+  })
+})
