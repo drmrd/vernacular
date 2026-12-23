@@ -12,7 +12,8 @@ import { AngleField } from '../../plan/angle-field'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
 import { ChimneyFinishSection } from './chimney-finish-section'
-import type { CommitOutcome } from '../../plan/rejection-message'
+import { rejectionMessage, type CommitOutcome } from '../../plan/rejection-message'
+import { useToolFeedback } from '../../tools/tool-feedback-context'
 
 interface ChimneyMeasureFieldsProps {
   chimney: Chimney
@@ -60,17 +61,19 @@ interface BaseFloorFieldProps {
 }
 
 function BaseFloorField({ chimney, floors, onChange }: BaseFloorFieldProps) {
+  const { show } = useToolFeedback()
   const selectId = `chimney-base-floor-${chimney.id}`
+  const choose = (baseFloorId: string): void => {
+    if (baseFloorId === chimney.baseFloorId) return
+    const refusal = rejectionMessage(onChange({ baseFloorId }))
+    if (refusal !== null) show({ notice: refusal })
+  }
   return (
     <Field htmlFor={selectId} label="Base floor">
       <select
         id={selectId}
         value={chimney.baseFloorId}
-        onChange={(event) => {
-          if (event.target.value !== chimney.baseFloorId) {
-            onChange({ baseFloorId: event.target.value })
-          }
-        }}
+        onChange={(event) => choose(event.target.value)}
       >
         {floors.some((floor) => floor.id === chimney.baseFloorId) ? null : (
           <option value={chimney.baseFloorId} disabled>
