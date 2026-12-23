@@ -50,6 +50,10 @@ export interface WallEditing extends PlanDragHandlers {
   readout: DragReadout | undefined
 }
 
+function rawWallId(wall: WallSceneNode): string {
+  return wall.id.slice(WALL_NODE_PREFIX.length)
+}
+
 /** The endpoint not being dragged; its position is the snap/preview origin and the fixed end of the wall. */
 function anchorEndpoint(wall: WallSceneNode, dragged: WallEnd): Point {
   const path = wall.path
@@ -91,26 +95,39 @@ function endpointMoveCommands(drag: EndpointDrag, snapped: Point): readonly Proj
   if (samePoint(snapped, draggedEndpoint(drag.wall, drag.end))) {
     return []
   }
-  const wallId = drag.wall.id.slice(WALL_NODE_PREFIX.length)
-  return [moveWallEndpoint(drag.wall.floorId, wallId, drag.end, snapped)]
+  return [moveWallEndpoint(drag.wall.floorId, rawWallId(drag.wall), drag.end, snapped)]
+}
+
+/**
+ * The walls without the facets of the bays on the dragged wall. Those turn with the wall at each
+ * step, so an end that snapped to them would move while the pointer stands still.
+ */
+function withoutOwnFacets(
+  walls: DrawPlanOptions['walls'],
+  dragged: WallSceneNode,
+): DrawPlanOptions['walls'] {
+  const draggedId = rawWallId(dragged)
+  return walls.filter((wall) => wall.hostWallId !== draggedId)
 }
 
 /** The snapped point of the dragged end, joined to the other walls. */
 function joinedEnd(drag: EndpointDrag, snapped: Point, walls: DrawPlanOptions['walls']): Point {
-  const otherWalls = walls.filter((wall) => wall.id !== drag.wall.id)
+  const otherWalls = withoutOwnFacets(walls, drag.wall).filter((wall) => wall.id !== drag.wall.id)
   return joinPointerPoint(snapped, deriveWallNetwork(otherWalls))
 }
 
 /**
- * The walls as the press found them: the session's document holds the dragged wall where the drag
- * has put it, and the end must not snap to itself.
+ * The walls that the end snaps to, as the press found them: the session's document holds the
+ * dragged wall where the drag has put it, and the end must not snap to itself.
  */
 function wallsAtPress(
   walls: DrawPlanOptions['walls'],
   drag: EndpointDrag | null,
 ): DrawPlanOptions['walls'] {
   if (drag === null) return walls
-  return walls.map((wall) => (wall.id === drag.wall.id ? drag.wall : wall))
+  return withoutOwnFacets(walls, drag.wall).map((wall) =>
+    wall.id === drag.wall.id ? drag.wall : wall,
+  )
 }
 
 /**
