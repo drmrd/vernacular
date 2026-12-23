@@ -13,6 +13,11 @@ export const SAVED_BY_NEWER_BUILD =
   'A newer version of Vernacular saved this project. The data it added is kept.'
 export const EDIT_REFUSED_AFTER_CLOSE = 'This project is closed, so the edit was not applied.'
 
+function opensWithBreaks(count: number): string {
+  const problems = count === 1 ? '1 problem that needs' : `${count} problems that need`
+  return `This project opened unchanged. It has ${problems} your attention.`
+}
+
 /**
  * Shows each notice of the handle once. A notice held before this hook subscribes goes to its first
  * listener and is then spent, so the second run of the effect under StrictMode gets nothing.
@@ -22,15 +27,19 @@ export function useHandleNotices(handle: DocumentHandle): void {
   useEffect(
     () =>
       handle.onNotice((notice) => {
-        showNotice(notice, warning, info)
+        if (notice === 'breaks-rules') warning(opensWithBreaks(handle.ruleBreaks.length))
+        else showNotice(notice, warning, info)
       }),
     [handle, warning, info],
   )
 }
 
-/** Shows the sentence of one notice. The switch has no default, so a new kind needs its sentence. */
+/**
+ * Shows the sentence of a notice that always has the same one. The switch has no default, so a new
+ * kind needs its sentence.
+ */
 function showNotice(
-  notice: HandleNotice,
+  notice: Exclude<HandleNotice, 'breaks-rules'>,
   warning: (message: string) => void,
   info: (message: string) => void,
 ): void {

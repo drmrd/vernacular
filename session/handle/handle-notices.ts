@@ -1,3 +1,4 @@
+import type { RuleBreak } from '../../core'
 import { callGuarded } from '../guarded-call'
 import type { SaveReport } from '../../storage'
 import type { HandleNotice } from './handle-types'
@@ -51,11 +52,17 @@ export function createHandleNotices(): HandleNotices {
   }
 }
 
+/** What an open found out about the project beside the read. */
+interface OpenFindings {
+  readonly recoveryCopyKept: boolean | undefined
+  readonly ruleBreaks: readonly RuleBreak[]
+}
+
 /** Raises the notices that what an open found calls for. */
 export function raiseOpenNotices(
   notices: HandleNotices,
   opened: OpenedProject,
-  recoveryCopyKept: boolean | undefined,
+  { recoveryCopyKept, ruleBreaks }: OpenFindings,
 ): void {
   if (opened.savedByNewerBuild) {
     notices.raise('saved-by-newer-build')
@@ -65,6 +72,9 @@ export function raiseOpenNotices(
   }
   if (recoveryCopyKept === true) {
     notices.raise('recovery-copy-kept')
+  }
+  if (ruleBreaks.length > 0) {
+    notices.raise('breaks-rules')
   }
 }
 

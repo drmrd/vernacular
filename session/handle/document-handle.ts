@@ -1,3 +1,4 @@
+import { ruleBreaksOf } from '../../core'
 import type { DocumentStore, ProjectLockHold, ProjectSnapshots, SaveReport } from '../../storage'
 import { type Autosave, type AutosaveStatus, createAutosave } from '../autosave/create-autosave'
 import { createEditorSession, type EditorSession } from '../editor-session/editor-session'
@@ -185,7 +186,8 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
   const session = parts.session ?? createEditorSession(opened.project)
   const status = createSaveStatusCell(store.durable, openedFromSecondFile(opened))
   const notices = createHandleNotices()
-  raiseOpenNotices(notices, opened, parts.recoveryCopyKept)
+  const ruleBreaks = ruleBreaksOf(opened.project)
+  raiseOpenNotices(notices, opened, { recoveryCopyKept: parts.recoveryCopyKept, ruleBreaks })
   const reportNotices = reportNoticesTo(notices)
   const storedFlag = createStoredFlag(parts.stored ?? false)
   const writes = listenToWrites({ session, status, reportNotices, records, storedFlag })
@@ -199,6 +201,7 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
     durable: store.durable,
     session,
     snapshots,
+    ruleBreaks,
     saveStatus: status.get,
     subscribe: status.subscribe,
     onNotice: notices.onNotice,

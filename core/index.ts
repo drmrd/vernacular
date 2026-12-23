@@ -72,6 +72,7 @@ export {
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
+export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
 export { floorAboveOf } from './model/floor-above'
 export { isBlankName } from './model/name-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
