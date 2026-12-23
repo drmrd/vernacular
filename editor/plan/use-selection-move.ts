@@ -22,6 +22,7 @@ import {
 } from './move-drag'
 import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
+import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -111,7 +112,7 @@ function moveCommands(
 /**
  * The select-tool move-drag: a press on a selected entity begins a rigid drag of the whole
  * selection, a move shows a `translateElements` of the elements that can move in the session, and
- * the release commits it as one undo step. It sits beneath the endpoint and opening drags and above
+ * the release commits it as one undo step. A step that a rule refuses says why over the plan. It sits beneath the endpoint and opening drags and above
  * the marquee. Inert under any tool but `select`.
  */
 export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
@@ -139,6 +140,7 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
     scope: { tool: deps.tool, activeFloorId: deps.activeFloorId },
     grab: useGrabSelection(deps),
     step,
+    ...useDragRefusal(),
   })
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }
 }
