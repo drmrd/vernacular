@@ -10,6 +10,11 @@ export function requireWithinWall(
   allowedReachMm = 0,
 ): void {
   requireRule(
+    Number.isFinite(opening.position) && Number.isFinite(opening.width),
+    'opening/within-wall',
+    'The position and the width of an opening must be numbers',
+  )
+  requireRule(
     reachPastHostWall(opening, walls) <= allowedReachMm + LENGTH_TOLERANCE_MM,
     'opening/within-wall',
     'The opening would reach past the end of its wall',
