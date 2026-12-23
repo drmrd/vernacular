@@ -143,9 +143,12 @@ function useEntryText(
     text,
     edited,
     error,
+    // The text is rounded, so the shown text stands for the value and not for the number it reads as.
+    showsValue: valueMm !== undefined && text.trim() === entryText(valueMm, entryUnit),
     readOnly,
     setError,
     showValue,
+    showStored: () => showValue(valueMm, entryUnit),
     settle: () => setEdited(false),
     typeText: (typed: string) => {
       setText(typed)
@@ -181,7 +184,7 @@ function useLiveLengthEntry(
     liveEdit,
     storedValue: valueMm,
     storedText: entryText(valueMm, entry.entryUnit),
-    draft: { ...entry, showStored: () => entry.showValue(valueMm, entry.entryUnit) },
+    draft: entry,
     read: (text) => readLength(text, entry.entryUnit),
     send: onCommitMm,
   })
@@ -195,7 +198,8 @@ function committingHandlers(
   const { text, entryUnit, edited, setError, settle, typeText, commitMm, clearValue } = entry
   const commit = (): void => {
     if (entry.readOnly) return
-    commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
+    if (entry.showsValue) entry.showStored()
+    else commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
   }
   return {
     onChange: (event) => typeText(event.currentTarget.value),
@@ -224,7 +228,7 @@ export function useLengthEntry(
   const switchingUnit = useRef(false)
   const entry = useTextInUnit(system, valueMm, actions)
   const live = useLiveLengthEntry(valueMm, entry, actions)
-  const { entryUnit, text, error, showValue, pickUnit } = entry
+  const { entryUnit, text, error, showsValue, showValue, pickUnit } = entry
   const isLive = actions.liveEdit !== undefined
 
   function changeUnit(next: string): void {
@@ -233,7 +237,7 @@ export function useLengthEntry(
     const nextUnit = next as AssumedUnit
     // A touch on a unit button can leave the focus in the input, so no blur has ended the edit.
     if (isLive) live.leave()
-    showValue(isLive ? valueMm : currentMm(text, entryUnit, valueMm), nextUnit)
+    showValue(isLive || showsValue ? valueMm : currentMm(text, entryUnit, valueMm), nextUnit)
     pickUnit(nextUnit)
     switchingUnit.current = false
   }

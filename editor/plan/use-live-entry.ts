@@ -104,7 +104,7 @@ function readExactly(
 
 /** Reads the text and sends its value. Each reader returns what stands against the text, if any. */
 function useEntrySending(options: LiveEntryOptions) {
-  const { draft, read, send } = options
+  const { draft, read, send, storedValue } = options
   const { sent, setSent, first, startFromStored } = useEditValues(options)
   // The text has changed since it was last read.
   const [heldBack, setHeldBack] = useState(false)
@@ -123,7 +123,8 @@ function useEntrySending(options: LiveEntryOptions) {
   function readWith(sendReading: (value: number) => string | null): string | null {
     setHeldBack(false)
     const reading = readExactly(draft.text, first, read)
-    return 'value' in reading ? sendReading(reading.value) : reading.problem
+    if ('problem' in reading) return reading.problem
+    return reading.value === storedValue ? null : sendReading(reading.value)
   }
 
   function holdBack(): void {
