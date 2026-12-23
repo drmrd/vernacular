@@ -41,7 +41,8 @@ function endLine({ edgeId, corners: [from, to] }: RoofGutterEnd): BorderLine {
   return { edgeId, from, to, inset: LINING_INSET_MM }
 }
 
-function floorLines({ edgeId, corners }: RoofGutterFloor): BorderLine[] {
+/** The edges of the floor. */
+export function floorLines({ edgeId, corners }: RoofGutterFloor): BorderLine[] {
   return corners.map((corner, index) => ({
     edgeId,
     from: corners[(index + 1) % corners.length]!,
@@ -50,7 +51,7 @@ function floorLines({ edgeId, corners }: RoofGutterFloor): BorderLine[] {
   }))
 }
 
-function liesOn(point: Point, { from, to }: BorderLine): boolean {
+export function liesOn(point: Point, { from, to }: Pick<BorderLine, 'from' | 'to'>): boolean {
   return pointOnSegment(point, from, to, LENGTH_TOLERANCE_MM)
 }
 

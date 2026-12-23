@@ -42,6 +42,8 @@ export interface RoofGutterSide {
 export interface RoofGutterEnd {
   roofId: string
   edgeId: string
+  /** Whether the trough stops at a gable rake, so the end lies in the plane of the eave end there. */
+  atRake: boolean
   corners: RoofEaveEndCorners
 }
 
@@ -149,12 +151,22 @@ function surfaceHeightAt(body: RoofBody, { eaveLine }: Trough, point: Point): nu
   return eaveLineHeight(body) + body.roof.pitch * signedDistance(point, eaveLine)
 }
 
+/** Whether the edge lies on the outset line of a gable edge, the plane of the eave ends there. */
+function liesAtRake({ roof }: RoofBody, edge: TroughEdge): boolean {
+  return roof.outline.some(
+    (outlineEdge, index) =>
+      outlineEdge.kind === 'gable' && liesOn(edge, outsetHalfPlane(roof, outlineEdge, index)),
+  )
+}
+
 /** The face that closes the trough along the edge, from the floor up to the roof surface. */
-export function endAlong(body: RoofBody, trough: Trough, { from, to }: TroughEdge): RoofGutterEnd {
+export function endAlong(body: RoofBody, trough: Trough, edge: TroughEdge): RoofGutterEnd {
+  const { from, to } = edge
   const { edgeId, floorHeight } = trough
   return {
     roofId: body.roof.id,
     edgeId,
+    atRake: liesAtRake(body, edge),
     corners: [
       atHeight(from, floorHeight),
       atHeight(to, floorHeight),
