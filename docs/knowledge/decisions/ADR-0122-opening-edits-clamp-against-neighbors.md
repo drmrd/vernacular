@@ -52,7 +52,10 @@ center. Now the opening slides:
   is. The width field names the widest width that fits there, in the unit of the project and rounded
   down, for example "Limited to 1.60 m by a neighboring opening on this wall."
 
-The fraction chips go the same way. A width typed below the narrowest is raised to it, as before.
+The fraction chips go the same way. A width typed below the narrowest is not raised to it. The field
+refuses it and the stored width stays. For zero or a negative width the field says that a width must
+be a positive length; otherwise it gives the narrowest width. If the editor raised the width, a slip
+of the keyboard would leave a 50 mm door and no message.
 `positionForWidth` in `core/topology/opening-room.ts` works out the position, and any later path
 that brings a new width can ask it. When the opening slides, the inspector sends the width and the
 position in one `floor/resize-opening-edge` command, so they are one undo step. The handler does not
