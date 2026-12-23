@@ -107,16 +107,17 @@ function dragTo(drag: HandleDrag, point: Point): HandleDrag {
 
 /**
  * The drag of a handle to the snapped point, which says why a point was refused. A later point that
- * is allowed takes the refusal down. A sentence that already stands is not shown again, so a drag
- * says it once, but a change to the session ends any sentence, so after one the refusal is said
- * again. Escape or a pointer cancel takes it down.
+ * is allowed takes the refusal down, and so does Escape or a pointer cancel. The release changes the
+ * session, which ends the sentence, so it is put back there and not said a second time.
  */
 function useHandleDragSteps(activeFloorId: string | null) {
   const snap = useCornerSnap(activeFloorId)
-  const { feedback, show } = useToolFeedback()
+  const { feedback, show, showOnce } = useToolFeedback()
   const shown = (drag: HandleDrag, { status }: DispatchOutcome): void => {
     const standing = status === 'applied' ? undefined : feedback.notice
-    if (drag.refusal !== standing) show(drag.refusal === undefined ? {} : { notice: drag.refusal })
+    if (drag.refusal !== standing) {
+      showOnce(drag.refusal === undefined ? {} : { notice: drag.refusal })
+    }
   }
   const cancelled = useCallback(() => {
     if (feedback.notice !== undefined) show({})
