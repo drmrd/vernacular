@@ -48,3 +48,34 @@ describe('the site of a project', () => {
     expect(projectDispatcher(emptyPlan()).dispatch(command).status).toBe('applied')
   })
 })
+
+/** A plan as an older file may hold it: its longitude is off the globe. */
+function planWithStoredBadLongitude(): Project {
+  const project = emptyPlan()
+  project.site = { ...project.site, latLong: { latitude: 40, longitude: 200 } }
+  return project
+}
+
+describe('a site stored with a longitude off the globe', () => {
+  it('takes a new latitude on the globe beside the stored longitude', () => {
+    const project = planWithStoredBadLongitude()
+
+    const outcome = projectDispatcher(project).dispatch(at(41, 200))
+
+    expect(outcome.status).toBe('applied')
+    expect(project.site?.latLong).toEqual({ latitude: 41, longitude: 200 })
+  })
+
+  it.each<[string, ProjectCommand]>([
+    ['a new latitude off the globe', at(95, 200)],
+    ['another longitude off the globe', at(40, 190)],
+  ])('still refuses %s and keeps the project', (_what, command) => {
+    const project = planWithStoredBadLongitude()
+    const before = structuredClone(project)
+
+    const rejection = rejectionOfOutcome(projectDispatcher(project).dispatch(command))
+
+    expect(rejection.rule).toBe('site/location')
+    expect(project).toEqual(before)
+  })
+})
