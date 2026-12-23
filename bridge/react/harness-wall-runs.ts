@@ -1,6 +1,6 @@
 import { createWall, type Point, type Wall } from '../../core'
 
-const WALL_THICKNESS_MM = 200
+export const HARNESS_WALL_THICKNESS_MM = 200
 
 /**
  * The walls along a run of corners, 200 mm thick, one per consecutive pair. Ids are the prefix
@@ -14,7 +14,7 @@ export function wallRun(
   return corners.slice(0, -1).map((start, index) =>
     createWall(start, corners[index + 1] as Point, {
       id: `${prefix}-${names[index] ?? index}`,
-      thickness: WALL_THICKNESS_MM,
+      thickness: HARNESS_WALL_THICKNESS_MM,
     }),
   )
 }

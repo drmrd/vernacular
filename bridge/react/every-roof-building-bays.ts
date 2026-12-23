@@ -11,8 +11,8 @@ import {
   type Point,
   type Wall,
 } from '../../core'
-import { FACE_INSET_MM, MAIN_OUTLINE, WALL_THICKNESS_MM } from './every-roof-building-plan'
-import { closedWalls } from './harness-wall-runs'
+import { FACE_INSET_MM, MAIN_OUTLINE } from './every-roof-building-plan'
+import { closedWalls, HARNESS_WALL_THICKNESS_MM } from './harness-wall-runs'
 
 // The bay windows of the `every-roof-building` scene, and the corners their roofs stand on.
 
@@ -71,7 +71,7 @@ export function outerCornersOf(bay: Bay): Point[] {
   )
   if (hostWall === undefined) throw new Error(`Bay ${bay.id} stands on no wall of the main block`)
   const facets = bayFacets(bay, hostWall)
-  const spans = facetFaceSpans(bay, WALL_THICKNESS_MM, 'outer')
+  const spans = facetFaceSpans(bay, HARNESS_WALL_THICKNESS_MM, 'outer')
   const starts = facets.map((facet, index) => outsideOf(facet, spans[index]!.start))
   return [...starts, outsideOf(facets.at(-1)!, spans.at(-1)!.end)]
 }

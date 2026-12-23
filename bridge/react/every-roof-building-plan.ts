@@ -1,11 +1,11 @@
 import type { Point } from '../../core'
+import { HARNESS_WALL_THICKNESS_MM } from './harness-wall-runs'
 
 // The measurements that more than one part of the `every-roof-building` scene reads, in plan
 // millimeters. Every wall is 200 mm thick with its center line 100 mm inside its outer face, so the
 // outer faces of the building stand on round numbers.
 
-export const WALL_THICKNESS_MM = 200
-export const FACE_INSET_MM = WALL_THICKNESS_MM / 2
+export const FACE_INSET_MM = HARNESS_WALL_THICKNESS_MM / 2
 
 export const MAIN_WIDTH_MM = 10_000
 export const MAIN_DEPTH_MM = 7000
