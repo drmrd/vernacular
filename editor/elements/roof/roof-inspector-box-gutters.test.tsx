@@ -137,13 +137,33 @@ describe('Roof inspector "Box gutters on all eaves"', () => {
     expect(dispatch.mock.calls).toStrictEqual([[commandFor({ south: POSTWAR, north: POSTWAR })]])
   })
 
-  it('names only the eaves without a gutter while some have one', async () => {
-    const { dispatch } = renderRoof(roofWith({ east: OWN_GUTTER }))
+  it('gives the eaves without a gutter the one that the other eaves share', async () => {
+    const { dispatch } = renderRoof(roofWith({ east: OWN_GUTTER, west: OWN_GUTTER }))
 
     await pressAllEaves()
 
     expect(dispatch.mock.calls).toStrictEqual([
-      [commandFor({ south: VICTORIAN, north: VICTORIAN, west: VICTORIAN })],
+      [commandFor({ south: OWN_GUTTER, north: OWN_GUTTER })],
+    ])
+  })
+
+  it.each([
+    { label: 'width', other: { width: 150 } },
+    { label: 'depth', other: { depth: 100 } },
+    { label: 'liner', other: { liner: 'lead' as const } },
+  ])('copies one gutter, but the period once two differ in $label', async ({ other }) => {
+    const one = renderRoof(roofWith({ east: OWN_GUTTER }))
+    await pressAllEaves()
+    expect(one.dispatch.mock.calls).toStrictEqual([
+      [commandFor({ south: OWN_GUTTER, north: OWN_GUTTER, west: OWN_GUTTER })],
+    ])
+    cleanup()
+
+    const two = renderRoof(roofWith({ east: OWN_GUTTER, west: { ...OWN_GUTTER, ...other } }))
+    await pressAllEaves()
+
+    expect(two.dispatch.mock.calls).toStrictEqual([
+      [commandFor({ south: VICTORIAN, north: VICTORIAN })],
     ])
   })
 
