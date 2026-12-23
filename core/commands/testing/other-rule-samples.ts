@@ -14,7 +14,12 @@ import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-comm
 import { addWall } from '../handlers/wall-commands'
 import { createDimension, createOpening, createStair, createUnderlay } from '../../model/factories'
 import { boxRoof } from './box-roof'
-import { FIXTURE_DOOR_TYPE, FIXTURE_IDS } from './extensions-fixture'
+import {
+  FIXTURE_DOOR_TYPE,
+  FIXTURE_IDS,
+  MAIN_WALL_LENGTH_MM,
+  SIDE_WALL_LENGTH_MM,
+} from './extensions-fixture'
 import { entry } from './rule-breaking-entry'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 
@@ -86,6 +91,11 @@ const PLACEMENT_WITH_NO_SCALE = {
   millimetersPerPixel: 0,
 }
 
+const ROOF_ON_THE_MAIN_ROOF = boxRoof('roof-added', {
+  widthMm: MAIN_WALL_LENGTH_MM,
+  depthMm: SIDE_WALL_LENGTH_MM,
+})
+
 export const OTHER_RULE_SAMPLES = [
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { width: 0 })),
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { depth: 0 })),
@@ -120,4 +130,5 @@ export const OTHER_RULE_SAMPLES = [
   entry('underlay/opacity', () => setUnderlayOpacity(ids.groundFloor, ids.mainUnderlay, 2)),
   entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
   entry('floor/height', () => setFloorCeilingHeight(ids.groundFloor, 0)),
+  entry('roof/distinct-footprint', () => addRoofs(ids.groundFloor, [ROOF_ON_THE_MAIN_ROOF])),
 ]
