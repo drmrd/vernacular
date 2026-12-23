@@ -32,33 +32,35 @@ function startingInScene(
   return start && asSceneNotice(readyAt(selected, start, porchStepsReadyInSceneSentence))
 }
 
+interface PlacementStart {
+  /** The start in the 3D-only view. Undefined while the plan shows or no open side has room. */
+  readonly inScene: () => ToolFeedback | undefined
+  /** The start in the view as it is. */
+  readonly feedback: () => ToolFeedback
+}
+
 /**
  * What the placement shows at its start. With the plan hidden the ghost stands at the starting place
  * and the notice says how to move it. Otherwise a keyboard arm says that the flight at its ghost is
  * ready, and a pointer arm asks for a click on an open side.
  */
-function useStartingFeedback(selected: PorchOnFloor | undefined): () => ToolFeedback {
+function useStart(selected: PorchOnFloor | undefined): PlacementStart {
   const { feedback } = useToolFeedback()
   const planShown = usePlanShown()
   const porch = selected?.porch
   const readyAt = useKeyboardGhostFeedback()
   // A keyboard arm hands over the point of its ghost as the candidate; a pointer arm hands none.
-  const [keyboardArm] = useState(() => ({
-    porch,
-    ready:
-      selected &&
-      feedback.candidate &&
-      readyAt(selected, feedback.candidate, porchStepsReadySentence),
-  }))
-  return () => {
-    const inScene = !planShown && startingInScene(readyAt, selected)
-    if (inScene) return inScene
-    if (keyboardArm.ready && keyboardArm.porch === porch) return keyboardArm.ready
+  const [keyboardArm] = useState({ porch, point: feedback.candidate })
+  const inScene = () => (planShown ? undefined : startingInScene(readyAt, selected))
+  function onThePlan(): ToolFeedback {
+    if (selected && keyboardArm.point && keyboardArm.porch === porch)
+      return readyAt(selected, keyboardArm.point, porchStepsReadySentence)
     return {
       announcement: PORCH_STEPS_ARMED_SENTENCE,
       ...(porch && { marks: freeOpenEdgeSegments(porch) }),
     }
   }
+  return { inScene, feedback: () => inScene() ?? onThePlan() }
 }
 
 /** The view the armed feedback was last shown in, and the porch it was shown over. */
@@ -126,7 +128,8 @@ function useLastShownOver(): RefObject<ShownOver | null> {
 /**
  * Shows the start of the placement on arming, on a change of view, and over another porch. A switch
  * back to the plan keeps the ghost where it stood. While the placement goes on, a change of the
- * porch or of the ground draws the ghost again in silence.
+ * porch or of the ground draws the ghost again in silence. In the 3D-only view a placement that found
+ * no room shows its start at the change that makes the room, because no pointer can start it there.
  */
 export function useArmedStepsFeedback(
   selected: PorchOnFloor | undefined,
@@ -142,7 +145,7 @@ export function useArmedStepsFeedback(
   // ghost, neither of which must show the arm again.
   const latest = useLatestOf({
     feedback,
-    startingFeedback: useStartingFeedback(selected),
+    start: useStart(selected),
     redrawInSilence: useSilentRedraw(selected, lastSceneAim),
   })
   const lastShownOver = useLastShownOver()
@@ -150,9 +153,10 @@ export function useArmedStepsFeedback(
     const last = lastShownOver.current
     const now = { planShown, porch }
     lastShownOver.current = now
-    const { feedback: shown, startingFeedback, redrawInSilence } = latest.current
-    if (last && goesOn(last, now)) return redrawInSilence()
+    const { feedback: shown, start, redrawInSilence } = latest.current
+    const startsLate = !shown.candidate && start.inScene() !== undefined
+    if (last && goesOn(last, now) && !startsLate) return redrawInSilence()
     if (last && cameBackToThePlan(last, now)) return show(keptOnThePlan(shown, porch))
-    show(startingFeedback())
+    show(start.feedback())
   }, [show, floor, porch, gradeElevation, planShown, latest, lastShownOver])
 }

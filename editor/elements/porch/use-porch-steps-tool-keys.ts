@@ -29,41 +29,62 @@ function useNudgeAsSeen(): (point: Point, key: string) => Point | null {
   }
 }
 
+/** Shows the ghost at a point the keyboard holds and says where it stands. */
+function useShowGhostAt(): (selected: PorchOnFloor, point: Point) => void {
+  const session = useEditorSession()
+  const { show } = useToolFeedback()
+  const ghostAt = useKeyboardGhostFeedback()
+  return (selected, point) => {
+    const { units } = session.getProject().meta
+    show(
+      ghostAt(selected, point, (name, flight) =>
+        porchStepsGhostSentence(name, flight.position, units),
+      ),
+    )
+  }
+}
+
 /**
  * The arrow keys move the candidate one step and the ghost with it, snapped to the open side in
  * reach or floating, and say where it stands. They dispatch nothing. Enter or Space adds the flight
  * the ghost at the candidate shows, that of the last aim of the 3D pane included, and gives the
- * focus back to "Add steps". With the plan hidden, the arrows move the candidate as seen from the
- * camera of the 3D pane.
+ * focus back to "Add steps". While no ghost is on show, the press shows it and says where it stands
+ * instead, so no unseen flight is added. With the plan hidden, the arrows move the candidate as seen
+ * from the camera of the 3D pane.
  */
 export function usePorchStepsToolKeys(
   selected: PorchOnFloor | undefined,
   lastSceneAim: RefObject<ShownSceneAim | null>,
 ): void {
-  const session = useEditorSession()
-  const { show, feedback } = useToolFeedback()
-  const ghostAt = useKeyboardGhostFeedback()
+  const { feedback } = useToolFeedback()
+  const showGhostAt = useShowGhostAt()
   const placeCandidate = usePlaceFlightCandidate()
   const shownAt = useShownCandidate(lastSceneAim)
   const nudge = useNudgeAsSeen()
+
+  function placeOrShow(porchOnFloor: PorchOnFloor): void {
+    const { candidate: point, ghost } = feedback
+    const flight = point && shownAt(porchOnFloor, point)
+    if (flight && !ghost) {
+      // The ghost of the keyboard is that of the plan, so the next press must not add the flight of
+      // the last aim.
+      lastSceneAim.current = null
+      return showGhostAt(porchOnFloor, point)
+    }
+    const addSteps = pressedArmedToolControl()
+    if (placeCandidate(porchOnFloor, flight)) addSteps?.focus()
+  }
+
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event) || selected === undefined) return
-    const candidatePoint = feedback.candidate
     if (isActivationKey(event)) {
       event.preventDefault()
-      const addSteps = pressedArmedToolControl()
-      const shown = candidatePoint && shownAt(selected, candidatePoint)
-      if (placeCandidate(selected, shown)) addSteps?.focus()
+      if (!event.repeat) placeOrShow(selected)
       return
     }
-    const next = candidatePoint && nudge(candidatePoint, event.key)
+    const next = feedback.candidate && nudge(feedback.candidate, event.key)
     if (!next) return
     event.preventDefault()
-    const { units } = session.getProject().meta
-    show(
-      ghostAt(selected, next, (name, flight) =>
-        porchStepsGhostSentence(name, flight.position, units),
-      ),
-    )
+    showGhostAt(selected, next)
   })
 }
