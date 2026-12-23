@@ -50,6 +50,13 @@ function freeBow(overrides: Partial<Bay>): Bay {
   return sampleBowBay({ ...onTheMainWall(FREE_WIDTH_MM), facets: [], ...overrides })
 }
 
+/** The bay as a file from elsewhere can store it, with no facet count. It is drawn with five. */
+export function withoutFacetCount(bow: Bay): Bay {
+  const stored = { ...bow }
+  delete stored.segments
+  return stored
+}
+
 /** The free bay with the given values changed on the window of its front facet. */
 function frontWindow(window: Partial<BayFacetWindow>): Bay {
   const [first, , ...rest] = freeBay().facets ?? []
@@ -94,6 +101,11 @@ const BAY_SIZE_BREAKS = [
   bayBreak('bay/head-height', 'a bay head at the floor', freeBay({ headHeight: 0 })),
   bayBreak('bay/facet-count', 'a bow with twelve facets', freeBow({ segments: TOO_MANY_FACETS })),
   bayBreak('bay/bow-depth', 'a bow deeper than its arc', freeBow({ depth: DEEP_BOW_DEPTH_MM })),
+  bayBreak(
+    'bay/bow-depth',
+    'a bow deeper than its arc that stores no facet count',
+    withoutFacetCount(freeBow({ depth: DEEP_BOW_DEPTH_MM })),
+  ),
   bayBreak('bay/support', 'an oriel on the lowest floor', freeBay({ support: 'bracket' })),
 ]
 
