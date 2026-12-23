@@ -158,13 +158,13 @@ function settledUnlessRefused(outcome: CommitOutcome, settle: () => void): Commi
   return outcome
 }
 
-// Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
-// undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
-// selected entry unit. A field that turns read-only shows its value and drops the edit.
 function entryText(mm: number | undefined, unit: AssumedUnit): string {
   return mm === undefined ? '' : formatEntryMagnitude(mm, unit)
 }
 
+// Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
+// undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
+// selected entry unit. A field that turns read-only shows its value and drops the edit.
 function useEntryText(
   { valueMm, onCommitMm, onClear, readOnly }: LengthFieldProps,
   entryUnit: AssumedUnit,
