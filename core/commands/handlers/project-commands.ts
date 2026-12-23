@@ -1,4 +1,5 @@
 import { createFloor, type NewFloorOptions } from '../../model/factories'
+import { requireCeilingHeight, requireFloorElevation } from '../../model/floor-rules'
 import { requireName } from '../../model/name-rules'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag, UnitSystem } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
@@ -181,6 +182,8 @@ const setUnitsHandler: CommandHandler<Project, SetUnitsParams> = {
 const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
   apply(state, params) {
     const { floor } = params
+    requireCeilingHeight(floor.defaultCeilingHeight)
+    requireFloorElevation(floor.elevation)
     state.floors = [
       ...state.floors,
       { ...floor, openings: floor.openings.map(withoutEntranceMark) },
@@ -223,6 +226,7 @@ const reorderFloorHandler: CommandHandler<Project, ReorderFloorParams> = {
 
 const setFloorCeilingHeightHandler: CommandHandler<Project, SetFloorCeilingHeightParams> = {
   apply(state, params) {
+    requireCeilingHeight(params.height)
     state.floors = state.floors.map((floor) =>
       floor.id === params.floorId ? { ...floor, defaultCeilingHeight: params.height } : floor,
     )
@@ -231,6 +235,7 @@ const setFloorCeilingHeightHandler: CommandHandler<Project, SetFloorCeilingHeigh
 
 const setFloorElevationHandler: CommandHandler<Project, SetFloorElevationParams> = {
   apply(state, params) {
+    requireFloorElevation(params.elevation)
     state.floors = state.floors.map((floor) =>
       floor.id === params.floorId ? { ...floor, elevation: params.elevation } : floor,
     )

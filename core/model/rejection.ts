@@ -7,6 +7,7 @@ export type RuleNameWithoutDetail =
   | ChimneyRuleName
   | 'dimension/minimum-length'
   | 'element/translation-finite'
+  | 'floor/height'
   | 'floor/missing'
   | 'name/not-empty'
   | 'opening/host-wall'
