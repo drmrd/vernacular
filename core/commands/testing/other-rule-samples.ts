@@ -1,7 +1,7 @@
 // The commands that break the rules that belong to no one family: the measures of a chimney, the
 // delta of a move, a floor that the document does not have, an opening that the floor does not
-// hold, a new opening on a wall that the floor does not hold, and a new opening where a bay or
-// another opening takes up its wall.
+// hold, a new opening on a wall that the floor does not hold, a new opening where a bay or
+// another opening takes up its wall, and a new opening that reaches past the end of its wall.
 
 import { addPorch } from '../handlers/porch-commands'
 import { addRoofs } from '../handlers/roof-commands'
@@ -22,6 +22,7 @@ const SAMPLE_PROJECTION_MM = 300
 const SAMPLE_POSITION_MM = 500
 const IN_THE_MAIN_BAY_MM = 2900
 const ON_THE_MAIN_OPENING_MM = 1500
+const BEYOND_THE_MAIN_WALL_MM = 5000
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
@@ -44,6 +45,13 @@ const OPENING_ON_AN_OPENING = createOpening({
   position: ON_THE_MAIN_OPENING_MM,
 })
 
+const OPENING_PAST_THE_END = createOpening({
+  id: 'opening-added',
+  type: FIXTURE_DOOR_TYPE,
+  hostWallId: FIXTURE_IDS.mainWall,
+  position: BEYOND_THE_MAIN_WALL_MM,
+})
+
 export const OTHER_RULE_SAMPLES = [
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { width: 0 })),
   entry('chimney/footprint-measure', () => setChimney(ids.mainChimney, { depth: 0 })),
@@ -64,4 +72,5 @@ export const OTHER_RULE_SAMPLES = [
   entry('opening/host-wall', () => placeOpening(ids.groundFloor, OPENING_ON_NO_WALL)),
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_IN_THE_BAY)),
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_ON_AN_OPENING)),
+  entry('opening/within-wall', () => placeOpening(ids.groundFloor, OPENING_PAST_THE_END)),
 ]
