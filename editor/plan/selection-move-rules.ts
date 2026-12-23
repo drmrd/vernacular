@@ -5,6 +5,7 @@ import { moveGhostSegments, type MoveGhostScene } from './move-ghost'
 import { snapPoint } from './snap'
 import type { SnapPreferences } from './snap-preferences'
 import { buildSnapContext } from './snap-context'
+import { inSelectedElement } from './selected-open-stretches'
 import type { Viewport } from './viewport'
 
 /** What a press reads: the selectables of the hit test, with the editors of the kinds. */
@@ -37,9 +38,21 @@ export interface MoveSnapScene {
   readonly preferences: SnapPreferences
 }
 
-/** The point snapped to the walls that are not selected, or the point itself when nothing is near. */
+function movesWithSelection(wall: WallSceneNode, selectedIds: ReadonlySet<string>): boolean {
+  return (
+    inSelectedElement(wall, selectedIds) ||
+    (wall.hostWallId !== undefined &&
+      selectedIds.has(elementKey({ kind: 'wall', id: wall.hostWallId })))
+  )
+}
+
+/**
+ * The point snapped to the walls that are not selected, or the point itself when nothing is near. A
+ * wall that is part of a selected element, or a facet of a bay on a selected wall, moves with it
+ * and is left out.
+ */
 export function moveSnapPoint(scene: MoveSnapScene, point: Point): Point {
-  const targets = scene.walls.filter((wall) => !scene.selectedIds.has(wall.id))
+  const targets = scene.walls.filter((wall) => !movesWithSelection(wall, scene.selectedIds))
   const context = buildSnapContext(
     { walls: targets, viewport: scene.viewport, origin: undefined },
     scene.preferences,

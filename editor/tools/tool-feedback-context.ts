@@ -32,6 +32,8 @@ export interface ToolFeedbackValue {
    * speaking again.
    */
   readonly moveOutline: (outline: readonly Point[] | undefined, candidate?: Point) => void
+  /** Takes the outline away and keeps the rest of the feedback, without speaking again. */
+  readonly removeOutline: () => void
   /** Empties the feedback, outline and candidate included. */
   readonly clear: () => void
 }
@@ -43,6 +45,7 @@ const FALLBACK_VALUE: ToolFeedbackValue = {
   attempt: 0,
   show: () => {},
   moveOutline: () => {},
+  removeOutline: () => {},
   clear: () => {},
 }
 

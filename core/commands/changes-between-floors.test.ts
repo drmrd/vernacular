@@ -180,18 +180,18 @@ describe('changesBetween on the fields of a floor', () => {
   )
 
   it('lists the floor when a field of a kind that no list names is added to it', () => {
-    const withBays = { ...GROUND, bays: [{ id: 'bay-1' }] } as Floor
+    const withGalleries = { ...GROUND, galleries: [{ id: 'gallery-1' }] } as Floor
 
-    expect(between({ floors: [GROUND] }, { floors: [withBays] })).toEqual(
+    expect(between({ floors: [GROUND] }, { floors: [withGalleries] })).toEqual(
       listing({ floorsChanged: ['ground'] }),
     )
   })
 
   it('lists the floor when the items of a key that no kind names come in another order', () => {
-    const first = { id: 'bay-1' }
-    const second = { id: 'bay-2' }
-    const before = { ...GROUND, bays: [first, second] } as Floor
-    const after = { ...GROUND, bays: [second, first] } as Floor
+    const first = { id: 'gallery-1' }
+    const second = { id: 'gallery-2' }
+    const before = { ...GROUND, galleries: [first, second] } as Floor
+    const after = { ...GROUND, galleries: [second, first] } as Floor
 
     expect(between({ floors: [before] }, { floors: [after] })).toEqual(
       listing({ floorsChanged: ['ground'] }),

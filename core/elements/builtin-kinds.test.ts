@@ -23,12 +23,19 @@ const EDIT_FUNCTIONS_BY_KIND: ReadonlyArray<readonly [string, boolean, boolean]>
   ['chimney', true, true],
   ['roof', true, true],
   ['porch', true, true],
+  ['bay', true, true],
   ['opening', true, false],
   ['room', false, false],
 ]
 
+function rankedKinds(): string[] {
+  return [...BUILTIN_ELEMENT_KINDS.kinds]
+    .sort((a, b) => b.hitPriority - a.hitPriority)
+    .map((kind) => kind.id)
+}
+
 describe('BUILTIN_ELEMENT_KINDS', () => {
-  it('registers the ten built-in element kinds, the older seven first', () => {
+  it('registers the eleven built-in element kinds, the older seven first', () => {
     expect(BUILTIN_ELEMENT_KINDS.kinds.map((kind) => kind.id)).toEqual([
       'wall',
       'room',
@@ -40,13 +47,22 @@ describe('BUILTIN_ELEMENT_KINDS', () => {
       'chimney',
       'roof',
       'porch',
+      'bay',
     ])
   })
 
-  it('ranks the kinds for a hit from furniture down to the underlay', () => {
-    const ranked = [...BUILTIN_ELEMENT_KINDS.kinds].sort((a, b) => b.hitPriority - a.hitPriority)
+  it('ranks the kinds for a hit from furniture down to the underlay, the bay aside', () => {
+    const ranked = rankedKinds().filter((id) => id !== 'bay')
 
-    expect(ranked.map((kind) => kind.id)).toEqual(BY_PRIORITY_HIGH_TO_LOW)
+    expect(ranked).toEqual(BY_PRIORITY_HIGH_TO_LOW)
+  })
+
+  it('ranks a bay above the wall that hosts it and directly beside the openings that stand on it', () => {
+    const ranked = rankedKinds()
+
+    expect(ranked.indexOf('bay')).toBeLessThan(ranked.indexOf('wall'))
+    expect(Math.abs(ranked.indexOf('bay') - ranked.indexOf('opening'))).toBe(1)
+    expect(ranked.indexOf('furniture')).toBe(0)
   })
 
   it.each(EDIT_FUNCTIONS_BY_KIND)(

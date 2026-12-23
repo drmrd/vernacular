@@ -34,7 +34,8 @@ export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
   ],
   [underlays.REMOVE_UNDERLAY]: [`Underlay#${ids.spareUnderlay}`],
   [openings.REMOVE_OPENING]: [`Opening#${ids.sideOpening}`],
-  // Removing the side wall also removes the opening hosted by it.
+  // Removing the side wall also removes the opening and the bay hosted by it, with the entry and
+  // the window setting of each of the three facets of the bay.
   [elements.REMOVE_ELEMENTS]: [
     `Wall#${ids.sideWall}`,
     `Opening#${ids.sideOpening}`,
@@ -42,6 +43,11 @@ export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
     `Chimney#${ids.spareChimney}`,
     `Roof#${ids.spareRoof}`,
     `Porch#${ids.sparePorch}`,
+    `Bay#${ids.spareBay}`,
+    ...[0, 1, 2].flatMap((facet) => [
+      `Bay#${ids.spareBay}/facets[${String(facet)}]`,
+      `Bay#${ids.spareBay}/facets[${String(facet)}]/window`,
+    ]),
   ],
   // The opening light is a root key of the project, so its identity is its path.
   [lights.CLEAR_OPENING_LIGHT]: ['Project/openingLight'],

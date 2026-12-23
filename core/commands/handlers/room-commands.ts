@@ -7,9 +7,10 @@ import type {
   RoomRecord,
   StyleTag,
 } from '../../model/types'
+import { facetHostsOf } from '../../topology/room-records'
 import { bindingOfRoom } from '../../topology/room-records-rebind'
 import { derivePlanRooms } from '../../topology/wall-network'
-import { wallNetworkFor } from '../../topology/wall-network-memo'
+import { floorNetworkFor } from '../../topology/wall-network-memo'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { newRoomRecordId } from '../room-record-binding'
@@ -88,14 +89,14 @@ function holdsAnyField(record: RoomOverridePatch): boolean {
 
 /** A record with the target's id and no fields, bound to the room the target names. */
 function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
-  const [found] = state.floors.flatMap((floor) =>
-    derivePlanRooms(wallNetworkFor(floor.walls))
+  const [found] = state.floors.flatMap((floor) => {
+    const network = floorNetworkFor(floor)
+    return derivePlanRooms(network)
       .filter((room) => room.id === target.roomId)
-      .map((room) => ({ floorId: floor.id, room })),
-  )
+      .map((room) => ({ floorId: floor.id, room, facetHosts: facetHostsOf(network) }))
+  })
   if (found === undefined) throw new Error(`No room has the id ${target.roomId}`)
-  const { floorId, room } = found
-  return { id: target.recordId, floorId, ...bindingOfRoom(room) }
+  return { id: target.recordId, floorId: found.floorId, ...bindingOfRoom(found) }
 }
 
 // Reassigns the whole roomRecords slice to a new list, merging the patch over the target's record

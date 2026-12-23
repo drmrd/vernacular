@@ -138,6 +138,12 @@ export {
   treatmentForPattern,
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
+export type { BayDefaults, BayForm, BayPreset, BayType } from './registries/bay-types'
+export {
+  BAY_TYPE_REGISTRY_VERSION,
+  DEFAULT_BAY_JAMB_MM,
+  builtinBayTypes,
+} from './registries/bay-types'
 export type { PorchPreset } from './registries/porch-presets'
 export {
   PORCH_PRESET_REGISTRY_VERSION,
@@ -194,7 +200,11 @@ export type {
   Scene3DReference,
   VoidContourKind,
 } from './registries/element-types'
-export { ELEMENT_TYPE_REGISTRY_VERSION, builtinElementTypes } from './registries/element-types'
+export {
+  ELEMENT_TYPE_REGISTRY_VERSION,
+  builtinElementTypes,
+  openingTypeProjects,
+} from './registries/element-types'
 export type { OpeningKind } from './registries/opening-kind'
 export {
   isMarkedDoor,
@@ -347,6 +357,27 @@ export {
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
 export type {
+  AddBayParams,
+  BayChanges,
+  MoveBayParams,
+  SetBayFacetWindowsParams,
+  SetBayParams,
+  SetBayTypeParams,
+} from './commands/handlers/bay-commands'
+export {
+  ADD_BAY,
+  MOVE_BAY,
+  SET_BAY,
+  SET_BAY_FACET_WINDOWS,
+  SET_BAY_TYPE,
+  addBay,
+  moveBay,
+  setBay,
+  setBayFacetWindows,
+  setBayType,
+} from './commands/handlers/bay-commands'
+export { registerBayCommands } from './commands/handlers/bay-command-handlers'
+export type {
   RemoveElementsParams,
   TranslateElementsParams,
 } from './commands/handlers/element-commands'
@@ -441,6 +472,7 @@ export {
   removeOpening,
   resizeOpening,
   resizeOpeningEdge,
+  setOpeningProjection,
   setOpeningType,
 } from './commands/handlers/opening-commands'
 export type {
@@ -567,6 +599,7 @@ export {
 export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
 export { openingRoomSide, withRoomSide } from './scene/opening-room-side'
+export { openingProjection, openingProjectionBox } from './scene/opening-projection'
 export type { Entrance, FrontDirectionInput, PlanDirection } from './scene/front-direction'
 export { PLAN_DOWN, entranceOf, frontDirection } from './scene/front-direction'
 export type { Side } from './scene/entry-pose'
@@ -808,7 +841,7 @@ export {
   pointsCoincide,
 } from './geometry/tolerance'
 export type { LinePath, WallPath } from './geometry/wall-path'
-export { linePath, pathEnd, pathStart, wallPath } from './geometry/wall-path'
+export { linePath, pathEnd, pathStart, pointAlong, wallPath } from './geometry/wall-path'
 export type {
   WallFaceCorners,
   WallFaceGap,
@@ -1269,6 +1302,29 @@ export type {
   PorchSupports,
   PorchWallTie,
 } from './model/porch'
+export type { Bay, BayFacet, BayFacetWindow, BayGlazing } from './model/bay'
+export { defaultFacetWindow, defaultGlazing } from './bay/bay-default-glazing'
+export type { FacetWindowChange } from './bay/bay-facet-windows'
+export { withFacetWindows } from './bay/bay-facet-windows'
+export type { BayFace, BayFaceMeasures, FacetFaceSpan } from './bay/bay-face-measures'
+export { bayFaceMeasures, facetFaceSpans } from './bay/bay-face-measures'
+export type { BayFacetLine } from './bay/bay-facets'
+export { bayFacets, bayForm, facetLengths, sideAngles } from './bay/bay-facets'
+export type { TypedBayMeasure } from './bay/bay-from-face-measure'
+export { bayFromFaceMeasure } from './bay/bay-from-face-measure'
+export { drawnBays } from './bay/bay-placement'
+export { BAY_MESSAGES } from './bay/bay-messages'
+export { checkBayPlace, checkBaySize, MAX_BOW_SEGMENTS, MIN_BOW_SEGMENTS } from './bay/bay-rules'
+export type { BayStretch } from './bay/bay-span'
+export { bayStretch, checkBaySpan } from './bay/bay-span'
+export { checkBayWindows, checkFacetWindow, facetClearSpan } from './bay/bay-window-rules'
+export { bayTypeNamed } from './bay/bay-type-named'
+export { bowSegmentCount } from './bay/bow-arc'
+export { startingBayPreset } from './bay/bay-starting-preset'
+export type { NewBayOptions } from './bay/create-bay'
+export { createBay } from './bay/create-bay'
+export type { BayPlacement, PlaceBayOptions } from './bay/place-bay'
+export { placeBay } from './bay/place-bay'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
 export type { NewFlightPlace } from './porch/new-porch-steps'
@@ -1371,6 +1427,7 @@ export type { ElementRef } from './elements/element-ref'
 export { elementKey, parseElementKey, sameElement } from './elements/element-ref'
 export type { ElementEditFields } from './elements/element-edit'
 export { removableElements, translatableElements } from './elements/element-edit'
+export type { ElementHostFields } from './elements/element-host'
 export type { ElementSceneNode } from './elements/element-scene-node'
 export type {
   DerivationContext,
@@ -1383,10 +1440,13 @@ export { createElementKindRegistry } from './elements/element-kind'
 export type { SceneGraphParts } from './scene/scene-graph-of'
 export { sceneGraphOf } from './scene/scene-graph-of'
 export { nodesOf } from './scene/nodes-of'
+export { BAY_HIT_PRIORITY, BAY_KIND_ID, bayKind } from './scene/bay-kind'
+export { facetWallId, facetWallIdPrefix } from './scene/bay-node-id'
+export type { BaySceneNode } from './scene/bay-scene-node'
 export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'
 export { elementPlanPrimitives } from './scene/element-plan-primitives'
-export { elementLabels, onePerElement } from './scene/element-labels'
+export { elementLabels, onePerElement, ownElementNodes } from './scene/element-labels'
 export type { ElementLabelOptions } from './scene/element-labels'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
 export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/porch-scene-node'
@@ -1405,6 +1465,7 @@ export {
   PLAN_LAYERS,
   planPrimitivesInLayer,
   planPrimitivesWithoutLayer,
+  planPrimitivesWithoutRoofLines,
 } from './elements/plan-primitive'
 export {
   BALUSTER_WIDTH_MM,

@@ -33,7 +33,14 @@ type Story = StoryObj<typeof ToolFeedbackLayer>
 export const OutlineAndCandidate: Story = {
   render: () => (
     <ToolFeedbackContext.Provider
-      value={{ feedback, attempt: 1, show: () => {}, moveOutline: () => {}, clear: () => {} }}
+      value={{
+        feedback,
+        attempt: 1,
+        show: () => {},
+        moveOutline: () => {},
+        removeOutline: () => {},
+        clear: () => {},
+      }}
     >
       <div style={{ position: 'relative', width: 480, height: 320 }}>
         <ToolFeedbackLayer viewport={VIEWPORT} />
@@ -74,6 +81,7 @@ export const MarkedSegments: Story = {
         attempt: 1,
         show: () => {},
         moveOutline: () => {},
+        removeOutline: () => {},
         clear: () => {},
       }}
     >

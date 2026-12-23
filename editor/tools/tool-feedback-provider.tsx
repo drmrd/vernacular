@@ -12,6 +12,12 @@ interface FeedbackState {
   readonly attempt: number
 }
 
+function withoutOutline(feedback: ToolFeedback): ToolFeedback {
+  const kept = { ...feedback }
+  delete kept.outline
+  return kept
+}
+
 /**
  * Holds what the active tool shows on the plan. A change of tool empties it, unless the tool
  * returned to Select with feedback of its own.
@@ -31,6 +37,9 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
     const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
     setState((current) => ({ ...current, feedback: { ...current.feedback, ...moved } }))
   }, [])
+  const removeOutline = useCallback(() => {
+    setState((current) => ({ ...current, feedback: withoutOutline(current.feedback) }))
+  }, [])
   const clear = useCallback(() => {
     setState((current) => ({ ...current, feedback: {} }))
   }, [])
@@ -44,8 +53,8 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
     [setTool, show],
   )
   const value = useMemo(
-    () => ({ ...state, show, moveOutline, clear }),
-    [state, show, moveOutline, clear],
+    () => ({ ...state, show, moveOutline, removeOutline, clear }),
+    [state, show, moveOutline, removeOutline, clear],
   )
   return (
     <ReturnToSelectContext.Provider value={returnToSelect}>

@@ -1,4 +1,5 @@
 import type { CommandOf } from './command'
+import type { BayCommands } from './handlers/bay-commands'
 import type { ChimneyCommands } from './handlers/chimney-commands'
 import type { DimensionCommands } from './handlers/dimension-commands'
 import type { ElementCommands } from './handlers/element-commands'
@@ -46,6 +47,7 @@ export interface ProjectCommandMap
     UnderlayCommands,
     RoofCommands,
     PorchCommands,
+    BayCommands,
     PaintCommands,
     PaletteCommands,
     SiteCommands,

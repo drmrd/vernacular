@@ -110,6 +110,14 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=canted-bay-roof', 'scene-canted-bay-roof-webgl.png')
   })
 
+  // The bay and bow fixture is an invented one-story house with a canted bay that has a head
+  // height on its south wall and a bow window on its east wall. The head band, the facets with
+  // their windows, and the mitered corners are too fine for this tolerance to catch alone; the
+  // geometry tests in engine/scene/wall-builder-bay-head.test.ts pin them.
+  test('renders a canted bay with a head and a bow window to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=bay-and-bow', 'scene-bay-and-bow-webgl.png')
+  })
+
   // The edge courtyard fixture is an invented one-story house with a walled yard behind it.
   // The house rooms are roofed and the garden walls stand bare, with no roof over the yard.
   test('renders a house roofed beside a walled yard whose garden walls stay bare to a stable canvas', async ({

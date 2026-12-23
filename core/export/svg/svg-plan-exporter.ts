@@ -3,16 +3,16 @@ import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
-import { dot, subtract } from '../../geometry/vector'
 import { wallFaceGeometry } from '../../geometry/wall-face'
-import type { WallFaceGap, WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
-import { pathEnd, pathStart, tangentAlong } from '../../geometry/wall-path'
+import type { WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
+import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { WallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
 import { effectiveWallThickness } from '../../scene/construction-profile'
 import { deriveSceneGraph } from '../../scene/scene-graph'
+import { openingProjectionBox } from '../../scene/opening-projection'
 import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
 import { scopeSceneGraph } from '../../scene/scene-scope'
@@ -23,8 +23,10 @@ import type {
   SceneGraph,
   WallSceneNode,
 } from '../../scene/scene-graph'
-import { planPrimitivesWithoutLayer } from '../../elements/plan-primitive'
-import { rawWallId } from '../../scene/wall-id'
+import {
+  planPrimitivesWithoutLayer,
+  planPrimitivesWithoutRoofLines,
+} from '../../elements/plan-primitive'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgText } from './svg-document'
@@ -33,6 +35,8 @@ import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-pri
 import { svgRoomShape } from './svg-room-shape'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
+import { openingJambPoints, wallOpeningGaps } from './svg-wall-gaps'
+import type { PathedWall } from './svg-wall-gaps'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
@@ -50,7 +54,7 @@ export interface SvgPlanExportOptions {
   floorIds?: readonly string[] | undefined
   /** False leaves out the room labels and the dimensions. Default true. */
   annotations?: boolean
-  /** False leaves out the layer above the walls. Default true. */
+  /** False leaves out the roof lines above the walls. Default true. */
   roofLines?: boolean
 }
 
@@ -105,16 +109,13 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
   }
 }
 
-/** The primitives left once each layer that `options` switches off is dropped whole. */
+/** The primitives left once the roof lines and the annotation that `options` switch off are dropped. */
 function withoutSwitchedOffLayers(
   placed: readonly PlacedPlanPrimitive[],
   options: SvgPlanExportOptions | undefined,
 ): readonly PlacedPlanPrimitive[] {
-  const withRoofLines =
-    options?.roofLines === false ? planPrimitivesWithoutLayer(placed, 'aboveWalls') : placed
-  return options?.annotations === false
-    ? planPrimitivesWithoutLayer(withRoofLines, 'annotation')
-    : withRoofLines
+  const shown = options?.roofLines === false ? planPrimitivesWithoutRoofLines(placed) : placed
+  return options?.annotations === false ? planPrimitivesWithoutLayer(shown, 'annotation') : shown
 }
 
 /** The ids of the floors the plan draws, in project order. */
@@ -138,12 +139,6 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
     ...scoped,
     dimensions: options?.annotations === false ? [] : scoped.dimensions,
   })
-}
-
-/** A wall node together with the centerline path built from it. */
-interface PathedWall {
-  node: WallSceneNode
-  path: WallPath
 }
 
 /** Render every wall as one `<line>` per standing stretch, wrapped in a walls layer group. */
@@ -188,28 +183,6 @@ function wallCenterlineRun(wall: PathedWall, openings: readonly OpeningSceneNode
       bMinus: end,
     },
     gaps: wallOpeningGaps(wall, openings),
-  }
-}
-
-/** The clear spans `wall`'s own openings cut out of it, as distances from its start. */
-function wallOpeningGaps(
-  { node, path }: PathedWall,
-  openings: readonly OpeningSceneNode[],
-): WallFaceGap[] {
-  const hostId = rawWallId(node)
-  const start = pathStart(path)
-  const axis = tangentAlong(path, 0)
-  return openings
-    .filter((opening) => opening.hostWallId === hostId)
-    .map((opening) => wallOpeningGap(start, axis, opening))
-}
-
-/** One opening's clear span on `wall`'s axis, from its near jamb to its far jamb. */
-function wallOpeningGap(start: Point, axis: Point, opening: OpeningSceneNode): WallFaceGap {
-  const [nearJamb, farJamb] = openingJambPoints(opening)
-  return {
-    from: dot(subtract(nearJamb, start), axis),
-    to: dot(subtract(farJamb, start), axis),
   }
 }
 
@@ -263,7 +236,7 @@ function renderOpenings(graph: SceneGraph, context: SvgPlanContext): string {
 }
 
 /**
- * Render one opening as its two jamb caps.
+ * Render one opening as its two jamb caps, and the box outside the wall of a window that projects.
  *
  * The wall stroke already breaks at the opening's jambs (see `wallOpeningGaps`),
  * so the opening itself paints nothing over the plan beneath it; it only caps the
@@ -273,17 +246,21 @@ function renderOpenings(graph: SceneGraph, context: SvgPlanContext): string {
  */
 function renderOpening(opening: OpeningSceneNode, context: SvgPlanContext): string {
   // opening.id already carries the `opening:` scene-node prefix (see scene-graph).
+  const parts = [...openingJambs(opening, context), ...openingBoxLines(opening, context)]
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgGroup(openingJambs(opening, context), { 'data-node-id': opening.id })
+  return svgGroup(parts, { 'data-node-id': opening.id })
 }
 
-/** The opening's two jamb points on the host wall centerline, near jamb first. */
-function openingJambPoints(opening: OpeningSceneNode): [Point, Point] {
-  const halfWidth = opening.width / 2
-  return [
-    translate(opening.center, opening.along, -halfWidth),
-    translate(opening.center, opening.along, halfWidth),
-  ]
+/** One `<line>` for each side of the box an opening stands out in; none when it does not project. */
+function openingBoxLines(opening: OpeningSceneNode, context: SvgPlanContext): string[] {
+  const outline = openingProjectionBox(opening)
+  return outline.slice(1).map((to, index) =>
+    svgLineWorld(context, {
+      from: outline[index] as Point,
+      to,
+      attributes: { stroke: SVG_PLAN_PALETTE.wall },
+    }),
+  )
 }
 
 /** Emit an across-wall `<line>` jamb cap at each of the opening's two jambs. */

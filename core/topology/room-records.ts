@@ -2,6 +2,7 @@ import { interiorPoint } from '../geometry/interior-point'
 import { pointInPolygon } from '../geometry/polygon'
 import type { Point, RoomFaceRef, RoomRecord } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
+import type { WallNetwork } from './wall-network'
 
 export interface RoomBinding {
   /** The id of the record bound to each room, by room index. */
@@ -40,10 +41,32 @@ function bindsByWallIdsOnly(record: RoomRecord): boolean {
   return record.anchor === undefined && record.boundary.every((ref) => ref.side === undefined)
 }
 
-/** One when the record's walls are exactly the room's walls, else zero. */
-function exactWallSetScore(room: PlanRoom, record: RoomRecord): number {
-  const wallIds = new Set(record.boundary.map((ref) => ref.wallId))
-  return wallIds.size === room.wallIds.length && room.wallIds.every((id) => wallIds.has(id)) ? 1 : 0
+/** The drawn wall that each facet of a bay stands on, by the id of the facet. */
+export type FacetHosts = ReadonlyMap<string, string>
+
+const NO_FACETS: FacetHosts = new Map()
+
+/** The facets of a network, each with the drawn wall it stands on. */
+export function facetHostsOf(network: Pick<WallNetwork, 'walls'>): FacetHosts {
+  return new Map(
+    network.walls.flatMap(({ id, hostWallId }) =>
+      hostWallId === undefined ? [] : [[id, hostWallId]],
+    ),
+  )
+}
+
+/**
+ * One when the record's walls are exactly the room's walls, else zero. A facet of a bay counts as
+ * its host wall, so a room that grows into a bay keeps its record.
+ */
+function exactWallSetScore(room: PlanRoom, record: RoomRecord, facetHosts: FacetHosts): number {
+  const drawnWallIds = (ids: readonly string[]): Set<string> =>
+    new Set(ids.map((id) => facetHosts.get(id) ?? id))
+  const recordWallIds = drawnWallIds(record.boundary.map((ref) => ref.wallId))
+  const roomWallIds = drawnWallIds(room.wallIds)
+  const sameWalls =
+    recordWallIds.size === roomWallIds.size && [...roomWallIds].every((id) => recordWallIds.has(id))
+  return sameWalls ? 1 : 0
 }
 
 export function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
@@ -55,13 +78,14 @@ export function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
 function admittedCandidates(
   rooms: readonly PlanRoom[],
   records: readonly RoomRecord[],
+  facetHosts: FacetHosts,
 ): Candidate[] {
   return records.flatMap((record, recordIndex) => {
     const holdsByRoom = rooms.map((room) => holdsAnchor(room, record))
     const anyRoomHoldsAnchor = holdsByRoom.some(Boolean)
     return rooms.flatMap((room, roomIndex) => {
       const score = bindsByWallIdsOnly(record)
-        ? exactWallSetScore(room, record)
+        ? exactWallSetScore(room, record, facetHosts)
         : faceScore(room, record)
       const holds = holdsByRoom[roomIndex] ?? false
       const admitted =
@@ -100,6 +124,7 @@ function byPriority(first: Candidate, second: Candidate): number {
 export function bindRoomRecords(
   rooms: readonly PlanRoom[],
   records: readonly RoomRecord[],
+  facetHosts: FacetHosts = NO_FACETS,
 ): RoomBinding {
   const boundRecords = new Set<number>()
   const recordByRoom = new Map<number, string>()
@@ -107,7 +132,7 @@ export function bindRoomRecords(
     boundRecords.add(recordIndex)
     recordByRoom.set(roomIndex, recordId)
   }
-  for (const candidate of admittedCandidates(rooms, records).sort(byPriority)) {
+  for (const candidate of admittedCandidates(rooms, records, facetHosts).sort(byPriority)) {
     if (!boundRecords.has(candidate.recordIndex) && !recordByRoom.has(candidate.roomIndex)) {
       assign(candidate.recordIndex, candidate.recordId, candidate.roomIndex)
     }

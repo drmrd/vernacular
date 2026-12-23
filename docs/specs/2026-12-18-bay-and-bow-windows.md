@@ -170,16 +170,17 @@ Each facet has its own window setting, and a facet can have none. `facets` lists
 each facet. An entry holds an optional `window` and optional `extensions`. An entry with no
 `window` is a blank facet. A `window` holds:
 
-| Field        | Meaning                                                                                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`       | A window type from the element type registry, such as `double-hung-window`.                                                                                                  |
-| `width`      | Optional. The width of the window. Absent means the window fills the facet less the jamb at each end, and follows the facet when the bay is resized.                         |
-| `height`     | The height of the window.                                                                                                                                                    |
-| `sillHeight` | The height of the sill above the floor.                                                                                                                                      |
-| `offset`     | Optional. Millimeters from the middle of the facet to the middle of the window, along the facet centerline, positive toward the end of the host wall. Absent means centered. |
+| Field        | Meaning                                                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | A window type from the element type registry, such as `double-hung-window`.                                                                                                                                                                                                   |
+| `width`      | Optional. The width of the window. Absent means the window fills the facet less the jamb at each end, and follows the facet when the bay is resized.                                                                                                                          |
+| `height`     | The height of the window.                                                                                                                                                                                                                                                     |
+| `sillHeight` | The height of the sill above the floor.                                                                                                                                                                                                                                       |
+| `offset`     | Optional. Millimeters from the middle of the clear span between the posts of the facet to the middle of the window, along the facet centerline, positive toward the end of the host wall. Where both posts are equal, that is the middle of the facet. Absent means centered. |
 
 `glazing` is the default window of the bay. It holds a `type`, a `height`, a `sillHeight`, and a
-`jamb`, which is the least solid wall kept at each end of a facet. New facets take the default:
+`jamb`, which is the least solid wall kept at each end of a facet of a canted or box bay. A bow
+sizes its posts by sash type instead (section 11). New facets take the default:
 every facet when a bay is placed, the added facets when the facet count of a bow rises, and every
 facet after a change to or from a bow. The default is copied into the facet. A later change of the
 default leaves the existing facets as they are, and the inspector has an action that applies the
@@ -214,11 +215,17 @@ The command handlers hold the rules (ADR-0179). Each refusal has its own message
    taken from the width. For a bow the depth is at most half the width.
 5. Each side angle is from 15 to 89 degrees. The facet count of a bow is a whole number from 3
    to 9.
-6. The span of the bay on its wall overlaps no opening and no other bay on that wall.
+6. The span of the bay on its wall overlaps no opening and no other bay on that wall, each where
+   it is drawn.
 7. No other wall meets the host wall inside the span of the bay.
 8. An oriel is not on the lowest floor.
 9. A facet window that a command sets fits its facet: it is at least as wide as the smallest
-   opening, and it leaves the jamb at each end.
+   opening, and it leaves the jamb at each end. Only a window with its own `width` can be refused
+   for its width. A window with no `width` on a facet too short for the smallest opening is kept
+   in the record, and nothing is drawn for it (section 4.4).
+
+A change to a bay is refused only for a rule that the change breaks or breaks further. A bay that
+another edit left in a bad place can still be edited.
 
 The opening rules gain the mirror of rule 6: an opening cannot be placed, moved, or widened into
 the span of a bay. Opening edits clamp against bays as they clamp against neighboring openings
@@ -241,16 +248,16 @@ every handler does.
 
 ### 4.7 Schema and file format
 
-`Floor.bays` is a new optional field, so it is published as revision 2 of schema version 19
-(ADR-0178). It needs no migration step, and a file saved before this change opens as before. The
+`Floor.bays` is a new optional field, so it is published as revision 5 of schema version 19
+(ADR-0178). Revision 4 holds the profile of a porch roof. The bays need no migration step, and a file saved before this change opens as before. The
 work on #1543 adds the bay, its facet entries, and its window settings to
 `core/model/known-keys.json`, publishes
-`schema/19/revision-2/vernacular.schema.json`, regenerates the validators, and adds the bay to
+`schema/19/revision-5/vernacular.schema.json`, regenerates the validators, and adds the bay to
 section 4.1 of the format specification with two invariants: `hostWallId` names a wall of the same
 floor, and `facets` has one entry for each facet. A reader treats a missing entry as a blank facet
 and keeps an entry beyond the facet count without using it.
 
-The garden window adds one more optional field, `projection` on an opening, as revision 3
+The garden window adds one more optional field, `projection` on an opening, in the same revision
 (section 13).
 
 ## 5. The host relation
@@ -291,13 +298,13 @@ lands, and the relation would then be drawn from three cases with two of them to
 
 ### 5.3 What happens to a bay when its wall changes
 
-| Change to the host wall                         | What the bay does                                                                                                                                           |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The wall moves                                  | The bay moves with it.                                                                                                                                      |
-| An end of the wall moves                        | The bay keeps its distance from the start of the wall. If the wall is now too short at that place, derivation slides the bay back onto the wall.            |
-| The wall becomes shorter than the bay           | The bay is set aside: derivation leaves the host wall whole and makes no facets. The record stays, and the bay returns when the wall is long enough.        |
-| The wall is removed                             | The bay is removed in the same undo step.                                                                                                                   |
-| Another wall is drawn to meet it inside the bay | The new wall ends in the open stretch. Wall drawing has no rule that refuses this. Rule 7 stops a bay from being placed or moved onto an existing junction. |
+| Change to the host wall                         | What the bay does                                                                                                                                                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The wall moves                                  | The bay moves with it.                                                                                                                                                                                         |
+| An end of the wall moves                        | The bay keeps its distance from the start of the wall. If the wall is now too short at that place, derivation slides the bay back onto the wall.                                                               |
+| The wall becomes shorter than the bay           | The bay is set aside: derivation leaves the host wall whole and makes no facets. The record stays, and the bay returns when the wall is long enough.                                                           |
+| The wall is removed                             | The bay is removed in the same undo step.                                                                                                                                                                      |
+| Another wall is drawn to meet it inside the bay | The new wall ends in the open stretch and does not divide the room, which stays one room. Wall drawing has no rule that refuses this. Rule 7 stops a bay from being placed or moved onto an existing junction. |
 
 The plan marks a set-aside bay with a short dashed mark on its wall so that it can still be
 selected, changed, or deleted, and the plan geometry lists its id among the set-aside items.
@@ -355,12 +362,14 @@ and the cached room nodes of a floor are kept until its walls or its bays change
 ### 6.4 Room records
 
 A room record binds to its room by the wall faces that bound it and by an anchor point. A room
-that gains a bay still bears every face the record names, so the record stays bound.
+that gains a bay still bears every face the record names, so the record stays bound. A record
+names the faces of its room without the facets of its bays, so a bay that is added, changed, or
+deleted leaves its faces as they were and the record stays bound when the bay is deleted.
 
 Records written by the version 19 migration bind by their exact set of wall ids. A bay adds facet
 ids to the room's set, which would unbind such a record. The binding therefore counts a facet as
-its host wall when it compares wall sets. A new binding of a room with a bay may name facet faces.
-Their ids are stable while the bay keeps its facet count.
+its host wall when it compares wall sets. A record saved with facet faces still binds, and the
+next wall edit rewrites it without them.
 
 ### 6.5 Scene nodes
 
@@ -404,7 +413,8 @@ bay shows nothing of the bay. Its roof, when the user draws one, belongs to the 
 draws by the roof rules. The floor below an oriel shows nothing in the first version. A dashed
 outline of an oriel overhead is a follow-up.
 
-Stories cover a canted bay and a box bay in each theme, and an export sample holds both.
+Stories cover a canted bay and a box bay in each theme, and the end-to-end export samples cover a
+canted bay and a bow.
 
 ## 8. The 3D view
 
@@ -440,13 +450,14 @@ from above.
 
 - A click on a facet, on one of its windows, or on the open stretch selects the bay. A marquee
   that crosses any of them selects it.
-- A drag slides the bay along its host wall. It stops at the ends of the wall, at openings, and at
-  other bays. The arrow keys nudge it along the wall. A drag never changes the depth and never
+- A drag slides the bay along its host wall. It stops at the ends of the wall, at a wall that meets
+  the host wall, at openings, and at other bays. Bays of one wall that are moved together keep
+  their spacing and stop together. The arrow keys nudge it along the wall. A drag never changes the depth and never
   moves the bay to another wall.
 - Delete removes the bay. The host wall is whole again and the room shrinks back. One undo
   restores all of it.
-- The accessible overlay has one proxy for a bay, with its size at the outer face spoken, such as
-  "Bay window, 2462 millimeters wide, 600 millimeters deep".
+- The accessible overlay has one proxy for a bay, with its size at the outer face spoken in the
+  units of the project, such as "Bay window 1, 2.46 m wide, 60.0 cm deep".
 - Width and depth handles on the plan are a follow-up. The inspector covers both.
 
 ### 9.2 The inspector and measures at the wall faces
@@ -512,8 +523,10 @@ registry (ADR-0272).
 - A place where a rule refuses the bay shows the preview as refused, with the message of the rule.
 - A click places the bay and selects it. That is one undo step, and the room grows at once. A
   placed bay has equal sides and the default window in every facet. The inspector changes both.
-- The keyboard path follows ADR-0115: choose a wall, move the candidate along it, flip its side,
-  place, and cancel.
+- The keyboard path follows ADR-0115: choose a wall, move the candidate along it, flip its side
+  with `F`, place, and cancel. The flip holds while the candidate moves and ends when a bay is
+  placed or the tool is left. While the tool is armed, `F` belongs to the tool and does not fit
+  the view to the content. The Fit to content button still does.
 - A journey test places a bay and reads the larger area.
 
 ## 11. The bow window
@@ -523,6 +536,65 @@ Each takes the default window, and each can then have a different window or none
 is a bay like any other: the host relation, the open stretch, rooms and area, the plan, the
 export, selection, the inspector, and the tool are the same. The inspector shows the facet count
 where a canted bay shows the side angles.
+
+The width of the post between two facets of a bow depends on the sash type. The post is one
+member, centered on the corner where the two facets meet, and each facet gives half of it. The
+jamb of a facet (section 4.4) starts as half a post at a shared end and as a whole jamb at the
+host wall, and the miter floor below can raise it:
+
+- A post is 100 mm where either facet beside it has a hung sash, double-hung or single-hung. It is
+  a box mullion that hides the sash weights, and each facet starts with 50 mm of it.
+- A post is 50 mm where neither facet has a hung sash (fixed, casement, sliding, or blank). It is a
+  slim solid mullion, and each facet starts with 25 mm of it.
+- At the host wall the end facet starts with the whole jamb of its own sash: 100 mm for a hung
+  sash and 50 mm otherwise. Nothing shares that member.
+- No jamb is less than the miter floor of its corner, which is the miter setback plus 12.5 mm.
+  Where two walls meet at an angle, the shorter of their two faces stops short of the corner of
+  the centerlines, and the setback is that distance measured along the facet. A void that came
+  closer to the corner than that would fold the wall face over in the 3D view. The 12.5 mm is a
+  stout glazing bar of wall past the corner of the shorter face.
+- A 100 mm post becomes a 50 mm post, both halves, where either facet beside it would have less
+  than 100 mm of glass with the box post. The glass of a facet is its length on the centerline less
+  its two jambs, and the check reads each jamb after the miter floor. An end facet that would have
+  less than 100 mm also drops its jamb at the host wall from 100 to 50 mm. The check reads the
+  posts before any drop, so one drop never causes another, and a dropped post still keeps the
+  miter floor. Small bows, with facets under about 200 mm, reach this guard through the posts
+  alone. A deep bow or a thick wall can reach it through the floor as well.
+
+The setback depends on the corner. Take `t` as the thickness of the facet walls, which is the
+`wallThickness` of the bay or else that of the host wall, and `h` as the thickness of the host
+wall:
+
+- Between two facets both walls are `t` thick and the room face is the shorter one. The setback
+  is `(t / 2) * tan(turn / 2)`, where `turn` is the change of direction at the corner.
+- At the host wall the end facet leaves the line of the host wall at the angle `a`, half the angle
+  of the arc less half the turn between facets. The setback is
+  `|h - t * cos(a)| / (2 * sin(a))`. The shorter face is the exterior face when `h` is greater
+  than `t * cos(a)` and the room face otherwise. When `h` equals `t`, this comes to
+  `(t / 2) * tan(a / 2)`, the same form as between facets.
+- `h` is the effective thickness of the host wall: the total of its construction profile where it
+  has one, as the wall footprint and the inspector read it. The stored `thickness` can differ.
+
+On a 150 mm wall the three bow presets have setbacks of about 11 mm between facets and 17 to 28 mm
+at the host wall. Each floor stays under its post jamb (23.5 against 25 mm, and at most 41 against
+50 mm), so their windows are as the post rule gives them. A deep bow of few facets, a thick host
+wall, or facet walls of a thickness other than the host wall's can raise a jamb past its post.
+
+The owner chose this rule on 2026-12-21. A ruling of 2026-12-22 settled that the figure is the
+whole post and not one jamb at each facet end. Period joinery texts support the rule but give no
+figure for a bow in particular. A cyclopedia of carpentry and building of about 1907 calls a
+casement mullion "much narrower" than a double-hung one, and a construction treatise of the same
+era puts the space between pulley stiles at 4 to 5 inches (100 to 125 mm). Solid casement
+mullions run from 50 to 95 mm in the sources, and 50 mm is the slim end of that range.
+Confidence is low to moderate. The miter floor followed on 2026-12-22 (ADR-0280, note of that
+date).
+
+The width of a window here is the void in the wall, and its sash stiles, 60 mm each, stand inside
+that width. Glass to glass across a post is the post plus two stiles: 220 mm across a box post and
+170 mm across a solid one. The first draft kept 150 mm at each facet end, 300 mm of solid wall
+between two windows. At that width the sample bow has 222 mm of clear span per light and an 8 or
+9 facet bow has none. The 150 mm jamb stays for the canted and box bays. A bow does not read the
+`jamb` of its `glazing`.
 
 Most real bow windows are built from flat sashes set at small angles, so the faceted form matches
 how they are made. A bow with curved glass waits for
@@ -565,12 +637,17 @@ face of walls 150 mm thick.
 | Canted bay, oriel      | 1800  | 450   | front 900       | `double-hung-window` | 600  | 1500   | Upper floors of Gothic Revival, Queen Anne, and Tudor Revival houses |
 | Box bay                | 1800  | 450   | square          | `double-hung-window` | 600  | 1500   | Tudor Revival and postwar houses                                     |
 | Box bay, on brackets   | 1800  | 450   | square          | `double-hung-window` | 600  | 1500   | Craftsman bungalows, often under a small roof of their own           |
+| Bow window, 4 lights   | 2000  | 300   | 4 facets        | `casement-window`    | 750  | 1350   | Narrow bows of town houses and small parlors                         |
 | Bow window, 5 lights   | 2400  | 450   | 5 facets        | `casement-window`    | 750  | 1350   | Early republic town houses, and Colonial Revival to postwar houses   |
+| Bow window, 6 lights   | 2800  | 650   | 6 facets        | `casement-window`    | 750  | 1350   | Wide bows of larger town houses and Colonial Revival houses          |
 | Garden window          | 900   | 350   | box             | `garden-window`      | 1050 | 900    | Postwar kitchens, above the counter                                  |
 
-The jamb default is 150 mm. Every bay default puts the window head at 2100 mm. Every facet of a
-new bay takes the window of its preset, and the user can then change or remove the window of any
-facet.
+The jamb default is 150 mm for the canted and box bays. A bow does not take it; its jamb follows
+the post rule of section 11, half a post at a shared end. The three bow presets keep the width of
+one light, about 520 to 530 mm on the centerline, so a bow of more lights is wider and deeper: a
+period bow keeps one light size and one curve. Every bay default puts the window head at 2100 mm.
+Every facet of a new bay takes the window of its preset, and the user can then change or remove
+the window of any facet.
 
 The tool starts on the canted bay at 45 degrees whatever the period of the project. Choosing the
 first type from the period of the project is a follow-up.
@@ -586,7 +663,7 @@ first type from the period of the project is a follow-up.
 | 5   | Do the room and the area grow?              | Yes. The facets are walls of the wall network, so the room walk and the thickness-aware area take them in unchanged.                                                                                     | A footprint polygon added to the room after derivation, which every reader of rooms would have to know about.                                                                                                   |
 | 6   | What does the plan show?                    | Facets as walls, a window symbol in each, the host wall open, and dashed head lines. Other floors show nothing.                                                                                          | One special bay symbol. A hidden-line outline on the floors above and below, which is a follow-up for the oriel.                                                                                                |
 | 7   | Are oriel and garden windows in?            | Yes, by the owner's decision. An oriel is a support setting of a bay. A garden window is a window type with a projection.                                                                                | Leaving both for 1.0.                                                                                                                                                                                           |
-| 8   | Schema and registry?                        | One optional field, `Floor.bays`, as revision 2 of version 19, with no migration. A new bay type registry. The garden window is an entry of the element type registry.                                   | A new schema version with a migration step. Bay types as a closed list in the schema.                                                                                                                           |
+| 8   | Schema and registry?                        | One optional field, `Floor.bays`, as revision 5 of version 19, with no migration. A new bay type registry. The garden window is an entry of the element type registry.                                   | A new schema version with a migration step. Bay types as a closed list in the schema.                                                                                                                           |
 | 9   | Floor slab, roof, and 3D wall?              | The slab and the ceiling follow the room. The walls are built by the wall builder from the facet nodes. The roof is a roof element that the user draws.                                                  | A bay builder in `engine/` that makes its own walls. A roof made by the bay.                                                                                                                                    |
 | 10  | Does it wait for #687 or #688?              | No. It uses the descriptors and registries that have landed, and it builds the host relation itself. It passes the open stretch through the three wall graph builders of today.                          | Waiting for the unified kernel.                                                                                                                                                                                 |
 
@@ -628,12 +705,12 @@ for the session only, and has no stored setting.
   the dashed head lines, the set-aside mark, the open stretch in the SVG wall strokes, stories,
   and the export sample. Other floors show nothing.
 - #1546 gains the measures at the wall faces and the window fields for each facet (section 9.2).
-- #1547 stands as written. The tool gains a key to flip the side.
+- #1547 stands as written. The tool gains `F` to flip the side (ADR-0280, note of 2026-12-21).
 - #1548 is the bow form in the layout function, its rules, its inspector field, and its preset. It
   does not wait for #80.
 - #1549 is the list in section 8, not a wall builder for bays.
 - #1550 is the support setting with its rule and preset, and the garden window as an opening type
-  with a projection. Its second schema revision is the `projection` field.
+  with a projection. The `projection` field goes into the same schema revision as the bays.
 
 ## 18. Out of scope
 
@@ -668,6 +745,15 @@ Each item that is not already tracked gets an issue now that the design is appro
 - Room records written by the version 19 migration bind by exact wall sets. Section 6.4 covers
   them, and a test opens a migrated file, adds a bay, and checks that the room keeps its name.
 - The default values in section 14 are first guesses and need the owner's check.
+- The 3D wall build moves only the end columns of a wall face to the miter, and it assumes that the
+  corners of a void lie inside the miter. Where the jamb of a facet is smaller than the setback of
+  the miter, half the wall thickness times the tangent of half the turn at the corner, the void
+  passes the face corner on the room face and the strip between them folds over. Halved bow posts
+  bring this within reach on 150 mm walls: a 3 facet casement bow deeper than 0.26 of its width, a
+  4 facet one deeper than 0.375, and the sample casement bow once its facet walls pass 346 mm.
+  The three bow presets are clear, with setbacks of about 11 mm against 25 mm. The miter floor of
+  section 11 keeps each facet end at least 12.5 mm past the miter setback of its corner, at the
+  host wall as well as between facets.
 - A measure at a wall face depends on the wall thickness. When the facet walls and the host wall
   differ in thickness, a change of either thickness changes what the inspector shows and leaves
   the stored values alone. A test pins the sample numbers of section 9.2 at both faces.

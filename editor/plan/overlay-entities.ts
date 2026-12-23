@@ -1,7 +1,7 @@
 import {
   elementKey,
   midpoint,
-  onePerElement,
+  ownElementNodes,
   type ElementKind,
   type ElementRef,
   type ElementSceneNode,
@@ -28,12 +28,15 @@ export interface OverlaySource extends PlanSelectables {
   readonly preferences: UnitPreferences
 }
 
-/** Projects every drawn element node into an overlay entity, in registry order and then node order. */
+/**
+ * Projects every drawn element node into an overlay entity, in registry order and then node order.
+ * The parts of an element of another kind get none.
+ */
 export function overlayEntities(source: OverlaySource): OverlayEntity[] {
   const { kinds, editors, labels, selectedKeys, preferences } = source
   return kinds.kinds.flatMap((kind) => {
     const editor = editors.editor(kind.id)
-    return onePerElement(drawnNodes(source, kind)).map((node) => {
+    return ownElementNodes(drawnNodes(source, kind), kind.id).map((node) => {
       const key = elementKey(node.element)
       const measureClause = editor?.measure?.(node, preferences) ?? ''
       return {

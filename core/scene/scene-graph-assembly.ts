@@ -6,7 +6,7 @@ import type {
 } from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { resolveGradeElevation } from '../model/site'
-import type { Floor, FurnitureInstance, Project, Wall } from '../model/types'
+import type { Floor, FurnitureInstance, Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { PlacedBodiesOfProject } from './overlapping-roof-bodies'
 import type {
@@ -28,7 +28,7 @@ import { sceneGraphOf } from './scene-graph-of'
  */
 export interface SceneNodeDerivations {
   readonly floorNode: (floor: Floor) => SceneNode
-  readonly wallNode: (floor: Floor, wall: Wall) => WallSceneNode
+  readonly wallNodes: (floor: Floor) => WallSceneNode[]
   readonly planGeometry: (floor: Floor, records: Project['roomRecords']) => FloorPlanGeometry
   readonly roomNodes: (
     floor: Floor,
@@ -114,9 +114,7 @@ export function assembleSceneGraph(
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
-    walls: project.floors.flatMap((floor) =>
-      floor.walls.map((wall) => derive.wallNode(floor, wall)),
-    ),
+    walls: project.floors.flatMap((floor) => derive.wallNodes(floor)),
     rooms: roomsByFloor.flat(),
     underlays: project.floors.flatMap((floor) => derive.underlayNodes(floor)),
     openings: floorsWithGeometry.flatMap(({ floor, geometry }, index) =>

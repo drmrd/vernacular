@@ -1,5 +1,5 @@
 import { WALK_CONTACT_MM } from '../geometry/tolerance'
-import { pathEnd, pathStart } from '../geometry/wall-path'
+import { pathEnd, pathLength, pathStart } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import { openingKindOfType, openingTypeHasFill } from '../registries/opening-kind'
 import { effectiveWallThickness } from './construction-profile'
@@ -210,6 +210,12 @@ function openingSpan(segment: WallSegment, opening: OpeningSceneNode): SpanInter
   return { start: Math.min(startParam, endParam), end: Math.max(startParam, endParam) }
 }
 
+/** The stretches where a bay opens the wall, as t intervals along it. */
+function openStretchSpans({ path, openStretches = [] }: WallSceneNode): SpanInterval[] {
+  const length = pathLength(path)
+  return openStretches.map(({ from, to }) => ({ start: from / length, end: to / length }))
+}
+
 /** The solid stretches of a wall once the given gap spans are cut out of it. */
 function solidSubsegments(segment: WallSegment, gaps: readonly SpanInterval[]): WallSegment[] {
   const ordered = [...gaps].sort((first, second) => first.start - second.start)
@@ -243,19 +249,20 @@ function splitWall(
   passableOpeningIds: ReadonlySet<string>,
 ): WallSegment[] {
   const segment = wallToSegment(wall)
-  const gaps = openings
+  const doorways = openings
     .filter((opening) => passableOpeningIds.has(opening.id) && hostsOpening(wall, opening))
     .map((opening) => openingSpan(segment, opening))
+  const gaps = [...openStretchSpans(wall), ...doorways]
   return gaps.length === 0 ? [segment] : solidSubsegments(segment, gaps)
 }
 
 /**
  * Builds the collision segments a walker is blocked by on the active floor. Each
- * wall contributes its centerline. Only an opening named in `passableOpeningIds`
- * cuts a gap in its host wall; every other opening leaves the wall solid, so the
- * walker cannot pass through it. This function does not decide which openings
- * qualify. {@link passableDoorIds} builds that set, and {@link isWalkableOpening}
- * carries the rule, which is not a plain open-or-shut test.
+ * wall contributes its centerline, cut where a bay opens the wall. Only an opening
+ * named in `passableOpeningIds` cuts a gap in its host wall; every other opening
+ * leaves the wall solid, so the walker cannot pass through it. This function does
+ * not decide which openings qualify. {@link passableDoorIds} builds that set, and
+ * {@link isWalkableOpening} carries the rule, which is not a plain open-or-shut test.
  */
 export function wallSegmentsForWalk(
   walls: readonly WallSceneNode[],

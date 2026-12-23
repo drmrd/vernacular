@@ -63,7 +63,7 @@ const ROWS: readonly Row[] = [
   },
   {
     edit: 'a list on a floor that no element kind names',
-    slices: (project) => withGround(project, () => ({ bays: [{ id: 'bay-1' }] })),
+    slices: (project) => withGround(project, () => ({ galleries: [{ id: 'gallery-1' }] })),
     expected: { floorsChanged: [FIXTURE_IDS.groundFloor] },
   },
   {

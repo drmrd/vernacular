@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { sampleBay } from '../bay/bay-test-support'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import { createElementKindRegistry, type ElementKind } from '../elements/element-kind'
 import { expectKindToCarry } from '../elements/element-kind-test-support'
@@ -6,6 +7,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { Floor, Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
 import { HIP_KINDS, sampleRoof, sampleRoofTooThinForAFace } from '../roof/roof-samples-test-support'
+import { bayKind } from './bay-kind'
 import { chimneyKind } from './chimney-kind'
 import { dimensionEdit } from './dimension-edit'
 import { dimensionHit } from './dimension-hit'
@@ -57,7 +59,10 @@ function expectIdAndNoPlanPrimitives<Node extends ElementSceneNode>(parts: {
   }
 }
 
-/** Every kind once, a roof the rules reject, the thin roof, and a porch the rules reject. */
+/**
+ * Every kind once, a roof the rules reject, the thin roof, a porch the rules reject, and a bay too
+ * wide for its wall, which is set aside.
+ */
 function projectWithEveryKindAndTheEdgeCases(): Project {
   return withGround(twoStoreyProject(), (ground: Floor) => ({
     ...ground,
@@ -69,6 +74,10 @@ function projectWithEveryKindAndTheEdgeCases(): Project {
     porches: [
       samplePorch({ id: 'porch-good' }),
       samplePorch({ id: 'porch-bad', railing: { height: 0 } }),
+    ],
+    bays: [
+      sampleBay({ id: 'bay-good', hostWallId: 'w-north', position: 2000, side: 'negative' }),
+      sampleBay({ id: 'bay-set-aside', hostWallId: 'w-east', position: 1500, width: 7800 }),
     ],
   }))
 }
@@ -259,6 +268,11 @@ describe('the bounds of every built-in kind', () => {
       }
     }
 
+    expect(nodesOf(everyKind, bayKind).map(({ id }) => id)).toEqual([
+      'bay:bay-good',
+      'bay:bay-set-aside',
+    ])
+    expect(everyKind.walls.map(({ id }) => id)).toContain('wall:bay:bay-good:facet:1')
     expect(kindsWithoutNodes).toEqual([])
     expect(unbounded).toEqual([])
   })

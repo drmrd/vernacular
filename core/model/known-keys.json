@@ -214,6 +214,13 @@
           "type": "Porch"
         }
       },
+      "bays": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "Bay"
+        }
+      },
       "extensions": {
         "kind": "opaque"
       }
@@ -223,6 +230,7 @@
       "styleOverride",
       "roofs",
       "porches",
+      "bays",
       "extensions"
     ]
   },
@@ -407,12 +415,16 @@
       "entrance": {
         "kind": "leaf"
       },
+      "projection": {
+        "kind": "leaf"
+      },
       "extensions": {
         "kind": "opaque"
       }
     },
     "optional": [
       "entrance",
+      "projection",
       "extensions"
     ]
   },
@@ -724,6 +736,133 @@
     },
     "optional": [
       "profile"
+    ]
+  },
+  "Bay": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "type": {
+        "kind": "leaf"
+      },
+      "hostWallId": {
+        "kind": "leaf"
+      },
+      "position": {
+        "kind": "leaf"
+      },
+      "side": {
+        "kind": "leaf"
+      },
+      "width": {
+        "kind": "leaf"
+      },
+      "depth": {
+        "kind": "leaf"
+      },
+      "sideAngle": {
+        "kind": "leaf"
+      },
+      "endSideAngle": {
+        "kind": "leaf"
+      },
+      "segments": {
+        "kind": "leaf"
+      },
+      "support": {
+        "kind": "leaf"
+      },
+      "headHeight": {
+        "kind": "leaf"
+      },
+      "wallThickness": {
+        "kind": "leaf"
+      },
+      "glazing": {
+        "kind": "object",
+        "type": "BayGlazing"
+      },
+      "facets": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "BayFacet"
+        }
+      },
+      "extensions": {
+        "kind": "opaque"
+      }
+    },
+    "optional": [
+      "sideAngle",
+      "endSideAngle",
+      "segments",
+      "support",
+      "headHeight",
+      "wallThickness",
+      "glazing",
+      "facets",
+      "extensions"
+    ]
+  },
+  "BayGlazing": {
+    "keys": {
+      "type": {
+        "kind": "leaf"
+      },
+      "height": {
+        "kind": "leaf"
+      },
+      "sillHeight": {
+        "kind": "leaf"
+      },
+      "jamb": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "BayFacet": {
+    "keys": {
+      "window": {
+        "kind": "object",
+        "type": "BayFacetWindow"
+      },
+      "extensions": {
+        "kind": "opaque"
+      }
+    },
+    "optional": [
+      "window",
+      "extensions"
+    ]
+  },
+  "BayFacetWindow": {
+    "keys": {
+      "type": {
+        "kind": "leaf"
+      },
+      "width": {
+        "kind": "leaf"
+      },
+      "height": {
+        "kind": "leaf"
+      },
+      "sillHeight": {
+        "kind": "leaf"
+      },
+      "offset": {
+        "kind": "leaf"
+      },
+      "extensions": {
+        "kind": "opaque"
+      }
+    },
+    "optional": [
+      "width",
+      "offset",
+      "extensions"
     ]
   },
   "Stair": {

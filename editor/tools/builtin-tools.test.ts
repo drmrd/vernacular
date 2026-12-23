@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BAY_KIND_ID,
   CHIMNEY_KIND_ID,
   DIMENSION_KIND_ID,
   FURNITURE_KIND_ID,
@@ -27,6 +28,7 @@ describe('BUILTIN_TOOLS', () => {
       'draw-porch',
       'place-porch-steps',
       'add-porch-arm',
+      'place-bay',
       'calibrate',
     ])
   })
@@ -41,6 +43,7 @@ describe('BUILTIN_TOOLS', () => {
     { id: 'place-chimney', label: 'Chimney', cursor: 'crosshair', section: 'period', order: 1 },
     { id: 'draw-roof', label: 'Roof', cursor: 'crosshair', section: 'draw', order: 2 },
     { id: 'draw-porch', label: 'Porch', cursor: 'crosshair', section: 'draw', order: 3 },
+    { id: 'place-bay', label: 'Bay window', cursor: 'crosshair', section: 'period', order: 3 },
     { id: 'calibrate', label: 'Calibrate', cursor: 'crosshair' },
   ])('describes $id with its label, cursor, and chip placement', (expected) => {
     const tool = BUILTIN_TOOLS.tool(expected.id)
@@ -60,6 +63,7 @@ describe('BUILTIN_TOOLS', () => {
     [ROOF_KIND_ID, 'draw-roof'],
     [PORCH_KIND_ID, 'draw-porch'],
     [CHIMNEY_KIND_ID, 'place-chimney'],
+    [BAY_KIND_ID, 'place-bay'],
   ])('takes the tool of the %s editor from that editor', (kind, toolId) => {
     const tool = BUILTIN_ELEMENT_EDITORS.editor(kind)?.tool
 

@@ -15,6 +15,7 @@ import { PLACE_OPENING } from './opening-commands'
 import { SET_OPENING_LIGHT } from './opening-light-commands'
 import { ASSIGN_SURFACE_TREATMENT } from './paint-commands'
 import { CREATE_PROJECT_PALETTE } from './palette-commands'
+import { ADD_BAY } from './bay-commands'
 import { ADD_PORCH } from './porch-commands'
 import { RENAME_PROJECT } from './project-commands'
 import { ADD_ROOFS } from './roof-commands'
@@ -26,6 +27,7 @@ import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
+  ['bay-commands', ADD_BAY],
   ['chimney-commands', ADD_CHIMNEY],
   ['dimension-commands', ADD_DIMENSION],
   ['element-commands', REMOVE_ELEMENTS],

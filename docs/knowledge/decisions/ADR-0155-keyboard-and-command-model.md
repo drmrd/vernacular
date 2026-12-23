@@ -551,3 +551,20 @@ Tests: `editor/plan/keyboard-guard.test.ts`, `editor/plan/dimension-escape-on-to
 `editor/elements/roof/roof-tool-corners-toggle-guard.test.tsx`,
 `editor/elements/roof/roof-tool-corners-radio-focus.test.tsx`, and
 `editor/elements/chimney/chimney-tool-unrelated-toggle.test.tsx`.
+
+## Update (2026-12-21): fit to content stands down for a key press a tool claimed
+
+The fit key is the first key other than Escape where a lower rung gives way to a claim. The Bay
+window tool takes `F` to flip the side of its candidate bay and claims the press (ADR-0280, note of
+2026-12-21). `useFitToContent` in `editor/plan/use-viewport-controls.ts` now decides as the second
+Escape rung does: the press queues a task, the task runs after every listener of the press, and it
+fits only when no listener claimed the press. A decision still pending when the hook unmounts is
+dropped. The reader names no tool (ADR-0272), so any armed tool that claims `F` gets the same
+result.
+
+The `setTimeout(0)` decision is one of the mechanisms that the keyboard router of ADR-0283 replaces.
+In the router, fit to content becomes a View command on the global rung, and the tool's key wins
+over it with no deferred check.
+
+Tests: `editor/plan/use-viewport-controls.test.ts` holds "does not fit when a tool claimed the key
+press" and "drops a fit that is still pending when the hook unmounts".

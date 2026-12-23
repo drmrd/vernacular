@@ -1,22 +1,30 @@
+import { expandBays, type FacetWall } from '../bay/bay-expansion'
 import type { Floor, Opening, Wall } from '../model/types'
-import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { keptOpeningSpans, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { effectiveWallThickness } from './construction-profile'
 
 export interface OpeningWithHost {
   opening: Opening
-  hostWall: Wall
+  hostWall: Wall | FacetWall
   thickness: number
 }
 
+/**
+ * The openings of a floor and then the windows of its bays, each with the wall that holds it. Each
+ * is as deep as the wall that owns the stretch where it stands, which is the wall that is built.
+ */
 export function openingsWithHosts(floor: Floor, geometry: FloorPlanGeometry): OpeningWithHost[] {
-  const wallsById = new Map(floor.walls.map((wall) => [wall.id, wall]))
+  const { walls: facets, windows } = expandBays(floor)
+  const wallsById = new Map([...floor.walls, ...facets].map((wall) => [wall.id, wall]))
+  const { network, openingSpans } = geometry
+  const spans = [...openingSpans, ...keptOpeningSpans(network, windows)]
   const thicknessByOpening = new Map(
-    geometry.openingSpans.map((span) => {
-      const edge = geometry.network.edges[span.edgeIndex]!
-      return [span.openingId, geometry.network.thickness.get(edge.wallId)]
+    spans.map(({ openingId, edgeIndex }) => {
+      const edge = network.edges[edgeIndex]!
+      return [openingId, network.thickness.get(edge.wallId)]
     }),
   )
-  return floor.openings.flatMap((opening) => {
+  return [...floor.openings, ...windows].flatMap((opening) => {
     const hostWall = wallsById.get(opening.hostWallId)
     if (hostWall === undefined) return []
     const thickness = thicknessByOpening.get(opening.id) ?? effectiveWallThickness(hostWall)

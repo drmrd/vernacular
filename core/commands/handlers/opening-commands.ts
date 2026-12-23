@@ -7,6 +7,17 @@ import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
 import { mapTargetFloor } from './map-target-floor'
+import {
+  SET_OPENING_PROJECTION,
+  setOpeningProjectionHandler,
+  type SetOpeningProjectionParams,
+} from './opening-projection-command'
+
+export {
+  SET_OPENING_PROJECTION,
+  setOpeningProjection,
+  type SetOpeningProjectionParams,
+} from './opening-projection-command'
 
 // Returns a new floor whose opening matching `openingId` is replaced by `update(opening)`;
 // all other openings are reference-equal.
@@ -292,6 +303,7 @@ export interface OpeningCommands {
   [RESIZE_OPENING_EDGE]: ResizeOpeningEdgeParams
   [FLIP_OPENING]: FlipOpeningParams
   [SET_OPENING_TYPE]: SetOpeningTypeParams
+  [SET_OPENING_PROJECTION]: SetOpeningProjectionParams
   [REMOVE_OPENING]: RemoveOpeningParams
 }
 
@@ -304,5 +316,6 @@ export function registerOpeningCommands(
   registry.register(RESIZE_OPENING_EDGE, resizeOpeningEdgeHandler)
   registry.register(FLIP_OPENING, flipOpeningHandler)
   registry.register(SET_OPENING_TYPE, setOpeningTypeHandler)
+  registry.register(SET_OPENING_PROJECTION, setOpeningProjectionHandler)
   registry.register(REMOVE_OPENING, removeOpeningHandler)
 }

@@ -1,16 +1,7 @@
 import type { ElementEditFields } from '../elements/element-edit'
-import { mapFloorLists, mapFloors, mapIds, withoutIds } from '../elements/project-slices'
+import { mapFloorLists, mapIds, withoutIds } from '../elements/project-slices'
 import { pathEnd, pathStart, translatePath, wallPath } from '../geometry/wall-path'
-import type { Floor, Point, Project, Wall } from '../model/types'
-
-function withoutWalls(floor: Floor, named: ReadonlySet<string>): Floor {
-  const walls = withoutIds(floor.walls, named)
-  if (walls === floor.walls) {
-    return floor
-  }
-  const openings = floor.openings.filter((opening) => !named.has(opening.hostWallId))
-  return { ...floor, walls, openings }
-}
+import type { Point, Project, Wall } from '../model/types'
 
 function translatedWall(wall: Wall, delta: Point): Wall {
   const path = translatePath(wallPath(wall), delta)
@@ -21,11 +12,11 @@ function translatedWall(wall: Wall, delta: Point): Wall {
   }
 }
 
-/** Removing and moving walls. A removed wall takes the openings it hosts with it. */
+/** Removing and moving walls. The kinds that stand on a wall drop their own elements with it. */
 export const wallEdit: ElementEditFields = {
   remove(project: Project, ids: readonly string[]): Project {
     const named = new Set(ids)
-    return mapFloors(project, (floor) => withoutWalls(floor, named))
+    return mapFloorLists(project, 'walls', (walls) => withoutIds(walls, named))
   },
   translate(project: Project, ids: readonly string[], delta: Point): Project {
     const named = new Set(ids)

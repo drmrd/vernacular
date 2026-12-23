@@ -24,6 +24,32 @@ export function mapFloorLists<Key extends RequiredFloorListKey>(
   })
 }
 
+/** The keys of a floor whose value is an optional list of items that carry an id. */
+type OptionalFloorListKey = Exclude<
+  {
+    [Key in keyof Floor]-?: NonNullable<Floor[Key]> extends { id: string }[] ? Key : never
+  }[keyof Floor],
+  RequiredFloorListKey
+>
+
+/** As `mapFloorLists`, for a list that a floor may lack. A floor whose list ends up empty loses the key. */
+export function mapOptionalFloorLists<Key extends OptionalFloorListKey>(
+  project: Project,
+  key: Key,
+  update: (items: NonNullable<Floor[Key]>) => NonNullable<Floor[Key]>,
+): Project {
+  return mapFloors(project, (floor) => {
+    const items = floor[key]
+    if (items === undefined) return floor
+    const updated = update(items as NonNullable<Floor[Key]>)
+    if (updated === items) return floor
+    return withoutUnsetKeys<Floor>({
+      ...floor,
+      [key]: updated.length === 0 ? undefined : updated,
+    } as { [K in keyof Floor]: Floor[K] | undefined })
+  })
+}
+
 /** The items whose id is not in `ids`. The same array when none was removed. */
 export function withoutIds<Item extends { id: string }>(
   items: Item[],

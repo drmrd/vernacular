@@ -35,6 +35,7 @@ import {
 } from './extensions-fixture'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { boxRoof } from './box-roof'
+import { BAY_SAMPLES } from './bay-command-samples'
 import type { CommandSamples } from './project-command-samples'
 
 const ids = FIXTURE_IDS
@@ -112,6 +113,8 @@ const RESIZED_OPENING = {
   sillHeight: 0,
 }
 
+const SAMPLE_OPENING_PROJECTION_MM = 350
+
 const OPENING_SAMPLES: CommandSamples<openings.OpeningCommands> = {
   [openings.PLACE_OPENING]: () =>
     openings.placeOpening(
@@ -137,6 +140,8 @@ const OPENING_SAMPLES: CommandSamples<openings.OpeningCommands> = {
   [openings.FLIP_OPENING]: () => openings.flipOpening(floor, ids.mainOpening, 'hinge').params,
   [openings.SET_OPENING_TYPE]: () =>
     openings.setOpeningType(floor, ids.mainOpening, 'double-swing-door').params,
+  [openings.SET_OPENING_PROJECTION]: () =>
+    openings.setOpeningProjection(floor, ids.mainOpening, SAMPLE_OPENING_PROJECTION_MM).params,
   [openings.REMOVE_OPENING]: () => openings.removeOpening(floor, ids.sideOpening).params,
 }
 
@@ -317,5 +322,6 @@ export const FLOOR_COMMAND_SAMPLES = {
   ...DIMENSION_SAMPLES,
   ...ROOF_SAMPLES,
   ...PORCH_SAMPLES,
+  ...BAY_SAMPLES,
   ...TRANSFORM_SAMPLES,
 }

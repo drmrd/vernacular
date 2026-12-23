@@ -18,6 +18,11 @@ function renderPanel() {
   )
 }
 
+/** The Window chip; the Bay window chip beside it must not answer to the same query. */
+function windowChip(): HTMLElement {
+  return screen.getByRole('radio', { name: /^window$/i })
+}
+
 describe('ToolsPanel', () => {
   it('renders four rail section labels through the SectionLabel primitive', () => {
     const { container } = renderPanel()
@@ -141,7 +146,7 @@ describe('ToolsPanel', () => {
     renderPanel()
 
     expect(screen.getByRole('radio', { name: /door/i })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /window/i })).toBeInTheDocument()
+    expect(windowChip()).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /^opening$/i })).toBeNull()
   })
 
@@ -156,16 +161,16 @@ describe('ToolsPanel', () => {
 
     expect(doorChip).toHaveAttribute('aria-checked', 'true')
     expect(doorChip).toHaveClass('is-active')
-    expect(screen.getByRole('radio', { name: /window/i })).toHaveAttribute('aria-checked', 'false')
+    expect(windowChip()).toHaveAttribute('aria-checked', 'false')
   })
 
   it('pressing Window activates place-opening with a window type', async () => {
     const user = userEvent.setup()
     renderPanel()
 
-    await user.click(screen.getByRole('radio', { name: /window/i }))
+    await user.click(windowChip())
 
-    expect(screen.getByRole('radio', { name: /window/i })).toHaveAttribute('aria-checked', 'true')
+    expect(windowChip()).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: /door/i })).toHaveAttribute('aria-checked', 'false')
   })
 
@@ -219,7 +224,7 @@ describe('ToolsPanel opening variant', () => {
     renderPanelWithProbe('sliding-window')
 
     await armVariant(user)
-    await user.click(screen.getByRole('radio', { name: /window/i }))
+    await user.click(windowChip())
 
     expect(screen.getByTestId('placement-type')).toHaveTextContent('sliding-window')
   })
@@ -249,7 +254,7 @@ describe('ToolsPanel opening variant', () => {
     renderPanelWithProbe('pocket-door')
 
     await armVariant(user)
-    await user.click(screen.getByRole('radio', { name: /window/i }))
+    await user.click(windowChip())
 
     expect(screen.getByTestId('placement-type')).toHaveTextContent('double-hung-window')
   })
@@ -302,7 +307,7 @@ describe('ToolsPanel keyboard navigation', () => {
     renderPanel()
 
     expect(screen.getByRole('radio', { name: /select/i })).toHaveAttribute('tabindex', '0')
-    for (const name of [/wall/i, /door/i, /window/i, /dimension/i, /fireplace/i]) {
+    for (const name of [/wall/i, /door/i, /^window$/i, /dimension/i, /fireplace/i]) {
       expect(screen.getByRole('radio', { name })).toHaveAttribute('tabindex', '-1')
     }
   })

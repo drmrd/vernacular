@@ -1,4 +1,8 @@
-import { planPrimitivesWithoutLayer, type PlacedPlanPrimitive, type SceneGraph } from '../../core'
+import {
+  planPrimitivesWithoutRoofLines,
+  type PlacedPlanPrimitive,
+  type SceneGraph,
+} from '../../core'
 import type { ViewOverlayValue } from '../viewport/view-overlay-context'
 
 /** What the header's view toggles currently show, as the draw reads it. */
@@ -14,16 +18,16 @@ export interface PlanVisibility {
   readonly overlay: OverlayVisibility
 }
 
-/** The element primitives the view toggles leave drawn; the roof lines are the whole layer above the walls. */
+/** The element primitives the view toggles leave drawn; what is above the walls and is no roof line stays. */
 export function shownElementPrimitives(
   primitives: readonly PlacedPlanPrimitive[],
   overlay: OverlayVisibility,
 ): readonly PlacedPlanPrimitive[] {
-  return overlay.showRoofLines ? primitives : planPrimitivesWithoutLayer(primitives, 'aboveWalls')
+  return overlay.showRoofLines ? primitives : planPrimitivesWithoutRoofLines(primitives)
 }
 
 /**
- * The nodes the plan does not draw: nodes whose primitives a hidden layer removed, every dimension when
+ * The nodes the plan does not draw: nodes whose primitives a toggle removed, every dimension when
  * dimensions are hidden, and every underlay switched off. A node with no primitives is never hidden.
  */
 export function hiddenPlanNodeIds(visibility: PlanVisibility): ReadonlySet<string> {

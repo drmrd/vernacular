@@ -45,6 +45,7 @@ import {
 } from './wall-aperture-union'
 import { clipAtRunEnd, standingEndSegments } from './wall-opening-clip'
 import { openingsByEdge, type EdgeOpening } from './wall-opening-runs'
+import { addHeadBands } from './wall-head-band'
 import { markWallSpan } from './wall-span'
 import { buildFloorWallGraph, groupOpeningsByHostWall } from './wall-scene-helpers'
 
@@ -92,6 +93,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
   for (const mesh of buildJunctionFills(input, thicknessByEdge, wallsByModelId)) {
     group.add(mesh)
   }
+  addHeadBands(group, { ...input, footprints })
   return group
 }
 

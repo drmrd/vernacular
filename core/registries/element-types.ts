@@ -1,5 +1,6 @@
 import { crankWindowElementTypes } from './crank-window-element-types'
 import { curvedOpeningElementTypes } from './curved-opening-element-types'
+import { gardenWindowElementType } from './garden-window-element-type'
 import { createRegistry, type Registry, type RegistryEntry } from './registry'
 
 export type ElementCategory = 'wall' | 'opening' | 'stair'
@@ -51,6 +52,8 @@ export interface OpeningTypeParameters {
   defaultWidth: number
   defaultHeight: number
   defaultSillHeight: number
+  /** Millimeters the window stands out from the outer face of the wall. Only a projecting type has it. */
+  defaultProjection?: number
 }
 
 export interface ElementType extends RegistryEntry {
@@ -60,7 +63,12 @@ export interface ElementType extends RegistryEntry {
   opening?: OpeningTypeParameters
 }
 
-export const ELEMENT_TYPE_REGISTRY_VERSION = 7
+/** Whether the type stands out from the outer face of its wall, as a garden window does. */
+export function openingTypeProjects(type: ElementType): boolean {
+  return type.opening?.defaultProjection !== undefined
+}
+
+export const ELEMENT_TYPE_REGISTRY_VERSION = 8
 
 export const builtinElementTypes: Registry<ElementType> = createRegistry(
   ELEMENT_TYPE_REGISTRY_VERSION,
@@ -287,6 +295,7 @@ export const builtinElementTypes: Registry<ElementType> = createRegistry(
       },
     },
     ...curvedOpeningElementTypes,
+    gardenWindowElementType,
     {
       id: 'straight-stair',
       category: 'stair',

@@ -3,9 +3,11 @@ export type RuleNameWithoutDetail =
   | RoofRuleName
   | LoopRuleName
   | PorchRuleName
+  | BayRuleName
   | ChimneyRuleName
   | 'element/translation-finite'
   | 'floor/missing'
+  | 'opening/not-on-floor'
   | 'site/ground-level'
   | 'session/closed'
 
@@ -62,6 +64,31 @@ type PorchRuleName =
   | 'porch/roof-side-kind'
   | 'porch/roof-cover'
   | 'porch/supported-extent'
+
+/** The rules of a bay. Each message of a bay belongs to one of them. */
+export type BayRuleName =
+  | 'bay/id-taken'
+  | 'bay/not-on-floor'
+  | 'bay/no-such-facet'
+  | 'bay/facet-named-once'
+  | 'bay/host-wall'
+  | 'bay/on-the-wall'
+  | 'bay/width'
+  | 'bay/depth'
+  | 'bay/side-angle'
+  | 'bay/front'
+  | 'bay/wall-thickness'
+  | 'bay/head-height'
+  | 'bay/facet-count'
+  | 'bay/bow-depth'
+  | 'bay/clear-span'
+  | 'bay/window-height'
+  | 'bay/window-sill'
+  | 'bay/window-jamb'
+  | 'bay/window-width'
+  | 'bay/window-on-facet'
+  | 'bay/window-projects'
+  | 'bay/support'
 
 type ChimneyRuleName = 'chimney/footprint-measure' | 'chimney/height-above-roof'
 

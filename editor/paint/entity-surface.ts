@@ -1,12 +1,19 @@
 import {
+  BAY_KIND_ID,
   CHIMNEY_NODE_PREFIX,
   ROOF_NODE_PREFIX,
   ROOM_ID_PREFIX,
   WALL_NODE_PREFIX,
+  facetWallId,
+  facetWallIdPrefix,
   type RoomSceneNode,
   type SceneGraph,
   type SurfaceRef,
+  type WallSceneNode,
 } from '../../core'
+
+/** The start of the node id of a bay, `bay:<bayId>`. */
+const BAY_NODE_PREFIX = `${BAY_KIND_ID}:`
 
 /** What a selection change does to the active paint surface. */
 export type PaintTargetChange =
@@ -18,7 +25,8 @@ export type PaintTargetChange =
  * The paint target a selection implies. One selected wall targets a face of that wall,
  * one selected room targets its floor, one selected roof targets the whole roof unless a
  * plane or the deck of it is already the target, one selected chimney stack targets its
- * one surface, and any other single entity has no paintable face, so the target is cleared.
+ * one surface, one selected bay targets the first face of its first facet unless a face of
+ * one of its facets is already the target, and any other single entity has no paintable face, so the target is cleared.
  * An empty or multiple selection, and a room that the scene graph does not hold, leave the
  * active surface as it is. A surface that already belongs to the selected entity is kept.
  */
@@ -44,6 +52,9 @@ export function paintTargetForSelection(
   if (entityId.startsWith(CHIMNEY_NODE_PREFIX)) {
     return chimneyPaintTarget(entityId.slice(CHIMNEY_NODE_PREFIX.length), active)
   }
+  if (entityId.startsWith(BAY_NODE_PREFIX)) {
+    return bayPaintTarget(entityId.slice(BAY_NODE_PREFIX.length), active)
+  }
   return { kind: 'clear' }
 }
 
@@ -61,6 +72,21 @@ function roofPaintTarget(roofId: string, active: SurfaceRef | null): PaintTarget
 function chimneyPaintTarget(chimneyId: string, active: SurfaceRef | null): PaintTargetChange {
   const activeIsOwn = active?.kind === 'chimney' && active.chimneyId === chimneyId
   return keepOwnOrSelect(activeIsOwn, { kind: 'chimney', chimneyId })
+}
+
+/** A selected bay keeps a face of any of its facets, as picked in 3D, or else targets the left face of
+ *  its first facet. */
+function bayPaintTarget(bayId: string, active: SurfaceRef | null): PaintTargetChange {
+  return keepOwnOrSelect(active !== null && isFacetFaceOfBay(active, bayId), {
+    kind: 'wall-face',
+    wallId: facetWallId(bayId, 0),
+    side: 'left',
+  })
+}
+
+/** Whether a surface is a face of a facet of the bay `bayId`. */
+function isFacetFaceOfBay(surface: SurfaceRef, bayId: string): boolean {
+  return surface.kind === 'wall-face' && surface.wallId.startsWith(facetWallIdPrefix(bayId))
 }
 
 function wallPaintTarget(
@@ -91,9 +117,10 @@ function isSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
 }
 
 /**
- * Whether a surface belongs to the one selected wall or room. An empty or multiple
- * selection, any other entity, and a wall or room that the scene graph no longer
- * holds own no surface.
+ * Whether a surface belongs to the one selected wall, room, or bay (a bay owns both faces of each
+ * of its facets). An empty or multiple selection, any other entity, a wall or room that the scene
+ * graph no longer holds, and a facet that the scene graph does not hold (as for a bay that does
+ * not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
@@ -108,7 +135,19 @@ export function isSurfaceOfSelection(
     const room = rooms.find((candidate) => candidate.id === entityId)
     return room !== undefined && isSurfaceOfRoom(surface, room)
   }
+  if (entityId.startsWith(BAY_NODE_PREFIX)) {
+    const bayId = entityId.slice(BAY_NODE_PREFIX.length)
+    return isFacetFaceOfBay(surface, bayId) && holdsWallOf(walls, surface)
+  }
   return walls.some((wall) => wall.id === entityId) && isSurfaceOfEntity(surface, entityId)
+}
+
+/** Whether `walls` holds the wall whose face `surface` is. */
+function holdsWallOf(walls: readonly WallSceneNode[], surface: SurfaceRef): boolean {
+  return (
+    surface.kind === 'wall-face' &&
+    walls.some((wall) => wall.id === `${WALL_NODE_PREFIX}${surface.wallId}`)
+  )
 }
 
 /**

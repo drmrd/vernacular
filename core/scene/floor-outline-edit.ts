@@ -1,31 +1,18 @@
 import type { ElementEditFields } from '../elements/element-edit'
-import { mapFloors, mapIds, withoutIds, withoutUnsetKeys } from '../elements/project-slices'
+import {
+  mapFloors,
+  mapIds,
+  mapOptionalFloorLists,
+  withoutIds,
+  withoutUnsetKeys,
+} from '../elements/project-slices'
 import { translatePoint } from '../geometry/point'
 import { withoutPaintKeys } from '../model/paint'
 import type { Floor, Point, Project } from '../model/types'
 
 type FloorOutlineKey = 'roofs' | 'porches'
-type Outlined = NonNullable<Floor[FloorOutlineKey]>[number]
-
-/** The floor with `items` stored under `key`, or without the key when `items` is empty. */
-function withItems(floor: Floor, key: FloorOutlineKey, items: Outlined[]): Floor {
-  // One cast: TypeScript cannot relate a union of item arrays to the generic floor key.
-  if (items.length > 0) {
-    return { ...floor, [key]: items } as Floor
-  }
-  return withoutUnsetKeys<Floor>({ ...floor, [key]: undefined } as {
-    [K in keyof Floor]: Floor[K] | undefined
-  })
-}
-
-function withoutNamed(floor: Floor, key: FloorOutlineKey, named: ReadonlySet<string>): Floor {
-  const items: Outlined[] | undefined = floor[key]
-  if (items === undefined) {
-    return floor
-  }
-  const remaining = withoutIds(items, named)
-  return remaining === items ? floor : withItems(floor, key, remaining)
-}
+type OutlinedList = NonNullable<Floor[FloorOutlineKey]>
+type Outlined = OutlinedList[number]
 
 function translated<Edge extends { start: Point }, Item extends { outline: Edge[] }>(
   item: Item,
@@ -49,7 +36,12 @@ export function floorOutlineEdit(
   return {
     remove(project: Project, ids: readonly string[]): Project {
       const named = new Set(ids)
-      const floored = mapFloors(project, (floor) => withoutNamed(floor, key, named))
+      // One cast: TypeScript cannot relate an array of mixed items to a union of item arrays.
+      const floored = mapOptionalFloorLists(
+        project,
+        key,
+        (items) => withoutIds<Outlined>(items, named) as OutlinedList,
+      )
       if (floored === project) {
         return project
       }

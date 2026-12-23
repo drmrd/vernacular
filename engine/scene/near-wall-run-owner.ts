@@ -2,14 +2,16 @@
  * Which exterior run owns a wall mesh. Each wall mesh belongs to at most one fade target:
  * the first run, in `exterior` order, of its wall whose stretch (widened by
  * `FADE_RUN_REACH_MM`) holds the middle of the mesh's recorded span. A wall mesh with
- * no recorded span belongs to the first run of its wall. A mesh whose span middle lies in
- * no run has no owner.
+ * no recorded span belongs to the first run of its wall. A mesh over an open stretch of its
+ * wall whose span middle lies in no run (the band over a bay, whose opening splits the runs)
+ * belongs to the first run that ends or starts at an end of its span. Any other mesh whose
+ * span middle lies in no run has no owner.
  */
 import type * as THREE from 'three'
 
 import { FADE_RUN_REACH_MM, type ExteriorWall } from '../../core'
 
-import { wallSpanOf } from './wall-span'
+import { isOverOpenStretch, wallSpanOf, type WallSpan } from './wall-span'
 
 /** The factor that takes the sum of a span's two ends to its middle. */
 const SPAN_MIDDLE_FACTOR = 0.5
@@ -37,11 +39,31 @@ function runIndexesByWallId(exterior: ExteriorWall[]): Map<string, number[]> {
 }
 
 /**
+ * The position in `exterior` of the first of the wall's runs (`wallRunIndexes`, in `exterior`
+ * order) that ends at the start of `span` or starts at its end, within the room-ring
+ * tolerance. Undefined when no run touches the span.
+ */
+function runBesideSpanIndex(
+  span: WallSpan,
+  wallRunIndexes: number[],
+  exterior: ExteriorWall[],
+): number | undefined {
+  return wallRunIndexes.find((runIndex) => {
+    const run = exterior[runIndex] as ExteriorWall
+    return (
+      Math.abs(run.toMm - span.fromMm) <= FADE_RUN_REACH_MM ||
+      Math.abs(run.fromMm - span.toMm) <= FADE_RUN_REACH_MM
+    )
+  })
+}
+
+/**
  * The position in `exterior` of the run that owns `mesh`, chosen among the wall's runs
  * (`wallRunIndexes`, in `exterior` order): the first whose stretch, widened by the
  * room-ring tolerance, holds the middle of the mesh's recorded span. A mesh with no
  * recorded span belongs to the first run, so a scene built without spans fades each
- * wall as a whole. Undefined when the middle lies in no run.
+ * wall as a whole. A mesh over an open stretch whose middle lies in no run belongs to a
+ * run beside its span (see {@link runBesideSpanIndex}). Undefined when no run qualifies.
  */
 function ownerRunIndex(
   mesh: THREE.Object3D,
@@ -53,10 +75,14 @@ function ownerRunIndex(
     return wallRunIndexes[0]
   }
   const middleMm = (span.fromMm + span.toMm) * SPAN_MIDDLE_FACTOR
-  return wallRunIndexes.find((runIndex) => {
+  const middleRunIndex = wallRunIndexes.find((runIndex) => {
     const run = exterior[runIndex] as ExteriorWall
     return middleMm >= run.fromMm - FADE_RUN_REACH_MM && middleMm <= run.toMm + FADE_RUN_REACH_MM
   })
+  if (middleRunIndex !== undefined || !isOverOpenStretch(mesh)) {
+    return middleRunIndex
+  }
+  return runBesideSpanIndex(span, wallRunIndexes, exterior)
 }
 
 /**

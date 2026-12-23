@@ -1,0 +1,134 @@
+import type { ReactElement } from 'react'
+import {
+  defaultFacetWindow,
+  BAY_KIND_ID,
+  builtinBayTypes,
+  facetLengths,
+  preferencesForUnits,
+  setBay,
+  setBayFacetWindows,
+  setBayType,
+  type Bay,
+  type BayChanges,
+  type FacetWindowChange,
+  type BaySceneNode,
+  type UnitSystem,
+} from '../../../core'
+import { Field, Stack } from '../../design-system'
+import { LengthField } from '../../plan/length-field'
+import type { ElementInspectorProps } from '../element-editor'
+import { usePressRefusal } from '../use-press-refusal'
+import { BayDefaultWindowFields } from './bay-default-window-fields'
+import { BayFacetWindowFields } from './bay-facet-window-fields'
+import { BayMeasureFaceChoice } from './bay-measure-face'
+import { useBayMeasureFace } from './bay-measure-face-store'
+import { BaySizeFields } from './bay-size-fields'
+
+interface BayTypeFieldProps {
+  bay: Bay
+  onChoose: (type: string) => void
+}
+
+function BayTypeField({ bay, onChoose }: BayTypeFieldProps): ReactElement {
+  const selectId = `bay-type-${bay.id}`
+  return (
+    <Field htmlFor={selectId} label="Type">
+      <select id={selectId} value={bay.type} onChange={(event) => onChoose(event.target.value)}>
+        {Object.values(builtinBayTypes.entries).map((bayType) => (
+          <option key={bayType.id} value={bayType.id}>
+            {bayType.label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  )
+}
+
+interface BaySupportFieldProps {
+  bay: Bay
+  onChoose: (support: 'bracket' | null) => void
+}
+
+function BaySupportField({ bay, onChoose }: BaySupportFieldProps): ReactElement {
+  const selectId = `bay-support-${bay.id}`
+  return (
+    <Field htmlFor={selectId} label="Support">
+      <select
+        id={selectId}
+        value={bay.support ?? 'ground'}
+        onChange={(event) => onChoose(event.target.value === 'bracket' ? 'bracket' : null)}
+      >
+        <option value="ground">On the ground or a bay below</option>
+        <option value="bracket">On brackets</option>
+      </select>
+    </Field>
+  )
+}
+
+function defaultWindowOnEveryFacet(bay: Bay): FacetWindowChange[] {
+  return facetLengths(bay).map((_, facet) => ({ facet, window: defaultFacetWindow(bay) }))
+}
+
+interface BayInspectorBodyProps {
+  node: BaySceneNode
+  units: UnitSystem
+  dispatch: ElementInspectorProps['dispatch']
+}
+
+function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): ReactElement {
+  const { values: bay, floorId, hostThickness } = node
+  const { refusal, commit, press } = usePressRefusal(dispatch, [bay])
+  const preferences = preferencesForUnits(units)
+  const atFace = { bay, hostThickness, face: useBayMeasureFace(), preferences }
+  const change = (changes: BayChanges) => commit(setBay(floorId, bay.id, changes))
+  const pressChange = (changes: BayChanges, onApplied?: () => void) =>
+    press(setBay(floorId, bay.id, changes), onApplied)
+  const windows = (changes: FacetWindowChange[]) => setBayFacetWindows(floorId, bay.id, changes)
+  return (
+    <Stack gap="space-2">
+      <BayTypeField bay={bay} onChoose={(type) => press(setBayType(floorId, bay.id, type))} />
+      <BaySupportField bay={bay} onChoose={(support) => pressChange({ support })} />
+      <BayMeasureFaceChoice />
+      <BaySizeFields {...atFace} onChange={change} onPress={pressChange} />
+      <BayFacetWindowFields
+        {...atFace}
+        onWindowChange={(windowChange) => commit(windows([windowChange]))}
+        onWindowPress={(windowChange) => press(windows([windowChange]))}
+      />
+      <BayDefaultWindowFields
+        bay={bay}
+        preferences={preferences}
+        onChange={change}
+        onPress={pressChange}
+        onApplyToAll={() => press(windows(defaultWindowOnEveryFacet(bay)))}
+      />
+      <LengthField
+        inputId={`bay-head-height-${bay.id}`}
+        label="Head height"
+        valueMm={bay.headHeight}
+        preferences={preferences}
+        onCommitMm={(headHeight) => change({ headHeight })}
+        onClear={() => change({ headHeight: null })}
+      />
+      {refusal === null ? null : <p role="alert">{refusal}</p>}
+    </Stack>
+  )
+}
+
+/** The type and the sizes of a bay. The facet walls and windows of the bay are nodes of it too. */
+export function BayInspector({
+  nodes,
+  project,
+  dispatch,
+}: ElementInspectorProps): ReactElement | null {
+  const node = nodes.find((candidate) => candidate.kind === BAY_KIND_ID) as BaySceneNode | undefined
+  if (node === undefined) return null
+  return (
+    <BayInspectorBody
+      key={node.values.id}
+      node={node}
+      units={project.meta.units}
+      dispatch={dispatch}
+    />
+  )
+}

@@ -4,6 +4,7 @@ import { planBoundsOf, type PlanBounds } from '../../geometry/plan-bounds'
 import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
+import { openingProjectionBox } from '../../scene/opening-projection'
 import type { SceneGraph } from '../../scene/scene-graph'
 
 /** Default margin around the plan content, in world millimeters. */
@@ -45,6 +46,7 @@ function drawnPlanPoints(graph: SceneGraph, drawn: readonly PlacedPlanPrimitive[
         // footprint spans the full thickness of the wall it cuts through.
         opening.hostThickness,
       ),
+      ...openingProjectionBox(opening),
     )
   }
   for (const dimension of graph.dimensions) {
@@ -59,8 +61,8 @@ function drawnPlanPoints(graph: SceneGraph, drawn: readonly PlacedPlanPrimitive[
 
 /**
  * The content bounds of everything the plan SVG draws: wall endpoints, room
- * polygons, opening footprints, dimension geometry, and every point of every drawn
- * element primitive. null for an empty plan.
+ * polygons, opening footprints and the boxes of projecting windows, dimension
+ * geometry, and every point of every drawn element primitive. null for an empty plan.
  */
 export function planContentBounds(
   graph: SceneGraph,

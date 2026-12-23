@@ -20,12 +20,15 @@ function boxSegments({ min, max }: PlanBounds): PreviewSegment[] {
   ]
 }
 
+/** The nodes of the elements of the kind. A part of another kind's element shows no ghost of its own. */
 function selectedDrawnNodes(
   scene: MoveGhostScene,
   selectedIds: ReadonlySet<string>,
   kind: ElementKind,
 ): ElementSceneNode[] {
-  return drawnNodes(scene, kind).filter((node) => selectedIds.has(elementKey(node.element)))
+  return drawnNodes(scene, kind).filter(
+    ({ element }) => element.kind === kind.id && selectedIds.has(elementKey(element)),
+  )
 }
 
 function nodeGhost(

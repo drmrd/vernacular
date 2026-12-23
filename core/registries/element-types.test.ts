@@ -59,7 +59,7 @@ describe('builtin element types', () => {
       expect(entry?.opening).toMatchObject(expected.opening)
     }
 
-    expect(ELEMENT_TYPE_REGISTRY_VERSION).toBe(7)
+    expect(ELEMENT_TYPE_REGISTRY_VERSION).toBe(8)
   })
 
   it('marks every conventional opening element type with a rectangular void contour', () => {

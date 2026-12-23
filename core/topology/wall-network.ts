@@ -5,6 +5,7 @@ import type { Registry } from '../registries/registry'
 import { effectiveWallThickness } from '../scene/construction-profile'
 import { type JunctionFill, junctionFills } from './junction-fill'
 import { junctionFans, type JunctionFans } from './junction-fans'
+import type { OpenStretch } from './open-stretches'
 import { roomsOfGraph } from './room-walk'
 import {
   planRoomsOf,
@@ -25,6 +26,10 @@ export interface NetworkWall {
   /** The drawn thickness on the input of `deriveWallNetwork`; the resolved thickness on `WallNetwork.walls`. */
   readonly thickness: number
   readonly constructionProfile?: string
+  /** The stretches where a bay of the floor opens the wall. Absent on a wall with no bay. */
+  readonly openStretches?: readonly OpenStretch[]
+  /** The drawn wall that a facet of a bay stands on. Absent on a drawn wall. */
+  readonly hostWallId?: string
 }
 
 /** One piece of a wall between two junctions of the wall graph. */
@@ -43,7 +48,7 @@ export interface NetworkEdge {
 }
 
 export interface WallNetwork {
-  /** Every wall of the floor, in floor order, with its thickness resolved. */
+  /** Every drawn wall of the floor, in floor order, then the facets of its bays, each with its thickness resolved. */
   readonly walls: readonly NetworkWall[]
   /** The resolved thickness of each wall, by wall id. */
   readonly thickness: ReadonlyMap<string, number>

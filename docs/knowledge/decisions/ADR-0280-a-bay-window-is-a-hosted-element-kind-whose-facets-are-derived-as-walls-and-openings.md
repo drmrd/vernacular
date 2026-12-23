@@ -30,7 +30,7 @@ sourceFiles:
     core/topology/room-records.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 # ADR-0280: A bay window is a hosted element kind whose facets are derived as walls and openings
@@ -39,8 +39,8 @@ updated: 2026-12-18
 
 Accepted on 18 December 2026 with the plan `docs/plans/2026-12-18-bay-and-bow-windows.md`, for
 issue #1542. The owner approved the design and ruled on its eight open choices, which section 16
-of `docs/specs/2026-12-18-bay-and-bow-windows.md` records. This record carries those rulings. No
-code has landed.
+of `docs/specs/2026-12-18-bay-and-bow-windows.md` records. This record carries those rulings. The
+code follows it, and the plan lists the cycles in which it was built.
 
 ## Context
 
@@ -95,7 +95,9 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
 5. **Room derivation does not know what a bay is.** With the facets in the network and the host
    wall open, the room walk finds one room that includes the projection, and the thickness-aware
    area counts it. The binding of room records counts a facet as its host wall when it compares
-   exact wall sets, so a record from the version 19 migration keeps its room.
+   exact wall sets, so a record from the version 19 migration keeps its room. A record names the
+   faces of its room without the facets of its bays, so it still binds when a bay is added,
+   changed, or deleted.
 
 6. **Every derived part carries the element reference of the bay.** A facet node sits in the wall
    list and a window node in the opening list, and both name `{ kind: 'bay', id }`. Selection, the
@@ -131,17 +133,18 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
     inside the span. Opening edits clamp against bays as they clamp against other openings
     (ADR-0122).
 
-13. **The schema change is a revision.** `Floor.bays` is published as revision 2 of schema
-    version 19 and `Opening.projection` as revision 3 (ADR-0178). Neither needs a migration step.
+13. **The schema change is a revision.** `Floor.bays` and `Opening.projection` are both
+    published in revision 5 of schema version 19 (ADR-0178). Revision 4 holds the profile of a
+    porch roof, which landed first. Neither field needs a migration step.
 
 14. **A bay belongs to one floor.** A bay through two stories is one bay on each floor, with no
     link between them. Other floors draw nothing for a bay.
 
 15. **Each facet has its own window setting.** `facets` lists one entry for each facet, and an
     entry holds an optional `window` with a type, an optional width, a height, a sill height, and
-    an optional offset from the middle of the facet. A facet with no `window` is blank. A window
-    with no width fills its facet. `glazing` is the default window of the bay, and a new facet
-    takes a copy of it. The command `floor/set-bay-facet-windows` sets or clears the window of one
+    an optional offset from the middle of the clear span between the posts of the facet. A facet
+    with no `window` is blank. A window with no width fills its facet. `glazing` is the default
+    window of the bay, and a new facet takes a copy of it. The command `floor/set-bay-facet-windows` sets or clears the window of one
     or more facets in one undo step. The owner wants three forms in time: one rule for the bay, a
     setting for each facet, and windows that the user places. The default with its apply-to-all
     action gives the first, and `facets` is the second. The third needs no change to the file
@@ -220,9 +223,109 @@ A wall is a straight segment today. Curved walls (#80) have not landed.
   parallel in this release, and a follow-up issue covers a skewed front), bow facets of unequal length, bays at a
   corner, and turrets are out of scope.
 - No link ties the bays of a bay that runs through several stories. Each is edited on its floor.
-- A wall drawn later to meet the host wall inside a bay is not refused.
+- A wall drawn later to meet the host wall inside a bay is not refused. It does not divide the
+  room: a partition drawn into the span of a bay leaves one room.
+- A wall that runs along the host wall and covers the whole bay is not found by the rules, because
+  it ends outside the bay and never crosses the host wall.
+- No rule looks at the projection. A bay that crosses another wall, or the near wall at a sharp
+  corner, is accepted, and the room behind it can then be cut into slivers.
 - A bay drawn by hand as angled walls keeps working and is not converted. A convert command is a
   follow-up issue.
+
+## Note (2026-12-21): the Bay window tool flips the side with `F`
+
+While the Bay window tool is armed, plain `F` moves the candidate bay to the other side of its
+wall, and a second `F` moves it back. The tool matches the lowercased key with no Ctrl, Cmd, Alt,
+or Shift held, so Caps Lock still flips and Cmd+F or Ctrl+F stays the browser's find. The tool
+claims the press, and the plan's live region says "Bay window flipped to the other side of the
+wall" or "Bay window flipped back". The flip holds while the candidate moves by the arrow keys or
+the pointer. It ends when a bay is placed and when the tool is left, so the next bay goes on the
+usual side again.
+
+The flip is an option of `placeBay` (`flipped`). It takes the side opposite to the usual one before
+the bay is slid along the wall and checked, so the rules judge the side the bay will stand on.
+
+Three reasons decide the key:
+
+- The keymap spec (`docs/specs/2026-07-06-keyboard-and-command-model.md`) keeps `H` and `F` as the
+  flip toggles of a selected opening. A bay is a hosted element with windows in a wall, so one
+  letter for a flip to the other side serves both.
+- The precedence ladder of ADR-0155 puts a claim of the armed tool above the global keys, and
+  ADR-0283 moves fit to content to the global rung. In that end state the tool's `F` wins with no
+  special case, as the Chimney tool's `R` does (ADR-0288).
+- Fit to content holds `f` only until issue #1687 settles the reserved Furniture letter. The bay's
+  key on the tool rung is not affected by that choice.
+
+Two keys were not taken. `Y` is Mirror, which swaps the left and right of a piece against its wall;
+a bay has a left and a right side of its own, so Mirror is a separate later feature. Shift+F is the
+reserved anchor that arms the Furniture tool, and a chord is harder for one-handed, switch, and
+sticky-key users.
+
+Fit to content stands down for a press that a tool claimed (ADR-0155, update of 2026-12-21). It
+still fits under Select, under every tool that does not claim `F`, and from the Fit to content
+button. The bay tool options have no visible flip control yet, so a touch user cannot flip; a
+follow-up issue covers it.
+
+Tests: `core/bay/place-bay.test.ts`, `editor/elements/bay/bay-tool-keyboard.test.tsx`, and
+`editor/elements/bay/bay-tool-announce.test.tsx`.
+
+## Note (2026-12-21): the bow presets grow with their lights, and the post follows the sash type
+
+Two parts of the design specification changed, and this note records why.
+
+The first change is the table in section 14. It gains the rows "Bow window, 4 lights" (2000 by 300)
+and "Bow window, 6 lights" (2800 by 650) beside the 5 lights row (2400 by 450). The rows were
+missing when the bow was built. Each light stays about 520 to 530 mm wide on the centerline, so a
+bow of more lights is wider and deeper. The alternative, 2400 by 450 for every count, would have
+made the lights 651, 522, and 435 mm wide, which no period bow does. The bow tool also starts at
+the preset whose values equal the defaults of the type, so a new bow starts at 5 lights.
+
+The second change is the jamb of a bow, in section 11 and section 14. The first draft kept 150 mm
+for every type. On the 5 facet sample bow that leaves 222 mm of glass per light, 73 mm at 7 facets,
+and none at 8 or 9 facets. The owner asked what is most accurate, and a search of period joinery
+texts gave this: a double-hung sash with hidden weights needs a box mullion of about 100 mm on the
+face, and fixed or casement lights use a solid mullion of 50 to 95 mm. No source gives 150 mm for
+the post between sashes, and none gives a figure for a bow in particular, so confidence is low to
+moderate. On 2026-12-21 the owner chose a rule by sash type. The post between two bow facets is
+100 mm where either facet has a hung sash, double-hung or single-hung, and 50 mm otherwise. Each
+facet keeps half of the post at a shared end and the whole jamb of its own sash at the host wall.
+A 100 mm post drops to 50 mm where either facet beside it would have less than 100 mm of glass.
+The canted and box bays keep 150 mm, and a bow no longer reads the `jamb` of its `glazing`.
+
+On 2026-12-22 a ruling corrected a first reading that put the whole figure at each facet end and
+so doubled the post. The owner was shown a mullion, one member between two lights, and the width
+of a window already includes its 60 mm sash stiles, so the post is the solid wall between two
+voids. The stored record does not change, so no schema revision follows. A bow window offset is
+now measured from the middle of the clear span between the posts of its facet; where the two
+posts differ, that is not the middle of the facet. Plan row 56a carries the work.
+
+## Note (2026-12-22): a bow jamb keeps clear of the miter of its corner
+
+The post rule of the note above gives fixed jambs: 25 or 50 mm at a shared end, and 50 or 100 mm at
+the host wall. That fails on a deep bow of few facets or on a thick wall. Where two walls meet at an
+angle, the shorter of their faces stops short of the corner of the centerlines. The 3D wall build
+moves only the end columns of a face to the miter, so a void that reaches past the end of the
+shorter face folds the wall face over. A 3 facet casement bow 2400 mm wide and 720 mm deep on a
+150 mm wall has a setback of 28 mm at each inner corner against a 25 mm half post.
+
+So each jamb of a bow now has a floor: the miter setback of its corner plus 12.5 mm, a stout
+glazing bar of wall past the corner of the shorter face. The jamb is the larger of the post jamb
+and the floor. Between two facets the setback is `(t / 2) * tan(turn / 2)` for facet walls `t`
+thick. At the host wall it is `|h - t * cos(a)| / (2 * sin(a))`, where `h` is the host
+thickness and `a` is the angle at which the end facet leaves the host wall. A first version read
+only `t` there, which is right only when the two thicknesses are equal. A timber bow on a
+masonry wall, or a bay with a `wallThickness` of its own, still folded. `h` is the effective
+thickness of the host wall, the total of its construction profile where it has one, as the wall
+footprint and the inspector already read it. The command checks and the drawn window read the same
+value.
+
+The floor sits in core, in the jambs of a facet, so the plan, the inspector, the command check,
+and the 3D build all agree on one window. Clamping only in the engine would draw a window that
+differs from the stored and measured one. The 100 mm glass guard reads the floored jambs, so a
+post drops wherever the floor would leave less than 100 mm of glass. The three presets keep their
+windows, since their floors stay under the post jambs. The canted and box bays keep their 150 mm
+jamb and take no floor yet; the same fold can reach a box bay on a very thick wall, which is left
+for a follow-up. The stored record does not change, so no schema revision follows.
 
 ## References
 

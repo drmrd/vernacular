@@ -3,6 +3,7 @@ import type { PlacedBodiesOfProject } from '../scene/overlapping-roof-bodies'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { ElementEditFields } from './element-edit'
 import type { ElementHitFields } from './element-hit'
+import type { ElementHostFields } from './element-host'
 import type { LabelContext } from './element-label'
 import type { ElementSceneNode } from './element-scene-node'
 import type { PlanContext, PlanPrimitive } from './plan-primitive'
@@ -41,7 +42,7 @@ export interface RoomCutShape {
 }
 
 export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode>
-  extends ElementHitFields<Node>, ElementEditFields {
+  extends ElementHitFields<Node>, ElementEditFields, ElementHostFields {
   readonly id: string
   /** Absent for a kind that is derived and has no stored elements, such as the rooms. */
   readonly store?: ElementStore

@@ -53,6 +53,9 @@ Revision 2 adds the optional `profile` of a roof, a list of breaks where the
 slope changes with height. Revision 3 adds no field: it rewords the description of the outline of a
 porch, which may have inside corners when its corners are square. Revision 4 adds the optional
 `profile` of a porch roof, with the shape and the rules of the `profile` of a roof.
+Revision 5 adds the optional `bays` of a floor, each a bay window on one wall of that floor with a
+position, a width, a depth, and the window of each facet, and the optional `projection` of an
+opening, the distance that a window stands out from its wall.
 
 ## `$id`
 

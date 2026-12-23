@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 
 import {
+  WALL_NODE_PREFIX,
   floorIdOf,
   sceneGraphOf,
   type ElementSceneNode,
@@ -213,9 +214,9 @@ export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRe
 }
 
 /**
- * The images on the surfaces the floor or its elements own (a key's owner is its second part),
- * kept as the cached build's own object while they draw the same, so a texture turning ready on
- * another floor leaves this floor's build fresh.
+ * The images on the surfaces the floor, its elements, or its walls own (see `surfaceKeyOwnerId`; the
+ * facet of a bay is a wall whose element is the bay), kept as the cached build's own object while
+ * they draw the same, so a texture turning ready on another floor leaves this floor's build fresh.
  */
 function floorImagesOf(
   images: SurfaceImages,
@@ -225,6 +226,9 @@ function floorImagesOf(
   const owners = new Set([
     floorIdOf(floor.floorNode),
     ...floor.elements.map((node) => node.element.id),
+    ...floor.elements
+      .filter((node) => node.kind === 'wall')
+      .map((node) => node.id.slice(WALL_NODE_PREFIX.length)),
   ])
   const owned = Object.fromEntries(
     Object.entries(images).filter(([key]) => owners.has(surfaceKeyOwnerId(key))),

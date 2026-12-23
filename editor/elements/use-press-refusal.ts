@@ -1,0 +1,43 @@
+import { useState } from 'react'
+import type { ProjectCommand } from '../../core'
+import { commitRefusal, rejectionMessage, type CommitOutcome } from '../plan/rejection-message'
+import type { ElementInspectorProps } from './element-editor'
+
+export interface PressRefusal {
+  refusal: string | null
+  commit: (command: ProjectCommand) => CommitOutcome
+  press: (command: ProjectCommand, onApplied?: () => void) => void
+}
+
+interface RefusedPress {
+  message: string
+  records: readonly object[]
+}
+
+function sameRecords(before: readonly object[], after: readonly object[]): boolean {
+  return before.length === after.length && before.every((record, index) => record === after[index])
+}
+
+/**
+ * A commit hands its outcome back to its field. A press keeps the rule's sentence instead, for the
+ * records it was refused on: any change of one of them, undo and redo included, ends it.
+ */
+export function usePressRefusal(
+  dispatch: ElementInspectorProps['dispatch'],
+  records: readonly object[],
+): PressRefusal {
+  const [refused, setRefused] = useState<RefusedPress | null>(null)
+  const stands = refused !== null && sameRecords(refused.records, records)
+  if (refused !== null && !stands) setRefused(null)
+  const commit = (command: ProjectCommand) => {
+    const outcome = dispatch(command)
+    if (rejectionMessage(outcome) === null) setRefused(null)
+    return outcome
+  }
+  const press = (command: ProjectCommand, onApplied?: () => void) => {
+    const message = commitRefusal(() => commit(command))
+    if (message === null) onApplied?.()
+    else setRefused({ message, records })
+  }
+  return { refusal: stands ? refused.message : null, commit, press }
+}
