@@ -71,12 +71,14 @@ describe('Porch inspector deck fields', () => {
     expect(session.canUndo()).toBe(false)
   })
 
-  it('undoes two deck drop commits in a row in one step', async () => {
+  it('undoes two deck drop commits in a row in two steps, the first giving back the first commit', async () => {
     const { session } = renderPorch(samplePorch())
 
     await enterLength('Deck drop', NEW_DECK_DROP_MM)
     await enterLength('Deck drop', SECOND_DECK_DROP_MM)
     expect(storedPorch(session)?.deckDrop).toBe(SECOND_DECK_DROP_MM)
+    act(() => session.undo())
+    expect(storedPorch(session)?.deckDrop).toBe(NEW_DECK_DROP_MM)
     act(() => session.undo())
 
     expect(storedPorch(session)?.deckDrop).toBe(SAMPLE_DECK_DROP_MM)

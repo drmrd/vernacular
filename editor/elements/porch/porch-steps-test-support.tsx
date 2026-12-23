@@ -1,7 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
-import { vi } from 'vitest'
 import {
   ActiveFloorProvider,
   createActiveFloorStore,
@@ -51,6 +50,7 @@ import {
 } from '../roof/roof-tool-plan-test-support'
 import { GROUND_FLOOR_ID, rectangleWalls, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
 import { EAST_OUT, WEST_ON_FACE } from './porch-tool-test-support'
+import { recordSentCommands } from '../../plan/sent-commands-test-support'
 
 /** The corners of the porch that stands against the front wall of the invented story. */
 const FRONT_PORCH_CORNERS: readonly Point[] = [
@@ -258,7 +258,7 @@ export function mountSelectedPorch(
     projectHolding(addedByCommand ? undefined : porch, { upperFloor, walls, units }),
   )
   if (addedByCommand) session.dispatch(addPorch(GROUND_FLOOR_ID, porch))
-  const dispatch = vi.spyOn(session, 'dispatch')
+  const sent = recordSentCommands(session)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND_FLOOR_ID)
   const probed: Probed = {}
@@ -269,7 +269,7 @@ export function mountSelectedPorch(
     selection,
     porch,
     /** The commands dispatched since the mount, in order. */
-    dispatched: () => dispatch.mock.calls.map(([command]) => command),
+    dispatched: sent.commands,
     /** The porch as the session stores it. */
     storedPorch: (): Porch | undefined =>
       session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.porches?.[0],

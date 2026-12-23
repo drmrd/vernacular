@@ -405,10 +405,10 @@ once.
 `porchEditor` is the porch's `ElementEditor`: its `Inspector` is the section of 3.4, and its
 `tool` is the Porch tool of 3.3. Both sit in the porch's own folder under `editor/elements/`.
 
-The inspector sends `floor/set-porch-parameters` for a field edit, and the command coalesces
-while a value is scrubbed. A field edit of a flight sends `floor/set-porch-steps` with the whole
+The inspector sends `floor/set-porch-parameters` for a field edit, which is one command and one
+undo step. A field edit of a flight sends `floor/set-porch-steps` with the whole
 list. "Add steps" and "Remove" send `floor/add-porch-steps` and `floor/remove-porch-steps`, which
-carry one flight and one flight id. Neither merges with a neighbor, so each press is one undo step
+carry one flight and one flight id. Each press is one undo step
 (ADR-0276).
 
 "Add steps" is a button in the steps list (decision 6). A pointer click on it arms one placement.
@@ -427,7 +427,7 @@ available and the press shows the rule's sentence in an alert.
 The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
 its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges
 marked again (9.1), and the steps fitted to it from the porch as it stood when the drag began
-(9.3). The command coalesces, so the whole drag is one undo step.
+(9.3). The drag runs in a drag transaction, so the whole drag is one undo step.
 
 ## 9. What core gains for the tool
 
@@ -715,7 +715,7 @@ kind, which the roof then uses (ADR-0289).
 The spec gives corner and edge handles to a selected roof and names none for a porch.
 
 1. **Corner and edge handles, as the roof has.** Chosen. A drag sends the fitted steps and then
-   the outline (9.3) and coalesces into one step.
+   the outline (9.3) in a drag transaction, which makes one step.
 2. **No handles for the beta.** The user deletes the porch and draws it again, and loses its
    settings.
 
@@ -763,7 +763,7 @@ its wall or reach another one.
 - **Draw calls.** A long porch has many balusters. One mesh for a run holds this down, and the
   resource test pins it.
 - **Two commands in one drag.** An outline drag that also refits the steps sends two command
-  types. The plan checks that the two coalesce into one undo step before the handles are built.
+  types. The drag transaction makes the two one undo step.
   Each step of the drag fits the steps to the outline of that step, so an edge that snaps to a
   wall face on its way drops its flight, and only undo brings it back.
 - **The surface fill reaches past the porch's own files.** The ink joins the ink list of element

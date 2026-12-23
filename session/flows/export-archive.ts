@@ -44,7 +44,7 @@ export async function exportArchive(
   try {
     const assets = assetsOf(handle)
     await handle.flush()
-    const project = handle.session.getProject()
+    const project = handle.session.getCommittedProject()
     const { bytes, missingAssets } = await exportProjectBundle(handle.id, project, {
       assets,
       ...(options.onProgress === undefined ? {} : { onProgress: options.onProgress }),

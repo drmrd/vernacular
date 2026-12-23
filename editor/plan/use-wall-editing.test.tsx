@@ -86,6 +86,7 @@ function mountWithSnappingOff(snapping = false) {
         walls,
         viewport: VIEWPORT,
         preferences: DEFAULT_METRIC_PREFERENCES,
+        scope: { tool: 'select', activeFloorId: null },
       })
     },
     { wrapper },

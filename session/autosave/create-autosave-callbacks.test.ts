@@ -98,7 +98,7 @@ describe('createAutosave when the start of a write throws', () => {
     })
     session.dispatch(addFloor('Ground'))
     statuses.length = 0
-    vi.spyOn(session, 'getProject').mockImplementationOnce(() => {
+    vi.spyOn(session, 'getCommittedProject').mockImplementationOnce(() => {
       throw failure
     })
 

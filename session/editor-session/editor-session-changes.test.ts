@@ -99,15 +99,19 @@ describe('a rename and a rename back of one floor, through a session', () => {
     ])
   })
 
-  it('leaves nothing to undo on a project that was opened with its floor', () => {
+  it('leaves two steps to undo after a rename and a rename back on a project that was opened with its floor', () => {
     const session = sessionOnProjectWithFloor()
     const floor = session.getProject().floors[0]!
 
     session.dispatch(renameFloor(floor.id, 'Parlor'))
     session.dispatch(renameFloor(floor.id, floor.name))
-
-    expect(session.canUndo()).toBe(false)
     expect(session.canRedo()).toBe(false)
+    session.undo()
+    expect(session.getProject().floors[0]!.name).toBe('Parlor')
+    session.undo()
+
+    expect(session.getProject().floors[0]!.name).toBe(floor.name)
+    expect(session.canUndo()).toBe(false)
   })
 
   it('leaves the undo of the step before them when the floor was added in the session', () => {

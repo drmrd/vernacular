@@ -96,6 +96,32 @@ describe('R and Shift+R with one stack selected under Select', () => {
   })
 })
 
+describe('the run of turns of one stack', () => {
+  it('leaves no undo step when four turns bring the stack back to its first angle', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+
+    await press('r', 4)
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(0, PRECISION)
+    expect(story.session.canUndo()).toBe(false)
+  })
+
+  it('starts again after an undo, so R, undo, and R is one step back to the first angle', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+
+    await press('r')
+    act(() => story.session.undo())
+    await press('r')
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(QUARTER_TURN, PRECISION)
+    act(() => story.session.undo())
+
+    expect(story.rotationOf(STACK_ID)).toBe(0)
+    expect(story.session.canUndo()).toBe(false)
+  })
+})
+
 describe('R with one stack selected, by the walls around it', () => {
   it('turns a stack that stands against a wall of a turned room to the next stop square to it', async () => {
     const story = mountStory({

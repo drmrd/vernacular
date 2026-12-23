@@ -22,6 +22,13 @@ const DRAG_STOPS = [
 ]
 const STEP_EAST = { x: 250, y: 0 }
 
+/** A drag as the editor runs it: one transaction whose content is replaced at each stop. */
+function dragStairThrough(dispatcher: ReturnType<typeof dispatcherFor>): void {
+  const drag = dispatcher.begin('Move stair')
+  for (const stop of DRAG_STOPS) drag.replace([moveStair(STAIR_ID, stop)])
+  drag.commit()
+}
+
 /** The south wall of each floor, so one command moves a wall of both. */
 const WALLS_ON_BOTH_FLOORS = [GROUND_FLOOR_ID, UPPER_FLOOR_ID].map((floorId) => ({
   kind: WALL_KIND_ID,
@@ -43,7 +50,7 @@ describe('undo and redo of one drag of a stair', () => {
     const project = projectWithStair()
     const stairsBefore = project.stairs
     const dispatcher = dispatcherFor(project)
-    for (const stop of DRAG_STOPS) dispatcher.dispatch(moveStair(STAIR_ID, stop))
+    dragStairThrough(dispatcher)
 
     dispatcher.undo()
 
@@ -60,7 +67,7 @@ describe('undo and redo of one drag of a stair', () => {
     const project = projectWithStair()
     const dispatcher = dispatcherFor(project)
     dispatcher.dispatch(renameProject('Corner house'))
-    for (const stop of DRAG_STOPS) dispatcher.dispatch(moveStair(STAIR_ID, stop))
+    dragStairThrough(dispatcher)
 
     dispatcher.undo()
 

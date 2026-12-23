@@ -40,20 +40,26 @@ describe('dragging a selected bay with the select tool', () => {
     ])
   })
 
-  it('shows the projection of the bay at the pointer, and no facet drawn as a wall of its own', () => {
+  it('outlines the projection of the pressed bay, and draws no facet as a wall of its own', () => {
     const mounted = selectedBay()
-    mounted.press(ON_THE_FRONT_FACET)
 
-    mounted.move(AFTER_SLIDE)
+    mounted.press(ON_THE_FRONT_FACET)
 
     const ghost = mounted.ghost()
     const corners = SAMPLE_BAY_CENTER_CORNERS
     expect(ghost).toHaveLength(corners.length)
     ghost.forEach((segment, index) => {
-      const from = corners[index] as Point
-      const to = corners[(index + 1) % corners.length] as Point
-      expectPoint(segment.start, { x: from.x + ALONG_THE_WALL, y: from.y })
-      expectPoint(segment.end, { x: to.x + ALONG_THE_WALL, y: to.y })
+      expectPoint(segment.start, corners[index] as Point)
+      expectPoint(segment.end, corners[(index + 1) % corners.length] as Point)
     })
+  })
+
+  it('draws no preview once the bay moves, since the plan shows the moved bay', () => {
+    const mounted = selectedBay()
+    mounted.press(ON_THE_FRONT_FACET)
+
+    mounted.move(AFTER_SLIDE)
+
+    expect(mounted.ghost()).toEqual([])
   })
 })

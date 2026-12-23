@@ -49,12 +49,14 @@ describe('the Break height field of the porch inspector', () => {
     expect(session.canUndo()).toBe(false)
   })
 
-  it('undoes two break height edits in a row in one step', async () => {
+  it('undoes two break height edits in a row in two steps, the first giving back the first edit', async () => {
     const { session } = renderPorch(mansardPorch())
 
     await enterLength('Break height', NEW_BREAK_HEIGHT_MM)
     await enterLength('Break height', SECOND_BREAK_HEIGHT_MM)
     expect(storedBreak(session)?.height).toBe(SECOND_BREAK_HEIGHT_MM)
+    act(() => session.undo())
+    expect(storedBreak(session)?.height).toBe(NEW_BREAK_HEIGHT_MM)
     act(() => session.undo())
 
     expect(storedBreak(session)?.height).toBe(MANSARD_BREAK_HEIGHT_MM)

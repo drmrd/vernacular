@@ -34,16 +34,6 @@ function putSlice(root: object, key: string, slice: SliceValue): void {
   else Reflect.deleteProperty(root, key)
 }
 
-/** Two changes in a row as one: from the value before the older to the value after the newer. */
-export function mergedPatch(older: DocumentPatch, newer: DocumentPatch): DocumentPatch {
-  const changes = new Map(older.map((change) => [change.key, change]))
-  for (const change of newer) {
-    const before = changes.get(change.key)?.before ?? change.before
-    changes.set(change.key, { ...change, before })
-  }
-  return [...changes.values()]
-}
-
 export function sliceOf(root: object, key: string): SliceValue {
   return key in root ? { present: true, value: Reflect.get(root, key) } : { present: false }
 }

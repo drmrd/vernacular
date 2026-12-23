@@ -9,9 +9,8 @@ import {
 
 /**
  * Builds the command that repositions `stair` by the displacement of `world`
- * from `grab`, the point the drag started at. Returns null when the cursor never
- * left the grab point, so a bare click on a selected stair dispatches no
- * undoable no-op.
+ * from `grab`, the point the drag started at. Returns null when the cursor is
+ * back at the grab point, so a drag out and back records no undo step.
  */
 export function stairMoveCommand(
   stair: StairSceneNode,

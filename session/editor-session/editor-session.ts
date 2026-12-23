@@ -2,6 +2,7 @@ import {
   BUILTIN_ELEMENT_KINDS,
   CommandRegistry,
   Dispatcher,
+  NO_CHANGES,
   createSceneGraphDeriver,
   projectChangeReader,
   registerAllProjectCommands,
@@ -12,6 +13,8 @@ import {
   type SceneGraph,
 } from '../../core'
 import type { SessionChange } from './session-change'
+import { keepTransactions } from './transaction'
+import type { Transaction } from './transaction'
 
 /**
  * The dispatch boundary: the only session-layer entry point through which the
@@ -21,6 +24,12 @@ import type { SessionChange } from './session-change'
 export interface EditorSession {
   /** Runs the command and returns what it changed. A command that changes nothing is `unchanged`. */
   dispatch(command: ProjectCommand): DispatchOutcome
+  /** Applies the commands as one undo step, or none of them. */
+  transact(description: string, commands: readonly ProjectCommand[]): DispatchOutcome
+  /** Opens a transaction: its steps show at once and its commit is one undo step. */
+  beginTransaction(description: string): Transaction
+  /** Ends the open transaction as one undo step. With none open, it changes nothing. */
+  commitChangeInProgress(): void
   /** Takes back the newest step and returns what that changed, or `unchanged` with no step. */
   undo(): DispatchOutcome
   /** Puts back the step that was undone last and returns what that changed. */
@@ -30,11 +39,18 @@ export interface EditorSession {
   /** Reports whether there is an undone command available to redo. */
   canRedo(): boolean
   /**
+   * Leaves nothing to redo, for a caller that took back its own step for good. The project stays as
+   * it is, so no subscriber is told.
+   */
+  forgetUndone(): void
+  /**
    * Returns the current project as a read-only view. The reference is live: it
    * reflects later mutations rather than being a point-in-time snapshot. Callers
    * must not mutate it; all changes flow through dispatch.
    */
   getProject(): Readonly<Project>
+  /** The project without the open transaction: what a save, an export, and a record read. */
+  getCommittedProject(): Readonly<Project>
   /**
    * Returns the derived scene graph, memoized by an internal version so the
    * reference is stable between mutations. This makes it safe to use directly
@@ -46,9 +62,7 @@ export interface EditorSession {
 }
 
 export function createEditorSession(project: Project): EditorSession {
-  const dispatcher = new Dispatcher<Project, ProjectCommandMap>(project, createCommandRegistry(), {
-    readChanges: projectChangeReader(BUILTIN_ELEMENT_KINDS),
-  })
+  const dispatcher = createProjectDispatcher(project)
   const notifier = createChangeNotifier()
   const sceneGraph = createMemoizedSceneGraph(project)
 
@@ -60,16 +74,44 @@ export function createEditorSession(project: Project): EditorSession {
     return outcome
   }
 
+  const transactions = keepTransactions(dispatcher, {
+    stepped(changes) {
+      sceneGraph.invalidate()
+      notifier.notify({ working: changes, committed: null })
+    },
+    committed: (changes) => notifier.notify({ working: NO_CHANGES, committed: changes }),
+  })
+  // Every write outside a transaction commits the open one through the keeper first: dispatch,
+  // transact, undo, and redo do it here, and beginTransaction and commitChangeInProgress in the
+  // keeper. The dispatcher also commits an open transaction before a write, but silently: a path
+  // that skipped the keeper would leave subscribers, autosave, and the saved mark unaware of it.
+  const afterCommit = (write: () => DispatchOutcome): DispatchOutcome => {
+    transactions.commitOpen()
+    return announced(write())
+  }
+
   return {
-    dispatch: (command) => announced(dispatcher.dispatch(command)),
-    undo: () => announced(dispatcher.undo()),
-    redo: () => announced(dispatcher.redo()),
+    dispatch: (command) => afterCommit(() => dispatcher.dispatch(command)),
+    transact: (description, commands) =>
+      afterCommit(() => dispatcher.transact(description, commands)),
+    beginTransaction: transactions.begin,
+    commitChangeInProgress: transactions.commitOpen,
+    undo: () => afterCommit(() => dispatcher.undo()),
+    redo: () => afterCommit(() => dispatcher.redo()),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
+    forgetUndone: () => dispatcher.forgetUndone(),
     getProject: () => project,
+    getCommittedProject: () => dispatcher.committed(),
     getSceneGraph: sceneGraph.get,
     subscribe: notifier.subscribe,
   }
+}
+
+function createProjectDispatcher(project: Project): Dispatcher<Project, ProjectCommandMap> {
+  return new Dispatcher(project, createCommandRegistry(), {
+    readChanges: projectChangeReader(BUILTIN_ELEMENT_KINDS),
+  })
 }
 
 function createCommandRegistry(): CommandRegistry<Project, ProjectCommandMap> {

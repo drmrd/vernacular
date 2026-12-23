@@ -238,7 +238,7 @@ describe('the commands for one flight of porch steps', () => {
       porchId: 'porch-sample',
       stepsId: 'front-steps',
     })
-    expect(add).not.toHaveProperty('coalesceWith')
-    expect(remove).not.toHaveProperty('coalesceWith')
+    expect(Object.values(add).filter((member) => typeof member === 'function')).toEqual([])
+    expect(Object.values(remove).filter((member) => typeof member === 'function')).toEqual([])
   })
 })

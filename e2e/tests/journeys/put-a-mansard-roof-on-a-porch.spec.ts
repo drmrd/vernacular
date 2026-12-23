@@ -10,10 +10,10 @@ import {
 } from './support'
 
 // A person draws a porch against a drawn room and picks Mansard in the porch inspector. The
-// inspector then offers Break height and Upper pitch beside Pitch and Overhang. The three edits
-// below, made one after another, are one undo step, and the form change is another: two undos give
-// back the preset values and then the hip roof. Redo brings both back, and the values stay stored
-// across a reload.
+// inspector then offers Break height and Upper pitch beside Pitch and Overhang. The form change and
+// the three edits below are one undo step each: three undos give back the preset values, the newest
+// first, and a fourth gives back the hip roof. Four redos bring everything back, and the values
+// stay stored across a reload.
 
 // A press lands this far outside the wall's center line, which puts it on the outer face, so the
 // first corner snaps to the face and the porch stands against the wall.
@@ -84,9 +84,13 @@ test('puts a mansard roof on a porch, edits its values, and keeps them after a r
   await fillAndPressEnter(overhang, NEW_OVERHANG)
 
   await selectors.undoButton(page).click()
-  await expect(breakHeight).toHaveValue(presetBreakHeight)
-  await expect(upperPitch).toHaveValue(presetUpperPitch)
   await expect(overhang).toHaveValue(presetOverhang)
+  await expect(upperPitch).toHaveValue(newUpperPitch)
+  await selectors.undoButton(page).click()
+  await expect(upperPitch).toHaveValue(presetUpperPitch)
+  await expect(breakHeight).toHaveValue(NEW_BREAK_HEIGHT)
+  await selectors.undoButton(page).click()
+  await expect(breakHeight).toHaveValue(presetBreakHeight)
   await expect(mansardButton(page)).toHaveAttribute('aria-pressed', 'true')
 
   await selectors.undoButton(page).click()
@@ -95,8 +99,12 @@ test('puts a mansard roof on a porch, edits its values, and keeps them after a r
 
   await selectors.redoButton(page).click()
   await expect(mansardButton(page)).toHaveAttribute('aria-pressed', 'true')
-  await editAndWaitForTheSave(page, () => selectors.redoButton(page).click())
+  await selectors.redoButton(page).click()
   await expect(breakHeight).toHaveValue(NEW_BREAK_HEIGHT)
+  await selectors.redoButton(page).click()
+  await expect(upperPitch).toHaveValue(newUpperPitch)
+  await editAndWaitForTheSave(page, () => selectors.redoButton(page).click())
+  await expect(overhang).toHaveValue(NEW_OVERHANG)
 
   await reloadByScript(page)
   const porch = page.getByRole('option', { name: 'Porch 1' })
