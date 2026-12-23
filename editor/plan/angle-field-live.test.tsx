@@ -17,9 +17,9 @@ const STORED_ROTATION = 90 * DEG_TO_RAD
 const STORED_TEXT = '90'
 const TYPED_ROTATION = 45 * DEG_TO_RAD
 
-/** A live angle field on 90 degrees. */
-function renderLiveAngleField() {
-  const owner = fieldOwner<number>(STORED_ROTATION)
+/** A live angle field on 90 degrees unless told. */
+function renderLiveAngleField(storedRotation = STORED_ROTATION) {
+  const owner = fieldOwner<number>(storedRotation)
   renderOwnedField(owner, (rotation) => (
     <AngleField
       inputId="chimney-angle"
@@ -68,6 +68,21 @@ describe('a live angle field while its value is typed', () => {
 
     expect(field.current()).toBe(30.456 * DEG_TO_RAD)
     expect(field.input).toHaveValue('30.456')
+  })
+
+  it('gives back the exact stored angle when its shown text is typed again', async () => {
+    const finerThanShown = 30.456 * DEG_TO_RAD
+    const shownText = '30.46'
+    const field = renderLiveAngleField(finerThanShown)
+    expect(field.input).toHaveValue(shownText)
+    await field.retype('45')
+    elapse(LIVE_ENTRY_PAUSE_MS)
+    expect(field.current()).toBe(TYPED_ROTATION)
+
+    await field.retype(shownText)
+    elapse(LIVE_ENTRY_PAUSE_MS)
+
+    expect(field.current()).toBe(finerThanShown)
   })
 
   it('says nothing and sends nothing more for a text that is no angle yet', async () => {

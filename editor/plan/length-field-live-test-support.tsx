@@ -18,9 +18,9 @@ const answer = (mm: number): DispatchOutcome =>
       })
     : APPLIED_OUTCOME
 
-/** A live metric length field on 900 mm, whose owner refuses a width of 50 mm. */
-export function renderLiveLengthField() {
-  const owner = fieldOwner<number>(STORED_MM, answer)
+/** A live metric length field on 900 mm unless told, whose owner refuses a width of 50 mm. */
+export function renderLiveLengthField(storedMm = STORED_MM) {
+  const owner = fieldOwner<number>(storedMm, answer)
   renderOwnedField(owner, (valueMm) => (
     <LengthField
       inputId="chimney-width"

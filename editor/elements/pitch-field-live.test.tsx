@@ -26,9 +26,9 @@ const answer = (pitch: number): DispatchOutcome =>
     ? rejectedOutcome({ rule: 'roof/upper-pitch', message: REFUSAL_SENTENCE, detail: null })
     : APPLIED_OUTCOME
 
-/** A live imperial pitch field on 6 in 12, whose owner refuses 3 in 12. */
-function renderLivePitchField() {
-  const owner = fieldOwner<number>(STORED_PITCH, answer)
+/** A live imperial pitch field on 6 in 12 unless told, whose owner refuses 3 in 12. */
+function renderLivePitchField(storedPitch = STORED_PITCH) {
+  const owner = fieldOwner<number>(storedPitch, answer)
   renderOwnedField(owner, (pitch) => (
     <PitchField
       inputId="roof-pitch-sample"
@@ -79,6 +79,20 @@ describe('a live pitch field while its value is typed', () => {
 
     expect(field.current()).toBe(0.75)
     expect(field.input).toHaveValue('9.0')
+  })
+
+  it('gives back the exact stored pitch when its shown text is typed again', async () => {
+    const finerThanShown = 6.001 / 12
+    const field = renderLivePitchField(finerThanShown)
+    expect(field.input).toHaveValue(STORED_TEXT)
+    await field.retype('9')
+    elapse(LIVE_ENTRY_PAUSE_MS)
+    expect(field.current()).toBe(0.75)
+
+    await field.retype(STORED_TEXT)
+    elapse(LIVE_ENTRY_PAUSE_MS)
+
+    expect(field.current()).toBe(finerThanShown)
   })
 
   it('says nothing and sends nothing more for an emptied field', async () => {
