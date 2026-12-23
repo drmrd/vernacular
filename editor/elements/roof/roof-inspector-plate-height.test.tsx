@@ -1,31 +1,22 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { describe, it, expect, afterEach } from 'vitest'
+import { act, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
+import type { EditorSession } from '../../../bridge'
 import {
-  BUILTIN_ELEMENT_KINDS,
   ROOF_KIND_ID,
-  SET_ROOF_PARAMETERS,
   checkedRoof,
   createEmptyProject,
   createFloor,
   type Project,
   type Roof,
-  type ProjectCommand,
 } from '../../../core'
 import {
-  SAMPLE_OVERHANG_MM,
-  SAMPLE_PITCH,
   SAMPLE_PLATE_HEIGHT_MM,
-  SAMPLE_RAKE_OVERHANG_MM,
   sampleRoof,
   sampleRoofWithoutPlateHeight,
 } from '../../../core/roof/roof-samples-test-support'
-import { createEditorSession } from '../../../session/testing'
 import { renderElementInspector } from '../element-editor-test-support'
-import { singleSelectedElement } from '../selected-element'
 import { roofEditor } from './roof-editor'
-import { RoofInspector } from './roof-inspector'
 
 afterEach(cleanup)
 
@@ -60,25 +51,30 @@ function metersText(mm: number): string {
   return String(mm / MILLIMETERS_PER_METER)
 }
 
-function renderWithDispatch(roof: Roof) {
-  const project = projectWith(roof)
-  const session = createEditorSession(project)
-  const graph = session.getSceneGraph()
-  const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
-  const dispatch = vi.fn<(command: ProjectCommand) => void>()
-  render(
-    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-      <RoofInspector
-        element={ROOF_REF}
-        nodes={nodes}
-        project={project}
-        graph={graph}
-        activeFloorId="upper"
-        dispatch={dispatch}
-      />
-    </SurfaceSelectionProvider>,
-  )
-  return dispatch
+function renderRoof(roof: Roof) {
+  return renderElementInspector(roofEditor, {
+    project: projectWith(roof),
+    element: ROOF_REF,
+    activeFloorId: 'upper',
+  })
+}
+
+function storedRoof(project: Project): Roof | undefined {
+  return project.floors.find((floor) => floor.id === 'upper')?.roofs?.[0]
+}
+
+/** The roof as the press or the typing left it, and that one undo gives all of it back. */
+function expectOneStep(session: EditorSession, original: Roof, stored: Roof): void {
+  expect(storedRoof(session.getCommittedProject())).toStrictEqual(stored)
+  act(() => session.undo())
+  expect(storedRoof(session.getCommittedProject())).toStrictEqual(original)
+  expect(session.canUndo()).toBe(false)
+}
+
+function expectNothingChanged(session: EditorSession, original: Roof): void {
+  expect(storedRoof(session.getProject())).toStrictEqual(original)
+  expect(storedRoof(session.getCommittedProject())).toStrictEqual(original)
+  expect(session.canUndo()).toBe(false)
 }
 
 /** The sentence the roof rules give for a plate height of zero. */
@@ -99,23 +95,7 @@ function renderImperialAtDefaultCeiling(roof: Roof) {
     appVersion: '0.0.0',
   })
   project.floors = [{ ...createFloor('Upper', { id: 'upper' }), roofs: [roof] }]
-  const session = createEditorSession(project)
-  const graph = session.getSceneGraph()
-  const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
-  const dispatch = vi.fn<(command: ProjectCommand) => void>()
-  render(
-    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-      <RoofInspector
-        element={ROOF_REF}
-        nodes={nodes}
-        project={project}
-        graph={graph}
-        activeFloorId="upper"
-        dispatch={dispatch}
-      />
-    </SurfaceSelectionProvider>,
-  )
-  return dispatch
+  return renderElementInspector(roofEditor, { project, element: ROOF_REF, activeFloorId: 'upper' })
 }
 
 function roofWithPlate(plateHeight: number): Roof {
@@ -124,83 +104,58 @@ function roofWithPlate(plateHeight: number): Roof {
 
 describe('Roof inspector plate height', () => {
   it('shows the wall height of the floor in "Plate height" for a roof with no stored plate height', () => {
-    renderWithDispatch(sampleRoofWithoutPlateHeight())
+    renderRoof(sampleRoofWithoutPlateHeight())
 
     expect(screen.getByLabelText('Plate height')).toHaveValue(metersText(WALL_HEIGHT_MM))
   })
 
-  it('dispatches the stored parameters with the plate height when a height is committed', async () => {
-    const dispatch = renderWithDispatch(sampleRoof())
+  it('stores the plate height when a height is committed, in one undo step', async () => {
+    const { session } = renderRoof(sampleRoof())
     const user = userEvent.setup()
     const input = screen.getByLabelText('Plate height')
 
     await user.clear(input)
     await user.type(input, `${metersText(NEW_PLATE_HEIGHT_MM)}{Enter}`)
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0]
-    expect(command?.type).toBe(SET_ROOF_PARAMETERS)
-    expect(command?.params).toStrictEqual({
-      floorId: 'upper',
-      roofId: ROOF_REF.id,
-      parameters: {
-        pitch: SAMPLE_PITCH,
-        overhang: SAMPLE_OVERHANG_MM,
-        rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
-        plateHeight: NEW_PLATE_HEIGHT_MM,
-      },
+    expectOneStep(session, sampleRoof(), {
+      ...sampleRoof(),
+      plateHeight: NEW_PLATE_HEIGHT_MM,
     })
   })
 
-  it('dispatches the parameters with no plate height key when "Use wall height" is pressed', async () => {
-    const dispatch = renderWithDispatch(sampleRoof())
+  it('stores the roof with no plate height key when "Use wall height" is pressed', async () => {
+    const { session } = renderRoof(sampleRoof())
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('button', { name: 'Use wall height' }))
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0]
-    expect(command?.type).toBe(SET_ROOF_PARAMETERS)
-    expect(command?.params).toStrictEqual({
-      floorId: 'upper',
-      roofId: ROOF_REF.id,
-      parameters: {
-        pitch: SAMPLE_PITCH,
-        overhang: SAMPLE_OVERHANG_MM,
-        rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
-      },
-    })
-    const parameters = (command?.params as { parameters: object }).parameters
-    expect('plateHeight' in parameters).toBe(false)
+    expect('plateHeight' in storedRoof(session.getCommittedProject())!).toBe(false)
+    expectOneStep(session, sampleRoof(), sampleRoofWithoutPlateHeight())
   })
 
-  it('dispatches nothing when focus passes through "Plate height" of a roof with no stored plate height', async () => {
-    const dispatch = renderWithDispatch(sampleRoofWithoutPlateHeight())
+  it('changes nothing when focus passes through "Plate height" of a roof with no stored plate height', async () => {
+    const { session } = renderRoof(sampleRoofWithoutPlateHeight())
     const user = userEvent.setup()
 
     await user.click(screen.getByLabelText('Plate height'))
     await user.tab()
 
-    expect(dispatch).not.toHaveBeenCalled()
+    expectNothingChanged(session, sampleRoofWithoutPlateHeight())
   })
 
-  it('dispatches nothing and keeps "Use wall height" disabled when focus passes through "Plate height" at the default ceiling height in an imperial project', async () => {
-    const dispatch = renderImperialAtDefaultCeiling(sampleRoofWithoutPlateHeight())
+  it('changes nothing and keeps "Use wall height" disabled when focus passes through "Plate height" at the default ceiling height in an imperial project', async () => {
+    const { session } = renderImperialAtDefaultCeiling(sampleRoofWithoutPlateHeight())
     const user = userEvent.setup()
 
     await user.click(screen.getByLabelText('Plate height'))
     await user.tab()
 
-    expect(dispatch).not.toHaveBeenCalled()
+    expectNothingChanged(session, sampleRoofWithoutPlateHeight())
     expect(screen.getByRole('button', { name: 'Use wall height' })).toBeDisabled()
   })
 
   it('marks "Plate height" invalid and leaves the roof as it was for a plate height the rule refuses', async () => {
-    const { session } = renderElementInspector(roofEditor, {
-      project: projectWith(sampleRoof()),
-      element: ROOF_REF,
-      activeFloorId: 'upper',
-    })
+    const { session } = renderRoof(sampleRoof())
     const user = userEvent.setup()
     const input = screen.getByLabelText('Plate height')
 
@@ -214,7 +169,7 @@ describe('Roof inspector plate height', () => {
   })
 
   it('offers "Use wall height" disabled for a roof with no stored plate height', () => {
-    renderWithDispatch(sampleRoofWithoutPlateHeight())
+    renderRoof(sampleRoofWithoutPlateHeight())
 
     expect(screen.getByRole('button', { name: 'Use wall height' })).toBeDisabled()
   })
@@ -222,7 +177,7 @@ describe('Roof inspector plate height', () => {
 
 describe('Roof inspector low plate notice', () => {
   it('shows a notice with a status role when the plate height is below the wall height of the floor', () => {
-    renderWithDispatch(roofWithPlate(LOW_PLATE_HEIGHT_MM))
+    renderRoof(roofWithPlate(LOW_PLATE_HEIGHT_MM))
 
     expect(screen.getByRole('status')).toHaveTextContent(LOW_PLATE_NOTICE)
   })
@@ -231,7 +186,7 @@ describe('Roof inspector low plate notice', () => {
     ['equal to', WALL_HEIGHT_MM],
     ['above', HIGH_PLATE_HEIGHT_MM],
   ])('shows no notice for a plate %s the wall height', (_relation, plateHeight) => {
-    renderWithDispatch(roofWithPlate(plateHeight))
+    renderRoof(roofWithPlate(plateHeight))
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.queryByText(LOW_PLATE_NOTICE)).not.toBeInTheDocument()
