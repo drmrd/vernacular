@@ -3,6 +3,8 @@ import {
   createBay,
   facetFaceSpans,
   leftNormal,
+  pathEnd,
+  pathStart,
   pointAlong,
   shift,
   snapPointToDerivedGrid,
@@ -55,10 +57,9 @@ export const ORIEL = createBay({
 })
 
 function outsideOf(line: Pick<Wall, 'start' | 'end'>, along: number): Point {
-  const onCenterLine = pointAlong(wallPath(line), along)
-  return snapPointToDerivedGrid(
-    shift(onCenterLine, leftNormal(line.start, line.end), -FACE_INSET_MM),
-  )
+  const path = wallPath(line)
+  const towardInside = leftNormal(pathStart(path), pathEnd(path))
+  return snapPointToDerivedGrid(shift(pointAlong(path, along), towardInside, -FACE_INSET_MM))
 }
 
 /**
