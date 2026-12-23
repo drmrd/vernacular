@@ -32,7 +32,8 @@ function useSelectionTurnKey(
     (event) => {
       if (walkRuns()) return
       const announce = (announcement: string): void => show({ announcement })
-      handleSelectionTurnKey(event, { session, selection, editors, announce, runRef })
+      const showRefusal = (notice: string): void => show({ notice })
+      handleSelectionTurnKey(event, { session, selection, editors, announce, showRefusal, runRef })
     },
     [session, selection, editors, show, walkRuns],
   )

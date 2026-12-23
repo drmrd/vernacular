@@ -1,4 +1,4 @@
-import type { ProjectCommand, SceneGraph } from '../../core'
+import type { DispatchOutcome, ProjectCommand, SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import { createDragTransaction } from './drag-transaction'
 
@@ -21,16 +21,23 @@ export function ownsNewestStep(session: EditorSession, run: KeyRun): boolean {
  * project refuses the command, the run puts back the step it took back, so a refused step leaves
  * the element where the run had taken it and the run still owns its undo step. A run that comes
  * back to where it began changes nothing, so it leaves no step to undo or to redo and owns none.
+ * Returns what the project did with the command.
  */
-export function recordRunStep(session: EditorSession, run: KeyRun, command: ProjectCommand): void {
+export function recordRunStep(
+  session: EditorSession,
+  run: KeyRun,
+  command: ProjectCommand,
+): DispatchOutcome {
   const undid = ownsNewestStep(session, run)
   if (undid) session.undo()
   const transaction = createDragTransaction(session, command.description)
-  const refused = transaction.update([command]).status === 'rejected'
+  const outcome = transaction.update([command])
+  const refused = outcome.status === 'rejected'
   const applied = transaction.commit().status === 'applied'
   const putBack = refused && undid
   if (putBack) session.redo()
   const cameBack = undid && !applied && !refused
   if (cameBack) session.forgetUndone()
   run.graphAfterRun = applied || putBack ? session.getSceneGraph() : undefined
+  return outcome
 }
