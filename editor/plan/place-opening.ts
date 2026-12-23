@@ -50,8 +50,8 @@ export function placeOpeningTarget(
 
 /**
  * Whether placing `opening` on `floorId` would overlap an opening or a drawn bay
- * already on the same wall. Every placement path asks this before it dispatches, because the
- * place-opening command does not check.
+ * already on the same wall. Every placement path asks this before it dispatches, so that a refused
+ * press shows its reason and selects nothing. The place-opening command refuses the same openings.
  */
 export function placementWouldOverlap(
   project: Project,

@@ -48,17 +48,30 @@ export function openingWouldOverlap(
   return overlapsAnySpan(candidate, [...existing, ...bays])
 }
 
-/** Why the opening cannot stand where it is, with the bays it would overlap, or null if it can. */
+function overlapMessage(isOverOpening: boolean, isOverBay: boolean): string {
+  const inTheWay = [
+    ...(isOverOpening ? ['another opening'] : []),
+    ...(isOverBay ? ['a bay window'] : []),
+  ]
+  return `The opening would cross ${inTheWay.join(' and ')} on its wall`
+}
+
+/**
+ * Why the opening cannot stand where it is, with the openings and bays that it would overlap, or
+ * null if it can.
+ */
 export function openingOverlapRejection(
   opening: HostedSpan,
+  openings: readonly HostedSpan[],
   bays: readonly HostedSpan[],
 ): Rejection<'opening/no-overlap'> | null {
+  const openingIds = overlappedSpans(opening, openings).map((other) => other.id)
   const bayIds = overlappedSpans(opening, bays).map((bay) => bay.id)
-  if (bayIds.length === 0) return null
+  if (openingIds.length === 0 && bayIds.length === 0) return null
   return {
     rule: 'opening/no-overlap',
-    message: 'The opening would cross a bay window on its wall',
-    detail: { openingIds: [], bayIds },
+    message: overlapMessage(openingIds.length > 0, bayIds.length > 0),
+    detail: { openingIds, bayIds },
   }
 }
 
