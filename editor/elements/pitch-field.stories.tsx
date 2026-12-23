@@ -26,6 +26,7 @@ const ENTERED_RISE_AS_PITCH = 0.75
 // 45 degrees is a pitch of 1.
 const ENTERED_DEGREES = '45'
 const ENTERED_DEGREES_AS_PITCH = 1
+const DEGREES_OUT_OF_RANGE = '90'
 const CLOSE_DIGITS = 10
 const INCHES_PER_FOOT = 12
 
@@ -75,5 +76,19 @@ export const Refused: Story = {
 
     await expect(screen.getByText(pitchRangeMessage('imperial'))).toBeVisible()
     await expect(args.onCommitPitch).not.toHaveBeenCalled()
+  },
+}
+
+export const LiveEditOutOfRange: Story = {
+  args: { units: 'metric', liveEdit: { commit: fn(), cancel: fn() } },
+  play: async ({ args, canvasElement }) => {
+    const screen = within(canvasElement)
+    const input = screen.getByLabelText('Pitch')
+    await userEvent.clear(input)
+    await userEvent.type(input, `${DEGREES_OUT_OF_RANGE}{Enter}`)
+
+    await expect(screen.getByRole('alert')).toHaveTextContent(pitchRangeMessage('metric'))
+    await expect(args.onCommitPitch).not.toHaveBeenCalled()
+    await expect(args.liveEdit?.commit).not.toHaveBeenCalled()
   },
 }
