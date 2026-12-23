@@ -27,14 +27,14 @@ updated: 2026-12-23
 Current, and in force with the branch that builds the gutters of roof bodies (issue #1650). It was
 proposed on 21 December 2026 and revised on 22 December 2026 after the owner reviewed the first
 version. That version gave a roof one gutter setting for all its eaves and placed the gutter at the
-foot of the roof, where it would make the cornice look deeper. The owner corrected both points. It was revised again the same day, because the owner's choice of a finish
-for the lining meant a "Gutter lining" target in the roof's Finish section from the start
-(decision 8). A third revision that day changed decision 5. The first joined rule cut a trough
-floor at its own height, which leaves a hole where two guttered eaves meet at an inside corner.
-A fourth revision that day rewrote decision 5 around one rule. A review of the first eleven
-cycles had found end faces across gutters that run on, and open stops, among joined roofs. On
-23 December 2026, decision 11 gained the rule for a gutter that a file stores on an edge that is no
-eave.
+foot of the roof, where it would make the cornice look deeper. The owner corrected both points. It
+was revised again the same day, because the owner's choice of a finish for the lining meant a
+"Gutter lining" target in the roof's Finish section from the start (decision 8). A third revision
+that day changed decision 5. The first joined rule cut a trough floor at its own height, which
+leaves a hole where two guttered eaves meet at an inside corner. A fourth revision that day rewrote
+decision 5 around one rule. A review of the first eleven cycles had found end faces across gutters
+that run on, and open stops, among joined roofs. On 23 December 2026, decision 11 gained the rule
+for a gutter that a file stores on an edge that is no eave.
 
 The plan is `docs/plans/2026-12-21-add-box-gutters-to-roof-eaves.md`. Three questions at
 its end are still open for the owner:
