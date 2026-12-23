@@ -5,6 +5,7 @@ export type RuleNameWithoutDetail =
   | PorchRuleName
   | BayRuleName
   | ChimneyRuleName
+  | 'dimension/minimum-length'
   | 'element/translation-finite'
   | 'floor/missing'
   | 'opening/host-wall'
