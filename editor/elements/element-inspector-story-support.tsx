@@ -10,7 +10,8 @@ import {
 import { BUILTIN_ELEMENT_KINDS, type ElementRef } from '../../core'
 import { singleSelectedElement } from './selected-element'
 
-function withSession(session: EditorSession): Decorator {
+/** The providers that an element inspector or a part of one needs, over the session. */
+export function withSession(session: EditorSession): Decorator {
   return (story) => (
     <EditorSessionProvider session={session}>
       <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>

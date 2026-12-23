@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within, expect } from 'storybook/test'
 import { SAMPLE_PLATE_HEIGHT_MM, samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { PorchDeckFields } from './porch-deck-fields'
 
@@ -8,7 +9,7 @@ const meta: Meta<typeof PorchDeckFields> = {
   title: 'Editor/Elements/PorchDeckFields',
   component: PorchDeckFields,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: {
     porch: samplePorch(),
     units: 'imperial',

@@ -5,6 +5,7 @@ import {
   porchWithNoRoomForAFlight,
   samplePorch,
 } from '../../../core/porch/porch-samples-test-support'
+import { inEditorSession } from '../editor-session-decorator-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { PorchStepsList } from './porch-steps-list'
 
@@ -12,7 +13,7 @@ const meta: Meta<typeof PorchStepsList> = {
   title: 'Editor/Elements/PorchStepsList',
   component: PorchStepsList,
   tags: ['autodocs'],
-  decorators: [atInspectorPanelWidth],
+  decorators: [atInspectorPanelWidth, inEditorSession],
   args: {
     porch: samplePorch(),
     units: 'imperial',
