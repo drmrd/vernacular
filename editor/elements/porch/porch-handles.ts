@@ -84,7 +84,11 @@ function resizeCommand(change: HandleChange): ProjectCommand | undefined {
   return acceptedPorch(porch) && setPorchOutlineAndSteps(change.floor.id, id, { outline, steps })
 }
 
-/** Why the house or, after it, a rule of the porch refuses the handle at the point. */
+/**
+ * Why the house or a rule of the porch refuses the handle at the point. The house is asked first,
+ * about the outline that `porchResized` gives. For a porch with inside corners `porchResized` has
+ * by then asked the porch rules itself.
+ */
 function handleRefusal(gesture: HandleGesture, point: Point): string | undefined {
   const grabbed = grabbedPorch(gesture)
   if (grabbed === undefined) return undefined
