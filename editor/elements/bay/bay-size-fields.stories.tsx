@@ -29,7 +29,9 @@ export const CantedBay: Story = {
     const screen = within(canvasElement)
     await expect(screen.getByLabelText('Left side')).toHaveValue('0.849')
     await expect(screen.getByLabelText('Front')).toHaveValue('1.262')
-    await expect(screen.getByLabelText('Keep side angles equal')).toBeChecked()
+    const lock = screen.getByRole('button', { name: 'Keep both sides equal' })
+    await expect(lock).toHaveAttribute('aria-pressed', 'true')
+    await expect(screen.getByLabelText('Right side')).toHaveAttribute('readonly')
   },
 }
 

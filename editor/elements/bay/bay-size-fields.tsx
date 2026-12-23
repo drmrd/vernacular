@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import {
   bayFaceMeasures,
   bayForm,
@@ -14,11 +14,13 @@ import {
   type UnitPreferences,
 } from '../../../core'
 import { Field } from '../../design-system'
-import { AngleField } from '../../plan/angle-field'
+import { AngleField, type AngleFieldProps } from '../../plan/angle-field'
 import { DEG_TO_RAD, RAD_TO_DEG } from '../../plan/angles'
-import { LengthField } from '../../plan/length-field'
+import { LengthField, type LengthFieldProps } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
+import { BaySidePair } from './bay-side-lock'
+import { angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
 
 export interface BaySizeFieldsProps {
   bay: Bay
@@ -47,60 +49,24 @@ function sideLength(facetLengths: readonly number[], end: BaySideEnd): number {
   return (end === 'start' ? facetLengths[0] : facetLengths.at(-1)) as number
 }
 
-/** The angle of a side in degrees. Only a canted bay has the fields, and it stores an angle. */
-function angleOf(bay: Bay, end: BaySideEnd): number {
-  return (end === 'start' ? bay.sideAngle : (bay.endSideAngle ?? bay.sideAngle)) as number
-}
+type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onPress'> & { lock: BaySideLock }
 
-type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onPress'>
-
-interface AngleLinkProps {
-  linked: boolean
-  onToggle: (linked: boolean) => void
-}
-
-function AngleLink({ linked, onToggle }: AngleLinkProps): ReactElement {
-  return (
-    <label>
-      <input
-        type="checkbox"
-        checked={linked}
-        onChange={(event) => onToggle(event.target.checked)}
-      />
-      Keep side angles equal
-    </label>
-  )
-}
-
-// The link starts on for a bay with one stored angle. Switching it off stores nothing; switching
-// it on again gives both sides the angle of the left side. A bay that comes to store two angles,
-// from a typed side length or an undo, shows the link off.
-function BaySideAngleFields({ bay, onPress }: AngleFieldsProps): ReactElement {
-  const [linkChosen, setLinked] = useState(bay.endSideAngle === undefined)
-  const linked = linkChosen && bay.endSideAngle === undefined
-  const left = leftSideEnd(bay)
+function BaySideAngleFields({ bay, onPress, lock }: AngleFieldsProps): ReactElement {
   const stored = { sideAngle: angleOf(bay, 'start'), endSideAngle: angleOf(bay, 'end') }
   const typeAngle = (end: BaySideEnd) => (radians: number) => {
     const degrees = Number((radians * RAD_TO_DEG).toFixed(STORED_DEGREE_PLACES))
-    onPress(linked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
+    onPress(lock.locked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
   }
-  const toggleLink = (isLinked: boolean) => {
-    if (!isLinked) return setLinked(false)
-    onPress({ sideAngle: angleOf(bay, left), endSideAngle: null }, () => setLinked(true))
-  }
-  const angleField = (label: string, end: BaySideEnd) => (
-    <AngleField
-      inputId={`bay-${ANGLE_KEY[end]}-${bay.id}`}
-      label={label}
-      rotation={angleOf(bay, end) * DEG_TO_RAD}
-      onCommit={typeAngle(end)}
-    />
-  )
+  const angleField = (label: string, end: BaySideEnd): AngleFieldProps => ({
+    inputId: `bay-${ANGLE_KEY[end]}-${bay.id}`,
+    label,
+    rotation: angleOf(bay, end) * DEG_TO_RAD,
+    onCommit: typeAngle(end),
+  })
   return (
     <>
-      {angleField('Left side angle', left)}
-      {angleField('Right side angle', rightSideEnd(bay))}
-      <AngleLink linked={linked} onToggle={toggleLink} />
+      <AngleField {...angleField('Left side angle', leftSideEnd(bay))} />
+      <AngleField {...angleField('Right side angle', rightSideEnd(bay))} {...lock.follower} />
     </>
   )
 }
@@ -151,6 +117,23 @@ function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElemen
   )
 }
 
+/** A length field of the bay types the length that it shows back as the given measure. */
+function measuredLengthFields(props: BaySizeFieldsProps) {
+  const { bay, hostThickness, face, preferences, onChange } = props
+  return (
+    label: string,
+    valueMm: number,
+    measure: TypedBayMeasure['measure'],
+  ): LengthFieldProps => ({
+    inputId: `bay-${measure}-${bay.id}`,
+    label,
+    valueMm,
+    preferences,
+    onCommitMm: (value) =>
+      onChange(sizeChanges(bayFromFaceMeasure(bay, hostThickness, { face, measure, value }))),
+  })
+}
+
 /**
  * The depth, the length of each facet from the left, the width, and the side angles of a bay, read
  * along one face of its walls. A box has no side lengths and no angles to type. A bow has no sides
@@ -158,27 +141,24 @@ function BowFacetCountField({ bay, onPress }: FacetCountFieldProps): ReactElemen
  * Number of facets select.
  */
 export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
-  const { bay, hostThickness, face, preferences, onChange, onPress } = props
+  const { bay, hostThickness, face, preferences, onPress } = props
   const measures = bayFaceMeasures(bay, hostThickness, face)
   const isCanted = sideAngles(bay) !== undefined
   const isBow = bayForm(bay) === 'bow'
-  const field = (label: string, valueMm: number, measure: TypedBayMeasure['measure']) => (
-    <LengthField
-      inputId={`bay-${measure}-${bay.id}`}
-      label={label}
-      valueMm={valueMm}
-      preferences={preferences}
-      onCommitMm={(value) =>
-        onChange(sizeChanges(bayFromFaceMeasure(bay, hostThickness, { face, measure, value })))
-      }
-    />
-  )
+  const lock = useBaySideLock(bay, onPress)
+  const field = measuredLengthFields(props)
   const sideField = (label: string, end: BaySideEnd) =>
-    isCanted ? field(label, sideLength(measures.facetLengths, end), SIDE_MEASURE[end]) : null
+    field(label, sideLength(measures.facetLengths, end), SIDE_MEASURE[end])
   return (
     <>
-      {field('Depth', measures.depth, 'depth')}
-      {sideField('Left side', leftSideEnd(bay))}
+      <LengthField {...field('Depth', measures.depth, 'depth')} />
+      {isCanted ? (
+        <BaySidePair
+          lock={lock}
+          left={sideField('Left side', leftSideEnd(bay))}
+          right={sideField('Right side', rightSideEnd(bay))}
+        />
+      ) : null}
       {isBow ? (
         <BowFacetLengthField
           bay={bay}
@@ -186,11 +166,10 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
           valueMm={measures.facetLengths[1]}
         />
       ) : (
-        field('Front', measures.facetLengths[1] as number, 'front')
+        <LengthField {...field('Front', measures.facetLengths[1] as number, 'front')} />
       )}
-      {sideField('Right side', rightSideEnd(bay))}
-      {field('Width', measures.width, 'width')}
-      {isCanted ? <BaySideAngleFields bay={bay} onPress={onPress} /> : null}
+      <LengthField {...field('Width', measures.width, 'width')} />
+      {isCanted ? <BaySideAngleFields bay={bay} onPress={onPress} lock={lock} /> : null}
       {isBow ? <BowFacetCountField bay={bay} onPress={onPress} /> : null}
     </>
   )

@@ -17,6 +17,10 @@ export interface AngleFieldProps {
    * that shows the angle while the user types it; the text stays as typed.
    */
   onTypedAngle?: (rotation: number) => void
+  /** An explanation from the field's owner. A rejected entry takes its place. */
+  notice?: string
+  /** An angle that the field shows and that cannot be typed. The field still takes focus. */
+  readOnly?: boolean
 }
 
 const REFUSED_ANGLE_HINT = 'Enter an angle in degrees, such as 45'
@@ -80,7 +84,7 @@ function useAngleEntry({
  * half-typed entry survives an unrelated re-render.
  */
 export function AngleField(props: AngleFieldProps): ReactElement {
-  const { inputId, label = 'Angle (deg)' } = props
+  const { inputId, label = 'Angle (deg)', notice, readOnly } = props
   const entry = useAngleEntry(props)
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -90,11 +94,12 @@ export function AngleField(props: AngleFieldProps): ReactElement {
   }
 
   return (
-    <Field htmlFor={inputId} label={label} hint={entry.error ?? undefined}>
+    <Field htmlFor={inputId} label={label} hint={entry.error ?? notice}>
       <input
         id={inputId}
         type="text"
         value={entry.text}
+        readOnly={readOnly}
         aria-invalid={entry.error === null ? undefined : 'true'}
         onChange={(event) => entry.typeEntry(event.target.value)}
         onKeyDown={handleKeyDown}

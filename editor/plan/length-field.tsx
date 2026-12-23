@@ -272,7 +272,7 @@ export function LengthField({
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     // An Enter inside a text composition belongs to the input method.
-    if (event.key === 'Enter' && !isComposingKey(event)) entry.commit()
+    if (!readOnly && event.key === 'Enter' && !isComposingKey(event)) entry.commit()
   }
 
   return (
