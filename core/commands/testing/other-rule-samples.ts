@@ -9,7 +9,7 @@ import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
 import { addDimension } from '../handlers/dimension-commands'
 import { addStair } from '../handlers/stair-commands'
-import { renameProject } from '../handlers/project-commands'
+import { renameProject, setFloorCeilingHeight } from '../handlers/project-commands'
 import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-commands'
 import { addWall } from '../handlers/wall-commands'
 import { createDimension, createOpening, createStair, createUnderlay } from '../../model/factories'
@@ -119,4 +119,5 @@ export const OTHER_RULE_SAMPLES = [
   ),
   entry('underlay/opacity', () => setUnderlayOpacity(ids.groundFloor, ids.mainUnderlay, 2)),
   entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
+  entry('floor/height', () => setFloorCeilingHeight(ids.groundFloor, 0)),
 ]
