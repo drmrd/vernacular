@@ -1,5 +1,5 @@
 import type { Opening, Project } from '../../model/types'
-import { assertNonNegativeLength } from '../../units/length-bounds'
+import { requireOpeningProjection } from '../../model/opening-length-rules'
 import type { CommandHandler, CommandOf } from '../command'
 import type { OpeningCommands } from './opening-commands'
 import { requireOpening } from './change-opening'
@@ -39,7 +39,7 @@ function withProjection(opening: Opening, projection: number | null): Opening {
 export const setOpeningProjectionHandler: CommandHandler<Project, SetOpeningProjectionParams> = {
   apply(state, { floorId, openingId, projection }) {
     requireOpening(state, { floorId, openingId })
-    if (projection !== null) assertNonNegativeLength(projection, 'Projection')
+    if (projection !== null) requireOpeningProjection(projection)
     mapTargetFloor(state, floorId, (target) => ({
       ...target,
       openings: target.openings.map((opening) =>

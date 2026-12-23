@@ -1,10 +1,7 @@
-import { LENGTH_TOLERANCE_MM } from '../../geometry/tolerance'
-import { pathLength, wallPath } from '../../geometry/wall-path'
 import { createWall } from '../../model/factories'
-import { requireRule } from '../../model/require-rule'
 import type { Floor, Point, Project, Wall, WallEnd } from '../../model/types'
+import { requireWallLength, requireWallThickness } from '../../model/wall-rules'
 import { uncoveredParts } from '../../topology/uncovered-parts'
-import { assertPositiveLength } from '../../units/length-bounds'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -51,14 +48,6 @@ export function addWall(
     params: { floorId, wall: createWall(start, end) },
     description: 'Draw wall',
   }
-}
-
-function requireWallLength(wall: Wall): void {
-  requireRule(
-    pathLength(wallPath(wall)) > LENGTH_TOLERANCE_MM,
-    'wall/minimum-length',
-    'A wall must run between two different points',
-  )
 }
 
 const addWallHandler: CommandHandler<Project, AddWallParams> = {
@@ -148,7 +137,7 @@ export function setWallThickness(
 
 const setWallThicknessHandler: CommandHandler<Project, SetWallThicknessParams> = {
   apply(state, params) {
-    assertPositiveLength(params.thickness, 'Thickness')
+    requireWallThickness(params.thickness)
     state.floors = updateWall(state.floors, params.floorId, params.wallId, (wall) => ({
       ...wall,
       thickness: params.thickness,

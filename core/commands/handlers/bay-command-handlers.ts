@@ -7,14 +7,13 @@ import { isPaintOfLostFacet } from '../../bay/bay-facet-paint'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
-import { checkBayWindows, type HostedBay } from '../../bay/bay-window-rules'
-import type { BayMessage } from '../../bay/bay-messages'
-import { bayRejection } from '../../bay/bay-rejection'
+import { checkBayWindows, hostedOn } from '../../bay/bay-window-rules'
+import { requireNoRefusal } from '../../bay/bay-rejection'
 import { convertedToBayType } from '../../bay/convert-bay-type'
-import { requireRule, RuleError } from '../../model/require-rule'
+import { requireRule } from '../../model/require-rule'
+import { requireNoBayIdTaken } from '../../model/taken-ids'
 import type { Bay } from '../../model/bay'
 import type { Floor, Project } from '../../model/types'
-import { effectiveWallThickness } from '../../scene/construction-profile'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import {
@@ -35,26 +34,6 @@ import { checkBayChange, slidBackIfItTakesNewWall } from './changed-bay-rules'
 import { mapTargetFloor } from './map-target-floor'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
-
-function requireNoRefusal(refusal: BayMessage | undefined): void {
-  if (refusal !== undefined) throw new RuleError(bayRejection(refusal))
-}
-
-/** A host wall that is gone draws no facet wall, so its thickness asks for no jamb. */
-function hostedOn(bay: Bay, floor: Floor): HostedBay {
-  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
-  return { bay, hostThickness: hostWall === undefined ? 0 : effectiveWallThickness(hostWall) }
-}
-
-function requireNoBayIdTaken(state: Project, bayId: string): void {
-  for (const floor of state.floors) {
-    requireRule(
-      !floor.bays?.some((existing) => existing.id === bayId),
-      'bay/id-taken',
-      `Bay id ${bayId} is already on floor ${floor.id}`,
-    )
-  }
-}
 
 // A floor that had no `bays` key loses it again on undo.
 const addBayHandler: CommandHandler<Project, AddBayParams> = {

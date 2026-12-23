@@ -1,9 +1,13 @@
-import { requireRule } from '../../model/require-rule'
-import type { Floor, Opening, Project } from '../../model/types'
+import { requireOpeningHeights } from '../../model/opening-length-rules'
+import type { Opening, Project } from '../../model/types'
 import { builtinElementTypes } from '../../registries/element-types'
 import { openingKindOfType } from '../../registries/opening-kind'
 import { getEntry } from '../../registries/registry'
-import { assertNonNegativeLength, assertPositiveLength } from '../../units/length-bounds'
+import { requireClearWall } from '../../topology/require-clear-wall'
+import { requireHostWall } from '../../topology/require-host-wall'
+import { requireOpeningWidth } from '../../topology/require-opening-width'
+import { requireWithinWall } from '../../topology/require-within-wall'
+import { assertPositiveLength } from '../../units/length-bounds'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
@@ -14,10 +18,7 @@ import {
   setOpeningProjectionHandler,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
-import { requireClearWall } from './require-clear-wall'
 import { requireFloor } from './require-floor'
-import { requireOpeningWidth } from './require-opening-width'
-import { requireWithinWall } from './require-within-wall'
 
 export {
   SET_OPENING_PROJECTION,
@@ -49,14 +50,6 @@ export function placeOpening(
     params: { floorId, opening },
     description: 'Place opening',
   }
-}
-
-function requireHostWall(floor: Floor, opening: Opening): void {
-  requireRule(
-    floor.walls.some((wall) => wall.id === opening.hostWallId),
-    'opening/host-wall',
-    'The wall of the opening is not on this floor',
-  )
 }
 
 const placeOpeningHandler: CommandHandler<Project, PlaceOpeningParams> = {
@@ -122,8 +115,7 @@ export function resizeOpening(
 const resizeOpeningHandler: CommandHandler<Project, ResizeOpeningParams> = {
   apply(state, params) {
     assertPositiveLength(params.dimensions.width, 'Width')
-    assertPositiveLength(params.dimensions.height, 'Height')
-    assertNonNegativeLength(params.dimensions.sillHeight, 'Sill height')
+    requireOpeningHeights(params.dimensions)
     changeOpeningStretch(state, params, (opening) => ({
       ...opening,
       width: params.dimensions.width,

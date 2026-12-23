@@ -1,7 +1,7 @@
-import { drawnBays } from '../../bay/bay-placement'
-import { openingOverlapRejection } from '../../model/opening-overlap'
-import { RuleError } from '../../model/require-rule'
-import type { Floor, Opening } from '../../model/types'
+import { drawnBays } from '../bay/bay-placement'
+import { openingOverlapRejection } from '../model/opening-overlap'
+import { RuleError } from '../model/require-rule'
+import type { Floor, Opening } from '../model/types'
 
 /**
  * Requires that the opening shares no stretch of its wall with another opening of the floor, or with

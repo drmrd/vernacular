@@ -1,7 +1,7 @@
 import { requireStackApart } from '../../chimney/chimney-overlap'
-import { requireRule } from '../../model/require-rule'
+import { assertValidChimney } from '../../chimney/chimney-rules'
 import { surfaceKey, withoutPaintEntry } from '../../model/paint'
-import type { Chimney, Floor, Project } from '../../model/types'
+import type { Chimney, Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 
@@ -53,33 +53,6 @@ export function setChimney(
     params: { chimneyId, changes },
     description: 'Change chimney',
   }
-}
-
-export function assertValidChimney(chimney: Chimney, floors: readonly Floor[]): void {
-  if (!floors.some((floor) => floor.id === chimney.baseFloorId)) {
-    throw new Error(`Chimney base floor not found: ${chimney.baseFloorId}`)
-  }
-  const measures = [
-    chimney.width,
-    chimney.depth,
-    chimney.heightAboveRoof,
-    chimney.position.x,
-    chimney.position.y,
-    chimney.rotation,
-  ]
-  if (!measures.every(Number.isFinite)) {
-    throw new Error('Chimney measures must be finite numbers')
-  }
-  requireRule(
-    chimney.width > 0 && chimney.depth > 0,
-    'chimney/footprint-measure',
-    'Chimney width and depth must be greater than zero',
-  )
-  requireRule(
-    chimney.heightAboveRoof >= 0,
-    'chimney/height-above-roof',
-    'Chimney height above the roof must not be negative',
-  )
 }
 
 // The inverse-capture proxy records only top-level `set` and `delete`, so both handlers

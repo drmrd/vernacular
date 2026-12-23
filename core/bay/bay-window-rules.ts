@@ -1,9 +1,10 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Bay, BayFacetWindow } from '../model/bay'
-import type { Opening } from '../model/types'
+import type { Floor, Opening } from '../model/types'
 import { DEFAULT_BAY_JAMB_MM } from '../registries/bay-types'
 import { builtinElementTypes, openingTypeProjects } from '../registries/element-types'
 import { getEntry } from '../registries/registry'
+import { effectiveWallThickness } from '../scene/construction-profile'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
 import { facetFaceSpans, type BayFace, type FacetFaceSpan } from './bay-face-measures'
 import { bayForm, facetLengths } from './bay-facets'
@@ -24,6 +25,12 @@ const LEAST_JAMB_PAST_MITER_MM = 12.5
 export interface HostedBay {
   readonly bay: Bay
   readonly hostThickness: number
+}
+
+/** A host wall that is gone draws no facet wall, so its thickness asks for no jamb. */
+export function hostedOn(bay: Bay, floor: Floor): HostedBay {
+  const hostWall = floor.walls.find((wall) => wall.id === bay.hostWallId)
+  return { bay, hostThickness: hostWall === undefined ? 0 : effectiveWallThickness(hostWall) }
 }
 
 /** The span of a facet between its posts: its width, and its middle from the start of the facet. */

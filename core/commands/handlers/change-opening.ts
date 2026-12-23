@@ -1,11 +1,11 @@
 import { requireRule } from '../../model/require-rule'
 import type { Floor, Opening, Project, Wall } from '../../model/types'
 import { reachPastHostWall } from '../../topology/openings'
+import { requireClearWall } from '../../topology/require-clear-wall'
+import { requireOpeningWidth } from '../../topology/require-opening-width'
+import { requireWithinWall } from '../../topology/require-within-wall'
 import { mapTargetFloor } from './map-target-floor'
-import { requireClearWall } from './require-clear-wall'
 import { requireFloor } from './require-floor'
-import { requireOpeningWidth } from './require-opening-width'
-import { requireWithinWall } from './require-within-wall'
 
 /** The opening that a command names, and the floor that has to hold it. */
 export interface NamedOpening {

@@ -3,11 +3,11 @@ import { rotatePoint } from '../../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Bay } from '../../model/bay'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
+import { requireClearWall } from '../../topology/require-clear-wall'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
 import { mapTargetFloor } from './map-target-floor'
-import { requireClearWall } from './require-clear-wall'
 
 // Moves the start/end of every wall and dimension whose id is in `idSet` through `move`,
 // leaving openings and every unselected entity reference-equal so dirty tracking stays

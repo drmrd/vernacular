@@ -2,7 +2,7 @@ import type { FurnitureFit, FurnitureInstance, Project } from '../../model/types
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { DEFAULT_FURNITURE_FIT, isFurnitureFit } from '../../model/furniture-fit'
-import { assertNonNegativeLength } from '../../units/length-bounds'
+import { requireFurnitureElevation } from '../../model/furniture-rules'
 import { mapTargetFloor } from './map-target-floor'
 import { mapTargetFurniture } from './map-target-furniture'
 
@@ -28,7 +28,7 @@ export function setFurnitureElevation(
 
 const setFurnitureElevationHandler: CommandHandler<Project, SetFurnitureElevationParams> = {
   apply(state, params) {
-    assertNonNegativeLength(params.elevationZ, 'Elevation')
+    requireFurnitureElevation(params.elevationZ)
     mapTargetFloor(state, params.floorId, (floor) =>
       mapTargetFurniture(
         floor,
