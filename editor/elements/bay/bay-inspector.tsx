@@ -77,19 +77,20 @@ interface BayInspectorBodyProps {
 
 function BayInspectorBody({ node, units, dispatch }: BayInspectorBodyProps): ReactElement {
   const { values: bay, floorId, hostThickness } = node
-  const { refusal, commit, press } = usePressRefusal(dispatch, [bay])
+  const { refusal, commit, press, dismissRefusal } = usePressRefusal(dispatch, [bay])
   const preferences = preferencesForUnits(units)
   const atFace = { bay, hostThickness, face: useBayMeasureFace(), preferences }
   const change = (changes: BayChanges) => commit(setBay(floorId, bay.id, changes))
   const pressChange = (changes: BayChanges, options?: PressOptions) =>
     press(setBay(floorId, bay.id, changes), options)
+  const sizeActions = { onChange: change, onPress: pressChange, dismissRefusal }
   const windows = (changes: FacetWindowChange[]) => setBayFacetWindows(floorId, bay.id, changes)
   return (
     <Stack gap="space-2">
       <BayTypeField bay={bay} onChoose={(type) => press(setBayType(floorId, bay.id, type))} />
       <BaySupportField bay={bay} onChoose={(support) => pressChange({ support })} />
       <BayMeasureFaceChoice />
-      <BaySizeFields {...atFace} onChange={change} onPress={pressChange} />
+      <BaySizeFields {...atFace} {...sizeActions} />
       <BayFacetWindowFields
         {...atFace}
         onWindowChange={(windowChange) => commit(windows([windowChange]))}

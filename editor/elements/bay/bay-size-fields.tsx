@@ -21,7 +21,7 @@ import type { CommitOutcome } from '../../plan/rejection-message'
 import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 import { BaySidePair } from './bay-side-lock'
-import { angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
+import { ANGLE_KEY, angleOf, useBaySideLock, type BaySideLock } from './use-bay-side-lock'
 
 export interface BaySizeFieldsProps {
   bay: Bay
@@ -34,13 +34,14 @@ export interface BaySizeFieldsProps {
   onChange: (changes: BayChanges) => CommitOutcome
   /** A refused press leaves the bay as it was, and the inspector shows the message of the rule. */
   onPress: (changes: BayChanges, options?: PressOptions) => void
+  /** Ends the message of a refused press of the named entry, for a lock that drops that entry. */
+  dismissRefusal: (entry: string) => void
 }
 
 // Enough places to keep any angle a person types, and few enough to drop the noise of the radians.
 const STORED_DEGREE_PLACES = 9
 
 const SIDE_MEASURE = { start: 'startSide', end: 'endSide' } as const
-const ANGLE_KEY = { start: 'sideAngle', end: 'endSideAngle' } as const
 
 function sizeChanges({ width, depth, sideAngle, endSideAngle }: Bay): BayChanges {
   return { width, depth, sideAngle: sideAngle ?? null, endSideAngle: endSideAngle ?? null }
@@ -56,7 +57,8 @@ function BaySideAngleFields({ bay, onPress, lock }: AngleFieldsProps): ReactElem
   const stored = { sideAngle: angleOf(bay, 'start'), endSideAngle: angleOf(bay, 'end') }
   const typeAngle = (end: BaySideEnd) => (radians: number) => {
     const degrees = Number((radians * RAD_TO_DEG).toFixed(STORED_DEGREE_PLACES))
-    onPress(lock.locked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
+    const entry = ANGLE_KEY[end]
+    onPress(lock.locked ? { sideAngle: degrees } : { ...stored, [entry]: degrees }, { entry })
   }
   const angleField = (label: string, end: BaySideEnd): AngleFieldProps => ({
     inputId: `bay-${ANGLE_KEY[end]}-${bay.id}`,
@@ -148,7 +150,7 @@ export function BaySizeFields(props: BaySizeFieldsProps): ReactElement {
   const isBow = bayForm(bay) === 'bow'
   const left = leftSideEnd(bay)
   const right = rightSideEnd(bay)
-  const lock = useBaySideLock(bay, onPress, {
+  const lock = useBaySideLock(bay, props, {
     lengthMm: sideLength(measures.facetLengths, left),
     face,
     system: preferences.system,

@@ -9,9 +9,12 @@ import {
 } from '../../../core'
 import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 import type { PressOptions } from '../use-press-refusal'
-import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
+import { leftSideEnd, rightSideEnd, type BaySideEnd } from './bay-facet-names'
 
 const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal'
+
+/** The key that a bay stores the angle of a side under. It also names the entry of the angle field. */
+export const ANGLE_KEY = { start: 'sideAngle', end: 'endSideAngle' } as const
 
 /** The angle of a side in degrees. Only a canted bay has the fields, and it stores an angle. */
 export function angleOf(bay: Bay, end: BaySideEnd): number {
@@ -52,12 +55,17 @@ function rightSideMessage({ lengthMm, system }: LeftSide): string {
   return `Right side set to ${formatEntryMagnitude(lengthMm, unit)} ${unit} to match the left side.`
 }
 
+interface LockActions {
+  onPress: (changes: BayChanges, options?: PressOptions) => void
+  dismissRefusal: (entry: string) => void
+}
+
 // The lock is editor state of the selected bay, not a stored field. A bay that stores two angles,
 // from a typed value or an undo, shows released. Releasing it stores nothing; pressing it again
 // gives both sides the angle of the left side. A change to a type with no side angles ends a release.
 export function useBaySideLock(
   bay: Bay,
-  onPress: (changes: BayChanges, options?: PressOptions) => void,
+  { onPress, dismissRefusal }: LockActions,
   leftSide: LeftSide,
 ): BaySideLock {
   const [released, setReleased] = useState(false)
@@ -67,7 +75,11 @@ export function useBaySideLock(
   const toggle = () => {
     say('')
     if (locked) return setReleased(true)
-    if (bay.endSideAngle === undefined) return setReleased(false)
+    if (bay.endSideAngle === undefined) {
+      setReleased(false)
+      dismissRefusal(ANGLE_KEY[rightSideEnd(bay)])
+      return
+    }
     const sideAngle = angleOf(bay, leftSideEnd(bay))
     const changesASide = angleOf(bay, 'start') !== angleOf(bay, 'end')
     const onApplied = () => {
