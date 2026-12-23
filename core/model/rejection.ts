@@ -8,6 +8,7 @@ export type RuleNameWithoutDetail =
   | 'dimension/minimum-length'
   | 'element/translation-finite'
   | 'floor/missing'
+  | 'name/not-empty'
   | 'opening/host-wall'
   | 'opening/minimum-width'
   | 'opening/not-on-floor'

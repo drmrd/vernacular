@@ -1,4 +1,5 @@
 import { createFloor, type NewFloorOptions } from '../../model/factories'
+import { requireName } from '../../model/name-rules'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag, UnitSystem } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -166,6 +167,7 @@ export function setProjectStyle(
 // nested object in place would leave the change invisible to undo.
 const renameProjectHandler: CommandHandler<Project, RenameProjectParams> = {
   apply(state, params) {
+    requireName(params.name)
     state.meta = { ...state.meta, name: params.name }
   },
 }
@@ -199,6 +201,7 @@ const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
 
 const renameFloorHandler: CommandHandler<Project, RenameFloorParams> = {
   apply(state, params) {
+    requireName(params.name)
     state.floors = state.floors.map((floor) =>
       floor.id === params.floorId ? { ...floor, name: params.name } : floor,
     )
