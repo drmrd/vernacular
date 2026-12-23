@@ -69,6 +69,7 @@ type HeldPointerHandlers = Pick<
 function planDrags(sources: PointerSources): readonly HeldPointerHandlers[] {
   return [
     sources.wallEditing,
+    sources.elementHandles,
     sources.openingResizing,
     sources.openingEditing,
     sources.furnitureEditing,
@@ -183,7 +184,6 @@ function composedPointerCancel(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
-  sources.elementHandles.onPointerCancel(event)
   planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
   sources.activeTool().onPointerCancel?.(event)
 }

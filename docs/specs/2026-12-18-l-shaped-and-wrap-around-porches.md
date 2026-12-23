@@ -534,9 +534,9 @@ The roof group of the porch inspector gains two controls. Both serve a plain rec
   one row for each open edge. The choice is stored in `PorchEdge.roofEdge` on every edge of the
   roof side. A kind equal to the edge's default is stored as no `roofEdge`.
 
-Both controls send `floor/set-porch-outline`. That command merges with the one before it, as a
-drag needs, so each press sends it as a new undo step, and one undo reverses one press. A choice
-that the roof rules refuse leaves the porch as it was and shows the message of the rule.
+Both controls send `floor/set-porch-outline`. Each press sends it once, so one undo reverses one
+press. A choice that the roof rules refuse leaves the porch as it was and shows the message of the
+rule.
 
 "Add arm" sits with "Add steps" (section 8.2). No other field is new. The deck drop, supports,
 railing, pitch, and overhang fields edit the whole porch.

@@ -287,10 +287,11 @@ These are starting values for the owner to check. They do not describe any one b
 
 11. **Commands.** `floor/set-roof-edge-gutters` takes a record from edge id to a gutter or `null`.
     A gutter sets or replaces the gutter of that edge, and `null` removes it. One command can name
-    one edge or all of them. It does not coalesce, so a gutter change is always its own undo
-    step, even straight after a pitch edit of the same roof. The edge kind and form commands drop
-    the gutter of an edge that stops being an eave, and one undo gives back the kind and the
-    gutter together. The parameter and outline commands leave the gutters of eaves as they are.
+    one edge or all of them. Each committed gutter edit is one command and one undo step, as
+    [[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]] decides,
+    even straight after a pitch edit of the same roof. The edge kind and form commands drop the
+    gutter of an edge that stops being an eave, and one undo gives back the kind and the gutter
+    together. The parameter and outline commands leave the gutters of eaves as they are.
 
     A file can still store a gutter on an edge that is no eave. A build that does not know gutters
     keeps the field when it turns a guttered eave into a gable. Every reader of a stored roof takes

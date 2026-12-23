@@ -277,7 +277,7 @@ describe('Roof editor inspector pitch field', () => {
     expect(stored?.plateHeight).toBe(SAMPLE_PLATE_HEIGHT_MM)
   })
 
-  it('undoes two pitch commits in a row in one step', async () => {
+  it('undoes two pitch commits in a row in two steps, the first giving back the first commit', async () => {
     const user = userEvent.setup()
     const { session } = renderRoof(sampleRoof())
 
@@ -285,9 +285,9 @@ describe('Roof editor inspector pitch field', () => {
     await enterPitch(user, '20')
     expect(storedRoof(session.getProject())?.pitch).toBeCloseTo(TWENTY_DEGREES_AS_PITCH, 10)
     act(() => session.undo())
+    expect(storedRoof(session.getProject())?.pitch).toBeCloseTo(THIRTY_DEGREES_AS_PITCH, 10)
+    act(() => session.undo())
 
-    // One undo step rests on setRoofParameters merging by floor id and roof id alone
-    // (core/commands/handlers/roof-commands.ts). A change of that merge key fails this case.
     expect(storedRoof(session.getProject())?.pitch).toBe(SAMPLE_PITCH)
     expect(session.canUndo()).toBe(false)
   })

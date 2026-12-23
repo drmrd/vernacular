@@ -18,11 +18,6 @@ export const IDLE_MOVE_DRAG: MoveDragState = { phase: 'idle' }
 
 type DraggingMoveDrag = Extract<MoveDragState, { phase: 'dragging' }>
 
-export interface MoveDragResult {
-  state: MoveDragState
-  command?: ProjectCommand<typeof TRANSLATE_ELEMENTS>
-}
-
 /** What a committed move needs: the moved element references and the optional snap resolver. */
 export interface MoveDragCommit {
   /** The references the release moves. Empty gives no command. */
@@ -56,19 +51,6 @@ export function beginMoveDrag(origin: Point, segments: readonly PreviewSegment[]
   return { phase: 'dragging', origin, segments }
 }
 
-export function moveDragGhost(
-  state: MoveDragState,
-  pointer: Point,
-  snap?: (point: Point) => Point,
-): readonly PreviewSegment[] {
-  if (state.phase !== 'dragging') return []
-  const delta = snappedDragDelta(state, pointer, snap)
-  return state.segments.map((segment) => ({
-    start: translatePoint(segment.start, delta),
-    end: translatePoint(segment.end, delta),
-  }))
-}
-
 /** The live move drag's readout: the distance chip from the grab origin to the pointer. */
 export function moveDragReadout(
   state: MoveDragState,
@@ -92,17 +74,15 @@ export function moveDragReadoutPoint(
   return translatePoint(state.origin, snappedDragDelta(state, pointer, snap))
 }
 
-export function endMoveDrag(
+/** The move of the elements with the pointer at this point: none when nothing moves. */
+export function moveDragCommand(
   state: MoveDragState,
   pointer: Point,
   commit: MoveDragCommit,
-): MoveDragResult {
-  if (state.phase !== 'dragging') return { state: IDLE_MOVE_DRAG }
-  if (commit.elements.length === 0) return { state: IDLE_MOVE_DRAG }
+): ProjectCommand<typeof TRANSLATE_ELEMENTS> | undefined {
+  if (state.phase !== 'dragging') return undefined
+  if (commit.elements.length === 0) return undefined
   const delta = snappedDragDelta(state, pointer, commit.snap)
-  if (delta.x === 0 && delta.y === 0) return { state: IDLE_MOVE_DRAG }
-  return {
-    state: IDLE_MOVE_DRAG,
-    command: translateElements(commit.elements, delta),
-  }
+  if (delta.x === 0 && delta.y === 0) return undefined
+  return translateElements(commit.elements, delta)
 }

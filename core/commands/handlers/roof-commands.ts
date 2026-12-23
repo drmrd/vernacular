@@ -1,6 +1,5 @@
 import type { Roof, RoofEdge, RoofEdgeKind, RoofGutter } from '../../model/roof'
-import type { CommandOf, LegacyCoalescing } from '../command'
-import { coalesceMatchingParams } from './coalesce-matching-params'
+import type { CommandOf } from '../command'
 
 export const ADD_ROOFS = 'floor/add-roofs'
 
@@ -50,14 +49,11 @@ export function setRoofOutline(
   floorId: string,
   roofId: string,
   outline: RoofEdge[],
-): CommandOf<RoofCommands, typeof SET_ROOF_OUTLINE> & LegacyCoalescing {
+): CommandOf<RoofCommands, typeof SET_ROOF_OUTLINE> {
   return {
     type: SET_ROOF_OUTLINE,
     params: { floorId, roofId, outline },
     description: 'Set roof outline',
-    coalesceWith: coalesceMatchingParams({ floorId, roofId }, () =>
-      setRoofOutline(floorId, roofId, outline),
-    ),
   }
 }
 
@@ -144,14 +140,11 @@ export function setRoofParameters(
   floorId: string,
   roofId: string,
   parameters: RoofParameters,
-): CommandOf<RoofCommands, typeof SET_ROOF_PARAMETERS> & LegacyCoalescing {
+): CommandOf<RoofCommands, typeof SET_ROOF_PARAMETERS> {
   return {
     type: SET_ROOF_PARAMETERS,
     params: { floorId, roofId, parameters },
     description: 'Set roof parameters',
-    coalesceWith: coalesceMatchingParams({ floorId, roofId }, () =>
-      setRoofParameters(floorId, roofId, parameters),
-    ),
   }
 }
 

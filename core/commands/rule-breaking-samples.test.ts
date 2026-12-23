@@ -44,12 +44,16 @@ describe('every place a handler checks a length', () => {
   )
 })
 
-// A rule that a command can break has a sample. The rule that only a closed handle refuses,
-// session/closed, is the one rule no command breaks (its test is document-handle-refuse-edits).
+// A rule that a command can break has a sample. Two rules are refused by a handle and no command
+// breaks them: session/closed (document-handle-refuse-edits) and session/transaction-ended
+// (dispatcher-transaction-interrupted).
 type SampledRule =
   | (typeof RULE_BREAKING_SAMPLES)[number]['rule']
   | (typeof LENGTH_RULE_SITES)[number]['rule']
-type RuleWithoutSample = Exclude<RuleName, SampledRule | 'session/closed'>
+type RuleWithoutSample = Exclude<
+  RuleName,
+  SampledRule | 'session/closed' | 'session/transaction-ended'
+>
 type NoRuleLacksASample = [RuleWithoutSample] extends [never] ? true : RuleWithoutSample
 
 describe('the rules that have a sample', () => {

@@ -60,3 +60,41 @@ describe('where a run of turns by R ends', () => {
     expect(story.session.canUndo()).toBe(false)
   })
 })
+
+describe('redo after a run of turns by R', () => {
+  it.each([
+    {
+      when: 'R and then Shift+R',
+      run: async () => {
+        await press('r')
+        await press('R', 1, { shiftKey: true })
+      },
+    },
+    { when: 'four presses of R', run: () => press('r', 4) },
+  ])('has nothing to redo after $when bring the stack back to its start', async ({ run }) => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+
+    await run()
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(0, PRECISION)
+    expect(story.session.canRedo()).toBe(false)
+    act(() => story.session.redo())
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(0, PRECISION)
+  })
+
+  it('undoes and redoes a run that ends away from its start as one step', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+    await press('r', 2)
+    await press('R', 1, { shiftKey: true })
+
+    act(() => story.session.undo())
+    expect(story.rotationOf(STACK_ID)).toBe(0)
+    expect(story.session.canUndo()).toBe(false)
+    act(() => story.session.redo())
+
+    expect(story.rotationOf(STACK_ID)).toBeCloseTo(QUARTER_TURN, PRECISION)
+    expect(story.session.canRedo()).toBe(false)
+  })
+})

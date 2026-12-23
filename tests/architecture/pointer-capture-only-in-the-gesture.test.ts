@@ -17,11 +17,6 @@ const CAPTURING_FILES: readonly string[] = [
   'editor/plan/use-viewport-controls.ts',
 ]
 
-// The porch handles still hold the pointer themselves until they move onto the tool machines, which
-// own their captures through the primitive. Remove this entry in that change; the test below fails
-// the moment the file stops calling, so the exception cannot outlive it.
-const UNTIL_HANDLES_MOVE_TO_MACHINES: readonly string[] = ['editor/plan/use-element-handles.ts']
-
 function productionFilesCapturing(): string[] {
   return [...sources]
     .filter(([path]) => path.startsWith('editor/') && !NOT_PRODUCTION_PATTERN.test(path))
@@ -31,20 +26,11 @@ function productionFilesCapturing(): string[] {
 }
 
 describe('which editor files take the pointer capture', () => {
-  it('is the gesture hook, the viewport pan, and nothing else but the listed exception', () => {
-    expect(productionFilesCapturing()).toEqual(
-      [...CAPTURING_FILES, ...UNTIL_HANDLES_MOVE_TO_MACHINES].sort(),
-    )
+  it('is the gesture hook and the viewport pan, and nothing else', () => {
+    expect(productionFilesCapturing()).toEqual([...CAPTURING_FILES].sort())
   })
 
   it.each(CAPTURING_FILES)('%s exists and calls setPointerCapture', (path) => {
     expect(CAPTURE_CALL.test(sources.get(path) ?? '')).toBe(true)
   })
-
-  it.each(UNTIL_HANDLES_MOVE_TO_MACHINES)(
-    'still needs its exception: %s calls setPointerCapture',
-    (path) => {
-      expect(CAPTURE_CALL.test(sources.get(path) ?? '')).toBe(true)
-    },
-  )
 })

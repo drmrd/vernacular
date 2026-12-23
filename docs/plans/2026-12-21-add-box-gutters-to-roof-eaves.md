@@ -193,8 +193,8 @@ roofId, plateHeight, footprint, faces, lines, gableEndWalls, soffits, fascias, e
    `engine/scene-view/roof-element-builder.ts`.
 8. **Commands.** `core/commands/handlers/roof-commands.ts` has `ADD_ROOFS`, `REMOVE_ROOF`,
    `SET_ROOF_OUTLINE`, `SET_ROOF_EDGE_KIND` (`kinds: Record<string, RoofEdgeKind>`, rules
-   `roof/no-such-edge` and `roof/edge-kinds-empty`), `SET_ROOF_PARAMETERS` (coalesces), and
-   `SET_ROOF_FORM`, each builder typed `CommandOf<RoofCommands, typeof X>`. `ROOF_SAMPLES:
+   `roof/no-such-edge` and `roof/edge-kinds-empty`), `SET_ROOF_PARAMETERS`, and `SET_ROOF_FORM`,
+   each builder typed `CommandOf<RoofCommands, typeof X>`. `ROOF_SAMPLES:
 CommandSamples<roofs.RoofCommands>` in `core/commands/testing/floor-command-samples.ts` must
    list every roof command. Rule names are `RoofRuleName` in `core/model/rejection.ts`, with one
    sample each in `core/commands/testing/roof-rule-samples.ts`.
@@ -499,7 +499,7 @@ an eave can have a gutter`.
 SET_ROOF_EDGE_GUTTERS>` with its entry in `RoofCommands`. Each key is an edge id; a gutter
     sets or replaces, `null` removes. An unknown edge id is `roof/no-such-edge`; an empty record
     is the new rule `roof/edge-gutters-empty`, sentence `A set-roof-edge-gutters command needs an
-edge`. No `coalesceWith`: one command is one undo step, whether it names one edge or all.
+edge`. One command is one undo step, whether it names one edge or all (ADR-0282).
     The edge kind and form commands drop the gutter of an edge whose new kind is not `eave`
     (cycle 18), so the rule of decision 9 never refuses a change of shape.
 11. **Labels.** Group "Gutters", with the hint `A box gutter is a lined trough set into the top
@@ -1406,8 +1406,8 @@ box gutters to a roof in the inspector and undo them`.
 6. **No porch change.** Nothing under `core/porch/` changes; `mergedPorchRoof` gives no gutter.
 7. **Memo.** `ROOF_EDGE_COMPARISONS` compares the gutter by value (cycle 1), and cycle 13 proves
    that a gutter edit and a liner edit on a joined roof are seen.
-8. **Undo.** `setRoofEdgeGutters` has no `coalesceWith`; the e2e journey proves four steps, the
-   lining color among them.
+8. **Undo.** Each committed edit in the Gutters group is one command and one undo step
+   (ADR-0282); the e2e journey proves five steps, the lining color among them.
 9. **Words.** No text says the gutter is at the bottom or foot of the roof, or that it shows from
    the street.
 10. **Lining finish.** Only paint commands write `paint`: no gutter, edge kind, or form command

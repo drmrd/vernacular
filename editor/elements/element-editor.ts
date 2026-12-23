@@ -54,7 +54,11 @@ export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode>
   readonly secondaryTools?: readonly ToolEntry[]
   /** The handles a selected element of the kind shows. */
   readonly handles?: ElementHandles
-  /** Turns the element one stop, for R on it under Select. Absent when R does not turn the kind. */
+  /**
+   * Turns the element one stop, for R on it under Select. Absent when R does not turn the kind. The
+   * command sets the angle itself, not a difference, since a run of turns records it again from the
+   * start of the run.
+   */
   turn?(request: ElementTurnRequest): ElementTurn | undefined
 }
 

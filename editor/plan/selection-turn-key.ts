@@ -1,7 +1,13 @@
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ElementEditorRegistry } from '../elements/element-editor'
 import { isTextEntry } from './keyboard-guard'
+import { recordRunStep, type KeyRun } from './key-run'
 import { turnDirectionOf } from './turn-key'
+
+/** The presses of R on one element, which are one undo step until another change ends the run. */
+export interface TurnRun extends KeyRun {
+  readonly elementId: string
+}
 
 export interface SelectionTurnContext {
   readonly session: EditorSession
@@ -9,6 +15,19 @@ export interface SelectionTurnContext {
   readonly editors: ElementEditorRegistry
   /** Says one sentence in the plan's live region. */
   readonly announce: (sentence: string) => void
+  /** The run that the last turn made or went on with. */
+  readonly runRef: { current: TurnRun | null }
+}
+
+/**
+ * The run that a turn of the element goes on with, or a new one when the last run is of another
+ * element. When another change has ended the run, `recordRunStep` starts a new undo step for it.
+ */
+function runOfTurn(ctx: SelectionTurnContext, elementId: string): TurnRun {
+  const last = ctx.runRef.current
+  const run = last?.elementId === elementId ? last : { elementId }
+  ctx.runRef.current = run
+  return run
 }
 
 /** One keydown under the select tool: R turns the selected element when it is the only one. */
@@ -21,6 +40,6 @@ export function handleSelectionTurnKey(event: KeyboardEvent, ctx: SelectionTurnC
   const turn = ctx.editors.editor(element.kind)?.turn?.({ element, direction, project })
   if (turn === undefined) return
   event.preventDefault()
-  ctx.session.dispatch(turn.command)
+  recordRunStep(ctx.session, runOfTurn(ctx, element.id), turn.command)
   ctx.announce(turn.announcement)
 }

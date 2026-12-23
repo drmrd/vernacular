@@ -18,7 +18,7 @@ sourceFiles:
     docs/plans/2026-12-18-mansard-and-gambrel-roofs.md,
   ]
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 ---
 
 # ADR-0284: A roof profile gives each eave a lower and an upper plane
@@ -29,6 +29,9 @@ Accepted on 18 December 2026 with the spec `docs/specs/2026-12-18-mansard-and-ga
 and the plan `docs/plans/2026-12-18-mansard-and-gambrel-roofs.md`, for issues #1279 and #1689. It
 amends sections 4.1, 5, 6.3, 9.1, 9.2, and 16 of `docs/specs/2026-12-04-roofs-and-porches.md` (the
 roofs spec). It extends ADR-0245 and treats that record's conventions as provisional.
+
+Note of 22 December 2026, for issue #1459: no command merges with the one before it, so each
+committed edit of `Break height` or `Upper pitch` is its own undo step.
 
 ## Context
 

@@ -8,6 +8,8 @@ import type { DocumentPatch } from './document-patch'
 import { History } from './history'
 import type { HistoryEntry } from './history-entry'
 import { recordAssignments } from './inverse-capture'
+import { Transaction } from './open-transaction'
+import type { OpenTransaction } from './open-transaction'
 import { partChanges } from './part-changes'
 import { rejectionOf } from './rejection-of'
 
@@ -23,6 +25,7 @@ export const DEFAULT_MAX_HISTORY = 200
 export class Dispatcher<S extends object, Commands> {
   private readonly steps: History<Commands>
   private readonly readChanges: (patch: DocumentPatch) => ChangeSet
+  private open: Transaction<S, Commands> | undefined
 
   constructor(
     private readonly state: S,
@@ -30,7 +33,7 @@ export class Dispatcher<S extends object, Commands> {
     options: DispatcherOptions = {},
   ) {
     this.readChanges = options.readChanges ?? partChanges
-    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY, this.readChanges)
+    this.steps = new History(options.maxHistory ?? DEFAULT_MAX_HISTORY)
   }
 
   /**
@@ -38,6 +41,48 @@ export class Dispatcher<S extends object, Commands> {
    * changes cannot be read, is thrown, and neither leaves a trace.
    */
   dispatch(command: CommandOf<Commands>): DispatchOutcome {
+    this.open?.commit()
+    return this.run(command, (patch) => this.record(command, patch))
+  }
+
+  /** Opens a transaction: its commands change the document and end as one undo step. */
+  begin(description: string): OpenTransaction<Commands> {
+    this.open?.commit()
+    this.open = new Transaction(description, {
+      state: this.state,
+      step: (command) => this.run(command, (patch) => this.settle(patch)),
+      readChanges: this.readChanges,
+      record: (entry) => this.steps.add(entry),
+    })
+    return this.open
+  }
+
+  /** Applies the commands as one undo step, or none of them. */
+  transact(description: string, commands: readonly CommandOf<Commands>[]): DispatchOutcome {
+    const transaction = this.begin(description)
+    try {
+      const outcome = transaction.replace(commands)
+      if (outcome.status === 'rejected') {
+        transaction.discard()
+        return outcome
+      }
+    } catch (fault) {
+      transaction.discard()
+      throw fault
+    }
+    return transaction.commit()
+  }
+
+  /** The document without the open transaction: a copy taken when it opened, else the document. */
+  committed(): Readonly<S> {
+    return this.open?.isOpen() ? this.open.committed() : this.state
+  }
+
+  /** Applies the command and settles its patch. A command that fails leaves no trace. */
+  private run(
+    command: CommandOf<Commands>,
+    settle: (patch: DocumentPatch) => DispatchOutcome,
+  ): DispatchOutcome {
     const handler = this.registry.handlerFor(command.type)
     if (handler === undefined) {
       throw new Error(`No handler registered for command "${command.type}"`)
@@ -45,7 +90,7 @@ export class Dispatcher<S extends object, Commands> {
     const { state, patch } = recordAssignments(this.state)
     try {
       handler.apply(state, command.params)
-      return this.record(command, patch())
+      return settle(patch())
     } catch (cause) {
       restoreBefore(this.state, patch())
       const rejection = rejectionOf(cause)
@@ -57,6 +102,7 @@ export class Dispatcher<S extends object, Commands> {
   }
 
   undo(): DispatchOutcome {
+    this.open?.commit()
     const entry = this.steps.stepBack()
     if (entry === undefined) return { status: 'unchanged' }
     restoreBefore(this.state, entry.patch)
@@ -65,6 +111,7 @@ export class Dispatcher<S extends object, Commands> {
 
   /** Puts back the slices as the step left them. No handler runs again. */
   redo(): DispatchOutcome {
+    this.open?.commit()
     const entry = this.steps.stepForward()
     if (entry === undefined) return { status: 'unchanged' }
     restoreAfter(this.state, entry.patch)
@@ -72,11 +119,17 @@ export class Dispatcher<S extends object, Commands> {
   }
 
   canUndo(): boolean {
-    return this.steps.canUndo()
+    return this.open?.hasSteps() === true || this.steps.canUndo()
   }
 
+  /** False while the open transaction holds a step: a redo would commit it and clear the redo stack. */
   canRedo(): boolean {
-    return this.steps.canRedo()
+    return this.open?.hasSteps() !== true && this.steps.canRedo()
+  }
+
+  /** Leaves nothing to redo. The document and the steps that can be undone stay as they are. */
+  forgetUndone(): void {
+    this.steps.forgetUndone()
   }
 
   /** The steps that can be undone, the oldest first. */
@@ -84,14 +137,20 @@ export class Dispatcher<S extends object, Commands> {
     return this.steps.entries()
   }
 
-  /** A command that leaves the content as it was is undone at once and leaves no step. */
-  private record(command: CommandOf<Commands>, patch: DocumentPatch): DispatchOutcome {
+  /** A command that leaves the content as it was is undone at once and is `unchanged`. */
+  private settle(patch: DocumentPatch): DispatchOutcome {
     const changes = this.readChanges(patch)
     if (isEmptyChangeSet(changes)) {
       restoreBefore(this.state, patch)
       return { status: 'unchanged' }
     }
-    this.steps.record(command, patch, changes)
     return { status: 'applied', changes }
+  }
+
+  /** Settles the patch and adds the command to the history when it changed the content. */
+  private record(command: CommandOf<Commands>, patch: DocumentPatch): DispatchOutcome {
+    const outcome = this.settle(patch)
+    if (outcome.status === 'applied') this.steps.record(command, patch, outcome.changes)
+    return outcome
   }
 }

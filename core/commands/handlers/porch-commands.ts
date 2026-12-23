@@ -1,7 +1,6 @@
 import type { Porch, PorchEdge, PorchParameters, PorchRoof, PorchSteps } from '../../model/porch'
 import type { PorchRoofFormChange } from '../../porch/porch-roof-form'
-import type { CommandOf, LegacyCoalescing } from '../command'
-import { coalesceMatchingParams } from './coalesce-matching-params'
+import type { CommandOf } from '../command'
 
 export const ADD_PORCH = 'floor/add-porch'
 
@@ -53,21 +52,11 @@ function outlineCommand(
   floorId: string,
   porchId: string,
   payload: { outline: PorchEdge[]; steps?: PorchSteps[] },
-): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
-  const coalesceOntoMatching = coalesceMatchingParams({ floorId, porchId }, () =>
-    outlineCommand(floorId, porchId, payload),
-  )
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> {
   return {
     type: SET_PORCH_OUTLINE,
     params: { floorId, porchId, ...payload },
     description: 'Set porch outline',
-    coalesceWith: (previous) => {
-      const previousCarriesSteps =
-        previous.type === SET_PORCH_OUTLINE && previous.params.steps !== undefined
-      return payload.steps === undefined && previousCarriesSteps
-        ? null
-        : coalesceOntoMatching(previous)
-    },
   }
 }
 
@@ -75,7 +64,7 @@ export function setPorchOutline(
   floorId: string,
   porchId: string,
   outline: PorchEdge[],
-): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> {
   return outlineCommand(floorId, porchId, { outline })
 }
 
@@ -83,7 +72,7 @@ export function setPorchOutlineAndSteps(
   floorId: string,
   porchId: string,
   payload: { outline: PorchEdge[]; steps: PorchSteps[] },
-): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_OUTLINE> {
   return outlineCommand(floorId, porchId, payload)
 }
 
@@ -101,14 +90,11 @@ export function setPorchParameters(
   floorId: string,
   porchId: string,
   parameters: PorchParameters,
-): CommandOf<PorchCommands, typeof SET_PORCH_PARAMETERS> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_PARAMETERS> {
   return {
     type: SET_PORCH_PARAMETERS,
     params: { floorId, porchId, parameters },
     description: 'Set porch parameters',
-    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
-      setPorchParameters(floorId, porchId, parameters),
-    ),
   }
 }
 
@@ -124,14 +110,11 @@ export function setPorchSteps(
   floorId: string,
   porchId: string,
   steps: PorchSteps[],
-): CommandOf<PorchCommands, typeof SET_PORCH_STEPS> & LegacyCoalescing {
+): CommandOf<PorchCommands, typeof SET_PORCH_STEPS> {
   return {
     type: SET_PORCH_STEPS,
     params: { floorId, porchId, steps },
     description: 'Set porch steps',
-    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
-      setPorchSteps(floorId, porchId, steps),
-    ),
   }
 }
 

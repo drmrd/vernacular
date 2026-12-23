@@ -1,5 +1,11 @@
 import { useCallback } from 'react'
-import { translatableElements, type Point, type SceneGraph, type UnitPreferences } from '../../core'
+import {
+  translatableElements,
+  type Point,
+  type ProjectCommand,
+  type SceneGraph,
+  type UnitPreferences,
+} from '../../core'
 import { useSelection, type EditorSession } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
@@ -8,15 +14,16 @@ import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
 import {
   beginMoveDrag,
-  endMoveDrag,
-  moveDragGhost,
+  moveDragCommand,
   moveDragReadout,
   moveDragReadoutPoint,
+  type MoveDragCommit,
   type MoveDragState,
 } from './move-drag'
 import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
-import { usePlanDrag, type PlanDragHandlers } from './use-plan-drag'
+import type { PlanDragHandlers } from './use-plan-drag'
+import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
 interface SelectionMoveDeps {
@@ -28,10 +35,13 @@ interface SelectionMoveDeps {
   /** Nodes that are not drawn and so cannot be hit. */
   hiddenNodeIds: ReadonlySet<string>
   preferences: UnitPreferences
+  /** A change of the active floor discards a move in progress. */
+  activeFloorId: string | null
 }
 
 export interface SelectionMove extends PlanDragHandlers {
-  // The translated ghost of the dragged selection, or empty when no drag is active.
+  // The outline of the selection where the press took it, until the pointer moves it, or empty
+  // when no drag is active. A moved selection shows in the session's document instead.
   ghost: readonly PreviewSegment[]
   // The displacement readout pill anchored at the pointer during a move-drag, or
   // undefined when no drag is active.
@@ -88,34 +98,47 @@ function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionD
   }
 }
 
+/** The commands that move the selection with the pointer at this point: none when nothing moves. */
+function moveCommands(
+  state: MoveDragState,
+  at: Point,
+  commit: MoveDragCommit,
+): readonly ProjectCommand[] {
+  const command = moveDragCommand(state, at, commit)
+  return command ? [command] : []
+}
+
 /**
  * The select-tool move-drag: a press on a selected entity begins a rigid drag of the whole
- * selection, a move updates the live ghost, and the release commits a `translateElements` of the
- * elements that can move. It sits beneath the endpoint and opening drags and above the marquee.
- * Inert under any tool but `select`.
+ * selection, a move shows a `translateElements` of the elements that can move in the session, and
+ * the release commits it as one undo step. It sits beneath the endpoint and opening drags and above
+ * the marquee. Inert under any tool but `select`.
  */
 export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
-  const { session, viewport, preferences } = deps
+  const { viewport, preferences } = deps
   const snap = useMoveSnapResolver(deps)
   const kinds = useElementKinds()
   const selection = useSelection()
-  const { held, handlers } = usePlanDrag<SelectionDrag>({
+  // The readout measures from the grab origin to the snapped point, so the chip shows the snapped
+  // displacement the move uses, not the raw cursor distance.
+  const step = ({ state }: SelectionDrag, at: Point): DragStep<SelectionDrag> => {
+    const elements = translatableElements(kinds, selection.getSelectedElements())
+    return {
+      held: {
+        state,
+        ghost: NO_GHOST,
+        readout: moveDragReadout(state, moveDragReadoutPoint(state, at, snap), preferences),
+      },
+      commands: moveCommands(state, at, { elements, snap }),
+    }
+  }
+  const { held, handlers } = useTransactionDrag<SelectionDrag>({
+    session: deps.session,
+    description: 'Move',
     viewport,
+    scope: { tool: deps.tool, activeFloorId: deps.activeFloorId },
     grab: useGrabSelection(deps),
-    // The readout measures from the grab origin to the snapped point, so the chip shows
-    // the snapped displacement the ghost and the commit use, not the raw cursor distance.
-    move: ({ state }, at) => ({
-      state,
-      ghost: moveDragGhost(state, at, snap),
-      readout: moveDragReadout(state, moveDragReadoutPoint(state, at, snap), preferences),
-    }),
-    drop: ({ state }, at) => {
-      const elements = translatableElements(kinds, selection.getSelectedElements())
-      const { command } = endMoveDrag(state, at, { elements, snap })
-      if (command) {
-        session.dispatch(command)
-      }
-    },
+    step,
   })
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }
 }

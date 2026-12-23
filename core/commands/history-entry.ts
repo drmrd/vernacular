@@ -6,7 +6,7 @@ import type { ProjectCommandMap } from './project-command-map'
 /** One undo step, as plain data that can be copied and logged. */
 export interface HistoryEntry<Commands = ProjectCommandMap> {
   readonly description: string
-  /** The commands of the step, in the order they ran. A merged step keeps only its last command. */
+  /** The commands of the step, in the order they ran. */
   readonly commands: readonly CommandOf<Commands>[]
   /** The slices the step replaced, held by reference. */
   readonly patch: DocumentPatch

@@ -21,7 +21,6 @@ afterEach(cleanup)
 const SELECTED = new Set(['wall:a'])
 const WALL_REFERENCE = elementRefOf('wall:a')
 const WALL_START = { x: 0, y: 2000 }
-const WALL_END = { x: 4000, y: 2000 }
 const MOVE_BY = { x: 500, y: 300 }
 const AFTER_MOVE = { x: ON_THE_WALL.x + MOVE_BY.x, y: ON_THE_WALL.y + MOVE_BY.y }
 const SECONDARY_BUTTON = 2
@@ -61,22 +60,17 @@ describe('useSelectionMove drag', () => {
   })
 
   describe('during a drag', () => {
-    it('consumes a move and shows the wall moved by the pointer displacement with a readout', () => {
+    it('consumes a move and shows the displacement readout, with no preview of the moved wall', () => {
       const mounted = draggedWall()
 
       expect(mounted.move(AFTER_MOVE)).toBe(true)
-      expect(mounted.ghost()).toEqual([
-        {
-          start: { x: WALL_START.x + MOVE_BY.x, y: WALL_START.y + MOVE_BY.y },
-          end: { x: WALL_END.x + MOVE_BY.x, y: WALL_END.y + MOVE_BY.y },
-        },
-      ])
+      expect(mounted.ghost()).toEqual([])
       expect(mounted.readout()).toBeDefined()
     })
   })
 
   describe('with a custom editor registry', () => {
-    it('draws the ghost the editor entry of the dragged kind gives', () => {
+    it('draws no preview even when the editor entry of the dragged kind gives one', () => {
       const distinctive = [{ start: { x: 0, y: 0 }, end: { x: 70, y: 40 } }]
       const editors = createElementEditorRegistry([{ ...wallEditor, moveGhost: () => distinctive }])
       const mounted = mountSelectionMove(selectedWallScene(), { editors })
@@ -84,12 +78,7 @@ describe('useSelectionMove drag', () => {
 
       mounted.move(AFTER_MOVE)
 
-      expect(mounted.ghost()).toEqual([
-        {
-          start: { x: MOVE_BY.x, y: MOVE_BY.y },
-          end: { x: 70 + MOVE_BY.x, y: 40 + MOVE_BY.y },
-        },
-      ])
+      expect(mounted.ghost()).toEqual([])
     })
   })
 
@@ -137,18 +126,16 @@ describe('useSelectionMove drag', () => {
     const OFF_GRID_END: Point = { x: 507, y: 2403 }
     const ONTO_THE_END = { x: 2500, y: 2400 }
 
-    it('pulls the ghost and the commit alike onto the end of a wall that is not selected', () => {
+    it('pulls the readout and the commit alike onto the end of a wall that is not selected', () => {
       const other = wallBetween('wall:b', OFF_GRID_END, { x: 507, y: 5000 })
       const graph = sceneGraph({ walls: [wall, other] })
       const mounted = mountSelectionMove({ graph, selectedIds: SELECTED })
       mounted.press(ON_THE_WALL)
 
       mounted.move(ONTO_THE_END)
-      const ghostStart = mounted.ghost()[0]?.start
       const readoutAnchor = mounted.readout()?.anchor
       mounted.release(ONTO_THE_END)
 
-      expect(ghostStart).toEqual(OFF_GRID_END)
       expect(readoutAnchor).toEqual({
         x: ON_THE_WALL.x + OFF_GRID_END.x - WALL_START.x,
         y: ON_THE_WALL.y + OFF_GRID_END.y - WALL_START.y,
@@ -171,10 +158,8 @@ describe('useSelectionMove drag', () => {
       mounted.press(ON_THE_WALL)
 
       mounted.move(nudged)
-      const ghostStart = mounted.ghost()[0]?.start
       mounted.release(nudged)
 
-      expect(ghostStart).toEqual({ x: 100, y: 2000 })
       expect(mounted.dispatch).toHaveBeenCalledWith(
         translateElements([WALL_REFERENCE], { x: 30, y: 0 }),
       )

@@ -169,7 +169,7 @@ function buildPlanScene(
     viewport: inputs.viewport,
     size: inputs.stageSize,
     preferences: inputs.preferences,
-    underlays: inputs.underlayMove.previewUnderlays(underlayLayer.underlays),
+    underlays: underlayLayer.underlays,
     openings: openingLayer.drawables,
     furniture: furnitureLayer.drawables,
     dimensions: inputs.dimensions,
@@ -294,6 +294,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     hiddenNodeIds,
     preferences,
+    activeFloorId,
   })
   const underlayMove = useUnderlayMove({
     session,
@@ -341,6 +342,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     walls: graph.walls,
     viewport,
     preferences,
+    scope: { tool, activeFloorId },
   })
   const elementHandles = useElementHandles({ session, tool, viewport, activeFloorId })
   const controls = useViewportControls(canvasRef, setViewport)
@@ -364,6 +366,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedIds,
     preferences,
     selection,
+    activeFloorId,
   })
   const furnitureLayer = useFurnitureLayer({
     session,
@@ -379,6 +382,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     session,
     selectedStair: singleSelectedStair(tool, selectedIds, graph.stairs),
     viewport,
+    scope: { tool, activeFloorId },
   })
   return {
     graph,

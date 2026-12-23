@@ -104,12 +104,14 @@ describe('Porch inspector list of flights', () => {
     },
   )
 
-  it('undoes two position commits in a row in one step', async () => {
+  it('undoes two position commits in a row in two steps, the first giving back the first commit', async () => {
     const { session } = renderPorch(samplePorch())
 
     await enterLength('Position', NEW_POSITION_MM)
     await enterLength('Position', SECOND_NEW_POSITION_MM)
     expect(flightsOf(storedPorch(session))[0]?.position).toBe(SECOND_NEW_POSITION_MM)
+    act(() => session.undo())
+    expect(flightsOf(storedPorch(session))[0]?.position).toBe(NEW_POSITION_MM)
     act(() => session.undo())
 
     expect(flightsOf(storedPorch(session))).toStrictEqual(samplePorch().steps)

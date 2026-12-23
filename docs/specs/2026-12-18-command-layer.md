@@ -111,7 +111,7 @@ A creator returns `ProjectCommand<typeof ADD_WALL>`. The session takes `ProjectC
 
 Three rules keep a command usable as data.
 
-1. A command holds no function. `coalesceWith` is the one exception until section 9.6 removes it.
+1. A command holds no function.
 2. Its parameters survive a structured clone.
 3. A creator makes every new id, and a handler makes none. `addWall`, `pasteEntities`, and `roomTarget` already work this way so that redo reuses the ids. A test now holds it for every command: applied to two copies of one document, a command gives two equal documents.
 
@@ -221,13 +221,13 @@ The rules of the comparison:
 1. It names stored things. A room is derived from walls and room records and has no entry of its own; a reader that caches rooms knows that they depend on the walls of their floor and on `roomRecords`. The same holds for every derived value, also for one that is computed from another stored element: the stored element has the entry.
 2. An element that keeps its id is `changed`, also when it moved to another list. It is never reported as removed and created. A reference is listed once, in one of the three lists.
 3. A floor that is created or removed brings its elements with it: each is listed as created or removed, unless the other document holds its id on another floor, which makes it `changed`.
-4. Identity and place decide for elements. An element is unchanged when it is the same object, in the same list, at the same place among the elements of that list that both documents hold. Two elements that swap places are both `changed`, and an element is not `changed` because another one was added or removed before it. Identity is the convention every handler already follows, and the comparison costs one identity check for each element of a replaced list.
+4. Content and place decide for elements. An element is unchanged when it holds the same content at every depth, in the same list, at the same place among the elements of that list that both documents hold. Two elements that swap places are both `changed`, and an element is not `changed` because another one was added or removed before it. A handler keeps the object of an element it does not touch, so the comparison costs one identity check for each of those and reads the fields only of an element that a handler built again.
 5. A floor is `changed` when a field of its own differs, or when its place among the floors that both documents hold differs. Every key of a floor other than its id and the lists that the kinds name is a field: name, elevation, default ceiling height, period, style, extensions, and any key that is added later. A change inside a list that a kind names is reported for the elements and does not make the floor `changed`.
-6. Every top-level key other than `floors` and the lists that the kinds name is a part. A part is listed only when its content differs: a list with the same items in the same order, or a record with the same keys and identical values, is not a change. A part that only one of the two documents has is listed. The fields of a floor are compared the same way.
+6. Every top-level key other than `floors` and the lists that the kinds name is a part. A part is listed only when its content differs: two values hold the same content when they are identical, or are lists with the same content at each place, or are records with the same keys and the same content under each key. A part that only one of the two documents has is listed. The fields of a floor are compared the same way.
 7. An element list that is absent reads as an empty list.
-8. An id that occurs more than once, such as one element id on two floors of a loaded file, stands for all the objects under it. Its entry is unchanged only when the same objects are in the same lists in the same order.
+8. An id that occurs more than once, such as one element id on two floors of a loaded file, stands for all the objects under it. Its entry is unchanged only when objects with the same content are in the same lists in the same order.
 
-Rules 4 to 8 serve one requirement: the change set is empty only when the two documents hold the same content. The dispatcher discards a command whose change set is empty, so anything that a command can change and the comparison cannot name would be lost. A key that nothing names is therefore compared as a field or as a part and is never skipped. The order of the entries within a list of the change set carries no meaning.
+Rules 4 to 8 serve one requirement: the change set is empty only when the two documents hold the same content. The dispatcher discards a command whose change set is empty, so anything that a command can change and the comparison cannot name would be lost. A key that nothing names is therefore compared as a field or as a part and is never skipped. A document holds JSON values. A value that is neither a plain record nor a list, which no command writes today, is the same only when it is the same object, so the comparison never reports equal content that it cannot read. The order of the entries within a list of the change set carries no meaning.
 
 The comparison is one function, `changesBetween(before, after, kinds)` in `core/commands/changes-between.ts`. It must find the stored elements of each kind without a list of kinds of its own, so the kind descriptor gains one optional field:
 
@@ -260,7 +260,7 @@ export type DispatchOutcome =
 ```
 
 - `applied`: the document changed. One history entry was added, or the command was merged into the previous one (section 9.6), the redo stack was cleared, and subscribers were told.
-- `unchanged`: the command was valid and its change set is empty, for example a translation by zero, a floor field set to the value it has, or a target that no longer exists. The dispatcher adds no history entry and keeps the redo stack, and the session tells no subscriber. Floor fields and parts are compared by content and elements by identity (section 7), so a command that writes an equal value into a new element object or a new room record is `applied`.
+- `unchanged`: the command was valid and its change set is empty, for example a translation by zero, a floor field set to the value it has, or a target that no longer exists. The dispatcher adds no history entry and keeps the redo stack, and the session tells no subscriber. Elements, floor fields, and parts are compared by content at every depth (section 7), so a command that writes the values an element or a room record already has is `unchanged`.
 - `rejected`: the command broke a rule (section 10). The document, the history, and the redo stack are as they were, and the session tells no subscriber.
 
 A fault is none of these. A handler that throws anything other than a rule error is reverted, and the dispatcher throws `Error('Command "<type>" failed and was rolled back', { cause })` as it does today.
@@ -279,10 +279,14 @@ export interface EditorSession {
   transact(description: string, commands: readonly ProjectCommand[]): DispatchOutcome
   /** Opens a transaction. An open one is committed first (section 9.4). */
   beginTransaction(description: string): Transaction
+  /** Ends the open transaction as one undo step. With none open, it changes nothing. */
+  commitChangeInProgress(): void
   undo(): DispatchOutcome
   redo(): DispatchOutcome
   canUndo(): boolean
   canRedo(): boolean
+  /** Leaves nothing to redo, for a caller that took back its own step for good. */
+  forgetUndone(): void
   /** The document every view reads: the committed document with the open transaction applied. */
   getProject(): Readonly<Project>
   /** The document without the open transaction: what a save, an export, and a record read. */
@@ -319,6 +323,10 @@ One transaction can be open at a time (ADR-0177). The `description` becomes the 
 `dispatch` on the transaction adds a step, which suits a compound action that is built up over several inputs. `replace` restarts the transaction from the committed document and applies the given commands, with one notification. It suits a drag: on each pointer move the tool says what the whole drag amounts to so far, for example one `elements/translate` by the total distance, and it never has to work out the difference from the previous move. ADR-0177 describes a drag that "dispatches as the pointer moves"; `replace` is that, stated from the start of the drag each time.
 
 `transact` is for a compound action with no change in progress to show, such as a paste or a placement. It tells subscribers once.
+
+`commitChangeInProgress` is for a caller that does not own the open transaction but has to end it. The handle calls it when it closes (section 9.4), so the last write holds the change in progress as one undo step. Subscribers hear of the commit as they would if the owner had committed.
+
+`forgetUndone` is for a key run that comes back to where it began (section 9.6). The run takes back its own step with `undo` and has nothing to record in its place, so it also drops that step from the redo stack. The document stays as it is, so no subscriber is told.
 
 ### 9.2 How it works
 
@@ -363,7 +371,7 @@ A test in `tests/architecture/` holds the split: in `session/` and `app/`, a fil
 
 - `session.dispatch`, `session.transact`, and `beginTransaction` commit the open transaction and then proceed. The earlier owner finds `isOpen()` false; a later `dispatch` or `replace` on its handle is rejected with the rule `session/transaction-ended`, `commit` reports `unchanged`, and `discard` does nothing.
 - `undo` commits the open transaction and then undoes it. The user sees the change in progress go away, as with Escape, and redo brings it back. `redo` with a transaction open commits it, which clears the redo stack as any new edit does, and reports `unchanged`.
-- `canUndo()` is true while a transaction is open.
+- While the open transaction holds a step that changed the document, `canUndo()` is true and `canRedo()` is false: a redo would first commit the transaction, which clears the redo stack. A step that changed nothing does not count. With no such step held, both report what the history holds.
 - Closing the handle commits an open transaction before its last write, so a project closed in the middle of a drag keeps the element where the drag had put it, as one undo step. Autosave on its timer never ends a transaction and never writes one.
 
 The reason is that nothing can get stuck. A transaction whose owner forgot to end it would otherwise block every edit and every save. The cost is that a stray command can cut a drag short at its current position, in a valid state, as one undo step. Section 19 names the alternatives the owner did not take: refusing the other write, or discarding the open transaction.
@@ -386,7 +394,9 @@ A drag therefore rests at its last valid position when a step is refused, even w
 
 A field that applies its value while the user scrubs or types opens a transaction on the first change, calls `replace` with the one command for the present value, commits on blur, Enter, or pointer release, and discards on Escape. A drag does the same from pointer down to release. The ten commands that coalesce today lose the member, `core/commands/handlers/coalesce-matching-params.ts` is deleted, and `Command` holds no function anywhere.
 
-This fixes the two faults of section 2.4: a scrub has an end, so two scrubs are two undo steps, and it can be canceled. Until #1459 lands the dispatcher keeps merging, and it merges patches where it merged closures: the merged entry takes each key's `before` from the older entry and its `after` from the newer. The command that merges is reported as `applied` with its own change set, and subscribers are told. The merged entry takes the change set that the reader gives for the merged patch. When that change set is empty, the run ended where it began: the entry is removed from the history, no slice is put back, and the redo stack stays empty. A coalescing command inside a transaction is not merged with anything; the transaction is already one entry.
+This fixes the two faults of section 2.4: a scrub has an end, so two scrubs are two undo steps, and it can be canceled.
+
+When #1459 was built, each inspector field whose command merged applied its value only when the edit was committed, so no field transaction was built. `coalesceWith` is removed, and each committed field edit is one undo step. The opacity slider of an underlay is the one control that applies its value while it moves. Its command never merged, so each value it passes through is an undo step until the slider opens a transaction. A run of R turns on a chimney stack stays one undo step through the key-run helper that handle keys use. The transaction pattern above applies to a live field when one is built (#1723).
 
 ## 10. Rules and rejections
 
@@ -504,9 +514,9 @@ Gated, as counts on the reference project of `tests/performance/` (4 floors, 108
 - A step in an open transaction rebuilds exactly the 3D groups that the same command rebuilds as a committed edit in `baseline-scene-rebuild.json`. For a wall endpoint that is 1 wall group, 2 rooms rebuilt and 1 removed, 2 openings, and the 4 floor groups. A `replace` with the same command for a new value counts the same.
 - A commit rebuilds nothing and draws nothing: its `working` change set is empty.
 - A discard rebuilds what the reverse of the last state rebuilds, and no more.
-- A step redraws the plan with the draw-call counts of `baseline-plan-draw.json`.
+- A step redraws the plan with the draw calls of the same command made as a committed edit. `baseline-plan-draw.json` counts the reference project before any edit, so an edit that changes what is drawn changes the count.
 
-A new count test runs the six reference edits as transaction steps and compares them with the existing baseline, so the transaction can add no rebuild of its own.
+A new count test runs the six reference edits as transaction steps. It compares their 3D groups with the existing baseline and their plan draw calls with the same edit made at once, so the transaction can add no rebuild and no draw of its own.
 
 Reported, as times from `pnpm perf:report`, never gated:
 
@@ -568,7 +578,7 @@ Each sub-issue is one pull request, built as test-first steps. No step leaves `m
 | 5c    | #1456     | Transactions, `getCommittedProject`, the readers of section 9.3                                                       | No drag uses a transaction yet, so behavior is unchanged for the user.                                                                  |
 | 6     | #1457     | The selection move and the wall drags on transactions                                                                 | One drag at a time. A drag not yet moved keeps dispatching on release.                                                                  |
 | 7     | #1458     | The opening, furniture, stair, and underlay drags on transactions                                                     | The same.                                                                                                                               |
-| 8     | #1459     | Fields open transactions; `coalesceWith` is deleted                                                                   | Each of the ten commands loses the member only after its field has a transaction and a test for one undo step.                          |
+| 8     | #1459     | `coalesceWith` is deleted; committed field edits are one undo step each                                               | Each of the twelve creators loses the member only after the tests that pinned its merge are retrofitted.                                |
 | 9     | #1461     | `opening/no-overlap` in the handlers                                                                                  | The editor keeps clamping with the same function, so the user sees no new refusal.                                                      |
 | 10    | #1462     | The other rules of section 10.3                                                                                       | One rule at a time, each with its editor caller moved to the shared function in the same step.                                          |
 | 11    | #1648     | `ruleBreaksOf` and the `breaks-rules` notice                                                                          | Reporting only. Nothing is repaired or refused.                                                                                         |
@@ -586,13 +596,14 @@ Each line is a test or a lint rule, and each belongs to the sub-issue named.
 - For every registered command: its history entry survives a structured clone; undo then redo gives the same document; applied to two copies of one document it gives equal documents (#1453).
 - A handler that throws leaves the document, the history, and the redo stack as they were (#1453).
 - A command whose change set is empty adds no history entry, keeps the redo stack, and tells no subscriber. Every sample command is `applied` on its first dispatch, and none is reported as `unchanged` when its handler changed content (#1454).
+- Every sample command sent a second time is `applied` only when it changed the document, and keeps the redo stack otherwise (#1709).
 - For one command of each handler file, the change set lists the expected references, and undo reports its reverse (#1454).
 - A floor's ceiling height changes and the cached scene graph gives a fresh wall height; a change to one wall leaves an unrelated wall node identical by reference (#1455).
 - Three commands in a transaction are undone by one undo. A discarded transaction leaves the document, the history, and the unsaved-changes state as they were. Autosave fired during an open transaction stores none of its steps. These tests import no React (#1456).
 - A write from elsewhere commits the open transaction first (#1456).
 - The count tests of section 12 hold (#1456).
 - During a drag the 3D view and the inspector show the value the plan shows; Escape leaves no history entry and release leaves one (#1457, #1458).
-- A scrub of one field is one undo step, for each command that coalesces today, and `coalesceWith` appears nowhere in `core/commands/` (#1459).
+- A committed edit of one field is one undo step and two in a row are two, for each command that coalesced, and `coalesceWith` appears nowhere in the sources (#1459).
 - For each existing rule, a dispatch that breaks it returns the rule's name; no editor file reads `err.cause` (#1460).
 - No path produces two overlapping openings on one wall: pointer placement, pointer move, pointer resize, keyboard move, paste, and a direct dispatch (#1461).
 - For each rule of section 10.3, a direct dispatch that breaks it is rejected with its name, and no rule there is enforced only in `editor/`. The test has no allow list, since no tool habit remains (#1462).

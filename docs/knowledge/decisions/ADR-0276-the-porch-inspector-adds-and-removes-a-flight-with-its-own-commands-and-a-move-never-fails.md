@@ -23,7 +23,7 @@ sourceFiles:
     editor/elements/porch/porch-flight-names.ts,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-22
 ---
 
 # ADR-0276: The porch inspector adds and removes a flight with its own commands, and a move of a porch never fails
@@ -36,6 +36,9 @@ the edges again, and it applies
 [[ADR-0269-a-gable-end-notice-names-the-wall-by-the-compass-side-it-faces]] to porches. The porch
 editor entry itself follows
 [[ADR-0264-an-element-kind-has-an-editor-entry-and-the-inspector-looks-it-up]].
+
+Note of 22 December 2026, for issue #1459: no command merges with the one before it, so each field
+edit of a flight is its own undo step, as a press of "Add steps" or "Remove" is.
 
 ## Context
 

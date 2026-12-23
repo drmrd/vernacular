@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renameProject } from '../core'
 import { openDocumentHandle, switchProject } from '../session'
 import { settle } from '../session/autosave/save-gate-test-kit'
 import {
@@ -148,6 +149,22 @@ describe('useOpenProject when it is shown again after a hide', () => {
 
     expect(reopened.session.getProject().meta.name).toBe(held.meta.name)
     expect(reopened.session.getProject()).toEqual(held)
+    await unmountAndSettle(owner.unmount)
+  })
+
+  it('a hide while a transaction holds a step comes back with the project that the transaction committed', async () => {
+    const ports = createTestPorts()
+    const owner = renderOwnerInActivity(ports, countingStart())
+    const closed = await waitForHandle(owner.result)
+    closed.session.beginTransaction('Rename').dispatch(renameProject(RENAMED))
+    owner.hide()
+    await act(settle)
+
+    owner.show()
+    const reopened = await waitForHandleOtherThan(owner.result, closed)
+
+    expect(reopened.session.getProject().meta.name).toBe(RENAMED)
+    expect(reopened.session.getCommittedProject().meta.name).toBe(RENAMED)
     await unmountAndSettle(owner.unmount)
   })
 

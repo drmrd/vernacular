@@ -240,10 +240,9 @@ export {
   categoriesOfDomain,
   defaultCategoryName,
 } from './registries/asset-categories'
-export type { CommandHandler, CommandOf, LegacyCoalescing } from './commands/command'
-export { asNewStep } from './commands/command'
+export type { CommandHandler, CommandOf } from './commands/command'
 export type { ChangeSet } from './commands/change-set'
-export { isEmptyChangeSet, partChanged } from './commands/change-set'
+export { NO_CHANGES, isEmptyChangeSet, partChanged } from './commands/change-set'
 export { projectChangeReader } from './commands/changes-between'
 export type { DispatchOutcome } from './commands/dispatch-outcome'
 export { CommandRegistry } from './commands/command-registry'
@@ -255,6 +254,7 @@ export type {
 } from './commands/project-command-map'
 export type { DispatcherOptions } from './commands/dispatcher'
 export { DEFAULT_MAX_HISTORY, Dispatcher } from './commands/dispatcher'
+export type { OpenTransaction } from './commands/open-transaction'
 export type {
   AddFloorParams,
   RemoveFloorParams,
