@@ -1451,8 +1451,8 @@ that touches more than 25 lines of `core/roof/` or any storage, schema, or comma
 
 ## Records
 
-- ADR-0291 is revised with this plan and stays Proposed until the owner has answered the
-  questions below.
+- ADR-0291 is revised with this plan. It is in force with the branch and names the questions below
+  that are still open.
 - After cycle 1: the format spec Roof entry (`docs:`, humanizer).
 - After cycle 27: one `docs:` commit for the roofs spec, humanizer pass, citing ADR-0291: 1.3
   drops "gutters" from the out-of-scope list; 4.1 adds `gutter?: RoofGutter` to the `RoofEdge`
