@@ -1,13 +1,14 @@
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
-import type { Roof } from '../model/roof'
+import type { GutterLiner, Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
 import type { JoinedBodySet } from '../roof/joined-body-set'
 import { deriveJoinedRoofGeometry } from '../roof/joined-roof-geometry'
 import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
 import type { RoofPoint } from '../roof/roof-body'
-import type { RoofEaveEnd, RoofFascia, RoofSoffit } from '../roof/roof-eaves'
+import type { RoofEaveEnd, RoofEaveEndCorners, RoofFascia, RoofSoffit } from '../roof/roof-eaves'
 import { deriveRoofGeometry, type RoofGeometry } from '../roof/roof-geometry'
+import type { RoofGutterParts } from '../roof/roof-gutters'
 import type { RoofLine } from '../roof/roof-lines'
 import { gableEdgesAboveAnotherRoof } from '../roof/roof-notices'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
@@ -46,6 +47,11 @@ export interface RoofSceneNode extends ElementSceneNode {
   fascias: readonly RoofFascia[]
   eaveEnds: readonly RoofEaveEnd[]
   trimSurface: SurfaceRef
+  gutters: RoofGutterParts
+  /** The liner of each edge that has gutter parts, by edge id. */
+  gutterLiners: Readonly<Record<string, GutterLiner>>
+  /** The `roof-gutter` reference: the lining of every gutter of the roof. */
+  gutterSurface: SurfaceRef
   lines: readonly RoofLine[]
   /**
    * The corners of the eave outline in plan millimeters: the stored outline moved out by each
@@ -62,25 +68,27 @@ export interface RoofSceneNode extends ElementSceneNode {
   floorAboveId?: string
 }
 
-function snappedSoffit(soffit: RoofSoffit): RoofSoffit {
+function snappedLevelFace<Face extends Pick<RoofSoffit, 'height' | 'corners'>>(face: Face): Face {
   return {
-    ...soffit,
-    height: snapToDerivedGrid(soffit.height),
-    corners: soffit.corners.map(snapPointToDerivedGrid),
+    ...face,
+    height: snapToDerivedGrid(face.height),
+    corners: face.corners.map(snapPointToDerivedGrid),
   }
 }
 
-function snappedFascia(fascia: RoofFascia): RoofFascia {
+function snappedUprightFace<Face extends Pick<RoofFascia, 'from' | 'to' | 'bottom' | 'top'>>(
+  face: Face,
+): Face {
   return {
-    ...fascia,
-    from: snapPointToDerivedGrid(fascia.from),
-    to: snapPointToDerivedGrid(fascia.to),
-    bottom: snapToDerivedGrid(fascia.bottom),
-    top: snapToDerivedGrid(fascia.top),
+    ...face,
+    from: snapPointToDerivedGrid(face.from),
+    to: snapPointToDerivedGrid(face.to),
+    bottom: snapToDerivedGrid(face.bottom),
+    top: snapToDerivedGrid(face.top),
   }
 }
 
-function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
+function snappedEnd<End extends { corners: RoofEaveEndCorners }>(end: End): End {
   const [first, second, third, fourth] = end.corners
   return {
     ...end,
@@ -91,6 +99,26 @@ function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
       snappedRoofPoint(fourth),
     ],
   }
+}
+
+function snappedGutters({ floors, sides, ends }: RoofGutterParts): RoofGutterParts {
+  return {
+    floors: floors.map(snappedLevelFace),
+    sides: sides.map(snappedUprightFace),
+    ends: ends.map(snappedEnd),
+  }
+}
+
+function linersOfGutters(
+  { outline }: Roof,
+  { floors, sides, ends }: RoofGutterParts,
+): Record<string, GutterLiner> {
+  const edgeIds = new Set([...floors, ...sides, ...ends].map(({ edgeId }) => edgeId))
+  return Object.fromEntries(
+    outline.flatMap(({ id, gutter }) =>
+      gutter !== undefined && edgeIds.has(id) ? [[id, gutter.liner]] : [],
+    ),
+  )
 }
 
 /** A roof's own placed body and the bodies near it, for the joined geometry. */
@@ -120,10 +148,13 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     plateHeight: geometry.plateHeight,
     planes,
     gableWalls: gableWallNodesOf(geometry.gableEndWalls, floor),
-    soffits: geometry.soffits.map(snappedSoffit),
-    fascias: geometry.fascias.map(snappedFascia),
-    eaveEnds: geometry.eaveEnds.map(snappedEaveEnd),
+    soffits: geometry.soffits.map(snappedLevelFace),
+    fascias: geometry.fascias.map(snappedUprightFace),
+    eaveEnds: geometry.eaveEnds.map(snappedEnd),
     trimSurface: { kind: 'roof-trim', roofId: roof.id },
+    gutters: snappedGutters(geometry.gutters),
+    gutterLiners: linersOfGutters(roof, geometry.gutters),
+    gutterSurface: { kind: 'roof-gutter', roofId: roof.id },
     lines: geometry.lines,
     footprint: geometry.footprint,
     edgesAboveAnotherRoof: gableEdgesAboveAnotherRoof(geometry),
