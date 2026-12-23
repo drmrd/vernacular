@@ -2,6 +2,8 @@ import * as THREE from 'three'
 
 import {
   leftNormal,
+  shift,
+  type Point,
   type RoofGutterEnd,
   type RoofGutterFloor,
   type RoofGutterSide,
@@ -30,25 +32,42 @@ function floorFace({ edgeId, height, corners }: RoofGutterFloor): LiningFace {
   return { edgeId, positions, uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement) }
 }
 
-/** The side faces into the trough: the right-hand side of `from` to `to`. */
+/**
+ * How far a front side or an end stands inside the trough, in millimeters. Its own plane is that of
+ * the fascia, the eave end, or a wall, where its edge lines would show on the fascia and its face
+ * would fight with the wall. `SLAB_SIDE_FACE_INSET_MM` is too small here: a 20 m house seen from
+ * 30 m has a depth step of about 0.27 mm.
+ */
+const LINING_INSET_MM = 1
+
+/**
+ * The side faces into the trough: the right-hand side of `from` to `to`. A back side stays on its
+ * line, where the face of the roof ends.
+ */
 function sideFace(side: RoofGutterSide): LiningFace {
-  const { edgeId, from, to } = side
-  const positions = uprightQuadPositions(side)
+  const { edgeId, kind, from, to } = side
   const normal = leftNormal(to, from)
+  const inset = (point: Point) => shift(point, normal, LINING_INSET_MM)
+  const positions = uprightQuadPositions(
+    kind === 'front' ? { ...side, from: inset(from), to: inset(to) } : side,
+  )
   return { edgeId, positions, uvsFor: (placement) => wallFaceUvs(positions, normal, placement) }
 }
 
 /** The end keeps its corner order, so it faces into the trough as a side does. */
 function endFace({ edgeId, corners }: RoofGutterEnd): LiningFace {
   const [first, second, third, fourth] = corners
-  const faceCorner = (point: RoofPoint): FaceCorner => ({ plan: point, height: point.height })
+  const normal = leftNormal(second, first)
+  const faceCorner = (point: RoofPoint): FaceCorner => ({
+    plan: shift(point, normal, LINING_INSET_MM),
+    height: point.height,
+  })
   const positions = quadPositions([
     faceCorner(first),
     faceCorner(second),
     faceCorner(third),
     faceCorner(fourth),
   ])
-  const normal = leftNormal(second, first)
   return { edgeId, positions, uvsFor: (placement) => wallFaceUvs(positions, normal, placement) }
 }
 
