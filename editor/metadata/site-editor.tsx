@@ -220,7 +220,7 @@ export function SiteEditor({ site, units, dispatch }: SiteEditorProps) {
     // Both coordinates dispatch together, so this judges the partner field too, which the
     // committing input cannot see for itself.
     const location = { latitude, longitude }
-    const isAllowed = isSiteLocation(location)
+    const isAllowed = isSiteLocation(location, site.latLong)
     setLocationRefusal(isAllowed ? null : SITE_LOCATION_MESSAGE)
     if (isAllowed) dispatch(setSiteLocation(location))
   }

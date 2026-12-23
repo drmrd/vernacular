@@ -20,7 +20,7 @@ export function setSiteLocation(
 
 const setSiteLocationHandler: CommandHandler<Project, SetSiteLocationParams> = {
   apply(state, params) {
-    requireSiteLocation(params.latLong)
+    requireSiteLocation(params.latLong, state.site?.latLong)
     // Reassign the whole site slice so the inverse-capture proxy records the
     // root-level change and undo restores the prior reference (including back to
     // an absent site).
