@@ -398,8 +398,8 @@ Tests that hold the amendment:
 
 The follow effect in `useOpeningMotionRefs` and the pose effect in `useRestoreOpenings` were plain
 effects. A frame can run between a commit and the plain effects of that commit, because the canvas
-library subscribes the frame callback in a layout effect. On a rebuilt root such a frame drew a
-held open door shut, since the tick skips an opening whose openness already equals its target
+library subscribes the frame callback in a layout effect. On a rebuilt root such a frame could
+draw a held open door shut, since the tick skips an opening whose openness already equals its target
 (issue #778). A view newly mounted after a switch from the plan view fared worse (issue #1625).
 The door had no openness yet, so the tick took it as shut, moved it one step toward open, and
 stored that step. The pose then kept the stored step, and the whole swing played again where the
