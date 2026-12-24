@@ -1,4 +1,4 @@
-import type { CellLineTest, PatternCell, PatternMotif } from './pattern-motif'
+import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
 
 export type CoursesMotif = Extract<PatternMotif, { kind: 'courses' }>
 
@@ -10,7 +10,7 @@ export function coursesCellSize(motif: CoursesMotif): PatternCell {
 }
 
 /** The test for a joint, drawn at least `leastLine` (millimeters) high or wide. */
-export function coursesLineTest(motif: CoursesMotif, leastLine: PatternCell): CellLineTest {
+export function coursesLineTest(motif: CoursesMotif, leastLine: LeastLine): CellLineTest {
   const courseJointHeight = Math.max(motif.jointWidth, leastLine.height)
   const endJointWidth = Math.max(motif.jointWidth, leastLine.width)
   return (xMm, yMm) => {

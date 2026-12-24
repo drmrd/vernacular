@@ -1,17 +1,13 @@
 import { blocksCellSize, blocksLineTest } from './blocks-raster'
 import { coursesCellSize, coursesLineTest } from './courses-raster'
-import type { CellLineTest, PatternCell, PatternMotif } from './pattern-motif'
+import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
 import { seamsCellSize, seamsLineTest } from './seams-raster'
 
 export interface PatternShape {
   /** The repeat cell in millimeters at the motif's own unit size. */
   readonly cell: PatternCell
-  /**
-   * The test for a point on a line, with each vertical line at least
-   * `leastLine.width` wide and each horizontal line at least `leastLine.height`
-   * high, in millimeters.
-   */
-  readonly lineTest: (leastLine: PatternCell) => CellLineTest
+  /** The test for a point on a line, with no line drawn thinner than `leastLine`. */
+  readonly lineTest: (leastLine: LeastLine) => CellLineTest
   /** The width of the joint, seam, or slat line in millimeters. */
   readonly lineWidth: number
   /** The motif's own repeat length in millimeters: course height, seam spacing, or block size. */

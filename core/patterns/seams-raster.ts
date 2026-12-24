@@ -1,4 +1,4 @@
-import type { CellLineTest, PatternCell, PatternMotif } from './pattern-motif'
+import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
 
 export type SeamsMotif = Extract<PatternMotif, { kind: 'seams' }>
 
@@ -8,7 +8,7 @@ export function seamsCellSize(motif: SeamsMotif): PatternCell {
 }
 
 /** The test for a seam, drawn at least `leastLine` (millimeters) wide. */
-export function seamsLineTest(motif: SeamsMotif, leastLine: PatternCell): CellLineTest {
+export function seamsLineTest(motif: SeamsMotif, leastLine: LeastLine): CellLineTest {
   const seamWidth = Math.max(motif.seamWidth, leastLine.width)
   return (xMm) => xMm < seamWidth
 }

@@ -22,3 +22,11 @@ export interface PatternCell {
 
 /** Whether a point (millimeters, from the cell's bottom-left) lies on a line of the pattern. */
 export type CellLineTest = (xMm: number, yMm: number) => boolean
+
+/** The least size in millimeters at which a line is drawn. */
+export interface LeastLine {
+  /** For a line that runs up. */
+  readonly width: number
+  /** For a line that runs across. */
+  readonly height: number
+}

@@ -1,4 +1,4 @@
-import type { CellLineTest, PatternCell, PatternMotif } from './pattern-motif'
+import type { CellLineTest, LeastLine, PatternCell, PatternMotif } from './pattern-motif'
 
 export type BlocksMotif = Extract<PatternMotif, { kind: 'blocks' }>
 
@@ -11,7 +11,7 @@ export function blocksCellSize(motif: BlocksMotif): PatternCell {
 }
 
 /** The test for a slat line, drawn at least `leastLine` (millimeters) high or wide. */
-export function blocksLineTest(motif: BlocksMotif, leastLine: PatternCell): CellLineTest {
+export function blocksLineTest(motif: BlocksMotif, leastLine: LeastLine): CellLineTest {
   const pitch = motif.blockSize / motif.slatsPerBlock
   const horizontalLineHeight = Math.max(motif.lineWidth, leastLine.height)
   const verticalLineWidth = Math.max(motif.lineWidth, leastLine.width)
