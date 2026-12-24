@@ -27,6 +27,19 @@ export function wallFaceRef(wallId: string, side: 'left' | 'right'): SurfaceRef 
 }
 
 /**
+ * The section of one long face of a wall, or of what goes on from that face: the left face draws
+ * the interior role and the right face the exterior role, whichever of them looks out of the house.
+ */
+export function wallFaceSection(
+  wallId: string,
+  side: 'left' | 'right',
+  positions: number[],
+): GeometrySection {
+  const role = side === 'left' ? 'interiorFace' : 'exteriorFace'
+  return { role, positions, ref: wallFaceRef(wallId, side) }
+}
+
+/**
  * Builds the solid mesh for one wall from a square footprint: a prism with both
  * ends squared, which is the box the wall shell drew before junctions were
  * mitered. The square footprint comes from the centerline offset half the
@@ -93,16 +106,8 @@ function prismSections(
     { role: 'exteriorFace', positions: faceQuad(aMinus, aPlus, height) },
     { role: 'exteriorFace', positions: faceQuad(bPlus, bMinus, height) },
     ...capSections(footprint, height),
-    {
-      role: 'interiorFace',
-      positions: faceQuad(aPlus, bPlus, height),
-      ref: wallFaceRef(wallId, 'left'),
-    },
-    {
-      role: 'exteriorFace',
-      positions: faceQuad(bMinus, aMinus, height),
-      ref: wallFaceRef(wallId, 'right'),
-    },
+    wallFaceSection(wallId, 'left', faceQuad(aPlus, bPlus, height)),
+    wallFaceSection(wallId, 'right', faceQuad(bMinus, aMinus, height)),
   ]
 }
 

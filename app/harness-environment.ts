@@ -2,6 +2,7 @@ import type { HarnessScene } from '../bridge'
 import type { CameraPose, ObservationInstant, QualityLevel, Site } from '../core'
 import { openingInstant, referenceLightingInput } from '../core'
 import { chimneyBreastEnvironmentStates } from './harness-environment-chimney-breasts'
+import { STORY_JOINT_SCENE_KEYS } from './harness-environment-story-joint'
 
 /**
  * A named canonical environment for the scene harness: a fixed site, a fixed
@@ -400,6 +401,7 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * where the copper ones meet. The `story-joint` scene is a two-story test house whose upper story
  * overhangs its front and covers only part of the ground floor, with a porch under the overhang,
  * and `story-joint-interior` is the same house from inside its main ground-floor room.
+ * `story-joint-painted` looks at the front west corner of its upper story, for finishes there.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -429,8 +431,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'two-plane-roof-house',
   'edge-courtyard-roof',
   'box-gutter-house',
-  'story-joint',
-  'story-joint-interior',
+  ...STORY_JOINT_SCENE_KEYS,
 ]
 
 /**

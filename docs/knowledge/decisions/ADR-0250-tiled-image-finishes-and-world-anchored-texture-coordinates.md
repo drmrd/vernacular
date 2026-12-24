@@ -15,6 +15,7 @@ related:
     decisions/ADR-0226-a-replaced-scene-build-frees-what-it-owns-once-it-is-no-longer-drawn,
     decisions/ADR-0238-a-texture-cache-lives-for-one-effect-run-of-one-view,
     decisions/ADR-0249-development-aids-load-only-in-a-development-build,
+    decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
   ]
 sourceFiles:
   [
@@ -39,7 +40,7 @@ sourceFiles:
     e2e/tests/journeys/image-texture-finish.spec.ts,
   ]
 status: current
-updated: 2026-12-16
+updated: 2026-12-24
 ---
 
 # ADR-0250: Tiled-image finishes draw pack textures with world-anchored texture coordinates
@@ -285,3 +286,12 @@ now, as a repeating texture from a registry motif
 `surfaceTint` gives the first color of a pattern is still true. It is the color of the 2D plan and
 the 3D fallback for a pattern that cannot be drawn. A pattern that can be drawn no longer shows as
 that flat color in 3D.
+
+## Update, 2026-12-24: the band between two stories takes the image of the wall above
+
+Over a story below, the sides of an upper floor slab along the room's outline are now the foot of the
+walls above. Each part under a wall face draws that face's finish, an image or a pattern included,
+with texture coordinates from the same world anchor. The statements above that a slab side takes no
+image now hold only for the lowest slab, for the sides that a chimney cut adds, and for the parts of
+the band under no wall face
+([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).

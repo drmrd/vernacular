@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 
+import { elementKey, type ElementRef } from '../../core'
+
 import { edgeLines } from './edge-lines'
 import { entityIdOf } from './entity-id'
 
@@ -14,9 +16,17 @@ export function createSelectionOutlineGroup(): THREE.Group {
   return group
 }
 
-/** Rebuilds the outline overlay so it traces exactly the meshes whose entity id is
- *  selected. The base meshes and their shared materials are never touched, and the
- *  overlay is rebuilt from the current geometry, so it survives a scene rebuild. */
+/** The key that selects a mesh: of the element that the mesh names itself, or else the entity
+ *  id that it or an ancestor carries. A mesh of the band under a wall, and a facet of a bay,
+ *  name an element that their entity ids do not. */
+function selectionKeyOf(mesh: THREE.Mesh): string | null {
+  const element = mesh.userData.element as ElementRef | undefined
+  return element === undefined ? entityIdOf(mesh) : elementKey(element)
+}
+
+/** Rebuilds the outline overlay so it traces exactly the meshes of what is selected.
+ *  The base meshes and their shared materials are never touched, and the overlay is
+ *  rebuilt from the current geometry, so it survives a scene rebuild. */
 export function reconcileSelectionOutline(
   root: THREE.Object3D,
   selectedIds: ReadonlySet<string>,
@@ -36,8 +46,8 @@ export function reconcileSelectionOutline(
     if (!(object instanceof THREE.Mesh)) {
       return
     }
-    const id = entityIdOf(object)
-    if (id === null || !selectedIds.has(id)) {
+    const key = selectionKeyOf(object)
+    if (key === null || !selectedIds.has(key)) {
       return
     }
     const material = new THREE.LineBasicMaterial({ color: OUTLINE_COLOR, depthTest: false })

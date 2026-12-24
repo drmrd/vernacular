@@ -16,6 +16,7 @@ import { withRoomSide } from './opening-room-side'
 import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { cutRoomNode, type RoomCut } from './room-cut'
 import { roomNodesFromPlanGeometry, withSidesOverCeiling } from './room-nodes'
+import type { OutlineWallFace } from './room-outline-stretches'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
 import { deriveWallNodesForFloor } from './wall-node'
@@ -121,6 +122,13 @@ export interface RoomSceneNode extends ElementSceneNode {
    * its `holes`. Absent when there are none, and on every node of `deriveRoomNodesForFloor`.
    */
   readonly sidesOverCeiling?: readonly PlanEdge[]
+  /**
+   * The stretches of `outerPolygon` that run along the outward face of a wall of the room, in its
+   * direction, each with that face. A side on the center line of a wall between two rooms, the step
+   * between two walls of different thickness, and a custom outline have none. Absent when there are
+   * none, on a floor with no floor below it, and on every node of `deriveRoomNodesForFloor`.
+   */
+  readonly outerWallFaces?: readonly OutlineWallFace[]
   /** What element footprints leave of the room; absent when none overlaps it. */
   readonly cut?: RoomCut
   /**

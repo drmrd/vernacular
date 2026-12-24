@@ -73,7 +73,8 @@ cases additive.
 > floor less than 50 mm above the wall tops below. Any other slab reaches down to those wall tops.
 > The builder reads the thickness through `roomSlabThickness(node)`, and the underside of a slab
 > draws the `slabBase` role in place of `base`. A slab is also no longer one mesh: the underside is
-> a mesh of its own, and over a story below so are the sides along the outline.
+> a mesh of its own, and over a story below the sides along the outline are meshes of their own,
+> one for each wall or bay.
 
 ## Context
 

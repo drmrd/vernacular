@@ -1,10 +1,11 @@
 import { midpoint } from '../geometry/point'
 import { expandBounds, planBoundsOf, planBoundsOverlap } from '../geometry/plan-bounds'
-import { polygonArea } from '../geometry/polygon'
+import { outsetEdges, polygonArea } from '../geometry/polygon'
 import { pointInRegion, type PlanRegion } from '../geometry/region-difference'
 import { ringEdges, splitEdges, type PlanEdge } from '../geometry/ring-edges'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { leftNormal, shift } from '../geometry/vector'
+import type { SurfaceRef } from '../model/paint'
 import type { Point } from '../model/types'
 import type { PlanRoom } from '../topology/wall-face-records'
 
@@ -12,6 +13,12 @@ type RoomArea = Pick<PlanRoom, 'outerPolygon' | 'holes'>
 
 /** What tells where a room has a ceiling: in its clear outline and none of its holes, if at all. */
 export type CeilingArea = Pick<PlanRoom, 'clearPolygon' | 'holes' | 'openToSky'>
+
+/** A stretch of a room's outer outline and the wall face that stands behind it. */
+export interface OutlineWallFace extends PlanEdge {
+  readonly wallId: string
+  readonly side: Extract<SurfaceRef, { kind: 'wall-face' }>['side']
+}
 
 /** Far enough from a side to cross another outline that runs along it within the length tolerance. */
 const PROBE_DISTANCE_MM = 2 * LENGTH_TOLERANCE_MM
@@ -74,5 +81,25 @@ export function sidesOverCeilingOf(
       besideMiddle(stretch, side),
     )
     return ceilings.some((ceiling) => bothSides.every((point) => pointInRegion(point, ceiling)))
+  })
+}
+
+/**
+ * The sides of the room's outer outline, in its direction, that run along the outward face of a
+ * wall, each with that face. A side on the center line of a wall between two rooms has none, nor
+ * has the step between two walls of different thickness, nor any side of a custom outline.
+ */
+export function outerWallFacesOf({
+  polygon,
+  outlineWalls = [],
+}: Pick<PlanRoom, 'polygon' | 'outlineWalls'>): OutlineWallFace[] {
+  const outerSides = outsetEdges(
+    polygon,
+    outlineWalls.map((wall) => wall.outsetMm),
+  )
+  return outlineWalls.flatMap(({ wallId, outwardSide, outsetMm }, index) => {
+    const outerSide = outerSides[index]
+    if (outerSide === undefined || outsetMm === 0) return []
+    return [{ ...outerSide, wallId, side: outwardSide === 'positive' ? 'left' : 'right' }]
   })
 }

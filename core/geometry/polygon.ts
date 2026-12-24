@@ -1,6 +1,7 @@
 import type { Point } from '../model/types'
 import { MITER_LIMIT } from '../topology/wall-footprint'
 import { distance } from './point'
+import type { PlanEdge } from './ring-edges'
 import { lineIntersection } from './segment'
 import {
   DEGENERATE_SQUARED_LENGTH_MM2,
@@ -176,9 +177,20 @@ function cornersAtVertex(vertex: Point, previous: ShiftedLine, current: ShiftedL
   return pointsCoincide(foot, current.point) ? [current.point] : [foot, current.point]
 }
 
-/** Snap every vertex so abutting geometry meets on exact coordinates. */
-function snapPolygon(polygon: readonly Point[]): Point[] {
-  return polygon.map(snapPointToDerivedGrid)
+/**
+ * The inset corners at each vertex of `polygon`, in order, snapped so abutting geometry meets on
+ * exact coordinates. Every vertex has at least one.
+ */
+function insetCorners(polygon: Point[], edgeOffsets: number[]): Point[][] {
+  const count = polygon.length
+  const inwardSign = polygonArea(polygon) >= 0 ? 1 : -1
+  const lines = polygon.map((_, index) =>
+    shiftedEdgeLine(polygon, edgeOffsets, { index, inwardSign }),
+  )
+  return lines.map((current, index) => {
+    const previous = lines[(index + count - 1) % count]!
+    return cornersAtVertex(polygon[index]!, previous, current).map(snapPointToDerivedGrid)
+  })
 }
 
 /**
@@ -191,19 +203,8 @@ function snapPolygon(polygon: readonly Point[]): Point[] {
  * self-intersection from over-inset.
  */
 export function insetPolygon(polygon: Point[], edgeOffsets: number[]): Point[] {
-  const count = polygon.length
-  if (count < MINIMUM_POLYGON_VERTICES) return [...polygon]
-
-  const inwardSign = polygonArea(polygon) >= 0 ? 1 : -1
-  const lines = polygon.map((_, index) =>
-    shiftedEdgeLine(polygon, edgeOffsets, { index, inwardSign }),
-  )
-
-  const corners = lines.flatMap((current, index) => {
-    const previous = lines[(index + count - 1) % count]!
-    return cornersAtVertex(polygon[index]!, previous, current)
-  })
-  return snapPolygon(corners)
+  if (polygon.length < MINIMUM_POLYGON_VERTICES) return [...polygon]
+  return insetCorners(polygon, edgeOffsets).flat()
 }
 
 /**
@@ -217,4 +218,19 @@ export function outsetPolygon(polygon: Point[], edgeOffsets: number[]): Point[] 
     polygon,
     edgeOffsets.map((offset) => -offset),
   )
+}
+
+/**
+ * The edges of `polygon`, in step with them, where `outsetPolygon` puts them. Each is a side of the
+ * outset polygon, which also has a side of its own for each beveled corner.
+ */
+export function outsetEdges(polygon: Point[], edgeOffsets: number[]): PlanEdge[] {
+  const corners = insetCorners(
+    polygon,
+    edgeOffsets.map((offset) => -offset),
+  )
+  return corners.map((atStart, index) => {
+    const atEnd = corners[(index + 1) % corners.length]!
+    return { from: atStart[atStart.length - 1]!, to: atEnd[0]! }
+  })
 }

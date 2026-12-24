@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { sampleTextureEntry, serveSampleTextures } from './image-texture-samples'
 import { settledHarnessCanvas } from './scene-helpers'
 
 // The three-dimensional render harness boots a deterministic, fixed-size scene via the
@@ -22,6 +23,10 @@ const SHELL_TOLERANCE = { threshold: 0.35, maxDiffPixelRatio: 0.05 }
 // change when it goes. A repeated capture changes none, on the development Mac and on the CI runner
 // alike, so 20 stands midway between the two.
 const PIECE_TOLERANCE = { threshold: 0.1, maxDiffPixels: 20 }
+
+// An image settles after the first lit frame; under several local workers on one GPU that takes
+// longer than the default 5 s expect limit.
+const TEXTURES_SETTLED_TIMEOUT_MS = 20_000
 
 type Tolerance = typeof SHELL_TOLERANCE | typeof PIECE_TOLERANCE
 type ShellSnapshot = string | { readonly name: string; readonly tolerance: Tolerance }
@@ -300,5 +305,25 @@ test.describe('The joint between two stories', () => {
       '&scene=story-joint-interior&paint=story-joint',
       snapshotOfPieces('scene-story-joint-interior-webgl.png'),
     )
+  })
+
+  // An image on the front wall of the west upper room and a solid color on its west wall. Each
+  // finish runs on into the floor structure under its wall, the image without a shift.
+  test('renders wall finishes that run on over the joint to a stable canvas', async ({ page }) => {
+    await serveSampleTextures(page)
+    const paint = `story-joint-painted:${sampleTextureEntry('exterior', 'course')}`
+    const canvas = await settledHarnessCanvas(
+      page,
+      `&scene=story-joint-painted&paint=${paint}`,
+      'scene harness',
+    )
+    // An image that has not loaded shows its tint, which must not become the baseline.
+    await expect(page.getByTestId('scene-harness')).toHaveAttribute(
+      'data-surface-textures',
+      'ready',
+      { timeout: TEXTURES_SETTLED_TIMEOUT_MS },
+    )
+
+    await expect(canvas).toHaveScreenshot('scene-story-joint-painted-webgl.png', PIECE_TOLERANCE)
   })
 })

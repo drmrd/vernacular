@@ -54,6 +54,10 @@ describe('the house of the story joint scenes', () => {
     expect(groundEast).toBeGreaterThan(upperEast)
   })
 
+  it('shows the same house in the scene of its painted front west corner', () => {
+    expect(HARNESS_FIXTURES['story-joint-painted']).toBe(SCENE)
+  })
+
   it('puts a porch with a ceiling under the west upper room, below the floor structure', () => {
     const [porch] = nodesOf(SCENE, porchKind)
     const porchBounds = planBoundsOf(porch!.ceiling!.outline)!

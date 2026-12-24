@@ -1,7 +1,12 @@
 import { roomElementOf } from '../topology/rooms'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorFields } from './floor-fields'
-import { sharedSidesOf, sidesOverCeilingOf, type CeilingArea } from './room-outline-stretches'
+import {
+  outerWallFacesOf,
+  sharedSidesOf,
+  sidesOverCeilingOf,
+  type CeilingArea,
+} from './room-outline-stretches'
 import type { RoomSceneNode } from './scene-graph'
 
 export function roomNodesFromPlanGeometry(
@@ -11,6 +16,7 @@ export function roomNodesFromPlanGeometry(
 ): RoomSceneNode[] {
   return geometry.rooms.map((room) => {
     const sharedSides = sharedSidesOf(room, geometry.rooms)
+    const outerWallFaces = floorStructureDepth === undefined ? [] : outerWallFacesOf(room)
     return {
       // room.id already carries the `room:` namespace prefix from the topology
       // layer (see core/topology/rooms.ts), so it is used directly here rather
@@ -33,6 +39,7 @@ export function roomNodesFromPlanGeometry(
       // exactOptionalPropertyTypes; only a donut or courtyard room carries them.
       ...(room.holes !== undefined && { holes: room.holes }),
       ...(sharedSides.length > 0 && { sharedSides }),
+      ...(outerWallFaces.length > 0 && { outerWallFaces }),
     }
   })
 }
