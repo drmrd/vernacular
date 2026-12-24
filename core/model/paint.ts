@@ -13,6 +13,8 @@ export type SurfaceRef =
   | { kind: 'wall-face'; wallId: string; side: 'left' | 'right'; region?: string }
   | { kind: 'floor'; floorId: string }
   | { kind: 'ceiling'; floorId: string }
+  // The cladding of a story, which the outdoor faces of its walls take.
+  | { kind: 'story-exterior'; floorId: string }
   // `tier` names an upper plane above a break (1 is the first) and has meaning only with an `edgeId`.
   | { kind: 'roof-plane'; roofId: string; edgeId?: string; tier?: number }
   | { kind: 'roof-deck'; roofId: string }
@@ -194,6 +196,7 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
       return withOptionalPart([ref.kind, ref.wallId, ref.side], ref.region)
     case 'floor':
     case 'ceiling':
+    case 'story-exterior':
       return [ref.kind, ref.floorId]
     case 'chimney':
       return [ref.kind, ref.chimneyId]
