@@ -4,9 +4,9 @@ import {
   canonicalHoleLoop,
   canonicalOuterLoop,
   ceilingHeight,
-  floorSlabThickness,
   leftNormal,
   planToWorld,
+  roomSlabThickness,
   shift,
   type PlanRegion,
   type Point,
@@ -203,7 +203,7 @@ function buildSlabMesh(
   if (caps.length === 0) return undefined
   const surface: SurfaceRef = { kind: 'floor', floorId }
   const topPlacement = materials.placement?.(SLAB_IMAGED_ROLE, surface)
-  const thickness = node.slabThickness ?? floorSlabThickness()
+  const thickness = roomSlabThickness(node)
   const sections = slabSections(caps, slabSideLoops(node, caps), thickness).map((section) =>
     section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
   )
