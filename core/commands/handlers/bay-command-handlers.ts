@@ -3,7 +3,7 @@ import {
   withFacetWindows,
   type FacetWindowChange,
 } from '../../bay/bay-facet-windows'
-import { isPaintOfLostFacet } from '../../bay/bay-facet-paint'
+import { isPaintOfLostFacet, paintAfterReshape } from '../../bay/bay-facet-paint'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
@@ -159,9 +159,12 @@ const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParam
 
 const setBayTypeHandler: CommandHandler<Project, SetBayTypeParams> = {
   apply(state, params) {
-    reshapeBay(state, params, (bay, floor) =>
-      slidBackIfItTakesNewWall(bay, convertedToBayType(bay, params.type), floor),
-    )
+    reshapeBay(state, params, (bay, floor) => {
+      const converted = convertedToBayType(bay, params.type)
+      const paint = paintAfterReshape(state, bay, converted)
+      if (paint !== state.paint) state.paint = paint
+      return slidBackIfItTakesNewWall(bay, converted, floor)
+    })
   },
 }
 
