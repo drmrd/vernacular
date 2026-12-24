@@ -9,7 +9,8 @@ relation), #687 (the geometric kernel), #364 (trim), #80 (curved walls), #1034 a
 over a bay)
 
 Decision records: ADR-0280 (this design); ADR-0006, ADR-0026, ADR-0121, ADR-0122, ADR-0178,
-ADR-0179, ADR-0257, ADR-0262, ADR-0263, ADR-0264, ADR-0272 (what it builds on)
+ADR-0179, ADR-0257, ADR-0262, ADR-0263, ADR-0264, ADR-0272 (what it builds on); ADR-0306 (paint
+on a type change)
 
 ## 1. Purpose
 
@@ -141,6 +142,11 @@ window, and resets the values that define the type (the angles or the facet coun
 of the new type. Openings convert the same way (ADR-0121). A change between the canted form and
 the box form keeps the facet windows, since both forms have three facets. A change to or from a
 bow gives every facet the default window.
+
+Paint keeps its place on the bay (ADR-0306). The paint of the two end facets stays on the end facets,
+and each facet of the new front takes the paint that was at its place on the old front. Paint that has
+no place left is removed. The inspector then says under the Type field how many facets lost their
+paint, and one undo brings back the type and the paint.
 
 ### 4.3 The facets
 
