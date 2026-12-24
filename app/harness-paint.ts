@@ -219,8 +219,8 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
  * base color with contrasting finishes, `'roof-finishes'` finishes the roof of a roof
  * harness scene in wood shingles with a slate south plane, `'story-joint'` paints the
  * ground-floor ceiling of the `story-joint` scene, `story-joint-painted:exterior:<asset
- * reference>` puts that image and a solid color on two upper walls of that house, a bare six-hex-digit value paints
- * just the floor with that color, `exterior:` and six hex digits paint the exterior side of
+ * reference>` puts that image and a solid color on two upper walls of that house, a bare
+ * six-hex-digit value paints just the floor with that color, `exterior:` and six hex digits paint the exterior side of
  * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
  * named role's surfaces a tiled-image finish with the harness tint
  * (`HARNESS_TILED_IMAGE_TINT_HEX`), and anything else (including no parameter) leaves paint

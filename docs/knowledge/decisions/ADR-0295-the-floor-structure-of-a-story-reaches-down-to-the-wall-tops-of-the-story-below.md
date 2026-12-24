@@ -191,8 +191,9 @@ ran around the house.
     story already is.
 
     The edge overlay reads one mesh at a time. Where a side face of the band goes on in the same plane
-    as another, the builder omits the upright line at that end, so no line marks the change from one
-    wall to the next. Two faces count as one plane there when their inset ends are the same point at
+    as another of the same room, the builder omits the upright line at that end, so no line marks the
+    change from one wall to the next. Where a partition meets the outer wall, the bands of the two
+    rooms each keep their upright line. Two faces count as one plane there when their inset ends are the same point at
     the precision that a geometry stores. At a corner the inset keeps the ends apart, and both lines
     stay.
 
