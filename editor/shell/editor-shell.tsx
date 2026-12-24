@@ -16,7 +16,7 @@ import {
   useSceneGraph,
   useSetActiveFloorId,
 } from '../../bridge'
-import { addFloor, isBlankName, renameFloor, renameProject, setUnits } from '../../core'
+import { isBlankName, renameFloor, renameProject, setUnits } from '../../core'
 import type { SaveStatus } from '../../session'
 import { PlanView } from '../plan/plan-view'
 import { useActiveToolLabel } from '../tools/use-active-tool-label'
@@ -39,6 +39,7 @@ import { ProjectMenu } from './project-menu'
 import { ScenePane } from './scene-pane'
 import { ToolRail } from './tool-rail'
 import { useSaveFailureToast } from './use-save-failure-toast'
+import { useAddFloor } from './use-add-floor'
 import { ImportDropTarget } from './import-drop-target'
 import { UnitToggle } from './unit-toggle'
 import { ViewToggles } from './view-toggles'
@@ -174,21 +175,21 @@ function EditorStatusBar() {
   const activeFloorId = useActiveFloorId()
   const setActiveFloorId = useSetActiveFloorId()
   const toolLabel = useActiveToolLabel()
+  const handleAddFloor = useAddFloor()
   useSceneGraph()
   return (
     <StatusBar
       // The switcher's rows carry each floor's raw id (not the scene-node prefixed
-      // one) plus the elevation it orders and places new floors by.
-      floors={session.getProject().floors.map(({ id, name, elevation }) => ({
+      // one) plus the elevation and ceiling height it orders and places new floors by.
+      floors={session.getProject().floors.map(({ id, name, elevation, defaultCeilingHeight }) => ({
         id,
         name,
         elevation,
+        defaultCeilingHeight,
       }))}
       activeFloorId={activeFloorId}
       onSelectFloor={setActiveFloorId}
-      onAddFloor={(placement) =>
-        session.dispatch(addFloor(placement.name, { elevation: placement.elevation }))
-      }
+      onAddFloor={handleAddFloor}
       onRenameFloor={(id, name) => {
         if (isBlankName(name)) return
         session.dispatch(renameFloor(id, name.trim()))

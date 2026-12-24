@@ -78,7 +78,6 @@ export { isBlankName } from './model/name-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
-  DEFAULT_FLOOR_TO_FLOOR_MM,
   defaultBasementName,
   ordinalLabel,
   planBasement,

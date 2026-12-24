@@ -6,8 +6,10 @@ import './floor-switcher.css'
 export interface FloorSummary {
   id: string
   name: string
-  /** Elevation in millimeters; absent is treated as ground level (0). */
-  elevation?: number
+  /** Elevation in millimeters. */
+  elevation: number
+  /** Ceiling height in millimeters; a floor added above goes on top of it. */
+  defaultCeilingHeight: number
 }
 
 export interface FloorSwitcherProps {
@@ -20,21 +22,13 @@ export interface FloorSwitcherProps {
   onRenameFloor?: (id: string, name: string) => void
 }
 
-const GROUND_ELEVATION_MM = 0
 const FLOOR_NAME_INPUT_ID = 'floor-switcher-name'
 
 // Highest floor first so the list reads top-down like the building: upper floors
 // above the ground floor, basements at the bottom. Equal elevations keep their
 // given order, so the sort is stable on ties.
 function byElevationDescending(floors: readonly FloorSummary[]): FloorSummary[] {
-  return [...floors].sort(
-    (first, second) =>
-      (second.elevation ?? GROUND_ELEVATION_MM) - (first.elevation ?? GROUND_ELEVATION_MM),
-  )
-}
-
-function elevationsOf(floors: readonly FloorSummary[]): number[] {
-  return floors.map((floor) => floor.elevation ?? GROUND_ELEVATION_MM)
+  return [...floors].sort((first, second) => second.elevation - first.elevation)
 }
 
 interface FloorTabsProps {
@@ -110,12 +104,11 @@ function FloorSwitcherActions({
   onAddFloor,
   onStartRename,
 }: FloorSwitcherActionsProps): ReactElement {
-  const elevations = elevationsOf(floors)
   return (
     <>
       {canRename ? <Button onClick={onStartRename}>Rename floor</Button> : null}
-      <Button onClick={() => onAddFloor(planUpperFloor(elevations))}>Add floor</Button>
-      <Button onClick={() => onAddFloor(planBasement(elevations))}>Add basement</Button>
+      <Button onClick={() => onAddFloor(planUpperFloor(floors))}>Add floor</Button>
+      <Button onClick={() => onAddFloor(planBasement(floors))}>Add basement</Button>
     </>
   )
 }
