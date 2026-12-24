@@ -184,7 +184,7 @@ describe('setPorchOutline when the outline does not fit', () => {
       label: 'an outline that shortens the south edge short of its flight',
       outline: outlineShorteningSouth(),
       rule: 'porch/steps-within-edge',
-      message: /lie within edge/i,
+      message: /lie within their edge/i,
     },
     {
       label: 'an outline that makes the edge with the flight an attached edge',
