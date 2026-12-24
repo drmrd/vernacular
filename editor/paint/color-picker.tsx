@@ -86,7 +86,7 @@ interface ColorChipRowProps {
 function ColorChipRow({ colors, chosenHex, onChoose }: ColorChipRowProps) {
   if (colors.length === 0) return null
   return (
-    <Stack direction="horizontal">
+    <Stack direction="horizontal" wrap>
       {colors.map(({ name, color }) => (
         <ColorChip
           key={`${name} ${color.srgbHex}`}
