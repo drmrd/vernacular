@@ -1,4 +1,4 @@
-import type { Roof, RoofEdgeKind, RoofProfile } from './roof'
+import type { BoxGutter, Roof, RoofEdgeKind, RoofProfile } from './roof'
 import type { Extensions, Point } from './types'
 
 /** `attached` runs along the house. `open` faces the yard. */
@@ -14,6 +14,8 @@ export interface PorchEdge {
   kind: PorchEdgeKind
   /** Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`. */
   roofEdge?: RoofEdgeKind
+  /** The box gutter of the eave over this edge. Read only on the first edge of an eave side. */
+  gutter?: BoxGutter
 }
 
 export interface PorchSupports {

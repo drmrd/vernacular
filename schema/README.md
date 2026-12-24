@@ -72,7 +72,8 @@ whole story, and the description of the surface treatment to cover the coverings
 and the meaning of their `scale`. Revision 13 adds the optional `deckMaterial` of a porch and the
 optional `material` of a flight of its steps, each the id of a porch material; an absent id means
 wood. It also adds the optional `cheekWalls` of a flight: the low walls at both of its sides, with a
-sloped or level top, a height, and a thickness.
+sloped or level top, a height, and a thickness; and the optional `gutter` of a porch edge, with the
+shape and the rules of the `gutter` of a roof edge.
 
 ## `$id`
 

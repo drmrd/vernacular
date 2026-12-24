@@ -1,5 +1,5 @@
 import type { Point } from '../model/types'
-import type { RoofEdgeKind } from '../model/roof'
+import type { BoxGutter, RoofEdgeKind } from '../model/roof'
 import type {
   Porch,
   PorchEdge,
@@ -15,6 +15,7 @@ export interface NewPorchEdge {
   start: Point
   kind?: PorchEdgeKind | undefined
   roofEdge?: RoofEdgeKind
+  gutter?: BoxGutter
   id?: string
 }
 
@@ -43,6 +44,7 @@ function createPorchEdge(edge: NewPorchEdge): PorchEdge {
     kind: edge.kind ?? 'open',
   }
   if (edge.roofEdge !== undefined) created.roofEdge = edge.roofEdge
+  if (edge.gutter !== undefined) created.gutter = edge.gutter
   return created
 }
 
