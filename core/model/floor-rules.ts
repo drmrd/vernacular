@@ -26,16 +26,11 @@ export function requireCeilingHeight(height: number, units: UnitSystem): void {
 
 /** Requires a height that a story can be given, with the same greatest as a ceiling height. */
 export function requireStoryHeight(height: number, units: UnitSystem): void {
-  checkNumber(height, (value) => value > 0, {
-    rule: 'floor/height',
-    message: 'The story height must be a number above 0',
-  })
   const greatest = formatLengthLimit(MAX_LENGTH_MM, preferencesForUnits(units))
-  requireRule(
-    height <= MAX_LENGTH_MM,
-    'floor/height',
-    `The story height must be above 0 and at most ${greatest}`,
-  )
+  checkNumber(height, (value) => value > 0 && value <= MAX_LENGTH_MM, {
+    rule: 'floor/height',
+    message: `The story height must be above 0 and at most ${greatest}`,
+  })
 }
 
 /** The story height of a floor, requiring a floor above it. */
