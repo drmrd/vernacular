@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../../color/color'
 import {
+  both,
   BRICK,
   CREAM,
   facetPaint,
@@ -9,18 +10,11 @@ import {
 } from '../../bay/bay-facet-paint-test-support'
 import { sampleBay, sampleBowBay } from '../../bay/bay-test-support'
 import type { Bay } from '../../model/bay'
-import {
-  patternTreatment,
-  surfaceKey,
-  tiledImageTreatment,
-  type SurfaceTreatment,
-} from '../../model/paint'
+import { patternTreatment, surfaceKey, tiledImageTreatment } from '../../model/paint'
 import type { Project } from '../../model/types'
 import { facetWallId } from '../../scene/bay-node-id'
 import { setBayType } from './bay-commands'
 import { bayDispatcher, GROUND_FLOOR_ID, projectWithBays } from './bay-commands-test-support'
-
-const both = (treatment: SurfaceTreatment): FacetFaces => ({ left: treatment, right: treatment })
 
 /** The project after the first of its bays, `bay-1` or `b1`, takes the type. */
 function afterTypeChange(bays: Bay[], paint: Project['paint'], type: string): Project {
@@ -161,11 +155,31 @@ describe('the paint beside the bay whose type changes', () => {
   })
 })
 
+describe('a type change that removes the last paint of the project', () => {
+  it('leaves no paint map behind', () => {
+    const paint = facetPaint('bay-1', [undefined, both(SAGE)])
+
+    const project = afterTypeChange([sampleBowBay()], paint, 'box-bay')
+
+    expect(project.floors[0]?.bays?.[0]?.type).toBe('box-bay')
+    expect(project.paint).toBeUndefined()
+  })
+})
+
 describe('a type change that has no paint to move', () => {
   it('leaves the paint map itself between two bays of three facets', () => {
     const paint = { ...THREE_PAINTED_FACETS }
 
     const project = afterTypeChange([sampleBay()], paint, 'box-bay')
+
+    expect(project.floors[0]?.bays?.[0]?.type).toBe('box-bay')
+    expect(project.paint).toBe(paint)
+  })
+
+  it('leaves the paint map itself when a bare bay has fewer facets', () => {
+    const paint = { [surfaceKey({ kind: 'wall-face', wallId: 'south', side: 'left' })]: SAGE }
+
+    const project = afterTypeChange([sampleBowBay()], paint, 'box-bay')
 
     expect(project.floors[0]?.bays?.[0]?.type).toBe('box-bay')
     expect(project.paint).toBe(paint)

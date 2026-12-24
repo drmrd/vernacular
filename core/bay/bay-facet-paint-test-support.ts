@@ -8,6 +8,12 @@ export const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 export const CREAM = solidTreatment(colorFromHex('#efe6cf'), 'satin')
 export const BRICK = solidTreatment(colorFromHex('#8a4b3a'), 'satin')
 
+/** The same treatment on both faces of a facet. */
+export const both = (treatment: SurfaceTreatment): FacetFaces => ({
+  left: treatment,
+  right: treatment,
+})
+
 const SIDES = ['left', 'right'] as const
 
 /** Paint entries of a bay: the faces of facet n stand at place n, and `undefined` is a bare facet. */
