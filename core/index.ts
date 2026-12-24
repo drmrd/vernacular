@@ -1094,10 +1094,20 @@ export {
 export type { Palette } from './registries/palettes'
 export { PALETTE_REGISTRY_VERSION, builtinPalettes } from './registries/palettes'
 export type { ProjectPalette } from './model/types'
-export type { PorchPart, SurfaceRef, SurfaceTreatment } from './model/paint'
+export type {
+  PorchPart,
+  RoomSurfaceKind,
+  RoomSurfaceRef,
+  SurfaceRef,
+  SurfaceTreatment,
+} from './model/paint'
 export {
+  isRoomSurface,
   patternTreatment,
+  roomSurfaceKey,
+  roomSurfaceRef,
   solidTreatment,
+  storySurfaceOf,
   surfaceKey,
   surfaceKeyOwnerId,
   surfaceTint,

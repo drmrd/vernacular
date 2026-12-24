@@ -26,8 +26,21 @@ export type SurfaceRef =
   | { kind: 'porch-roof'; porchId: string; edgeId?: string; tier?: number }
   | { kind: 'porch-roof-deck'; porchId: string }
   | { kind: 'porch-part'; porchId: string; part: PorchPart }
+  | RoomSurfaceRef
 
 export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
+
+export type RoomSurfaceKind = 'room-floor' | 'room-ceiling'
+
+export interface RoomSurfaceRef {
+  kind: RoomSurfaceKind
+  /** The story, so the default is found from the reference alone. */
+  floorId: string
+  /** The room's scene id; every room has one. */
+  roomId: string
+  /** Absent until the room has a record. */
+  roomRecordId?: string
+}
 
 /**
  * A surface treatment (ADR-0056). A `pattern` treatment names a surface-pattern registry
@@ -138,13 +151,21 @@ export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId
 
 const WALL_FACE_SIDES: ReadonlySet<string> = new Set(['left', 'right'])
 
+const ROOM_SURFACE_KINDS: ReadonlySet<string> = new Set<RoomSurfaceKind>([
+  'room-floor',
+  'room-ceiling',
+])
+
 /**
  * The id of the element a surface key belongs to, or '' for a malformed key. That is its second
  * part, except on a wall face, whose wall id runs up to the side: the id of a facet of a bay holds
- * the separator.
+ * the separator. A room's record id is the whole rest of the key, because it may hold it too.
  */
 export function surfaceKeyOwnerId(key: string): string {
   const parts = key.split(SURFACE_KEY_SEPARATOR)
+  if (ROOM_SURFACE_KINDS.has(parts[0] ?? '')) {
+    return parts.slice(1).join(SURFACE_KEY_SEPARATOR)
+  }
   const sideIndex = parts.findIndex((part, index) => index > 1 && WALL_FACE_SIDES.has(part))
   if (parts[0] === 'wall-face' && sideIndex !== -1) {
     return parts.slice(1, sideIndex).join(SURFACE_KEY_SEPARATOR)
@@ -158,6 +179,9 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
   }
   if (isRoofSurface(ref)) {
     return roofSurfaceKeyParts(ref)
+  }
+  if (isRoomSurface(ref)) {
+    return [ref.kind, ref.roomRecordId ?? ref.roomId]
   }
   switch (ref.kind) {
     case 'wall-face':
@@ -224,4 +248,25 @@ function withEdgeAndTier(
 
 function withOptionalPart(parts: string[], optionalPart: string | undefined): string[] {
   return optionalPart === undefined ? parts : [...parts, optionalPart]
+}
+
+export function roomSurfaceRef(
+  kind: RoomSurfaceKind,
+  room: { readonly id: string; readonly floorId: string; readonly recordId?: string },
+): RoomSurfaceRef {
+  const ref: RoomSurfaceRef = { kind, floorId: room.floorId, roomId: room.id }
+  return room.recordId === undefined ? ref : { ...ref, roomRecordId: room.recordId }
+}
+
+export function roomSurfaceKey(kind: RoomSurfaceKind, roomRecordId: string): string {
+  return [kind, roomRecordId].join(SURFACE_KEY_SEPARATOR)
+}
+
+export function isRoomSurface(ref: SurfaceRef): ref is RoomSurfaceRef {
+  return 'roomId' in ref
+}
+
+/** The surface of the whole story that a room surface falls back to. */
+export function storySurfaceOf(ref: RoomSurfaceRef): SurfaceRef {
+  return { kind: ref.kind === 'room-floor' ? 'floor' : 'ceiling', floorId: ref.floorId }
 }
