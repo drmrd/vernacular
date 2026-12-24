@@ -50,7 +50,34 @@ function meshesOf(group: THREE.Object3D): THREE.Mesh[] {
   return meshes
 }
 
-/** The meshes that carry the floor surface: the slab, and not the ceiling, whose material is `base` too. */
+/** The material roles of a floor slab. The ceiling draws `base`, so it is none of these. */
+const SLAB_ROLES = ['top', 'slabBase', 'exteriorFace']
+
+/** The stretches of the mesh's vertices that the role draws. */
+export function rangesDrawing(mesh: THREE.Mesh, role: string): { start: number; count: number }[] {
+  const geometry = mesh.geometry as THREE.BufferGeometry
+  if (!Array.isArray(mesh.material)) {
+    const count = geometry.getAttribute('position').count
+    return mesh.material.name === role ? [{ start: 0, count }] : []
+  }
+  const materials = mesh.material
+  return materialGroups(geometry).filter(
+    (section) => section.count > 0 && materials[section.materialIndex]?.name === role,
+  )
+}
+
+export function meshesDrawing(root: THREE.Object3D, role: string): THREE.Mesh[] {
+  return meshesOf(root).filter((mesh) => rangesDrawing(mesh, role).length > 0)
+}
+
+/** Every mesh of the slab: the finished floor, the base cap, and the sides, with or without a surface. */
+export function slabMeshesOf(root: THREE.Object3D): THREE.Mesh[] {
+  return meshesOf(root).filter((mesh) =>
+    SLAB_ROLES.some((role) => rangesDrawing(mesh, role).length > 0),
+  )
+}
+
+/** The meshes that carry the floor surface: the slab without the band over a floor below. */
 export function floorMeshesOf(group: THREE.Object3D): THREE.Mesh[] {
   return meshesOf(group).filter((mesh) => mesh.userData.surface?.kind === 'floor')
 }
@@ -122,9 +149,10 @@ export function ceilingTriangles(room: RoomSceneNode): PlanTriangle[] {
 /** The number of vertices in every slab mesh of the room: zero when it has no slab geometry. */
 export function slabVertexCount(room: RoomSceneNode): number {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
-  return meshesOf(group)
-    .filter((mesh) => Array.isArray(mesh.material) && mesh.material.some((m) => m.name === 'top'))
-    .reduce((total, mesh) => total + mesh.geometry.getAttribute('position').count, 0)
+  return slabMeshesOf(group).reduce(
+    (total, mesh) => total + mesh.geometry.getAttribute('position').count,
+    0,
+  )
 }
 
 export function trianglesArea(triangles: readonly PlanTriangle[]): number {

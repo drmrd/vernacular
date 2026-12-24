@@ -19,7 +19,7 @@ import {
 } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildRoomShell } from './room-builder'
-import { floorMeshesOf, roomWith } from './room-cut-test-support'
+import { roomWith, slabMeshesOf } from './room-cut-test-support'
 import { slabSideFaces } from './room-side-face-test-support'
 
 // The structure under an upper story 3000 mm above a story with 2438 mm walls.
@@ -47,7 +47,7 @@ function boundsOf(meshes: readonly THREE.Object3D[]): THREE.Box3 {
 }
 
 function slabBoundsOf(room: RoomSceneNode): THREE.Box3 {
-  return boundsOf(floorMeshesOf(buildRoomShell(room, new NeutralMaterialProvider())))
+  return boundsOf(slabMeshesOf(buildRoomShell(room, new NeutralMaterialProvider())))
 }
 
 function ceilingBoundsOf(room: RoomSceneNode): THREE.Box3 {

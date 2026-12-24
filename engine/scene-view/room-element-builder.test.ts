@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { WIDE_ROOM, stackAt } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildRoomShell } from '../scene/room-builder'
-import { floorMeshesOf, roomWith } from '../scene/room-cut-test-support'
+import { roomWith, slabMeshesOf } from '../scene/room-cut-test-support'
 import {
   floorContext,
   onlyObject,
@@ -83,7 +83,7 @@ describe('roomBuilder', () => {
     )
 
     const slab = new THREE.Box3()
-    for (const mesh of floorMeshesOf(onlyObject(next))) slab.expandByObject(mesh)
+    for (const mesh of slabMeshesOf(onlyObject(next))) slab.expandByObject(mesh)
     expect(next.retired).toEqual([onlyObject(previous)])
     expect(slab.min.y).toBeCloseTo(-DEEPER_SLAB_MM)
   })

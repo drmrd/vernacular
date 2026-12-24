@@ -7,6 +7,7 @@ import {
   southBay,
   STOREY_MM,
 } from '../../core/bay/bay-house-test-support'
+import { pickScene } from '../scene/pick-scene'
 import { SIDE_FACE_INSET_MM } from '../scene/room-side-face-test-support'
 import { sceneOnce } from '../testing'
 
@@ -58,10 +59,11 @@ function pointAt([x, z]: readonly [number, number], y: number): THREE.Vector3 {
 }
 
 function firstFromTheSouth(root: THREE.Object3D, x: number, y: number) {
-  const [hit] = castFrom(root, pointAt([x, SOUTH_OF_THE_HOUSE_Z_MM], y), NORTH)
+  const from = pointAt([x, SOUTH_OF_THE_HOUSE_Z_MM], y)
+  const [hit] = castFrom(root, from, NORTH)
   return {
     z: hit?.point.z,
-    surface: hit?.object.userData.surface?.kind,
+    pick: pickScene(new THREE.Raycaster(from, NORTH), root),
     entityId: hit?.object.userData.entityId,
   }
 }
@@ -126,7 +128,8 @@ describe('an oriel on the upper floor, which stands on brackets and not on the g
       for (const height of IN_THE_BAND_MM) {
         const hit = firstFromTheSouth(root, x, height)
 
-        expect(hit.surface, `at height ${height}`).toBe('floor')
+        expect(hit.pick.element?.kind, `at height ${height}`).toBe('room')
+        expect(hit.pick.surface, `at height ${height}`).toBeNull()
         expect(hit.z, `at height ${height}`).toBeCloseTo(faceZ - SIDE_FACE_INSET_MM, FACE_PLACES)
       }
       const overTheFloor = firstFromTheSouth(root, x, ABOVE_THE_FLOOR_MM)

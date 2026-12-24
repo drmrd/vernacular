@@ -2,9 +2,9 @@ import * as THREE from 'three'
 import { pointInPolygon } from '../../core'
 import type { Point, RoomSceneNode } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { materialGroups, readNormals, readPositions } from '../testing'
+import { readNormals, readPositions } from '../testing'
 import { buildRoomShell } from './room-builder'
-import { floorMeshesOf } from './room-cut-test-support'
+import { rangesDrawing, slabMeshesOf } from './room-cut-test-support'
 
 /** The pull of a slab side face inboard of its boundary edge (ADR-0150). */
 export const SIDE_FACE_INSET_MM = 0.1
@@ -88,21 +88,16 @@ function faceOf(vertices: readonly THREE.Vector3[], normals: readonly THREE.Vect
 }
 
 function sideVertices(mesh: THREE.Mesh, read: typeof readPositions): THREE.Vector3[] {
-  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-  const geometry = mesh.geometry as THREE.BufferGeometry
-  const side = materialGroups(geometry).find(
-    (section) => materials[section.materialIndex]?.name === 'exteriorFace',
-  )
-  if (side === undefined) return []
-  return read(geometry)
-    .slice(side.start, side.start + side.count)
+  const vertices = read(mesh.geometry as THREE.BufferGeometry)
+  return rangesDrawing(mesh, 'exteriorFace')
+    .flatMap((side) => vertices.slice(side.start, side.start + side.count))
     .map((vertex) => new THREE.Vector3(vertex.x, vertex.y, vertex.z))
 }
 
 /** The side faces of the room's floor slab, one per six vertices of its `exteriorFace` section. */
 export function slabSideFaces(room: RoomSceneNode): SideFace[] {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
-  return floorMeshesOf(group).flatMap((mesh) => {
+  return slabMeshesOf(group).flatMap((mesh) => {
     const vertices = sideVertices(mesh, readPositions)
     const normals = sideVertices(mesh, readNormals)
     return Array.from({ length: Math.floor(vertices.length / VERTICES_PER_SIDE_FACE) }, (_, i) => {
@@ -117,7 +112,7 @@ export function slabSideFaces(room: RoomSceneNode): SideFace[] {
 export function slabThickness(room: RoomSceneNode): number {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
   const box = new THREE.Box3()
-  for (const mesh of floorMeshesOf(group)) box.expandByObject(mesh)
+  for (const mesh of slabMeshesOf(group)) box.expandByObject(mesh)
   return box.max.y - box.min.y
 }
 
