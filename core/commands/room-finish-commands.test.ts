@@ -7,6 +7,7 @@ import { assignSurfaceTreatment } from './handlers/paint-commands'
 import { roomTarget, setRoomName } from './handlers/room-commands'
 import {
   LEFT_POINT,
+  leftRoomSession,
   RIGHT_POINT,
   roomNodeAt,
   roomSurfaceAt,
@@ -209,6 +210,18 @@ describe('a finish command for a room that has changed since', () => {
     expect(outcome.status).toBe('unchanged')
     expect(project.paint).toBeUndefined()
     expect(project.roomRecords).toBeUndefined()
+  })
+
+  it('changes nothing when it names a stored room under a record id that is not stored', () => {
+    const { project, dispatcher, room, finish } = leftRoomSession()
+    finish(SAGE)
+    const stale = roomSurfaceRef('room-floor', { ...room(), recordId: 'not-stored' })
+    const before = structuredClone(project)
+
+    const outcome = dispatcher.dispatch(assignSurfaceTreatment(stale, OAK))
+
+    expect(outcome.status).toBe('unchanged')
+    expect(project).toEqual(before)
   })
 
   it('changes nothing when neither its room nor its record exists', () => {

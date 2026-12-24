@@ -19,14 +19,21 @@ import {
 
 export const LEFT_POINT: Point = { x: 1000, y: 1500 }
 export const RIGHT_POINT: Point = { x: 3000, y: 1500 }
-export const PARTITION_WALL_ID = 'g-partition'
 
-/** Two loop floors with no records, the ground floor divided into a left and a right room. */
-export function twoRoomProject(): Project {
+export function partitionWallId(floorId: string): string {
+  return `${floorId}-partition`
+}
+
+/**
+ * Two loop floors with no records, one of them divided into a left and a right room by a wall
+ * under the id of `partitionWallId`.
+ */
+export function twoRoomProject(dividedFloorId: string = GROUND_FLOOR_ID): Project {
   const project = twoLoopsWithoutRecords()
-  const partition = createWall(PARTITION_START, PARTITION_END, { id: PARTITION_WALL_ID })
+  const id = partitionWallId(dividedFloorId)
+  const partition = createWall(PARTITION_START, PARTITION_END, { id })
   const floors = project.floors.map((floor) =>
-    floor.id === GROUND_FLOOR_ID ? { ...floor, walls: [...floor.walls, partition] } : floor,
+    floor.id === dividedFloorId ? { ...floor, walls: [...floor.walls, partition] } : floor,
   )
   return { ...project, floors }
 }

@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../color/color'
 import { roomSurfaceKey, roomSurfaceRef, solidTreatment } from '../model/paint'
-import type { Project, RoomRecord } from '../model/types'
+import type { Point, Project, RoomRecord } from '../model/types'
 import { resolveSurfacePaint } from '../paint/resolve-surface-paint'
 import { removeElements } from './handlers/element-commands'
 import { assignSurfaceTreatment, clearSurfacePaint } from './handlers/paint-commands'
 import { roomTarget, setRoomName, setRoomPurpose } from './handlers/room-commands'
 import {
+  LEFT_POINT,
   leftRoomSession,
-  PARTITION_WALL_ID,
+  partitionWallId,
   RIGHT_POINT,
+  roomNodeAt,
   roomSurfaceAt,
+  twoRoomProject,
 } from './testing/room-finish-fixtures'
-import { GROUND_FLOOR_ID } from './testing/room-record-fixtures'
+import { dispatcherFor, GROUND_FLOOR_ID, UPPER_FLOOR_ID } from './testing/room-record-fixtures'
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const OAK = solidTreatment(colorFromHex('#c8b89a'), 'matte')
@@ -56,6 +59,25 @@ describe('removing the only finish of a room', () => {
     expect(clear().status).toBe('unchanged')
     expect(project).toEqual(before)
   })
+
+  it.each([
+    { order: 'first', cleared: LEFT_POINT, other: RIGHT_POINT, finishOfOther: OAK },
+    { order: 'second', cleared: RIGHT_POINT, other: LEFT_POINT, finishOfOther: SAGE },
+  ])(
+    'removes only the record of the $order finished room while the two stay apart',
+    ({ cleared, other, finishOfOther }) => {
+      const { project, dispatcher, finish } = leftRoomSession()
+      finish(SAGE)
+      dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), OAK))
+      const otherId = roomNodeAt(project, other).recordId ?? ''
+
+      dispatcher.dispatch(clearSurfacePaint(roomSurfaceAt(project, cleared)))
+
+      expect(recordIds(project)).toEqual([otherId])
+      expect(project.paint).toEqual({ [roomSurfaceKey('room-floor', otherId)]: finishOfOther })
+      expect(resolveSurfacePaint(project, roomSurfaceAt(project, other))).toEqual(finishOfOther)
+    },
+  )
 })
 
 describe('removing one of the two finishes of a room', () => {
@@ -172,35 +194,26 @@ describe('clearing a finish that is already gone', () => {
 })
 
 describe('going back to the story finish in a room merged from two finished rooms', () => {
-  it('shows the story finish, not that of the other former room', () => {
-    const { project, dispatcher, room, surface, finish, clear } = leftRoomSession()
-    const story = { kind: 'floor', floorId: GROUND_FLOOR_ID } as const
-    finish(SAGE)
-    dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), OAK))
-    dispatcher.dispatch(assignSurfaceTreatment(story, SLATE))
-    const [leftId = '', rightId = ''] = recordIds(project)
-    dispatcher.dispatch(removeElements([{ kind: 'wall', id: PARTITION_WALL_ID }]))
-    expect(resolveSurfacePaint(project, surface())).toEqual(SAGE)
+  it.each([GROUND_FLOOR_ID, UPPER_FLOOR_ID])(
+    'shows the story finish, not that of the other former room, on story %s',
+    (floorId) => {
+      const project = twoRoomProject(floorId)
+      const dispatcher = dispatcherFor(project)
+      const room = (point: Point) => roomNodeAt(project, point, floorId)
+      const surface = (point: Point) => roomSurfaceRef('room-floor', room(point))
+      dispatcher.dispatch(assignSurfaceTreatment(surface(LEFT_POINT), SAGE))
+      dispatcher.dispatch(assignSurfaceTreatment(surface(RIGHT_POINT), OAK))
+      dispatcher.dispatch(assignSurfaceTreatment({ kind: 'floor', floorId }, SLATE))
+      const [leftId = '', rightId = ''] = recordIds(project)
+      dispatcher.dispatch(removeElements([{ kind: 'wall', id: partitionWallId(floorId) }]))
+      expect(resolveSurfacePaint(project, surface(LEFT_POINT))).toEqual(SAGE)
 
-    clear()
+      dispatcher.dispatch(clearSurfacePaint(surface(LEFT_POINT)))
 
-    expect(resolveSurfacePaint(project, surface())).toEqual(SLATE)
-    expect(room().recordId).toBe(leftId)
-    expect(recordIds(project)).toEqual([leftId, rightId])
-    expect(project.paint?.[roomSurfaceKey('room-floor', rightId)]).toEqual(OAK)
-  })
-})
-
-describe('a finish command that names a stored room under a record id that is not stored', () => {
-  it('changes nothing', () => {
-    const { project, dispatcher, room, finish } = leftRoomSession()
-    finish(SAGE)
-    const stale = roomSurfaceRef('room-floor', { ...room(), recordId: 'not-stored' })
-    const before = structuredClone(project)
-
-    const outcome = dispatcher.dispatch(assignSurfaceTreatment(stale, OAK))
-
-    expect(outcome.status).toBe('unchanged')
-    expect(project).toEqual(before)
-  })
+      expect(resolveSurfacePaint(project, surface(LEFT_POINT))).toEqual(SLATE)
+      expect(room(LEFT_POINT).recordId).toBe(leftId)
+      expect(recordIds(project)).toEqual([leftId, rightId])
+      expect(project.paint?.[roomSurfaceKey('room-floor', rightId)]).toEqual(OAK)
+    },
+  )
 })
