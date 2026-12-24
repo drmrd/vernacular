@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shownSurfaceKey, type PaintMap } from './room-finish'
+import { roomRecordHasFinish, shownSurfaceKey, type PaintMap } from './room-finish'
 import { colorFromHex } from '../color/color'
 import { roomSurfaceRef, solidTreatment, surfaceKey, type SurfaceRef } from '../model/paint'
 
@@ -10,6 +10,7 @@ const ROOM_FLOOR_KEY = 'room-floor:r1'
 const ROOM_CEILING_KEY = 'room-ceiling:r1'
 const OTHER_ROOM_KEY = 'room-floor:r2'
 const FLOOR_KEY = 'floor:f1'
+const FLOOR_KEY_ENDING_IN_RECORD_ID = 'floor:r1'
 const CEILING_KEY = 'ceiling:f1'
 
 const recordedRoom = { id: 'room:record:r1', floorId: 'f1', recordId: 'r1' }
@@ -74,5 +75,23 @@ describe('the paint entry any other surface shows', () => {
   it.each(plainSurfaces)('is its own for a $kind, painted or not', (ref) => {
     expect(shownSurfaceKey({ [surfaceKey(ref)]: A }, ref)).toBe(surfaceKey(ref))
     expect(shownSurfaceKey(undefined, ref)).toBe(surfaceKey(ref))
+  })
+})
+
+describe('whether a room record has a finish', () => {
+  it.each([ROOM_FLOOR_KEY, ROOM_CEILING_KEY])('has one when the map holds %s', (key) => {
+    expect(roomRecordHasFinish({ [key]: A }, 'r1')).toBe(true)
+  })
+
+  it('has none from a story floor entry that ends in the same id', () => {
+    expect(roomRecordHasFinish({ [FLOOR_KEY_ENDING_IN_RECORD_ID]: A }, 'r1')).toBe(false)
+  })
+
+  it('has none when nothing is painted', () => {
+    expect(roomRecordHasFinish(undefined, 'r1')).toBe(false)
+  })
+
+  it('has none from the entry of a record whose id only starts with its own', () => {
+    expect(roomRecordHasFinish({ [ROOM_FLOOR_KEY]: A }, 'r')).toBe(false)
   })
 })

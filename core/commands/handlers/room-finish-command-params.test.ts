@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../../color/color'
-import { roomSurfaceKey, roomSurfaceRef, solidTreatment, type SurfaceRef } from '../../model/paint'
-import { assignSurfacePaint, assignSurfaceTreatment } from './paint-commands'
+import {
+  roomSurfaceKey,
+  roomSurfaceRef,
+  solidTreatment,
+  surfaceKey,
+  type SurfaceRef,
+} from '../../model/paint'
+import { assignSurfacePaint, assignSurfaceTreatment, clearSurfacePaint } from './paint-commands'
 
 const SAGE = colorFromHex('#9aa583')
 const SATIN_SAGE = solidTreatment(SAGE, 'satin')
@@ -13,6 +19,11 @@ const recordedFloor = roomSurfaceRef('room-floor', {
 })
 const unrecordedFloor = roomSurfaceRef('room-floor', { id: 'room:faces:x', floorId: 'f1' })
 const RECORDED_ROOM = { roomId: 'room:record:r1', recordId: 'r1' }
+const plainSurfaces: SurfaceRef[] = [
+  { kind: 'wall-face', wallId: 'w1', side: 'left' },
+  { kind: 'floor', floorId: 'f1' },
+  { kind: 'ceiling', floorId: 'f1' },
+]
 
 describe('the command that gives a recorded room its own finish', () => {
   it('names the room and its record beside the key of the room', () => {
@@ -55,13 +66,24 @@ describe('the command that gives a room without a record its own finish', () => 
 })
 
 describe('the command that paints any other surface', () => {
-  const plainSurfaces: SurfaceRef[] = [
-    { kind: 'wall-face', wallId: 'w1', side: 'left' },
-    { kind: 'floor', floorId: 'f1' },
-    { kind: 'ceiling', floorId: 'f1' },
-  ]
-
   it.each(plainSurfaces)('names no room for a $kind', (ref) => {
     expect(assignSurfaceTreatment(ref, SATIN_SAGE).params).not.toHaveProperty('room')
+  })
+})
+
+describe('the command that removes a finish', () => {
+  it('names the record of a room beside the key of the room', () => {
+    expect(clearSurfacePaint(recordedFloor).params).toEqual({
+      key: 'room-floor:r1',
+      roomRecordId: 'r1',
+    })
+  })
+
+  it('names no record for a room that has none', () => {
+    expect(clearSurfacePaint(unrecordedFloor).params).not.toHaveProperty('roomRecordId')
+  })
+
+  it.each(plainSurfaces)('names no record for a $kind', (ref) => {
+    expect(clearSurfacePaint(ref).params).toEqual({ key: surfaceKey(ref) })
   })
 })
