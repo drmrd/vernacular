@@ -18,6 +18,8 @@ const NARROWER_THAN_ANY_OPENING_MM = 10
 const BEYOND_A_HUNDRED_METERS_MM = 200_000
 const PAST_THE_POLE = 95
 const PAST_THE_DATE_LINE = 190
+/** 49 mm under the upper floor of the fixture, which lies at 3000. */
+const INTO_THE_UPPER_FLOOR_MM = 2951
 const CLEAR_OF_THE_WALLS = { x: -5000, y: -5000 }
 
 type Change = (project: Project) => void
@@ -167,6 +169,9 @@ function onNoElement<Name extends StoredBreak['rule']>(
 const NO_ELEMENT_BREAKS = [
   onNoElement('floor/height', 'a floor with no ceiling height', (project) => {
     itemOf(project.floors, ids.upperFloor).defaultCeilingHeight = 0
+  }),
+  onNoElement('floor/story-fit', 'a ceiling that reaches into the floor above', (project) => {
+    groundFloorOf(project).defaultCeilingHeight = INTO_THE_UPPER_FLOOR_MM
   }),
   onNoElement('name/not-empty', 'a blank project name', (project) => {
     project.meta.name = '   '

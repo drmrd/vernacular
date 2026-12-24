@@ -9,6 +9,8 @@ export type RuleNameWithoutDetail =
   | 'element/translation-finite'
   | 'floor/height'
   | 'floor/missing'
+  | 'floor/no-floor-above'
+  | 'floor/story-fit'
   | 'name/not-empty'
   | 'opening/host-wall'
   | 'opening/minimum-width'

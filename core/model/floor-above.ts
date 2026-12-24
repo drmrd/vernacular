@@ -1,11 +1,16 @@
 import { requireRule } from './require-rule'
 import type { Floor, Stair } from './types'
 
-/** The id of the floor with the lowest elevation above `floor`, the first in the list on a tie. */
-export function floorAboveOf(floors: readonly Floor[], floor: Floor): string | undefined {
+/** The floor with the lowest elevation above `floor`, the first in the list on a tie. */
+export function floorAbove(floors: readonly Floor[], floor: Floor): Floor | undefined {
   const higher = floors.filter((candidate) => candidate.elevation > floor.elevation)
   const lowestElevation = Math.min(...higher.map((candidate) => candidate.elevation))
-  return higher.find((candidate) => candidate.elevation === lowestElevation)?.id
+  return higher.find((candidate) => candidate.elevation === lowestElevation)
+}
+
+/** The id of the `floorAbove` of `floor`. */
+export function floorAboveOf(floors: readonly Floor[], floor: Floor): string | undefined {
+  return floorAbove(floors, floor)?.id
 }
 
 /** The id of the floor with the highest elevation below `floor`, the first in the list on a tie. */

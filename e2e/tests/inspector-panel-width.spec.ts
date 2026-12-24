@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { selectAPorchWithSouthStepsAgainstTheFrontWall } from './journeys/porch-steps-support'
-import { gotoEditor, openPlantedProject } from './journeys/support'
+import { gotoEditor, openPlantedProject, selectors } from './journeys/support'
 
 // The inspector panel is narrow. Nothing in it is wider than the panel, so the panel never
 // scrolls sideways, the unit picker of a length field shows whole, and a focus ring has room.
@@ -90,6 +90,19 @@ test.describe('The width of the inspector panel', () => {
       browserName === 'webkit',
       'Headless WebKit does not render the editor shell, so the plan is unreachable',
     )
+  })
+
+  test('holds the floor heights with nothing selected', async ({ page }) => {
+    await gotoEditor(page)
+    // Only a floor with a floor above it shows the structure row.
+    await selectors.addFloorButton(page).click()
+    await page.getByRole('button', { name: 'Ground', exact: true }).click()
+    await expect(inspectorOf(page).getByRole('textbox', { name: 'Story height' })).toBeVisible()
+    await expect(
+      inspectorOf(page).getByRole('textbox', { name: 'Floor structure above' }),
+    ).toBeVisible()
+
+    await expectThePanelToHoldItsContent(page, 'Ceiling height unit')
   })
 
   test('holds the fields of a porch with steps, a railing, supports, and a roof', async ({

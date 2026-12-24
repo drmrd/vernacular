@@ -22,11 +22,11 @@ sourceFiles:
     core/chimney/chimney-segments.ts,
     core/scene/chimney-scene-node.ts,
     core/commands/handlers/chimney-commands.ts,
-    core/commands/handlers/project-commands.ts,
+    core/commands/handlers/project-command-handlers.ts,
     core/export/svg/svg-plan-primitives.ts,
   ]
 status: current
-updated: 2026-12-17
+updated: 2026-12-24
 ---
 
 # ADR-0254: A chimney stack is derived as one segment for each floor it crosses
@@ -46,6 +46,9 @@ tool stays armed ([[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-
 Note, 2026-12-18: a stack now cuts its footprint out of the rooms it overlaps on each floor it
 crosses, which reverses the ruling here that it takes no room area
 ([[ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses]]).
+
+Note, 2026-12-24: the handler that refuses to remove a floor under a stack (decision 5) now stands in
+`core/commands/handlers/project-command-handlers.ts`.
 
 ## Context
 

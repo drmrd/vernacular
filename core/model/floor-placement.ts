@@ -1,6 +1,9 @@
 // Default naming and elevation placement for floors added to a project. Keeps the
 // "above-ground floors read upward as ordinals, basements read downward" policy in
 // one pure module so the command layer and the editor share a single source of truth.
+import { DEFAULT_CEILING_HEIGHT_MM } from './factories'
+import { DEFAULT_FLOOR_SLAB_THICKNESS_MM } from './floor-rules'
+import type { Floor } from './types'
 
 const ORDINAL_SUFFIX_OTHER = 'th'
 // Suffix by units digit: index 0 and 4 through 9 fall back to "th", so only the
@@ -22,10 +25,6 @@ export function ordinalLabel(value: number): string {
   return `${value}${suffix}`
 }
 
-// Default storey rise (finished-floor to finished-floor) for a freshly added
-// floor. Users adjust it afterward through setFloorElevation; this only seeds a
-// sensible, well-ordered default.
-export const DEFAULT_FLOOR_TO_FLOOR_MM = 3000
 const GROUND_ELEVATION_MM = 0
 const FLOOR_NAME_SUFFIX = ' Floor'
 
@@ -35,25 +34,33 @@ export interface PlannedFloor {
   elevation: number
 }
 
+/** The sizes of a floor that decide where the next floor goes. */
+type StoryHeights = Pick<Floor, 'elevation' | 'defaultCeilingHeight'>
+
+function elevationsOf(floors: readonly StoryHeights[]): number[] {
+  return floors.map((floor) => floor.elevation)
+}
+
 function countAtOrAboveGround(elevations: readonly number[]): number {
   return elevations.filter((elevation) => elevation >= GROUND_ELEVATION_MM).length
 }
 
-// An empty stack sits one storey below ground so the first added upper floor
-// lands exactly at ground level (0).
-function highestElevation(elevations: readonly number[]): number {
-  return elevations.length === 0
-    ? GROUND_ELEVATION_MM - DEFAULT_FLOOR_TO_FLOOR_MM
-    : Math.max(...elevations)
+// Never under one floor structure below ground, so the first upper floor of a stack that is empty
+// or holds only basements lands at ground level (0) or above.
+function highestCeiling(floors: readonly StoryHeights[]): number {
+  return Math.max(
+    GROUND_ELEVATION_MM - DEFAULT_FLOOR_SLAB_THICKNESS_MM,
+    ...floors.map((floor) => floor.elevation + floor.defaultCeilingHeight),
+  )
 }
 
 // Above-ground floors number upward from the ground: with only a ground floor
-// present the next one is the "2nd Floor", and it stacks one storey higher.
-export function planUpperFloor(elevations: readonly number[]): PlannedFloor {
-  const ordinal = ordinalLabel(countAtOrAboveGround(elevations) + 1)
+// present the next one is the "2nd Floor", and its floor structure sits on the highest ceiling.
+export function planUpperFloor(floors: readonly StoryHeights[]): PlannedFloor {
+  const ordinal = ordinalLabel(countAtOrAboveGround(elevationsOf(floors)) + 1)
   return {
     name: `${ordinal}${FLOOR_NAME_SUFFIX}`,
-    elevation: highestElevation(elevations) + DEFAULT_FLOOR_TO_FLOOR_MM,
+    elevation: highestCeiling(floors) + DEFAULT_FLOOR_SLAB_THICKNESS_MM,
   }
 }
 
@@ -79,11 +86,13 @@ function lowestElevation(elevations: readonly number[]): number {
   return elevations.length === 0 ? GROUND_ELEVATION_MM : Math.min(...elevations)
 }
 
-// Basements descend from the ground: the first sits one storey below the lowest
-// existing floor at a negative elevation, keeping above/below ordering by sign.
-export function planBasement(elevations: readonly number[]): PlannedFloor {
+// Basements descend from the ground: the first sits a default ceiling and a floor structure below
+// the lowest existing floor at a negative elevation, keeping above/below ordering by sign.
+export function planBasement(floors: readonly StoryHeights[]): PlannedFloor {
+  const elevations = elevationsOf(floors)
+  const storyHeight = DEFAULT_CEILING_HEIGHT_MM + DEFAULT_FLOOR_SLAB_THICKNESS_MM
   return {
     name: defaultBasementName(countBelowGround(elevations) + 1),
-    elevation: lowestElevation(elevations) - DEFAULT_FLOOR_TO_FLOOR_MM,
+    elevation: lowestElevation(elevations) - storyHeight,
   }
 }

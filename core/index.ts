@@ -73,12 +73,12 @@ export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
 export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
-export { floorAboveOf, floorBelowOf } from './model/floor-above'
+export { floorAbove, floorAboveOf, floorBelowOf } from './model/floor-above'
+export { storyHeightUpTo } from './model/story-height'
 export { isBlankName } from './model/name-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
-  DEFAULT_FLOOR_TO_FLOOR_MM,
   defaultBasementName,
   ordinalLabel,
   planBasement,
@@ -268,6 +268,7 @@ export type {
   ReorderFloorParams,
   SetFloorCeilingHeightParams,
   SetFloorElevationParams,
+  SetStoryHeightParams,
   SetFloorPeriodParams,
   SetFloorStyleParams,
   SetProjectPeriodParams,
@@ -282,25 +283,27 @@ export {
   REORDER_FLOOR,
   SET_FLOOR_CEILING_HEIGHT,
   SET_FLOOR_ELEVATION,
+  SET_STORY_HEIGHT,
   SET_FLOOR_PERIOD,
   SET_FLOOR_STYLE,
   SET_PROJECT_PERIOD,
   SET_PROJECT_STYLE,
   SET_UNITS,
   addFloor,
-  registerProjectCommands,
   removeFloor,
   renameFloor,
   renameProject,
   reorderFloor,
   setFloorCeilingHeight,
   setFloorElevation,
+  setStoryHeight,
   setFloorPeriod,
   setFloorStyle,
   setProjectPeriod,
   setProjectStyle,
   setUnits,
 } from './commands/handlers/project-commands'
+export { registerProjectCommands } from './commands/handlers/project-command-handlers'
 export type {
   AddChimneyParams,
   ChimneyChanges,
@@ -669,11 +672,8 @@ export { signedArea, loopWorldNormal, canonicalOuterLoop, canonicalHoleLoop } fr
 export { wallVerticalSpan, floorSlabVerticalSpan } from './scene/vertical-datum'
 export { wallHeight } from './scene/wall-height'
 export { ceilingHeight } from './scene/ceiling-height'
-export {
-  DEFAULT_FLOOR_SLAB_THICKNESS_MM,
-  floorSlabThickness,
-  roomSlabThickness,
-} from './scene/floor-slab'
+export { DEFAULT_FLOOR_SLAB_THICKNESS_MM, floorStructureDepth } from './model/floor-rules'
+export { floorSlabThickness, roomSlabThickness } from './scene/floor-slab'
 export type { Contour, ContourSegment } from './scene/contour'
 export { openingVoidContour, rectangularVoidContour } from './scene/opening-void'
 export type {

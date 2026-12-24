@@ -6,6 +6,11 @@ import type { LiveEdit } from './use-live-edit'
 /** How long typing rests before the value that stands is applied. */
 export const LIVE_ENTRY_PAUSE_MS = 300
 
+// An owner can work a value out from other numbers, such as the difference of two elevations, and
+// give it back off in its last digits. A field holds a length, an angle, or a pitch, so this bounds
+// rounding only and is no length tolerance.
+const READ_BACK_ROUNDING = 1e-9
+
 /** How a live field ends the edit that takes its values. */
 export type LiveEntryEdit = Pick<LiveEdit, 'commit' | 'cancel'>
 
@@ -65,6 +70,12 @@ interface SentValue {
   refusal: string | null
 }
 
+/** Whether the stored value is the one sent, within the rounding of working it out. */
+function readsBackAs(stored: number | undefined, sent: number | undefined): boolean {
+  if (stored === undefined || sent === undefined) return stored === sent
+  return Math.abs(stored - sent) <= READ_BACK_ROUNDING
+}
+
 /** A stored value and the text that shows it. */
 interface ShownValue {
   value: number | undefined
@@ -83,7 +94,7 @@ function useEditValues({ liveEdit, storedValue, storedText, draft }: LiveEntryOp
   const [seenValue, setSeenValue] = useState(storedValue)
   if (seenValue !== storedValue) {
     setSeenValue(storedValue)
-    if (storedValue !== sent?.value) {
+    if (!readsBackAs(storedValue, sent?.value)) {
       setSent(undefined)
       setFirst(stored)
     }

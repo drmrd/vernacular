@@ -1,6 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { elapse, installFakeClock } from './live-field-test-support'
+import { DEFAULT_METRIC_PREFERENCES } from '../../core'
+import {
+  elapse,
+  fieldOwner,
+  installFakeClock,
+  renderOwnedField,
+  typingUser,
+} from './live-field-test-support'
+import { LengthField } from './length-field'
 import { renderLiveLengthField } from './length-field-live-test-support'
 import { LIVE_ENTRY_PAUSE_MS } from './use-live-entry'
 
@@ -77,5 +85,57 @@ describe('a live length field during a text composition', () => {
     elapse(LIVE_ENTRY_PAUSE_MS)
 
     expect(sent()).toEqual([1200, 1500])
+  })
+})
+
+// Shown as "2.7", which reads as another number than the stored one.
+const FINE_MM = 2700.4
+const ROUNDING_MM = 5e-13
+const SMALL_CHANGE_MM = 1e-6
+
+/**
+ * A live field on 2700.4 mm that has applied 3.1 m, over an owner that works its value out from
+ * other numbers: what it gives back is off from what it was sent in the last digits.
+ */
+async function fieldThatReadsBackRounded() {
+  const owner = fieldOwner<number>(FINE_MM)
+  renderOwnedField(owner, (valueMm) => (
+    <LengthField
+      inputId="story-height"
+      label="Story height"
+      valueMm={valueMm === FINE_MM ? valueMm : valueMm + ROUNDING_MM}
+      preferences={DEFAULT_METRIC_PREFERENCES}
+      onCommitMm={owner.send}
+      liveEdit={owner.liveEdit}
+    />
+  ))
+  const input = screen.getByRole('textbox', { name: 'Story height' })
+  const user = typingUser()
+  const retype = async (text: string) => {
+    await user.clear(input)
+    await user.type(input, text)
+    elapse(LIVE_ENTRY_PAUSE_MS)
+  }
+  await retype('3.1')
+  const sent = () => owner.send.mock.calls.map(([mm]) => mm)
+  return { ...owner, retype, sent }
+}
+
+describe('a live length field whose value reads back off by rounding', () => {
+  it('restores the value from before the edit when its text is typed again', async () => {
+    const { retype, sent } = await fieldThatReadsBackRounded()
+
+    await retype('2.7')
+
+    expect(sent()).toEqual([3100, FINE_MM])
+  })
+
+  it('still goes on from a value that was changed elsewhere by a little', async () => {
+    const { retype, sent, changeElsewhere } = await fieldThatReadsBackRounded()
+
+    changeElsewhere(3100 + SMALL_CHANGE_MM)
+    await retype('2.7')
+
+    expect(sent()).toEqual([3100, 2700])
   })
 })

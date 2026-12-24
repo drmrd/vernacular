@@ -73,8 +73,8 @@ export interface LengthFieldProps {
  * A unit-aware length input whose entry unit is user-selectable via a segmented
  * picker, decoupled from how values are displayed elsewhere. The text holds a bare
  * magnitude in the chosen entry unit; an unparseable entry dispatches nothing and
- * keeps its text. Shared by the opening, furniture, wall, and room inspectors and the site
- * panel's ground level field. The text follows `valueMm` unless it holds an uncommitted edit.
+ * keeps its text. Shared by the opening, furniture, wall, and room inspectors, the floor heights
+ * section, and the site panel's ground level field. The text follows `valueMm` unless it holds an uncommitted edit.
  */
 export function LengthField(props: LengthFieldProps): ReactElement {
   const { inputId, label, valueMm, preferences, notice, readOnly } = props

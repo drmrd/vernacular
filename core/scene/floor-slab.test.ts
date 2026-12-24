@@ -42,6 +42,15 @@ describe('floorStructureDepthOverFloorBelow', () => {
     expect(floorStructureDepthOverFloorBelow([story('ground', 0), upper], upper)).toBe(depth)
   })
 
+  it('is 50, not the placeholder, when rounding leaves the gap just under 50 mm', () => {
+    // 1 inch up, a 92 inch ceiling, then 50 mm: in binary the gap comes out just under 50.
+    const upper = story('upper', 2412.2)
+
+    expect(floorStructureDepthOverFloorBelow([story('ground', 25.4, 2336.8), upper], upper)).toBe(
+      50,
+    )
+  })
+
   it('works the same over a basement below elevation zero', () => {
     const ground = story('ground', 0)
 

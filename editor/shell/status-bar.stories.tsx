@@ -5,8 +5,8 @@ import { StatusBar, type StatusBarProps } from './status-bar'
 import type { FloorSummary } from './floor-switcher'
 
 const FLOORS: FloorSummary[] = [
-  { id: 'ground', name: 'Ground Floor' },
-  { id: 'first', name: 'First Floor' },
+  { id: 'ground', name: 'Ground Floor', elevation: 0, defaultCeilingHeight: 2438 },
+  { id: 'first', name: 'First Floor', elevation: 2688, defaultCeilingHeight: 2438 },
 ]
 
 function StatusBarController(props: Omit<StatusBarProps, 'activeFloorId' | 'onSelectFloor'>) {

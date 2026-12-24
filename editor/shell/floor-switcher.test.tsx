@@ -5,9 +5,21 @@ import { FloorSwitcher } from './floor-switcher'
 
 afterEach(cleanup)
 
+const CEILING_MM = 2438
+
 const floors = [
-  { id: 'f1', name: 'Ground' },
-  { id: 'f2', name: 'Upper' },
+  { id: 'f1', name: 'Ground', elevation: 0, defaultCeilingHeight: CEILING_MM },
+  { id: 'f2', name: 'Upper', elevation: 0, defaultCeilingHeight: CEILING_MM },
+]
+
+const groundOnly = [
+  { id: 'ground', name: 'Ground', elevation: 0, defaultCeilingHeight: CEILING_MM },
+]
+
+const threeStories = [
+  { id: 'ground', name: 'Ground', elevation: 0, defaultCeilingHeight: CEILING_MM },
+  { id: 'basement', name: 'Basement', elevation: -3000, defaultCeilingHeight: CEILING_MM },
+  { id: 'upper', name: '2nd Floor', elevation: 3000, defaultCeilingHeight: CEILING_MM },
 ]
 
 describe('FloorSwitcher selection and ordering', () => {
@@ -39,11 +51,7 @@ describe('FloorSwitcher selection and ordering', () => {
   it('orders floors from the highest elevation down so basements sit at the bottom', () => {
     render(
       <FloorSwitcher
-        floors={[
-          { id: 'ground', name: 'Ground', elevation: 0 },
-          { id: 'basement', name: 'Basement', elevation: -3000 },
-          { id: 'upper', name: '2nd Floor', elevation: 3000 },
-        ]}
+        floors={threeStories}
         activeFloorId="ground"
         onSelectFloor={vi.fn()}
         onAddFloor={vi.fn()}
@@ -118,7 +126,7 @@ describe('FloorSwitcher floor creation and rename', () => {
 
     render(
       <FloorSwitcher
-        floors={[{ id: 'ground', name: 'Ground', elevation: 0 }]}
+        floors={groundOnly}
         activeFloorId="ground"
         onSelectFloor={vi.fn()}
         onAddFloor={onAddFloor}
@@ -127,7 +135,7 @@ describe('FloorSwitcher floor creation and rename', () => {
 
     await user.click(screen.getByRole('button', { name: /add floor/i }))
 
-    expect(onAddFloor).toHaveBeenCalledWith({ name: '2nd Floor', elevation: 3000 })
+    expect(onAddFloor).toHaveBeenCalledWith({ name: '2nd Floor', elevation: 2688 })
   })
 
   it('adds a basement below the ground with a negative elevation', async () => {
@@ -136,7 +144,7 @@ describe('FloorSwitcher floor creation and rename', () => {
 
     render(
       <FloorSwitcher
-        floors={[{ id: 'ground', name: 'Ground', elevation: 0 }]}
+        floors={groundOnly}
         activeFloorId="ground"
         onSelectFloor={vi.fn()}
         onAddFloor={onAddFloor}
@@ -145,7 +153,7 @@ describe('FloorSwitcher floor creation and rename', () => {
 
     await user.click(screen.getByRole('button', { name: /add basement/i }))
 
-    expect(onAddFloor).toHaveBeenCalledWith({ name: 'Basement', elevation: -3000 })
+    expect(onAddFloor).toHaveBeenCalledWith({ name: 'Basement', elevation: -2688 })
   })
 
   it('renames the active floor inline and reports the committed name', async () => {
@@ -154,7 +162,7 @@ describe('FloorSwitcher floor creation and rename', () => {
 
     render(
       <FloorSwitcher
-        floors={[{ id: 'f1', name: 'Ground', elevation: 0 }]}
+        floors={floors.slice(0, 1)}
         activeFloorId="f1"
         onSelectFloor={vi.fn()}
         onAddFloor={vi.fn()}

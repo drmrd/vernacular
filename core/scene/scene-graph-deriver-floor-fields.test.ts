@@ -22,7 +22,7 @@ const EVERY_KIND = [
   'porch',
   'chimney',
 ]
-const NEW_CEILING_HEIGHT_MM = 3500
+const NEW_CEILING_HEIGHT_MM = 2700
 const NEW_ELEVATION_MM = 150
 const NEW_NAME = 'Parlor floor'
 /** The element ids of a floor start with this prefix. */

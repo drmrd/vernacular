@@ -6,8 +6,8 @@ import { StatusBar } from './status-bar'
 afterEach(cleanup)
 
 const floors = [
-  { id: 'f1', name: 'Ground' },
-  { id: 'f2', name: 'Upper' },
+  { id: 'f1', name: 'Ground', elevation: 0, defaultCeilingHeight: 2438 },
+  { id: 'f2', name: 'Upper', elevation: 2688, defaultCeilingHeight: 2438 },
 ]
 
 describe('StatusBar', () => {

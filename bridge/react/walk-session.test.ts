@@ -26,7 +26,7 @@ import {
 } from './walk-session'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
-// The default floor-to-floor height puts the second floor 3000mm above the ground-floor datum.
+// The second floor of these tests stands 3000mm above the ground-floor datum.
 const UPPER_FLOOR_ELEVATION_MM = 3000
 
 // A pose a walker left behind mid-tour: off the origin, turned away from the

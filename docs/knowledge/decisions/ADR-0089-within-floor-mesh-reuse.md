@@ -22,7 +22,7 @@ sourceFiles:
     bridge/react/near-wall-fade.tsx,
   ]
 status: current
-updated: 2026-11-18
+updated: 2026-12-24
 ---
 
 # ADR-0089: Within-floor mesh reuse in the three-dimensional preview
@@ -181,3 +181,11 @@ that edit rebuilds the floor's wall sub-group rather than reusing it. The rule i
 2026-11-18 update of [[ADR-0018-scene-graph-derivation]]. For the `set-ceiling-height`
 edit, the rebuild count baseline in `tests/performance/baseline-scene-rebuild.json` went
 from 0 rebuilt wall groups to 1.
+
+## Update (2026-12-24): an elevation edit rebuilds the floor whole
+
+The decision above says that an elevation edit reuses the meshes at the new height. The material
+provider of a floor anchors images and patterns at the elevation it was made with, so the reused
+meshes kept them at the old height. A floor that moves is now rebuilt whole, as after a paint edit
+([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]],
+decision 18).

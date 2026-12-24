@@ -14,9 +14,9 @@ export default meta
 type Story = StoryObj<typeof FloorSwitcher>
 
 const FLOORS: FloorSummary[] = [
-  { id: 'basement', name: 'Basement', elevation: -3000 },
-  { id: 'ground', name: 'Ground Floor', elevation: 0 },
-  { id: 'first', name: 'First Floor', elevation: 3000 },
+  { id: 'basement', name: 'Basement', elevation: -2688, defaultCeilingHeight: 2438 },
+  { id: 'ground', name: 'Ground Floor', elevation: 0, defaultCeilingHeight: 2438 },
+  { id: 'first', name: 'First Floor', elevation: 2688, defaultCeilingHeight: 2438 },
 ]
 
 function FloorSwitcherController() {

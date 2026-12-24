@@ -18,7 +18,7 @@ import { createEditorSession } from './editor-session'
 const GROUND = 'floor-ground'
 const UPPER = 'floor-upper'
 const UPPER_ELEVATION_MM = 2800
-const NEW_CEILING_HEIGHT_MM = 3500
+const NEW_CEILING_HEIGHT_MM = 2700
 const ROOM_WIDTH_MM = 4000
 const ROOM_DEPTH_MM = 3000
 

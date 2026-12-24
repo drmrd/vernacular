@@ -8,6 +8,7 @@ export const RENAME_FLOOR = 'project/rename-floor'
 export const REORDER_FLOOR = 'project/reorder-floor'
 export const SET_FLOOR_CEILING_HEIGHT = 'project/set-floor-ceiling-height'
 export const SET_FLOOR_ELEVATION = 'project/set-floor-elevation'
+export const SET_STORY_HEIGHT = 'project/set-story-height'
 export const SET_FLOOR_PERIOD = 'project/set-floor-period'
 export const SET_FLOOR_STYLE = 'project/set-floor-style'
 export const SET_PROJECT_PERIOD = 'project/set-period'
@@ -49,6 +50,12 @@ export interface SetFloorElevationParams {
   elevation: number
 }
 
+export interface SetStoryHeightParams {
+  floorId: string
+  // From this floor up to the next higher one. No floor stores it.
+  height: number
+}
+
 export interface SetFloorPeriodParams {
   floorId: string
   // A floor override is clearable: `undefined` removes the override so the floor
@@ -87,6 +94,7 @@ export interface FloorAndProjectCommands {
   [REORDER_FLOOR]: ReorderFloorParams
   [SET_FLOOR_CEILING_HEIGHT]: SetFloorCeilingHeightParams
   [SET_FLOOR_ELEVATION]: SetFloorElevationParams
+  [SET_STORY_HEIGHT]: SetStoryHeightParams
   [SET_FLOOR_PERIOD]: SetFloorPeriodParams
   [SET_FLOOR_STYLE]: SetFloorStyleParams
   [SET_PROJECT_PERIOD]: SetProjectPeriodParams

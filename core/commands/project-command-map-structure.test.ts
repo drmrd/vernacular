@@ -198,6 +198,7 @@ describe('the floor and project commands', () => {
         projects.RENAME_FLOOR,
         projects.SET_FLOOR_CEILING_HEIGHT,
         projects.SET_FLOOR_ELEVATION,
+        projects.SET_STORY_HEIGHT,
       ].sort(),
     )
   })
@@ -238,6 +239,9 @@ describe('the floor and project commands', () => {
     >()
     expectTypeOf(projects.setFloorElevation).returns.toEqualTypeOf<
       ProjectCommand<typeof projects.SET_FLOOR_ELEVATION>
+    >()
+    expectTypeOf(projects.setStoryHeight).returns.toEqualTypeOf<
+      ProjectCommand<typeof projects.SET_STORY_HEIGHT>
     >()
     expectTypeOf(projects.renameFloor).returns.toEqualTypeOf<
       ProjectCommand<typeof projects.RENAME_FLOOR>

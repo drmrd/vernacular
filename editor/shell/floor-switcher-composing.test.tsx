@@ -10,6 +10,8 @@ const COMPOSITION_KEY_CODE = 229
 
 const NEW_NAME = 'Cellar'
 
+const FLOORS = [{ id: 'f1', name: 'Ground', elevation: 0, defaultCeilingHeight: 2438 }]
+
 // The user-event library does not model input-method composition, so the keys of a
 // composition are fired as raw keydown events with the init that a browser sends.
 async function startRenameWithTypedName() {
@@ -17,7 +19,7 @@ async function startRenameWithTypedName() {
   const onRenameFloor = vi.fn()
   render(
     <FloorSwitcher
-      floors={[{ id: 'f1', name: 'Ground', elevation: 0 }]}
+      floors={FLOORS}
       activeFloorId="f1"
       onSelectFloor={vi.fn()}
       onAddFloor={vi.fn()}

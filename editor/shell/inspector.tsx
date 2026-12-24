@@ -13,6 +13,7 @@ import { useElementLabels } from '../elements/use-element-labels'
 import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
+import { FloorHeightsSection } from './floor-heights-section'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
 
@@ -39,20 +40,22 @@ function planIsEmpty(graph: SceneGraph): boolean {
   )
 }
 
-interface SelectionInspectorProps {
+interface NothingSelectedContentProps {
+  session: EditorSession
   graph: SceneGraph
-  selectedIds: ReadonlySet<string>
 }
 
-// The selection-driven content: any non-empty selection renders nothing here (each kind is
-// edited through its registry entry); an empty selection shows the first-run cue or the
-// nothing-selected hint.
-function SelectionInspector({ graph, selectedIds }: SelectionInspectorProps) {
-  if (selectedIds.size > 0) {
-    return null
-  }
+function NothingSelectedContent({ session, graph }: NothingSelectedContentProps) {
+  const activeFloorId = useActiveFloorId()
+  const project = session.getProject()
+  const floor = activeFloor(project, activeFloorId)
   return (
-    <p className="inspector__empty">{planIsEmpty(graph) ? FIRST_RUN_CUE : NOTHING_SELECTED_HINT}</p>
+    <>
+      {floor !== undefined && <FloorHeightsSection project={project} floor={floor} />}
+      <p className="inspector__empty">
+        {planIsEmpty(graph) ? FIRST_RUN_CUE : NOTHING_SELECTED_HINT}
+      </p>
+    </>
   )
 }
 
@@ -133,7 +136,7 @@ export function Inspector() {
       </div>
       {title !== undefined ? <h3 className="inspector__component-title">{title}</h3> : null}
       <EntrySection session={session} graph={graph}>
-        <SelectionInspector graph={graph} selectedIds={selectedIds} />
+        {count === 0 ? <NothingSelectedContent session={session} graph={graph} /> : null}
       </EntrySection>
       <TransformPanel session={session} selectedIds={selectedIds} />
     </div>

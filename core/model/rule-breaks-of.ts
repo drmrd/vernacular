@@ -4,7 +4,7 @@ import { roomIdFromRecord } from '../topology/room-ids'
 import { roomElementOf } from '../topology/room-key'
 import { requireDimensionLength } from './dimension-rules'
 import { requireFloorAbove } from './floor-above'
-import { requireCeilingHeight } from './floor-rules'
+import { requireCeilingHeight, requireStoryFit } from './floor-rules'
 import {
   requireFurnitureElevation,
   requireFurnitureFootprint,
@@ -25,12 +25,13 @@ import { requireWallLength, requireWallThickness } from './wall-rules'
 export type { RuleBreak } from './rule-break'
 
 /** The breaks of a floor's own values, and of what each element on it breaks by itself. */
-function floorBreaks(floor: Floor, { meta }: Project): RuleBreak[] {
+function floorBreaks(floor: Floor, { meta, floors }: Project): RuleBreak[] {
   return [
     ...breaksOf(
       [],
       () => requireName(floor.name),
       () => requireCeilingHeight(floor.defaultCeilingHeight, meta.units),
+      () => requireStoryFit(floor, floors),
     ),
     ...floor.walls.flatMap((wall) =>
       breaksOf(

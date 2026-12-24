@@ -2,7 +2,20 @@
 slug: decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below
 title: 'ADR-0295: The floor structure of a story reaches down to the wall tops of the story below'
 type: decision
-tags: [three-dimensional, floor-slab, rooms, derived-geometry, scene-graph, depth, picking, stories]
+tags:
+  [
+    three-dimensional,
+    floor-slab,
+    rooms,
+    derived-geometry,
+    scene-graph,
+    depth,
+    picking,
+    stories,
+    domain-rules,
+    commands,
+    inspector,
+  ]
 related:
   [
     decisions/ADR-0062-three-dimensional-floor-slabs-and-ceilings,
@@ -14,12 +27,21 @@ related:
     decisions/ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates,
     decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
     decisions/ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses,
+    decisions/ADR-0179-domain-rules-in-command-handlers,
+    decisions/ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field,
   ]
 sourceFiles:
   [
     docs/specs/2026-12-18-command-layer.md,
     docs/specs/2026-12-04-roofs-and-porches.md,
     core/model/floor-above.ts,
+    core/model/floor-placement.ts,
+    core/model/floor-rules.ts,
+    core/model/rule-breaks-of.ts,
+    core/model/story-height.ts,
+    core/commands/handlers/floor-and-project-command-types.ts,
+    core/commands/handlers/project-commands.ts,
+    core/commands/handlers/project-command-handlers.ts,
     core/scene/floor-slab.ts,
     core/scene/bay-node-id.ts,
     core/scene/room-nodes.ts,
@@ -40,9 +62,15 @@ sourceFiles:
     engine/scene/edge-overlay.ts,
     engine/scene/geometry-utils.ts,
     engine/scene-view/room-scene-node-equal.ts,
+    engine/scene-view/floor-build.ts,
+    engine/scene-view/framed-scene-reconciler.ts,
     engine/materials/material-provider.ts,
     engine/materials/role-appearance.ts,
     engine/materials/surface-material-provider.ts,
+    editor/shell/floor-heights-section.tsx,
+    editor/shell/floor-switcher.tsx,
+    editor/shell/inspector.tsx,
+    editor/shell/use-add-floor.ts,
     app/harness-environment.ts,
     app/harness-environment-story-joint.ts,
     app/harness-paint.ts,
@@ -50,6 +78,7 @@ sourceFiles:
     bridge/react/scene-harness-camera-pose.ts,
     bridge/react/story-joint-harness-fixtures.ts,
     e2e/tests/scene-visual-regression.spec.ts,
+    e2e/tests/journeys/set-the-heights-of-a-floor.spec.ts,
   ]
 status: current
 updated: 2026-12-24
@@ -59,9 +88,10 @@ updated: 2026-12-24
 
 ## Status
 
-Current. It covers the geometry of issue #1754 and the finish of the band. The finish and click
-behavior in decision 8 is a default, open to change. "Not built yet" below lists the rest of that
-issue.
+Current. It covers all of issue #1754: the geometry, the finish of the band, and the heights of a
+floor (decisions 14 to 18, added on 2026-12-24). Three choices are defaults, open to change: the
+finish and click behavior in decision 8, the 250 mm and the untouched files in decision 15, and the
+place and wording of the fields in decision 17. "Not built yet" below names what is left out.
 
 This record supersedes in part [[ADR-0062-three-dimensional-floor-slabs-and-ceilings]]: the 250 mm
 placeholder is no longer the slab thickness of a floor that has another floor below it. It extends
@@ -73,7 +103,7 @@ placeholder is no longer the slab thickness of a floor that has another floor be
 
 A project stores the elevation and the ceiling height of each floor. The walls of a floor end at its
 ceiling height, and every floor slab was 250 mm thick. Nothing made the three sizes agree. A new
-floor has a ceiling height of 2438 mm, and Add floor puts the next floor 3000 mm higher. The lower
+floor has a ceiling height of 2438 mm, and Add floor put the next floor 3000 mm higher. The lower
 walls then stopped at 2438 mm, the slab above them started at 2750 mm, and an open slot 312 mm high
 ran around the house.
 
@@ -82,7 +112,8 @@ ran around the house.
 1. **The depth of a floor structure is derived from the floor below.** It is the elevation of the
    floor minus the wall tops below, which are the elevation of the floor below plus its
    `defaultCeilingHeight`. The floor below is the one with the next lower elevation, and on a tie
-   the first in the list (`floorBelowOf`). With the default sizes the depth is 562 mm.
+   the first in the list (`floorBelowOf`). A story made with the default sizes from before decision 15,
+   3000 mm from floor to floor over a ceiling of 2438 mm, has a depth of 562 mm.
 
 2. **Two cases keep the 250 mm placeholder.** One is the lowest floor, which has nothing to reach
    down to. The other is a floor less than 50 mm above the wall tops below, or lower than they are.
@@ -197,14 +228,65 @@ ran around the house.
     the precision that a geometry stores. At a corner the inset keeps the ends apart, and both lines
     stay.
 
+14. **A ceiling must leave at least 50 mm for the floor above.** The rule `floor/story-fit` compares
+    a floor with the next higher one (`floorAbove`, the first in the list on a tie) and refuses a
+    change that leaves less than 50 mm between the wall tops and that floor. This is the limit of
+    decision 2. It keeps a ceiling out of the floor above and does not judge whether a structure
+    would carry a load. `floorStructureDepth` in `core/model/floor-rules.ts` gives the depth to the
+    rule and to the drawn slab, and it takes a depth within `LENGTH_TOLERANCE_MM` (0.001 mm) of 50 mm
+    as 50 mm. Heights typed in inches can miss the limit by rounding, and with the tolerance they
+    pass.
+
+    Add floor and the commands for the ceiling height, the elevation, and the story height all ask
+    the rule. A file that breaks it opens unchanged, and `ruleBreaksOf` lists the floor. An edit of
+    such a file is accepted as long as no ceiling reaches further into the floor above than it did.
+
+15. **A new floor or basement gets a 250 mm floor structure.** Add floor puts the new floor 250 mm
+    above the highest ceiling of any floor, and never below elevation 0. Over a ground floor with the
+    default ceiling, that is 2688 mm. Add basement puts the new floor 2688 mm below the lowest one,
+    which is the default ceiling height plus 250 mm. Both read the number that is also the
+    placeholder of decision 2. Files made before keep the elevations they store. A story of 3000 mm
+    in such a file shows its 562 mm band until the user sets another height. When a rule refuses the
+    new floor, a notification gives the reason (`editor/shell/use-add-floor.ts`).
+
+16. **One command sets the story height and moves the floors beyond it.** The story height runs from
+    a floor to the next higher one. It is worked out and not stored. `project/set-story-height` adds
+    the difference to the elevation of every floor above, in one undo step, and leaves the active
+    floor and any floor level with it where they are. For a floor below elevation 0 it goes the other
+    way: that floor, the floors level with it, and all floors under it move, so a deeper basement does
+    not lift the house. Ceiling heights stay, and the structure above the floor takes up the
+    difference.
+
+    The height must be above 0 and at most 100 m (`floor/height`), and the rule of decision 14 holds.
+    With no floor above there is no story height, and the command refuses with `floor/no-floor-above`.
+    A height within the length tolerance of the one that stands changes nothing and leaves no undo
+    step.
+
+17. **With nothing selected, the inspector shows the heights of the active floor.** The group "Floor
+    heights" stands above the hint that nothing is selected. "Ceiling height" is always there. "Story
+    height" and "Floor structure above" are there only when another floor is higher, so the top floor,
+    a floor level with it, and the only floor have neither. A project with no floors shows no group.
+    The ceiling and story heights are live fields: each applies its value after a pause in typing, as
+    one undo step, and shows a refusal under itself
+    ([[ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field]]).
+    The story height carries the note "From this floor to the floor above", and a refusal takes the
+    place of the note while it stands. A new ceiling height moves no floor. The floor structure
+    follows from the other two and takes no entry. In a file that breaks decision 14 it shows the real
+    depth, which can be negative, while the 3D view draws 250 mm.
+
+18. **A floor that moves is rebuilt whole in the 3D view.** The material provider of a floor anchors
+    images and patterns at the elevation it was made with. `sharesMaterialLineage` in
+    `engine/scene-view/floor-build.ts` now compares that elevation as well as the paint and the
+    images. Without this the courses on a moved floor kept their old height and no longer met those of
+    the story below.
+
 ## Not built yet
 
-These parts of issue #1754 are planned. Their defaults are open to change.
-
-- A rule for the fit of a story refuses a ceiling that reaches into the floor above.
-- Add floor puts a new story on a 250 mm structure. It still uses 3000 mm from floor to floor.
-- A command sets the height of a story and moves the floors beyond it. With nothing selected, the
-  inspector shows the heights of the active floor. No control edits them today.
+- No control sets the elevation of one floor by itself. The command `setFloorElevation` exists, but
+  in the editor only the story height changes a stored elevation, so a user cannot raise the whole
+  house.
+- An old file gets no offer to move its upper floors down onto a 250 mm structure. The user sets the
+  height of each story by hand.
 
 ## Alternatives considered
 
@@ -214,8 +296,8 @@ These parts of issue #1754 are planned. Their defaults are open to change.
   Roofs and porches read the wall height as their plate height and would need a second value.
   Rejected.
 - **Change only the spacing that Add floor uses.** Every existing file would keep its slot, and a
-  later edit of a ceiling height or an elevation would open a new one. Rejected as the whole fix. It
-  is one of the planned parts above.
+  later edit of a ceiling height or an elevation would open a new one. Rejected as the whole fix.
+  Decision 15 does it as one part.
 - **Store the depth.** Two elevations and a ceiling height already fix it, so a stored depth could
   only disagree with them. When floors get layered assemblies, the depth of the assembly is a real
   fourth size, and this derivation can check its fit. Rejected for now.
@@ -229,8 +311,8 @@ These parts of issue #1754 are planned. Their defaults are open to change.
 ## Consequences
 
 - The slot closes under every upper room whose next lower floor lies under it, and no file is
-  changed. A two-story project with the default sizes shows a band 562 mm deep, which is true to the
-  sizes it stores but deeper than most real floors.
+  changed. A two-story project made with the earlier spacing shows a band 562 mm deep, which is true
+  to the sizes it stores but deeper than most real floors. A new one shows 250 mm.
 - Walls keep their flat top at the ceiling height, so roofs, porches, and bays derive as before. The
   structure follows the outline of the upper rooms, so an overhang and a story that covers only part
   of the one below need no special case.
@@ -240,6 +322,11 @@ These parts of issue #1754 are planned. Their defaults are open to change.
   reaches the rooms of the floor above, and a new elevation reaches the rooms of the floor that
   moves and of the floor above it, in each case where the depth changes. In the reference project of
   `tests/performance/`, raising the ceiling of the ground floor rebuilds 20 rooms where it rebuilt 10.
+- In the 3D view a new elevation rebuilds everything on the floor that moves, and a new story height
+  does so for each floor it moves. The cost on a tall house has not been measured. Typing
+  adds one such rebuild for each pause.
+- Edits of a floor's ceiling height, elevation, or story height that used to be accepted can now be
+  refused.
 - An edit on the floor below also rebuilds an upper room when it changes the stretches of that
   room's outline that lie over a ceiling.
 - A paint color or an image on an outer face of an upper wall now covers the band under it, in
@@ -265,9 +352,9 @@ These parts of issue #1754 are planned. Their defaults are open to change.
   hangs inside it in plain sight, and the edge overlay draws no line along its foot. See #1775.
 - The depth is one number for each floor, taken from the next lower floor even when that floor lies
   under another part of the house. There the slot can stay open. Split levels (#89) need more.
-- A gap of less than 50 mm still draws a 250 mm slab that overlaps the lower walls, as before. A
-  side of the upper room that stands over a lower room then hangs below the lower ceiling, and the
-  edge overlay draws no line along its foot there either.
+- A file that already breaks decision 14, with a gap of less than 50 mm, still draws a 250 mm slab
+  that overlaps the lower walls. A side of the upper room that stands over a lower room then hangs
+  below the lower ceiling, and the edge overlay draws no line along its foot there either.
 - Slabs come from rooms. Upper walls that close no room, and a stub that runs on past the upper
   rooms, keep the open air under them.
 - An upper room with a custom outline inside its walls takes that outline for its slab, which leaves
@@ -288,10 +375,22 @@ These parts of issue #1754 are planned. Their defaults are open to change.
   wall below the face of the second.
 - More than about 20 m from the plan origin, two stretches that meet at an angle of only a degree or
   two can round to the same corner, and the upright line there is lost.
+- The rule of decision 14 looks at the ceiling height of the floor and not at a room with a ceiling
+  of its own (#1775).
+- Two floors can be level under one higher floor. The story height of one is then refused when the
+  ceiling of the other does not fit, and the sentence does not say which floor it means.
+- A refused story height keeps its sentence after the ceiling has been lowered to make room. Enter in
+  the story height field sends the value again and clears it.
+- A floor below elevation 0 can cross 0 when a lower story height moves it up and no floor stands at 0
+  over it, for example after the ground floor was removed. The same field then moves the floors above
+  it, so typing the old height does not bring the old elevations back. Undo does.
+- Nothing tells a screen reader that other floors moved.
+- The default ceiling height is 2438 mm and not the exact 2438.4 mm of eight feet, so a new project in
+  feet shows 7.999 (#1779).
 
 ## References
 
-- `docs/specs/2026-12-18-command-layer.md`, section 11.
+- `docs/specs/2026-12-18-command-layer.md`, section 11, and section 10.3 for the three floor rules.
 - `docs/specs/2026-12-04-roofs-and-porches.md`, for the flat wall tops.
 - [[ADR-0062-three-dimensional-floor-slabs-and-ceilings]]
 - [[ADR-0076-three-dimensional-floor-slab-under-walls]]
@@ -302,4 +401,6 @@ These parts of issue #1754 are planned. Their defaults are open to change.
 - [[ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates]]
 - [[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]
 - [[ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses]]
-- Issues #1754, #89, and #1278.
+- [[ADR-0179-domain-rules-in-command-handlers]]
+- [[ADR-0294-a-measure-field-of-the-inspector-applies-its-value-after-a-pause-in-typing-as-one-edit-of-that-field]]
+- Issues #1754, #1775, #1779, #89, and #1278.
