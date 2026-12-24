@@ -123,7 +123,7 @@ These are the features, bug fixes, and performance changes. The [full list of ch
 
 ### Cycle 3: Notes over the limit lose entries from the longest list
 
-- **Behavior:** decision 4. While the text is over the limit in UTF-8 bytes, the group with the most entries left loses its last entry; at equal counts the later group does. A shortened group ends with one more line: `* 14 more are in the [full list of changes](<fullListUrl>).`, or `* 1 more is in the [full list of changes](<fullListUrl>).`
+- **Behavior:** decision 4. While the text is over the limit in UTF-8 bytes, the group with the most entries left, the breaking changes aside, loses its last entry; at equal counts the later group does. A shortened group ends with one more line: `* 14 more are in the [full list of changes](<fullListUrl>).`, or `* 1 more is in the [full list of changes](<fullListUrl>).`
 - **Test file:** `scripts/release/release-notes-length.test.mjs`.
 - **Implementer may touch:** `scripts/release/release-notes.mjs`; new `scripts/release/shorten-groups.mjs` if the file gets crowded.
 - **Public signatures:** `composeReleaseNotes` and `NOTES_LIMIT_BYTES` as in cycle 2.
@@ -134,10 +134,10 @@ These are the features, bug fixes, and performance changes. The [full list of ch
   4. A text of exactly `limitBytes` is not cut; with `limitBytes` one byte smaller it is.
   5. Entries of accented letters: the count is in bytes, not in characters.
   6. One entry left out gives the singular line.
-  7. 200 breaking changes with 1,500 features: every breaking change stays.
-  8. A summary longer than the limit throws `The summary and the breaking changes do not fit in release notes of 120000 bytes`.
+  7. 500 breaking changes with 1,500 features, all of about 175 characters: every breaking change stays and has no "more" line, although fewer features than breaking changes are left.
+  8. Each of these throws `The summary and the breaking changes do not fit in release notes of 120000 bytes`: a summary longer than the limit; 800 breaking changes and no other group; a summary and breaking changes that fit alone but not together, with features beside them.
 - **Fixtures and sweeps:** none.
-- **GREEN approach:** keep the number of entries per group and the byte sizes, take entries away by arithmetic, and render at the end. A full render per dropped entry is too slow for thousands of entries. The size of a "more" line changes with its digits; count it, do not estimate it.
+- **GREEN approach:** keep the number of entries per group and the byte sizes, take entries away by arithmetic, and render at the end. A full render per dropped entry is too slow for thousands of entries. The size of a "more" line changes with its digits; count it, do not estimate it. Breaking changes are not a group that can be shortened. Stop with the error when every group that can be shortened has no entries left and the text, "more" lines included, is still over the limit. A "more" line can be longer than the entry it replaces, so one removal can make the text longer.
 - **Commits:** `test: shorten release notes that are too long for GitHub` / `feat: shorten release notes that are too long for GitHub`
 - [ ] RED, GREEN, BLUE
 
@@ -173,7 +173,7 @@ export function prepareRelease(input)
 ### Cycle 5: The notes can be previewed before a release
 
 - **Behavior:** decision 6. `pnpm release:notes` builds the notes from the files in the current folder and shows them. The `package.json` script arrives in cycle 10; here the script file runs.
-- **Test files:** `scripts/release/preview-release-notes.test.mjs` (with fake dependencies) and `scripts/release/preview-release-notes-direct-run.test.mjs` (the script file started with `node` in a scratch folder, in the form of `scripts/ci/retry-warning-direct-run.test.mjs`).
+- **Test files:** `scripts/release/preview-release-notes.test.mjs` (with fake dependencies), `scripts/release/command-output.test.mjs` (case 5), and `scripts/release/preview-release-notes-direct-run.test.mjs` (the script file started with `node` in a scratch folder, in the form of `scripts/ci/retry-warning-direct-run.test.mjs`).
 - **Implementer may touch:** new `scripts/release/preview-release-notes.mjs`, new `scripts/release/command-output.mjs`.
 - **Public signatures:**
 
@@ -187,6 +187,12 @@ export function runPreviewReleaseNotes(deps)
 /** @param {{ cwd: string, env: Record<string, string | undefined>, print: (text: string) => void }} input
  *  @returns {PreviewDeps} */
 export function defaultPreviewDeps(input)
+
+// command-output.mjs: one line each, `::error title=<title>::<message>` and `::warning title=<title>::<message>`
+/** @param {string} title @param {string} message @returns {string} */
+export function errorLine(title, message)
+/** @param {string} title @param {string} message @returns {string} */
+export function warningLine(title, message)
 ```
 
 - **RED cases:**
@@ -194,8 +200,9 @@ export function defaultPreviewDeps(input)
   2. With a summary there is no warning. Without one, a log line is `::warning title=Release notes::No summary. To add one, write docs/release-notes/0.6.0.md.`
   3. `defaultPreviewDeps`: `readFile` reads below `cwd` and gives `undefined` for a missing file; `repository` is `GITHUB_REPOSITORY`, or `drmrd/vernacular` when it is not set; `writeNotes` appends to the file `GITHUB_STEP_SUMMARY` when it is set, and prints otherwise.
   4. Direct run: exit 0 with the notes on stdout; exit 1 with `::error title=Release notes::CHANGELOG.md has no section for version 9.9.9` and no stack trace.
+  5. An error whose message has two lines and a percent sign is printed as one `::error` line with `%0A` and `%25`: `errorLine('Release', 'one 5%\ntwo\n')` gives `::error title=Release::one 5%25%0Atwo`. A carriage return gives `%0D`, and `warningLine` follows the same rule.
 - **Fixtures and sweeps:** none.
-- **GREEN approach:** `command-output.mjs` holds what cycles 8 and 9 use too: the default repository, the writer for the job summary, and the form of the error line.
+- **GREEN approach:** `command-output.mjs` holds what cycles 8 and 9 use too: the default repository, the writer for the job summary, and the form of the error and warning lines, with `%`, carriage return, and newline written as `%25`, `%0D`, and `%0A`. Trim the message first, and replace `%` before the other two. A GitHub Actions command ends at the first newline, and the message of a failed `execFileSync` has the reason from `gh` on the lines after the command. `scripts/policy-check/report.mjs` and `scripts/ci/retry-warning.mjs` escape in the same way, but neither exports its function.
 - **Commits:** `test: preview the notes of the next release` / `feat: preview the notes of the next release`
 - [ ] RED, GREEN, BLUE
 
@@ -315,11 +322,11 @@ export function defaultPublishDeps(input)
 - **RED cases, `releaseGit` with a real repository in a scratch folder:** a file at an older commit gives the older text; a missing file gives `undefined`; an unknown commit throws; a file of 2 MB comes back whole.
 - **RED cases, direct run:** a scratch git repository with the release files, and a scratch folder at the front of `PATH` with an executable `gh` (a small Node script that records its arguments and prints canned JSON).
   1. No argument: exit 0; the calls come in the order waiting, release, publish, label, label.
-  2. The publish command of the fake exits 1 with text on stderr: the script exits 1, prints `::error title=Release::` with that text, no stack trace, and there is no label call.
+  2. The publish command of the fake exits 1 with two lines on stderr: the script exits 1 and prints one `::error title=Release::` line that holds both, joined by `%0A`; no stack trace, and there is no label call.
   3. `--rehearse 1682`: exit 0, and only the `api graphql` calls.
   - `defaultPublishDeps` is also called in the test process with the same folders, because `green:proof` does not see lines that run in a child process.
 - **Fixtures and sweeps:** none.
-- **GREEN approach:** `execFileSync` with `maxBuffer: GIT_OUTPUT_LIMIT_BYTES`. For a missing file ask `git ls-tree --name-only <commit> -- <path>` first; do not read the reason out of an error text. `mkdtempSync` and `rmSync` in `finally` around the publish command. Pass `env` on to `gh` so that `GH_TOKEN` and `PATH` arrive.
+- **GREEN approach:** `execFileSync` with `maxBuffer: GIT_OUTPUT_LIMIT_BYTES`. For a missing file ask `git ls-tree --name-only <commit> -- <path>` first; do not read the reason out of an error text. `mkdtempSync` and `rmSync` in `finally` around the publish command. Pass `env` on to `gh` so that `GH_TOKEN` and `PATH` arrive. The direct-invocation block prints a caught error with `errorLine` from cycle 5.
 - **Commits:** `test: publish a release through gh from the files of its merge commit` / `feat: publish a release through gh from the files of its merge commit`
 - [ ] RED, GREEN, BLUE
 

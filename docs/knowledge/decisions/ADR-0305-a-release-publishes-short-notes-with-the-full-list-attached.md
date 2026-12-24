@@ -74,7 +74,8 @@ have to be ready before publishing.
    correction, or a late summary, after publishing. When the notes are longer, the longest list
    loses its last entry, again and again, until they fit. Each shortened list ends with the number
    of entries left out and a link to the full list. The summary and the breaking changes are never
-   cut. If those two alone are too long, the script stops with an error.
+   cut. If the notes are still too long when the other lists have no entries left, the script stops
+   with an error.
 
 5. **The hand-written summary is a file on `main`.** It is `docs/release-notes/<version>.md` and it
    lands in an ordinary pull request before the release. Release-please rewrites the release pull
