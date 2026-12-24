@@ -6,7 +6,8 @@ import { rejectionOfOutcome } from '../testing/outcome-of'
 import { projectDispatcher } from '../testing/sample-results'
 import { addFloor, setFloorCeilingHeight, setFloorElevation } from './project-commands'
 
-const SENTENCE = 'This ceiling would reach into the floor above. Make the story taller first.'
+const SENTENCE =
+  'The ceiling of a story must leave room for the floor above. Lower the ceiling or make the story taller.'
 
 function floorAt(id: string, elevation: number, defaultCeilingHeight = 2438): Floor {
   return createFloor(id, { id, elevation, defaultCeilingHeight })
@@ -114,5 +115,25 @@ describe('a plan whose ceiling already reaches into the floor above', () => {
 
   it('does not refuse the ceiling height that the floor already has', () => {
     expect(statusOf([GROUND, LOW_UPPER], ceilingOf('ground', 2438))).toBe('unchanged')
+  })
+})
+
+// Heights in whole inches, given in millimeters. In the computer's arithmetic their sum misses the
+// 50 mm limit by a fraction of a trillionth of a millimeter.
+const INCH_GROUND = floorAt('ground', 25.4, 2336.8)
+const LOW_CEILING_GROUND = floorAt('ground', 25.4, 2000)
+const INCH_UPPER = floorAt('upper', 2412.2)
+
+describe('a ceiling exactly 50 mm under the floor above, in inch values', () => {
+  it.each<Case>([
+    ['the ceiling that is set', [LOW_CEILING_GROUND, INCH_UPPER], ceilingOf('ground', 2336.8)],
+    ['the floor above that is set', [INCH_GROUND, UPPER], elevationOf('upper', 2412.2)],
+    ['the floor above that is added', [INCH_GROUND], added(2412.2)],
+  ])('takes %s', (_what, floors, command) => {
+    expect(statusOf(floors, command)).toBe('applied')
+  })
+
+  it('refuses a ceiling a hundredth of a millimeter higher', () => {
+    expectRefused([LOW_CEILING_GROUND, INCH_UPPER], ceilingOf('ground', 2336.81))
   })
 })

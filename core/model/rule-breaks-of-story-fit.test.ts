@@ -5,7 +5,8 @@ import type { Floor } from './types'
 
 const STORY_FIT_BREAK = {
   rule: 'floor/story-fit',
-  message: 'This ceiling would reach into the floor above. Make the story taller first.',
+  message:
+    'The ceiling of a story must leave room for the floor above. Lower the ceiling or make the story taller.',
   elements: [],
 }
 
@@ -39,12 +40,21 @@ describe('the ceilings of a stored plan that reach into the floor above', () => 
       [floorAt('ground', 0), floorAt('annex', 0), floorAt('upper', 2400)],
       2,
     ],
+    [
+      'a ceiling a hundredth of a millimeter over the limit',
+      [floorAt('ground', 25.4, 2336.81), floorAt('upper', 2412.2)],
+      1,
+    ],
   ])('are reported, one for each floor, with %s', (_what, floors, count) => {
     expect(breaksOfPlan(floors)).toEqual(Array.from({ length: count }, () => STORY_FIT_BREAK))
   })
 
   it.each<[string, Floor[]]>([
     ['a ceiling 50 mm under the floor above', [floorAt('ground', 0), floorAt('upper', 2488)]],
+    [
+      'a ceiling exactly 50 mm under it, in inch values',
+      [floorAt('ground', 25.4, 2336.8), floorAt('upper', 2412.2)],
+    ],
     ['two floors at one level', [floorAt('ground', 0), floorAt('annex', 0)]],
     ['a tall ceiling on the top floor', [floorAt('ground', 0), floorAt('upper', 3000, 6000)]],
   ])('are none for %s', (_what, floors) => {
