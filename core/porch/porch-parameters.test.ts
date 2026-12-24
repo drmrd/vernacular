@@ -23,7 +23,15 @@ const STARTING_RAILING_HEIGHT_MM = 900
 const STARTING_PITCH = 0.2
 const STARTING_OVERHANG_MM = 300
 
-const SIX_PARAMETERS = ['deckDrop', 'plateHeight', 'railing', 'roof', 'supports', 'wallTie']
+const EVERY_PARAMETER = [
+  'deckDrop',
+  'deckMaterial',
+  'plateHeight',
+  'railing',
+  'roof',
+  'supports',
+  'wallTie',
+]
 const REMOVABLE: RemovablePorchParameter[] = ['plateHeight', 'supports', 'railing', 'roof']
 
 function sortedKeys(parameters: PorchParameters): string[] {
@@ -38,14 +46,15 @@ function withoutParameters(...keys: RemovablePorchParameter[]): Porch {
 }
 
 describe('the stored parameters of a porch', () => {
-  it('gives the six parameters of a porch that stores all of them', () => {
-    const porch = samplePorch({ wallTie: 'ledger' })
+  it('gives the seven parameters of a porch that stores all of them', () => {
+    const porch = samplePorch({ wallTie: 'ledger', deckMaterial: 'masonry' })
 
     const parameters = porchParametersOf(porch)
 
-    expect(sortedKeys(parameters)).toEqual(SIX_PARAMETERS)
+    expect(sortedKeys(parameters)).toEqual(EVERY_PARAMETER)
     expect(parameters).toEqual({
       deckDrop: porch.deckDrop,
+      deckMaterial: 'masonry',
       plateHeight: porch.plateHeight,
       wallTie: 'ledger',
       supports: porch.supports,
@@ -61,24 +70,24 @@ describe('the stored parameters of a porch', () => {
   })
 
   it('gives no key of the porch that is not a parameter', () => {
-    const porch = samplePorch({ name: 'Front porch', wallTie: 'column' })
+    const porch = samplePorch({ name: 'Front porch', wallTie: 'column', deckMaterial: 'masonry' })
 
     const keys = sortedKeys(porchParametersOf(porch))
 
-    expect(keys).toEqual(SIX_PARAMETERS)
+    expect(keys).toEqual(EVERY_PARAMETER)
     for (const other of ['id', 'name', 'outline', 'steps', 'extensions']) {
       expect(keys).not.toContain(other)
     }
   })
 
   it('leaves out the named parameter and keeps the others', () => {
-    const source = samplePorch({ wallTie: 'ledger' })
+    const source = samplePorch({ wallTie: 'ledger', deckMaterial: 'masonry' })
     const all = porchParametersOf(source)
 
     for (const key of REMOVABLE) {
       const parameters = porchParametersWithout(source, key)
 
-      expect(sortedKeys(parameters)).toEqual(SIX_PARAMETERS.filter((other) => other !== key))
+      expect(sortedKeys(parameters)).toEqual(EVERY_PARAMETER.filter((other) => other !== key))
       for (const kept of Object.keys(parameters) as (keyof PorchParameters)[]) {
         expect(parameters[kept]).toEqual(all[kept])
       }
