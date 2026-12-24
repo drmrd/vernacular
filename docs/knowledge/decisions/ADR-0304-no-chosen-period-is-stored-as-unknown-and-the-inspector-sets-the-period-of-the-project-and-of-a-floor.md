@@ -93,6 +93,12 @@ Issue #1702 says that stairs read the period. In the code they do not.
 5. **A floor or a room that has no period of its own says what it inherits.** The first choice reads
    "Inherit (Victorian)". "Inherit" is the word the room select already uses. For a floor the name
    in parentheses is the period of the project. For a room it is the effective period of its floor.
+   After it come the dated periods. Only the project offers "Not set". Beside "Inherit (Victorian)"
+   it would read as "this floor has no period of its own", which is what "Inherit" means, and it would
+   do the opposite: it would store `unknown` as an override, and a porch on that floor of a Victorian
+   house would get a shed roof on square columns. On a room it would change nothing that shows. If a
+   floor or a room already stores `unknown`, the select shows "Not set", selected, below the other
+   choices, until the user picks another.
 
 6. **Each choice shows its years**, as in "Victorian, c. 1837-1901", in the form of the rail
    subtitle. People often know the year of an old house and not the name of its period.
@@ -123,6 +129,9 @@ Issue #1702 says that stairs read the period. In the code they do not.
   would need version 20 and a migration. Nothing in the app would work differently. Rejected.
 - **Offer both "Not set" and "Unknown".** The two would need two stored values with the same effect.
   Rejected.
+- **Offer "Not set" on a floor and a room as well.** It would let a user say that the date of one
+  floor is not known while the project has a period. Few would read it that way beside "Inherit".
+  Rejected.
 - **Put the project period in the rail.** The Site section there also holds facts about the whole
   project. But it is far down the rail, and the floor select in the inspector would name an
   inherited period that is set on the other side of the window. Rejected.
@@ -133,8 +142,11 @@ Issue #1702 says that stairs read the period. In the code they do not.
 
 ## Consequences
 
-- The style registry also has an entry "Unknown", and its label stays. The room inspector shows "Not
-  set" in its period select and "Unknown" in its style select until the style gets controls of its own.
+- The style registry also has an entry "Unknown", and its label stays. The room inspector
+  offers "Unknown" as a style and no longer as a period. A room that stores the period `unknown`
+  shows "Not set" in its period select until the user picks another.
+- A floor or a room cannot be set to "Not set" in the app. It can follow a project that is not set, and
+  then reads "Inherit (Not set)".
 - A project made before this change shows "modern (not listed)" until the user picks a period.
 - The inspector with nothing selected is taller by one group.
 - A new entry in the period registry appears in all three selects. The preset registries already

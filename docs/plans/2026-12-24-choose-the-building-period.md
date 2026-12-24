@@ -16,7 +16,7 @@
 - `core/` imports no React and no Three.js. The words for a period live in `core/`, the selects in `editor/`.
 - Every change of a period goes through `dispatch(command)`: one choice, one command, one undo step.
 - The selects are controlled: they show the stored value and hold no state, so undo needs no key and no remount.
-- Exact interface text: group and section label "Building period"; labels "Project period" and "Floor period"; the room select keeps its label "Period"; choices "Not set", "Inherit (Victorian)", "Victorian, c. 1837-1901", "modern (not listed)"; hint "Sets how new roofs and porches start. The ones already drawn stay as they are."
+- Exact interface text: group and section label "Building period"; labels "Project period" and "Floor period"; the room select keeps its label "Period"; choices "Not set" (offered for the project alone), "Inherit (Victorian)", "Victorian, c. 1837-1901", "modern (not listed)"; hint "Sets how new roofs and porches start. The ones already drawn stay as they are."
 - Use `Field`, `SectionLabel`, and `Stack` from `editor/design-system`. No new CSS.
 - Look up a period with `getEntry`, never by indexing `entries`, so that a stored `constructor` is an unregistered period like any other.
 - ESLint limits: 40-line functions, 300-line files, 3 parameters, no magic numbers.
@@ -42,10 +42,11 @@ The inspector and the rail read the project again after every command, undo, and
 
 ## Review Focus
 
-1. An unregistered value is shown and selected at all three levels, and nothing writes the project until the user picks (cycles 4, 5, 7, 9).
-2. "Inherit (...)" on a floor names the project's period, never the floor's own override (cycles 5, 6).
-3. After a switch of the active floor, a choice lands on the new floor only (cycle 6).
-4. The rail and the room tag show nothing for `unknown`, and what they show for a registered period does not change (cycle 2).
+1. An unregistered value is shown and selected at all three levels, and nothing writes the project until the user picks (cycles 4, 5, 7, 10).
+2. A floor and a room offer "Inherit (...)" and the dated periods, and never "Not set", unless `unknown` is already stored there (cycles 5, 6, 7).
+3. "Inherit (...)" on a floor names the project's period, never the floor's own override (cycles 5, 6).
+4. After a switch of the active floor, a choice lands on the new floor only (cycle 6).
+5. The rail and the room tag show nothing for `unknown`, and what they show for a registered period does not change (cycle 2).
 
 ---
 
@@ -73,6 +74,7 @@ export function periodLabel(period: PeriodId): string
   - The barrel test expects the two functions.
 - **Fixtures to change in the same RED step:** the case "includes the explicit unknown period for houses of uncertain date" in `core/registries/periods.test.ts` expects "Unknown"; it now expects "Not set". No other test reads that label.
 - **GREEN approach:** edit the one registry entry, make the field optional, add the constant and the two functions over `getEntry`. The entry's id comes from the constant. `PERIOD_REGISTRY_VERSION` stays 1: no id changed.
+- **Imports:** plain Node loads this file through `scripts/pack`. Import the type with a whole `import type { PeriodId } from '../model/types'` statement, and keep the `.ts` extension on the value import from `./registry.ts`. The inline form `import { type PeriodId }` passes the typecheck, but Node keeps the import, cannot find a path with no extension, and the pack scripts stop with `ERR_MODULE_NOT_FOUND`. After GREEN, run `node -e "import('./core/registries/periods.ts')"` and the tests of `scripts/pack`; `plain-node-load.test.mjs` there guards this.
 - **Commits:** `test: name a period and its years, and call the unknown period not set` / `feat: name a period and its years, and call the unknown period not set`
 - [ ] RED, GREEN, BLUE
 
@@ -140,7 +142,7 @@ export function PeriodField(props: PeriodFieldProps): ReactElement
 
 ### Cycle 5: A select for a period that can be inherited
 
-- **Behavior:** `PeriodOverrideField` is the same select with "Inherit (...)" as its first choice, which names the period that applies without an override (decision 5).
+- **Behavior:** `PeriodOverrideField` offers "Inherit (...)", which names the period that applies without an override, and then the eight dated periods. It does not offer "Not set". When the stored override is `UNSET_PERIOD`, "Not set" is one more option at the end, selected, and it leaves the list after another pick, as an unlisted period does (decision 5).
 - **Test files:** `editor/metadata/period-field.test.tsx`, `editor/metadata/period-field.stories.tsx` (story `Inherited`).
 - **Implementer may touch:** `editor/metadata/period-field.tsx`.
 - **Public signature:**
@@ -159,13 +161,14 @@ export function PeriodOverrideField(props: PeriodOverrideFieldProps): ReactEleme
 ```
 
 - **RED cases:**
-  - No override, inherited `victorian`: the selected option is the first and reads "Inherit (Victorian)". The second reads "Not set", then the eight dated periods.
+  - No override, inherited `victorian`: the options are "Inherit (Victorian)", selected, and the eight dated periods, and none reads "Not set".
   - Inherited `unknown`: "Inherit (Not set)". Inherited `modern`: "Inherit (modern)", and no "(not listed)" option, because the override itself is absent.
   - Override `edwardian`, inherited `victorian`: the value is `edwardian`, and the first option still reads "Inherit (Victorian)".
   - Override `modern`: selected, last, "modern (not listed)".
-  - Picking a dated period calls `onPick` once with its id; "Not set" gives `UNSET_PERIOD`; "Inherit (Victorian)" gives `undefined`.
+  - Override `unknown`: the selected option is the last and reads "Not set", without "(not listed)", and rendering calls `onPick` zero times. Rendered again with `edwardian`, and again with no override: no option reads "Not set".
+  - Picking a dated period calls `onPick` once with its id; "Inherit (Victorian)" gives `undefined`.
 - **Fixtures:** none.
-- **GREEN approach:** the shared select with one more leading option, whose value is `''` as in `RoomPeriodEditor`.
+- **GREEN approach:** the shared select with "Inherit (...)" as its one leading option, whose value is `''` as in `RoomPeriodEditor`. The shared select adds the stored value at the end when it is not among the options it offers. That one rule covers an unlisted period at every level and `unknown` on a floor or a room; only a period with no registry entry gets "(not listed)".
 - **Commits:** `test: let a period select inherit and name the period it inherits` / `feat: let a period select inherit and name the period it inherits`
 - [ ] RED, GREEN, BLUE
 
@@ -194,22 +197,25 @@ export function PeriodSection(props: PeriodSectionProps): ReactElement
   - With an override on `g`, picking "Inherit (Victorian)" removes the key. One undo brings the override back.
   - Overrides `edwardian` on `g` and none on `u`: switching the active floor to `u` shows "Inherit (Victorian)", and a choice there lands on `u` alone.
   - A project stored as `modern` with an override `stone-age` on `g` shows both as "(not listed)", and rendering leaves `session.getProject()` equal to its copy and `canUndo()` false. Picking Victorian for the project removes its "(not listed)" option; undo brings back the option and the value.
+  - A project of `victorian` with the override `unknown` on `g`, as another tool may have written it: "Floor period" has "Not set" selected, and rendering leaves the project as it was. Picking "Inherit (Victorian)" removes the key and the option.
   - Picking a period in a project that holds a porch and a roof leaves both equal to what they were.
   - Stories `FloorInherits` and `FloorWithItsOwnPeriod`, with `atInspectorContentWidth` and `expectPanelNotToScrollSideways`.
-- **Fixtures to change in the same RED step:** `editor/shell/inspector.stories.tsx` builds its project with `modern`; change it to `victorian`, so the catalog does not show an unlisted period. Run the other suites of `editor/shell` and `app`: none looks up a select by role or a label that contains "period" today, so none should change.
+- **Fixtures to change in the same RED step:** `editor/shell/inspector.stories.tsx` builds its project with `modern`; change it to `victorian`, so the catalog does not show an unlisted period. Run the other suites of `editor/shell` and `app`: none looks up a select by role or a label that contains "period" today, so none should change. `test-building-editor-test-support.tsx` still plants a Victorian project after this cycle; cycle 9 corrects it.
 - **GREEN approach:** copy the frame of `FloorHeightsSection` (`role="group"` with the section name, `Stack gap="space-2"`, `SectionLabel`). `inputId` values: `project-period` and `floor-period-${floor.id}`.
 - **Commits:** `test: set the period of the project and of the active floor in the inspector` / `feat: set the period of the project and of the active floor in the inspector`
 - [ ] RED, GREEN, BLUE
 
 ### Cycle 7: The room period says what it inherits and keeps an unlisted period
 
-- **Behavior:** `RoomPeriodEditor` uses `PeriodOverrideField`. "Inherit" names the effective period of the floor of the room, and an unregistered override shows as stored (decisions 5, 6, 7).
+- **Behavior:** `RoomPeriodEditor` uses `PeriodOverrideField`. "Inherit" names the effective period of the floor of the room, and an unregistered override shows as stored. The select no longer offers the entry `unknown`, which it offers as "Unknown" today; a room that stores it shows "Not set" until another choice (decisions 5, 6, 7).
 - **Test files:** `editor/plan/room-period-editor.test.tsx`, `editor/elements/room/room-inspector.test.tsx`.
 - **Implementer may touch:** `editor/plan/room-period-editor.tsx`, `editor/elements/room/room-inspector.tsx`.
 - **Public signature:** `RoomPeriodEditorProps` gains the required `inherited: PeriodId`; `target`, `period`, and `dispatch` stay. The label stays "Period" and the input id stays `room-period-${target.roomId}`.
 - **RED cases:**
   - Editor, no period, inherited `edwardian`: the first option is selected and reads "Inherit (Edwardian)".
   - Editor, period `modern`: the value is `modern` and the option reads "modern (not listed)".
+  - Editor, period `victorian`: no option reads "Not set" or "Unknown".
+  - Editor, period `unknown`: the selected option reads "Not set".
   - Editor: the two dispatch cases that exist still pass.
   - Room inspector: a Victorian project whose floor has the override `edwardian` gives "Inherit (Edwardian)"; without the floor override it gives "Inherit (Victorian)".
 - **Fixtures to change in the same RED step:** in `room-period-editor.test.tsx`, pass `inherited` in `renderEditor`, expect "Inherit (Victorian)" in place of "Inherit", and find the options by "Victorian, c. 1837-1901" and "Edwardian, c. 1901-1918". In `room-period-editor.stories.tsx`, add `inherited` to the args. `RoomInspector` is the only caller in product code.
@@ -229,7 +235,18 @@ export function PeriodSection(props: PeriodSectionProps): ReactElement
 - **Commit:** `test: draw a porch and a roof in the period picked in the inspector`
 - [ ] Pin
 
-### Cycle 9 (pin): A file with an unlisted period keeps it through open and save
+### Cycle 9 (pin): The test building starts as a new project and takes its period from the inspector
+
+- **Behavior:** `editor/shell/build-the-test-building.test.tsx` proves that a person can build the whole test building with the controls alone. It plants the Victorian period today, because no control sets it. Now it picks the period as a person does.
+- **Files:** `editor/shell/test-building-editor-test-support.tsx` and `editor/shell/test-building-steps-test-support.ts`. No product code.
+- **Changes:**
+  - Rename `newVictorianProject` to `newProject`, give it the period `UNSET_PERIOD`, and make its comment "A new project as the app starts it."
+  - `setUpTheProject` begins with `await choose('Project period', 'victorian')`, while nothing is selected.
+- **Cases:** no new one. `projectInNormalForm` keeps `meta.period`, so the suite already compares it with the harness building, and the porches it compares have the Victorian supports only if the choice came before them. Check once that the suite fails without the new step, then put the step back.
+- **Commit:** `test: pick the period of the test building in the inspector`
+- [ ] Pin
+
+### Cycle 10 (pin): A file with an unlisted period keeps it through open and save
 
 - **Behavior:** the third "Done when" of the issue, at the level of the stored file.
 - **Test file:** new `tests/format/unlisted-periods.test.ts`, with the store and the decoding of `tests/format/cleared-fields.test.ts` as the model.
@@ -265,17 +282,19 @@ export function PeriodSection(props: PeriodSectionProps): ReactElement
 - [ ] ADR-0264, section "The lookup": the building period stands under the heights of the active floor.
 - [ ] `docs/specs/2026-12-04-roofs-and-porches.md` section 13: the table row "Contemporary, Unknown" becomes "Contemporary, Not set", with a sentence that names the two selects.
 - [ ] `docs/specs/2026-06-10-vernacular-floor-plan-format.md`, the ProjectMeta entry: the registry id `unknown` says that no period is given.
+- [ ] `docs/plans/2026-12-18-test-building-with-every-roof-shape.md`, section "Later change": the sentence "The one thing it starts with is the Victorian period, which no control sets (#1702)." becomes "It starts as a new project does, with no period, and picks Victorian in the inspector."
 - [ ] ADR-0304 `sourceFiles`: add `editor/metadata/period-field.tsx` and `editor/shell/period-section.tsx`.
 
 ## Decisions taken with their default
 
 1. "Not set" is the registered id `unknown` with a new label. There is no separate "Unknown" choice.
-2. A new project starts with no period, not with Victorian.
-3. Both controls are in the inspector with nothing selected, in one group under the floor heights.
-4. The word for following is "Inherit (Victorian)", as the room select has it, and not "Follow the project".
-5. Choices show their years in all three selects.
-6. No migration rewrites `modern`. Projects made so far show "modern (not listed)" until the user picks.
-7. The room select gets the same corrections, because it hides an unlisted period today.
+2. Only the project offers "Not set". A floor and a room offer "Inherit (...)" and the dated periods, because "Not set" beside "Inherit" reads as the same thing and does the opposite. An `unknown` already stored there shows as "Not set" until another choice.
+3. A new project starts with no period, not with Victorian.
+4. Both controls are in the inspector with nothing selected, in one group under the floor heights.
+5. The word for following is "Inherit (Victorian)", as the room select has it, and not "Follow the project".
+6. Choices show their years in all three selects.
+7. No migration rewrites `modern`. Projects made so far show "modern (not listed)" until the user picks.
+8. The room select gets the same corrections, because it hides an unlisted period today. It also stops offering "Unknown".
 
 ## Left out
 
