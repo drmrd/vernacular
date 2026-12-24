@@ -91,9 +91,9 @@ This record leaves that section to it and says in decision 12 what the two branc
 
    The alternative was a closed list in the schema, the way a gutter stores its liner. A closed
    list refuses a mistyped id when the file opens, which the registry id does not: a mistyped id
-   draws as wood without a message. Against that, every new material would need a schema
-   revision, and an older build would refuse the whole file for one value it does not know. The
-   issue expects concrete, stone, and tile to follow, so we chose the id.
+   draws as wood, and only the inspector names it (decision 11). Against that, every new material
+   would need a schema revision, and an older build would refuse the whole file for one value it
+   does not know. The issue expects concrete, stone, and tile to follow, so we chose the id.
 
 3. **A registry names the materials.** `core/registries/porch-materials.ts` holds one entry for
    each material: an id and a name. It starts with `wood` ("Wood") and `masonry` ("Masonry").
@@ -144,7 +144,8 @@ This record leaves that section to it and says in decision 12 what the two branc
    `porch-part:<porchId>:base`. On a wood deck the base draws in the trim role, and a base with
    no finish of its own takes the trim finish, so every porch painted before the change looks
    the same. On a masonry deck the base draws in the masonry role and does not take the trim
-   finish.
+   finish. Whether a base takes the trim finish is a field of the registry entry. The 3D view
+   reads it, and so does the list of parts that the Finish section offers (decision 12).
 
    With a part of its own, a tiled deck can sit on a brick base, and the skirt of a wood porch
    can differ from its trim. The geometry of the base does not change here: the aprons keep their
@@ -181,16 +182,36 @@ This record leaves that section to it and says in decision 12 what the two branc
     material" after "Wall tie", and each flight gains "Material" after "Tread depth". Both are a
     select in a labeled field with one option for each registry entry, built like the "Liner"
     field of a gutter. A choice is one undo step. The select stores the id it shows, `wood`
-    included, and a flight with an unknown id shows "Wood" until the user chooses.
+    included.
+
+    A stored id that the registry does not hold gets one more option, first in the list and
+    selected. For a stored `stone` it reads "Unknown material (stone), drawn as wood". Its value
+    is the stored id, so the file keeps the id until the user chooses. Choosing Wood or Masonry
+    replaces the id, and the extra option goes away.
+
+    The alternative was to show "Wood" for such an id. That hides what the file holds. It also
+    leaves the user stuck: a browser sends no change event when the user picks the option that
+    is already selected, so Wood could not be stored without choosing Masonry first.
 
     A select was chosen over the segmented control beside it because the list grows with the
     registry.
 
 12. **The Finish section belongs to the other branch.** This work adds the `base` surface and
     the flight surfaces, draws them, and makes them the target of a click in the 3D view. It adds
-    no row to the Finish section. Once both branches are merged, the section needs a "Base"
-    target and a choice of flight under "Steps", the way a roof offers its planes. The plan
-    lists that step for whichever branch lands second.
+    no row to the Finish section. That section lists the drawn parts of a porch with one core
+    function. It presses the part that owns the picked surface, or the first part, the deck,
+    when no part does.
+
+    Once both branches are merged, the section needs a "Base" part, a choice of flight under
+    "Steps" the way a roof offers its planes, and a narrower rule for "Trim". The other branch
+    lists Trim whenever there is a deck. After this work a masonry deck with no beams and no roof
+    draws nothing in the trim finish, so Trim is listed only when the porch has beams or a roof,
+    or when the base of its deck takes the trim finish. The branch that lands second makes these
+    changes before its pull request opens, and the plan lists the step.
+
+    Decision 8 describes a click as this branch alone leaves it. The other branch narrows the
+    rule: a click picks the exact surface only while the target already belongs to the same
+    whole. With both merged, a click picks a flight once the steps are the target.
 
 13. **Stone steps build on this.** Issue #1653 adds a `stone` entry and a row in the engine
     table. Neither needs a schema change. The flight derivation already knows the material of
@@ -210,12 +231,14 @@ This record leaves that section to it and says in decision 12 what the two branc
   every other pairing, for each flight separately.
 - Adding concrete, stone, or tile is a registry entry and one row of an engine table. The
   compiler points at the table when the row is missing.
-- A mistyped material id in a file edited by hand draws as wood and is not reported. The
-  inspector shows "Wood" for it, and a choice there replaces it.
+- A mistyped material id in a file edited by hand draws as wood, and nothing reports it when the
+  file opens. The inspector lists it as an unknown material until a choice there replaces it.
 - Two values mean wood: an absent field and `wood`. A porch that nobody edits writes no key.
 - A click on the side of a deck or on an apron now picks the base, and a click on a flight of
-  the selected porch picks that flight. Until the Finish section lists them, the section has no
-  row for those picks.
+  the selected porch picks that flight. Until the Finish section lists them, it shows Steps for
+  a picked flight and Deck for a picked base, and a color chosen after a click on the side of
+  the deck would paint the deck top. The branch that lands second closes this before its pull
+  request opens (decision 12).
 - A masonry deck drawn on a porch whose trim is painted no longer shows the trim color on its
   base. A wood deck is unchanged.
 - The spec sentences that describe `PORCH_PART_ROLES`, the "later choice" of section 3.1, and
