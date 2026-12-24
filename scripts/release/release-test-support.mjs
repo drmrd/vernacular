@@ -1,0 +1,50 @@
+const REPOSITORY_URL = 'https://github.com/drmrd/vernacular'
+const COMMIT = '5b5c00014316c7ef0bef8831ae5863ed22c05597'
+const SHORT_COMMIT_LENGTH = 7
+const DEFAULT_DATE = '2027-01-15'
+const PREAMBLE = '# Changelog\n\nAll notable changes to Vernacular are tracked here.'
+
+export const BREAKING_CHANGES_TITLE = '⚠ BREAKING CHANGES'
+
+/** @typedef {{ title: string, entries: string[] }} FakeGroup   entries are texts without '* ' */
+/**
+ * A release without `previous` gets the heading without a link, as the first release has.
+ * @typedef {{ version: string, previous?: string, date?: string, groups: FakeGroup[] }} FakeRelease
+ */
+
+/**
+ * The line release-please writes for one commit.
+ * @param {string} text
+ * @returns {string}
+ */
+export function entryLine(text) {
+  const shortCommit = COMMIT.slice(0, SHORT_COMMIT_LENGTH)
+  return `* ${text} ([${shortCommit}](${REPOSITORY_URL}/commit/${COMMIT}))`
+}
+
+/** @param {FakeRelease} release */
+function headingLine({ version, previous, date = DEFAULT_DATE }) {
+  if (previous === undefined) return `## ${version} (${date})`
+  return `## [${version}](${REPOSITORY_URL}/compare/v${previous}...v${version}) (${date})`
+}
+
+/** @param {FakeGroup} group */
+function groupText({ title, entries }) {
+  // A breaking change is the text of a commit footer, so release-please gives it no commit link.
+  const line = title === BREAKING_CHANGES_TITLE ? (text) => `* ${text}` : entryLine
+  return `### ${title}\n\n${entries.map(line).join('\n')}`
+}
+
+/** @param {FakeRelease} release */
+function sectionText(release) {
+  return [headingLine(release), ...release.groups.map(groupText)].join('\n\n\n')
+}
+
+/**
+ * A changelog in the shape release-please writes.
+ * @param {readonly FakeRelease[]} versions   newest first
+ * @returns {string}
+ */
+export function changelogText(versions) {
+  return `${[PREAMBLE, ...versions.map(sectionText)].join('\n\n')}\n`
+}
