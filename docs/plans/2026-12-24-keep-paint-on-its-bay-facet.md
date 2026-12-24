@@ -96,6 +96,8 @@ With `was` and `now` as the counts and `j` from 1 to `now - 2`, the middle of fr
   export const SAGE: SurfaceTreatment // solidTreatment(colorFromHex('#9aa583'), 'satin')
   export const CREAM: SurfaceTreatment // solidTreatment(colorFromHex('#efe6cf'), 'satin')
   export const BRICK: SurfaceTreatment // solidTreatment(colorFromHex('#8a4b3a'), 'satin')
+  /** The same treatment on both faces of a facet. Import it; do not define it again in a test. */
+  export const both: (treatment: SurfaceTreatment) => FacetFaces
   /** Paint entries of a bay: the faces of facet n stand at place n, and `undefined` is a bare facet. */
   export function facetPaint(
     bayId: string,
@@ -233,8 +235,8 @@ With `was` and `now` as the counts and `j` from 1 to `now - 2`, the middle of fr
 - [ ] Add the story `PaintRemovedByATypeChange` to `editor/elements/bay/bay-inspector.stories.tsx`. `sceneOf` does not fit: it gives the inspector a mock `dispatch` and fixed nodes, so a choice changes nothing. Build a live session in its place:
 
   ```tsx
+  // `both`, `facetPaint`, SAGE, CREAM, and BRICK come from `core/bay/bay-facet-paint-test-support`.
   const BAY_REF = { kind: BAY_KIND_ID, id: 'bay-1' }
-  const both = (treatment: SurfaceTreatment) => ({ left: treatment, right: treatment })
   const PAINTED_BOW_SESSION = createEditorSession({
     ...houseProject(houseFloor([sampleBowBay({ side: 'negative' })])),
     paint: facetPaint('bay-1', [undefined, both(SAGE), both(CREAM), both(BRICK)]),
