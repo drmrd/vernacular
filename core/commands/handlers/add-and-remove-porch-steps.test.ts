@@ -109,6 +109,24 @@ describe('addPorchSteps', () => {
     expect(project).toStrictEqual(before)
   })
 
+  it('refuses a flight on top of another and leaves the document as it was', () => {
+    const [front] = samplePorch().steps
+    const project = projectWithPorches({ ground: [samplePorch()] })
+    const before = structuredClone(project)
+
+    const rejection = refusalOf(
+      porchDispatcher(project),
+      addPorchSteps(
+        GROUND_FLOOR_ID,
+        'porch-sample',
+        flight({ edgeId: 'south', position: (front as PorchSteps).position }),
+      ),
+    )
+
+    expect(rejection.message).toMatch(/overlap/i)
+    expect(project).toStrictEqual(before)
+  })
+
   it('refuses a flight that reaches past the end of its edge and leaves the document as it was', () => {
     const project = projectWithPorches({ ground: [samplePorch()] })
     const before = structuredClone(project)
