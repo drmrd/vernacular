@@ -7,13 +7,10 @@ export function recordsWithout(records: readonly RoomRecord[], recordId: string)
 }
 
 /** Whether the room of the record would bind to another stored record if this one went. */
-function anotherRecordWouldTakeRoom(
-  state: Project,
-  record: RoomRecord,
-  records: readonly RoomRecord[],
-): boolean {
+function anotherRecordWouldTakeRoom(state: Project, record: RoomRecord): boolean {
   const floor = state.floors.find(({ id }) => id === record.floorId)
   if (floor === undefined) return false
+  const records = state.roomRecords ?? []
   const recordIdsByRoom = (bound: readonly RoomRecord[]) =>
     deriveFloorPlanGeometry(floor, { records: bound }).rooms.map((room) => room.recordId)
   const roomIndex = recordIdsByRoom(records).indexOf(record.id)
@@ -28,8 +25,5 @@ function anotherRecordWouldTakeRoom(
  * room would then show the finish and fields of a room that is gone.
  */
 export function mayRemoveEmptyRoomRecord(state: Project, record: RoomRecord): boolean {
-  return (
-    !roomRecordHasFinish(state.paint, record.id) &&
-    !anotherRecordWouldTakeRoom(state, record, state.roomRecords ?? [])
-  )
+  return !roomRecordHasFinish(state.paint, record.id) && !anotherRecordWouldTakeRoom(state, record)
 }
