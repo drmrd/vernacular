@@ -34,6 +34,8 @@ export interface PorchSteps {
   position: number
   width: number
   treadDepth: number
+  /** PorchMaterial id of the flight. Absent: wood. */
+  material?: string
 }
 
 export interface PorchRailing {
@@ -55,6 +57,8 @@ export interface Porch {
   outline: PorchEdge[]
   /** How far the deck surface sits below the host floor's finished floor. */
   deckDrop: number
+  /** PorchMaterial id of the deck. Absent: wood. */
+  deckMaterial?: string
   /** Beam top and roof plate above the host floor's finished floor. Absent: its wall height. */
   plateHeight?: number
   /** Ties an open edge to the house by a column at the wall or a ledger board on it. Absent means `column`. */
