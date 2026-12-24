@@ -120,14 +120,22 @@ describe('ScenePaneShell while a placement takes the pointer', () => {
     },
   )
 
-  // A click in the pane still selects in orbit mode while a placement is held, so that line stays.
-  it('first says to choose Walk in orbit mode, keeping every orbit line', () => {
+  // A fifth line, or a longer one, would cover the ghost on the small canvas of the split view.
+  it('says to walk where the click-to-select line stands in orbit mode, adding no line', () => {
     const store = createScenePlacementStore()
     store.set(aPlacement({ placedName: 'steps' }))
 
     mount('orbit', store)
 
-    expect(hintLines()).toEqual(['Choose Walk to place steps here', ...cameraControlsHint('orbit')])
+    expect(hintLines()).toEqual([
+      'Drag to orbit',
+      'Right-drag to pan',
+      'Scroll to zoom',
+      'Walk to place steps',
+    ])
+
+    act(() => store.set(null))
+    expect(hintLines()).toEqual(cameraControlsHint('orbit'))
   })
 
   it('works with no provider, as in the scene harness', () => {
