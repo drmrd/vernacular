@@ -1,8 +1,12 @@
 import { formatLengthLimit } from '../units/format-adaptive-length'
 import { MAX_LENGTH_MM } from '../units/length-bounds'
 import { preferencesForUnits } from '../units/preferences-for-units'
+import { floorAboveOf } from './floor-above'
 import { checkNumber, requireRule } from './require-rule'
-import type { UnitSystem } from './types'
+import type { Floor, UnitSystem } from './types'
+
+/** The least depth between the wall tops of a story and the floor above that is a floor structure. */
+export const MINIMUM_FLOOR_STRUCTURE_DEPTH_MM = 50
 
 /** Requires a ceiling height that a story can have. The sentence names the greatest in `units`. */
 export function requireCeilingHeight(height: number, units: UnitSystem): void {
@@ -19,4 +23,31 @@ export function requireFloorElevation(elevation: number): void {
     'floor/height',
     'The elevation of a floor must be a number',
   )
+}
+
+/** How far the ceiling of a floor reaches into the least structure under the floor above. */
+function storyShortfall(floor: Floor, floors: readonly Floor[]): number {
+  const aboveId = floorAboveOf(floors, floor)
+  const above = floors.find((candidate) => candidate.id === aboveId)
+  if (above === undefined) return 0
+  const ceiling = floor.elevation + floor.defaultCeilingHeight
+  return ceiling + MINIMUM_FLOOR_STRUCTURE_DEPTH_MM - above.elevation
+}
+
+/** Requires that the ceiling of a floor stays under the floor above, or reaches no further into it
+ *  than `shortfallBefore`. */
+export function requireStoryFit(floor: Floor, floors: readonly Floor[], shortfallBefore = 0): void {
+  requireRule(
+    storyShortfall(floor, floors) <= Math.max(0, shortfallBefore),
+    'floor/story-fit',
+    'This ceiling would reach into the floor above. Make the story taller first.',
+  )
+}
+
+/** Requires that a change to the floors makes no ceiling reach further into the floor above it. */
+export function requireStoriesStillFit(before: readonly Floor[], after: readonly Floor[]): void {
+  for (const floor of after) {
+    const old = before.find(({ id }) => id === floor.id)
+    requireStoryFit(floor, after, old && storyShortfall(old, before))
+  }
 }

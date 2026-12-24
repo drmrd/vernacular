@@ -1,4 +1,5 @@
 import { floorBelowOf } from '../model/floor-above'
+import { MINIMUM_FLOOR_STRUCTURE_DEPTH_MM } from '../model/floor-rules'
 import type { Floor } from '../model/types'
 import type { RoomSceneNode } from './scene-graph'
 
@@ -13,9 +14,6 @@ export const DEFAULT_FLOOR_SLAB_THICKNESS_MM = 250
 export function roomSlabThickness(node: RoomSceneNode): number {
   return node.slabThickness ?? floorSlabThickness()
 }
-
-/** A shallower gap between two stories is no floor structure, so the slab keeps its placeholder. */
-const MINIMUM_FLOOR_STRUCTURE_DEPTH_MM = 50
 
 /** The placeholder only, not the depth of an upper story. It takes no argument
  *  because no model entity carries a per-slab thickness yet. */
