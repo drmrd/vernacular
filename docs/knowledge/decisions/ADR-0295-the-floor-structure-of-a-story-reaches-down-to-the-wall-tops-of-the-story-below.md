@@ -17,14 +17,16 @@ related:
 sourceFiles:
   [
     docs/specs/2026-12-18-command-layer.md,
+    docs/specs/2026-12-04-roofs-and-porches.md,
     core/model/floor-above.ts,
     core/scene/floor-slab.ts,
     core/scene/room-nodes.ts,
-    core/scene/room-shared-sides.ts,
+    core/scene/room-outline-stretches.ts,
     core/scene/scene-graph.ts,
     core/scene/scene-graph-assembly.ts,
     core/scene/scene-graph-deriver.ts,
     core/geometry/ring-edges.ts,
+    core/geometry/region-difference.ts,
     engine/scene/room-builder.ts,
     engine/scene/edge-overlay.ts,
     engine/scene/geometry-utils.ts,
@@ -32,6 +34,10 @@ sourceFiles:
     engine/materials/material-provider.ts,
     engine/materials/role-appearance.ts,
     engine/materials/surface-material-provider.ts,
+    app/harness-environment.ts,
+    app/harness-paint.ts,
+    bridge/react/harness-fixtures.ts,
+    bridge/react/scene-harness-camera-pose.ts,
     bridge/react/story-joint-harness-fixtures.ts,
     e2e/tests/scene-visual-regression.spec.ts,
   ]
@@ -97,7 +103,7 @@ ran around the house.
    of the same floor: inside that room's outer outline and in none of its holes. The rule covers a
    neighbor whose outline steps past by half a wall, and a room inside a room, all four sides of
    which are shared. Two custom outlines that lie on the same side of a line share nothing there.
-   `sharedSidesOf` in `core/scene/room-shared-sides.ts` compares bounding boxes before it compares
+   `sharedSidesOf` in `core/scene/room-outline-stretches.ts` compares bounding boxes before it compares
    outlines, and keeps no memo of its own. A node with no shared side omits the field. The
    comparison of the 3D view includes it, so a room rebuilds when a neighbor moves away. The plan
    view and the file format do not change.
@@ -109,10 +115,11 @@ ran around the house.
    every face.
 
 8. **Over a story below, the sides that are left along the room's outline are a mesh of their own,
-   the band.** It draws the `exteriorFace` role and carries no surface. A click on it selects the
-   room and offers nothing to paint, where a click on the slab edge used to offer the floor finish.
-   The sides that a chimney cut adds stay with the floor mesh, and so do all sides of the lowest
-   slab. A room whose sides are all shared has no band.
+   the band.** It draws the `exteriorFace` role and carries no surface of its own. A click on it
+   selects the room, and selecting a room makes the floor of its story the paint target, so the
+   paint panel shows that floor, as after a click on the old slab edge. A floor or ceiling of that
+   story that is already the target stays it. The sides that a chimney cut adds stay with the floor
+   mesh, and so do all sides of the lowest slab. A room whose sides are all shared has no band.
 
 9. **A side is split where an outline or a shared stretch ends.** A chimney face can stand in line
    with an outer face at an inside corner. The cut outline then has one edge for both, and only the
@@ -124,6 +131,19 @@ ran around the house.
     below, its outline lies just above the ceiling of that story, and a line there would show through
     the ceiling (ADR-0132). The top cap and the sides keep their lines. The base cap carries the
     floor surface, so a pick on it works as before.
+
+11. **The band has no foot line where it stands over a ceiling.** The foot of the band lies in the
+    plane of the ceiling below, so under an upper wall that crosses the middle of a lower room an
+    edge overlay line along the foot would show on that ceiling. `RoomSceneNode.sidesOverCeiling` lists the stretches of the
+    room's outer outline that lie over a ceiling of the floor below: inside the clear outline of a
+    room there, in none of its holes, and not along its edge. A room open to the sky has no ceiling
+    and does not count. `sidesOverCeilingOf` finds the stretches from the plan geometry of the floor
+    below, and the comparison of the 3D view includes the field. The builder splits the band along
+    these stretches and names the foot lines of those parts with `omitFromEdgeOverlay`
+    (`engine/scene/edge-overlay.ts`). The overlay still finds the edges of the mesh itself and then
+    drops the named ones. The faces stay, and so do the top line, the upright lines at corners, and
+    the foot line on every other stretch, where an overhang needs its soffit edge. The lowest slab
+    does not change.
 
 ## Not built yet
 
@@ -157,34 +177,48 @@ These parts of issue #1754 are planned, and the owner has not yet confirmed thei
 
 ## Consequences
 
-- The slot closes in every project, on every side, and no file is changed. A two-story project with
-  the default sizes shows a band 562 mm deep, which is true to the sizes it stores but deeper than
-  most real floors.
+- The slot closes under every upper room whose next lower floor lies under it, and no file is
+  changed. A two-story project with the default sizes shows a band 562 mm deep, which is true to the
+  sizes it stores but deeper than most real floors.
 - Walls keep their flat top at the ceiling height, so roofs, porches, and bays derive as before. The
   structure follows the outline of the upper rooms, so an overhang and a story that covers only part
   of the one below need no special case.
 - A floor over a basement follows the same rule. Adding a basement therefore changes the slab depth
   of the floor above it.
-- An edit of a ceiling height or an elevation now rebuilds the rooms of the floor above when the
-  depth changes. In the reference project of `tests/performance/`, a ceiling height edit rebuilds 20
-  rooms where it rebuilt 10.
+- An edit of a ceiling height or an elevation can now rebuild more rooms. A new ceiling height also
+  reaches the rooms of the floor above, and a new elevation reaches the rooms of the floor that
+  moves and of the floor above it, in each case where the depth changes. In the reference project of
+  `tests/performance/`, raising the ceiling of the ground floor rebuilds 20 rooms where it rebuilt 10.
+- An edit on the floor below also rebuilds an upper room when it changes the stretches of that
+  room's outline that lie over a ceiling.
 - A floor slab was one mesh and is now two, or three when it has a band. The renderer already drew
   one item for each material, so the draw count rises, by one, only for a slab whose sides are in
   both the floor mesh and the band, as a cut room can be.
 - The scene harness shows the joint on an invented house, in `story-joint` and
-  `story-joint-interior`. Only the Linux pictures, drawn by a software renderer, can catch a missing
-  depth rung.
+  `story-joint-interior`. Without the depth rung of the slab base, the darwin picture of
+  `story-joint-interior` differs by 22 pixels against a limit of 20, so it catches the loss only
+  just. In a probe of such a view, a software renderer lost far more of the ceiling than the Mac GPU
+  did. The Linux pictures come from a software renderer and should be the stronger guard, although
+  they have not been tried without the rung.
 
 ## Known limits
 
 - A room can have a ceiling of its own, higher than the walls of its floor. Under an upper room, the
   slab base then lies below that ceiling, hides it, and takes the click. Such a ceiling used to
-  show when it ended below the 250 mm slab. See #1775.
+  show when it ended below the 250 mm slab. A side of the upper room that stands over such a room
+  hangs inside it in plain sight, and the edge overlay draws no line along its foot. See #1775.
 - The depth is one number for each floor, taken from the next lower floor even when that floor lies
-  under another part of the house. Split levels (#89) need more.
-- A gap of less than 50 mm still draws a 250 mm slab that overlaps the lower walls, as before.
+  under another part of the house. There the slot can stay open. Split levels (#89) need more.
+- A gap of less than 50 mm still draws a 250 mm slab that overlaps the lower walls, as before. A
+  side of the upper room that stands over a lower room then hangs below the lower ceiling, and the
+  edge overlay draws no line along its foot there either.
+- Slabs come from rooms. Upper walls that close no room, and a stub that runs on past the upper
+  rooms, keep the open air under them.
+- An upper room with a custom outline inside its walls takes that outline for its slab, which leaves
+  an open recess under the walls, as before.
 - A chimney stack that starts on an upper floor leaves a recess in the underside as deep as the
-  structure.
+  structure. The sides of the recess belong to the floor mesh and keep all their lines, so with the
+  edge overlay on the stack still draws a rectangle on the ceiling below.
 - If such a stack stands flush to the line between two rooms, the recess has no wall on the side of
   the other room, whose stretch there still counts as shared.
 - A room inside a room can have a custom outline smaller than its walls. A gap then opens between the

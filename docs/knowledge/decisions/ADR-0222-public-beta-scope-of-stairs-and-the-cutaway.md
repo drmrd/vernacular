@@ -11,6 +11,7 @@ related:
     decisions/ADR-0086-near-wall-transparency,
     decisions/ADR-0127-whole-building-3d-view,
     decisions/ADR-0178-schema-version-and-revision,
+    decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
   ]
 sourceFiles:
   [
@@ -27,7 +28,7 @@ sourceFiles:
     core/scene/camera-framing.ts,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-24
 ---
 
 # ADR-0222: The public beta builds a straight stair, a level cut, and a floor view with the floors below
@@ -39,6 +40,11 @@ work has started. This record amends the public beta deliverables and acceptance
 design specification, section "Phase 5: Multi-floor + stairs", and each changed line cites this
 record. The amendment of 2026-11-22 decides which floors the camera frames in the floor view
 (issue #978).
+
+Note, 2026-12-24: this record calls the floor thickness a 250 mm placeholder. That is now the slab
+thickness only of the lowest floor, and of a floor less than 50 mm above the wall tops below. Any
+other slab reaches down to those wall tops
+([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
 
 ## Context
 
