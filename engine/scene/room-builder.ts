@@ -5,11 +5,12 @@ import {
   canonicalOuterLoop,
   ceilingHeight,
   leftNormal,
-  LENGTH_TOLERANCE_MM,
+  partEdgesByRing,
   planToWorld,
-  pointOnSegment,
+  ringEdges,
   roomSlabThickness,
   shift,
+  type PlanEdge,
   type PlanRegion,
   type Point,
   type RoomSceneNode,
@@ -60,13 +61,6 @@ function slabCapPositions(points: Point[], triangles: Triangle[], height: number
   return positions
 }
 
-/** A directed edge of a boundary loop, from its start to its end. */
-type Edge = readonly [Point, Point]
-
-function loopEdges(loop: readonly Point[]): Edge[] {
-  return loop.map((start, i) => [start, loop[(i + 1) % loop.length] as Point])
-}
-
 /**
  * Positions for the vertical side connecting the top and bottom caps along one edge. The side
  * face is pulled `SLAB_SIDE_FACE_INSET_MM` inboard of its boundary edge, so two
@@ -75,12 +69,12 @@ function loopEdges(loop: readonly Point[]): Edge[] {
  * corner divergence at a sub-millimeter offset is invisible. The top and base
  * caps still reach the boundary, so the footprint is unchanged.
  */
-function edgeSidePositions([start, end]: Edge, thickness: number): number[] {
+function edgeSidePositions({ from, to }: PlanEdge, thickness: number): number[] {
   const positions: number[] = []
   const bottomY = FLOOR_DATUM_Y - thickness
-  const inward = inwardEdgeNormal(start, end)
-  const insetStart = shift(start, inward, SLAB_SIDE_FACE_INSET_MM)
-  const insetEnd = shift(end, inward, SLAB_SIDE_FACE_INSET_MM)
+  const inward = inwardEdgeNormal(from, to)
+  const insetStart = shift(from, inward, SLAB_SIDE_FACE_INSET_MM)
+  const insetEnd = shift(to, inward, SLAB_SIDE_FACE_INSET_MM)
   pushWorldPoint(positions, insetEnd, bottomY)
   pushWorldPoint(positions, insetEnd, FLOOR_DATUM_Y)
   pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
@@ -90,7 +84,7 @@ function edgeSidePositions([start, end]: Edge, thickness: number): number[] {
   return positions
 }
 
-function slabSidePositions(edges: Edge[], thickness: number): number[] {
+function slabSidePositions(edges: PlanEdge[], thickness: number): number[] {
   return edges.flatMap((edge) => edgeSidePositions(edge, thickness))
 }
 
@@ -162,21 +156,17 @@ function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] 
   return caps.flatMap((cap) => [cap.boundary, ...cap.holeLoops])
 }
 
-function liesAlong(edge: Edge, [from, to]: Edge): boolean {
-  return edge.every((point) => pointOnSegment(point, from, to, LENGTH_TOLERANCE_MM))
-}
-
 /**
  * The side edges of the slab, outlines and the holes of a cut room alike, split by the mesh that
- * draws them. Over a story below, the sides along the room's outline are the band. The sides that
- * a cut adds stay with the floor.
+ * draws them. Over a story below, the sides along the room's outline are the band, and an edge
+ * that runs on past a corner of that outline is split there. The sides that a cut adds stay with
+ * the floor.
  */
 function slabSideEdges(node: RoomSceneNode, caps: RoomCapGeometry[]) {
-  const edges = slabSideLoops(node, caps).flatMap(loopEdges)
+  const edges = slabSideLoops(node, caps).flatMap(ringEdges)
   if (node.slabThickness === undefined) return { floor: edges, band: [] }
-  const outline = loopEdges(node.outerPolygon ?? node.clearPolygon)
-  const isOuter = (edge: Edge) => outline.some((side) => liesAlong(edge, side))
-  return { floor: edges.filter((edge) => !isOuter(edge)), band: edges.filter(isOuter) }
+  const { along, apart } = partEdgesByRing(edges, node.outerPolygon ?? node.clearPolygon)
+  return { floor: apart, band: along }
 }
 
 /** What the floor surface mesh of a slab is built from. */

@@ -22,12 +22,13 @@ export function pointInRegion(point: Point, region: PlanRegion): boolean {
   )
 }
 
-interface Edge {
+/** A directed side of a ring, from its start to its end. */
+export interface Edge {
   readonly from: Point
   readonly to: Point
 }
 
-function ringEdges(ring: readonly Point[]): Edge[] {
+export function ringEdges(ring: readonly Point[]): Edge[] {
   return ring.map((from, index) => ({ from, to: ring[(index + 1) % ring.length] ?? from }))
 }
 
@@ -70,6 +71,16 @@ function sideAlong(edge: Edge, ring: readonly Point[]): Edge | undefined {
       pointOnSegment(edge.from, side.from, side.to, LENGTH_TOLERANCE_MM) &&
       pointOnSegment(edge.to, side.from, side.to, LENGTH_TOLERANCE_MM),
   )
+}
+
+/**
+ * The edges, split at the corners of `ring` on them and where its sides cross them, parted by
+ * whether each part runs along a side of `ring`.
+ */
+export function partEdgesByRing(edges: readonly Edge[], ring: readonly Point[]) {
+  const parts = splitEdges(edges, ringEdges(ring))
+  const runsAlong = (edge: Edge) => sideAlong(edge, ring) !== undefined
+  return { along: parts.filter(runsAlong), apart: parts.filter((edge) => !runsAlong(edge)) }
 }
 
 /**
