@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn, waitFor } from 'storybook/test'
 import { DEFAULT_METRIC_PREFERENCES } from '../../core'
+import {
+  atInspectorContentWidth,
+  atSitePanelWidth,
+  expectButtonsInsidePanel,
+} from '../elements/inspector-panel-width-story-support'
 import { LengthField } from './length-field'
 import { rejectedOutcome } from './rejected-outcome-test-support'
 
@@ -83,5 +88,45 @@ export const LiveEditRefused: Story = {
     await expect(screen.getByRole('alert')).toHaveTextContent(REFUSAL_SENTENCE)
     await expect(input).toHaveAttribute('aria-invalid', 'true')
     await expect(args.liveEdit?.commit).not.toHaveBeenCalled()
+  },
+}
+
+const LONG_WIDTH = {
+  inputId: 'long-width',
+  label: 'Width',
+  valueMm: 123456,
+  preferences: DEFAULT_METRIC_PREFERENCES,
+}
+
+async function expectUncutValueBesideUnits(
+  canvasElement: HTMLElement,
+  shownValue: string,
+): Promise<void> {
+  const input = within(canvasElement).getByRole<HTMLInputElement>('textbox', { name: 'Width' })
+  await expect(input).toHaveValue(shownValue)
+  await document.fonts.ready
+  await expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth)
+  await expectButtonsInsidePanel(canvasElement, 'Width unit')
+}
+
+export const ReadableValueAtInspectorWidth: Story = {
+  args: { ...LONG_WIDTH, onCommitMm: fn() },
+  decorators: [atInspectorContentWidth],
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expectUncutValueBesideUnits(canvasElement, '123.456')
+
+    await userEvent.click(screen.getByRole('button', { name: 'cm' }))
+    await expectUncutValueBesideUnits(canvasElement, '12345.6')
+
+    await userEvent.click(screen.getByRole('button', { name: 'm' }))
+  },
+}
+
+export const ReadableValueAtSitePanelWidth: Story = {
+  args: { ...LONG_WIDTH, onCommitMm: fn() },
+  decorators: [atSitePanelWidth],
+  play: async ({ canvasElement }) => {
+    await expectUncutValueBesideUnits(canvasElement, '123.456')
   },
 }
