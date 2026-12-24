@@ -16,6 +16,7 @@ export const PARAMETER_KEY_FLAGS = {
   supports: true,
   railing: true,
   roof: true,
+  deckMaterial: true,
 } satisfies Record<keyof PorchParameters, true>
 
 export const PARAMETER_KEYS = Object.keys(PARAMETER_KEY_FLAGS) as (keyof PorchParameters)[]
@@ -41,7 +42,7 @@ export const DEFAULT_PORCH_ROOF: PorchRoof = {
   overhang: DEFAULT_ROOF_OVERHANG_MM,
 }
 
-/** The six parameters of a source. A parameter the source does not store leaves no key. */
+/** The parameters of a source. A parameter the source does not store leaves no key. */
 export function porchParametersOf(source: PorchParameters): PorchParameters {
   return Object.fromEntries(
     PARAMETER_KEYS.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]),

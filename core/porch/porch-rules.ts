@@ -264,7 +264,7 @@ export function porchWithSteps(porch: Porch, steps: readonly PorchSteps[]): Porc
   return checkedPorch({ ...woundStoredPorch(porch), steps: [...steps] })
 }
 
-/** The porch with the six parameters replaced, checked. A parameter left out leaves no key. */
+/** The porch with the parameters replaced, checked. A parameter left out leaves no key. */
 export function porchWithParameters(porch: Porch, parameters: PorchParameters): Porch {
   const kept = Object.entries(porch).filter(([key]) => !(key in PARAMETER_KEY_FLAGS))
   const given = PARAMETER_KEYS.filter((key) => key in parameters).map((key) => [
