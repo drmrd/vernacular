@@ -63,7 +63,7 @@ function click({ roofs, selected = [], active, from, to }: Click) {
   root.updateMatrixWorld(true)
   const selection = createSelectionStore()
   const surfaceSelection = createSurfaceSelectionStore()
-  selected.forEach((roof) => selection.select(roof.element))
+  selected.forEach((roof) => selection.toggle(roof.element))
   if (active !== undefined) surfaceSelection.select(active)
   const eye = planToWorld(...from)
   const target = planToWorld(...to)
@@ -113,6 +113,16 @@ describe('commitSelectionAt on a roof', () => {
     const { selection, surfaceSelection } = clickSouthSlope([first], NEIGHBOR_OFFSET)
 
     expect(selection.getSelectedIds()).toEqual(new Set([neighbor.id]))
+    expect(surfaceSelection.getActiveSurface()).toStrictEqual(wholeRoof(neighbor.roofId))
+  })
+
+  it('targets a selected roof whole on a click on its plane while another roof is the target', () => {
+    const { surfaceSelection } = clickSouthSlope(
+      [first, neighbor],
+      NEIGHBOR_OFFSET,
+      wholeRoof(first.roofId),
+    )
+
     expect(surfaceSelection.getActiveSurface()).toStrictEqual(wholeRoof(neighbor.roofId))
   })
 })
