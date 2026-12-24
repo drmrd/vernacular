@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Floor } from '../../model/types'
+import type { Floor, UnitSystem } from '../../model/types'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 import { projectDispatcher } from '../testing/sample-results'
 import { setStoryHeight } from './project-commands'
@@ -18,7 +18,8 @@ const STORY_FIT_SENTENCE =
   'The ceiling of a story must leave room for the floor above. Lower the ceiling or make the story taller.'
 const TOP_FLOOR_SENTENCE =
   'There is no floor above this one, so it has no story height. Add a floor above it first.'
-const HEIGHT_SENTENCE = 'The story height must be a number above 0'
+const HEIGHT_SENTENCE = 'The story height must be above 0 and at most 100.00 m'
+const GREATEST_HEIGHT_MM = 100_000
 
 function expectRefused(floors: readonly Floor[], floorId: string, height: number) {
   const project = planOf(floors)
@@ -44,6 +45,23 @@ describe('the story height command refuses', () => {
       message: HEIGHT_SENTENCE,
     })
   })
+
+  it.each<[UnitSystem, string]>([
+    ['metric', HEIGHT_SENTENCE],
+    ['imperial', `The story height must be above 0 and at most 328'1"`],
+  ])(
+    'a height one millimeter past the greatest, in the unit of a %s project',
+    (units, sentence) => {
+      const project = planOf(TWO_STORIES)
+      project.meta.units = units
+
+      const outcome = projectDispatcher(project).dispatch(
+        setStoryHeight('ground', GREATEST_HEIGHT_MM + 1),
+      )
+
+      expect(rejectionOfOutcome(outcome).message).toBe(sentence)
+    },
+  )
 
   it.each<[string, readonly Floor[], string]>([
     ['the top floor', THREE_STORIES, 'attic'],
@@ -73,5 +91,15 @@ describe('the story height command refuses', () => {
 
   it('a height that brings two floors that already lie too low further down', () => {
     expect(expectRefused(LOW_HOUSE, 'ground', 2300).rule).toBe('floor/story-fit')
+  })
+})
+
+describe('the story height command takes', () => {
+  it('the greatest height that a ceiling can have', () => {
+    const dispatcher = projectDispatcher(planOf(TWO_STORIES))
+
+    const outcome = dispatcher.dispatch(setStoryHeight('ground', GREATEST_HEIGHT_MM))
+
+    expect(outcome.status).toBe('applied')
   })
 })
