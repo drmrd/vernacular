@@ -118,14 +118,20 @@ head band in the engine. A design that needs no engine change does not collide w
    side" with the "Keep both sides equal" button between them, as a canted bay does. With the
    lock on, the left side sets both. A bay that stores a second angle or a second depth shows the
    lock off. A press then gives the right side the angle and the depth of the left side, as read
-   at the chosen face, in one undo step, with the status line that the press has today. A canted
-   bay with the lock off also shows "Left side depth" and "Right side depth" below its two angle
-   fields. The lock stays editor state and is not stored.
+   at the chosen face, in one undo step, with the status line that the press has today. The
+   status line speaks only when the press changed something that a field can show: the two angles
+   differ, or the two depth readings differ by more than the length tolerance of 0.001 mm. Two
+   solved depths that show the same number can differ in their last digits, and a press over
+   such a pair says nothing. A canted bay with the lock off also shows "Left side depth" and
+   "Right side depth" below its two angle fields. The lock stays editor state and is not stored.
 
 8. **The command and the type change carry the field.** `floor/set-bay` takes `endDepth`, and
    `null` removes it, like the other optional values. A change between a canted bay and a box bay
    keeps both depths. A change to a bow keeps one depth, the greater of the two, because that is
-   the number the `Depth` field showed.
+   the number the `Depth` field showed. A bow can carry an `endDepth` that it ignores, from a file
+   or from the command. A change from a bow, to any type, keeps its `depth` and drops that field
+   without reading it. A box or canted bay made from such a bow would otherwise get a skew that
+   nobody saw on the bow.
 
 9. **The schema change is a revision.** `endDepth` is an optional field with no default, so it is
    revision 13 of schema version 19 by ADR-0178, with no migration. A file saved without the field
@@ -171,6 +177,11 @@ head band in the engine. A design that needs no engine change does not collide w
 - The specification of bays (sections 4.1, 4.3, 9.2, 16, and 18) and the file format
   specification (section 4.1 and the bay entry) change with the code, in the plan's last step.
 - The engine, the roof code, and the facet paint code are not touched.
+- The inspector part meets another change in progress (#1730), which keeps paint on the facets of
+  a bay through a type change. That change moves a hook out of the lock module, which this design
+  also edits, and adds a status line under the Type field. Under this design a box bay has the
+  status line of the lock as well, so it can show two. The plan says how the two changes are
+  joined.
 
 ## Known limits and follow-ups
 
@@ -178,7 +189,7 @@ head band in the engine. A design that needs no engine change does not collide w
 - The spoken summary of a bay gives one depth, the greater one.
 - A roof drawn over a bay keeps its corners when the bay is edited later. The user draws it again.
 - No scene picture of a skewed bay is added to the scene harness. An engine test pins the 3D
-  walls, and the plan lists the picture as optional work.
+  walls and the head band over a skewed bay, and the plan lists the picture as optional work.
 - No handle in the plan drags a side depth. The inspector is the only way to set it.
 - A bay at a corner of the house and a bay whose host wall is curved stay out of scope, as in
   ADR-0280.

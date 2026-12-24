@@ -13,9 +13,9 @@
 ## Global Constraints
 
 - No file under `engine/` changes except the one new test file of Cycle 8. Another branch edits `engine/scene/wall-builder.ts` and the bay head band at the same time (#1342).
-- `core/bay/bay-facet-paint.ts` and its tests are not edited. Another branch edits facet paint (#1730).
+- `core/bay/bay-facet-paint.ts` and its tests are not edited. Another branch edits facet paint (#1730). That branch also reaches the inspector: it moves `useMessageOfOneChange` out of `editor/elements/bay/use-bay-side-lock.ts` into a module of its own, and it adds a line with the `status` role under the Type field. Cycle 9 edits `use-bay-side-lock.ts` too, so it leaves `useMessageOfOneChange` as it is (body and call) and changes only the lock function. Step 6 of "After the cycles" says how the two are joined.
 - A bay that stores no `endDepth` gives the same corners, measures, rule results, and stored values as today. Every existing test stays green unless a cycle below names it under "Sweeps and fixtures".
-- A bow ignores `endDepth` everywhere (decision 1).
+- A bow ignores `endDepth` everywhere (decision 1). A bow can still carry the field, from a file or from `floor/set-bay`, so no code reads the second depth of a bow, and a type change from a bow drops the key (Cycle 7).
 - `core/` imports no React and no Three.js. The editor reads the bay through the exports of `core/index.ts`; a new public function is added there in the cycle that creates it.
 - ESLint limits: 40-line functions, 300-line files, 3 parameters, no magic numbers. `editor/elements/bay/bay-size-fields.tsx` has 182 lines and `BaySizeFields` is near 40 lines, so new field groups are their own components. A new `.tsx` module falls under the story coverage gate (`scripts/story-coverage`); keep new components in `bay-size-fields.tsx` or `bay-side-lock.tsx`, and move pure helpers to `.ts` modules.
 - Schema: never edit a published schema folder (`schema/19/revision-1` to `revision-6`). The new revision number is named in as few places as Cycle 1 lists.
@@ -38,17 +38,22 @@
 
 A throwaway change (not committed) made only the corner function read `endDepth`. With no other change:
 
-| What                                    | The skewed box                                                                     | The skewed canted bay                            |
-| --------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Corners at the centerlines              | (3100, 0), (3100, -600), (4900, -625), (4900, 0)                                   | (2800, 0), (3400, -600), (4500, -700), (5200, 0) |
-| Facet lengths at the centerlines        | 600, 1800.174, 625                                                                 | 848.528, 1104.536, 989.949                       |
-| Angle of the front to the wall          | 0.796 degrees                                                                      | 5.194 degrees                                    |
-| Room area (house alone: 45,922,500 mm²) | 46,933,113 (gain 1,010,613)                                                        | 47,021,785 (gain 1,099,285)                      |
-| Facet wall nodes                        | `wall:bay:bay-1:facet:0` to `facet:2` on the corners above; host open 3100 to 4900 | on the corners above                             |
-| Facet window widths                     | 300, 1500.17, 325                                                                  | 548.53, 804.54, 689.95                           |
-| SVG export                              | room polygon and facet strokes on the skewed corners                               | not run                                          |
+| What                                    | The skewed box                                                                      | The skewed canted bay                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Corners at the centerlines              | (3100, 0), (3100, -600), (4900, -625), (4900, 0)                                    | (2800, 0), (3400, -600), (4500, -700), (5200, 0) |
+| Facet lengths at the centerlines        | 600, 1800.174, 625                                                                  | 848.528, 1104.536, 989.949                       |
+| Angle of the front to the wall          | 0.796 degrees                                                                       | 5.194 degrees                                    |
+| Room area (house alone: 45,922,500 mm²) | 46,933,113 (gain 1,010,613)                                                         | 47,021,785 (gain 1,099,285)                      |
+| Facet wall nodes                        | `wall:bay:bay-1:facet:0` to `facet:2` on the corners above; host open 3100 to 4900  | on the corners above                             |
+| Facet window widths                     | 300, 1500.17, 325                                                                   | 548.53, 804.54, 689.95                           |
+| SVG export                              | room polygon and facet strokes on the skewed corners, each stroke cut at its window | not run                                          |
 
-`outlineRoof` on the corners (3025, -75), (3025, -673.966), (4975, -701.049), (4975, -75) with pitch 0.5 and overhang 300 gives a roof of form `hip` whose four faces have 3, 4, 3, and 4 corners.
+A second trial of the same kind, run for the review of this plan on the same day, gave the numbers below. Cycle 8 pins them.
+
+- **SVG strokes of the skewed box.** Each facet has a window, so each facet is two strokes with the cap `butt`, one on each side of its window. For `wall:bay:bay-1:facet:1` they run in house coordinates from (3100, -600) to (3249.986, -602.083) and from (4750.014, -622.917) to (4900, -625). With `facets: []` the facet is one stroke with the cap `round`, from (3100, -600) to (4900, -625).
+- **Outer corners.** The house with the skewed box has one room. Its `outerPolygon` is (-75, -75), (3025, -75), (3025, -673.966), (4975, -701.049), (4975, -75), (8075, -75), (8075, 6075), (-75, 6075). The four points with x between 3000 and 5000 are the outer corners of the bay.
+- **Roof.** `outlineRoof` on those four corners with pitch 0.5 and overhang 300 gives a roof of form `hip`, and `deriveRoofGeometry(roof, { defaultCeilingHeight: 2700 })` gives four faces with 3, 4, 3, and 4 corners. The second argument is required; without it the call throws.
+- **Head band.** With `headHeight: 2200` on the skewed box, the node `wall:south` has the open stretch `{ from: 3100, to: 4900, headHeight: 2200 }`. A ray going south from y 1000 at height 2400 hits `wall:south` first at x 3200, 4000, and 4800. At height 1300 it hits `wall:bay:bay-1:facet:1` at x 3200 and 4800 and no wall at x 4000, where the window is. With no head height the ray at 2400 hits the front facet at 3200, 4000, and 4800, at distances of 1526.38, 1537.49, and 1548.60.
 
 `facetFaceSpans` was wrong for the skewed box in the probe (it gave 675 and -75 where the true face gives 673.966 and -73.966), so Cycle 4 is needed.
 
@@ -74,6 +79,8 @@ Compare numbers in tests with `toBeCloseTo(value, 2)` unless a cycle says otherw
 5. The schema revision number appears only where Cycle 1 lists it.
 6. The lock is editor state. No cycle stores it (decision 7).
 7. Cycle 8 adds tests only. If one of its cases fails, some reader other than the corner function assumes a parallel front: stop and report, do not patch the reader inside the pin.
+8. No code reads `endDepth` of a bow. The type change reads the second depth only of a canted or box bay and drops the key whenever a bow is on either side of the change (Cycle 7).
+9. The lock compares depth readings with `LENGTH_TOLERANCE_MM`, never with `===`, because solved depths carry noise far below what a field shows (Cycle 9).
 
 ---
 
@@ -304,7 +311,7 @@ Compare numbers in tests with `toBeCloseTo(value, 2)` unless a cycle says otherw
 
 ### Cycle 7: A type change keeps or folds the second depth
 
-- **Behavior:** decision 8. A change between a canted bay and a box bay keeps `depth` and `endDepth`. A change to a bow removes `endDepth` and stores the greater of the two as `depth`.
+- **Behavior:** decision 8. A change between a canted bay and a box bay keeps `depth` and `endDepth`. A change from a canted or box bay to a bow removes `endDepth` and stores the greater of the two as `depth`. A bow ignores an `endDepth` that it carries, so a change from a bow, to any type, keeps its `depth` and drops the key. Otherwise a skew that nobody saw would appear on the new box or canted bay.
 - **Test file:** new `core/commands/handlers/set-bay-type-two-depths.test.ts` (support: `bay-commands-test-support.ts`).
 - **Implementer may touch:** `core/bay/convert-bay-type.ts`.
 - **Public signatures:** unchanged: `convertedToBayType(bay: Bay, typeId: string): Bay`, `setBayType(floorId, bayId, type)`.
@@ -314,22 +321,25 @@ Compare numbers in tests with `toBeCloseTo(value, 2)` unless a cycle says otherw
   3. The skewed box to `bow-window`: `depth` 625, no `endDepth` key. A box with `depth` 625 and `endDepth` 600 to `bow-window`: `depth` 625.
   4. A box 1800 wide with depths 600 and 1000 to `bow-window` is refused with the message `bowTooDeep` (1000 is more than half of 1800), and the stored bay is unchanged.
   5. One undo after case 3 restores both depths.
+  6. A bow that carries the field: `sampleBowBay({ endDepth: 900 })` to `box-bay`, to `canted-bay`, and to `bow-window` each gives `depth` 450 and no `endDepth` key. (All three fail before GREEN: today the key is copied. With a GREEN that reads the field of any bay, the change to `bow-window` would store `depth` 900.)
 - **Sweeps and fixtures:** none.
-- **GREEN approach:** in the branch that converts to a bow, set `depth` to the greater depth and delete `endDepth`, beside the keys that the function deletes today.
-- **Commits:** `test: expect a change of bay type to keep both depths or fold them for a bow` then `feat: keep the greater depth when a bay with two depths becomes a bow`.
+- **GREEN approach:** read the second depth only when the bay before the change is not a bow (`bayForm(bay)`). Drop `endDepth` when either form is a bow, beside the keys that the function deletes today. Store the greater depth only for a change from a canted or box bay to a bow. `setBayType` to the type that a bay already has runs the same function, so a bow changed to `bow-window` drops the key too.
+- **Commits:** `test: expect a change of bay type to keep both depths or fold them for a bow` then `feat: keep the greater depth for a bow and drop a second depth that a bow carries`.
 - [ ] RED, GREEN, BLUE
 
 ### Cycle 8 (pin): Everything drawn follows the corners
 
-- **Behavior:** decision 3. No product code. The room, the bay node, the facet walls, the facet windows, the export, a roof drawn over the bay, and the 3D walls follow the skewed corners.
+- **Behavior:** decision 3. No product code. The room, the bay node, the facet walls, the facet windows, the export, a roof drawn over the bay, the 3D walls, and the head band of the host wall follow the skewed corners.
 - **Test files (all new):**
-  - `core/scene/scene-graph-bays-skewed-front.test.ts`: for the skewed box, the room area is `HOUSE_CLEAR_AREA_MM2 + 1_010_613` (`toBeCloseTo(..., -1)`), the room ring is (0, 0), (3100, 0), (3100, -600), (4900, -625), (4900, 0), (8000, 0), (8000, 6000), (0, 6000), the bay node outline is the four centerline corners (read it as `core/scene/bay-scene-node.test.ts` does), the facet wall nodes run on those corners, the host wall is open from 3100 to 4900, and the facet windows are 300, 1500.17, and 325 wide (`toBeCloseTo(..., 1)`). For the skewed canted bay: area gain 1,099,285 and window widths 548.53, 804.54, 689.95.
-  - `core/export/svg/svg-plan-exporter-bays-skewed-front.test.ts`: the exported plan of the skewed box has a facet stroke for `wall:bay:bay-1:facet:1` between the plan points of (3100, -600) and (4900, -625) (model: `svg-plan-exporter-bays.test.ts`, `planToHouse`).
-  - `core/roof/outline-roof-over-a-skewed-bay.test.ts`: `outlineRoof` on the outer corners in the probe section, pitch 0.5, overhang 300, gives a roof (no refusal) of form `hip`, and `deriveRoofGeometry` gives four faces with 3, 4, 3, and 4 corners.
-  - `engine/scene/wall-builder-bay-skewed-front.test.ts` (model: `wall-builder-bay-head.test.ts`): a ray going south from the room at height 2400, above the window heads, hits `wall:bay:bay-1:facet:1` at x 3200 and at x 4800, and the hit at 4800 is 22.2 mm farther than the hit at 3200 (1600 times 25 over 1800), measured with `worldAt`.
+  - `core/scene/scene-graph-bays-skewed-front.test.ts`: for the skewed box, the room area is `HOUSE_CLEAR_AREA_MM2 + 1_010_613` (`toBeCloseTo(..., -1)`), the room ring is (0, 0), (3100, 0), (3100, -600), (4900, -625), (4900, 0), (8000, 0), (8000, 6000), (0, 6000), the bay node outline is the four centerline corners (read it as `core/scene/bay-scene-node.test.ts` does), the facet wall nodes run on those corners, the host wall is open from 3100 to 4900, and the facet windows are 300, 1500.17, and 325 wide (`toBeCloseTo(..., 1)`). For the skewed canted bay: area gain 1,099,285 and window widths 548.53, 804.54, 689.95. For the skewed box with `headHeight: 2200`: the node `wall:south` has `openStretches` equal to `[{ from: 3100, to: 4900, headHeight: 2200 }]`.
+  - `core/export/svg/svg-plan-exporter-bays-skewed-front.test.ts` (model: `svg-plan-exporter-bays.test.ts`, `planToHouse`; compare points with `toBeCloseTo(..., 2)`): the exported plan of the skewed box has two strokes for `wall:bay:bay-1:facet:1`, one on each side of its window: (3100, -600) to (3249.986, -602.083) and (4750.014, -622.917) to (4900, -625). With `facets: []` it has one stroke, (3100, -600) to (4900, -625).
+  - `core/roof/outline-roof-over-a-skewed-bay.test.ts`: derive the scene graph of the house with the skewed box (`deriveSceneGraph` from `core/scene/scene-graph`), take the four corners of the bay from `outerPolygon` of its one room (the points with x between 3000 and 5000), check them against the probe section, (3025, -75), (3025, -673.966), (4975, -701.049), (4975, -75), and pass those corners, not typed-in points, to `outlineRoof` with pitch 0.5 and overhang 300. It gives a roof (no refusal) of form `hip`, and `deriveRoofGeometry(roof, { defaultCeilingHeight: 2700 })` gives four faces with 3, 4, 3, and 4 corners. The second argument is required.
+  - `engine/scene/wall-builder-bay-skewed-front.test.ts` (model: `wall-builder-bay-head.test.ts`), two groups of cases:
+    - The skewed box with no head height: a ray going south from the room at height 2400, above the window heads, hits `wall:bay:bay-1:facet:1` at x 3200 and at x 4800, and the hit at 4800 is 22.2 mm farther than the hit at 3200 (1600 times 25 over 1800), measured with `worldAt`.
+    - The skewed box with `headHeight: 2200`: the ray at height 2400 hits `wall:south` at x 3200, 4000, and 4800, and the ray at height 1300 hits `wall:bay:bay-1:facet:1` at x 3200 and 4800. These cases say which wall a ray meets and nothing about the height of the band, so they hold whatever #1342 does to the band.
 - **Implementer may touch:** nothing. One `test:` commit that passes at once.
 - **If a case fails:** stop and report which reader assumes a parallel front. Do not change the expected numbers to match and do not edit engine code.
-- **Commit:** `test: pin the room, the walls, the export, and a roof over a bay with a skewed front`.
+- **Commit:** `test: pin the room, the walls, the head band, the export, and a roof over a bay with a skewed front`.
 - [ ] Pin commit, then an empty BLUE marker if the audit asks for one
 
 ## Part B: the inspector (editor)
@@ -338,7 +348,7 @@ Both cycles test through `renderBayInspector(bay)` with `storedBay(session)`, `e
 
 ### Cycle 9: A box bay has two side fields and the lock
 
-- **Behavior:** decision 7. A box bay shows the hint, "Left side", the "Keep both sides equal" button with its status line, and "Right side", in the place where a canted bay shows them (between "Depth" and "Front"). With the lock on, the right field follows and is read-only with the notice of today, and a typed left side sets both. A bay that stores `endSideAngle` or `endDepth` shows the lock off. With the lock off each field sets its own side. A press with the lock off and unequal sides gives the right side the angle and the depth of the left, in one undo step, and says the status line of today. A release ends only when the bay becomes a bow.
+- **Behavior:** decision 7. A box bay shows the hint, "Left side", the "Keep both sides equal" button with its status line, and "Right side", in the place where a canted bay shows them (between "Depth" and "Front"). With the lock on, the right field follows and is read-only with the notice of today, and a typed left side sets both. A bay that stores `endSideAngle` or `endDepth` shows the lock off. With the lock off each field sets its own side. A press with the lock off and unequal sides gives the right side the angle and the depth of the left, in one undo step, and says the status line of today. A press that changes nothing a field can show says nothing. A release ends only when the bay becomes a bow.
 - **Test files:** new `editor/elements/bay/bay-inspector-box-sides.test.tsx`; edits to `bay-inspector.test.tsx` and `bay-inspector-side-lock-changes.test.tsx` (below).
 - **Implementer may touch:** `editor/elements/bay/bay-size-fields.tsx`; `editor/elements/bay/use-bay-side-lock.ts`; `editor/elements/bay/bay-side-lock.tsx` (the doc comment of `BaySidePair` names a canted bay).
 - **Public surface for the tests:** labels `Left side`, `Right side`, button name `Keep both sides equal` (`LOCK_NAME`) with `aria-pressed`, the status role, input ids `bay-<measure>-<bay id>`; `BayChanges` gains nothing new (Cycle 1 added `endDepth`). The size fields send `endDepth: bay.endDepth ?? null` with every size change.
@@ -353,11 +363,13 @@ Both cycles test through `renderBayInspector(bay)` with `storedBay(session)`, `e
   8. A released box changed to "Canted bay" keeps the lock off; changed to "Bow window" and back to "Box bay" shows the lock on.
   9. At the inner face the skewed box shows `Left side` 0.624 and `Right side` 0.601, and a click on the lock stores `depth` 623.95.
   10. A refused entry: on the box 1800 by 600 with the lock off, `Right side` typed 1.8 shows the message `frontTooSkewed` at the field, and the stored bay is unchanged.
+  11. Noise in solved depths: release the lock, type `Right side` 0.475, type `Right side` 0.45 again, press the lock: `endDepth` is gone and the status line is empty. The two stored depths come from the solve of Cycle 5 and differ by about a millionth of a millimeter, so both fields show 0.45. Case 7 does not cover this, because its two depths are exactly equal.
 - **Sweeps and fixtures (same RED step):**
+  - `bay-size-fields.stories.tsx`, story `BoxBay`: the play function expects `queryByLabelText('Left side')` to be null today, and CI runs it (`pnpm storybook:test`, `.github/workflows/ci.yml`). The play function now expects `Left side` 0.45, `Right side` 0.45 read-only, the lock pressed, and no `Left side angle`; `Front` stays 1.95. A stories file counts as a test file in the audit, so the test author edits it. To run that one file: `pnpm exec vitest run --project storybook editor/elements/bay/bay-size-fields.stories.tsx` (a browser run; sandbox off). The new stories and the pictures stay after the cycles.
   - `bay-inspector.test.tsx`, "shows a box bay with no side length and no side angle": it becomes "shows a box bay with its two side lengths and no side angle" and expects the side fields and the lock, and still no angle fields.
   - `bay-inspector-side-lock-changes.test.tsx`, "keeps both sides equal again after the released bay was a box for a while": the box no longer ends a release. Rename it and route the change through "Bow window" instead of "Box bay".
   - `bay-inspector-default-window.test.tsx` compares a converted bay with `toEqual`; it needs no edit because no `endDepth` is stored there. Run it.
-- **GREEN approach:** show `BaySidePair` for every bay that is not a bow. `locked` is `!released && endSideAngle === undefined && endDepth === undefined`. The release ends when `bayForm(bay) === 'bow'`. A press with the lock off and both keys absent only ends the release; otherwise it sends `sizeChanges(bayWithEqualSides(bay, hostThickness, { face, side: leftSideEnd(bay) }))` and says the status line when the right side's angle or depth reading changes. The left field uses `sides` when locked and the side measure of its end when not, as today.
+- **GREEN approach:** show `BaySidePair` for every bay that is not a bow. `locked` is `!released && endSideAngle === undefined && endDepth === undefined`. The release ends when `bayForm(bay) === 'bow'`. A press with the lock off and both keys absent only ends the release; otherwise it sends `sizeChanges(bayWithEqualSides(bay, hostThickness, { face, side: leftSideEnd(bay) }))` and says the status line when the two side angles differ, or when the two depth readings at the face (`sideDepths` of `bayFaceMeasures`) differ by more than `LENGTH_TOLERANCE_MM`. An exact comparison is wrong here: the solve of Cycle 5 stops under `DERIVED_COORDINATE_GRID_MM`, so two depths that show the same number can differ in the last digits. `useMessageOfOneChange` is not changed (see the Global Constraints). The left field uses `sides` when locked and the side measure of its end when not, as today.
 - **Commits:** `test: expect a box bay to show its two side lengths with the lock between them` then `feat: give a box bay a left and a right side length with the lock of a canted bay`.
 - [ ] RED, GREEN, BLUE
 
@@ -387,12 +399,12 @@ Both cycles test through `renderBayInspector(bay)` with `storedBay(session)`, `e
 
 The coordinator does these; they are not cycles.
 
-1. **Stories and their pictures** (a `test:` commit). `editor/elements/bay/bay-size-fields.stories.tsx`: the `BoxBay` story now shows the side pair, so its baseline moves; add `BoxBayReleased` (the skewed box) and `CantedBayWithTwoDepths` (the skewed canted bay). `editor/plan/bay-plan-symbol.stories.tsx`: add `SkewedBoxBay` with `shownStory`, light and dark. Refresh the baselines of `bay-inspector.stories.tsx` that show a box bay. Baselines come from CI.
+1. **Stories and their pictures** (a `test:` commit). `editor/elements/bay/bay-size-fields.stories.tsx`: the `BoxBay` story shows the side pair since Cycle 9, which also changed its play function, so its baseline moves; add `BoxBayReleased` (the skewed box) and `CantedBayWithTwoDepths` (the skewed canted bay). `editor/plan/bay-plan-symbol.stories.tsx`: add `SkewedBoxBay` with `shownStory`, light and dark. Refresh the baselines of `bay-inspector.stories.tsx` that show a box bay. Baselines come from CI.
 2. **Journey.** Extend `e2e/tests/journeys/place-a-bay-window.spec.ts`, or add a journey beside it, in which a user places a box bay, releases the lock, types two side lengths, and sees the room area change. Register it in `e2e/journey-coverage.json` and `e2e/JOURNEYS.md`. Run `pnpm build` before a local run.
 3. **Export check.** Export the plan of that journey's building as SVG and look at the bay by eye.
 4. **Documents** (a `docs:` commit, with the humanizer pass). `docs/specs/2026-12-18-bay-and-bow-windows.md` sections 4.1, 4.3, 9.2, 16, and 18; `docs/specs/2026-06-10-vernacular-floor-plan-format.md` section 4.1 and the bay entry; a dated note in ADR-0280 at ruling 2 and at the known limit, pointing to ADR-0300. ADR-0300 is the record that the spec change needs.
 5. **Whole chain.** `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build`, `pnpm schema:check`, `pnpm rgb:audit`, then the review of the whole branch.
-6. **If the other branches land first:** rebase, run Cycle 8's engine test against the new wall builder, and take the next schema revision number if 7 is taken.
+6. **If the other branches land first:** rebase, run Cycle 8's engine test against the new wall builder, and take the next schema revision number if 7 is taken. #1730 edits `use-bay-side-lock.ts` and tests a status line under Type for a box bay (Task 6 of its plan, `docs/plans/2026-12-24-keep-paint-on-its-bay-facet.md` on its branch). On the rebase keep its moved hook (`use-message-of-one-change.ts`, called with `[bay, face]`) and put the lock change of Cycle 9 on top. After Cycle 9 a box bay always has the status element of the lock, so a lookup by the `status` role alone finds two elements once the Type line shows: look up both status lines by their text, and run `bay-inspector-type-paint-message.test.tsx` with the box lock in place. Both branches also add export lines beside the `./bay/` exports of `core/index.ts` and a note to ADR-0280; keep both. If this branch lands first, the same repair falls to #1730 on its rebase.
 
 Left out on purpose, each a follow-up to file if wanted: a scene harness fixture and picture of a skewed bay (it needs its own test and fixture pair); a spoken measure that names both depths; a handle in the plan that drags one side depth; a second depth on a bow.
 
@@ -403,8 +415,9 @@ Left out on purpose, each a follow-up to file if wanted: a scene harness fixture
 3. **Limits:** the front within 30 degrees of the wall line; each side turning at least 15 degrees at its front corner. Both messages use the rule name `bay/front`.
 4. **Where the side depths are typed:** a box bay through "Left side" and "Right side"; a canted bay through two extra fields that show only with the lock off.
 5. **`sides`:** a left side typed with the lock on always gives a bay with equal sides.
-6. **To a bow:** the greater depth is kept.
+6. **To a bow:** the greater depth is kept. **From a bow:** its `depth` is kept and an `endDepth` that it carries is dropped unread.
 7. **Equal values are kept:** an `endDepth` equal to `depth` stays stored until the lock is pressed, as an equal `endSideAngle` does today.
 8. **Schema:** revision 7 of version 19, no migration; the next free number if another branch takes 7.
 9. **The roof over a bay:** not changed. It is drawn by its corners and does not move when the bay is edited later, as today.
-10. **No engine change and no scene harness picture.** One engine test pins the 3D walls.
+10. **No engine change and no scene harness picture.** One engine test pins the 3D walls and the head band.
+11. **The status line of the lock:** it speaks only when the two sides differ by an angle, or by more than the length tolerance (0.001 mm) in their depth readings.
