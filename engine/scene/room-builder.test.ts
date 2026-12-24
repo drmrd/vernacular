@@ -139,7 +139,7 @@ describe('buildRoomShell', () => {
     expect(aabb.min.y).toBeCloseTo(-floorSlabThickness(), PRECISION)
   })
 
-  it('groups the floor slab faces into top, base, and exteriorFace surfaces covering every triangle', () => {
+  it('groups the floor slab faces into top, slabBase, and exteriorFace surfaces covering every triangle', () => {
     const node = rectangularRoom()
 
     const group = buildRoomShell(node, new NeutralMaterialProvider())
@@ -161,7 +161,7 @@ describe('buildRoomShell', () => {
     const groups = materialGroups(geometry)
     const drawnRoles = new Set(groups.map((g) => materials[g.materialIndex]?.name))
 
-    expect([...drawnRoles].sort()).toEqual(['base', 'exteriorFace', 'top'])
+    expect([...drawnRoles].sort()).toEqual(['exteriorFace', 'slabBase', 'top'])
     expect(drawnRoles.has('reveal')).toBe(false)
 
     const index = readIndex(geometry)
@@ -205,7 +205,7 @@ describe('buildRoomShell', () => {
     expect(top?.y).toBeCloseTo(1, PRECISION_5)
     expect(top?.z).toBeCloseTo(0, PRECISION_5)
 
-    const base = roleNormal('base')
+    const base = roleNormal('slabBase')
     expect(base).toBeDefined()
     expect(base?.x).toBeCloseTo(0, PRECISION_5)
     expect(base?.y).toBeCloseTo(-1, PRECISION_5)
@@ -254,7 +254,7 @@ describe('buildRoomShell', () => {
     expect(ceilingNormal?.y).toBeCloseTo(-1, PRECISION_5)
     expect(ceilingNormal?.z).toBeCloseTo(0, PRECISION_5)
 
-    // Its one drawn surface role is `base`, like the slab's downward face.
+    // Its one drawn surface role is `base`, which the slab's downward face does not share.
     const ceilingMaterials = Array.isArray(ceilingMesh.material)
       ? ceilingMesh.material
       : [ceilingMesh.material]

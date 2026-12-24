@@ -15,7 +15,8 @@ const FLOOR_MM = STOREY_MM
 /** The slab of the upper floor reaches down to the wall tops of the ground floor. */
 const SLAB_UNDERSIDE_MM = HOUSE_CEILING_HEIGHT_MM
 const TOLERANCE_MM = 1
-const PLACES = 1
+/** Whole millimeters: the base cap of a slab may lie a little over the depth of its sides. */
+const PLACES = 0
 const START_BELOW_MM = 1000
 /** Scene coordinates of the points under the oriel: across the wall, and out from it. */
 const UNDER_THE_ORIEL: readonly (readonly [number, number])[] = [

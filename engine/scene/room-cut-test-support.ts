@@ -89,12 +89,12 @@ export function slabTopTriangles(room: RoomSceneNode): PlanTriangle[] {
 
 /** The slab's base cap, as plan triangles; empty when the room has no slab geometry. */
 export function slabBaseTriangles(room: RoomSceneNode): PlanTriangle[] {
-  return triangulate(toPlan(slabCapVertices(room, 'base')))
+  return triangulate(toPlan(slabCapVertices(room, 'slabBase')))
 }
 
 /** Whether every triangle of the slab's base cap faces down (its normal has a negative y). */
 export function slabBaseFacesDown(room: RoomSceneNode): boolean {
-  const vertices = slabCapVertices(room, 'base')
+  const vertices = slabCapVertices(room, 'slabBase')
   return Array.from({ length: Math.floor(vertices.length / VERTICES_PER_TRIANGLE) }, (_, index) => {
     const [a, b, c] = vertices.slice(index * VERTICES_PER_TRIANGLE)
     return (
