@@ -4,6 +4,7 @@ import { checkedPorch, type Porch, type PorchSteps } from '../../../core'
 import { clockwiseSampleOutline } from '../../../core/commands/handlers/porch-commands-test-support'
 import {
   porchWithFlightsOnTwoSides,
+  porchWithTwoFlightsOnOneSide,
   sampleFlight,
   samplePorch,
 } from '../../../core/porch/porch-samples-test-support'
@@ -28,6 +29,8 @@ const CLOCKWISE_SOUTH_POSITION_MM = 1000
 const COUNTERCLOCKWISE_SOUTH_POSITION_MM = 5000
 const CLOCKWISE_EAST_POSITION_MM = 800
 const COUNTERCLOCKWISE_EAST_POSITION_MM = 1600
+// Class names that keep text for assistive technology and take it off the screen.
+const OFF_SCREEN_CLASSES = '[class*="visually-hidden"], [class*="sr-only"], [class*="__live"]'
 
 interface FlightEdit {
   label: string
@@ -62,6 +65,30 @@ function flightPastTheEndSentence(): string {
   }
   throw new Error('The porch rules accepted a flight that passes the end of its edge')
 }
+
+describe('Porch inspector flight names on screen', () => {
+  it.each<[string, () => Porch, string[]]>([
+    ['on two sides', porchWithFlightsOnTwoSides, ['South steps', 'East steps']],
+    ['that share a side', porchWithTwoFlightsOnOneSide, ['South steps 1', 'South steps 2']],
+  ])(
+    'shows the name of each flight over its fields, once for assistive technology, for flights %s',
+    (_case, porch, names) => {
+      renderPorch(porch())
+
+      for (const name of names) {
+        const group = flightGroup(name)
+        const shown = within(group).getByText(name)
+        expect(shown).toBeVisible()
+        expect(shown.closest(OFF_SCREEN_CLASSES)).toBeNull()
+        // The group already has this name, so the text is not read a second time.
+        expect(shown).toHaveAttribute('aria-hidden', 'true')
+        expect(shown.compareDocumentPosition(within(group).getByLabelText('Position'))).toBe(
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        )
+      }
+    },
+  )
+})
 
 describe('Porch inspector list of flights', () => {
   it('lists each flight in a group named by its side, inside the "Steps" group', () => {

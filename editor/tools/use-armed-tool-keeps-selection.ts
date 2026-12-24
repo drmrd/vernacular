@@ -14,6 +14,11 @@ export function useArmedToolKeepsSelection(): boolean {
   return useArmedTool()?.keepsSelection === true
 }
 
+/** Whether the armed tool also places in the 3D pane. False where no tool can be armed. */
+export function useArmedToolPlacesInScene(): boolean {
+  return useArmedTool()?.placesInScene === true
+}
+
 /** Whether the armed tool answers the arrow keys, Enter, and Space while the focus is on the plan. */
 export function useArmedToolTakesPlanKeys(): boolean {
   return useArmedTool()?.takesPlanKeys === true

@@ -7,6 +7,8 @@ export type SpacingStep = 'space-1' | 'space-2' | 'space-3' | 'space-4' | 'space
 export interface StackProps {
   direction?: StackDirection
   gap?: SpacingStep
+  /** Lets the children flow onto further lines when they are wider than the stack. */
+  wrap?: boolean
   children: ReactNode
 }
 
@@ -17,9 +19,10 @@ function gapStyle(gap: SpacingStep): CSSProperties {
   return customProperties as CSSProperties
 }
 
-export function Stack({ direction = 'vertical', gap = 'space-3', children }: StackProps) {
+export function Stack({ direction = 'vertical', gap = 'space-3', wrap, children }: StackProps) {
+  const classNames = `ds-stack ds-stack--${direction}`
   return (
-    <div className={`ds-stack ds-stack--${direction}`} style={gapStyle(gap)}>
+    <div className={wrap ? `${classNames} ds-stack--wrap` : classNames} style={gapStyle(gap)}>
       {children}
     </div>
   )

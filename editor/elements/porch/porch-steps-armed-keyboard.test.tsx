@@ -10,6 +10,7 @@ import {
   frontPorch,
   mountSelectedPorch,
 } from './porch-steps-test-support'
+import { ON_THE_SOUTH_SIDE } from './porch-steps-ghost-test-support'
 
 const STEPS_ADDED = 'Steps added'
 
@@ -18,10 +19,11 @@ describe('Enter or Space on "Add steps" while the placement is armed', () => {
     ['Enter', '{Enter}'],
     ['Space', ' '],
   ])('%s adds a flight, says so, and returns to Select', async (_key, keys) => {
-    const { dispatched, storedPorch, selection, porch, session } = mountSelectedPorch()
+    const { dispatched, storedPorch, selection, porch, session, moveTo } = mountSelectedPorch()
     const flightsBefore = frontPorch().steps.length
     await clickAddSteps()
     expect(activeToolName()).toBe('Add steps')
+    moveTo(ON_THE_SOUTH_SIDE)
     act(() => addStepsButton().focus())
 
     await userEvent.keyboard(keys)

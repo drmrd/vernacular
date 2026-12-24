@@ -1,7 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { createElement, useContext } from 'react'
 import { vi } from 'vitest'
-import { useSceneSessionStore, type ActiveFloorStore, type SceneSessionStore } from '../../bridge'
+import {
+  useScenePlacementStore,
+  useSceneSessionStore,
+  type ActiveFloorStore,
+  type ScenePlacementStore,
+  type SceneSessionStore,
+} from '../../bridge'
 import type { Point } from '../../core'
 import { ActiveToolContext, type ActiveToolValue } from '../tools/active-tool-context'
 import { useViewMode, type ViewControls } from '../viewport/view-mode'
@@ -15,11 +21,12 @@ const PLAN_SCALE = 0.08
 const PLAN_OFFSET_PX = { x: 300, y: 400 }
 const PRIMARY_BUTTON = 0
 
-/** What the tests read from inside the shell: the viewport, the snap preferences, and the 3D session and view mode. */
+/** What the tests read from inside the shell: the viewport, the snap preferences, the 3D session and placement store, and the view mode. */
 export interface Probed {
   viewport?: ViewportValue
   snap?: SnapPreferencesStore
   scene?: SceneSessionStore
+  scenePlacement?: ScenePlacementStore | null
   view?: ViewControls
   /** The active tool, when the plan sits in an active tool provider. */
   tools?: ActiveToolValue
@@ -34,6 +41,7 @@ export function PlanProbe({ report }: { report: (probed: Probed) => void }): nul
     viewport: useViewport(),
     snap: useSnapPreferencesStore(),
     scene: useSceneSessionStore(),
+    scenePlacement: useScenePlacementStore(),
     view: useViewMode(),
     ...optionalTools(useContext(ActiveToolContext)),
   })

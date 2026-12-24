@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorSessionProvider } from '../../../bridge'
 import { porchWithFlightOnEveryOpenSide } from '../../../core/porch/porch-samples-test-support'
@@ -9,8 +9,10 @@ import { PorchStepsList, type PorchStepsListProps } from './porch-steps-list'
 
 afterEach(cleanup)
 
-function renderList(canAdd: boolean) {
-  const onAdd = vi.fn()
+// Enter and Space click a button with no click count.
+const KEYBOARD_CLICK = { detail: 0 }
+
+function renderList(canAdd: boolean, placement: Partial<PorchStepsListProps> = {}) {
   const props: PorchStepsListProps = {
     porch: porchWithFlightOnEveryOpenSide(),
     units: 'metric',
@@ -19,27 +21,50 @@ function renderList(canAdd: boolean) {
     canAdd,
     onCommitSteps: vi.fn(),
     onRemove: vi.fn(),
-    onAdd,
+    ...placement,
   }
   render(
     <EditorSessionProvider session={createEditorSession(projectWithPorches([props.porch]))}>
       <PorchStepsList {...props} />
     </EditorSessionProvider>,
   )
-  return onAdd
+  return props
+}
+
+function addSteps(): HTMLElement {
+  return screen.getByRole('button', { name: 'Add steps' })
 }
 
 describe('PorchStepsList add button', () => {
-  it('does not call onAdd when the unavailable "Add steps" is pressed', async () => {
-    const onAdd = renderList(false)
-    await userEvent.click(screen.getByRole('button', { name: 'Add steps' }))
-    expect(onAdd).not.toHaveBeenCalled()
+  it('arms nothing when the unavailable "Add steps" is pressed', async () => {
+    const onArmPlacement = vi.fn()
+    renderList(false, { onArmPlacement, placementArmed: false })
+    await userEvent.click(addSteps())
+    expect(onArmPlacement).not.toHaveBeenCalled()
   })
 
-  it('calls onAdd once when the available "Add steps" is activated with the Enter key', async () => {
-    const onAdd = renderList(true)
-    act(() => screen.getByRole('button', { name: 'Add steps' }).focus())
+  it('arms the placement from the keyboard once when the available "Add steps" gets Enter', async () => {
+    const onArmFromKeyboard = vi.fn()
+    renderList(true, { onArmPlacement: vi.fn(), onArmFromKeyboard, placementArmed: false })
+    act(() => addSteps().focus())
     await userEvent.keyboard('{Enter}')
-    expect(onAdd).toHaveBeenCalledTimes(1)
+    expect(onArmFromKeyboard).toHaveBeenCalledTimes(1)
+  })
+
+  it('arms nothing on a keyboard click that reaches the pressed "Add steps" while the placement is armed', () => {
+    const onArmPlacement = vi.fn()
+    renderList(true, { onArmPlacement, placementArmed: true })
+    fireEvent.click(addSteps(), KEYBOARD_CLICK)
+    expect(onArmPlacement).not.toHaveBeenCalled()
+  })
+
+  it('changes no flight when a list with no placement gets Enter or a pointer click on "Add steps"', async () => {
+    const { onCommitSteps, onRemove } = renderList(true)
+    act(() => addSteps().focus())
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(addSteps())
+    expect(onCommitSteps).not.toHaveBeenCalled()
+    expect(onRemove).not.toHaveBeenCalled()
+    expect(addSteps()).not.toHaveAttribute('aria-pressed')
   })
 })

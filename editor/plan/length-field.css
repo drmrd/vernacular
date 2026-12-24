@@ -1,14 +1,23 @@
 .length-field {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-2);
 }
 
+/* The field may get narrower than the input's default width. A panel with no room for a few
+   characters beside the unit picker puts the picker on the next line. */
 .length-field > :first-child {
-  flex: 1;
+  flex: 1 1 6ch;
+  min-width: 0;
 }
 
 .length-field__unit {
   flex: 0 0 auto;
   align-self: flex-end;
+}
+
+/* Tighter buttons leave the value enough room beside the picker in the inspector. */
+.length-field__unit .ds-segmented__option {
+  padding-inline: var(--space-2);
 }

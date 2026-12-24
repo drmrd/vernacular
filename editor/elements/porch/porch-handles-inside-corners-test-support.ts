@@ -1,9 +1,10 @@
-import { withNewPorchSteps, type Point, type Porch } from '../../../core'
+import type { Point, Porch } from '../../../core'
 import {
   SAMPLE_SUPPORTS,
   wrapAroundPorch,
 } from '../../../core/porch/porch-inside-corner-samples-test-support'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
+import { withOneFlight } from './porch-one-flight-test-support'
 import { porchCorners } from './porch-tool-test-support'
 
 const WEST_ARM_END_MM = 6000
@@ -13,10 +14,7 @@ const SHORTENED_WEST_ARM_END_MM = 5000
 
 /** The wrap-around porch of the samples, with a flight on its south edge. */
 export function wrapAroundWithFlight(): Porch {
-  const porch = wrapAroundPorch({ supports: SAMPLE_SUPPORTS })
-  const steps = withNewPorchSteps(porch)
-  if (steps === undefined) throw new Error('The wrap-around porch has no room for a flight')
-  return { ...porch, steps }
+  return withOneFlight(wrapAroundPorch({ supports: SAMPLE_SUPPORTS }))
 }
 
 /**

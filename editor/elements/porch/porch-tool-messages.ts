@@ -43,11 +43,28 @@ export const PORCH_CORNER_CLEARED_SENTENCE = 'Porch corner cleared'
 
 export const PORCH_PLACED_SENTENCE = 'Porch placed'
 
-export const PORCH_STEPS_ARMED_SENTENCE = 'Click an open side of the porch to add steps'
+export const PORCH_STEPS_ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
 
-export const PORCH_STEPS_REFUSED_SENTENCE = 'Steps go on an open side'
+export const PORCH_STEPS_REFUSED_SENTENCE = 'Place steps on an open edge of the selected porch'
 
 export const PORCH_STEPS_ADDED_SENTENCE = 'Steps added'
+
+/** What a keyboard arm says: the flight the ghost shows and the keys that work it. */
+export function porchStepsReadySentence(name: string): string {
+  return `${name} ready. Arrow keys move them, Enter adds them, Escape cancels`
+}
+
+/** What an arm with the plan hidden says: the keys, and how to aim and add in Walk. */
+export function porchStepsReadyInSceneSentence(name: string): string {
+  return `${name} ready. Arrow keys move them, Enter adds them. In Walk, the center dot aims them and a click adds them`
+}
+
+/** Where an arrow key put the ghost: its flight and the position along its side. */
+export function porchStepsGhostSentence(name: string, position: number, units: UnitSystem): string {
+  return `${name}, position ${formatAdaptiveLength(position, preferencesForUnits(units))}`
+}
+
+export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open edge within reach'
 
 export const PORCH_ARM_ARMED_SENTENCE = 'Draw a rectangle that touches the porch'
 

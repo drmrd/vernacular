@@ -132,6 +132,11 @@ function widePorch(): Porch {
   })
 }
 
+/** The project of the full-width porch fixture, for the scenes that place steps on it. */
+export function widePorchProject(): Project {
+  return projectWith(widePorch())
+}
+
 /** A small deck at the middle of the south wall with one flight and nothing above it. */
 function stoop(): Porch {
   return createPorch({

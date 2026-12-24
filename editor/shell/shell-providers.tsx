@@ -3,10 +3,12 @@ import {
   ActiveFloorContext,
   createEnvironmentSessionStore,
   createPerceivedColorStore,
+  createScenePlacementStore,
   createSceneSessionStore,
   createSurfaceSelectionStore,
   EnvironmentSessionProvider,
   PerceivedColorProvider,
+  ScenePlacementProvider,
   SceneSessionProvider,
   SurfaceSelectionProvider,
   useActiveFloorStore,
@@ -38,6 +40,7 @@ import {
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
 import { useEndOfToolSentence } from '../plan/use-end-of-tool-sentence'
+import { useEscapeToSelect } from '../plan/use-escape-to-select'
 import { useSelectionScopedToSelectTool } from '../tools/use-selection-scoped-to-select-tool'
 import { UnderlayProvider } from '../plan/use-underlay'
 import { useElementKinds } from '../plan/element-kinds-context'
@@ -48,8 +51,13 @@ import { ViewModeProvider, usePlanShown, useViewMode } from '../viewport/view-mo
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
 import { DEFAULT_TOOL, useActiveTool } from '../tools/active-tool-context'
+import { ArmedToolSessionHost } from '../tools/armed-tool-session'
 import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
-import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
+import {
+  useArmedToolKeepsSelection,
+  useArmedToolPlacesInScene,
+} from '../tools/use-armed-tool-keeps-selection'
+import { ScenePlacementLink } from './scene-placement-link'
 
 interface ShellCommandHandlers {
   onSave?: (() => void) | undefined
@@ -86,14 +94,16 @@ function FloorSwitchSelectionClearer() {
 }
 
 // A render-nothing layer that returns to Select when the plan is hidden while a tool works on the
-// selected element. Such a tool takes its presses on the plan and unmounts with it, so it cannot leave by itself.
+// selected element and places only on the plan. Such a tool takes its presses on the plan and
+// unmounts with it, so it cannot leave by itself. A tool that places in the 3D pane stays armed.
 function HiddenPlanToolDisarmer() {
   const { setTool } = useActiveTool()
   const armedToolKeepsSelection = useArmedToolKeepsSelection()
+  const armedToolPlacesInScene = useArmedToolPlacesInScene()
   const planShown = usePlanShown()
   useEffect(() => {
-    if (armedToolKeepsSelection && !planShown) setTool(DEFAULT_TOOL)
-  }, [armedToolKeepsSelection, planShown, setTool])
+    if (armedToolKeepsSelection && !armedToolPlacesInScene && !planShown) setTool(DEFAULT_TOOL)
+  }, [armedToolKeepsSelection, armedToolPlacesInScene, planShown, setTool])
   return null
 }
 
@@ -119,6 +129,13 @@ function ToolSentenceEnder() {
   return null
 }
 
+// A render-nothing layer that returns an armed tool to Select on Escape. It sits in the shell so that
+// Escape ends the tool in every view, the 3D-only view included.
+function EscapeToSelect() {
+  useEscapeToSelect(useActiveTool())
+  return null
+}
+
 // The snap preferences store over the settings of the tree, made once for each settings service.
 function useSnapPreferencesStoreOfSettings(): SnapPreferencesStore {
   const settings = useSettingsService()
@@ -127,6 +144,20 @@ function useSnapPreferencesStoreOfSettings(): SnapPreferencesStore {
 
 interface ProviderLayerProps extends ShellCommandHandlers {
   children: ReactNode
+}
+
+// The store of what the armed tool asks of the 3D pane, made once, around the session host so the
+// armed tool's session reads it too. The layer that fills it from that session sits inside the host.
+function ScenePlacementLayer({ children }: { children: ReactNode }) {
+  const scenePlacement = useMemo(() => createScenePlacementStore(), [])
+  return (
+    <ScenePlacementProvider store={scenePlacement}>
+      <ArmedToolSessionHost>
+        <ScenePlacementLink />
+        {children}
+      </ArmedToolSessionHost>
+    </ScenePlacementProvider>
+  )
 }
 
 /**
@@ -161,11 +192,14 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
         <HiddenPlanToolDisarmer />
         <SelectionScopeKeeper />
         <ToolSentenceEnder />
+        <EscapeToSelect />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
             <CommandPalette />
-            <SceneSessionProvider store={sceneSession}>{children}</SceneSessionProvider>
+            <SceneSessionProvider store={sceneSession}>
+              <ScenePlacementLayer>{children}</ScenePlacementLayer>
+            </SceneSessionProvider>
           </EnvironmentSessionProvider>
         </PerceivedColorProvider>
       </SurfaceSelectionProvider>

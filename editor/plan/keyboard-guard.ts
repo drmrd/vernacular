@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { isActivationPressAlreadyHandled } from './activation-keys'
+import { isActivationKey, isActivationPressAlreadyHandled } from './activation-keys'
 
 // Fields that swallow whatever is typed into them: editing a name, a thickness,
 // or an angle, and choosing from a menu, all belong to the control rather than to
@@ -79,18 +79,42 @@ function isArmedToolChip(button: HTMLElement): boolean {
   )
 }
 
+/** Marks a button that arms a tool, which keeps Enter and Space for the tool while it is pressed. */
+export const ARMED_TOOL_CONTROL_ATTRIBUTE = 'data-armed-tool-control'
+
+function isPressedArmedToolControl(button: HTMLElement): boolean {
+  return (
+    button.hasAttribute(ARMED_TOOL_CONTROL_ATTRIBUTE) &&
+    button.getAttribute('aria-pressed') === 'true'
+  )
+}
+
 /**
- * True when Enter landed on a focused button that activates on it, except the chip
- * of the armed tool, which keeps Enter for the tool (ADR-0115, ADR-0155). Every
- * other focused button owns Enter, so a tool never drops a vertex or places an
- * opening on the press that clicks the button. A checked radio in any other group,
- * such as the Edit layer group, is an ordinary button.
+ * A focused button that keeps its own activation keys: any button except the chip of the armed
+ * tool and a pressed control that armed the tool, which leave the keys to the tool (ADR-0115,
+ * ADR-0155). A checked radio in any other group, such as the Edit layer group, is an ordinary
+ * button.
+ */
+function isOrdinaryButton(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.tagName === 'BUTTON' &&
+    !isArmedToolChip(target) &&
+    !isPressedArmedToolControl(target)
+  )
+}
+
+/**
+ * True when Enter landed on an ordinary focused button, which activates on it, so a tool never
+ * drops a vertex or places an opening on the press that clicks the button.
  */
 export function buttonOwnsEnter(target: EventTarget | null, key: string): boolean {
-  if (key !== 'Enter' || !(target instanceof HTMLElement) || target.tagName !== 'BUTTON') {
-    return false
-  }
-  return !isArmedToolChip(target)
+  return key === 'Enter' && isOrdinaryButton(target)
+}
+
+/** True when Enter or Space landed on an ordinary focused button, which activates on both. */
+function buttonOwnsActivation(event: KeyboardEvent): boolean {
+  return isActivationKey(event) && isOrdinaryButton(event.target)
 }
 
 // The keystrokes a tool has already answered. Held weakly, so an event is
@@ -146,15 +170,15 @@ function isArmedToolToggle(target: EventTarget | null): boolean {
 
 /**
  * Whether a key is not the armed tool's: a key the focused field owns, except Enter and
- * Backspace on a toggle of the tool's own options, a button's own Enter, or a press an entity
- * proxy already handled.
+ * Backspace on a toggle of the tool's own options, a button's own Enter or Space, or a press an
+ * entity proxy already handled.
  */
 export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   const { target, key } = event
   const toolKeepsKey = TOOL_KEYS_ON_OWN_TOGGLES.has(key) && isArmedToolToggle(target)
   return (
     (fieldOwnsKey(target, key) && !toolKeepsKey) ||
-    buttonOwnsEnter(target, key) ||
+    buttonOwnsActivation(event) ||
     isActivationPressAlreadyHandled(event)
   )
 }

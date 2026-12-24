@@ -3,7 +3,6 @@ import type { Porch, PorchEdge } from '../model/porch'
 import type { RoofEdgeKind } from '../model/roof'
 import type { Point } from '../model/types'
 import { porchPresetFor } from '../registries/porch-presets'
-import { NEW_PORCH_STEPS_TREAD_DEPTH_MM, NEW_PORCH_STEPS_WIDTH_MM } from './new-porch-steps'
 import { exampleBuildingWalls } from './porch-inside-corner-samples-test-support'
 import { acceptedPorch } from './porch-rules'
 import { startingPorch } from './starting-porch'
@@ -107,7 +106,7 @@ describe('startingPorch of corners with an inside corner', () => {
 
   it('gives each edge an id of its own', () => {
     const porch = startingAt(WRAP_AROUND, 'victorian')
-    const ids = [PORCH_ID, ...porch.outline.map((edge) => edge.id), ...porch.steps.map((s) => s.id)]
+    const ids = [PORCH_ID, ...porch.outline.map((edge) => edge.id)]
 
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -136,32 +135,9 @@ describe('startingPorch of corners with an inside corner', () => {
     )
   })
 
-  it('puts one flight at the middle of the longest open edge, the south side', () => {
-    const porch = startingAt(WRAP_AROUND, 'victorian')
-
-    // The south side is 12000 long and shares no corner with an attached edge; the west side is
-    // 8000 long and the two ends touch an attached edge.
-    expect(porch.steps).toHaveLength(1)
-    const [flight] = porch.steps as [Porch['steps'][number]]
-    expect(flight.edgeId).toBe(
-      edgeBetween(porch, { x: -2000, y: -2000 }, { x: 10000, y: -2000 }).id,
-    )
-    expect(flight.position).toBe(6000)
-    expect(flight.width).toBe(NEW_PORCH_STEPS_WIDTH_MM)
-    expect(flight.treadDepth).toBe(NEW_PORCH_STEPS_TREAD_DEPTH_MM)
-    expect(flight.id).toBe(`${PORCH_ID}-steps`)
-  })
-
-  it('keeps the flight off a side that touches the house, even when it is longer', () => {
-    const porch = startingAt(THREE_SIDED, 'victorian')
-    const [flight] = porch.steps as [Porch['steps'][number]]
-
-    // The south side is 14000 long; each end side is 8000 long and ends at an attached edge.
-    expect(porch.steps).toHaveLength(1)
-    expect(flight.edgeId).toBe(
-      edgeBetween(porch, { x: -2000, y: -2000 }, { x: 12000, y: -2000 }).id,
-    )
-    expect(flight.position).toBe(7000)
+  it('has no steps, on a porch round one corner of the house or three sides of it', () => {
+    expect(startingAt(WRAP_AROUND, 'victorian').steps).toEqual([])
+    expect(startingAt(THREE_SIDED, 'victorian').steps).toEqual([])
   })
 })
 
@@ -214,8 +190,6 @@ describe('startingPorch of corners with an inside corner, wherever they start an
     const porch = startingAt(corners, 'victorian')
 
     expect(edgeShapes(porch)).toEqual(sameShape())
-    expect(porch.steps).toHaveLength(1)
-    expect(porch.steps[0]?.position).toBe(6000)
   })
 
   it.each(starts)(
@@ -229,7 +203,6 @@ describe('startingPorch of corners with an inside corner, wherever they start an
       expect(signedArea(corners)).toBeLessThan(0)
       expect(signedArea(startsOf(porch))).toBeGreaterThan(0)
       expect(edgeShapes(porch)).toEqual(sameShape())
-      expect(porch.steps[0]?.position).toBe(6000)
     },
   )
 })

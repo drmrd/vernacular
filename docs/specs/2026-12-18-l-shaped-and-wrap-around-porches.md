@@ -457,9 +457,12 @@ porch keeps its one proxy in the accessible overlay.
 ### 8.4 Starting values
 
 A wrap-around porch takes the same starting values as a rectangle: the porch preset of the
-floor's period for supports, railing, deck drop, pitch, and overhang, and one flight of steps.
-The flight goes where #1515 puts it, on the longest open edge that shares no corner with an
-attached edge. On a wrap-around that is the longest outer edge.
+floor's period for supports, railing, deck drop, pitch, and overhang. It has no steps
+until the user adds a flight.
+
+Note, 2026-12-23: this section first gave a new porch one flight, on the longest open edge that
+shares no corner with an attached edge. The owner ruled that a porch must not start with steps
+(ADR-0293).
 
 The preset's roof form sets the starting edge kinds. For `hip`, every open edge is an eave, so
 the arm ends are hipped and the corner gets its hip. For `shed`, the open edges that touch an

@@ -12,6 +12,7 @@ import {
   porchWithTwoFlightsOnOneSide,
   sampleFlight,
   samplePorch,
+  withStartingFlight,
 } from './porch-samples-test-support'
 import { outlineWithSouthLength } from './porch-steps-test-support'
 
@@ -99,12 +100,6 @@ describe('withNewPorchSteps with a place', () => {
     expect(
       withNewPorchSteps(emptyPorch(), { edgeId: 'no-such-edge', position: 3000 }),
     ).toBeUndefined()
-  })
-
-  it('still puts the flight at the middle of the longest free open edge with no place given', () => {
-    const added = lastOf(withNewPorchSteps(emptyPorch()))
-
-    expect(added).toMatchObject({ edgeId: 'south', position: 3000 })
   })
 
   it('gives each new flight a fresh id', () => {
@@ -238,7 +233,7 @@ describe('withNewPorchSteps boundaries and winding', () => {
     )
   })
 
-  describe('with no place on a porch stored clockwise', () => {
+  describe('at the starting place of a porch stored clockwise', () => {
     function clockwiseWithFlightOnSouth(): Porch {
       return clockwiseForm(
         samplePorch({
@@ -248,15 +243,20 @@ describe('withNewPorchSteps boundaries and winding', () => {
     }
 
     it('lists the flights already there in the counterclockwise frame that setPorchSteps expects', () => {
-      const steps = withNewPorchSteps(clockwiseWithFlightOnSouth())
+      const steps = withStartingFlight(clockwiseWithFlightOnSouth())
 
       expect(steps?.[0]?.position).toBe(COUNTERCLOCKWISE_FLIGHT_POSITION_MM)
     })
 
-    it('breaks a tie between the longest free edges by the counterclockwise order', () => {
-      const steps = withNewPorchSteps(clockwiseWithFlightOnSouth())
+    it('puts the new flight where it goes on the same porch stored counterclockwise', () => {
+      const counterclockwise = samplePorch({
+        steps: [sampleFlight('front-steps', 'south', COUNTERCLOCKWISE_FLIGHT_POSITION_MM)],
+      })
 
-      expect(lastOf(steps).edgeId).toBe('east')
+      const fromClockwise = lastOf(withStartingFlight(clockwiseWithFlightOnSouth()))
+
+      const expected = lastOf(withStartingFlight(counterclockwise))
+      expect(fromClockwise).toMatchObject({ edgeId: expected.edgeId, position: expected.position })
     })
   })
 })

@@ -147,7 +147,7 @@ export function elementNames(name: RegExp): string[] {
 }
 
 /** Selects an element by its name in the list beside the plan, from the keyboard. */
-export async function selectElement(name: string): Promise<void> {
+export async function selectElement(name: string | RegExp): Promise<void> {
   act(() => screen.getByRole('option', { name }).focus())
   await user.keyboard('{Enter}')
   noteRefusals(`select ${name}`)

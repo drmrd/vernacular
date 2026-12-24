@@ -1,15 +1,9 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-  openEdgeAt,
-  PORCH_KIND_ID,
-  withNewPorchSteps,
-  type Point,
-  type Porch,
-  type PorchSteps,
-} from '../../../core'
+import { openEdgeAt, PORCH_KIND_ID, withNewPorchSteps, type Point, type Porch } from '../../../core'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
 import { planNotice } from '../roof/roof-tool-test-support'
+import { flightCenter } from './porch-steps-ghost-test-support'
 import {
   activeToolName,
   clickAddSteps,
@@ -19,7 +13,7 @@ import {
 import { EAST_OUT, FRONT_FACE_MM } from './porch-tool-test-support'
 
 const STEPS_ADDED = 'Steps added'
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const FLIGHT_WIDTH_MM = 1200
 const FAR_FACE_MM = EAST_OUT.y
 const OUTSIDE_MM = 20
@@ -27,17 +21,6 @@ const CENTER_PRECISION = -1
 
 /** A press 20 mm outside the edge opposite the wall, at x = 2000. */
 const BESIDE_FAR_EDGE: Point = { x: 2000, y: FAR_FACE_MM - OUTSIDE_MM }
-
-function centerOf(porch: Porch, flight: PorchSteps): Point {
-  const index = porch.outline.findIndex((edge) => edge.id === flight.edgeId)
-  const start = porch.outline[index]!.start
-  const end = porch.outline[(index + 1) % porch.outline.length]!.start
-  const length = Math.hypot(end.x - start.x, end.y - start.y)
-  return {
-    x: start.x + ((end.x - start.x) * flight.position) / length,
-    y: start.y + ((end.y - start.y) * flight.position) / length,
-  }
-}
 
 async function mountArmed(porch?: Porch) {
   const mounted = mountSelectedPorch(porch)
@@ -57,7 +40,7 @@ describe('a press on an open side while the placement is armed', () => {
     expect(stored.steps).toHaveLength(porch.steps.length + 1)
     const flight = stored.steps.at(-1)!
     expect(flight.width).toBe(FLIGHT_WIDTH_MM)
-    const center = centerOf(stored, flight)
+    const center = flightCenter(stored, flight)
     expect(center.x).toBeCloseTo(BESIDE_FAR_EDGE.x, CENTER_PRECISION)
     expect(center.y).toBeCloseTo(FAR_FACE_MM, CENTER_PRECISION)
     expect(activeToolName()).toBe('Select')
@@ -97,13 +80,13 @@ describe('a press that no open side of the porch can take', () => {
   ]
 
   it.each(REFUSED)(
-    'changes nothing, says to use an open side, and keeps the tool armed (%s)',
+    'changes nothing, says to use an open edge, and keeps the tool armed (%s)',
     async (_where, point) => {
       const { pressAt, dispatched, storedPorch, session, porch } = await mountArmed()
 
       pressAt(point)
 
-      expect(planNotice()).toBe(OPEN_SIDE)
+      expect(planNotice()).toBe(OPEN_EDGE)
       expect(dispatched()).toEqual([])
       expect(storedPorch()).toStrictEqual(porch)
       expect(session.canUndo()).toBe(false)
@@ -116,7 +99,7 @@ describe('a press that no open side of the porch can take', () => {
 
     tapAt({ x: 4000, y: -5000 })
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(dispatched()).toEqual([])
     expect(storedPorch()).toStrictEqual(porch)
     expect(activeToolName()).toBe('Add steps')
@@ -129,7 +112,7 @@ describe('a press that no open side of the porch can take', () => {
 
     pressAt(westSide)
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(dispatched()).toEqual([])
     expect(storedPorch()).toStrictEqual(full)
     expect(activeToolName()).toBe('Add steps')
@@ -138,7 +121,7 @@ describe('a press that no open side of the porch can take', () => {
   it('leaves the tool working, and the next press on an open side clears the notice', async () => {
     const { pressAt, dispatched, storedPorch, porch } = await mountArmed()
     pressAt({ x: 4000, y: -1300 })
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
 
     pressAt(BESIDE_FAR_EDGE)
 
@@ -167,14 +150,14 @@ describe('a press near a corner of the porch', () => {
       const { pressAt, storedPorch, snapRadiusMm, porch } = await mountArmed()
       const found = openEdgeAt(porch, point, snapRadiusMm())
       expect(found).toBeDefined()
-      const expected = withNewPorchSteps(porch, found)?.at(-1)
+      const expected = found && withNewPorchSteps(porch, found)?.at(-1)
 
       pressAt(point)
 
       const flight = storedPorch()!.steps.at(-1)!
       expect({ ...flight, id: '' }).toEqual({ ...expected, id: '' })
       if (on !== undefined) {
-        expect(centerOf(storedPorch()!, flight)[on.axis]).toBeCloseTo(on.line, CENTER_PRECISION)
+        expect(flightCenter(storedPorch()!, flight)[on.axis]).toBeCloseTo(on.line, CENTER_PRECISION)
       }
     },
   )

@@ -11,3 +11,7 @@
   flex-direction: row;
   align-items: center;
 }
+
+.ds-stack--wrap {
+  flex-wrap: wrap;
+}

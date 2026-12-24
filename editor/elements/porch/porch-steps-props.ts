@@ -1,5 +1,4 @@
 import {
-  addPorchSteps,
   porchFlights,
   porchLevels,
   removePorchSteps,
@@ -8,14 +7,12 @@ import {
   type ProjectCommand,
   type Floor,
   type Porch,
-  type PorchSteps,
   type Project,
   type UnitSystem,
   acceptedPorch,
-  withNewPorchSteps,
+  startingFlightPlace,
   woundStoredPorch,
 } from '../../../core'
-import type { PressRefusal } from '../use-press-refusal'
 import type { PorchStepsListProps } from './porch-steps-list'
 import type { StepsPlacement } from './use-steps-placement'
 import type { CommitOutcome } from '../../plan/rejection-message'
@@ -31,8 +28,8 @@ export interface PorchStepsWiring {
    * refuses the command, and returns the outcome to the field.
    */
   commit: (command: ProjectCommand, apply: ApplyCommand) => CommitOutcome
-  /** Dispatches and keeps the sentence of a refusal. `onApplied` runs only without a refusal. */
-  press: PressRefusal['press']
+  /** Dispatches and keeps the sentence of a refusal. */
+  press: (command: ProjectCommand) => void
   /** Absent in a list on its own, with no plan to place steps on. */
   placement?: StepsPlacement
 }
@@ -52,21 +49,16 @@ export function porchStepsListProps({
   placement,
 }: PorchStepsWiring): PorchStepsListProps {
   const porch = acceptedPorch(storedPorch) ?? woundStoredPorch(storedPorch)
-  const newFlight = withNewPorchSteps(porch)?.at(-1)
-  // A hidden plan has no live region, so nothing is said there.
-  const addFlight = (flight: PorchSteps) =>
-    press(addPorchSteps(floor.id, porch.id, flight), {
-      onApplied: placement?.arm ? placement.finish : undefined,
-    })
   return {
     porch,
     units,
     northBearing: site?.northBearing,
     noRisers: hasNoRisers(porch, floor, site),
-    canAdd: newFlight !== undefined,
+    canAdd: startingFlightPlace(porch) !== undefined,
     onCommitSteps: (steps, apply) => commit(setPorchSteps(floor.id, porch.id, steps), apply),
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
-    onAdd: () => newFlight && addFlight(newFlight),
     onArmPlacement: placement?.arm,
+    onArmFromKeyboard: placement?.armFromKeyboard,
+    placementArmed: placement?.armed,
   }
 }

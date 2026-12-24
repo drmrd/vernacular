@@ -6,6 +6,7 @@ import {
   type Bounds3,
   type CameraPose,
   type ObservationInstant,
+  type PlacementGhost,
   type PlanDirection,
   type QualityLevel,
   type QualitySettings,
@@ -18,6 +19,7 @@ import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
 import type { SceneView } from '../../engine'
 import { HARNESS_FIXTURES, type HarnessScene } from './harness-fixtures'
 import { useHarnessGround } from './harness-ground'
+import { useHarnessPlacementGhost } from './harness-placement-ghost'
 import {
   drawHarnessFrame,
   harnessReadyProps,
@@ -39,6 +41,7 @@ import type { TextureStatus } from './texture-cache'
 import { ambientOcclusionActiveFor, useAmbientOcclusion } from './use-ambient-occlusion'
 import { useGroundGrass } from './use-ground-grass'
 import { useOwnedSceneView } from './use-owned-scene-view'
+import { usePlacementGhostGroup } from './use-placement-ghost-group'
 import { useSurfaceTextures } from './use-surface-textures'
 
 // Re-exported so the fixtures' own module owns the geometry while every existing
@@ -75,6 +78,8 @@ interface HarnessFraming {
   // Whether this state's static frame draws through the ambient-occlusion pass; false leaves
   // it on the plain gl.render draw, so schematic states render as before.
   ambientOcclusionActive: boolean
+  // The placement ghost drawn beside the root before the ready frame, when the scene has one.
+  ghost: PlacementGhost | undefined
 }
 
 // harnessReady: the lighting, the ambient occlusion, and the ground (ready with the grass on the
@@ -104,6 +109,7 @@ function StaticFrame({
   const { harnessReady, handleAmbientOcclusionSettled, handleReadyFrameDrawn } = readiness
   const { bounds, cameraOverride, ambientOcclusionActive } = framing
   const { gl, scene, camera } = useThree()
+  usePlacementGhostGroup(framing.ghost ?? null, framing.ghost !== undefined)
   const width = useThree((state) => state.size.width)
   const height = useThree((state) => state.size.height)
   // The same render seam the live view uses: when the ambient-occlusion pass is active the
@@ -221,6 +227,8 @@ interface SceneHarnessViewProps {
   // The quality level the harness renders at, full unless a spec asks for the plain one. The
   // harness never reads the device's backend, so a baseline does not depend on the machine.
   quality?: QualityLevel | undefined
+  // The color of a scene's placement ghost. The app supplies it, as it supplies the backdrop.
+  ghostColor?: string | undefined
 }
 
 // The framed pose as the Canvas camera props: the fitted position with the near and
@@ -339,7 +347,8 @@ function useHarnessStageScene(props: SceneHarnessViewProps) {
   const { shownScene, memoryProps, advance } = useHarnessRevisitRun(scene, revisit)
   const framed = useFramedHarnessScene(shownScene, paint, environment)
   const reportReadyFrame = useReadyFrameReport(framed.view, advance)
-  return { ...framed, shownScene, memoryProps, reportReadyFrame }
+  const ghost = useHarnessPlacementGhost(shownScene, props.ghostColor)
+  return { ...framed, shownScene, memoryProps, reportReadyFrame, ghost }
 }
 
 // The quality settings of the harness's level, and whether this state's static frame draws through
@@ -357,7 +366,7 @@ function resolveHarnessQuality({ quality = 'full', environment }: SceneHarnessVi
 }
 
 function HarnessStage(props: SceneHarnessViewProps) {
-  const { root, pose, bounds, front, textures, shownScene, memoryProps, reportReadyFrame } =
+  const { root, pose, bounds, front, textures, shownScene, memoryProps, reportReadyFrame, ghost } =
     useHarnessStageScene(props)
   const cameraOverride = resolveHarnessCameraPose(shownScene, props.environment)
   const { qualitySettings, ambientOcclusionActive } = resolveHarnessQuality(props)
@@ -393,7 +402,7 @@ function HarnessStage(props: SceneHarnessViewProps) {
           onReady={readiness.handleLightingReady}
         />
         <StaticFrame
-          framing={{ bounds, cameraOverride, ambientOcclusionActive }}
+          framing={{ bounds, cameraOverride, ambientOcclusionActive, ghost }}
           readiness={readiness}
         />
       </SceneRendererCanvas>

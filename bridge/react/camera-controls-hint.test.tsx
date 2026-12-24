@@ -23,6 +23,15 @@ describe('cameraControlsHint', () => {
       'R to shut every opening',
     ])
   })
+
+  it('asks for a click to aim in walk mode while a placement waits for the pointer, keeping the keys', () => {
+    expect(cameraControlsHint('capturing')).toEqual([
+      'Click to aim',
+      'W A S D to move',
+      'E to open or close',
+      'R to shut every opening',
+    ])
+  })
 })
 
 describe('CameraControlsHint', () => {

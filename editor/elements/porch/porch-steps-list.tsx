@@ -13,7 +13,7 @@ export interface PorchStepsListProps {
   northBearing: number | undefined
   /** True when a flight has no riser because the deck is at or below the grade. */
   noRisers: boolean
-  /** False when every open edge holds a flight. */
+  /** False when no open side has room for a flight, as `startingFlightPlace` finds. */
   canAdd: boolean
   /**
    * The value of a field, as the whole list, sent through `apply`, the live edit of that field. The
@@ -22,10 +22,15 @@ export interface PorchStepsListProps {
   onCommitSteps: (steps: PorchSteps[], apply: ApplyCommand) => CommitOutcome
   /** Never throws. */
   onRemove: (stepsId: string) => void
-  /** Adds a flight at once, for a press from the keyboard. Never throws. Not called while `canAdd` is false. */
-  onAdd: () => void
-  /** Arms the placement of a flight on the plan, for a pointer click. Absent: the click adds at once. */
+  /** Arms the placement of a flight, for a pointer click. Absent: the click does nothing. */
   onArmPlacement?: (() => void) | undefined
+  /**
+   * Arms the placement with a ghost at the starting place, for a press from the keyboard. Absent:
+   * the press does nothing.
+   */
+  onArmFromKeyboard?: (() => void) | undefined
+  /** Whether the placement is armed, which presses "Add steps". Absent: the list has no placement. */
+  placementArmed?: boolean | undefined
 }
 
 type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
@@ -53,6 +58,8 @@ function PorchFlightGroup({
   return (
     <div role="group" aria-label={name}>
       <Stack gap="space-2">
+        {/* Hidden from assistive tech: the flight group already has the same name. */}
+        <span aria-hidden="true">{name}</span>
         {FLIGHT_FIELDS.map(({ key, label }) => (
           <LiveLengthField
             key={key}
@@ -71,21 +78,31 @@ function PorchFlightGroup({
   )
 }
 
+const doNothing = (): void => {}
+
+type AddingProps = Pick<
+  PorchStepsListProps,
+  'canAdd' | 'onArmPlacement' | 'onArmFromKeyboard' | 'placementArmed'
+>
+
+/** With no arm given, a press does nothing. While the placement is armed, Enter and Space belong to it. */
 function AddStepsButton({
-  canAdd,
-  onAdd,
-  onArmPlacement = onAdd,
   buttonRef,
-}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement'> & {
+  canAdd,
+  onArmPlacement = doNothing,
+  onArmFromKeyboard = doNothing,
+  placementArmed,
+}: AddingProps & {
   buttonRef: RefObject<HTMLButtonElement | null>
 }) {
   return (
     <AddPorchPartButton
       label="Add steps"
-      unavailableReason={canAdd ? undefined : 'No open side has room for steps'}
+      unavailableReason={canAdd ? undefined : 'No open edge has room for steps'}
       onPointerPress={onArmPlacement}
-      onKeyboardPress={onAdd}
+      onKeyboardPress={onArmFromKeyboard}
       buttonRef={buttonRef}
+      armed={placementArmed}
     />
   )
 }

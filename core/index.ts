@@ -1388,9 +1388,18 @@ export type { NewFlightPlace } from './porch/new-porch-steps'
 export {
   NEW_PORCH_STEPS_TREAD_DEPTH_MM,
   NEW_PORCH_STEPS_WIDTH_MM,
+  startingFlightPlace,
+  startingFlightPoint,
   withNewPorchSteps,
 } from './porch/new-porch-steps'
 export { freeOpenEdgeSegments, openEdgeAt } from './porch/open-edge-at'
+export type { NewFlightPreview } from './porch/new-flight-preview'
+export { newFlightPreview, newFlightRun } from './porch/new-flight-preview'
+export type { DrawnFlight, FlightAim, FlightCandidate } from './porch/flight-candidate'
+export { candidateFlight, flightCandidate } from './porch/flight-candidate'
+export type { SceneAimSetting } from './porch/flight-aim-from-scene'
+export { FLOAT_MIN_DISTANCE_MM, flightAimFromScene } from './porch/flight-aim-from-scene'
+export { flightGhostPrisms } from './porch/flight-ghost-prisms'
 export { withAttachedEdges } from './porch/porch-attachment'
 export { withResizedEdgesMarked } from './scene/porch-edit'
 export { porchHandles, porchResized, porchResizeRefusal } from './porch/porch-handles'
@@ -1509,6 +1518,9 @@ export type { ElementLabelOptions } from './scene/element-labels'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
 export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/porch-scene-node'
 export { PORCH_NODE_PREFIX, porchSceneNode } from './scene/porch-scene-node'
+export { porchFlightPrimitives } from './scene/porch-plan-lines'
+export type { GhostPrism, PlacementGhost } from './scene/placement-ghost'
+export type { SceneAim } from './scene/scene-aim'
 export { PORCH_KIND_ID, porchKind } from './scene/porch-kind'
 export type {
   PlacedPlanPrimitive,

@@ -44,4 +44,22 @@ describe('Stack', () => {
       'var(--space-3)',
     )
   })
+
+  it('marks itself as wrapping when it takes the wrap option', () => {
+    const { container } = render(
+      <Stack wrap>
+        <span>a</span>
+      </Stack>,
+    )
+    expect(container.firstChild).toHaveClass('ds-stack--wrap')
+  })
+
+  it('does not mark itself as wrapping when it takes no wrap option', () => {
+    const { container } = render(
+      <Stack>
+        <span>a</span>
+      </Stack>,
+    )
+    expect(container.firstChild).not.toHaveClass('ds-stack--wrap')
+  })
 })

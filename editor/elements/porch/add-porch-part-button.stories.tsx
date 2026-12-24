@@ -29,10 +29,10 @@ export const Available: Story = {
 }
 
 export const UnavailableWithAReason: Story = {
-  args: { unavailableReason: 'No open side has room for steps' },
+  args: { unavailableReason: 'No open edge has room for steps' },
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button', { name: 'Add steps' })
     await expect(button).toHaveAttribute('aria-disabled', 'true')
-    await expect(button).toHaveAccessibleDescription('No open side has room for steps')
+    await expect(button).toHaveAccessibleDescription('No open edge has room for steps')
   },
 }

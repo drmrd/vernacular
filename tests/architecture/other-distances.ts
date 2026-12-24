@@ -28,7 +28,7 @@ export const OTHER_DISTANCES: readonly OtherDistance[] = [
   },
   {
     name: 'CLICK_TOLERANCE_PX',
-    file: 'bridge/react/scene-selection.tsx',
+    file: 'bridge/react/pointer-click.ts',
     reason: 'Click threshold, 6 px',
   },
   {
