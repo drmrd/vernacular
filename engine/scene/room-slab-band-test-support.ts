@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import type { Point, RoomSceneNode } from '../../core'
+import { roomSurfaceRef, type Point, type RoomSceneNode } from '../../core'
 import { GROUND } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { floorNode, graphOf } from '../scene-view/scene-view-test-support'
@@ -32,7 +32,7 @@ export function sceneOf(room: RoomSceneNode): THREE.Object3D {
 
 export const floorPickOf = (room: RoomSceneNode) => ({
   element: room.element,
-  surface: { kind: 'floor', floorId: room.floorId },
+  surface: roomSurfaceRef('room-floor', room),
 })
 
 /** A pick that names the room and no surface to paint. */

@@ -36,7 +36,7 @@ describe('a stack based on a floor whose elevation is the ceiling height of the 
     'shows the ceiling of the room below and not the stack from under it at $x, $y',
     (probe) => {
       const hits = upwardHits(view, probe, UPPER_ELEVATION_MM)
-      const ceiling = hits.find((hit) => hit.surface === 'ceiling')
+      const ceiling = hits.find((hit) => hit.surface === 'room-ceiling')
       const stack = hits.find((hit) => hit.ofStack)
 
       expect(ceiling).toBeDefined()

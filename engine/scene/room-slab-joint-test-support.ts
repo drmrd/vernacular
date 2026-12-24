@@ -124,7 +124,7 @@ function sideFacesOf(mesh: THREE.Mesh): THREE.Vector3[][] {
 }
 
 const isFinishedFloor = ({ userData }: THREE.Mesh): boolean =>
-  (userData.surface as SurfaceRef | undefined)?.kind === 'floor'
+  (userData.surface as SurfaceRef | undefined)?.kind === 'room-floor'
 
 /**
  * The stretches of the line that carry a side face of the slab, parted into the band (any mesh but

@@ -74,7 +74,7 @@ function pickInTheHouse(sight: typeof OUTSIDE_STRETCH, height = IN_THE_BAND_MM) 
 function bandAlongTheOuterFace(): number[] {
   const group = buildRoomShell(upper, new NeutralMaterialProvider())
   const bands = meshesDrawing(group, 'exteriorFace').filter(
-    (mesh) => (mesh.userData.surface as SurfaceRef | undefined)?.kind !== 'floor',
+    (mesh) => (mesh.userData.surface as SurfaceRef | undefined)?.kind !== 'room-floor',
   )
   return bands.flatMap((mesh) => {
     const vertices = readPositions(mesh.geometry as THREE.BufferGeometry)

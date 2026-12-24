@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   linePath,
   exteriorWalls,
+  roomSurfaceRef,
   junctionFadeGroups,
   withAttachedFurniture,
   type Point,
@@ -48,7 +49,7 @@ const NOTHING = { element: null, surface: null }
 
 const NEAR_WALL = 'wall:near'
 const FAR_WALL = 'wall:far'
-const FLOOR_REF = { kind: 'floor', floorId: FLOOR_ID }
+const FLOOR_REF = roomSurfaceRef('room-floor', { id: 'room:a', floorId: FLOOR_ID })
 const FAR_FACE = { kind: 'wall-face', wallId: 'far', side: 'left' }
 
 const square: Point[] = [

@@ -71,8 +71,9 @@ class RoomImageProvider extends NeutralMaterialProvider implements MaterialProvi
   }
 
   placement(role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
-    if (this.surfaces.floor && role === 'top' && ref?.kind === 'floor') return placementOf(TILE)
-    if (this.surfaces.ceiling && role === 'base' && ref?.kind === 'ceiling') {
+    if (this.surfaces.floor && role === 'top' && ref?.kind === 'room-floor')
+      return placementOf(TILE)
+    if (this.surfaces.ceiling && role === 'base' && ref?.kind === 'room-ceiling') {
       return placementOf(CEILING_TILE)
     }
     return undefined
@@ -82,7 +83,7 @@ class RoomImageProvider extends NeutralMaterialProvider implements MaterialProvi
 const meshOf = (group: THREE.Group, kind: 'floor' | 'ceiling'): THREE.Mesh => {
   const mesh = group.children.find(
     (child): child is THREE.Mesh =>
-      child instanceof THREE.Mesh && (child.userData.surface as SurfaceRef).kind === kind,
+      child instanceof THREE.Mesh && (child.userData.surface as SurfaceRef).kind === `room-${kind}`,
   )
   if (mesh === undefined) throw new Error(`the room has no ${kind} mesh`)
   return mesh

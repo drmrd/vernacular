@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 
-import { planToWorld } from '../../core'
+import { planToWorld, roomSurfaceRef } from '../../core'
 import type { FramedScene } from '../../engine'
 import { PerspectiveCamera, Raycaster } from '../../engine/testing'
 import { createSelectionStore } from '../selection/selection-store'
@@ -16,7 +16,7 @@ import { HEIGHT_MM } from './partitioned-floor-test-support'
 import { centerClick, stubCanvas } from './scene-pick-test-support'
 import { commitSelectionAt } from './scene-selection'
 import { useFramedScene, type FramedSceneState } from './use-framed-scene'
-import { FLOOR_ID, framedSceneEnvironment } from './use-framed-scene-test-support'
+import { framedSceneEnvironment } from './use-framed-scene-test-support'
 
 vi.mock('./use-ground-texture', () => ({
   useGroundTexture: () => ({ status: 'failed' }),
@@ -105,7 +105,7 @@ describe('useFramedScene over one scene view', () => {
 
     expect(leftRoom).toBeDefined()
     expect(selection.getSelectedIds()).toEqual(new Set([leftRoom?.id]))
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: FLOOR_ID })
+    expect(surfaceSelection.getActiveSurface()).toEqual(roomSurfaceRef('room-floor', leftRoom!))
   })
 
   it('frees every geometry the view built once when it unmounts', async () => {

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   deriveSceneGraph,
   exteriorRegionRef,
+  roomSurfaceRef,
   type Project,
   type RoomSceneNode,
   type SurfaceRef,
@@ -18,7 +19,7 @@ import {
   upperStory,
   type UpperLine,
 } from '../../core/scene/outer-wall-faces-test-support'
-import { projectOf, stackAt } from '../../core/scene/room-cut-test-support'
+import { projectOf, roomAt, stackAt } from '../../core/scene/room-cut-test-support'
 import { LOWER, WIDE, loop, lower } from '../../core/scene/sides-over-ceiling-test-support'
 import { enrollNearWallTargets } from '../scene/near-wall-transparency-enrollment'
 import { updateNearWallTransparency } from '../scene/near-wall-transparency'
@@ -258,10 +259,10 @@ describe('the parts of the band with no wall face behind them', () => {
 
 describe('the sides of the lowest slab of the house', () => {
   it('still pick the floor', () => {
-    const { root } = sceneOfHouse(houseUnder(ONE_ROOM))
+    const { graph, root } = sceneOfHouse(houseUnder(ONE_ROOM))
 
     const picked = pickAt(root, fromMinusY(1500), IN_THE_LOWEST_SLAB_MM)
 
-    expect(picked.surface).toEqual({ kind: 'floor', floorId: 'ground' })
+    expect(picked.surface).toEqual(roomSurfaceRef('room-floor', roomAt(graph, LOWER, MIDDLE)))
   })
 })

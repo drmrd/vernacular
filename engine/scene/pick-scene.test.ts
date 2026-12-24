@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   linePath,
   exteriorWalls,
+  roomSurfaceRef,
   type OpeningSceneNode,
   type Point,
   type SceneGraph,
@@ -40,8 +41,8 @@ const CHAIR_SPAN = 600
 /** A spot on the chair's seat, off the diagonal of its triangulated top. */
 const CHAIR_TOP_SPOT: Point = { x: CHAIR_CORNER + CHAIR_SPAN / 3, y: CHAIR_CORNER + CHAIR_SPAN / 2 }
 
-const FLOOR_REF = { kind: 'floor', floorId: FLOOR_ID }
-const CEILING_REF = { kind: 'ceiling', floorId: FLOOR_ID }
+const FLOOR_REF = roomSurfaceRef('room-floor', { id: 'room:r1', floorId: FLOOR_ID })
+const CEILING_REF = roomSurfaceRef('room-ceiling', { id: 'room:r1', floorId: FLOOR_ID })
 const NOTHING = { element: null, surface: null }
 const NEAR_WALL = { kind: 'wall', id: 'near' }
 

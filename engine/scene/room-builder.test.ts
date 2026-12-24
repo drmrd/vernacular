@@ -6,7 +6,13 @@ import { SIDE_FACE_INSET_MM } from './room-side-face-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { materialGroups, readIndex, readNormals, readPositions } from '../testing'
-import { colorFromHex, floorSlabThickness, solidTreatment, surfaceKey } from '../../core'
+import {
+  colorFromHex,
+  floorSlabThickness,
+  roomSurfaceRef,
+  solidTreatment,
+  surfaceKey,
+} from '../../core'
 import type { RoomSceneNode, Vector3 } from '../../core'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -361,7 +367,7 @@ describe('buildRoomShell surface paint', () => {
     const group = buildRoomShell(node, new NeutralMaterialProvider())
 
     const slab = findFloorSlab(group) as THREE.Mesh
-    expect(slab.userData.surface).toEqual({ kind: 'floor', floorId: 'g' })
+    expect(slab.userData.surface).toEqual(roomSurfaceRef('room-floor', node))
   })
 
   it('paints the ceiling from the paint store', () => {

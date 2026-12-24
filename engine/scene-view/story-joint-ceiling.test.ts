@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest'
 import {
   colorFromHex,
   deriveSceneGraph,
+  roomSurfaceRef,
   solidTreatment,
   surfaceKey,
   type Floor,
   type Point,
   type Project,
-  type SurfaceRef,
 } from '../../core'
 import { samplePorch } from '../../core/porch/porch-samples-test-support'
 import {
@@ -17,6 +17,7 @@ import {
   floorWithWalls,
   projectOf,
   rectangleWalls,
+  roomAt,
 } from '../../core/scene/room-cut-test-support'
 import { pickScene } from '../scene/pick-scene'
 import { samplePorchNode } from '../scene/porch-node-test-support'
@@ -128,8 +129,11 @@ function facesInThePlane(root: THREE.Object3D, point: Point, plane: number) {
 describe.each(FLOOR_ORDERS)(
   'a ceiling under the story above, with the floors listed $order',
   ({ floors, lower }) => {
-    const ceiling: SurfaceRef = { kind: 'ceiling', floorId: lower.id }
-    const painted = { [surfaceKey(ceiling)]: solidTreatment(colorFromHex('#225588'), 'matte') }
+    const graph = deriveSceneGraph(projectOf(floors))
+    const room = roomAt(graph, lower.id, { x: 1000, y: 1500 })
+    const ceiling = roomSurfaceRef('room-ceiling', room)
+    const ofStory = surfaceKey({ kind: 'ceiling', floorId: lower.id })
+    const painted = { [ofStory]: solidTreatment(colorFromHex('#225588'), 'matte') }
 
     it.each([
       ['unpainted', undefined],

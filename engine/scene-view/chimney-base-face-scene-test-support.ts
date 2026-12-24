@@ -150,7 +150,7 @@ export function covers(triangles: readonly WorldTriangle[], point: Point): boole
 export interface UpwardHit {
   /** Whether the surface belongs to a chimney stack. */
   readonly ofStack: boolean
-  /** The surface kind its mesh carries, such as `ceiling`. */
+  /** The surface kind its mesh carries, such as `room-ceiling`. */
   readonly surface: string | undefined
   readonly distance: number
   readonly facesDown: boolean

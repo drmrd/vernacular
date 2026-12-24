@@ -7,7 +7,7 @@ import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
 import { CANVAS_CENTER, centerClick, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
-import type { RoomSceneNode, SceneGraph } from '../../core'
+import { roomSurfaceRef, type RoomSceneNode, type SceneGraph } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
@@ -26,6 +26,8 @@ const room: RoomSceneNode = sceneNode<RoomSceneNode>({
   clearPolygon: SQUARE,
   area: 2000 * 2000,
 })
+
+const ROOM_FLOOR = roomSurfaceRef('room-floor', room)
 
 const graph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
@@ -68,7 +70,7 @@ describe('commitSelectionAt', () => {
       surfaceSelection,
     })
 
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+    expect(surfaceSelection.getActiveSurface()).toEqual(ROOM_FLOOR)
   })
 
   it("selects the room and targets its floor surface through a scene view's pick", () => {
@@ -88,7 +90,7 @@ describe('commitSelectionAt', () => {
     })
 
     expect(selection.getSelectedIds()).toEqual(new Set(['room:r1']))
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+    expect(surfaceSelection.getActiveSurface()).toEqual(ROOM_FLOOR)
   })
 
   it('toggles a picked furniture piece into and out of the selection on a shift-click', () => {
@@ -130,11 +132,11 @@ describe('commitSelectionAt', () => {
     // Same surface and same NDC as the pick that resolved it: the sample is
     // taken at the point the user clicked, not at the frame centre.
     expect(perceivedColor.getRequest()).toEqual({
-      surface: { kind: 'floor', floorId: 'g' },
+      surface: ROOM_FLOOR,
       ndc: { x: 0, y: 0 },
     })
     // The addition does not change the existing selection outcome.
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+    expect(surfaceSelection.getActiveSurface()).toEqual(ROOM_FLOOR)
     expect(selection.getSelectedIds()).toEqual(new Set(['room:r1']))
   })
 
@@ -175,7 +177,7 @@ describe('commitSelectionAt', () => {
       }),
     ).not.toThrow()
 
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+    expect(surfaceSelection.getActiveSurface()).toEqual(ROOM_FLOOR)
   })
 
   it('still selects the surface without throwing when perceivedColor is explicitly null', () => {
@@ -195,6 +197,6 @@ describe('commitSelectionAt', () => {
       }),
     ).not.toThrow()
 
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+    expect(surfaceSelection.getActiveSurface()).toEqual(ROOM_FLOOR)
   })
 })

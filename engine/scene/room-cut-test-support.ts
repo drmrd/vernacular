@@ -79,7 +79,7 @@ export function slabMeshesOf(root: THREE.Object3D): THREE.Mesh[] {
 
 /** The meshes that carry the floor surface: the slab without the band over a floor below. */
 export function floorMeshesOf(group: THREE.Object3D): THREE.Mesh[] {
-  return meshesOf(group).filter((mesh) => mesh.userData.surface?.kind === 'floor')
+  return meshesOf(group).filter((mesh) => mesh.userData.surface?.kind === 'room-floor')
 }
 
 interface DrawnSection {
@@ -155,7 +155,7 @@ export function slabBaseFacesDown(room: RoomSceneNode): boolean {
 export function ceilingTriangles(room: RoomSceneNode): PlanTriangle[] {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
   return meshesOf(group)
-    .filter((mesh) => mesh.userData.surface?.kind === 'ceiling')
+    .filter((mesh) => mesh.userData.surface?.kind === 'room-ceiling')
     .flatMap((mesh) =>
       triangulate(
         toPlan(

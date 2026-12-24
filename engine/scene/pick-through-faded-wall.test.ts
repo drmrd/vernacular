@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   linePath,
   exteriorWalls,
+  roomSurfaceRef,
   type OpeningSceneNode,
   type Point,
   type SceneGraph,
@@ -148,7 +149,7 @@ const onFloor = () => throughNearWallOnto(FLOOR_AIM, 0)
 
 const FAR_FACE = { kind: 'wall-face', wallId: 'far', side: 'left' }
 const NEAR_OUTER_FACE = { kind: 'wall-face', wallId: 'near', side: 'right' }
-const FLOOR_REF = { kind: 'floor', floorId: FLOOR_ID }
+const FLOOR_REF = roomSurfaceRef('room-floor', { id: 'room:r1', floorId: FLOOR_ID })
 
 const pickBoth = (raycaster: THREE.Raycaster, { root }: Room) => {
   root.updateMatrixWorld(true)

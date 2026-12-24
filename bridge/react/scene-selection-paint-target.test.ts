@@ -6,6 +6,7 @@ import {
   colorFromHex,
   exteriorRegionRef,
   planToWorld,
+  roomSurfaceRef,
   type FurnitureSceneNode,
   type RoomSceneNode,
   type WallSceneNode,
@@ -41,7 +42,7 @@ const TEE_BAR = 2000
 const TEE_LEG = 1000
 const TEE: Point = { x: TEE_BAR / 2, y: 0 }
 
-const CEILING_REF: SurfaceRef = { kind: 'ceiling', floorId: FLOOR_ID }
+const CEILING_REF = roomSurfaceRef('room-ceiling', { id: 'room:r1', floorId: FLOOR_ID })
 const LEFT_FACE: SurfaceRef = { kind: 'wall-face', wallId: 'far', side: 'left' }
 const CENTRE_NDC = { x: 0, y: 0 }
 
