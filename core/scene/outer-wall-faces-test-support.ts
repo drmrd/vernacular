@@ -13,12 +13,6 @@ import {
   lower,
 } from './sides-over-ceiling-test-support'
 
-/** A stretch of a room's outer outline with the wall face that stands behind it. */
-export interface OutlineWallFace extends PlanEdge {
-  readonly wallId: string
-  readonly side: 'left' | 'right'
-}
-
 const WALL_THICKNESS_MM = 200
 const ROOM_SIDE_MM = 3000
 const PARTITION_X = ROOM_SIDE_MM
@@ -62,13 +56,6 @@ export function upperRoomAt(graph: SceneGraph, point: Point): RoomSceneNode {
   return room
 }
 
-export function outerWallFacesOf(room: RoomSceneNode): readonly OutlineWallFace[] {
-  const { outerWallFaces } = room as RoomSceneNode & {
-    readonly outerWallFaces?: readonly OutlineWallFace[]
-  }
-  return outerWallFaces ?? []
-}
-
 interface Run {
   face: string
   low: Point
@@ -103,7 +90,7 @@ function joinedRuns(runs: readonly Run[]): Run[] {
  * lies along a side shared with another room does not count, since no band stands there.
  */
 export function faceRuns(room: RoomSceneNode): string[] {
-  const runs = outerWallFacesOf(room).flatMap(({ wallId, side, from, to }) =>
+  const runs = (room.outerWallFaces ?? []).flatMap(({ wallId, side, from, to }) =>
     splitEdgesAlong([{ from, to }], room.sharedSides ?? []).apart.map((part) =>
       runOf(`${wallId} ${side}`, part),
     ),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanEdge, RoomSceneNode } from '../../core'
+import type { OutlineWallFace, RoomSceneNode } from '../../core'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
 
@@ -22,8 +22,6 @@ function roomNode(): RoomSceneNode {
     area: 9_000_000,
   })
 }
-
-type OutlineWallFace = PlanEdge & { wallId: string; side: 'left' | 'right' }
 
 function face(changes: Partial<OutlineWallFace> = {}): OutlineWallFace {
   return {

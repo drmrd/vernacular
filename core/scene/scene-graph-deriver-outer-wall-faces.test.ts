@@ -15,7 +15,6 @@ import {
   TWO_ROOMS,
   faceRuns,
   houseUnder,
-  outerWallFacesOf,
   upperRoomAt,
   upperStory,
   type UpperLine,
@@ -184,7 +183,7 @@ describe('the wall faces behind the outline of a room beside other walls and roo
 
   it('run each stretch along one side of the outer outline, the way that side runs', () => {
     const room = bayRoom()
-    const faces = outerWallFacesOf(room)
+    const faces = room.outerWallFaces ?? []
 
     expect(faces).not.toEqual([])
     for (const face of faces) {
