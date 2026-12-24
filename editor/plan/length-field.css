@@ -16,3 +16,8 @@
   flex: 0 0 auto;
   align-self: flex-end;
 }
+
+/* Tighter buttons leave the value enough room beside the picker in the inspector. */
+.length-field__unit .ds-segmented__option {
+  padding-inline: var(--space-2);
+}
