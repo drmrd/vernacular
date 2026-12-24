@@ -53,11 +53,11 @@ const HINT_STYLE: CSSProperties = {
  * on a left drag, pans on a right drag, zooms on the wheel, and selects on a click; walk
  * mode looks on a drag, moves with the W, A, S, and D keys, uses E to open or close the
  * opening it faces, and uses R to shut every opening on the floor. Walk mode gates
- * selection off, so its legend without a placement names no click. With a placement held in walk
- * mode, the first click captures the pointer to aim and the next one places. Given the name of what a
- * held placement places, those two click lines name it, and in orbit mode a line that says to walk
- * takes the place of the click that selects. That line is short, so that the legend leaves the ghost
- * in view on the small canvas of the split view.
+ * selection off, so its legend without a placement names no click. With a placement held in
+ * walk mode, the first click captures the pointer to aim and the next one places. Given the
+ * name of what a held placement places, those two click lines name it, and in orbit mode a
+ * line that says to walk takes the place of the click that selects. That line is short, so
+ * that the legend leaves the ghost in view on the small canvas of the split view.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the pure hint data ships beside the component that renders it and this slice's test imports cameraControlsHint from ./camera-controls-hint.
 export function cameraControlsHint(mode: ControlsHintMode, placedName?: string): readonly string[] {
