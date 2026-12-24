@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { deriveSceneGraph } from '../../core'
-import type { Point, RoomSceneNode } from '../../core'
+import type { Point } from '../../core'
 import {
   DIVIDER_CENTER,
   GROUND,
@@ -15,21 +15,28 @@ import {
   roomAt,
   stackAt,
 } from '../../core/scene/room-cut-test-support'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { floorNode, graphOf } from '../scene-view/scene-view-test-support'
-import { sceneOnce } from '../testing'
+import { materialGroups, sceneOnce } from '../testing'
 import { pickScene } from './pick-scene'
 import { buildRoomShell } from './room-builder'
 import { meshesDrawing, roomWith, slabMeshesOf } from './room-cut-test-support'
 import { sideFaceMismatches } from './room-side-face-test-support'
+import {
+  DEEP_SLAB_MM,
+  IN_THE_SLAB_MM,
+  bandPickOf,
+  deep,
+  floorPickOf,
+  level,
+  sceneOf,
+  shellOf,
+  type Sight,
+} from './room-slab-band-test-support'
+import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { worldAt } from './wall-winding-test-support'
 
 // The band is the sides of a slab that has a floor below. It is a mesh of its own, so that it can
 // take the finish of the wall above, and a pick on it paints no floor.
 
-// The structure under an upper story 3000 mm above a story with 2438 mm walls.
-const DEEP_SLAB_MM = 562
-const IN_THE_SLAB_MM = -300
 const IN_THE_PLACEHOLDER_SLAB_MM = -100
 const UPPER = 'floor-upper'
 const UPPER_ELEVATION_MM = 3000
@@ -42,41 +49,9 @@ const BLOCKER_MM = 200
 const VERTICES_OF_A_BOX = 36
 const SPLITTING_STACK = { width: 1400, depth: 1100 }
 const NOTCH_CENTER = { x: 3000, y: 0 }
-
-function deep(room: RoomSceneNode): RoomSceneNode {
-  return { ...room, slabThickness: DEEP_SLAB_MM }
-}
-
-function shellOf(room: RoomSceneNode): THREE.Group {
-  const group = buildRoomShell(room, new NeutralMaterialProvider())
-  group.updateMatrixWorld(true)
-  return group
-}
-
-/** The scene a view draws for the room alone, where a pick can name the room. */
-function sceneOf(room: RoomSceneNode): THREE.Object3D {
-  const { root } = sceneOnce(graphOf([floorNode(GROUND, 0)], { rooms: [room] }))
-  root.updateMatrixWorld(true)
-  return root
-}
-
-const floorPickOf = (room: RoomSceneNode) => ({
-  element: room.element,
-  surface: { kind: 'floor', floorId: room.floorId },
-})
-
-const bandPickOf = (room: RoomSceneNode) => ({ element: room.element, surface: null })
-
-interface Sight {
-  readonly from: Point
-  readonly to: Point
-}
-
-/** A level ray from over one plan point toward another. */
-function level({ from, to }: Sight, height: number): THREE.Raycaster {
-  const start = worldAt(from, height)
-  return new THREE.Raycaster(start, worldAt(to, height).sub(start).normalize())
-}
+const COURT_MIN = { x: 2000, y: 1500 }
+const COURT = { width: 2000, depth: 1000 }
+const COURT_CENTER = { x: 3000, y: 2000 }
 
 function straight(plan: Point, from: number, to: number): THREE.Raycaster {
   const direction = new THREE.Vector3(0, Math.sign(to - from), 0)
@@ -119,6 +94,11 @@ const room = roomWith(WIDE_ROOM, [])
 const holed = roomWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)])
 const notched = roomWith(WIDE_ROOM, [stackAt(NOTCH_CENTER)])
 const divided = roomWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, SPLITTING_STACK)])
+const courtAndNotch = roomWith(
+  WIDE_ROOM,
+  [stackAt(NOTCH_CENTER)],
+  rectangleWalls('court', COURT_MIN, COURT),
+)
 
 describe('the sides of a floor slab that has a floor below', () => {
   it('are drawn in a mesh apart from the finished floor and the base cap', () => {
@@ -143,6 +123,28 @@ describe('the sides of a floor slab that has a floor below', () => {
     expect(caps.map((mesh) => mesh.userData.surface)).toEqual(
       caps.map(() => floorPickOf(room).surface),
     )
+  })
+
+  it('draw the outside wall role and no finish of the floor', () => {
+    const group = buildRoomShell(deep(room), new RecordingProvider())
+
+    const sides = group.children.filter(
+      (child): child is THREE.Mesh =>
+        child instanceof THREE.Mesh && child.userData.surface === undefined,
+    )
+    const names = sides.flatMap((mesh) => [mesh.material].flat().map((material) => material.name))
+
+    expect(names.length).toBeGreaterThan(0)
+    expect(names).toEqual(names.map(() => materialNameOf('exteriorFace')))
+  })
+
+  it('leave no empty material section in the meshes of the slab', () => {
+    const sections = slabMeshesOf(shellOf(deep(room))).flatMap((mesh) =>
+      materialGroups(mesh.geometry as THREE.BufferGeometry),
+    )
+
+    expect(sections.length).toBeGreaterThan(0)
+    expect(sections.filter((section) => section.count === 0)).toEqual([])
   })
 
   it.each([
@@ -242,6 +244,11 @@ describe('the walls of a chimney cut through a slab that has a floor below', () 
     ],
     ['along a notch across a wall', notched, outFrom(NOTCH_CENTER, [WEST, EAST, PLUS_Y])],
     ['across a room that a stack divides', divided, outFrom(DIVIDER_CENTER, [MINUS_Y, PLUS_Y])],
+    [
+      'around an interior court',
+      courtAndNotch,
+      outFrom(COURT_CENTER, [WEST, EAST, MINUS_Y, PLUS_Y]),
+    ],
   ])('still pick the floor %s', (_name, built, sights) => {
     const root = sceneOf(deep(built))
 
