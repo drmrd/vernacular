@@ -89,7 +89,8 @@ The file format does not change, and neither does its revision.
 - On a wrap-around porch the boards of one leg run along the house. Builders often miter the
   boards at the corner or turn them there, and one direction for each leg would need a second
   frame on the deck.
-- A box gutter on a porch roof (#1745) adds its lining to the "Roof plane" list. Materials for the
+- A box gutter on a porch roof (#1745) adds its lining to the "Roof plane" list. As on a house roof, a
+  lining with no finish shows the color of its liner and not the roof's finish. Materials for the
   deck and the steps (#1334) stay in the fields of those parts, and the finish lies over them.
 
 ## Alternatives considered

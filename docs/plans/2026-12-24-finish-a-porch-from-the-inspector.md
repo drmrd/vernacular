@@ -40,7 +40,7 @@ Changing the product code broke only these existing tests, each named in its cyc
 
 ## Places left for parallel work
 
-- **Gutter lining of a porch roof (#1745).** The lining is one more entry at the end of `roofParts` (cycle 4), one more kind in `wholeSurfaceOf` (cycle 1), and one more case in `clearFinishLabel` ("Same as the liner", cycle 6). Do not add any of them here.
+- **Gutter lining of a porch roof (#1745).** The lining is one more entry at the end of `roofParts` (cycle 4), one more kind in `wholeSurfaceOf` (cycle 1), and one more case in `clearFinishLabel` ("Same as the liner", cycle 6). The lining does not fall back to the roof's finish, so it stays out of the `isPlane` check of cycle 6. Do not add any of them here.
 - **Deck, steps, and stoop materials (#1334).** The material choice belongs in the Deck fields and on each flight, above the Finish section, and in `PORCH_PART_ROLES` in the engine. The finish covers whatever material is under it. Do not add a material field here.
 
 ## Review Focus
@@ -144,7 +144,7 @@ Changing the product code broke only these existing tests, each named in its cyc
     porch: Porch
     node: PorchSceneNode
     /** The north bearing of the site in radians. Used from cycle 6 on. */
-    northBearing?: number
+    northBearing?: number | undefined
     treatmentFor: (ref: SurfaceRef) => SurfaceTreatment | undefined
     recent: Color[]
     dispatch: (command: ProjectCommand) => void
@@ -182,7 +182,7 @@ Changing the product code broke only these existing tests, each named in its cyc
 - **RED cases:** no "Roof plane" group while Deck is chosen; Roof chosen shows Whole roof pressed and South plane, East plane, West plane; a north bearing of a quarter turn renames them as it renames the edges; a profile adds the upper planes, and a top pitch of 0 adds Roof deck; two sides that face one way are numbered, and a gable side keeps its number although it has no plane, so plane numbers match edge numbers; pressing East plane sets that ref active, and Roof stays pressed in "Applies to"; a plane with no finish shows the roof's color as pressed and has no "Same as the roof" button; with its own finish the button shows and dispatches `clearSurfacePaint` on that plane; Whole roof never shows the button; an active plane whose side is now a gable shows Whole roof.
 - **Sweeps and fixtures:** add the story MansardRoof to the stories file.
 - **Implementer may touch:** `porch-finish-section.tsx`, `porch-roof-side-names.ts`, a new `porch-finish-options.ts` for the labels and options if the component file grows.
-- **GREEN approach:** options from `roofParts`. Selected option by `surfaceKey(active)`, else the whole roof. The shown treatment is the plane's own, else `treatmentFor(wholeSurfaceOf(surface))`. Keep the clear label in one function, so another roof surface can add its own label.
+- **GREEN approach:** options from `roofParts`. Selected option by `surfaceKey(active)`, else the whole roof. The shown treatment is the surface's own. Only a plane or the roof deck falls back to the finish of the whole roof, through an `isPlane` check like the one in `roof-finish-section.tsx`: true for `porch-roof` with an `edgeId` and for `porch-roof-deck`. Do not use `wholeSurfaceOf` for the fallback, because it also covers surfaces that do not take the roof's finish. Keep the clear label in one function, `clearFinishLabel`, so another roof surface can add its own label.
 - **Commits:** `test: a plane of a porch roof can take its own finish and go back to the roof` / `feat: give each plane of a porch roof its own finish`
 - [ ] RED, GREEN, BLUE
 
@@ -256,7 +256,7 @@ Changing the product code broke only these existing tests, each named in its cyc
 
 1. **Scene baseline.** Add the entry `porch-finishes` to `NAMED_PAINT_STORES` in `app/harness-paint.ts`, with a test in `app/harness-paint.test.ts`. It paints the porch with id `porch`: plank on the deck, standing-seam metal on the roof, wood shingles on the south plane, and solid colors on the columns, the railing, the trim, the ceiling, and the steps. Capture `&scene=porch&paint=porch-finishes` as `scene-porch-finishes-webgl.png` in `e2e/tests/scene-visual-regression.spec.ts`, beside the porch scenes. Check in the picture that the deck boards run out from the house. Both platform families land in one change. No existing scene baseline may move.
 2. **Story baselines** (linux only, `e2e/stories/__screenshots__/`). New: the `PorchFinishSection` stories and the `PatternPicker` PorchDeck story. Expected to move: `editor-elements-porchinspector--add-arm-beside-add-steps`, `--no-risers`, `--no-supports`, `--supports-on-piers`. Explain any other file that moves.
-3. **Browser journey.** New `e2e/tests/journeys/finish-a-porch.spec.ts`, id `finish-a-porch` in `e2e/journey-coverage.json`, title "gives the columns and the roof of a porch their own finishes and keeps them after a reload". Use `put-a-mansard-roof-on-a-porch.spec.ts` to draw the porch and `finish-a-chimney-stack.spec.ts` for the save and the reload (`editAndWaitForTheSave`, `reloadByScript`; skip webkit). Steps: select the porch; choose Columns and a color; choose Roof and a roofing; choose South plane and another roofing; undo and redo the last; reload; select the porch; all three still show; press "Same as the roof".
+3. **Browser journey.** New `e2e/tests/journeys/finish-a-porch.spec.ts`, id `finish-a-porch` in `e2e/journey-coverage.json`, and the same row in `e2e/JOURNEYS.md` (no check compares the two files), title "gives the columns and the roof of a porch their own finishes and keeps them after a reload". Use `put-a-mansard-roof-on-a-porch.spec.ts` to draw the porch and `finish-a-chimney-stack.spec.ts` for the save and the reload (`editAndWaitForTheSave`, `reloadByScript`; skip webkit). Steps: select the porch; choose Columns and a color; choose Roof and a roofing; choose South plane and another roofing; undo and redo the last; reload; select the porch; all three still show; press "Same as the roof".
 4. **Checks.** The full chain, then `pnpm green:proof` for the range with `VITEST_MAX_WORKERS` unset.
 5. **Merge order.** If the lining of porch gutters (#1745) or the materials (#1334) land first, rebase and keep their parts. If this lands first, each adds its row in the places named above.
 6. **Follow-up issues to file.** The SVG export shows no finish on a floor or a deck. A porch has no installed-texture picker. A ceiling board pattern. A per-porch turn of the deck boards.
