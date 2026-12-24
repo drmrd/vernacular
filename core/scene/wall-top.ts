@@ -7,16 +7,12 @@ import { LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
 import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { atHeight, type RoofPoint } from '../roof/roof-body'
-import type { HeightPlane } from '../roof/roof-hidden-regions'
+import { heightPlaneAt, type HeightPlane } from '../roof/roof-hidden-regions'
 
 /** A convex counterclockwise region of the ground where the wall ends at the plane. */
 interface Cut {
   region: Point[]
   plane: HeightPlane
-}
-
-function heightAt({ base, gradient }: HeightPlane, point: Point): number {
-  return base + dot(point, gradient)
 }
 
 /**
@@ -47,7 +43,7 @@ function planeOf(piece: readonly RoofPoint[], origin: RoofPoint): HeightPlane {
  * rounding noise makes no split; two planes that never part by more count as equal, not as below.
  */
 function whereBelow(region: Point[], plane: HeightPlane, other: HeightPlane): Point[] {
-  const gaps = region.map((point) => heightAt(other, point) - heightAt(plane, point))
+  const gaps = region.map((point) => heightPlaneAt(other, point) - heightPlaneAt(plane, point))
   if (gaps.every((gap) => gap <= LENGTH_TOLERANCE_MM)) return []
   if (gaps.every((gap) => gap >= -LENGTH_TOLERANCE_MM)) return region
   return clipConvexPolygon(region, {
@@ -63,6 +59,7 @@ function cutsUnder(piece: readonly RoofPoint[], ground: Point[], flat: HeightPla
   if (origin === undefined || outline.length === 0) return []
   const plane = planeOf(piece, origin)
   const covered = clipToHalfPlanes(ground, insideHalfPlanes(outline))
+  // The hull drops a near-zero edge a clip leaves, whose half-plane would face a noise direction.
   const region = convexHull(whereBelow(covered, plane, flat))
   return region.length === 0 ? [] : [{ region, plane }]
 }
@@ -79,8 +76,8 @@ function withLowerKept(cuts: readonly Cut[], added: Cut): Cut[] {
     lost.push(...subtractConvexPolygon(overlap, won))
     return subtractConvexPolygon(region, won).map((rest) => ({ region: rest, plane }))
   })
-  const rest = subtractConvexPolygons(added.region, lost)
-  return [...kept, ...rest.map((region) => ({ region, plane: added.plane }))]
+  const unclaimed = subtractConvexPolygons(added.region, lost)
+  return [...kept, ...unclaimed.map((region) => ({ region, plane: added.plane }))]
 }
 
 function topOverConvex(ground: Point[], flatHeight: number, pieces: RoofPoint[][]): RoofPoint[][] {
@@ -94,7 +91,7 @@ function topOverConvex(ground: Point[], flatHeight: number, pieces: RoofPoint[][
     .reduce(withLowerKept, [])
     .map(({ region, plane }) =>
       region.map((point) =>
-        atHeight(point, Math.min(flatHeight, snapToDerivedGrid(heightAt(plane, point)))),
+        atHeight(point, Math.min(flatHeight, snapToDerivedGrid(heightPlaneAt(plane, point)))),
       ),
     )
   return [
