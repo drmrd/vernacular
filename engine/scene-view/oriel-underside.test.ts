@@ -121,18 +121,18 @@ describe('an oriel on the upper floor, which stands on brackets and not on the g
   })
 
   it.each(SOUTH_SIDE)(
-    'is closed on the side of $side by the slab, from the wall tops below to the floor',
+    'is closed on the side of $side by the slab, which picks as the wall face above it',
     ({ x, faceZ, wall }) => {
       const root = sceneWithOriel()
+      const overTheFloor = firstFromTheSouth(root, x, ABOVE_THE_FLOOR_MM)
 
       for (const height of IN_THE_BAND_MM) {
         const hit = firstFromTheSouth(root, x, height)
 
-        expect(hit.pick.element?.kind, `at height ${height}`).toBe('room')
-        expect(hit.pick.surface, `at height ${height}`).toBeNull()
+        expect(hit.pick, `at height ${height}`).toEqual(overTheFloor.pick)
         expect(hit.z, `at height ${height}`).toBeCloseTo(faceZ - SIDE_FACE_INSET_MM, FACE_PLACES)
       }
-      const overTheFloor = firstFromTheSouth(root, x, ABOVE_THE_FLOOR_MM)
+      expect(overTheFloor.pick.surface?.kind).toBe('wall-face')
       expect(overTheFloor.entityId).toBe(wall)
       expect(overTheFloor.z).toBeCloseTo(faceZ, FACE_PLACES)
     },

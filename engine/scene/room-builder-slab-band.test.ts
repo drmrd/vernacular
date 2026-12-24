@@ -12,7 +12,6 @@ import {
   floorWithWalls,
   projectOf,
   rectangleWalls,
-  roomAt,
   stackAt,
 } from '../../core/scene/room-cut-test-support'
 import { materialGroups, sceneOnce } from '../testing'
@@ -40,6 +39,7 @@ import { worldAt } from './wall-winding-test-support'
 const IN_THE_PLACEHOLDER_SLAB_MM = -100
 const UPPER = 'floor-upper'
 const UPPER_ELEVATION_MM = 3000
+const ABOVE_THE_JOINT_MM = 100
 const IN_THE_BAND_MM = 2700
 const PROBE = { x: 500, y: 500 }
 const OUTSIDE_MM = 2000
@@ -180,7 +180,7 @@ describe('the sides of a floor slab that has a floor below', () => {
     expect(pickScene(ray, root)).toEqual(bandPickOf(room))
   })
 
-  it('pick the upper room and no surface in the scene of a two-story house', () => {
+  it('pick as the wall face above them in the scene of a two-story house', () => {
     const storyAt = (id: string, elevation: number) =>
       floorWithWalls(id, elevation, rectangleWalls(id, { x: 0, y: 0 }, WIDE_ROOM))
     const graph = deriveSceneGraph(
@@ -190,9 +190,10 @@ describe('the sides of a floor slab that has a floor below', () => {
     root.updateMatrixWorld(true)
     const sight = { from: { x: PROBE.x, y: -OUTSIDE_MM }, to: PROBE }
 
-    const picked = pickScene(level(sight, IN_THE_BAND_MM), root)
+    const above = pickScene(level(sight, UPPER_ELEVATION_MM + ABOVE_THE_JOINT_MM), root)
 
-    expect(picked).toEqual(bandPickOf(roomAt(graph, UPPER, PROBE)))
+    expect(above.surface?.kind).toBe('wall-face')
+    expect(pickScene(level(sight, IN_THE_BAND_MM), root)).toEqual(above)
   })
 
   it.each([
