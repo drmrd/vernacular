@@ -112,6 +112,17 @@ describe('changelogSection', () => {
     ])
   })
 
+  it('keeps an entry that quotes heading marks as one entry', () => {
+    const quotingMarks = 'split at "### " and "## [0.5.0]" marks'
+    const changelog = changelogText([
+      { version: '0.6.0', previous: '0.5.0', groups: [features(quotingMarks)] },
+    ])
+
+    expect(changelogSection(changelog, '0.6.0').groups).toEqual([
+      { title: 'Features', entries: [entryLine(quotingMarks)] },
+    ])
+  })
+
   it('leaves a last Unreleased section out of the version above it', () => {
     const released = changelogText([
       { version: '0.1.0', date: '2026-06-02', groups: [features('start the project')] },
