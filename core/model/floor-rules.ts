@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { formatLengthLimit } from '../units/format-adaptive-length'
 import { MAX_LENGTH_MM } from '../units/length-bounds'
 import { preferencesForUnits } from '../units/preferences-for-units'
-import { floorAboveOf } from './floor-above'
+import { floorAbove } from './floor-above'
 import { checkNumber, requireRule } from './require-rule'
 import { storyHeightOf } from './story-height'
 import type { Floor, UnitSystem } from './types'
@@ -68,8 +68,7 @@ export function floorStructureDepth(below: Floor, above: Floor): number {
 
 /** How far the ceiling of a floor reaches into the least structure under the floor above. */
 function storyShortfall(floor: Floor, floors: readonly Floor[]): number {
-  const aboveId = floorAboveOf(floors, floor)
-  const above = floors.find((candidate) => candidate.id === aboveId)
+  const above = floorAbove(floors, floor)
   if (above === undefined) return 0
   return MINIMUM_FLOOR_STRUCTURE_DEPTH_MM - floorStructureDepth(floor, above)
 }
