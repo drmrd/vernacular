@@ -42,7 +42,7 @@ function sideInPixels(cellLength: number, lineWidth: number): number {
  * field color; `colors[1]` (falling back to `colors[0]`) is the line color.
  */
 function fillCell(
-  { cell, isLine, lineWidth }: PatternShape,
+  { cell, lineTest, lineWidth }: PatternShape,
   colors: readonly Color[],
 ): PatternRaster {
   const [fieldColor, lineColor] = colors
@@ -53,6 +53,7 @@ function fillCell(
   const lineRgba = rgbaOf(lineColor ?? fieldColor)
   const width = sideInPixels(cell.width, lineWidth)
   const height = sideInPixels(cell.height, lineWidth)
+  const isLine = lineTest({ width: cell.width / width, height: cell.height / height })
   const pixels = new Uint8ClampedArray(width * height * BYTES_PER_PIXEL)
   for (let row = 0; row < height; row++) {
     const yMm = ((row + HALF_PIXEL) * cell.height) / height
@@ -64,7 +65,7 @@ function fillCell(
   return { width, height, pixels }
 }
 
-/** Draws exactly one repeat cell of a motif. */
+/** Draws exactly one repeat cell of a motif. A line thinner than a pixel is drawn one pixel wide. */
 export function rasterPattern(motif: PatternMotif, colors: readonly Color[]): PatternRaster {
   return fillCell(patternShape(motif), colors)
 }

@@ -7,7 +7,8 @@ export function seamsCellSize(motif: SeamsMotif): PatternCell {
   return { width: motif.seamSpacing, height: motif.seamSpacing }
 }
 
-/** Whether a point (millimeters, from the cell's bottom-left) lies on a seam. */
-export function isSeamsLine(motif: SeamsMotif): CellLineTest {
-  return (xMm) => xMm < motif.seamWidth
+/** The test for a seam, drawn at least `leastLine` (millimeters) wide. */
+export function seamsLineTest(motif: SeamsMotif, leastLine: PatternCell): CellLineTest {
+  const seamWidth = Math.max(motif.seamWidth, leastLine.width)
+  return (xMm) => xMm < seamWidth
 }

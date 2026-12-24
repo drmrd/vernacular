@@ -1,13 +1,17 @@
-import { blocksCellSize, isBlocksLine } from './blocks-raster'
-import { coursesCellSize, isCoursesLine } from './courses-raster'
+import { blocksCellSize, blocksLineTest } from './blocks-raster'
+import { coursesCellSize, coursesLineTest } from './courses-raster'
 import type { CellLineTest, PatternCell, PatternMotif } from './pattern-motif'
-import { isSeamsLine, seamsCellSize } from './seams-raster'
+import { seamsCellSize, seamsLineTest } from './seams-raster'
 
 export interface PatternShape {
   /** The repeat cell in millimeters at the motif's own unit size. */
   readonly cell: PatternCell
-  /** Whether a point in the cell, in millimeters, lies on a line. */
-  readonly isLine: CellLineTest
+  /**
+   * The test for a point on a line, with each vertical line at least
+   * `leastLine.width` wide and each horizontal line at least `leastLine.height`
+   * high, in millimeters.
+   */
+  readonly lineTest: (leastLine: PatternCell) => CellLineTest
   /** The width of the joint, seam, or slat line in millimeters. */
   readonly lineWidth: number
   /** The motif's own repeat length in millimeters: course height, seam spacing, or block size. */
@@ -19,21 +23,21 @@ export function patternShape(motif: PatternMotif): PatternShape {
     case 'courses':
       return {
         cell: coursesCellSize(motif),
-        isLine: isCoursesLine(motif),
+        lineTest: (leastLine) => coursesLineTest(motif, leastLine),
         lineWidth: motif.jointWidth,
         unitSize: motif.courseHeight,
       }
     case 'seams':
       return {
         cell: seamsCellSize(motif),
-        isLine: isSeamsLine(motif),
+        lineTest: (leastLine) => seamsLineTest(motif, leastLine),
         lineWidth: motif.seamWidth,
         unitSize: motif.seamSpacing,
       }
     case 'blocks':
       return {
         cell: blocksCellSize(motif),
-        isLine: isBlocksLine(motif),
+        lineTest: (leastLine) => blocksLineTest(motif, leastLine),
         lineWidth: motif.lineWidth,
         unitSize: motif.blockSize,
       }
