@@ -15,6 +15,9 @@ const MIDDLES = [1 / 4, 3 / 4]
 /** How finely a line is measured, in millimeters. */
 const STEP_MM = 0.05
 
+/** Asks a line test for the true width of each line. */
+const TRUE_WIDTH = { width: 0, height: 0 }
+
 const lineKey = colorBytes(LINE).join()
 const patterns = Object.values(builtinSurfacePatterns.entries)
 
@@ -39,10 +42,11 @@ const isLineColor = (raster: PatternRaster, u: number, v: number): boolean =>
 function rowScan(shape: PatternShape, raster: PatternRaster, fraction: number): Scan {
   const row = Math.floor(raster.height * fraction)
   const yMm = ((row + HALF) * shape.cell.height) / raster.height
+  const isLine = shape.lineTest(TRUE_WIDTH)
   return {
     lengthMm: shape.cell.width,
     pixelCount: raster.width,
-    isLineAt: (xMm) => shape.isLine(xMm, yMm),
+    isLineAt: (xMm) => isLine(xMm, yMm),
     isLinePixel: (column) => isLineColor(raster, column, row),
   }
 }
@@ -50,10 +54,11 @@ function rowScan(shape: PatternShape, raster: PatternRaster, fraction: number): 
 function columnScan(shape: PatternShape, raster: PatternRaster, fraction: number): Scan {
   const column = Math.floor(raster.width * fraction)
   const xMm = ((column + HALF) * shape.cell.width) / raster.width
+  const isLine = shape.lineTest(TRUE_WIDTH)
   return {
     lengthMm: shape.cell.height,
     pixelCount: raster.height,
-    isLineAt: (yMm) => shape.isLine(xMm, yMm),
+    isLineAt: (yMm) => isLine(xMm, yMm),
     isLinePixel: (row) => isLineColor(raster, column, row),
   }
 }
