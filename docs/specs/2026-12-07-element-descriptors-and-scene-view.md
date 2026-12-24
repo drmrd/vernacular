@@ -400,7 +400,8 @@ export interface PlanStyle {
 ```
 
 - `PlanLayer` is a short ordered list in core that says where in the drawing a primitive goes:
-  below the walls, at the walls, above the walls, annotation. No kind appears in it.
+  below the rooms, below the walls, at the walls, above the walls, annotation (ADR-0303 adds the
+  first). No kind appears in it.
 - `PlanInk` names a purpose (outline, cut fill, hidden line), and each output resolves it
   against its own palette. A primitive carries no color.
 - Two drawers exist, each written once: the canvas drawer in the editor, which gains

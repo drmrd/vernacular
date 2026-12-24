@@ -227,7 +227,7 @@ another corner. The planes of all bodies on one roof side therefore share one id
 `porch-roof` surface reference.
 
 Each body must meet the roof rules. With a roof, every outline edge must have a roof body along
-its whole length, or the porch is refused with "Porch <id> has an edge with no roof body: the
+its whole length, or the porch is refused with "The porch has an edge with no roof body: the
 outline is too thin there to give a roof".
 
 ### 6.3 The bodies go through the joined roof pass
