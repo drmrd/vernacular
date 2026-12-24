@@ -4,8 +4,8 @@ import type { RoomSceneNode } from './scene-graph'
 
 /** Placeholder slab thickness in millimeters, for a floor with no floor below
  *  it or a gap under the minimum. An upper story takes its depth from
- *  `floorStructureDepth`. A layered assembly (the construction profiles of
- *  ADR-0034) replaces the placeholder later. */
+ *  `floorStructureDepthOverFloorBelow`. A layered assembly (the construction
+ *  profiles of ADR-0034) replaces the placeholder later. */
 export const DEFAULT_FLOOR_SLAB_THICKNESS_MM = 250
 
 /** Single read point for the thickness of a room's floor slab. A node omits it when no floor lies
@@ -35,12 +35,4 @@ export function floorStructureDepthOverFloorBelow(
 
   const depth = floor.elevation - (below.elevation + below.defaultCeilingHeight)
   return depth < MINIMUM_FLOOR_STRUCTURE_DEPTH_MM ? floorSlabThickness() : depth
-}
-
-/** `floorStructureDepthOverFloorBelow` by floor id, with the placeholder for the lowest floor and
- *  for an unknown id. */
-export function floorStructureDepth(floors: readonly Floor[], floorId: string): number {
-  const floor = floors.find((candidate) => candidate.id === floorId)
-  const depth = floor && floorStructureDepthOverFloorBelow(floors, floor)
-  return depth ?? floorSlabThickness()
 }

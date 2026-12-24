@@ -120,13 +120,13 @@ export function revealDepthBiasParameters(): THREE.MeshStandardMaterialParameter
 }
 
 /**
- * The base of an upper floor slab lies at the wall tops of the story below, in the plane of that
- * story's room ceilings and porch ceilings, which face down as it does. Those ceilings are what the
- * viewer should see and they are unbiased, so the slab base takes the first rung behind them. This
- * contest has a plane of its own, so the rung does not continue the Y = 0 ladder. It must stay low.
- * A side face of the neighbor room's slab wins up to `factor` pixel rows along the line between two
- * rooms, so a larger factor widens that line. At a low angle a larger offset would also show the
- * walls of the upper story, which stand only the slab depth farther back, through the slab base.
+ * The base of an upper floor slab lies `SLAB_SIDE_FACE_INSET_MM` above the wall tops of the story
+ * below, too close to the plane of that story's room ceilings and porch ceilings for depth to tell
+ * them apart, and it faces down as they do. Those ceilings are what the viewer should see and they
+ * are unbiased, so the slab base takes the first rung behind them. This contest has a plane of its
+ * own, so the rung does not continue the Y = 0 ladder. It must stay low: at a low angle a larger
+ * offset would show the walls of the upper story, which stand only the slab depth farther back,
+ * through the slab base.
  */
 export const SLAB_BASE_DEPTH_BIAS = { factor: 1, units: 1 } as const
 

@@ -671,7 +671,6 @@ export { ceilingHeight } from './scene/ceiling-height'
 export {
   DEFAULT_FLOOR_SLAB_THICKNESS_MM,
   floorSlabThickness,
-  floorStructureDepth,
   roomSlabThickness,
 } from './scene/floor-slab'
 export type { Contour, ContourSegment } from './scene/contour'
