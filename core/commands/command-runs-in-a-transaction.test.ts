@@ -122,7 +122,7 @@ const RUN_COMMANDS: { creator: string; command: (run: number) => ProjectCommand 
     creator: 'setChimney',
     command: (run) => setChimney('c1', { position: { x: 100 * (run + 1), y: 0 } }),
   },
-  { creator: 'setFloorElevation', command: (run) => setFloorElevation(GROUND, 1000 * (run + 1)) },
+  { creator: 'setFloorElevation', command: (run) => setFloorElevation(GROUND, 3000 * (run + 1)) },
 ]
 
 describe('a run of commands of one creator', () => {

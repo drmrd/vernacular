@@ -38,6 +38,8 @@ const IN_THE_MAIN_BAY_MM = 2900
 const ON_THE_MAIN_OPENING_MM = 1500
 const BEYOND_THE_MAIN_WALL_MM = 5000
 const CLEAR_OF_THE_WALLS = { x: -5000, y: -5000 }
+/** 49 mm under the upper floor of the fixture, which lies at 3000. */
+const INTO_THE_UPPER_FLOOR_MM = 2951
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
@@ -142,6 +144,7 @@ export const OTHER_RULE_SAMPLES = [
   entry('underlay/opacity', () => setUnderlayOpacity(ids.groundFloor, ids.mainUnderlay, 2)),
   entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
   entry('floor/height', () => setFloorCeilingHeight(ids.groundFloor, 0)),
+  entry('floor/story-fit', () => setFloorCeilingHeight(ids.groundFloor, INTO_THE_UPPER_FLOOR_MM)),
   entry('roof/distinct-footprint', () => addRoofs(ids.groundFloor, [ROOF_ON_THE_MAIN_ROOF])),
   entry('chimney/no-overlap', () => addChimney(STACK_ON_THE_MAIN_STACK)),
 ]
