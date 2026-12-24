@@ -172,7 +172,9 @@ The edge kinds:
 The model stores no roof form. The form is read from the edges that are not abutting. A shed
 roof has one eave. A gable roof has four edges and two eaves, on opposite edges. A hip roof has
 an eave on every edge that is not abutting. Where two of these fit, shed comes before gable and
-gable before hip, and any other set of kinds reads as mixed. The inspector offers the forms as
+gable before hip, and any other set of kinds reads as mixed. A roof with four edges, two opposite
+eaves, one gable, and an eave on an end that joins another roof (section 7.1) also reads as a gable
+roof. The inspector offers the forms as
 buttons that set the edge kinds, and it shows the form it reads from them. A form button never
 changes an abutting edge, so a porch, a bay, or a lean-to keeps its edge against the house. A
 form that the outline cannot take with its abutting edges is not offered.
@@ -686,6 +688,15 @@ outline"), a side shorter than the minimum ("A side of this story is too short t
 body the roof rules refuse ("No roof fits this story"). The starting pitch and overhang come from
 the floor's period (section 13).
 
+**Gable ends of a covered story.** The bodies of a covered story run through one another, so an end
+of a wing lies in the far slope of the roof it crosses. A gable there would stand on that slope. The
+Gable and Gambrel buttons therefore leave an end that joins another roof of the floor an eave
+(ADR-0303). An end joins another roof when it lies within the outline of that roof, the opposite end
+does not, the outlines overlap, the plate is not above that roof, and a gable there would show. The
+inner end of a cross gable that the main roof hides takes the gable. When each of two roofs ends
+inside the other, as in an L, the one with the larger outline is the main roof and gables both ends;
+of two equal ones it is the first in the floor's list.
+
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
 outline edges back onto the wall faces in one command.
@@ -905,7 +916,8 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   includes coming back to the plan view from another view mode; a toggle off holds until then.
 - **On the floor above a lower roof** (the wing and porch roofs seen from the second floor), the
   lower roof is drawn with its pieces and its gutter floors in the `surfaceFill` ink and its lines
-  in the `outline` ink, with no dash, in the `aboveWalls` layer (ADR-0261, ADR-0267). The plan
+  in the `outline` ink, with no dash, in the `belowRooms` layer, under the rooms and the walls of
+  the floor above (ADR-0261, ADR-0303). The plan
   inks do not follow a finish, so the tint is the one the porch deck uses. The "Roof lines" toggle
   and the `roofLines` export option hide lower roofs with the other roof lines. The floor above is
   the floor with the
@@ -959,7 +971,8 @@ selected edge is open as #1592.
   plate height, and the refit notice. A mansard or a gambrel roof also shows its break height and
   upper pitch (`docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`, section 6).
   The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
-  eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way.
+  eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way. An
+  end that joins another roof stays an eave, for "Gable", "Gambrel", and "Turn ridge" (section 7.1).
   The shed button puts the eave on the edge that faces away from the abutting edges, or on the
   longest edge when there are none. "Turn ridge" swaps the eaves and gables of a gable roof that has
   no abutting edge, moves the eave of a shed roof to the next edge that is not abutting, and leaves

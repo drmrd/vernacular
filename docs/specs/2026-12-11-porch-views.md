@@ -366,8 +366,8 @@ the SVG writer draw them without knowing the kind.
 | Roof lines  | `roofPlanPrimitives(node.roof, context)`               | above the walls | hidden line, lighter  |
 
 The roof lines are the primitives a house roof draws: the eave, the rakes, and the abutments in
-the hidden-line ink, and the ridge and the hips in the lighter one, all dashed. They sit in the
-layer the "Roof lines" toggle filters, so they follow that toggle with no code of its own. A pier
+the hidden-line ink, and the ridge and the hips in the lighter one, all dashed. They carry the mark
+that the "Roof lines" toggle filters (ADR-0303), so they follow that toggle with no code of its own. A pier
 that ends under the deck is hidden by it and gives no primitive.
 
 The owner ruled on three details (decision 3):

@@ -139,6 +139,10 @@ and is not stored. While it is off, the canvas drops every primitive in the laye
 walls. The SVG exporter has an option that does the same. The project card preview sets it, and
 the export commands do not.
 
+Note, 2026-12-24: the control now filters the primitives marked `hidesWithRoofLines`, whatever their
+layer, and a layer below the rooms comes first
+([[ADR-0303-the-gable-button-leaves-an-end-that-runs-into-another-roof-hipped-and-a-lower-roof-is-drawn-under-the-floor-above]]).
+
 ## Alternatives considered
 
 - A primitive could carry a color or a width, so a kind could tint a roof or thicken a line

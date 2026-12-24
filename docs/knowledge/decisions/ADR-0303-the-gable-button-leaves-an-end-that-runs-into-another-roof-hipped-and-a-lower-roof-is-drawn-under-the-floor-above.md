@@ -1,0 +1,172 @@
+---
+slug: decisions/ADR-0303-the-gable-button-leaves-an-end-that-runs-into-another-roof-hipped-and-a-lower-roof-is-drawn-under-the-floor-above
+title: 'ADR-0303: The gable button leaves an end that runs into another roof hipped, and a lower roof is drawn under the floor above'
+type: decision
+tags: [roofs, porches, editor, plan-view, inspector, public-beta]
+related:
+  [
+    decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
+    decisions/ADR-0261-a-plan-primitive-names-a-layer-and-an-ink-and-each-plan-output-owns-its-colors-and-weights,
+    decisions/ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle,
+    decisions/ADR-0276-the-porch-inspector-adds-and-removes-a-flight-with-its-own-commands-and-a-move-never-fails,
+    decisions/ADR-0284-a-roof-profile-gives-each-eave-a-lower-and-an-upper-plane,
+    decisions/ADR-0286-an-edge-courtyard-leaves-its-garden-walls-bare-and-the-roof-tool-draws-an-outline-by-its-corners,
+  ]
+sourceFiles:
+  [
+    docs/specs/2026-12-04-roofs-and-porches.md,
+    docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md,
+    docs/plans/2026-12-24-correct-gable-ends-and-roof-plan-fill.md,
+    core/roof/roof-form.ts,
+    core/roof/roof-shape-of.ts,
+    core/roof/joined-gable-end-walls.ts,
+    core/roof/cover-story.ts,
+    core/roof/roof-rules.ts,
+    core/porch/porch-rules.ts,
+    core/elements/plan-primitive.ts,
+    core/scene/roof-plan-primitives.ts,
+    core/scene/bay-plan-primitives.ts,
+    core/export/svg/svg-plan-exporter.ts,
+    editor/plan/draw-plan.ts,
+    editor/plan/plan-primitive-inks.ts,
+    editor/elements/roof/roof-inspector.tsx,
+    editor/elements/roof/roof-shape-change.ts,
+  ]
+status: current
+updated: 2026-12-24
+---
+
+# ADR-0303: The gable button leaves an end that runs into another roof hipped, and a lower roof is drawn under the floor above
+
+## Status
+
+Current as a design. The plan in `docs/plans/2026-12-24-correct-gable-ends-and-roof-plan-fill.md`
+builds it.
+
+This record amends two rulings of
+[[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]]:
+the stray gable that its section on section 7.1 of the spec accepted, and the plan layer of a lower
+roof in ruling 5. It also replaces the section "'Roof lines' filters the layer above the walls" of
+[[ADR-0261-a-plan-primitive-names-a-layer-and-an-ink-and-each-plan-output-owns-its-colors-and-weights]].
+
+## Context
+
+"Cover this story" gives a right-angle story one hip body for each maximal rectangle. A maximal
+rectangle runs all the way through the rectangle it crosses. The stem of a T therefore ends on the
+far wall of the bar, and its inner hip lies exactly in the far slope of the bar. Nothing shows
+there while every edge is an eave.
+
+The gable button puts gables on both ends. The inner end then stands up as a triangle on the far
+slope of the bar (#1603). ADR-0267 accepted that until the user could change one edge. That
+control was never built for a house roof, and the owner has since ruled that the roof inspector
+offers the "Against a wall" checkboxes and not a kind for each side
+([[ADR-0286-an-edge-courtyard-leaves-its-garden-walls-bare-and-the-roof-tool-draws-an-outline-by-its-corners]],
+ruling 2). So the button has to do the right thing by itself.
+
+Not every inner end is a stray gable. A cross gable drawn to the main ridge ends inside the main
+roof, below its slope. Its gable there is hidden, and a hip in its place would cut a dent into the
+ridge that shows outside.
+
+In the plan, a lower roof is drawn on the floor above its own. It sits above the walls, so where
+it runs along the center line of an upper wall it paints over half of that wall (#1600). It also
+paints over the rooms, the stairs, and the furniture of that floor, and over the deck of an upper
+porch. After "Cover this story" on a ground floor with a story over it, the ground roof covers the
+whole upstairs plan. From above, all of that hides the roof.
+
+## Decision
+
+### The gable button
+
+1. **An end that joins another roof stays an eave.** "Gable" and "Gambrel" put gables on the ends
+   of the roof as before, except on an end that joins another roof of the same floor. An abutting
+   edge stays abutting.
+2. **What "joins" means.** A side of a roof with four sides joins another roof of its floor when
+   all of these hold:
+   - The side lies within the outline of the other roof, its boundary included, with
+     `OUTLINE_TOLERANCE_MM` of slack, and the opposite side does not. The two outlines overlap with
+     some area. Two roofs that only touch are two halves of one long roof or a roof beside a roof,
+     and both keep their gables.
+   - The plate of the roof at that side is not above the roof it would join. A tower whose eaves
+     stand above the main slope keeps its gables.
+   - A gable-end wall on that side would show. When the other roofs hide all of it, as at the inner
+     end of a cross gable that reaches the main ridge, the side takes the gable.
+3. **When each of two roofs runs into the other, the larger one is the main roof.** In an L-shaped
+   house each body ends inside the other. The body with the larger outline gables both ends and the
+   smaller one only its free end. Of two bodies of equal area, the one that comes first in the
+   floor's list is the main one, as in the joined pass. This gives the gable-front-and-wing
+   farmhouse. Without this rule neither body of an L could gable the corner.
+4. **The form reads what the button gives.** A roof with two eaves, one gable, and one eave on an
+   end that joins another roof reads as gable, or as gambrel with a profile. Without this the
+   picker would say "Mixed" after a press on "Gable". A roof with gables on both ends still reads
+   as gable. A form that comes out as another form is not offered, so the middle body of an H, both
+   of whose ends join, offers Hip, Mansard, and Shed.
+5. **"Turn ridge" follows the same rule.** The two eaves become the ends, and an end that joins
+   another roof stays an eave. A turn that would leave no gable is unavailable.
+6. **The joins are derived when they are read.** Nothing is stored and the schema does not change.
+   An edit elsewhere never changes the kinds of a roof. Only the press of a form button or of "Turn
+   ridge" does.
+
+"Shed" and the forms of a porch roof keep their rules.
+
+### The plan of the floor above
+
+7. **A lower roof is drawn under the rooms and the walls of the floor above.** The plan gains a
+   layer, `belowRooms`, drawn first. The fill of a lower roof and its lines both go there. A line
+   left above the walls would run down the middle of the wall that the fill no longer covers. The
+   lines keep the light weight they have today.
+8. **The fill hides with the roof lines.** While "Roof lines" is off, a lower roof is gone as a
+   whole. The toggle asks for a plan without roofs, and a gray area with no edge would mean nothing
+   to a reader. The `roofLines` export option does the same.
+9. **A primitive says that it belongs to the roof lines.** `hidesWithRoofLines` marks the roof
+   lines of the host floor and all of a lower roof. The toggle and the export option drop the
+   marked primitives and read no layer. The older mark `staysWithoutRoofLines`, which kept the head
+   lines of a bay, goes away.
+
+### The sentences of the rules
+
+10. **No sentence that a control can bring up holds an id** (#1767). The issue lists four
+    sentences of the porch and roof rules. The five sentences about a flight of steps have the same
+    fault, and the fields of the porch inspector show them, so they change too. They say "The
+    steps". The field stands in the group of its flight, which has a name. Sentences about an
+    element or a floor that the project lacks, or about an id that is taken, keep the id. No
+    control can send those commands, and the id helps whoever reads such a fault.
+
+## Alternatives considered
+
+- **A kind for each side of a house roof**, as the porch inspector has. It would let a user make
+  any mix. The owner ruled against it in ADR-0286. It would also leave every wing to a second step
+  by hand.
+- **Always gable only the free ends, for every body.** Both bodies of an L would then lose the gable
+  at the corner, and the user could not get it back.
+- **The inner end as an abutting edge.** The roof would stop there with an open end, and that end
+  would stand above the far slope of the main roof.
+- **Shorten the wing to the main ridge.** It changes an outline that the user drew or covered, and
+  the ridge moves when the main roof changes.
+- **The fill in the layer below the walls.** That layer comes after the rooms, so the roof would
+  still cover the rooms, and it would share its order with porch decks.
+- **The fill stays while "Roof lines" is off.** It would show the shape of the lower roof as a plain
+  area. The user who wants to see the roof has the toggle.
+
+## Consequences
+
+- Pressing "Gable" on each body of an L, a T, a U, a cross, or an H gives the same roof in any
+  order, with no gable on a slope of another roof. A probe of the seven outlines in both orders
+  found no gable edge above another roof.
+- The Form picker of a roof can change when another roof of the floor is moved or removed: a wing
+  with one gable that no longer joins anything reads as "Mixed", and a press on "Gable" completes
+  it.
+- A project saved before this change keeps its stray gables. Pressing "Hip" and then "Gable" on the
+  wing removes them.
+- An end that lies partly in one body and partly in another, as on an outline with a jog, counts as
+  free.
+- The upstairs plan shows a lower roof only where no room and no wall of that floor stands over it.
+  In an export of all floors at once the ground rooms now cover the lower roofs too.
+- A new kind that draws in the layer above the walls stays when the roof lines are off, unless it
+  sets the mark.
+
+## References
+
+- Issues #1767, #1603, and #1600, and pull request #1597 for the joined bodies.
+- `docs/specs/2026-12-04-roofs-and-porches.md`, sections 4.1, 7.1, 10, and 12.1.
+- `docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md`, section 6.2.
+- `docs/plans/2026-12-24-correct-gable-ends-and-roof-plan-fill.md`.

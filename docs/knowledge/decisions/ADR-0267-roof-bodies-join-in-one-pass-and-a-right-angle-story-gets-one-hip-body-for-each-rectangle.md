@@ -332,6 +332,11 @@ story gets none, and it refuses a story that already has a roof.
 Note, 2026-12-17: a room whose purpose is open to the sky is left open and gets no roof
 ([[ADR-0277-a-room-purpose-can-mark-a-room-open-to-the-sky-and-cover-this-story-leaves-it-open]]).
 
+Note, 2026-12-24: the Gable button leaves an end that joins another roof an eave, and a lower roof is
+drawn under the rooms and walls of the floor above
+([[ADR-0303-the-gable-button-leaves-an-end-that-runs-into-another-roof-hipped-and-a-lower-roof-is-drawn-under-the-floor-above]]).
+Ruling 5 and the stray gable of the section on section 7.1 are amended by it.
+
 ## Known limits and follow-ups
 
 - A gable-end wall inside another body's boxed eave band is not cut. That body's eave hides the
