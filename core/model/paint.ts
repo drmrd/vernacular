@@ -133,8 +133,9 @@ export function withoutPaintKeys(
 }
 
 /**
- * Joins the parts of a surface key. Only the wall id of a wall face may contain it (the id of a
- * facet of a bay does); `surfaceKeyOwnerId` reads such an id up to the side.
+ * Joins the parts of a surface key. Only two owner ids may contain it: the wall id of a wall face
+ * (the id of a facet of a bay does) and the room id of a room surface. `surfaceKeyOwnerId` reads
+ * both, the first up to the side and the second to the end of the key.
  */
 export const SURFACE_KEY_SEPARATOR = ':'
 
@@ -151,10 +152,14 @@ export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId
 
 const WALL_FACE_SIDES: ReadonlySet<string> = new Set(['left', 'right'])
 
-const ROOM_SURFACE_KINDS: ReadonlySet<string> = new Set<RoomSurfaceKind>([
-  'room-floor',
-  'room-ceiling',
-])
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
+const ROOM_SURFACE_KINDS: ReadonlySet<string> = new Set(
+  Object.keys({
+    'room-floor': true,
+    'room-ceiling': true,
+  } satisfies Record<RoomSurfaceKind, true>),
+)
+/* eslint-enable @typescript-eslint/naming-convention */
 
 /**
  * The id of the element a surface key belongs to, or '' for a malformed key. That is its second
@@ -181,7 +186,7 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
     return roofSurfaceKeyParts(ref)
   }
   if (isRoomSurface(ref)) {
-    return [ref.kind, ref.roomRecordId ?? ref.roomId]
+    return roomSurfaceKeyParts(ref.kind, ref.roomRecordId ?? ref.roomId)
   }
   switch (ref.kind) {
     case 'wall-face':
@@ -234,6 +239,31 @@ function porchSurfaceKeyParts(ref: PorchSurfaceRef): string[] {
   }
 }
 
+export function isRoomSurface(ref: SurfaceRef): ref is RoomSurfaceRef {
+  return 'roomId' in ref
+}
+
+function roomSurfaceKeyParts(kind: RoomSurfaceKind, roomKeyId: string): string[] {
+  return [kind, roomKeyId]
+}
+
+export function roomSurfaceRef(
+  kind: RoomSurfaceKind,
+  room: { readonly id: string; readonly floorId: string; readonly recordId?: string },
+): RoomSurfaceRef {
+  const ref: RoomSurfaceRef = { kind, floorId: room.floorId, roomId: room.id }
+  return room.recordId === undefined ? ref : { ...ref, roomRecordId: room.recordId }
+}
+
+export function roomSurfaceKey(kind: RoomSurfaceKind, roomRecordId: string): string {
+  return roomSurfaceKeyParts(kind, roomRecordId).join(SURFACE_KEY_SEPARATOR)
+}
+
+/** The surface of the whole story that a room surface falls back to. */
+export function storySurfaceOf(ref: RoomSurfaceRef): SurfaceRef {
+  return { kind: ref.kind === 'room-floor' ? 'floor' : 'ceiling', floorId: ref.floorId }
+}
+
 /** The edge of a roof plane, then its `upper-<tier>` part: the one place a tier is encoded in a key. */
 function withEdgeAndTier(
   parts: string[],
@@ -248,25 +278,4 @@ function withEdgeAndTier(
 
 function withOptionalPart(parts: string[], optionalPart: string | undefined): string[] {
   return optionalPart === undefined ? parts : [...parts, optionalPart]
-}
-
-export function roomSurfaceRef(
-  kind: RoomSurfaceKind,
-  room: { readonly id: string; readonly floorId: string; readonly recordId?: string },
-): RoomSurfaceRef {
-  const ref: RoomSurfaceRef = { kind, floorId: room.floorId, roomId: room.id }
-  return room.recordId === undefined ? ref : { ...ref, roomRecordId: room.recordId }
-}
-
-export function roomSurfaceKey(kind: RoomSurfaceKind, roomRecordId: string): string {
-  return [kind, roomRecordId].join(SURFACE_KEY_SEPARATOR)
-}
-
-export function isRoomSurface(ref: SurfaceRef): ref is RoomSurfaceRef {
-  return 'roomId' in ref
-}
-
-/** The surface of the whole story that a room surface falls back to. */
-export function storySurfaceOf(ref: RoomSurfaceRef): SurfaceRef {
-  return { kind: ref.kind === 'room-floor' ? 'floor' : 'ceiling', floorId: ref.floorId }
 }
