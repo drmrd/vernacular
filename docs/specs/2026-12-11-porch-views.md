@@ -4,8 +4,8 @@ Date: 2026-12-11
 Status: proposed; the owner ruled on the seven decisions of section 12 on 2026-12-11
 Issues: #79 (porches), which stays open until the last pull request of the plan lands. The work
 uses the element kind descriptors (#688) and the scene view object (#689). It leaves finishes to
-#1272. The choice of deck and step materials came later, with #1334, and stone steps with cheek
-walls came with #1653 (ADR-0311).
+#1615 (ADR-0301). The choice of deck and step materials came later, with #1334, and stone steps
+with cheek walls came with #1653 (ADR-0311).
 Decision records: ADR-0260 (the porch is one element kind and its node carries its roof), written
 with this document. It builds on ADR-0245, ADR-0246, ADR-0257, ADR-0258, and ADR-0259.
 Revised 2026-12-18 for the Porch tool (#1515): ADR-0287 (the tool, the starting flight, and "Add
@@ -40,7 +40,7 @@ registration list.
 | ----------------------------------------------------------- | --------------------------------------- |
 | `Floor.porches`, the porch rules, the five commands         | landed (ADR-0259)                       |
 | `derivePorchGeometry`, `porchRoof`, `porchArea`             | landed (ADR-0259)                       |
-| The porch surface references (`porch-floor` and the rest)   | landed; paint entries wait for #1272    |
+| The porch surface references (`porch-floor` and the rest)   | landed; the finishes are in ADR-0301    |
 | Element kinds, the element reference, `SceneGraph.elements` | landed with the roof and chimney kinds  |
 | The scene view and the builder registry                     | element plan, pull request 3, not built |
 | The roof builder, the three new roles, "Show roof"          | element plan, pull request 4, not built |
@@ -163,7 +163,9 @@ A selected porch shows:
   material, a "Remove" button on each flight, and an "Add steps" button (section 8);
 - on a masonry or stone flight, the cheek walls: on or off, their top (Sloped or Level), their
   height, and their thickness;
-- the porch area, read only.
+- the porch area, read only;
+- the Finish section, with a list of the parts the porch draws and, for the roof, a list of its
+  planes (ADR-0301).
 
 The two material fields are "Deck material" and, on each flight, "Material". A choice is one undo
 step. A file can hold a material that the build does not know. The select then shows it first, as
@@ -379,9 +381,8 @@ finish of the steps.
   walls of one flight. A long railing then costs one draw call, where a mesh for each baluster
   would cost dozens.
 - Flat faces take plan texture coordinates and upright faces take wall-face coordinates, both
-  anchored to the world, so an image finish tiles without stretching. The frames of section 9.2
-  of the roofs and porches spec (the floor and the ceiling along the first attached edge, the
-  steps and the piers along their face) replace these with #1272.
+  anchored to the world, so an image finish tiles without stretching. The deck top is turned so
+  that the boards of a pattern run out from the first attached edge (ADR-0301).
 - The sizes that the geometry does not carry (the rail section, the height of the bottom rail)
   are named constants in `core/porch/porch-dimensions.ts`, beside the placeholder sizes already
   there. The plan symbol and the 3D parts read the same constants.
@@ -435,8 +436,8 @@ The owner ruled on three details (decision 3):
   each output resolves it against its own palette, so the new ink needs an entry in every
   palette: the plan canvas in each theme, and the SVG export. In each palette the color lies
   between the room fill and the cut fill of a wall, so a deck reads apart from a room and is
-  never taken for a cut element. The treads carry no fill. When finishes land (#1272), a deck
-  with a finish takes a tint from it, and a deck with none keeps the surface fill.
+  never taken for a cut element. The treads carry no fill. On the plan canvas a deck with a finish
+  takes a tint from it (ADR-0301), and a deck with none keeps the surface fill.
 - **The arrow of a flight points up,** from the ground to the deck, as the arrow of the stair
   symbol runs up its flight.
 - **A round column is a regular polygon of 16 sides** until the plan drawing model (#690)
@@ -651,15 +652,14 @@ The acceptance lines of section 14.2 of the roofs and porches spec map to this w
 | 2. Column count follows the spacing; columns flank the steps        | core (landed); the harness baseline      |
 | 3. A pier height above 0 puts the columns on piers                  | core (landed); the builder, the baseline |
 | 4. The number of risers follows the deck height above grade         | core (landed); the steps builder         |
-| 5. Each part takes a finish on its own                              | the surface references here; then #1272  |
+| 5. Each part takes a finish on its own                              | the surface references here; ADR-0301    |
 | 6. The plan shows deck, columns, piers, treads, railing, roof lines | section 6                                |
 | 7. Removing the porch and undoing restores it and its finishes      | section 7                                |
 
 ## 11. What waits
 
-- **Finishes (#1272).** Paint entries for the porch references, the finish section of the
-  inspector, the tint of a finished deck in the plan, and the texture frames of the floor,
-  ceiling, steps, and piers.
+- **Finishes.** The paint entries exist. The Finish section, the tint of a finished
+  deck in the plan, and the frame of the deck pattern are designed in ADR-0301 (#1615).
 - **Other porch materials.** The owner expects more after wood, masonry, and stone. Each is a new
   entry in the registry of porch materials and a row in the tables of section 5.1 (ADR-0302).
 - **Cheek walls with a finish of their own.** The walls share the finish of their flight. A wall on

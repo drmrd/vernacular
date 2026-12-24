@@ -37,6 +37,13 @@ which defined the paint target and listed the surfaces a click can name, and
 [[ADR-0224-one-3d-pick-gives-the-selection-and-the-paint-target]], which made one 3D pick give the
 selection and the paint target. Both carry a dated note that points here.
 
+Note of 24 December 2026, for issue #1615: a porch roof follows this rule with one addition. A
+porch has other parts, so a click on a plane of a selected porch targets that plane only when the
+roof or one of its planes is already the target
+([[ADR-0301-a-porch-takes-a-finish-for-each-part-and-its-roof-is-one-of-them]]). A house roof has
+the same addition since its gable walls and its trim take a finish too, as the update at the end of
+this record says.
+
 ## Context
 
 A roof has a `roof-plane` surface ref in two forms. The ref with an edge id is one plane, and the

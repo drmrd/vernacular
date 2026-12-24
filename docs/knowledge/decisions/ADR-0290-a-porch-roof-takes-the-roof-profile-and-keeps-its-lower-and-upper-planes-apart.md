@@ -185,7 +185,8 @@ This record explains four edits. Each one lands with the code that makes it true
   get a Mansard button, so their baselines change.
 - `engine/` does not change. The 3D builder already draws planes by their frames and keys.
 - The keys of the upper planes and the deck are the references a pick in the 3D view returns. The
-  porch has no finish list of its own yet, so there is no "Applies to" button for them.
+  porch had no finish list of its own when this was written;
+  [[ADR-0301-a-porch-takes-a-finish-for-each-part-and-its-roof-is-one-of-them]] adds one.
 - A node cache that compares roof bodies compares the profile already (ADR-0284), so a change of
   break height on a porch also rebuilds the roofs that it joins.
 - At the wall line, the break line of a base body and the break line of its run-on are two lines
