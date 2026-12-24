@@ -6,9 +6,12 @@ import { ringEdges, splitEdges, type PlanEdge } from '../geometry/ring-edges'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { leftNormal, shift } from '../geometry/vector'
 import type { Point } from '../model/types'
-import type { Room } from '../topology/rooms'
+import type { PlanRoom } from '../topology/wall-face-records'
 
-type RoomArea = Pick<Room, 'outerPolygon' | 'holes'>
+type RoomArea = Pick<PlanRoom, 'outerPolygon' | 'holes'>
+
+/** What tells where a room has a ceiling: in its clear outline and none of its holes, if at all. */
+export type CeilingArea = Pick<PlanRoom, 'clearPolygon' | 'holes' | 'openToSky'>
 
 /** Far enough from a side to cross another outline that runs along it within the length tolerance. */
 const JUST_OUTSIDE_MM = 2 * LENGTH_TOLERANCE_MM
@@ -30,19 +33,44 @@ function nearbyRegions(room: RoomArea, rooms: readonly RoomArea[]): PlanRegion[]
     .map((other) => ({ outline: other.outerPolygon, holes: other.holes ?? [] }))
 }
 
+/** The sides of `outline`, in its direction, split where they meet the sides of the regions. */
+function stretchesOf(outline: readonly Point[], regions: readonly PlanRegion[]): PlanEdge[] {
+  const sides = ringEdges(outline).filter(({ from, to }) => !pointsCoincide(from, to))
+  const cutters = regions.flatMap((region) => [region.outline, ...region.holes].flatMap(ringEdges))
+  return splitEdges(sides, cutters)
+}
+
+/** The point at `distance` to the left of the middle of the stretch, or to its right if negative. */
+function besideMiddle({ from, to }: PlanEdge, distance: number): Point {
+  return shift(midpoint(from, to), leftNormal(from, to), distance)
+}
+
 /**
  * The stretches of the room's outer outline, in its direction, with another of the `rooms` just
  * outside them: inside that room's outer outline and in none of its holes.
  */
 export function sharedSidesOf(room: RoomArea, rooms: readonly RoomArea[]): PlanEdge[] {
   const neighbors = nearbyRegions(room, rooms)
-  const neighborSides = neighbors.flatMap(({ outline, holes }) =>
-    [outline, ...holes].flatMap(ringEdges),
-  )
   const outward = polygonArea(room.outerPolygon) < 0 ? JUST_OUTSIDE_MM : -JUST_OUTSIDE_MM
-  const sides = ringEdges(room.outerPolygon).filter(({ from, to }) => !pointsCoincide(from, to))
-  return splitEdges(sides, neighborSides).filter(({ from, to }) => {
-    const justOutside = shift(midpoint(from, to), leftNormal(from, to), outward)
+  return stretchesOf(room.outerPolygon, neighbors).filter((stretch) => {
+    const justOutside = besideMiddle(stretch, outward)
     return neighbors.some((neighbor) => pointInRegion(justOutside, neighbor))
+  })
+}
+
+/**
+ * The stretches of `outline`, in its direction, over the ceiling of one of the `roomsBelow`, which
+ * then lies on both sides of the stretch. A stretch along the edge of a ceiling is not over it.
+ */
+export function sidesOverCeilingOf(
+  outline: readonly Point[],
+  roomsBelow: readonly CeilingArea[],
+): PlanEdge[] {
+  const ceilings = roomsBelow
+    .filter((room) => room.openToSky !== true && boxesMeet(outline, room.clearPolygon))
+    .map((room) => ({ outline: room.clearPolygon, holes: room.holes ?? [] }))
+  return stretchesOf(outline, ceilings).filter((stretch) => {
+    const bothSides = [JUST_OUTSIDE_MM, -JUST_OUTSIDE_MM].map((side) => besideMiddle(stretch, side))
+    return ceilings.some((ceiling) => bothSides.every((point) => pointInRegion(point, ceiling)))
   })
 }

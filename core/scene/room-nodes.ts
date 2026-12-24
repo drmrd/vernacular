@@ -1,7 +1,7 @@
 import { roomElementOf } from '../topology/rooms'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorFields } from './floor-fields'
-import { sharedSidesOf } from './room-shared-sides'
+import { sharedSidesOf, sidesOverCeilingOf, type CeilingArea } from './room-shared-sides'
 import type { RoomSceneNode } from './scene-graph'
 
 export function roomNodesFromPlanGeometry(
@@ -35,4 +35,13 @@ export function roomNodesFromPlanGeometry(
       ...(sharedSides.length > 0 && { sharedSides }),
     }
   })
+}
+
+/** The room node with its sides that lie over a ceiling of the `roomsBelow`, or as it is if none do. */
+export function withSidesOverCeiling(
+  room: RoomSceneNode,
+  roomsBelow: readonly CeilingArea[],
+): RoomSceneNode {
+  const sidesOverCeiling = sidesOverCeilingOf(room.outerPolygon ?? room.clearPolygon, roomsBelow)
+  return sidesOverCeiling.length === 0 ? room : { ...room, sidesOverCeiling }
 }

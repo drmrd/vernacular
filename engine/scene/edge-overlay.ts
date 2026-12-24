@@ -20,6 +20,11 @@ export interface EdgeOverlayOptions {
 /** The `userData` key of the lines that the overlay draws on a mesh in place of all its edges. */
 const OVERLAY_LINE_POSITIONS = 'edgeOverlayLinePositions'
 
+/** The `userData` key of the lines that the overlay leaves out of all the edges of a mesh. */
+const OVERLAY_OMITTED_LINE_POSITIONS = 'edgeOverlayOmittedLinePositions'
+
+const COMPONENTS_PER_LINE = 2 * COMPONENTS_PER_VERTEX
+
 const LIMITED_LINES_RENDER_ORDER = 1
 
 /**
@@ -32,9 +37,44 @@ export function limitEdgeOverlay(mesh: THREE.Mesh, linePositions: readonly numbe
   mesh.userData[OVERLAY_LINE_POSITIONS] = linePositions
 }
 
+/**
+ * Makes the overlay leave these lines out of the edges of the mesh, two points for each line in the
+ * space of the mesh. A line must be a whole edge of one face, in the direction that the winding of
+ * the face runs along it.
+ */
+export function omitFromEdgeOverlay(mesh: THREE.Mesh, linePositions: readonly number[]): void {
+  mesh.userData[OVERLAY_OMITTED_LINE_POSITIONS] = linePositions
+}
+
+/** The positions cut into one group for each line. */
+function lineGroups(positions: Float32Array): Float32Array[] {
+  const lineCount = positions.length / COMPONENTS_PER_LINE
+  return Array.from({ length: lineCount }, (_, index) =>
+    positions.subarray(index * COMPONENTS_PER_LINE, (index + 1) * COMPONENTS_PER_LINE),
+  )
+}
+
+/** Every edge of the mesh less the omitted ones, compared at the precision that a geometry stores. */
+function edgeLinesOf(mesh: THREE.Mesh, material: THREE.Material): THREE.LineSegments {
+  const lines = edgeLines(mesh.geometry, material)
+  const omitted = mesh.userData[OVERLAY_OMITTED_LINE_POSITIONS] as number[] | undefined
+  if (omitted === undefined) return lines
+  const omittedKeys = new Set(lineGroups(new Float32Array(omitted)).map(String))
+  const edges = lineGroups(lines.geometry.getAttribute('position').array as Float32Array)
+  const drawn = edges.filter((edge) => !omittedKeys.has(String(edge)))
+  lines.geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      drawn.flatMap((edge) => [...edge]),
+      COMPONENTS_PER_VERTEX,
+    ),
+  )
+  return lines
+}
+
 function overlayLines(mesh: THREE.Mesh, material: THREE.Material): THREE.LineSegments[] {
   const positions = mesh.userData[OVERLAY_LINE_POSITIONS] as number[] | undefined
-  if (positions === undefined) return [edgeLines(mesh.geometry, material)]
+  if (positions === undefined) return [edgeLinesOf(mesh, material)]
   if (positions.length === 0) return []
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute(
@@ -56,7 +96,8 @@ function overlayLines(mesh: THREE.Mesh, material: THREE.Material): THREE.LineSeg
  * it to the face behind; the accessibility proxies and the selection traversal
  * (which collect meshes by entity id) also ignore it. Depth testing is on, so the
  * geometry in front hides the lines behind it (a hidden-line look). A mesh can limit
- * its lines with `limitEdgeOverlay`. One material is shared by every edge line.
+ * its lines with `limitEdgeOverlay` or leave some out with `omitFromEdgeOverlay`. One
+ * material is shared by every edge line.
  */
 export function addEdgeOverlay(root: THREE.Object3D): void {
   const material = new THREE.LineBasicMaterial({ color: EDGE_COLOR })

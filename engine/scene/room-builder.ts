@@ -19,7 +19,7 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import { limitEdgeOverlay } from './edge-overlay'
+import { limitEdgeOverlay, omitFromEdgeOverlay } from './edge-overlay'
 import {
   SLAB_SIDE_FACE_INSET_MM,
   geometryFromSections,
@@ -63,6 +63,15 @@ function slabCapPositions(points: Point[], triangles: Triangle[], height: number
   return positions
 }
 
+/** The edge moved `SLAB_SIDE_FACE_INSET_MM` along its inward normal, where its side face stands. */
+function insetEdge({ from, to }: PlanEdge): PlanEdge {
+  const inward = inwardEdgeNormal(from, to)
+  return {
+    from: shift(from, inward, SLAB_SIDE_FACE_INSET_MM),
+    to: shift(to, inward, SLAB_SIDE_FACE_INSET_MM),
+  }
+}
+
 /**
  * Positions for the vertical side connecting the top and bottom caps along one edge. The side
  * face is pulled `SLAB_SIDE_FACE_INSET_MM` inboard of its boundary edge, so two
@@ -71,12 +80,10 @@ function slabCapPositions(points: Point[], triangles: Triangle[], height: number
  * corner divergence at a sub-millimeter offset is invisible. The top and base
  * caps still reach the boundary, so the footprint is unchanged.
  */
-function edgeSidePositions({ from, to }: PlanEdge, thickness: number): number[] {
+function edgeSidePositions(edge: PlanEdge, thickness: number): number[] {
   const positions: number[] = []
   const bottomY = FLOOR_DATUM_Y - thickness
-  const inward = inwardEdgeNormal(from, to)
-  const insetStart = shift(from, inward, SLAB_SIDE_FACE_INSET_MM)
-  const insetEnd = shift(to, inward, SLAB_SIDE_FACE_INSET_MM)
+  const { from: insetStart, to: insetEnd } = insetEdge(edge)
   pushWorldPoint(positions, insetEnd, bottomY)
   pushWorldPoint(positions, insetEnd, FLOOR_DATUM_Y)
   pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
@@ -88,6 +95,16 @@ function edgeSidePositions({ from, to }: PlanEdge, thickness: number): number[] 
 
 function slabSidePositions(edges: readonly PlanEdge[], thickness: number): number[] {
   return edges.flatMap((edge) => edgeSidePositions(edge, thickness))
+}
+
+/** The foot of each side face as a line, in the direction that the winding of the face runs. */
+function slabFootLinePositions(edges: readonly PlanEdge[], thickness: number): number[] {
+  const positions: number[] = []
+  for (const { from, to } of edges.map(insetEdge)) {
+    pushWorldPoint(positions, from, FLOOR_DATUM_Y - thickness)
+    pushWorldPoint(positions, to, FLOOR_DATUM_Y - thickness)
+  }
+  return positions
 }
 
 /**
@@ -237,10 +254,23 @@ function buildBaseMesh(
   return mesh
 }
 
-/** The band carries no surface ref, so a pick on it gives the room and nothing to paint. */
-function buildBandMesh(positions: number[], materials: MaterialProvider): THREE.Mesh {
+/**
+ * The band of the slab of `node`. It carries no surface ref, so a pick on it gives the room and
+ * nothing to paint. Its foot lies in the plane of the ceiling below, so it is split where it runs
+ * over one, and the edge overlay draws no foot line there.
+ */
+function buildBandMesh(
+  sides: readonly PlanEdge[],
+  node: RoomSceneNode,
+  materials: MaterialProvider,
+): THREE.Mesh {
+  const thickness = roomSlabThickness(node)
+  const { along: overCeiling, apart } = splitEdgesAlong(sides, node.sidesOverCeiling ?? [])
+  const positions = slabSidePositions([...overCeiling, ...apart], thickness)
   const geometry = geometryFromSections([{ role: 'exteriorFace', positions }])
-  return new THREE.Mesh(geometry, materials.material('exteriorFace'))
+  const mesh = new THREE.Mesh(geometry, materials.material('exteriorFace'))
+  omitFromEdgeOverlay(mesh, slabFootLinePositions(overCeiling, thickness))
+  return mesh
 }
 
 /**
@@ -267,7 +297,7 @@ function buildSlabMeshes(
   base.userData.surface = surface
   const slab = [buildFloorSurfaceMesh(floorSections, materials, surface), base]
   if (sides.band.length === 0) return slab
-  return [...slab, buildBandMesh(slabSidePositions(sides.band, thickness), materials)]
+  return [...slab, buildBandMesh(sides.band, node, materials)]
 }
 
 /**

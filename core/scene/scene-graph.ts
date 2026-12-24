@@ -15,7 +15,7 @@ import { openingProjection } from './opening-projection'
 import { withRoomSide } from './opening-room-side'
 import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { cutRoomNode, type RoomCut } from './room-cut'
-import { roomNodesFromPlanGeometry } from './room-nodes'
+import { roomNodesFromPlanGeometry, withSidesOverCeiling } from './room-nodes'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
 import { deriveWallNodesForFloor } from './wall-node'
@@ -115,6 +115,12 @@ export interface RoomSceneNode extends ElementSceneNode {
    * room's `outerPolygon` and in none of its `holes`. Absent when there are none.
    */
   readonly sharedSides?: readonly PlanEdge[]
+  /**
+   * The stretches of `outerPolygon` that lie over a ceiling of the floor below: inside the
+   * `clearPolygon` of a room there that is not open to the sky, not along its edge, and in none of
+   * its `holes`. Absent when there are none, and on every node of `deriveRoomNodesForFloor`.
+   */
+  readonly sidesOverCeiling?: readonly PlanEdge[]
   /** What element footprints leave of the room; absent when none overlaps it. */
   readonly cut?: RoomCut
   /**
@@ -359,8 +365,9 @@ export function deriveFurnitureNode(
 
 /**
  * The floor's room nodes before any element cuts them, so `area` is the uncut area. It sees one
- * floor, so it omits `slabThickness` for every floor, also one with a floor below. A project's scene
- * graph sets it there, in millimeters, with the placeholder for a gap under 50 mm.
+ * floor, so it omits `slabThickness` and `sidesOverCeiling` for every floor, also one with a floor
+ * below. A project's scene graph sets them there, the thickness in millimeters, with the placeholder
+ * for a gap under 50 mm.
  */
 export function deriveRoomNodesForFloor(
   floor: Floor,
@@ -393,9 +400,9 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNodes: deriveWallNodesForFloor,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
-  roomNodes: ({ floor, geometry, floorStructureDepth }, cutShapes) =>
+  roomNodes: ({ floor, geometry, floorStructureDepth, roomsBelow }, cutShapes) =>
     roomNodesFromPlanGeometry(floor, geometry, floorStructureDepth).map((room) =>
-      cutRoomNode(room, cutShapes),
+      cutRoomNode(withSidesOverCeiling(room, roomsBelow), cutShapes),
     ),
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
