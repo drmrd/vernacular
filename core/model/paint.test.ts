@@ -147,6 +147,33 @@ describe('surfaceKey', () => {
   })
 })
 
+describe('the paint keys of the surfaces of an outdoor face', () => {
+  it.each<readonly [string, SurfaceRef, string]>([
+    ['the cladding of a story', { kind: 'story-exterior', floorId: 'f1' }, 'story-exterior:f1'],
+    [
+      'the outdoor faces of one side of a wall',
+      { kind: 'wall-face', wallId: 'w1', side: 'left', region: 'exterior' },
+      'wall-face:w1:left:exterior',
+    ],
+  ])('keys %s as its stable string', (_label, ref, key) => {
+    expect(surfaceKey(ref)).toBe(key)
+  })
+
+  it('names the floor as the owner of the key of a story cladding', () => {
+    expect(surfaceKeyOwnerId(surfaceKey({ kind: 'story-exterior', floorId: 'f1' }))).toBe('f1')
+  })
+
+  it('names the facet as the owner of the key of its outdoor faces', () => {
+    const ref: SurfaceRef = {
+      kind: 'wall-face',
+      wallId: 'bay:bay-1:facet:0',
+      side: 'left',
+      region: 'exterior',
+    }
+    expect(surfaceKeyOwnerId(surfaceKey(ref))).toBe('bay:bay-1:facet:0')
+  })
+})
+
 describe('surfaceKey for the upper tier of a roof edge', () => {
   const lowerTier: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'south' }
   const upperTier: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'south', tier: 1 }

@@ -208,15 +208,19 @@ describe('buildGableWalls', () => {
     }
   })
 
-  it('draws the outside face with the surface of the wall under the edge when only it has paint', () => {
-    const node = eastWallOnly({ outsideFallback: wallFaceRef })
+  it('draws a gable with the painted wall under it, and a gable with no wall under it as itself', () => {
+    const [overWall, alone] = sampleGableRoofNode().gableWalls
+    const gableWalls = [{ ...overWall!, outsideFallback: wallFaceRef }, alone!]
+    const node = { ...sampleGableRoofNode(), gableWalls }
 
     const group = buildGableWalls(node, new RecordingProvider(), paintOf(wallFaceRef))
 
-    for (const mesh of meshesOf(group)) {
-      const outside = nameOfGroup(mesh, groupOfRole(mesh, 'exteriorFace'))
-      expect(outside).toBe(materialNameOf('exteriorFace', wallFaceRef))
-    }
+    const drawn = meshesOf(group).map((mesh) =>
+      nameOfGroup(mesh, groupOfRole(mesh, 'exteriorFace')),
+    )
+    expect([...new Set(drawn)]).toEqual(
+      [wallFaceRef, alone!.outside].map((ref) => materialNameOf('exteriorFace', ref)),
+    )
   })
 
   it('draws the outside face with its own surface when it has its own paint', () => {
