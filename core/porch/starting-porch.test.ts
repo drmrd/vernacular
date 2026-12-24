@@ -77,7 +77,6 @@ function comparable(porch: Porch): unknown {
     `${edge.from.x},${edge.from.y}>${edge.to.x},${edge.to.y} ${edge.kind} ${edge.roofKind}`
   return {
     edges: edgeFactsOf(porch).map(shape).sort(),
-    steps: porch.steps,
     deckDrop: porch.deckDrop,
     supports: porch.supports,
     railing: porch.railing,
