@@ -5,8 +5,8 @@ import {
   colorFromHex,
   getEntry,
   patternTiling,
+  shownSurfaceKey,
   solidTreatment,
-  surfaceKey,
   surfaceTintHex,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -49,8 +49,8 @@ function surfaceMaterialKey(role: SurfaceRole, key: string): string {
  * lives in the light (ADR-0065), so a painted surface is shown under the illuminant
  * rather than tinted twice. A surface whose image is ready draws that image, which
  * wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
- * painted materials are cached by surface key and depth bias, and neutral ones by role; the
- * subclass supplies each painted material's construction. A registered pattern surface is placed
+ * painted materials are cached by the key of the entry shown and the depth bias, and neutral ones
+ * by role; the subclass supplies each painted material's construction. A registered pattern surface is placed
  * at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
  * with rotation 0.
  */
@@ -73,7 +73,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
 
   material(role: SurfaceRole, ref?: SurfaceRef): THREE.Material {
     if (ref !== undefined && role !== UNFINISHED_ROLE) {
-      const key = surfaceKey(ref)
+      const key = shownSurfaceKey(this.paint, ref)
       const image = this.images[key]
       if (image !== undefined) {
         return this.imageMaterial(role, key, image)
@@ -89,7 +89,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   /** The role is unused: the placement follows from the surface alone. */
   placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
     if (ref === undefined) return undefined
-    const key = surfaceKey(ref)
+    const key = shownSurfaceKey(this.paint, ref)
     const image = this.images[key]
     if (image !== undefined) {
       return {
