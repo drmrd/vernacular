@@ -14,6 +14,7 @@ related:
     decisions/ADR-0178-schema-version-and-revision,
     decisions/ADR-0190-strict-check-refuses-and-two-classes-of-repair,
     decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
+    decisions/ADR-0299-a-pattern-swatch-shows-a-whole-repeat-in-the-pixels-of-the-3d-pattern,
   ]
 sourceFiles:
   [
@@ -225,3 +226,11 @@ gains a "Plain color" choice as the way back to a solid color. None of this is b
 The raster of a pattern is not always 256 by 256 pixels. Each axis has enough pixels to show the
 finest line of the motif, up to 2048, so the wood plank is 1024 by 256. See
 [[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 3.
+
+## Update (2026-12-24): thin lines and swatches
+
+The line test of a motif kind takes a least size, and a line thinner than that is drawn at that size.
+The pattern picker draws its swatches from the same test, so a thin joint shows in a small picture.
+In the 3D raster the least size is one pixel. It matters only for a line that is still thinner than a
+pixel at 2048 pixels, which no entry of the registry has. See
+[[ADR-0299-a-pattern-swatch-shows-a-whole-repeat-in-the-pixels-of-the-3d-pattern]].
