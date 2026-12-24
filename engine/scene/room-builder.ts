@@ -9,6 +9,7 @@ import {
   ringEdges,
   roomSlabThickness,
   shift,
+  splitEdgesAlong,
   splitEdgesAlongRing,
   type PlanEdge,
   type PlanRegion,
@@ -18,6 +19,7 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
+import { limitEdgeOverlay } from './edge-overlay'
 import {
   SLAB_SIDE_FACE_INSET_MM,
   geometryFromSections,
@@ -25,6 +27,7 @@ import {
   type GeometrySection,
   type Triangle,
 } from './geometry-utils'
+import { slabLinePositions } from './room-slab-drawn-lines'
 import { withPlanUvs } from './surface-uvs'
 
 /** The finished-floor datum: the slab's top sits at local world Y = 0. */
@@ -62,19 +65,25 @@ function slabCapPositions(points: Point[], triangles: Triangle[], height: number
 }
 
 /**
- * Positions for the vertical side connecting the top and bottom caps along one edge. The side
- * face is pulled `SLAB_SIDE_FACE_INSET_MM` inboard of its boundary edge, so two
- * adjacent rooms' faces along a shared wall centerline never share a plane. Each
- * edge is offset along its own inward normal with no corner miter, since the
- * corner divergence at a sub-millimeter offset is invisible. The top and base
- * caps still reach the boundary, so the footprint is unchanged.
+ * The plan line that the side face of a boundary edge stands on, `SLAB_SIDE_FACE_INSET_MM`
+ * inboard of the edge, so two adjacent rooms' faces along a shared wall centerline never share a
+ * plane. Each edge is offset along its own inward normal with no corner miter, since the corner
+ * divergence at a sub-millimeter offset is invisible. The top and base caps still reach the
+ * boundary, so the footprint is unchanged.
  */
-function edgeSidePositions({ from, to }: PlanEdge, thickness: number): number[] {
+function insetEdge({ from, to }: PlanEdge): PlanEdge {
+  const inward = inwardEdgeNormal(from, to)
+  return {
+    from: shift(from, inward, SLAB_SIDE_FACE_INSET_MM),
+    to: shift(to, inward, SLAB_SIDE_FACE_INSET_MM),
+  }
+}
+
+/** Positions for the vertical side connecting the top and bottom caps along one edge. */
+function edgeSidePositions(edge: PlanEdge, thickness: number): number[] {
   const positions: number[] = []
   const bottomY = FLOOR_DATUM_Y - thickness
-  const inward = inwardEdgeNormal(from, to)
-  const insetStart = shift(from, inward, SLAB_SIDE_FACE_INSET_MM)
-  const insetEnd = shift(to, inward, SLAB_SIDE_FACE_INSET_MM)
+  const { from: insetStart, to: insetEnd } = insetEdge(edge)
   pushWorldPoint(positions, insetEnd, bottomY)
   pushWorldPoint(positions, insetEnd, FLOOR_DATUM_Y)
   pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
@@ -146,10 +155,10 @@ function ceilingCaps(node: RoomSceneNode): RoomCapGeometry[] {
 }
 
 /**
- * The loops that get side faces: the outline of the room's own cap, which keeps an
+ * The loops that side faces can stand on: the outline of the room's own cap, which keeps an
  * uncut interior void without side faces, or the outline and holes of every piece
  * of a cut room. An uncut room must build exactly as it did before elements could cut it,
- * which is why only a cut room's holes get side faces.
+ * which is why only a cut room's holes are here.
  */
 function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] {
   if (node.cut === undefined) return caps.map((cap) => cap.boundary)
@@ -160,19 +169,24 @@ function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] 
  * The side edges of the slab, outlines and the holes of a cut room alike, split by the mesh that
  * draws them. Over a story below, the sides along the room's outline are the band, and an edge
  * that runs on past a corner of that outline is split there. The sides that a cut adds stay with
- * the floor.
+ * the floor. No face stands along another room there, neither beside the outline nor around a void:
+ * the slabs meet, and the foot of a face would show as a line on the ceiling below.
  */
 function slabSideEdges(node: RoomSceneNode, caps: RoomCapGeometry[]) {
   const edges = slabSideLoops(node, caps).flatMap(ringEdges)
   if (node.slabThickness === undefined) return { floor: edges, band: [] }
   const { along, apart } = splitEdgesAlongRing(edges, node.outerPolygon ?? node.clearPolygon)
-  return { floor: apart, band: along }
+  const voidSides = (node.holes ?? []).flatMap(ringEdges)
+  return {
+    floor: splitEdgesAlong(apart, voidSides).apart,
+    band: splitEdgesAlong(along, node.sharedSides ?? []).apart,
+  }
 }
 
 /** What the floor surface mesh of a slab is built from. */
 interface SlabShape {
   caps: RoomCapGeometry[]
-  sidePositions: number[]
+  sides: readonly PlanEdge[]
   thickness: number
 }
 
@@ -181,7 +195,7 @@ interface SlabShape {
  * lies the inset above the foot of the sides, so a pick from below hits the ceiling of the story
  * below, which lies at the foot (ADR-0150).
  */
-function slabSections({ caps, sidePositions, thickness }: SlabShape): GeometrySection[] {
+function slabSections({ caps, sides, thickness }: SlabShape): GeometrySection[] {
   // The axis map is orientation-preserving, so the natural triangulation already
   // winds the caps to face up: the top cap keeps that order to face `+Y` while the
   // downward (base) cap reverses its winding to face `-Y`.
@@ -200,9 +214,22 @@ function slabSections({ caps, sidePositions, thickness }: SlabShape): GeometrySe
         ),
       ),
     },
-    { role: 'exteriorFace', positions: sidePositions },
+    { role: 'exteriorFace', positions: slabSidePositions(sides, thickness) },
   ]
   return sections.filter((section) => section.positions.length > 0)
+}
+
+/**
+ * The lines of the top cap and of the side faces. The base cap has none: its edge lies just above
+ * the ceiling of the story below, and a line there would show through that ceiling.
+ */
+function floorSurfaceLinePositions({ caps, sides, thickness }: SlabShape): number[] {
+  return slabLinePositions({
+    capEdges: caps.flatMap((cap) => [cap.boundary, ...cap.holeLoops]).flatMap(ringEdges),
+    sideFeet: sides.map(insetEdge),
+    top: FLOOR_DATUM_Y,
+    bottom: FLOOR_DATUM_Y - thickness,
+  })
 }
 
 /**
@@ -228,6 +255,7 @@ function buildFloorSurfaceMesh(
   // SurfaceRef the 2D plan paints (ADR-0056); the active paint target stays
   // consistent across both views.
   mesh.userData.surface = surface
+  limitEdgeOverlay(mesh, floorSurfaceLinePositions(shape))
   return mesh
 }
 
@@ -240,7 +268,8 @@ function buildBandMesh(positions: number[], materials: MaterialProvider): THREE.
 /**
  * Builds the floor slab as a solid prism: a top cap at the floor datum (Y = 0),
  * a bottom cap at the foot of the slab, and vertical sides down to Y = -thickness along the
- * outline of every piece and, in a cut room, the holes of every piece. Every
+ * outline of every piece and, in a cut room, the holes of every piece. Over a story below, no
+ * side stands where the slab meets another room (see `slabSideEdges`). Every
  * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
  * The band, if the slab has one, is a mesh of its own.
  * A room that a stack covers whole has no slab.
@@ -254,8 +283,8 @@ function buildSlabMeshes(
   if (caps.length === 0) return []
   const thickness = roomSlabThickness(node)
   const sides = slabSideEdges(node, caps)
-  const sidePositions = slabSidePositions(sides.floor, thickness)
-  const slab = buildFloorSurfaceMesh({ caps, sidePositions, thickness }, materials, floorId)
+  const shape = { caps, sides: sides.floor, thickness }
+  const slab = buildFloorSurfaceMesh(shape, materials, floorId)
   if (sides.band.length === 0) return [slab]
   return [slab, buildBandMesh(slabSidePositions(sides.band, thickness), materials)]
 }

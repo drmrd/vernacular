@@ -3,7 +3,7 @@ import { distance } from './point'
 import { pointOnSegment, segmentIntersection } from './segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide, snapPointToDerivedGrid } from './tolerance'
 
-/** A directed side of a ring, from its start to its end. */
+/** A directed side of a ring, or a part of one, from its start to its end. */
 export interface PlanEdge {
   readonly from: Point
   readonly to: Point
@@ -15,12 +15,12 @@ export function ringEdges(ring: readonly Point[]): PlanEdge[] {
 
 function cornersOn(edge: PlanEdge, cutters: readonly PlanEdge[]): Point[] {
   return cutters
-    .map((cutter) => cutter.from)
+    .flatMap((cutter) => [cutter.from, cutter.to])
     .filter((corner) => pointOnSegment(corner, edge.from, edge.to, LENGTH_TOLERANCE_MM))
 }
 
 /**
- * The points that split `edge`: the cutter corners on it and the crossings of the cutters, less
+ * The points that split `edge`: the cutter ends on it and the crossings of the cutters, less
  * any that coincide with the edge's ends or with one another, in order from `edge.from`.
  */
 function splitPointsAlong(edge: PlanEdge, cutters: readonly PlanEdge[]): Point[] {
@@ -45,24 +45,42 @@ export function splitEdges(edges: readonly PlanEdge[], cutters: readonly PlanEdg
   })
 }
 
-/** The side of `ring` that both ends of `edge` lie on, within the length tolerance. */
-export function sideAlong(edge: PlanEdge, ring: readonly Point[]): PlanEdge | undefined {
-  return ringEdges(ring).find(
+function sideAmong(edge: PlanEdge, sides: readonly PlanEdge[]): PlanEdge | undefined {
+  return sides.find(
     (side) =>
       pointOnSegment(edge.from, side.from, side.to, LENGTH_TOLERANCE_MM) &&
       pointOnSegment(edge.to, side.from, side.to, LENGTH_TOLERANCE_MM),
   )
 }
 
+/** The side of `ring` that both ends of `edge` lie on, within the length tolerance. */
+export function sideAlong(edge: PlanEdge, ring: readonly Point[]): PlanEdge | undefined {
+  return sideAmong(edge, ringEdges(ring))
+}
+
+/** Edges parted by whether each runs along one of some sides, in either direction. */
+export interface PartedEdges {
+  readonly along: readonly PlanEdge[]
+  readonly apart: readonly PlanEdge[]
+}
+
 /**
- * The edges, split at the corners of `ring` on them and where its sides cross them, parted by
- * whether each part runs along a side of `ring`.
+ * The edges, split at both ends of each of the `sides` on them and where a side crosses them,
+ * parted by whether each part runs along a side. The sides need not join into a ring.
  */
+export function splitEdgesAlong(
+  edges: readonly PlanEdge[],
+  sides: readonly PlanEdge[],
+): PartedEdges {
+  const parts = splitEdges(edges, sides)
+  const runsAlong = (edge: PlanEdge) => sideAmong(edge, sides) !== undefined
+  return { along: parts.filter(runsAlong), apart: parts.filter((edge) => !runsAlong(edge)) }
+}
+
+/** The edges, split and parted by the sides of `ring`, as `splitEdgesAlong` does. */
 export function splitEdgesAlongRing(
   edges: readonly PlanEdge[],
   ring: readonly Point[],
-): { readonly along: readonly PlanEdge[]; readonly apart: readonly PlanEdge[] } {
-  const parts = splitEdges(edges, ringEdges(ring))
-  const runsAlong = (edge: PlanEdge) => sideAlong(edge, ring) !== undefined
-  return { along: parts.filter(runsAlong), apart: parts.filter((edge) => !runsAlong(edge)) }
+): PartedEdges {
+  return splitEdgesAlong(edges, ringEdges(ring))
 }
