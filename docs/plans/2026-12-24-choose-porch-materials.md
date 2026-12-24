@@ -4,7 +4,7 @@
 
 **Goal:** A porch stores what its deck and each flight of its steps are made of, wood or masonry, in any combination. The 3D view draws each part in the neutral look of its material, a finish follows the part, and the inspector chooses the material. A plan saved before the change opens and draws unchanged (issue #1334).
 
-**Architecture:** Two optional string fields, `Porch.deckMaterial` and `PorchSteps.material`, hold an id of a new registry, `core/registries/porch-materials.ts`. One resolver gives wood for an absent or unknown id. The derived deck and flights carry the resolved id, and one engine table turns it into a neutral role. Two paint surfaces are new: the base of the deck (`porch-part:<porchId>:base`) and one surface for each flight (`porch-part:<porchId>:steps:<stepsId>`), each with a fallback to the finish that painted it before. The inspector gains two selects built like the "Liner" select of a gutter. No new command.
+**Architecture:** Two optional string fields, `Porch.deckMaterial` and `PorchSteps.material`, hold an id of a new registry, `core/registries/porch-materials.ts`. One resolver gives wood for an absent or unknown id. The derived deck and flights carry the resolved id, and one engine table turns it into a neutral role. Two paint surfaces are new: the base of the deck (`porch-part:<porchId>:base`) and one surface for each flight (`porch-part:<porchId>:steps:<stepsId>`), each with a fallback to the finish that painted it before. The inspector gains two selects built like the "Liner" select of a gutter; each names a stored id that the registry does not hold as one more option. No new command.
 
 **Tech Stack:** TypeScript, Vitest, Three.js (engine only), React and Testing Library (two selects), JSON Schema generation (`pnpm schema:generate`), Playwright and Storybook (after the cycles).
 
@@ -42,33 +42,38 @@ No other test, comment, or document names N.
 
 ## Facts checked against the code (2026-12-24, at 755fcefaa)
 
-| Claim                                        | What the code says                                                                                                                                                                                                                                                        |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The issue asks for a material on a stoop     | The model has no stoop. A stoop is a porch with no supports (ADR-0259), fixture `porch-stoop`. The deck field covers it.                                                                                                                                                  |
-| Deck and steps read one table                | `engine/scene/porch-part-roles.ts`: `PORCH_PART_ROLES = { deck: 'decking', steps: 'decking' }`, read by `porch-deck-builder.ts` and `porch-steps-builder.ts`.                                                                                                             |
-| The sides of the deck                        | `porch-deck-builder.ts` draws the sides, the underside, and the aprons with the role `trim` and the surface `node.surfaces.trim`.                                                                                                                                         |
-| All flights share one finish                 | `porch-steps-builder.ts` gives every flight mesh `node.surfaces.steps`.                                                                                                                                                                                                   |
-| Schema revision                              | `CURRENT_SCHEMA_REVISION = 6` in `core/model/factories.ts`; `schema/19/revision-1` to `revision-6` are published.                                                                                                                                                         |
-| A registry reference in the schema           | `Bay.type: string` generates `{ "type": "string", "description": "BayType id." }`. The description comes from the JSDoc of the field.                                                                                                                                     |
-| A parameter edit keeps what it does not name | `porchWithParameters` (`core/porch/porch-rules.ts`) removes every key of `PARAMETER_KEY_FLAGS` and spreads the given parameters. A key that is not a parameter stays. A parameter that is left out is removed.                                                            |
-| Who calls `setPorchParameters`               | Only `editor/elements/porch/porch-inspector.tsx`. Every part of the inspector sends `{ ...porchParametersOf(porch), <one key> }` or `porchParametersWithout(porch, key)`.                                                                                                 |
-| Who makes a new flight                       | Only `withNewPorchSteps` (`core/porch/new-porch-steps.ts`), through the private `newFlightOn`, which already has three parameters. The preview, the ghost, and the command `addPorchSteps(floorId, porchId, steps)` take the flight it returns.                           |
-| Who copies a flight                          | `porch-winding.ts`, `porch-steps-fit.ts`, `porch-arm.ts`, `porch-steps-slide.ts`, `porch-flight-span.ts`, `create-porch.ts`: all spread the flight. `createPorch` copies the fields of the porch one by one, so it needs the deck field.                                  |
-| Hand-built derived values                    | No test builds a `PorchDeck` or a `PorchFlight` literal, and no snapshot file holds one. `PorchSurfaces` is built only by `porchSurfaces` in `core/scene/porch-scene-node.ts`.                                                                                            |
-| A paint key and its owner                    | `surfaceKeyOwnerId` reads the second part of a key, so `porch-part:<porchId>:steps:<stepsId>` belongs to the porch. The porch rules already refuse a colon in a porch, edge, or steps id.                                                                                 |
-| Paint that outlives its part                 | Only removing the porch removes its paint keys (`porch-command-handlers.ts`). The key of a removed outline edge stays.                                                                                                                                                    |
-| A click and the whole surface                | `paintTargetFor` (`bridge/react/scene-selection.tsx`) picks `wholeSurfaceOf(surface)` on the first click and the surface itself when the element is already selected.                                                                                                     |
-| Builders called with two arguments           | `buildPorchDeck(node, materials)` and `buildPorchSteps(node, materials)` are called by `engine/scene-view/porch-element-builder.ts` (which has `context.paint`), `engine/scene/porch-pier-lead-test-support.ts`, and five test files. A third parameter must be optional. |
-| The paint fallback                           | `surfaceDrawnAs(paint, surface, fallback?)` in `core/paint/surface-drawn-as.ts`; the roof builder passes `ref: surfaceDrawnAs(...)` and `pickRef: plane.surface` to `singleSurfaceMesh`.                                                                                  |
-| A select in an inspector                     | `LinerField` in `editor/elements/roof/roof-gutter-fields.tsx`: `<Field htmlFor label><select id value onChange>` with one `<option>` for each registry entry. Tests find it with `getByRole('combobox', { name })`.                                                       |
-| Period presets                               | `core/registries/porch-presets.ts` names no material. A new porch is wood.                                                                                                                                                                                                |
-| Patterns by material                         | `core/registries/surface-patterns.ts` has floor patterns and roofing only. No brick or stone pattern exists.                                                                                                                                                              |
+| Claim                                        | What the code says                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The issue asks for a material on a stoop     | The model has no stoop. A stoop is a porch with no supports (ADR-0259), fixture `porch-stoop`. The deck field covers it.                                                                                                                                                                                                                                                           |
+| Deck and steps read one table                | `engine/scene/porch-part-roles.ts`: `PORCH_PART_ROLES = { deck: 'decking', steps: 'decking' }`, read by `porch-deck-builder.ts` and `porch-steps-builder.ts`.                                                                                                                                                                                                                      |
+| The sides of the deck                        | `porch-deck-builder.ts` draws the sides, the underside, and the aprons with the role `trim` and the surface `node.surfaces.trim`.                                                                                                                                                                                                                                                  |
+| All flights share one finish                 | `porch-steps-builder.ts` gives every flight mesh `node.surfaces.steps`.                                                                                                                                                                                                                                                                                                            |
+| Schema revision                              | `CURRENT_SCHEMA_REVISION = 6` in `core/model/factories.ts`; `schema/19/revision-1` to `revision-6` are published.                                                                                                                                                                                                                                                                  |
+| A registry reference in the schema           | `Bay.type: string` generates `{ "type": "string", "description": "BayType id." }`. The description comes from the JSDoc of the field.                                                                                                                                                                                                                                              |
+| A parameter edit keeps what it does not name | `porchWithParameters` (`core/porch/porch-rules.ts`) removes every key of `PARAMETER_KEY_FLAGS` and spreads the given parameters. A key that is not a parameter stays. A parameter that is left out is removed.                                                                                                                                                                     |
+| Who calls `setPorchParameters`               | Only `editor/elements/porch/porch-inspector.tsx`. Every part of the inspector sends `{ ...porchParametersOf(porch), <one key> }` or `porchParametersWithout(porch, key)`.                                                                                                                                                                                                          |
+| Who makes a new flight                       | Only `withNewPorchSteps` (`core/porch/new-porch-steps.ts`), through the private `newFlightOn`, which already has three parameters. The preview, the ghost, and the command `addPorchSteps(floorId, porchId, steps)` take the flight it returns.                                                                                                                                    |
+| Who copies a flight                          | `porch-winding.ts`, `porch-steps-fit.ts`, `porch-arm.ts`, `porch-steps-slide.ts`, `porch-flight-span.ts`, `create-porch.ts`: all spread the flight. `createPorch` copies the fields of the porch one by one, so it needs the deck field.                                                                                                                                           |
+| An outline edit and the flights              | `setPorchOutline` does not fit the flights. Its handler calls `porchWithOutline` (`core/porch/porch-rules.ts`), which keeps the stored positions and checks them, so an edge too short for its flights is refused. The fit is `stepsFittedTo`, and the editor sends its result with `setPorchOutlineAndSteps` (`editor/elements/porch/porch-handles.ts`, `use-porch-arm-tool.ts`). |
+| A new arm and the flights                    | `porchArmPlacement` (`core/porch/porch-arm.ts`) gives the outline and the steps for `setPorchOutlineAndSteps`. Its private `flightsLeftBy` spreads each flight and gives it a new `edgeId` and `position`; a flight under the arm is dropped.                                                                                                                                      |
+| Hand-built derived values                    | No test builds a `PorchDeck` or a `PorchFlight` literal, and no snapshot file holds one. `PorchSurfaces` is built only by `porchSurfaces` in `core/scene/porch-scene-node.ts`.                                                                                                                                                                                                     |
+| A paint key and its owner                    | `surfaceKeyOwnerId` reads the second part of a key, so `porch-part:<porchId>:steps:<stepsId>` belongs to the porch. The porch rules already refuse a colon in a porch, edge, or steps id.                                                                                                                                                                                          |
+| Paint that outlives its part                 | Only removing the porch removes its paint keys (`porch-command-handlers.ts`). The key of a removed outline edge stays.                                                                                                                                                                                                                                                             |
+| A click and the whole surface                | `paintTargetFor` (`bridge/react/scene-selection.tsx`) picks `wholeSurfaceOf(surface)` on the first click and the surface itself when the element is already selected.                                                                                                                                                                                                              |
+| Builders called with two arguments           | `buildPorchDeck(node, materials)` and `buildPorchSteps(node, materials)` are called by `engine/scene-view/porch-element-builder.ts` (which has `context.paint`), `engine/scene/porch-pier-lead-test-support.ts`, and five test files. A third parameter must be optional.                                                                                                          |
+| The paint fallback                           | `surfaceDrawnAs(paint, surface, fallback?)` in `core/paint/surface-drawn-as.ts`; the roof builder passes `ref: surfaceDrawnAs(...)` and `pickRef: plane.surface` to `singleSurfaceMesh`.                                                                                                                                                                                           |
+| A select in an inspector                     | `LinerField` in `editor/elements/roof/roof-gutter-fields.tsx`: `<Field htmlFor label><select id value onChange>` with one `<option>` for each registry entry. Tests find it with `getByRole('combobox', { name })`.                                                                                                                                                                |
+| A select and the option it shows             | A browser sends no `change` event when the user picks the option that is already selected. `selectOptions` of user-event (14.6.1) dispatches `input` and `change` in every case, so a unit test cannot show the difference.                                                                                                                                                        |
+| Function length in the inspector             | The limit is 40 lines with blank and comment lines left out. `PorchDeckFields` (`porch-deck-fields.tsx`) is at 39, `PorchStepsList` is at 38, and `PorchFlightGroup` is at 30.                                                                                                                                                                                                     |
+| What is drawn with the trim finish           | The sides of the deck and the aprons (`porch-deck-builder.ts`), the beams (`porch-support-builder.ts`), and the trim and gable ends of the porch roof (`core/scene/porch-roof-node.ts`). Columns, piers, the railing, and the ceiling have surfaces of their own.                                                                                                                  |
+| Period presets                               | `core/registries/porch-presets.ts` names no material. A new porch is wood.                                                                                                                                                                                                                                                                                                         |
+| Patterns by material                         | `core/registries/surface-patterns.ts` has floor patterns and roofing only. No brick or stone pattern exists.                                                                                                                                                                                                                                                                       |
 
 ## Review Focus
 
-1. An unknown id never reaches the engine and is never lost: it is kept in the file (Cycle 2), resolves to wood in the derived parts (Cycle 6), and the inspector shows "Wood" for it without writing (Cycle 10).
+1. An unknown id never reaches the engine and is never lost: it is kept in the file (Cycle 2), resolves to wood in the derived parts (Cycle 6), and the inspector shows it as one more option, "Unknown material (<id>), drawn as wood", without writing (Cycle 10).
 2. A porch with no material stored asks the provider for exactly the roles and the paint entries it asked for before. The one difference a test may see is the surface a base mesh or a flight mesh carries for a click (Cycles 8 and 9).
-3. A porch whose trim or steps were painted before the change looks the same after it: the base of a wood deck falls back to the trim finish, and a flight falls back to the steps finish. A masonry base does not take the trim finish.
+3. A porch whose trim or steps were painted before the change looks the same after it: the base of a wood deck falls back to the trim finish, and a flight falls back to the steps finish. A masonry base does not take the trim finish. Whether a base takes it is a field of the registry entry, in core, because the Finish section will ask the same question (see the seam section).
 4. A parameter edit that leaves `deckMaterial` out clears it. That is right for the command (Cycle 3), so every sender in the inspector must spread the stored parameters; Cycle 10 pins it from the inspector.
 5. The first click on a flight still picks the steps of the porch, through `wholeSurfaceOf` (Cycle 9). Nothing in `bridge/` changes.
 6. No place outside "The schema revision" names N.
@@ -179,7 +184,7 @@ No other test, comment, or document names N.
   - undo after a set brings back a porch with no key; undo after a clear brings `masonry` back;
   - `deckMaterial: 'stone'` is accepted and stored as given, with no refusal;
   - an edit of `deckDrop` sent as `{ ...porchParametersOf(porch), deckDrop }` keeps `deckMaterial`.
-- **Sweeps and fixtures in the same RED step:** in `core/porch/porch-parameters.test.ts` the list `SIX_PARAMETERS` gains `deckMaterial` and takes a name that fits, the title "gives the six parameters of a porch that stores all of them" and its `toEqual` follow, and the porch of that case stores a deck material. Grep the tests for "six parameters" and for a `toEqual` on the result of `porchParametersOf` before the commit.
+- **Sweeps and fixtures in the same RED step:** in `core/porch/porch-parameters.test.ts` the list `SIX_PARAMETERS` gains `deckMaterial` and takes a name that fits. Three cases compare the sorted keys with it, and each builds its sample porch with no deck material today: "gives the six parameters of a porch that stores all of them" (line 41), "gives no key of the porch that is not a parameter" (line 63), and "leaves out the named parameter and keeps the others" (line 74). All three store a deck material in their sample porch, or they fail at GREEN, where the implementer may not edit a test. The title and the `toEqual` of the first case follow. `REMOVABLE` stays as it is: the deck material is cleared by leaving it out, not through `porchParametersWithout`. Grep `SIX_PARAMETERS`, "six parameters", and a `toEqual` on the result of `porchParametersOf` before the commit.
 - **GREEN approach:** add `'deckMaterial'` to the `Pick` and `deckMaterial: true` to `PARAMETER_KEY_FLAGS` (the `satisfies` clause makes the compiler ask for it); `porchParametersOf` and `porchWithParameters` then carry and clear it with no further code. Rewrite the doc comments that say "six". Add no rule.
 - **Commit subjects:**
   - `test: pin that the deck material is a porch parameter that one command sets and clears`
@@ -189,16 +194,19 @@ No other test, comment, or document names N.
 ### Cycle 4: A flight keeps its material through every edit that copies flights (pin)
 
 - **Behavior:** no edit of a porch drops the material of a flight it does not replace (decision 5). This is a pin: one `test:` commit that passes at once, with no product code. If a case fails, stop and report: the fix is then a cycle of its own.
-- **Test file:** new `core/porch/porch-flight-material-kept.test.ts` (a second file under `core/commands/handlers/` if the command cases read better there).
+- **Test file:** new `core/porch/porch-flight-material-kept.test.ts` (a second file under `core/commands/handlers/` if the command cases read better there). The arm case takes its setup from `core/porch/porch-arm-flights.test.ts`: a porch on the south face of the house from `houseWalls`, a project from `projectWithPorches`, and an entry bay that splits the south edge.
 - **Implementer may touch:** nothing.
-- **Public signatures (all exist):** `setPorchSteps(floorId, porchId, steps: PorchSteps[])`, `setPorchOutline(floorId, porchId, outline: PorchEdge[])`, `setPorchOutlineAndSteps(floorId, porchId, { outline, steps })`, `removePorchSteps(floorId, porchId, stepsId)`, `setPorchParameters(...)`, `setPorchRoofForm(...)`; `stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[]`; `flightsSlidApart(flights: readonly PorchSteps[], length: number): PorchSteps[]`; `flightFittedTo(flight: PorchSteps, length: number): PorchSteps`; `woundStoredPorch(porch: Porch): Porch`; `porchOnWoundOutline(porch, wound)`; `acceptedPorch(porch: Porch): Porch | undefined`.
-- **Cases (each starts from a porch with one masonry flight and one flight with no material):**
+- **Public signatures (all exist):** `setPorchSteps(floorId, porchId, steps: PorchSteps[])`, `setPorchOutline(floorId, porchId, outline: PorchEdge[])`, `setPorchOutlineAndSteps(floorId, porchId, { outline, steps })`, `removePorchSteps(floorId, porchId, stepsId)`, `setPorchParameters(...)`, `setPorchRoofForm(...)`; `porchArmPlacement(project, { floorId, porchId }, corners)`, which gives `{ outline, steps }` or `{ refusal }`; `stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[]`; `flightsSlidApart(flights: readonly PorchSteps[], length: number): PorchSteps[]`; `flightFittedTo(flight: PorchSteps, length: number): PorchSteps`; `woundStoredPorch(porch: Porch): Porch`; `porchOnWoundOutline(porch, wound)`; `acceptedPorch(porch: Porch): Porch | undefined`.
+- **Cases (each starts from a porch with one masonry flight and one flight with no material, both on one edge):**
   - a `setPorchSteps` that changes the width of the masonry flight keeps `masonry`, and the other flight still has no key;
-  - a `setPorchOutline` that moves the edge under the flights (the flights are fitted again) keeps both;
+  - a `setPorchOutline` that moves the edge of the flights outward, with room for them, keeps both. This command keeps the stored positions and only checks them, so the case must not shorten that edge below what the flights need: the rules would refuse it, and the pin would stop with a false failure;
+  - a `setPorchOutlineAndSteps` with that edge made shorter, still with room for both flights, and the steps from `stepsFittedTo(porch, outline)` keeps both. This is the path of a handle drag in the editor;
+  - `porchArmPlacement` of an arm that splits the edge of the flights and covers neither of them gives steps that keep both materials, each flight on the edge that is there now, and the `setPorchOutlineAndSteps` that sends the placement stores them;
+  - the porch also stores `deckMaterial: 'masonry'`, and each command above and below keeps it, except a `setPorchParameters` that leaves it out (Cycle 3);
   - `stepsFittedTo`, `flightsSlidApart`, and `flightFittedTo` keep both;
   - `woundStoredPorch` of a porch stored clockwise keeps both, and so does the porch that `acceptedPorch` gives;
   - `removePorchSteps` of the other flight keeps `masonry` on the one that stays;
-  - `setPorchParameters` and `setPorchRoofForm` keep both;
+  - `setPorchParameters`, sent with the stored parameters spread, and `setPorchRoofForm` keep both;
   - a flight with `material: 'stone'` keeps `stone` through `setPorchSteps`.
 - **Commit subject:** `test: pin that a flight keeps its material through every edit that copies flights`
 - [ ] pin commit
@@ -312,8 +320,8 @@ No other test, comment, or document names N.
 ### Cycle 8: The base of a deck is a part with its own finish, masonry on a masonry deck
 
 - **Behavior:** the sides of the deck, its underside, and the aprons are the base of the porch, a paint surface of their own with the key `porch-part:<porchId>:base`. A click on them picks the base. On a wood deck the base is drawn in the `trim` role and, with no finish of its own, with the finish of the trim. On a masonry deck it is drawn in the `masonry` role and never with the finish of the trim (decision 7).
-- **Test files:** `core/paint/porch-paint-keys.test.ts`; `core/scene/porch-scene-node.test.ts`; `engine/scene/porch-material-roles.test.ts`; `engine/scene/porch-deck-builder.test.ts`; new `engine/scene/porch-deck-base.test.ts` for the new cases; `engine/scene-view/porch-element-builder.test.ts`; the test-support file `engine/scene/porch-pier-lead-test-support.ts`.
-- **Implementer may touch:** `core/model/paint.ts` (`PorchPart`); `core/scene/porch-scene-node.ts`; `engine/scene/porch-material-roles.ts`; `engine/scene/porch-deck-builder.ts`; `engine/scene-view/porch-element-builder.ts`.
+- **Test files:** `core/paint/porch-paint-keys.test.ts`; `core/scene/porch-scene-node.test.ts`; `core/registries/porch-materials.test.ts`; `engine/scene/porch-material-roles.test.ts`; `engine/scene/porch-deck-builder.test.ts`; new `engine/scene/porch-deck-base.test.ts` for the new cases; `engine/scene-view/porch-element-builder.test.ts`; the test-support file `engine/scene/porch-pier-lead-test-support.ts`.
+- **Implementer may touch:** `core/model/paint.ts` (`PorchPart`); `core/scene/porch-scene-node.ts`; `core/registries/porch-materials.ts`; `engine/scene/porch-material-roles.ts`; `engine/scene/porch-deck-builder.ts`; `engine/scene-view/porch-element-builder.ts`.
 - **Public signatures:**
 
   ```ts
@@ -324,14 +332,18 @@ No other test, comment, or document names N.
     // floor, ceiling, columns, piers, steps, railing, trim as today
     base: SurfaceRef // porchPartSurface(porchId, 'base')
   }
-  // engine/scene/porch-material-roles.ts
-  /** How the base of a deck is drawn: its neutral role, and whether a base with no finish takes the trim finish. */
-  export interface PorchBaseLook {
-    role: SurfaceRole
-    followsTrim: boolean
+  // core/registries/porch-materials.ts: one new field of the entry
+  export interface PorchMaterialEntry extends RegistryEntry {
+    id: PorchMaterialId
+    name: string
+    /** Whether the base of a deck of this material, with no finish of its own, takes the trim finish. */
+    baseTakesTrimFinish: boolean
   }
-  export const PORCH_BASE_LOOKS: Readonly<Record<PorchMaterialId, PorchBaseLook>>
-  // wood: { role: 'trim', followsTrim: true }, masonry: { role: 'masonry', followsTrim: false }
+  // wood: true, masonry: false
+  // engine/scene/porch-material-roles.ts
+  /** The neutral role the base of a deck asks for, by material. */
+  export const PORCH_BASE_ROLES: Readonly<Record<PorchMaterialId, SurfaceRole>>
+  // wood: 'trim', masonry: 'masonry'
   // engine/scene/porch-deck-builder.ts
   export function buildPorchDeck(
     node: PorchSceneNode,
@@ -349,7 +361,8 @@ No other test, comment, or document names N.
 - **RED cases:**
   - `surfaceKey(porchPartSurface('p', 'base'))` is `porch-part:p:base`, and it is a paint key of porch `p`;
   - `node.surfaces.base` is `{ kind: 'porch-part', porchId, part: 'base' }`;
-  - `PORCH_BASE_LOOKS` gives `{ role: 'trim', followsTrim: true }` for `wood` and `{ role: 'masonry', followsTrim: false }` for `masonry`;
+  - the wood entry has `baseTakesTrimFinish: true` and the masonry entry has `false`; `porchMaterialFor('stone').baseTakesTrimFinish` is true, as for wood;
+  - `PORCH_BASE_ROLES` gives `trim` for `wood` and `masonry` for `masonry`, and has no other key;
   - every sides mesh and apron mesh carries `node.surfaces.base` in `userData.surface`, for a wood deck and for a masonry deck, with paint and without;
   - wood deck, no paint given (two arguments): the base is drawn with `materialNameOf('trim', node.surfaces.base)`;
   - wood deck, the paint holds an entry for the trim only: the base is drawn with `materialNameOf('trim', node.surfaces.trim)`;
@@ -366,7 +379,7 @@ No other test, comment, or document names N.
   - `engine/scene/porch-deck-builder.test.ts` (near lines 161 to 168 and 229 to 236): the sides and the aprons are now found with `materialNameOf('trim', node.surfaces.base)` and carry the base surface;
   - `engine/scene/porch-pier-lead-test-support.ts` (near line 41): `deckAndApronFacesOf` finds the meshes with `materialNameOf('trim', node.surfaces.base)`;
   - grep `surfaces.trim` under `engine/` and `tests/` for any other test that finds the deck sides by the trim surface.
-- **GREEN approach:** add `'base'` to `PorchPart` and `base: porchPartSurface(porchId, 'base')` to `porchSurfaces`. In the deck builder, replace the fixed trim role and trim surface of the sides and the aprons with a small value built once for each call from `PORCH_BASE_LOOKS[material]`: its `role`, `ref: surfaceDrawnAs(paint, surfaces.base, look.followsTrim ? surfaces.trim : undefined)`, and `pickRef: surfaces.base`, as `roof-builder.ts` does for a plane. The fallback rule is data in the table, so the builder compares no id. The material is `node.deck?.material`, and `DEFAULT_PORCH_MATERIAL_ID` for a node with no deck (such a node has no aprons). Keep each function at three parameters by passing one object. `porch-element-builder.ts` passes `context.paint` as the third argument.
+- **GREEN approach:** add `'base'` to `PorchPart` and `base: porchPartSurface(porchId, 'base')` to `porchSurfaces`. In the deck builder, replace the fixed trim role and trim surface of the sides and the aprons with a small value built once for each call: `role: PORCH_BASE_ROLES[material]`, `ref: surfaceDrawnAs(paint, surfaces.base, porchMaterialFor(material).baseTakesTrimFinish ? surfaces.trim : undefined)`, and `pickRef: surfaces.base`, as `roof-builder.ts` does for a plane. Add `baseTakesTrimFinish` to the two entries of the registry. The fallback rule is data of the entry, so the builder compares no id. It lives in core and not in the engine table because `porchFinishSurfaces` (core) has to ask the same question for the Trim button of the Finish section, and `core/` cannot import `engine/`. The material is `node.deck?.material`, and `DEFAULT_PORCH_MATERIAL_ID` for a node with no deck (such a node has no aprons). Keep each function at three parameters by passing one object. `porch-element-builder.ts` passes `context.paint` as the third argument.
 - **Commit subjects:**
   - `test: pin that the base of a porch deck is a part with its own finish`
   - `feat: give the base of a porch deck its own finish, masonry on a masonry deck`
@@ -419,7 +432,7 @@ No other test, comment, or document names N.
 
 ### Cycle 10: The inspector chooses the material of the deck and of each flight
 
-- **Behavior:** the deck fields of the porch inspector show a select "Deck material" after "Wall tie", and each flight shows a select "Material" after "Tread depth". Each lists the registry entries by name. A choice stores the id of the entry in one undo step, and the 3D view follows. A stored id the build does not know shows "Wood" and is not written until the user chooses (decision 11).
+- **Behavior:** the deck fields of the porch inspector show a select "Deck material" after "Wall tie", and each flight shows a select "Material" after "Tread depth". Each lists the registry entries by name. A choice stores the id of the entry in one undo step, and the 3D view follows. When the stored id is present and the registry does not hold it, the select has one more option, first in the list, with the stored id as its value and the text `Unknown material (<id>), drawn as wood`. That option is selected, and nothing is written until the user chooses. Choosing Wood or Masonry replaces the id, and the extra option goes away (decision 11).
 - **Test files:** new `editor/elements/porch/porch-inspector-materials.test.tsx` (uses `renderPorch`, `storedPorch`, `PORCH_REF` from `porch-inspector-test-support.tsx`, `samplePorch` and `sampleFlight`); `editor/elements/porch/porch-steps-props.test.ts`; `editor/elements/porch/porch-steps-list.test.tsx`.
 - **Implementer may touch:** new `editor/elements/porch/porch-material-field.tsx`; `editor/elements/porch/porch-deck-fields.tsx`; `editor/elements/porch/porch-steps-list.tsx`; `editor/elements/porch/porch-steps-props.ts`; the stories `porch-deck-fields.stories.tsx`, `porch-steps-list.stories.tsx`, `porch-inspector.stories.tsx` and their fixtures (a new required prop needs a value there). Not `porch-inspector.tsx` unless a prop cannot reach the list without it; then keep the edit to the lines that pass the prop, because the other branch edits that file.
 - **Public signatures:**
@@ -429,7 +442,7 @@ No other test, comment, or document names N.
   export interface PorchMaterialFieldProps {
     selectId: string
     label: string
-    /** The stored id. Absent or unknown: the field shows "Wood". */
+    /** The stored id. Absent: the field shows "Wood". Not in the registry: the field shows one more option that names it. */
     material: string | undefined
     onChange: (id: string) => void
   }
@@ -439,6 +452,11 @@ No other test, comment, or document names N.
     // the props of today
     /** A choice in a flight, as the whole list, sent as one command. Never throws. */
     onPressSteps: (steps: PorchSteps[]) => void
+  }
+  // private, same file: one new prop
+  type FlightGroupProps = {
+    // the props of today
+    onPressFlight: (flight: PorchSteps) => void
   }
   // unchanged
   export interface PorchPartProps {
@@ -455,15 +473,20 @@ No other test, comment, or document names N.
   - "Deck material" shows "Wood" for a porch with no deck material and "Masonry" for a porch that stores `masonry` (`toHaveDisplayValue`), and its options are "Wood" and "Masonry" in that order;
   - choosing "Masonry" stores `deckMaterial: 'masonry'` and keeps every other parameter; one undo brings back a porch with no key;
   - choosing "Wood" on a masonry deck stores `deckMaterial: 'wood'`;
-  - a porch with `deckMaterial: 'stone'` shows "Wood", and rendering it sends no command;
+  - a porch with no deck material, with `wood`, or with `masonry` has exactly the two options;
+  - a porch with `deckMaterial: 'stone'` has three options, the first with the value `stone` and the text "Unknown material (stone), drawn as wood"; that option is the display value, and rendering sends no command;
+  - on that porch, choosing "Wood" stores `deckMaterial: 'wood'`, and the select then has exactly the two options; choosing "Masonry" instead stores `masonry`;
   - on a masonry deck, a change of the wall tie, a change of the deck drop, and turning the railing off and on each keep `deckMaterial: 'masonry'`;
   - each flight shows "Material" after "Tread depth" and before "Remove" (the order of the controls in the group);
   - with two flights, choosing "Masonry" in the second stores `material: 'masonry'` on that flight only, in one undo step, and the first flight and the deck keep what they had;
-  - a flight with `material: 'stone'` shows "Wood";
+  - a flight with `material: 'stone'` shows the unknown option the same way, sends no command on render, and stores `wood` on that flight only when "Wood" is chosen; the other flight has exactly the two options;
   - `porchStepsListProps(...)` gives an `onPressSteps` that dispatches `setPorchSteps(floor.id, porch.id, steps)` once, the way its `onRemove` dispatches;
   - the selects are in the tab order after the field before them, and a change by the keyboard works as a pointer choice does.
 - **Sweeps and fixtures in the same RED step:** every test and story that renders `PorchStepsList` directly gains `onPressSteps` (grep `<PorchStepsList` and `PorchStepsListProps`); the test-support files of the steps list follow. Existing tests that count or order the controls of a flight group or of the deck fields (grep `Tread depth` and `Wall tie` in `editor/elements/porch/*.test.tsx`) are checked.
-- **GREEN approach:** `PorchMaterialField` is the body of `LinerField`: `Field` from `../../design-system`, a plain `<select>`, one `<option>` for each entry of `builtinPorchMaterials`, and the value `porchMaterialFor(material).id`. `PorchDeckFields` adds it after the `Segmented` and sends `onPress({ ...stored, deckMaterial })`. `PorchFlightGroup` adds it after the length fields and sends `onPressSteps(withFlight(porch.steps, { ...flight, material }))`. `porchStepsListProps` wires `onPressSteps: (steps) => press(setPorchSteps(floor.id, porch.id, steps))`. The list works on the wound porch, and the command takes wound steps, as the length fields already send them. Add a story of the deck fields with a masonry deck and a story of the steps list with a masonry flight; the play assertions stay in the stories that have them. No new style: the select takes the look of the "Liner" select.
+- **GREEN approach:** `PorchMaterialField` is the body of `LinerField`: `Field` from `../../design-system`, a plain `<select>`, and one `<option>` for each entry of `builtinPorchMaterials`. The stored id is unknown when it is present and `porchMaterialFor(material).id` differs from it; an empty string counts, and no case pins its text. For an unknown id the field puts one option before the entries, with the stored id as its value and the text `Unknown material (${material}), drawn as wood`, and the value of the select is the stored id. In every other case the value is `porchMaterialFor(material).id`. Keep the option list in a small private function so the component stays short. The reason for the option, for the comment over it: with "Wood" shown for a stored `stone`, a browser sends no `change` when the user picks "Wood", so the user could not store it without choosing "Masonry" first, and nothing would say that the file holds another material. A unit test does not show that fault (see the facts table), so the option is pinned by its presence.
+
+  `PorchDeckFields` is at 39 of 40 lines. First move the `Segmented` for the wall tie, with `currentTie` and `chooseTie`, into a private `WallTieField` in the same file (it takes `porch` and `onPress`), then add the material field after it, sending `onPress({ ...stored, deckMaterial })`. `PorchFlightGroup` (30 lines) takes the new prop `onPressFlight`, adds the field after the length fields, and sends `onPressFlight({ ...flight, material })`. `PorchStepsList` is at 38 of 40: add only the destructured `onPressSteps` and one line, `onPressFlight={(updated) => onPressSteps(withFlight(porch.steps, updated))}`. If a function still passes 40 lines, split it; do not raise a limit. `porchStepsListProps` wires `onPressSteps: (steps) => press(setPorchSteps(floor.id, porch.id, steps))`. The list works on the wound porch, and the command takes wound steps, as the length fields already send them. Add a story of the deck fields with a masonry deck, a story of the deck fields with an unknown deck material, and a story of the steps list with a masonry flight; the play assertions stay in the stories that have them. No new style: the select takes the look of the "Liner" select. `.ds-field select` sets no width, so look at the unknown-material story: if the long option makes the select wider than the inspector, stop and report, because the fix is a rule in `editor/design-system/field.css` that every select shares.
+
 - **Commit subjects:**
   - `test: pin that the porch inspector chooses the material of the deck and of each flight`
   - `feat: choose the material of the porch deck and of each flight in the inspector`
@@ -475,20 +498,27 @@ No other test, comment, or document names N.
 
 Stone steps are a flight whose shape depends on its material. This plan gives that work what it needs and builds none of it.
 
-- **The id.** `stone` is a new entry in `core/registries/porch-materials.ts` and a new member of `PorchMaterialId`. The compiler then asks for a row in the engine tables of Cycles 7 and 8. A file that stores `stone` is already valid at revision N, and a build without the entry already draws it as wood and keeps the id (Cycles 1, 2, 6).
+- **The id.** `stone` is a new entry in `core/registries/porch-materials.ts` and a new member of `PorchMaterialId`. The compiler then asks for a row in the engine tables of Cycles 7 and 8 and for `baseTakesTrimFinish` on the entry. A file that stores `stone` is already valid at revision N, and a build without the entry already draws it as wood and keeps the id (Cycles 1, 2, 6).
 - **The shape.** `PorchFlight.material` is the resolved id, so `flightOnEdge` in `core/porch/porch-steps.ts` can branch on it: thicker treads with a nosing, a solid base down to the grade, and cheek walls if the design has them. A wood or masonry flight keeps its numbers. If the shape needs data for each material (a tread thickness, a nosing), the registry entry carries it, so the derivation reads data and does not compare ids.
 - **Stored dimensions.** A value the user sets for one flight (a tread thickness, a cheek wall height) is a new optional field of `PorchSteps` with a schema revision of its own. Nothing here reserves a name.
 - **The finish.** Each flight already has its own paint surface (Cycle 9). If cheek walls need a finish apart from the treads, that is one more optional part of the same surface, the way `stepsId` was added.
 - **The plan symbol.** The plan draws every flight the same way today. A symbol for a stone flight belongs to that issue.
 - **The picture.** A scene fixture with a stone flight, and its baselines, belong to that issue. The mixed fixture of "After the cycles" below is the place to add one flight.
-- **The inspector.** The "Material" select of Cycle 10 lists the registry, so "Stone" appears with the entry. Fields for the stored dimensions go below it, shown for a stone flight only.
+- **The inspector.** The "Material" select of Cycle 10 lists the registry, so "Stone" appears with the entry, and a flight that showed the unknown option for `stone` then shows "Stone". Fields for the stored dimensions go below it, shown for a stone flight only.
 
 ## The seam with the Finish section (issue #1615)
 
-The branch `feat/finish-a-porch-from-the-inspector` builds the Finish section of the porch inspector at the same time. Its working tree was read on 2026-12-24 (no commit yet). It lists the parts of a porch from `node.surfaces` and adds a segmented control "Applies to".
+The branch `feat/finish-a-porch-from-the-inspector` builds the Finish section of the porch inspector at the same time. Its plan is committed (`docs/plans/2026-12-24-finish-a-porch-from-the-inspector.md` on that branch, read at 73f12abe1). It lists the drawn parts with `porchFinishSurfaces` (`core/scene/porch-finish-surfaces.ts`), a new core function that reads the porch and its node, and shows them in a segmented control "Applies to" in `editor/elements/porch/porch-finish-section.tsx`. The button it presses is the part whose key equals that of `wholeSurfaceOf(active)`, else the first part, which is Deck.
 
-- **Files both branches edit:** `editor/elements/porch/porch-inspector.tsx`, `engine/scene/porch-deck-builder.ts`, `core/paint/whole-surface.ts`, `core/index.ts`. This plan keeps its edits to `porch-inspector.tsx` at zero or a few lines (Cycle 10) and its edit to `whole-surface.ts` to one case (Cycle 9).
-- **What the second branch to land adds:** a "Base" target in the Finish section for `node.surfaces.base`, and a choice of flight under "Steps" for the flight surfaces, the way the roof offers its planes after the whole roof. Until then, a click on the base or on a flight of a selected porch picks a surface that the section has no row for; the section falls back to its first part.
+- **Files both branches edit:** `editor/elements/porch/porch-inspector.tsx`, `engine/scene/porch-deck-builder.ts` and `engine/scene/porch-deck-builder.test.ts` (Cycle 8 of that plan turns the deck pattern and replaces one case of the test), `core/paint/whole-surface.ts` and `core/paint/whole-surface.test.ts`, `core/index.ts`. The seam cycle below also edits `core/scene/porch-finish-surfaces.ts` and `editor/elements/porch/porch-finish-section.tsx`, which only that branch creates. This plan keeps its edits to `porch-inspector.tsx` at zero or a few lines (Cycle 10) and its edit to `whole-surface.ts` to one case (Cycle 9).
+- **What a click shows until the seam cycle lands:** after Cycle 9 the whole of a flight surface is the steps surface, so a click on a flight presses "Steps", and a color chosen then paints every flight. The base has no button, so a click on the base presses "Deck", and a color chosen then paints the top of the deck. That wrong target is why the seam cycle lands before the pull request of the second branch opens.
+- **Trim:** `porchFinishSurfaces` lists Trim whenever there is a deck, because the sides of the deck take the trim finish today. After Cycle 8 a masonry deck with no supports and no roof draws nothing with the trim finish, so "Trim" there would paint nothing.
+- **The seam cycle.** The second branch to land adds, before its pull request opens, as a red-green-blue cycle of its own:
+  - a `base` entry to `porchFinishSurfaces`, listed whenever there is a deck, after `trim`, with the label "Base";
+  - a choice of flight under "Steps", the way the roof offers its planes after the whole roof: the whole steps first, then each flight by its name from `porchFlightNames`. A flight with no finish of its own shows the finish of the steps;
+  - a new rule for Trim: it is listed when the node has a beam or a roof, or when the deck is of a material whose entry has `baseTakesTrimFinish` (wood), whose base falls back to the trim. The rule reads the entry through `porchMaterialFor` and compares no id;
+  - RED cases: a masonry stoop lists Deck, Steps, and Base and no Trim; a wood stoop lists Trim too; a masonry deck with supports lists Trim; an active base surface presses "Base"; an active flight surface presses "Steps" and that flight. The case "a stoop shows Deck, Steps, Trim" of the other plan changes with these.
+- **The click rule:** Cycle 1 of the other plan narrows `paintTargetFor`. A click picks the exact surface only when the element is selected and the active surface is absent or belongs to the same whole as the picked one. With both branches merged, a click on a flight picks that flight while the steps or one of their flights is the target, and picks the steps otherwise. Cycle 9 needs no change for that, because it only gives a flight its whole.
 - **Wording:** this plan uses "Deck material" and "Material" for what a part is made of. The Finish section uses "Finish" words for paint and pattern. Keep the two apart.
 - **Patterns:** the patterns offered for a part do not depend on its material yet (decision 9).
 
@@ -501,7 +531,7 @@ The branch `feat/finish-a-porch-from-the-inspector` builds the Finish section of
 5. The period presets of the Porch tool name no material, so a new postwar stoop starts in wood. Default: leave the presets. A preset can name a deck material once the owner has checked it against period sources.
 6. The Finish section offers the same patterns for every material. Default: wait for a brick or stone pattern, then let a registry entry name the pattern family.
 7. The plan symbol does not show the material. Default: no change.
-8. A mistyped id in a file edited by hand draws as wood with no message (decision 2). Default: accept. A notice in the inspector for an unknown id is a small later addition.
+8. A mistyped id in a file edited by hand draws as wood, and nothing reports it when the file opens (decision 2). The inspector names it: the select of that part shows "Unknown material (<id>), drawn as wood" until the user chooses (decision 11, Cycle 10). Default: that option and no other notice.
 
 ## After the cycles
 
@@ -517,7 +547,7 @@ The coordinator does these. They are not red-green-blue cycles; `test(e2e):` and
 
 ### Story pictures (linux only)
 
-- [ ] **Expected to move:** `editor-elements-porchdeckfields--default-linux.png`, `editor-elements-porchstepslist--two-flights-linux.png`, `editor-elements-porchstepslist--no-risers-linux.png`, `editor-elements-porchstepslist--every-side-taken-linux.png`, and the four `editor-elements-porchinspector--*-linux.png` pictures (each shows the deck fields; those with flights show the flight select too). The two stories added in Cycle 10 give two new pictures.
+- [ ] **Expected to move:** `editor-elements-porchdeckfields--default-linux.png`, `editor-elements-porchstepslist--two-flights-linux.png`, `editor-elements-porchstepslist--no-risers-linux.png`, `editor-elements-porchstepslist--every-side-taken-linux.png`, and the four `editor-elements-porchinspector--*-linux.png` pictures (each shows the deck fields; those with flights show the flight select too). The three stories added in Cycle 10 give three new pictures.
 - [ ] Dispatch `.github/workflows/refresh-story-baselines.yml` on the pushed branch and copy the listed files in. If the Finish section has merged first, its pictures of the porch inspector move again with these. Commit as `test(e2e): refresh the story pictures of the porch inspector with its material fields`.
 
 ### A browser journey
@@ -535,6 +565,6 @@ ADR-0302 is the record that allows them.
 ### At the merge
 
 - [ ] If another branch published revision N first, renumber by the list in "The schema revision": change the constant, the reminder test, the one test constant, and the README sentence, delete the schema folder this branch added (it is not published until the merge), and run `pnpm schema:generate` and `pnpm schema:check` again.
-- [ ] Whichever of this branch and the Finish section branch lands second adds the "Base" target and the choice of flight to the Finish section (see the seam section), as a red-green-blue cycle of its own.
-- [ ] File the follow-up issues of open questions 4 and 8 if the owner keeps the defaults, and link issue #1653 to "How stone steps build on this".
+- [ ] Whichever of this branch and the Finish section branch lands second runs the seam cycle before its pull request opens (see "The seam with the Finish section"): the `base` entry of `porchFinishSurfaces` with the label "Base", the choice of flight under "Steps", and the new rule for Trim. Until then a click on a flight presses "Steps", and a click on the base presses "Deck".
+- [ ] File the follow-up issue of open question 4 if the owner keeps the default, and link issue #1653 to "How stone steps build on this".
 - [ ] Run the whole check chain and `pnpm rgb:audit` before the pull request.
