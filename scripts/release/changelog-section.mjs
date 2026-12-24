@@ -6,7 +6,6 @@
 
 const VERSION_SECTION_START = /^(?=## (?:\[|\d))/m
 const GROUP_HEADING_MARK = /^### /m
-const ENTRY_MARK = '* '
 const ENTRY_START = /^(?=\* )/m
 const LINES_AFTER_THE_FIRST = /\n.*/s
 
@@ -50,10 +49,8 @@ function changeGroups(sectionText) {
 
 /** @param {string} groupText */
 function groupEntries(groupText) {
-  return groupText
-    .split(ENTRY_START)
-    .filter((part) => part.startsWith(ENTRY_MARK))
-    .map((entry) => entry.trimEnd())
+  const [, ...entries] = groupText.split(ENTRY_START)
+  return entries.map((entry) => entry.trimEnd())
 }
 
 /** @param {string} text */
