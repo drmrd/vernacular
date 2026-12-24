@@ -35,6 +35,25 @@ describe('wholeSurfaceOf', () => {
   })
 
   it.each<SurfaceRef>([
+    { kind: 'porch-roof', porchId: 'p1', edgeId: 'south' },
+    { kind: 'porch-roof', porchId: 'p1', edgeId: 'south', tier: 1 },
+    { kind: 'porch-roof-deck', porchId: 'p1' },
+    { kind: 'porch-gutter', porchId: 'p1' },
+  ])('names the whole porch roof for %o', (ref) => {
+    const result = wholeSurfaceOf(ref)
+
+    expect(result).toStrictEqual({ kind: 'porch-roof', porchId: 'p1' })
+    expect(surfaceKey(result)).toBe('porch-roof:p1')
+  })
+
+  it.each<SurfaceRef>([
+    { kind: 'porch-floor', porchId: 'p1' },
+    { kind: 'porch-ceiling', porchId: 'p1' },
+    { kind: 'porch-part', porchId: 'p1', part: 'columns' },
+    { kind: 'porch-part', porchId: 'p1', part: 'piers' },
+    { kind: 'porch-part', porchId: 'p1', part: 'steps' },
+    { kind: 'porch-part', porchId: 'p1', part: 'railing' },
+    { kind: 'porch-part', porchId: 'p1', part: 'trim' },
     { kind: 'wall-face', wallId: 'w1', side: 'left', region: 'dado' },
     { kind: 'floor', floorId: 'f1' },
     { kind: 'chimney', chimneyId: 'c1' },
