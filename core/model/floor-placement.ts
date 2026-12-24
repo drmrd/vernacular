@@ -45,12 +45,13 @@ function countAtOrAboveGround(elevations: readonly number[]): number {
   return elevations.filter((elevation) => elevation >= GROUND_ELEVATION_MM).length
 }
 
-// An empty stack tops out one floor structure below ground so the first added upper floor
-// lands exactly at ground level (0).
+// Never under one floor structure below ground, so the first upper floor of a stack that is empty
+// or holds only basements lands at ground level (0) or above.
 function highestCeiling(floors: readonly StoryHeights[]): number {
-  return floors.length === 0
-    ? GROUND_ELEVATION_MM - DEFAULT_FLOOR_SLAB_THICKNESS_MM
-    : Math.max(...floors.map((floor) => floor.elevation + floor.defaultCeilingHeight))
+  return Math.max(
+    GROUND_ELEVATION_MM - DEFAULT_FLOOR_SLAB_THICKNESS_MM,
+    ...floors.map((floor) => floor.elevation + floor.defaultCeilingHeight),
+  )
 }
 
 // Above-ground floors number upward from the ground: with only a ground floor
