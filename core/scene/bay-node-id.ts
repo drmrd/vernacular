@@ -33,3 +33,9 @@ export function facetOfWallId(wallId: string): { bayId: string; index: number } 
   if (match === null) return undefined
   return { bayId: match[1] as string, index: Number(match[2]) }
 }
+
+/** The element that the wall id names: the bay for a facet of one, or else the drawn wall. */
+export function wallElementRef(wallId: string): ElementRef {
+  const facet = facetOfWallId(wallId)
+  return facet === undefined ? { kind: 'wall', id: wallId } : bayElementRef(facet.bayId)
+}

@@ -4,14 +4,10 @@ import {
   canonicalHoleLoop,
   canonicalOuterLoop,
   ceilingHeight,
-  leftNormal,
-  planToWorld,
   ringEdges,
   roomSlabThickness,
-  shift,
   splitEdgesAlong,
   splitEdgesAlongRing,
-  type PlanEdge,
   type PlanRegion,
   type Point,
   type RoomSceneNode,
@@ -19,7 +15,7 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import { limitEdgeOverlay, omitFromEdgeOverlay } from './edge-overlay'
+import { limitEdgeOverlay } from './edge-overlay'
 import {
   SLAB_SIDE_FACE_INSET_MM,
   geometryFromSections,
@@ -27,30 +23,12 @@ import {
   type GeometrySection,
   type Triangle,
 } from './geometry-utils'
+import { buildBandMeshes } from './room-slab-band'
+import { FLOOR_DATUM_Y, pushWorldPoint, slabSidePositions } from './room-slab-sides'
 import { withPlanUvs } from './surface-uvs'
-
-/** The finished-floor datum: the slab's top sits at local world Y = 0. */
-const FLOOR_DATUM_Y = 0
-
-/**
- * The inward unit normal of a canonical (plan counterclockwise) boundary edge:
- * the interior lies to the left, so `leftNormal` points into the slab. A
- * degenerate zero-length edge has no direction, so it stays put rather than
- * feeding `leftNormal` a divide by zero.
- */
-function inwardEdgeNormal(start: Point, end: Point): Point {
-  if (start.x === end.x && start.y === end.y) return { x: 0, y: 0 }
-  return leftNormal(start, end)
-}
 
 /** The slab section that carries the floor surface: the only one that can draw an image. */
 const SLAB_IMAGED_ROLE: SurfaceRole = 'top'
-
-/** Pushes a plan boundary point, at the given height, as a world position. */
-function pushWorldPoint(positions: number[], point: Point, height: number): void {
-  const world = planToWorld(point, height)
-  positions.push(world.x, world.y, world.z)
-}
 
 /** Positions for one horizontal cap (top or bottom) of the slab prism. */
 function slabCapPositions(points: Point[], triangles: Triangle[], height: number): number[] {
@@ -59,50 +37,6 @@ function slabCapPositions(points: Point[], triangles: Triangle[], height: number
     for (const index of triangle) {
       pushWorldPoint(positions, points[index] as Point, height)
     }
-  }
-  return positions
-}
-
-/** The edge moved `SLAB_SIDE_FACE_INSET_MM` along its inward normal, where its side face stands. */
-function insetEdge({ from, to }: PlanEdge): PlanEdge {
-  const inward = inwardEdgeNormal(from, to)
-  return {
-    from: shift(from, inward, SLAB_SIDE_FACE_INSET_MM),
-    to: shift(to, inward, SLAB_SIDE_FACE_INSET_MM),
-  }
-}
-
-/**
- * Positions for the vertical side connecting the top and bottom caps along one edge. The side
- * face is pulled `SLAB_SIDE_FACE_INSET_MM` inboard of its boundary edge, so two
- * adjacent rooms' faces along a shared wall centerline never share a plane. Each
- * edge is offset along its own inward normal with no corner miter, since the
- * corner divergence at a sub-millimeter offset is invisible. The top and base
- * caps still reach the boundary, so the footprint is unchanged.
- */
-function edgeSidePositions(edge: PlanEdge, thickness: number): number[] {
-  const positions: number[] = []
-  const bottomY = FLOOR_DATUM_Y - thickness
-  const { from: insetStart, to: insetEnd } = insetEdge(edge)
-  pushWorldPoint(positions, insetEnd, bottomY)
-  pushWorldPoint(positions, insetEnd, FLOOR_DATUM_Y)
-  pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
-  pushWorldPoint(positions, insetStart, bottomY)
-  pushWorldPoint(positions, insetEnd, bottomY)
-  pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
-  return positions
-}
-
-function slabSidePositions(edges: readonly PlanEdge[], thickness: number): number[] {
-  return edges.flatMap((edge) => edgeSidePositions(edge, thickness))
-}
-
-/** The foot of each side face as a line, in the direction that the winding of the face runs. */
-function slabFootLinePositions(edges: readonly PlanEdge[], thickness: number): number[] {
-  const positions: number[] = []
-  for (const { from, to } of edges.map(insetEdge)) {
-    pushWorldPoint(positions, from, FLOOR_DATUM_Y - thickness)
-    pushWorldPoint(positions, to, FLOOR_DATUM_Y - thickness)
   }
   return positions
 }
@@ -255,31 +189,12 @@ function buildBaseMesh(
 }
 
 /**
- * The band of the slab of `node`. It carries no surface ref, so a pick on it gives the room and
- * nothing to paint. Its foot lies in the plane of the ceiling below, so it is split where it runs
- * over one, and the edge overlay draws no foot line there.
- */
-function buildBandMesh(
-  sides: readonly PlanEdge[],
-  node: RoomSceneNode,
-  materials: MaterialProvider,
-): THREE.Mesh {
-  const thickness = roomSlabThickness(node)
-  const { along: overCeiling, apart } = splitEdgesAlong(sides, node.sidesOverCeiling ?? [])
-  const positions = slabSidePositions([...overCeiling, ...apart], thickness)
-  const geometry = geometryFromSections([{ role: 'exteriorFace', positions }])
-  const mesh = new THREE.Mesh(geometry, materials.material('exteriorFace'))
-  omitFromEdgeOverlay(mesh, slabFootLinePositions(overCeiling, thickness))
-  return mesh
-}
-
-/**
  * Builds the floor slab as a solid prism: a top cap at the floor datum (Y = 0),
  * a bottom cap at the foot of the slab, and vertical sides down to Y = -thickness along the
  * outline of every piece and, in a cut room, the holes of every piece. Over a story below, no
  * side stands where the slab meets another room (see `slabSideEdges`). Every
  * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
- * The base cap is a mesh of its own, and so is the band, if the slab has one.
+ * The base cap is a mesh of its own, and the band has meshes of its own, if the slab has one.
  * A room that a stack covers whole has no slab.
  */
 function buildSlabMeshes(
@@ -295,9 +210,11 @@ function buildSlabMeshes(
   const floorSections = floorSurfaceSections(caps, slabSidePositions(sides.floor, thickness))
   const base = buildBaseMesh(caps, thickness, materials)
   base.userData.surface = surface
-  const slab = [buildFloorSurfaceMesh(floorSections, materials, surface), base]
-  if (sides.band.length === 0) return slab
-  return [...slab, buildBandMesh(sides.band, node, materials)]
+  return [
+    buildFloorSurfaceMesh(floorSections, materials, surface),
+    base,
+    ...buildBandMeshes(sides.band, node, materials),
+  ]
 }
 
 /**
