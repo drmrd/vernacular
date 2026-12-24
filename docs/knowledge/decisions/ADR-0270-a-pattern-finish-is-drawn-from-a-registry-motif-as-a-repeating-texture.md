@@ -5,6 +5,7 @@ type: decision
 tags: [paint, finishes, patterns, registries, engine, core, roofs, floors, schema, public-beta]
 related:
   [
+    decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
     decisions/ADR-0130-finishes-system-architecture,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
     decisions/ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates,
@@ -39,7 +40,7 @@ sourceFiles:
     engine/materials/saved-plank-floor.test.ts,
   ]
 status: current
-updated: 2026-12-16
+updated: 2026-12-24
 ---
 
 # ADR-0270: A pattern finish is drawn from a registry motif as a repeating texture
@@ -207,3 +208,13 @@ is the color the 2D plan draws and the 3D view shows when a pattern cannot be dr
   how a roof finish is targeted.
 - `docs/specs/2026-12-04-roofs-and-porches.md`, section 9.1; `docs/specs/2026-06-10-vernacular-floor-plan-format.md`,
   the `SurfaceTreatment` entry.
+
+## Update (2026-12-24): cladding adds a family, three motif kinds, and a color rule
+
+[[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]
+plans three additions to what this record built. A cladding family joins `builtinSurfacePatterns`
+beside floors and roofing, and its entries carry a `material`. `PatternMotif` gains `plain`, `laps`,
+and `bond`, each with the raster, cell, unit size, and seamless-edge test that this record asks of a
+motif kind. `patternFamilyFor` takes the surface ref and not the kind. A color pick on a surface
+with a pattern will set the first color of the pattern and keep the pattern, where today it stores
+a solid color. That last change reaches floors and roofs. None of this is built yet.

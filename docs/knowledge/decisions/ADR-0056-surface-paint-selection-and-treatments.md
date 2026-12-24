@@ -20,6 +20,7 @@ tags:
   ]
 related:
   [
+    decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
     decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
     decisions/ADR-0048-paint-color-palette-and-site-metadata,
@@ -55,7 +56,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-12-16
+updated: 2026-12-24
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -283,3 +284,14 @@ plane of the selected roof makes that plane the active surface. The roof inspect
 shows and sets the same active surface through its "Applies to" list. The `pattern` variant is also
 drawn now, and its `scale` is the motif unit size in millimeters
 ([[ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture]]).
+
+## Amendment 2026-12-24: the first region, a ref for a story, and the click on an outdoor face
+
+[[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]
+gives `region` on the `wall-face` ref its first value. `exterior` names the parts of one side of a
+wall that face outdoors, and the entry under it is that wall's own cladding. The `SurfaceRef` union
+also gains `{ kind: 'story-exterior', floorId }`, which holds the cladding of every outdoor face of
+a story and belongs to no mesh. The first click of the paint tool on an outdoor face of a wall that
+is not selected makes the story ref the active surface. A click on the selected wall makes the
+exterior region of that side the active surface. This follows the roof rule of the amendment above.
+A click on a face toward a room is unchanged. None of this is built yet.
