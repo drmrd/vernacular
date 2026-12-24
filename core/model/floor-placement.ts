@@ -1,8 +1,8 @@
 // Default naming and elevation placement for floors added to a project. Keeps the
 // "above-ground floors read upward as ordinals, basements read downward" policy in
 // one pure module so the command layer and the editor share a single source of truth.
-import { DEFAULT_FLOOR_SLAB_THICKNESS_MM } from '../scene/floor-slab'
 import { DEFAULT_CEILING_HEIGHT_MM } from './factories'
+import { DEFAULT_FLOOR_SLAB_THICKNESS_MM } from './floor-rules'
 import type { Floor } from './types'
 
 const ORDINAL_SUFFIX_OTHER = 'th'

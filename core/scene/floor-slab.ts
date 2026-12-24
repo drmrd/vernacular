@@ -1,13 +1,11 @@
 import { floorBelowOf } from '../model/floor-above'
-import { floorStructureDepth, MINIMUM_FLOOR_STRUCTURE_DEPTH_MM } from '../model/floor-rules'
+import {
+  DEFAULT_FLOOR_SLAB_THICKNESS_MM,
+  floorStructureDepth,
+  MINIMUM_FLOOR_STRUCTURE_DEPTH_MM,
+} from '../model/floor-rules'
 import type { Floor } from '../model/types'
 import type { RoomSceneNode } from './scene-graph'
-
-/** Placeholder slab thickness in millimeters, for a floor with no floor below
- *  it or a gap under the minimum. An upper story takes its depth from
- *  `floorStructureDepthOverFloorBelow`. A layered assembly (the construction
- *  profiles of ADR-0034) replaces the placeholder later. */
-export const DEFAULT_FLOOR_SLAB_THICKNESS_MM = 250
 
 /** Single read point for the thickness of a room's floor slab. A node omits it when no floor lies
  *  below, and then the slab takes the placeholder. */

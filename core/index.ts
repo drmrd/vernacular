@@ -667,11 +667,8 @@ export { signedArea, loopWorldNormal, canonicalOuterLoop, canonicalHoleLoop } fr
 export { wallVerticalSpan, floorSlabVerticalSpan } from './scene/vertical-datum'
 export { wallHeight } from './scene/wall-height'
 export { ceilingHeight } from './scene/ceiling-height'
-export {
-  DEFAULT_FLOOR_SLAB_THICKNESS_MM,
-  floorSlabThickness,
-  roomSlabThickness,
-} from './scene/floor-slab'
+export { DEFAULT_FLOOR_SLAB_THICKNESS_MM } from './model/floor-rules'
+export { floorSlabThickness, roomSlabThickness } from './scene/floor-slab'
 export type { Contour, ContourSegment } from './scene/contour'
 export { openingVoidContour, rectangularVoidContour } from './scene/opening-void'
 export type {

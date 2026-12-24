@@ -9,6 +9,11 @@ import type { Floor, UnitSystem } from './types'
 /** The least depth between the wall tops of a story and the floor above that is a floor structure. */
 export const MINIMUM_FLOOR_STRUCTURE_DEPTH_MM = 50
 
+/** The depth in millimeters of the floor structure that a new floor or basement is placed on. It is
+ *  also the placeholder thickness of a slab with no floor below it or a gap under the minimum. A
+ *  layered assembly (the construction profiles of ADR-0034) replaces the placeholder later. */
+export const DEFAULT_FLOOR_SLAB_THICKNESS_MM = 250
+
 /** Requires a ceiling height that a story can have. The sentence names the greatest in `units`. */
 export function requireCeilingHeight(height: number, units: UnitSystem): void {
   const greatest = formatLengthLimit(MAX_LENGTH_MM, preferencesForUnits(units))
