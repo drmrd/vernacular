@@ -161,6 +161,8 @@ const setBayTypeHandler: CommandHandler<Project, SetBayTypeParams> = {
   apply(state, params) {
     reshapeBay(state, params, (bay, floor) => {
       const converted = convertedToBayType(bay, params.type)
+      // The paint moves here because `reshapeBay` then removes the keys past the new facet count,
+      // and the dispatcher takes the assignment back when a rule refuses the change.
       const paint = paintAfterReshape(state, bay, converted)
       if (paint !== state.paint) state.paint = paint
       return slidBackIfItTakesNewWall(bay, converted, floor)
