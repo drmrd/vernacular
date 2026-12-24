@@ -42,6 +42,7 @@ const B = solidTreatment(colorFromHex('#c8b89a'), 'matte')
 const C = solidTreatment(colorFromHex('#f4f1e8'), 'matte')
 
 const ROOM_FLOOR_KEY = 'room-floor:r1'
+const ROOM_CEILING_KEY = 'room-ceiling:r1'
 const OTHER_ROOM_KEY = 'room-floor:r2'
 const FLOOR_KEY = 'floor:f1'
 const CEILING_KEY = 'ceiling:f1'
@@ -79,6 +80,13 @@ describe('the paint of a room surface', () => {
     const project = paintedProject({ [FLOOR_KEY]: B, [CEILING_KEY]: C })
 
     expect(resolveSurfacePaint(project, roomCeiling)).toEqual(C)
+  })
+
+  it('is the finish of the room for a room ceiling that has its own', () => {
+    const project = paintedProject({ [ROOM_CEILING_KEY]: A, [CEILING_KEY]: C })
+
+    expect(resolveSurfacePaint(project, roomCeiling)).toEqual(A)
+    expect(ownSurfacePaint(project, roomCeiling)).toEqual(A)
   })
 
   it('does not give the ceiling the floor finish of the same room', () => {

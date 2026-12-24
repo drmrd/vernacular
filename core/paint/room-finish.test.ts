@@ -7,6 +7,7 @@ const A = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const B = solidTreatment(colorFromHex('#c8b89a'), 'matte')
 
 const ROOM_FLOOR_KEY = 'room-floor:r1'
+const ROOM_CEILING_KEY = 'room-ceiling:r1'
 const OTHER_ROOM_KEY = 'room-floor:r2'
 const FLOOR_KEY = 'floor:f1'
 const CEILING_KEY = 'ceiling:f1'
@@ -35,6 +36,12 @@ describe('the paint entry a room surface shows', () => {
     const paint: PaintMap = { [FLOOR_KEY]: B, [CEILING_KEY]: A }
 
     expect(shownSurfaceKey(paint, roomCeiling)).toBe('ceiling:f1')
+  })
+
+  it('is the entry of the room for a room ceiling that has one', () => {
+    const paint: PaintMap = { [ROOM_CEILING_KEY]: A, [CEILING_KEY]: B }
+
+    expect(shownSurfaceKey(paint, roomCeiling)).toBe('room-ceiling:r1')
   })
 
   it('is not taken from the floor finish of the same room for its ceiling', () => {
