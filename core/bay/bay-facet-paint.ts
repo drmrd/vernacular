@@ -18,7 +18,7 @@ function paintedFacet(key: string): { bayId: string; index: number } | undefined
 }
 
 /** How many facets each bay on `floors` has, by bay id. */
-function facetCounts(floors: readonly Floor[]): Map<string, number> {
+function facetCountByBayId(floors: readonly Floor[]): Map<string, number> {
   const counts = new Map<string, number>()
   for (const bay of floors.flatMap((floor) => floor.bays ?? [])) {
     counts.set(bay.id, Math.max(counts.get(bay.id) ?? 0, facetLengths(bay).length))
@@ -35,8 +35,8 @@ export function isPaintOfLostFacet(
   before: readonly Floor[],
   after: readonly Floor[],
 ): (key: string) => boolean {
-  const had = facetCounts(before)
-  const has = facetCounts(after)
+  const had = facetCountByBayId(before)
+  const has = facetCountByBayId(after)
   return (key) => {
     const facet = paintedFacet(key)
     return facet !== undefined && had.has(facet.bayId) && facet.index >= (has.get(facet.bayId) ?? 0)
@@ -59,6 +59,17 @@ function facetPaintKeyPrefix(bayId: string, facet: number): string {
   return ['wall-face', facetWallId(bayId, facet), ''].join(SURFACE_KEY_SEPARATOR)
 }
 
+/** The entries under `oldPrefix`, each with its key moved under `newPrefix`. */
+function entriesUnderPrefix(
+  entries: readonly PaintEntry[],
+  oldPrefix: string,
+  newPrefix: string,
+): PaintEntry[] {
+  return entries
+    .filter(([key]) => key.startsWith(oldPrefix))
+    .map(([key, treatment]) => [newPrefix + key.slice(oldPrefix.length), treatment])
+}
+
 /** The paint entries of a bay, each under the facet of the new shape that takes it (ADR-0306). */
 function movedToTheirPlaces(
   entries: readonly PaintEntry[],
@@ -69,16 +80,9 @@ function movedToTheirPlaces(
   return newFacets.flatMap((facet) => {
     const newPrefix = facetPaintKeyPrefix(bayId, facet)
     // The preferred old facet comes last, because the last entry of a key wins.
-    const oldPrefixes = facetsAtThePlaceOf(facet, counts)
+    return facetsAtThePlaceOf(facet, counts)
       .reverse()
-      .map((old) => facetPaintKeyPrefix(bayId, old))
-    return oldPrefixes.flatMap((oldPrefix) =>
-      entries
-        .filter(([key]) => key.startsWith(oldPrefix))
-        .map(
-          ([key, treatment]): PaintEntry => [newPrefix + key.slice(oldPrefix.length), treatment],
-        ),
-    )
+      .flatMap((old) => entriesUnderPrefix(entries, facetPaintKeyPrefix(bayId, old), newPrefix))
   })
 }
 
