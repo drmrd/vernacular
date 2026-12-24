@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { createWall, deriveSceneGraph, rotatePoint } from '../../core'
+import { deriveSceneGraph, rotatePoint } from '../../core'
 import type { Point, RoomSceneNode } from '../../core'
 import {
   GROUND,
   STACK_SIZE_MM,
-  WALL_THICKNESS_MM,
   WIDE_ROOM,
   floorWithWalls,
   projectOf,
   roomAt,
   stackAt,
+  wallsAround,
 } from '../../core/scene/room-cut-test-support'
 import { pickScene } from './pick-scene'
 import { roomWith } from './room-cut-test-support'
@@ -54,12 +54,7 @@ const PLACES = 0
 const turned = (point: Point): Point => rotatePoint(point, ORIGIN, TURN_RADIANS)
 
 function turnedBayRoom(): RoomSceneNode {
-  const walls = BAY_ROOM.map((corner, index) =>
-    createWall(turned(corner), turned(BAY_ROOM[(index + 1) % BAY_ROOM.length]!), {
-      id: `bay-${index}`,
-      thickness: WALL_THICKNESS_MM,
-    }),
-  )
+  const walls = wallsAround('bay', BAY_ROOM.map(turned))
   const stack = { ...stackAt(turned(FRONT_STACK)), rotation: TURN_RADIANS }
   const project = projectOf([floorWithWalls(GROUND, 0, walls)], [stack])
   return roomAt(deriveSceneGraph(project), GROUND, turned(PROBE))

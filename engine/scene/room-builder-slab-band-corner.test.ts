@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { createWall, deriveSceneGraph } from '../../core'
+import { deriveSceneGraph } from '../../core'
 import type { Point } from '../../core'
 import {
   GROUND,
@@ -11,6 +11,7 @@ import {
   rectangleWalls,
   roomAt,
   stackAt,
+  wallsAround,
 } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { readPositions, sceneOnce } from '../testing'
@@ -51,20 +52,11 @@ const ON_THE_LINE_MM = 0.5
 const VERTICES_PER_TRIANGLE = 3
 const PLACES = 0
 
-function upperWalls() {
-  return UPPER_OUTLINE.map((corner, index) =>
-    createWall(corner, UPPER_OUTLINE[(index + 1) % UPPER_OUTLINE.length]!, {
-      id: `${UPPER}-${index}`,
-      thickness: WALL_THICKNESS_MM,
-    }),
-  )
-}
-
 const graph = deriveSceneGraph(
   projectOf(
     [
       floorWithWalls(GROUND, 0, rectangleWalls(GROUND, { x: 0, y: 0 }, LOWER)),
-      floorWithWalls(UPPER, UPPER_ELEVATION_MM, upperWalls()),
+      floorWithWalls(UPPER, UPPER_ELEVATION_MM, wallsAround(UPPER, UPPER_OUTLINE)),
     ],
     [stackAt(STACK)],
   ),
