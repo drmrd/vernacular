@@ -73,7 +73,7 @@ export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
 export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
-export { floorAboveOf } from './model/floor-above'
+export { floorAboveOf, floorBelowOf } from './model/floor-above'
 export { isBlankName } from './model/name-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
@@ -668,7 +668,11 @@ export { signedArea, loopWorldNormal, canonicalOuterLoop, canonicalHoleLoop } fr
 export { wallVerticalSpan, floorSlabVerticalSpan } from './scene/vertical-datum'
 export { wallHeight } from './scene/wall-height'
 export { ceilingHeight } from './scene/ceiling-height'
-export { DEFAULT_FLOOR_SLAB_THICKNESS_MM, floorSlabThickness } from './scene/floor-slab'
+export {
+  DEFAULT_FLOOR_SLAB_THICKNESS_MM,
+  floorSlabThickness,
+  roomSlabThickness,
+} from './scene/floor-slab'
 export type { Contour, ContourSegment } from './scene/contour'
 export { openingVoidContour, rectangularVoidContour } from './scene/opening-void'
 export type {
@@ -1454,6 +1458,8 @@ export type { RoofShape } from './roof/roof-shape-of'
 export { roofShapeOf } from './roof/roof-shape-of'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
+export type { PlanEdge } from './geometry/ring-edges'
+export { ringEdges, splitEdgesAlong, splitEdgesAlongRing } from './geometry/ring-edges'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
 export { placedRoofBodies, placedRoofBodyOf } from './roof/placed-roof-bodies'
 export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'

@@ -11,6 +11,7 @@ const NAMED_ROLES: SurfaceRole[] = [
   'reveal',
   'top',
   'base',
+  'slabBase',
   'junction',
 ]
 

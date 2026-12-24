@@ -17,6 +17,9 @@ import type { MaterialProvider, SurfaceImagePlacement, SurfaceRole } from './mat
 import type { SurfaceImage, SurfaceImages } from './surface-image'
 import { roleMaterialParameters, slabTopDepthBiasParameters } from './role-appearance'
 
+/** The slab base is part of the floor's surface, but the finish of a floor covers only the top. */
+const UNFINISHED_ROLE: SurfaceRole = 'slabBase'
+
 export interface SurfaceMaterialOptions {
   paint?: Record<string, SurfaceTreatment>
   images?: SurfaceImages
@@ -57,7 +60,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   }
 
   material(role: SurfaceRole, ref?: SurfaceRef): THREE.Material {
-    if (ref !== undefined) {
+    if (ref !== undefined && role !== UNFINISHED_ROLE) {
       const key = surfaceKey(ref)
       const image = this.images[key]
       if (image !== undefined) {

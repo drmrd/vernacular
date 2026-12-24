@@ -1,4 +1,4 @@
-import type { PlanRegion, Point, RoomCut, RoomSceneNode } from '../../core'
+import type { PlanEdge, PlanRegion, Point, RoomCut, RoomSceneNode } from '../../core'
 
 function pointsEqual(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
   if (a === b) return true
@@ -43,17 +43,37 @@ function cutsEqual(a: RoomCut | undefined, b: RoomCut | undefined): boolean {
   )
 }
 
+function verticalMeasuresEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
+  return a.ceilingHeight === b.ceilingHeight && a.slabThickness === b.slabThickness
+}
+
+function edgesEqual(
+  a: readonly PlanEdge[] | undefined,
+  b: readonly PlanEdge[] | undefined,
+): boolean {
+  const endsOf = ({ from, to }: PlanEdge) => [from, to]
+  return ringsEqual(a?.map(endsOf), b?.map(endsOf))
+}
+
+function outlinesEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
+  return (
+    pointsEqual(a.polygon, b.polygon) &&
+    pointsEqual(a.clearPolygon, b.clearPolygon) &&
+    pointsEqual(a.outerPolygon, b.outerPolygon) &&
+    ringsEqual(a.holes, b.holes) &&
+    edgesEqual(a.sharedSides, b.sharedSides) &&
+    edgesEqual(a.sidesOverCeiling, b.sidesOverCeiling)
+  )
+}
+
 export function roomSceneNodeEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
   return (
     a.id === b.id &&
     a.area === b.area &&
     a.name === b.name &&
-    a.ceilingHeight === b.ceilingHeight &&
+    verticalMeasuresEqual(a, b) &&
     a.openToSky === b.openToSky &&
-    pointsEqual(a.polygon, b.polygon) &&
-    pointsEqual(a.clearPolygon, b.clearPolygon) &&
-    pointsEqual(a.outerPolygon, b.outerPolygon) &&
-    ringsEqual(a.holes, b.holes) &&
+    outlinesEqual(a, b) &&
     cutsEqual(a.cut, b.cut)
   )
 }

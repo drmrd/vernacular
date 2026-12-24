@@ -297,3 +297,14 @@ describe('resolveHarnessPaint for roof finishes', () => {
     ).toEqual(patternAsPicked('slate'))
   })
 })
+
+describe('resolveHarnessPaint for the story joint scenes', () => {
+  it('paints the ground-floor ceiling only', () => {
+    expect(resolveHarnessPaint('story-joint')).toEqual({
+      [surfaceKey({ kind: 'ceiling', floorId: 'ground' })]: solidTreatment(
+        colorFromHex('#cc6633'),
+        'matte',
+      ),
+    })
+  })
+})

@@ -11,6 +11,7 @@ related:
     decisions/ADR-0076-three-dimensional-floor-slab-under-walls,
     decisions/ADR-0129-floor-slab-shared-interior-edges-stop-at-centerline,
     decisions/ADR-0062-three-dimensional-floor-slabs-and-ceilings,
+    decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
   ]
 sourceFiles:
   [
@@ -20,7 +21,7 @@ sourceFiles:
     engine/materials/physical-material-provider.ts,
   ]
 status: current
-updated: 2026-08-14
+updated: 2026-12-24
 ---
 
 # ADR-0133: Ordered depth-bias ladder for stacked coincident surfaces
@@ -169,3 +170,11 @@ in `engine/materials/surface-material-provider.ts` spreads
 `slabTopDepthBiasParameters` for the `top` role regardless of provider. A painted
 floor and an unpainted floor still sit on the same rung and both win over the lawn,
 now through `PhysicalMaterialProvider`.
+
+## Update (2026-12-24): a rung for the underside of a slab
+
+The underside of an upper floor slab now shares a plane with the ceilings of the story below, and
+both face down. `SLAB_BASE_DEPTH_BIAS`, factor 1 and units 1, puts the underside one rung behind the
+unbiased ceilings. This plane is not the Y = 0 datum, so the rung starts again at 1 and does not
+derive from the rungs above. It must stay low, for the reasons in
+[[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]].

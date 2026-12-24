@@ -28,6 +28,7 @@ import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { INSIDE_CORNER_PORCH_HARNESS_FIXTURES } from './inside-corner-porch-harness-fixtures'
 import { PORCH_MANSARD_HARNESS_FIXTURES } from './porch-mansard-harness-fixtures'
 import { ROOF_HARNESS_FIXTURES } from './roof-harness-fixtures'
+import { STORY_JOINT_HARNESS_FIXTURES } from './story-joint-harness-fixtures'
 import { TWO_PLANE_ROOF_HARNESS_FIXTURES } from './two-plane-roof-harness-fixtures'
 
 // A fixed four-wall room (a 4000 by 3000 mm rectangle, 120 mm walls, 2600 mm tall) so
@@ -347,6 +348,7 @@ export const HARNESS_FIXTURES = {
   ...TWO_PLANE_ROOF_HARNESS_FIXTURES,
   ...EDGE_COURTYARD_HARNESS_FIXTURES,
   ...BOX_GUTTER_HARNESS_FIXTURES,
+  ...STORY_JOINT_HARNESS_FIXTURES,
 } as const
 
 /** Which harness fixture to render; defaults to the wall-shell room. */

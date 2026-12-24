@@ -1,7 +1,8 @@
 import type { Point } from '../model/types'
-import { distance, midpoint, translatePoint } from './point'
+import { midpoint, translatePoint } from './point'
 import { isDegeneratePolygon, pointInPolygon, polygonArea } from './polygon'
-import { nearestPointOnSegment, pointOnSegment, segmentIntersection } from './segment'
+import { type PlanEdge, ringEdges, sideAlong, splitEdges } from './ring-edges'
+import { nearestPointOnSegment, pointOnSegment } from './segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide, snapPointToDerivedGrid } from './tolerance'
 import { dot, subtract } from './vector'
 
@@ -22,62 +23,12 @@ export function pointInRegion(point: Point, region: PlanRegion): boolean {
   )
 }
 
-interface Edge {
-  readonly from: Point
-  readonly to: Point
-}
-
-function ringEdges(ring: readonly Point[]): Edge[] {
-  return ring.map((from, index) => ({ from, to: ring[(index + 1) % ring.length] ?? from }))
-}
-
-function cornersOn(edge: Edge, cutters: readonly Edge[]): Point[] {
-  return cutters
-    .map((cutter) => cutter.from)
-    .filter((corner) => pointOnSegment(corner, edge.from, edge.to, LENGTH_TOLERANCE_MM))
-}
-
-/**
- * The points that split `edge`: the cutter corners on it and the crossings of the cutters, less
- * any that coincide with the edge's ends or with one another, in order from `edge.from`.
- */
-function splitPointsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
-  const crossings = cutters
-    .map((cutter) => segmentIntersection(edge.from, edge.to, cutter.from, cutter.to))
-    .filter((crossing): crossing is Point => crossing !== null)
-    .map(snapPointToDerivedGrid)
-  return [...cornersOn(edge, cutters), ...crossings]
-    .reduce<Point[]>(
-      (distinct, point) =>
-        distinct.some((kept) => pointsCoincide(kept, point)) ? distinct : [...distinct, point],
-      [edge.from, edge.to],
-    )
-    .slice(2)
-    .sort((first, second) => distance(edge.from, first) - distance(edge.from, second))
-}
-
-function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): Edge[] {
-  return edges.flatMap((edge) => {
-    const corners = [edge.from, ...splitPointsAlong(edge, cutters), edge.to]
-    return corners.slice(1).map((to, index) => ({ from: corners[index] ?? to, to }))
-  })
-}
-
-/** The side of `ring` that both ends of `edge` lie on, within the length tolerance. */
-function sideAlong(edge: Edge, ring: readonly Point[]): Edge | undefined {
-  return ringEdges(ring).find(
-    (side) =>
-      pointOnSegment(edge.from, side.from, side.to, LENGTH_TOLERANCE_MM) &&
-      pointOnSegment(edge.to, side.from, side.to, LENGTH_TOLERANCE_MM),
-  )
-}
-
 /**
  * A footprint edge stays when its midpoint is in the region and it runs along none of its sides.
  * Only an edge with both ends on a side runs along it, so a short step from a side to a footprint
  * corner just past the tolerance stays, though its midpoint lies within the tolerance of the side.
  */
-function keepsFootprintEdge(edge: Edge, region: PlanRegion): boolean {
+function keepsFootprintEdge(edge: PlanEdge, region: PlanRegion): boolean {
   const middle = midpoint(edge.from, edge.to)
   return (
     pointInRegion(middle, region) &&
@@ -90,7 +41,7 @@ function keepsFootprintEdge(edge: Edge, region: PlanRegion): boolean {
  * along a footprint side, with both ends on it, stays only when the two run opposite ways, so the
  * region lies on one side and the footprint on the other.
  */
-function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
+function keepsRegionEdge(edge: PlanEdge, footprint: readonly Point[]): boolean {
   const shared = sideAlong(edge, footprint)
   if (shared === undefined) return !pointInPolygon(midpoint(edge.from, edge.to), footprint)
   return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
@@ -100,11 +51,11 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
  * The chain of edges from `start`, each taken from `unused`. It stops at the edge that returns
  * to its start, or, left open, where no unused edge continues it.
  */
-function chainFrom(start: Edge, unused: Set<Edge>): Edge[] {
-  const chain: Edge[] = []
-  let edge: Edge | undefined = start
+function chainFrom(start: PlanEdge, unused: Set<PlanEdge>): PlanEdge[] {
+  const chain: PlanEdge[] = []
+  let edge: PlanEdge | undefined = start
   while (edge !== undefined) {
-    const current: Edge = edge
+    const current: PlanEdge = edge
     unused.delete(current)
     chain.push(current)
     edge = pointsCoincide(current.to, start.from)
@@ -115,9 +66,9 @@ function chainFrom(start: Edge, unused: Set<Edge>): Edge[] {
 }
 
 /** The chains the edges link into, each edge used once and the first match taken at a junction. */
-function linkedChains(edges: readonly Edge[]): Edge[][] {
+function linkedChains(edges: readonly PlanEdge[]): PlanEdge[][] {
   const unused = new Set(edges)
-  const chains: Edge[][] = []
+  const chains: PlanEdge[][] = []
   for (const start of edges) {
     if (unused.has(start)) chains.push(chainFrom(start, unused))
   }
@@ -125,7 +76,7 @@ function linkedChains(edges: readonly Edge[]): Edge[][] {
 }
 
 /** Whether the chain's last edge returns to the start of its first. */
-function closesOnItself(chain: readonly Edge[]): boolean {
+function closesOnItself(chain: readonly PlanEdge[]): boolean {
   const first = chain[0]
   const last = chain.at(-1)
   return first !== undefined && last !== undefined && pointsCoincide(last.to, first.from)
@@ -158,7 +109,7 @@ function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
  * corner it coincides with, or else its foot on the region edge it touches. Undefined when the
  * corner lies farther than the tolerance from the region.
  */
-function weldedCorner(corner: Point, regionEdges: readonly Edge[]): Point | undefined {
+function weldedCorner(corner: Point, regionEdges: readonly PlanEdge[]): Point | undefined {
   const nearCorner = regionEdges.find((edge) => pointsCoincide(edge.from, corner))
   if (nearCorner !== undefined) return nearCorner.from
   const nearEdge = regionEdges.find((edge) =>
@@ -175,7 +126,7 @@ function weldedCorner(corner: Point, regionEdges: readonly Edge[]): Point | unde
  * and cuts the notch a flush stack cuts, and then each corner welds. A corner the shift carries
  * off the region keeps its own weld, so a side already flush with a face stays on it.
  */
-function weldedFootprint(footprint: readonly Point[], regionEdges: readonly Edge[]): Point[] {
+function weldedFootprint(footprint: readonly Point[], regionEdges: readonly PlanEdge[]): Point[] {
   const welds = footprint.map((corner) => weldedCorner(corner, regionEdges))
   const shifts = footprint.map((corner, index) => subtract(welds[index] ?? corner, corner))
   const largest = shifts.reduce((longest, shift) =>

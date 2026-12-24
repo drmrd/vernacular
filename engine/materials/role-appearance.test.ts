@@ -104,4 +104,29 @@ describe('depth-bias ladder', () => {
     expect(furnitureBase.polygonOffsetUnits).toBeGreaterThan(groundPlane.polygonOffsetUnits ?? 0)
     expect(reveal.polygonOffsetUnits).toBeGreaterThan(furnitureBase.polygonOffsetUnits ?? 0)
   })
+
+  it('pushes the slab base back so the ceiling in its plane draws in front', () => {
+    const slabBase = roleMaterialParameters('slabBase')
+
+    expect(slabBase.polygonOffset).toBe(true)
+    expect(slabBase.polygonOffsetFactor).toBeGreaterThan(0)
+    expect(slabBase.polygonOffsetUnits).toBeGreaterThan(0)
+    // The ceiling of a room draws `base` and that of a porch draws `trim`: both stay in front,
+    // and so do the walls and fills that share the `base` role.
+    for (const role of ['base', 'trim'] as const) {
+      expect(roleMaterialParameters(role).polygonOffset ?? false, role).toBe(false)
+    }
+    // No farther than the first rung: more lets what stands behind the base show through it.
+    const firstRung = slabTopDepthBiasParameters()
+    expect(slabBase.polygonOffsetFactor).toBeLessThanOrEqual(firstRung.polygonOffsetFactor!)
+    expect(slabBase.polygonOffsetUnits).toBeLessThanOrEqual(firstRung.polygonOffsetUnits!)
+  })
+
+  it('gives the slab base the look of the base role, under its own name', () => {
+    const slabBase = roleMaterialParameters('slabBase')
+
+    expect(slabBase.name).toBe('slabBase')
+    expect(slabBase.color).toBe(NEUTRAL_COLOR)
+    expect(slabBase.transparent ?? false).toBe(false)
+  })
 })

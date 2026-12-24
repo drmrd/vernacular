@@ -5,9 +5,11 @@ import type {
   RoomCutShape,
 } from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
+import { floorBelowOf } from '../model/floor-above'
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { floorStructureDepthOverFloorBelow } from './floor-slab'
 import type { PlacedBodiesOfProject } from './overlapping-roof-bodies'
 import type {
   DimensionSceneNode,
@@ -22,6 +24,19 @@ import type {
 } from './scene-graph'
 import { sceneGraphOf } from './scene-graph-of'
 
+/** What the room nodes of one floor are derived from. */
+export interface FloorRoomSource {
+  readonly floor: Floor
+  readonly geometry: FloorPlanGeometry
+  /** The `floorStructureDepthOverFloorBelow` of the floor. */
+  readonly floorStructureDepth: number | undefined
+  /** The rooms of the floor that the depth reaches down to, empty when no floor lies below. */
+  readonly roomsBelow: FloorPlanGeometry['rooms']
+}
+
+/** One list for every floor with no floor below, so a cache can compare it by reference. */
+const NO_ROOMS: FloorPlanGeometry['rooms'] = []
+
 /**
  * How the scene graph derives each kind of node. The pure projection supplies one
  * function per kind; the memoized deriver replaces members with cached ones.
@@ -31,8 +46,7 @@ export interface SceneNodeDerivations {
   readonly wallNodes: (floor: Floor) => WallSceneNode[]
   readonly planGeometry: (floor: Floor, records: Project['roomRecords']) => FloorPlanGeometry
   readonly roomNodes: (
-    floor: Floor,
-    geometry: FloorPlanGeometry,
+    source: FloorRoomSource,
     cutShapes: readonly RoomCutShape[],
   ) => RoomSceneNode[]
   readonly underlayNodes: (floor: Floor) => UnderlaySceneNode[]
@@ -87,6 +101,27 @@ function cutShapesOn(floor: Floor, shapes: readonly RoomCutShape[]): RoomCutShap
   return shapes.filter(({ floorId }) => floorId === floor.id)
 }
 
+/** What the rooms of each floor are derived from, in floor order. */
+function floorRoomSourcesOf(
+  { floors, roomRecords }: Project,
+  planGeometryOf: SceneNodeDerivations['planGeometry'],
+): FloorRoomSource[] {
+  const floorsWithGeometry = floors.map((floor) => ({
+    floor,
+    geometry: planGeometryOf(floor, roomRecords),
+  }))
+  return floorsWithGeometry.map(({ floor, geometry }) => {
+    const belowId = floorBelowOf(floors, floor)
+    const below = floorsWithGeometry.find((candidate) => candidate.floor.id === belowId)
+    return {
+      floor,
+      geometry,
+      floorStructureDepth: floorStructureDepthOverFloorBelow(floors, floor),
+      roomsBelow: below?.geometry.rooms ?? NO_ROOMS,
+    }
+  })
+}
+
 /**
  * Assembles a scene graph from a project with the given derivations. This is the
  * one place that lists the fields of a `SceneGraph`; both the pure projection and
@@ -99,25 +134,22 @@ export function assembleSceneGraph(
   derive: SceneNodeDerivations,
   kindDerivers: readonly KindNodeDeriver[],
 ): SceneGraph {
-  const floorsWithGeometry = project.floors.map((floor) => ({
-    floor,
-    geometry: derive.planGeometry(floor, project.roomRecords),
-  }))
-  const planGeometry = floorsWithGeometry.map(({ geometry }) => geometry)
+  const roomSources = floorRoomSourcesOf(project, derive.planGeometry)
+  const planGeometry = roomSources.map(({ geometry }) => geometry)
   const elements = deriveElementsOfKinds(project, kindDerivers, {
     planGeometry,
     placedBodies: derive.placedBodies(project),
   })
   const roomCuts = roomCutsOf(elements, kindDerivers)
-  const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
-    derive.roomNodes(floor, geometry, cutShapesOn(floor, roomCuts)),
+  const roomsByFloor = roomSources.map((source) =>
+    derive.roomNodes(source, cutShapesOn(source.floor, roomCuts)),
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
     walls: project.floors.flatMap((floor) => derive.wallNodes(floor)),
     rooms: roomsByFloor.flat(),
     underlays: project.floors.flatMap((floor) => derive.underlayNodes(floor)),
-    openings: floorsWithGeometry.flatMap(({ floor, geometry }, index) =>
+    openings: roomSources.flatMap(({ floor, geometry }, index) =>
       derive.openingNodes(floor, roomsByFloor[index] ?? [], geometry),
     ),
     dimensions: project.floors.flatMap((floor) => derive.dimensionNodes(floor)),

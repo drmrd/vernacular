@@ -150,6 +150,19 @@ function roofFinishesPaintStore(): Record<string, SurfaceTreatment> {
   ])
 }
 
+// The ground floor of the `story-joint` scene. Its ceiling shares a plane with the underside of
+// the floor structure above, so a color far from the unfinished one shows any flicker between them.
+const STORY_JOINT_GROUND_FLOOR_ID = 'ground'
+
+function storyJointPaintStore(): Record<string, SurfaceTreatment> {
+  return {
+    [surfaceKey({ kind: 'ceiling', floorId: STORY_JOINT_GROUND_FLOOR_ID })]: solidTreatment(
+      colorFromHex(DEMO_FLOOR_HEX),
+      'matte',
+    ),
+  }
+}
+
 // The fixed paint stores, by their `?paint=` value.
 const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatment>> = new Map([
   ['demo', demoPaintStore],
@@ -157,6 +170,7 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
   ['daylight-white', daylightWhitePaintStore],
   ['drafting-charcoal', draftingCharcoalPaintStore],
   ['roof-finishes', roofFinishesPaintStore],
+  ['story-joint', storyJointPaintStore],
 ])
 
 const TILED_IMAGE_PREFIX = 'tiled-image:'
@@ -188,7 +202,8 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
  * base color with contrasting finishes, `'roof-finishes'` finishes the roof of a roof
- * harness scene in wood shingles with a slate south plane, a bare six-hex-digit value paints
+ * harness scene in wood shingles with a slate south plane, `'story-joint'` paints the
+ * ground-floor ceiling of the `story-joint` scene, a bare six-hex-digit value paints
  * just the floor with that color, `exterior:` and six hex digits paint the exterior side of
  * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
  * named role's surfaces a tiled-image finish with the harness tint

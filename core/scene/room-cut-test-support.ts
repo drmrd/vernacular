@@ -41,21 +41,25 @@ export function stackEndingAt(id: string, position: Point, heightAboveRoof: numb
   return { ...stackAt(position), id, heightAboveRoof }
 }
 
-/** Four walls that close a rectangle with its minimum corner at `min`, with ids `<prefix>-0` to `<prefix>-3`. */
-export function rectangleWalls(prefix: string, min: Point, size: Size): Wall[] {
-  const { width, depth } = size
-  const corners: Point[] = [
-    min,
-    { x: min.x + width, y: min.y },
-    { x: min.x + width, y: min.y + depth },
-    { x: min.x, y: min.y + depth },
-  ]
+/** One wall from each corner of a closed outline to the next, with ids `<prefix>-<index>`. */
+export function wallsAround(prefix: string, corners: readonly Point[]): Wall[] {
   return corners.map((corner, index) =>
     createWall(corner, corners[(index + 1) % corners.length]!, {
       id: `${prefix}-${index}`,
       thickness: WALL_THICKNESS_MM,
     }),
   )
+}
+
+/** Four walls that close a rectangle with its minimum corner at `min`, with ids `<prefix>-0` to `<prefix>-3`. */
+export function rectangleWalls(prefix: string, min: Point, size: Size): Wall[] {
+  const { width, depth } = size
+  return wallsAround(prefix, [
+    min,
+    { x: min.x + width, y: min.y },
+    { x: min.x + width, y: min.y + depth },
+    { x: min.x, y: min.y + depth },
+  ])
 }
 
 export function projectOf(floors: readonly Floor[], chimneys: readonly Chimney[] = []): Project {

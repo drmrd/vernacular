@@ -9,6 +9,8 @@ export type SurfaceRole =
   | 'reveal'
   | 'top'
   | 'base'
+  // The role for the underside of a floor slab, which takes no finish.
+  | 'slabBase'
   | 'leaf'
   | 'glass'
   // The neutral role for the wall-junction fill's faces.

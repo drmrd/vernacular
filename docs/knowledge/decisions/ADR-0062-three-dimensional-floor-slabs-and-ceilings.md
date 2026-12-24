@@ -32,6 +32,7 @@ related:
     decisions/ADR-0026-room-derivation-planar-face-enumeration,
     decisions/ADR-0034-future-direction-extensibility-seams,
     decisions/ADR-0004-three-js-r3f-webgpu,
+    decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
   ]
 sourceFiles:
   [
@@ -47,7 +48,7 @@ sourceFiles:
     e2e/tests/scene-visual-regression.spec.ts,
   ]
 status: current
-updated: 2026-06-12
+updated: 2026-12-24
 ---
 
 # ADR-0062: Per-room floor slabs and ceilings, built planar-horizontal behind additive surface seams
@@ -65,6 +66,14 @@ slice 4 (ceilings and per-room floors). The slice specification
 foundation spec are authoritative for scope; this record captures the decisions
 specific to floor slabs and ceilings, and the seams that keep the harder surface
 cases additive.
+
+> Superseded in part by
+> [[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]
+> on 2026-12-24. The 250 mm placeholder is now the slab thickness only of the lowest floor, and of a
+> floor less than 50 mm above the wall tops below. Any other slab reaches down to those wall tops.
+> The builder reads the thickness through `roomSlabThickness(node)`, and the underside of a slab
+> draws the `slabBase` role in place of `base`. A slab is also no longer one mesh: the underside is
+> a mesh of its own, and over a story below so are the sides along the outline.
 
 ## Context
 

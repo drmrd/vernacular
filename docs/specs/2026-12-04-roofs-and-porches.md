@@ -57,7 +57,9 @@ Section 16 says how each can be added to this model later.
   as `paint`. A `Floor` holds `elevation`, `defaultCeilingHeight`, walls, openings, dimensions,
   and furniture (`core/model/types.ts`). Rooms are derived from walls and are never stored.
 - **Heights.** A wall is as high as its floor's `defaultCeilingHeight`
-  (`core/scene/wall-height.ts`). The floor slab is a 250 mm placeholder (ADR-0062). Plan
+  (`core/scene/wall-height.ts`). The slab of the lowest floor is a 250 mm placeholder (ADR-0062),
+  and the slab of a higher floor reaches down to the wall tops below it, or keeps the placeholder
+  where that gap is under 50 mm (ADR-0295). Plan
   millimeters map to the Y-up world through `planToWorld` (`core/scene/plan-to-world.ts`), and
   each floor's group sits at its `elevation`.
 - **Scene graph.** `assembleSceneGraph` (`core/scene/scene-graph-assembly.ts`) is the one place

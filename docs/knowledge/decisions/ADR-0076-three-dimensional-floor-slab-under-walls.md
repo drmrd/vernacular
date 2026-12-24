@@ -9,6 +9,7 @@ related:
     decisions/ADR-0061-three-dimensional-wall-shell-junctions-and-visual-tier,
     decisions/ADR-0026-room-derivation-planar-face-enumeration,
     decisions/ADR-0034-future-direction-extensibility-seams,
+    decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
   ]
 sourceFiles:
   [
@@ -20,7 +21,7 @@ sourceFiles:
     engine/scene/room-builder.ts,
   ]
 status: current
-updated: 2026-06-14
+updated: 2026-12-24
 ---
 
 # ADR-0076: Floor slab reaches the outer wall faces
@@ -31,6 +32,12 @@ Accepted. A polish item on the three-dimensional preview, issue #124 from the
 product owner's backlog. It extends the floor slab of
 [[ADR-0062-three-dimensional-floor-slabs-and-ceilings]] and reuses the room
 derivation of [[ADR-0026-room-derivation-planar-face-enumeration]].
+
+Note, 2026-12-24: over a story below, the sides of the slab along the outer boundary are now a mesh
+of their own that carries no floor surface, and no side stands where the slab meets another room.
+The base cap of every slab is a mesh of its own
+([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
+The boundary itself is unchanged.
 
 ## Context
 

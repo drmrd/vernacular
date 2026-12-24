@@ -3,6 +3,7 @@ import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { dimensionLength } from '../geometry/dimension'
+import type { PlanEdge } from '../geometry/ring-edges'
 import type { WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
@@ -14,7 +15,7 @@ import { openingProjection } from './opening-projection'
 import { withRoomSide } from './opening-room-side'
 import { placedBodiesOfProject } from './overlapping-roof-bodies'
 import { cutRoomNode, type RoomCut } from './room-cut'
-import { roomNodesFromPlanGeometry } from './room-nodes'
+import { roomNodesFromPlanGeometry, withSidesOverCeiling } from './room-nodes'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
 import { deriveWallNodesForFloor } from './wall-node'
@@ -95,6 +96,13 @@ export interface RoomSceneNode extends ElementSceneNode {
    */
   outerPolygon?: Point[]
   area: number
+  /**
+   * The depth in millimeters of the floor structure under the room, down to the wall tops of the
+   * floor below; a gap under 50 mm gives the `DEFAULT_FLOOR_SLAB_THICKNESS_MM` placeholder. A
+   * project's scene graph omits it when no floor lies below. `deriveRoomNodesForFloor` omits it
+   * for every floor.
+   */
+  slabThickness?: number
   name?: string
   /** The id of the room record the room is bound to; absent for a room with no record. */
   recordId?: string
@@ -102,6 +110,17 @@ export interface RoomSceneNode extends ElementSceneNode {
   openToSky?: boolean
   /** Interior void rings in floor-plan space, mirroring the derived room's holes. */
   holes?: Point[][]
+  /**
+   * The stretches of `outerPolygon` with another room of the floor just outside them: inside that
+   * room's `outerPolygon` and in none of its `holes`. Absent when there are none.
+   */
+  readonly sharedSides?: readonly PlanEdge[]
+  /**
+   * The stretches of `outerPolygon` that lie over a ceiling of the floor below: inside the
+   * `clearPolygon` of a room there that is not open to the sky, not along its edge, and in none of
+   * its `holes`. Absent when there are none, and on every node of `deriveRoomNodesForFloor`.
+   */
+  readonly sidesOverCeiling?: readonly PlanEdge[]
   /** What element footprints leave of the room; absent when none overlaps it. */
   readonly cut?: RoomCut
   /**
@@ -344,7 +363,12 @@ export function deriveFurnitureNode(
   }
 }
 
-/** The floor's room nodes before any element cuts them, so `area` is the uncut area. */
+/**
+ * The floor's room nodes before any element cuts them, so `area` is the uncut area. It sees one
+ * floor, so it omits `slabThickness` and `sidesOverCeiling` for every floor, also one with a floor
+ * below. A project's scene graph sets them there, the thickness in millimeters, with the placeholder
+ * for a gap under 50 mm.
+ */
 export function deriveRoomNodesForFloor(
   floor: Floor,
   records?: Project['roomRecords'],
@@ -376,8 +400,10 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNodes: deriveWallNodesForFloor,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
-  roomNodes: (floor, geometry, cutShapes) =>
-    roomNodesFromPlanGeometry(floor, geometry).map((room) => cutRoomNode(room, cutShapes)),
+  roomNodes: ({ floor, geometry, floorStructureDepth, roomsBelow }, cutShapes) =>
+    roomNodesFromPlanGeometry(floor, geometry, floorStructureDepth).map((room) =>
+      cutRoomNode(withSidesOverCeiling(room, roomsBelow), cutShapes),
+    ),
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
   dimensionNodes: deriveDimensionNodesForFloor,

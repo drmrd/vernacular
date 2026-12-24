@@ -7,7 +7,8 @@ import { deriveSceneGraph, floorIdOf } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { GROUND_FLOOR_ID, UPPER_FLOOR_ID, twoFurnishedFloors } from './two-floor-cache-test-support'
 
-const NAMED_KINDS = ['wall', 'room', 'opening', 'furniture']
+/** A room node also reads the floor below it, for the depth of its floor structure. */
+const KINDS_THAT_IGNORE_THE_FLOOR_BELOW = ['wall', 'opening', 'furniture']
 const KINDS_THAT_READ_ONLY_THE_ID = ['opening', 'furniture', 'underlay', 'dimension']
 const KINDS_THAT_READ_THE_CEILING_HEIGHT = ['wall', 'room']
 const EVERY_KIND = [
@@ -131,10 +132,16 @@ describe('a warm scene graph deriver after the ceiling height of the ground floo
     expectSameNodes({ next: second, previous: first }, kindId, GROUND_FLOOR_ID)
   })
 
-  it.each(NAMED_KINDS)('keeps the %s nodes of the upper floor', (kindId) => {
+  it.each(KINDS_THAT_IGNORE_THE_FLOOR_BELOW)('keeps the %s nodes of the upper floor', (kindId) => {
     const { first, second } = warm(before, after)
 
     expectSameNodes({ next: second, previous: first }, kindId, UPPER_FLOOR_ID)
+  })
+
+  it('derives the room nodes of the upper floor again, for the new depth under them', () => {
+    const { first, second } = warm(before, after)
+
+    expectOtherNodes({ next: second, previous: first }, 'room', UPPER_FLOOR_ID)
   })
 
   it('derives the same scene graph as a cold derivation', () => {
@@ -149,14 +156,28 @@ describe('a warm scene graph deriver after the elevation of the ground floor cha
   const after = withGround(before, { elevation: NEW_ELEVATION_MM })
 
   it.each(KINDS_THAT_READ_ONLY_THE_ID.concat(KINDS_THAT_READ_THE_CEILING_HEIGHT))(
-    'keeps the %s nodes of both floors',
+    'keeps the %s nodes of the ground floor',
     (kindId) => {
       const { first, second } = warm(before, after)
 
       expectSameNodes({ next: second, previous: first }, kindId, GROUND_FLOOR_ID)
+    },
+  )
+
+  it.each(KINDS_THAT_READ_ONLY_THE_ID.concat('wall'))(
+    'keeps the %s nodes of the upper floor',
+    (kindId) => {
+      const { first, second } = warm(before, after)
+
       expectSameNodes({ next: second, previous: first }, kindId, UPPER_FLOOR_ID)
     },
   )
+
+  it('derives the room nodes of the upper floor again, for the new depth under them', () => {
+    const { first, second } = warm(before, after)
+
+    expectOtherNodes({ next: second, previous: first }, 'room', UPPER_FLOOR_ID)
+  })
 
   it('gives the ground floor node the new elevation', () => {
     const { second } = warm(before, after)
@@ -194,15 +215,19 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
     return { project, dispatcher, derive, graph, oldHeight: wallHeights(graph, GROUND_FLOOR_ID) }
   }
 
-  function expectGroundRoomsAndWallsRebuiltAndTheRestKept(next: SceneGraph, previous: SceneGraph) {
+  function expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(
+    next: SceneGraph,
+    previous: SceneGraph,
+  ) {
     for (const kindId of ['wall', 'room']) {
       expectOtherNodes({ next: next, previous: previous }, kindId, GROUND_FLOOR_ID)
     }
     for (const kindId of ['opening', 'furniture']) {
       expectSameNodes({ next: next, previous: previous }, kindId, GROUND_FLOOR_ID)
     }
-    for (const kindId of NAMED_KINDS)
+    for (const kindId of KINDS_THAT_IGNORE_THE_FLOOR_BELOW)
       expectSameNodes({ next: next, previous: previous }, kindId, UPPER_FLOOR_ID)
+    expectOtherNodes({ next: next, previous: previous }, 'room', UPPER_FLOOR_ID)
   }
 
   it('gives the new height to the floor and rebuilds only the nodes that read it', () => {
@@ -213,7 +238,7 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
 
     expect(new Set(wallHeights(next, GROUND_FLOOR_ID))).toEqual(new Set([NEW_CEILING_HEIGHT_MM]))
     expect(wallHeights(next, UPPER_FLOOR_ID)).toEqual(wallHeights(graph, UPPER_FLOOR_ID))
-    expectGroundRoomsAndWallsRebuiltAndTheRestKept(next, graph)
+    expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(next, graph)
     expect(next).toEqual(deriveSceneGraph(project))
   })
 
@@ -226,7 +251,7 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
     const next = derive(project)
 
     expect(wallHeights(next, GROUND_FLOOR_ID)).toEqual(oldHeight)
-    expectGroundRoomsAndWallsRebuiltAndTheRestKept(next, raised)
+    expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(next, raised)
     expect(next).toEqual(deriveSceneGraph(project))
   })
 
@@ -241,7 +266,7 @@ describe('a warm scene graph deriver that follows a floor ceiling height command
     const next = derive(project)
 
     expect(new Set(wallHeights(next, GROUND_FLOOR_ID))).toEqual(new Set([NEW_CEILING_HEIGHT_MM]))
-    expectGroundRoomsAndWallsRebuiltAndTheRestKept(next, undone)
+    expectOnlyTheNodesThatReadTheGroundCeilingRebuilt(next, undone)
     expect(next).toEqual(deriveSceneGraph(project))
   })
 })

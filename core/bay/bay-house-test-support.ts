@@ -8,6 +8,8 @@ export const HOUSE_FLOOR_ID = 'ground'
 export const UPPER_FLOOR_ID = 'upper'
 /** The elevation of the upper floor of a house of two stories. */
 export const STOREY_MM = 3000
+/** The ceiling height of each story of the house, so the height of its wall tops. */
+export const HOUSE_CEILING_HEIGHT_MM = 2700
 export const HOUSE_WALL_THICKNESS_MM = 150
 const EAST_MM = 8000
 const NORTH_MM = 6000
@@ -82,7 +84,7 @@ export function houseFloor(bays: readonly Bay[] = [], changes: Partial<Floor> = 
   const floor = createFloor('Ground', {
     id: HOUSE_FLOOR_ID,
     walls: houseWalls(),
-    defaultCeilingHeight: 2700,
+    defaultCeilingHeight: HOUSE_CEILING_HEIGHT_MM,
   })
   return { ...floor, ...(bays.length === 0 ? {} : { bays: [...bays] }), ...changes }
 }

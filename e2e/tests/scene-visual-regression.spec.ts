@@ -282,3 +282,23 @@ test.describe('The building with every roof shape', () => {
     )
   })
 })
+
+test.describe('The joint between two stories', () => {
+  // An invented two-story house whose upper story overhangs its front and covers only part of the
+  // ground floor: a floor structure closes the joint, under two rooms that meet over the overhang.
+  test('renders a closed joint and an overhang over a porch to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=story-joint', snapshotOfPieces('scene-story-joint-webgl.png'))
+  })
+
+  // The painted ceiling of the ground-floor room lies in the plane of the underside of the floor
+  // structure above. Seen nearly edge-on, the ceiling must still be the one that shows.
+  test('renders a painted ceiling under a floor structure to a stable canvas', async ({ page }) => {
+    await captureShell(
+      page,
+      '&scene=story-joint-interior&paint=story-joint',
+      snapshotOfPieces('scene-story-joint-interior-webgl.png'),
+    )
+  })
+})

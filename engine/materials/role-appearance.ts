@@ -31,6 +31,13 @@ export const TRIM_COLOR = 0xece8df
 export const MASONRY_COLOR = 0x8f5a48
 /** A weathered gray-tan so a porch deck and its steps read as bare boards before a finish is chosen. */
 export const DECKING_COLOR = 0x9a8f80
+function depthBiasParameters(bias: {
+  factor: number
+  units: number
+}): THREE.MeshStandardMaterialParameters {
+  return { polygonOffset: true, polygonOffsetFactor: bias.factor, polygonOffsetUnits: bias.units }
+}
+
 /**
  * The slab top and the wall base share the Y = 0 finished-floor datum and overlap in plan under
  * every wall (ADR-0076), so the two coplanar faces z-fight on camera orbit. Push the slab top back
@@ -45,11 +52,7 @@ export const SLAB_TOP_DEPTH_BIAS = { factor: 1, units: 1 } as const
  * lives in one place rather than diverging per material path.
  */
 export function slabTopDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
-  return {
-    polygonOffset: true,
-    polygonOffsetFactor: SLAB_TOP_DEPTH_BIAS.factor,
-    polygonOffsetUnits: SLAB_TOP_DEPTH_BIAS.units,
-  }
+  return depthBiasParameters(SLAB_TOP_DEPTH_BIAS)
 }
 
 /**
@@ -65,17 +68,9 @@ export const GROUND_PLANE_DEPTH_BIAS = {
   units: SLAB_TOP_DEPTH_BIAS.units + 1,
 } as const
 
-/**
- * The polygon-offset fields that push the ground plane back in depth (see GROUND_PLANE_DEPTH_BIAS),
- * mirroring slabTopDepthBiasParameters so the convention lives in one place rather than diverging
- * per material path.
- */
+/** The polygon-offset fields that push the ground plane back in depth (see GROUND_PLANE_DEPTH_BIAS). */
 export function groundPlaneDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
-  return {
-    polygonOffset: true,
-    polygonOffsetFactor: GROUND_PLANE_DEPTH_BIAS.factor,
-    polygonOffsetUnits: GROUND_PLANE_DEPTH_BIAS.units,
-  }
+  return depthBiasParameters(GROUND_PLANE_DEPTH_BIAS)
 }
 
 /**
@@ -94,16 +89,11 @@ export const FURNITURE_BASE_DEPTH_BIAS = {
 
 /**
  * The polygon-offset fields that push the furniture base cap back in depth (see
- * FURNITURE_BASE_DEPTH_BIAS), mirroring slabTopDepthBiasParameters so the convention lives in one
- * place. The furniture builder spreads these into the base-cap material alongside its state
+ * FURNITURE_BASE_DEPTH_BIAS). The furniture builder spreads these into the base-cap material alongside its state
  * appearance, so only the cap is biased and the box sides and top stay unbiased.
  */
 export function furnitureBaseDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
-  return {
-    polygonOffset: true,
-    polygonOffsetFactor: FURNITURE_BASE_DEPTH_BIAS.factor,
-    polygonOffsetUnits: FURNITURE_BASE_DEPTH_BIAS.units,
-  }
+  return depthBiasParameters(FURNITURE_BASE_DEPTH_BIAS)
 }
 
 /**
@@ -121,16 +111,28 @@ export const REVEAL_DEPTH_BIAS = {
 } as const
 
 /**
- * The polygon-offset fields that push the window reveal back in depth (see REVEAL_DEPTH_BIAS),
- * mirroring slabTopDepthBiasParameters so the convention lives in one place. The reveal role spreads
- * these into its material spec so only the reveal faces are biased and the flush sash leaf wins.
+ * The polygon-offset fields that push the window reveal back in depth (see REVEAL_DEPTH_BIAS).
+ * The reveal role spreads these into its material spec so only the reveal faces are biased and the
+ * flush sash leaf wins.
  */
 export function revealDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
-  return {
-    polygonOffset: true,
-    polygonOffsetFactor: REVEAL_DEPTH_BIAS.factor,
-    polygonOffsetUnits: REVEAL_DEPTH_BIAS.units,
-  }
+  return depthBiasParameters(REVEAL_DEPTH_BIAS)
+}
+
+/**
+ * The base of an upper floor slab lies `SLAB_SIDE_FACE_INSET_MM` above the wall tops of the story
+ * below, too close to the plane of that story's room ceilings and porch ceilings for depth to tell
+ * them apart, and it faces down as they do. Those ceilings are what the viewer should see and they
+ * are unbiased, so the slab base takes the first rung behind them. This contest has a plane of its
+ * own, so the rung does not continue the Y = 0 ladder. It must stay low: at a low angle a larger
+ * offset would show the walls of the upper story, which stand only the slab depth farther back,
+ * through the slab base.
+ */
+export const SLAB_BASE_DEPTH_BIAS = { factor: 1, units: 1 } as const
+
+/** The polygon-offset fields that push the slab base back in depth (see SLAB_BASE_DEPTH_BIAS). */
+export function slabBaseDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
+  return depthBiasParameters(SLAB_BASE_DEPTH_BIAS)
 }
 
 export function gutterLiningRole(liner: GutterLiner): SurfaceRole {
@@ -141,8 +143,9 @@ export function gutterLiningRole(liner: GutterLiner): SurfaceRole {
  * The standard-material parameters for each surface role that departs from the neutral default.
  * Glass is transparent and writes no depth so it blends without occluding the room behind it; the
  * fill parts are thin boxes whose face orientation depends on the opening normal sign, so leaf and
- * glass render double-sided rather than pinning a per-opening winding. The 'top' and 'reveal' roles
- * spread in their depth-bias offsets so the coincident faces they sit behind win the depth contest.
+ * glass render double-sided rather than pinning a per-opening winding. The 'top', 'slabBase', and
+ * 'reveal' roles spread in their depth-bias offsets so the coincident faces they sit behind win the
+ * depth contest.
  * The depth-bias helpers are pure and constant-derived, so this table is evaluated once at load.
  */
 const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMaterialParameters>> =
@@ -188,6 +191,11 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
       color: NEUTRAL_COLOR,
       name: 'top',
       ...slabTopDepthBiasParameters(),
+    },
+    slabBase: {
+      color: NEUTRAL_COLOR,
+      name: 'slabBase',
+      ...slabBaseDepthBiasParameters(),
     },
     reveal: {
       color: NEUTRAL_COLOR,
