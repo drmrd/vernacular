@@ -133,6 +133,37 @@ describe('composeReleaseNotes over the length limit', () => {
     expect(bytes(notes.text)).toBeLessThanOrEqual(limitBytes)
   })
 
+  it('leaves out one more entry each time the limit is one byte too small, down to none', () => {
+    const accented = Array.from({ length: 12 }, () => 'é'.repeat(LONG_TEXT_LENGTH))
+    const groups = [{ title: 'Features', entries: accented }]
+    let { text } = compose(groups)
+
+    for (let expected = 1; expected <= accented.length; expected += 1) {
+      const limitBytes = bytes(text) - 1
+      const notes = compose(groups, { limitBytes })
+
+      expect(notes.omitted).toBe(expected)
+      expect(bytes(notes.text)).toBeLessThanOrEqual(limitBytes)
+      text = notes.text
+    }
+
+    expect(text.endsWith(`### Features\n\n${moreLine(accented.length)}\n`)).toBe(true)
+    const limitBytes = bytes(text) - 1
+    expect(() => compose(groups, { limitBytes })).toThrow(
+      `The summary and the breaking changes do not fit in release notes of ${limitBytes} bytes`,
+    )
+  })
+
+  it('keeps cutting when the "more" line is longer than the entry it replaces', () => {
+    const groups = [{ title: 'Features', entries: Array.from({ length: 5 }, () => 'a') }]
+    const limitBytes = bytes(compose(groups).text) - 1
+
+    const notes = compose(groups, { limitBytes })
+
+    expect(notes.omitted).toBe(2)
+    expect(bytes(notes.text)).toBeLessThanOrEqual(limitBytes)
+  })
+
   it('never cuts breaking changes, even when fewer features than those are left', () => {
     const breaking = breakingChanges(500)
 
