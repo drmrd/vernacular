@@ -1,0 +1,29 @@
+import type { CameraPose } from '../../core'
+import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
+import { BOX_GUTTER_CAMERA_POSE } from './box-gutter-harness-fixtures'
+import { EVERY_ROOF_CAMERA_POSES } from './every-roof-harness-fixtures'
+import type { HarnessScene } from './harness-fixtures'
+import { STORY_JOINT_CAMERA_POSES } from './story-joint-harness-fixtures'
+
+// The geometries whose subject does not show in the standing auto-frame, each with its own pose.
+const GEOMETRY_CAMERA_POSES = new Map<HarnessScene, CameraPose>([
+  ['adjacent-rooms', ADJACENT_ROOMS_CAMERA_POSE],
+  ['box-gutter-house', BOX_GUTTER_CAMERA_POSE],
+  ...EVERY_ROOF_CAMERA_POSES,
+  ...STORY_JOINT_CAMERA_POSES,
+])
+
+/**
+ * The single place the harness camera is chosen. Precedence: a named environment
+ * state's own `cameraPose` (an interior view through a window) wins; failing that, a
+ * per-geometry override (the adjacent-rooms view of the shared slab underside from
+ * below the floor datum, ADR-0150, the view down into a box gutter, a view of one side of the
+ * every-roof building, or a view of the story joint from outside or inside); failing both, undefined, so the state auto-frames its own
+ * bounds. Every other geometry frames its own bounds.
+ */
+export function resolveHarnessCameraPose(
+  scene: HarnessScene,
+  environment?: { cameraPose?: CameraPose },
+): CameraPose | undefined {
+  return environment?.cameraPose ?? GEOMETRY_CAMERA_POSES.get(scene)
+}

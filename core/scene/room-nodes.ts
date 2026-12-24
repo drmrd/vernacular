@@ -1,7 +1,7 @@
 import { roomElementOf } from '../topology/rooms'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorFields } from './floor-fields'
-import { sharedSidesOf, sidesOverCeilingOf, type CeilingArea } from './room-shared-sides'
+import { sharedSidesOf, sidesOverCeilingOf, type CeilingArea } from './room-outline-stretches'
 import type { RoomSceneNode } from './scene-graph'
 
 export function roomNodesFromPlanGeometry(

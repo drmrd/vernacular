@@ -12,10 +12,7 @@ import {
   type Site,
   type SurfaceTreatment,
 } from '../../core'
-import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
 import { useAssetRegistry } from './asset-registry-context'
-import { BOX_GUTTER_CAMERA_POSE } from './box-gutter-harness-fixtures'
-import { EVERY_ROOF_CAMERA_POSES } from './every-roof-harness-fixtures'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
 import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
 import type { SceneView } from '../../engine'
@@ -33,9 +30,9 @@ import {
   type ReadyFrameReport,
 } from './scene-harness-revisit'
 import { harnessStateKey } from './scene-harness-state-key'
+import { resolveHarnessCameraPose } from './scene-harness-camera-pose'
 import { SceneLighting } from './scene-lighting'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
-import { STORY_JOINT_CAMERA_POSES } from './story-joint-harness-fixtures'
 import type { MemoryInfoRenderer } from './renderer-memory-attributes'
 import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
 import type { TextureStatus } from './texture-cache'
@@ -47,6 +44,10 @@ import { useSurfaceTextures } from './use-surface-textures'
 // Re-exported so the fixtures' own module owns the geometry while every existing
 // import path (the bridge index, and thus app/) keeps resolving HarnessScene here.
 export type { HarnessScene }
+
+// Re-exported so the camera choice has its own module while its importers keep resolving here.
+// eslint-disable-next-line react-refresh/only-export-components -- the pure camera resolver stays part of this module's surface
+export { resolveHarnessCameraPose }
 
 // Deterministic fixture canvas size, pinned so the committed baseline is pixel-stable
 // across runs and machines. Kept small to keep the baseline PNG lightweight.
@@ -158,30 +159,6 @@ export interface HarnessEnvironment {
   // matches the app layer's HarnessEnvironmentState.cameraPose without the bridge
   // importing from app/.
   cameraPose?: CameraPose
-}
-
-// The geometries whose subject does not show in the standing auto-frame, each with its own pose.
-const GEOMETRY_CAMERA_POSES = new Map<HarnessScene, CameraPose>([
-  ['adjacent-rooms', ADJACENT_ROOMS_CAMERA_POSE],
-  ['box-gutter-house', BOX_GUTTER_CAMERA_POSE],
-  ...EVERY_ROOF_CAMERA_POSES,
-  ...STORY_JOINT_CAMERA_POSES,
-])
-
-/**
- * The single place the harness camera is chosen. Precedence: a named environment
- * state's own `cameraPose` (an interior view through a window) wins; failing that, a
- * per-geometry override (the adjacent-rooms view of the shared slab underside from
- * below the floor datum, ADR-0150, the view down into a box gutter, a view of one side of the
- * every-roof building, or a view of the story joint from outside or inside); failing both, undefined, so the state auto-frames its own
- * bounds. Every other geometry frames its own bounds.
- */
-// eslint-disable-next-line react-refresh/only-export-components -- the pure camera resolver ships beside the component that frames with it and this slice's test imports resolveHarnessCameraPose from ./scene-harness-view
-export function resolveHarnessCameraPose(
-  scene: HarnessScene,
-  environment?: HarnessEnvironment,
-): CameraPose | undefined {
-  return environment?.cameraPose ?? GEOMETRY_CAMERA_POSES.get(scene)
 }
 
 // Forwards the canonical environment override, when present, so its site,

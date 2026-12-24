@@ -14,7 +14,7 @@ type RoomArea = Pick<PlanRoom, 'outerPolygon' | 'holes'>
 export type CeilingArea = Pick<PlanRoom, 'clearPolygon' | 'holes' | 'openToSky'>
 
 /** Far enough from a side to cross another outline that runs along it within the length tolerance. */
-const JUST_OUTSIDE_MM = 2 * LENGTH_TOLERANCE_MM
+const PROBE_DISTANCE_MM = 2 * LENGTH_TOLERANCE_MM
 
 function boxesMeet(outline: readonly Point[], other: readonly Point[]): boolean {
   const bounds = planBoundsOf(outline)
@@ -22,7 +22,7 @@ function boxesMeet(outline: readonly Point[], other: readonly Point[]): boolean 
   return (
     bounds !== null &&
     otherBounds !== null &&
-    planBoundsOverlap(expandBounds(bounds, JUST_OUTSIDE_MM), otherBounds)
+    planBoundsOverlap(expandBounds(bounds, PROBE_DISTANCE_MM), otherBounds)
   )
 }
 
@@ -51,7 +51,7 @@ function besideMiddle({ from, to }: PlanEdge, distance: number): Point {
  */
 export function sharedSidesOf(room: RoomArea, rooms: readonly RoomArea[]): PlanEdge[] {
   const neighbors = nearbyRegions(room, rooms)
-  const outward = polygonArea(room.outerPolygon) < 0 ? JUST_OUTSIDE_MM : -JUST_OUTSIDE_MM
+  const outward = polygonArea(room.outerPolygon) < 0 ? PROBE_DISTANCE_MM : -PROBE_DISTANCE_MM
   return stretchesOf(room.outerPolygon, neighbors).filter((stretch) => {
     const justOutside = besideMiddle(stretch, outward)
     return neighbors.some((neighbor) => pointInRegion(justOutside, neighbor))
@@ -70,7 +70,9 @@ export function sidesOverCeilingOf(
     .filter((room) => room.openToSky !== true && boxesMeet(outline, room.clearPolygon))
     .map((room) => ({ outline: room.clearPolygon, holes: room.holes ?? [] }))
   return stretchesOf(outline, ceilings).filter((stretch) => {
-    const bothSides = [JUST_OUTSIDE_MM, -JUST_OUTSIDE_MM].map((side) => besideMiddle(stretch, side))
+    const bothSides = [PROBE_DISTANCE_MM, -PROBE_DISTANCE_MM].map((side) =>
+      besideMiddle(stretch, side),
+    )
     return ceilings.some((ceiling) => bothSides.every((point) => pointInRegion(point, ceiling)))
   })
 }
