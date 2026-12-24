@@ -1,31 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { houseFloor, southBay } from '../bay/bay-house-test-support'
-import type { Floor, Wall } from '../model/types'
-import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
+import type { Wall } from '../model/types'
 import { outdoorFaces } from './outdoor-faces'
 import {
   DEPTH_MM,
+  HOUSE_FACES,
   HOUSE_WALLS,
   WIDTH_MM,
   faceLines,
+  facesOf,
+  facesOfFloor,
   geometryWithRecord,
   ringWalls,
   roomRecord,
-  storyOf,
   wall,
 } from './outdoor-faces-test-support'
-
-const HOUSE_FACES = [
-  'east right 0 to 4000',
-  'north right 0 to 6000',
-  'south right 0 to 6000',
-  'west right 0 to 4000',
-]
-
-const facesOfFloor = (floor: Floor): string[] =>
-  faceLines(outdoorFaces(deriveFloorPlanGeometry(floor)))
-
-const facesOf = (walls: readonly Wall[]): string[] => facesOfFloor(storyOf(walls))
 
 const YARD_DEPTH_MM = 3000
 const YARD_NORTH_EAST = { x: WIDTH_MM, y: DEPTH_MM + YARD_DEPTH_MM }

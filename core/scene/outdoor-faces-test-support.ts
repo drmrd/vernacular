@@ -2,7 +2,7 @@ import { expect } from 'vitest'
 import { createFloor, createWall } from '../model/factories'
 import type { Floor, Point, RoomRecord, Wall } from '../model/types'
 import { deriveFloorPlanGeometry, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
-import type { OutdoorFace } from './outdoor-faces'
+import { outdoorFaces, type OutdoorFace } from './outdoor-faces'
 
 const FLOOR_ID = 'ground'
 const WALL_THICKNESS_MM = 100
@@ -36,6 +36,14 @@ export const HOUSE_WALLS: readonly Wall[] = [
   wall('west', NORTH_WEST, SOUTH_WEST),
 ]
 
+/** The lines of the faces of `HOUSE_WALLS`, which walls added beside them leave as they are. */
+export const HOUSE_FACES: readonly string[] = [
+  'east right 0 to 4000',
+  'north right 0 to 6000',
+  'south right 0 to 6000',
+  'west right 0 to 4000',
+]
+
 export function storyOf(walls: readonly Wall[]): Floor {
   return createFloor('Ground', { id: FLOOR_ID, walls: [...walls] })
 }
@@ -63,4 +71,12 @@ export function faceLines(faces: readonly OutdoorFace[]): string[] {
         `${wallId} ${side} ${Math.round(fromMm)} to ${Math.round(toMm)}`,
     )
     .sort()
+}
+
+export function facesOfFloor(floor: Floor): string[] {
+  return faceLines(outdoorFaces(deriveFloorPlanGeometry(floor)))
+}
+
+export function facesOf(walls: readonly Wall[]): string[] {
+  return facesOfFloor(storyOf(walls))
 }
