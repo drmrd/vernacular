@@ -1,4 +1,11 @@
-import type { PlanEdge, PlanRegion, Point, RoomCut, RoomSceneNode } from '../../core'
+import type {
+  OutlineWallFace,
+  PlanEdge,
+  PlanRegion,
+  Point,
+  RoomCut,
+  RoomSceneNode,
+} from '../../core'
 
 function pointsEqual(a: readonly Point[] | undefined, b: readonly Point[] | undefined): boolean {
   if (a === b) return true
@@ -55,6 +62,20 @@ function edgesEqual(
   return ringsEqual(a?.map(endsOf), b?.map(endsOf))
 }
 
+function wallFacesEqual(
+  a: readonly OutlineWallFace[] | undefined,
+  b: readonly OutlineWallFace[] | undefined,
+): boolean {
+  if (a === b) return true
+  return (
+    edgesEqual(a, b) &&
+    a?.every(({ wallId, side }, index) => {
+      const other = b?.[index]
+      return wallId === other?.wallId && side === other.side
+    }) === true
+  )
+}
+
 function outlinesEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
   return (
     pointsEqual(a.polygon, b.polygon) &&
@@ -62,7 +83,8 @@ function outlinesEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
     pointsEqual(a.outerPolygon, b.outerPolygon) &&
     ringsEqual(a.holes, b.holes) &&
     edgesEqual(a.sharedSides, b.sharedSides) &&
-    edgesEqual(a.sidesOverCeiling, b.sidesOverCeiling)
+    edgesEqual(a.sidesOverCeiling, b.sidesOverCeiling) &&
+    wallFacesEqual(a.outerWallFaces, b.outerWallFaces)
   )
 }
 

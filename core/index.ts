@@ -595,6 +595,7 @@ export type {
   WallSceneNode,
 } from './scene/scene-graph'
 export type { RoomCut } from './scene/room-cut'
+export type { OutlineWallFace } from './scene/room-outline-stretches'
 export {
   DIMENSION_NODE_PREFIX,
   FLOOR_NODE_PREFIX,
