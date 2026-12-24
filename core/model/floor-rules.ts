@@ -15,22 +15,23 @@ export const MINIMUM_FLOOR_STRUCTURE_DEPTH_MM = 50
  *  layered assembly (the construction profiles of ADR-0034) replaces the placeholder later. */
 export const DEFAULT_FLOOR_SLAB_THICKNESS_MM = 250
 
-/** Requires a ceiling height that a story can have. The sentence names the greatest in `units`. */
-export function requireCeilingHeight(height: number, units: UnitSystem): void {
+/** Requires a height above 0 and no more than the greatest, which the sentence names in `units`. */
+function requireHeight(height: number, units: UnitSystem, measured: 'ceiling' | 'story'): void {
   const greatest = formatLengthLimit(MAX_LENGTH_MM, preferencesForUnits(units))
   checkNumber(height, (value) => value > 0 && value <= MAX_LENGTH_MM, {
     rule: 'floor/height',
-    message: `The ceiling height must be above 0 and at most ${greatest}`,
+    message: `The ${measured} height must be above 0 and at most ${greatest}`,
   })
+}
+
+/** Requires a ceiling height that a story can have. */
+export function requireCeilingHeight(height: number, units: UnitSystem): void {
+  requireHeight(height, units, 'ceiling')
 }
 
 /** Requires a height that a story can be given, with the same greatest as a ceiling height. */
 export function requireStoryHeight(height: number, units: UnitSystem): void {
-  const greatest = formatLengthLimit(MAX_LENGTH_MM, preferencesForUnits(units))
-  checkNumber(height, (value) => value > 0 && value <= MAX_LENGTH_MM, {
-    rule: 'floor/height',
-    message: `The story height must be above 0 and at most ${greatest}`,
-  })
+  requireHeight(height, units, 'story')
 }
 
 /** The story height of a floor, requiring a floor above it. */
