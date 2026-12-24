@@ -8,7 +8,7 @@ import type {
   WallNetwork,
   WallSide,
 } from '../topology/floor-plan-geometry'
-import { isLoopEdge } from '../topology/wall-face-records'
+import { edgesByWallId } from '../topology/wall-face-records'
 
 /** A stretch of one side of a wall that stands in the weather. */
 export interface OutdoorFace {
@@ -22,10 +22,8 @@ export interface OutdoorFace {
 
 /** A part of a wall between two junctions, with the room on each side of it. */
 interface WallPiece {
-  /** The junction where the piece starts. */
-  from: number
-  /** The junction where the piece ends. */
-  to: number
+  fromJunction: number
+  toJunction: number
   fromMm: number
   toMm: number
   left: PlanRoom | undefined
@@ -40,7 +38,11 @@ function stretchesOf(
   return network.faces.find((face) => face.wallId === wallId && face.side === side)?.stretches ?? []
 }
 
-function wallPieces({ network, rooms }: FloorPlanGeometry, wall: NetworkWall): WallPiece[] {
+function wallPieces(
+  { network, rooms }: FloorPlanGeometry,
+  wall: NetworkWall,
+  edges: readonly NetworkEdge[],
+): WallPiece[] {
   const leftStretches = stretchesOf(network, wall.id, 'positive')
   const rightStretches = stretchesOf(network, wall.id, 'negative')
   const pieceOf = (edge: NetworkEdge): WallPiece => {
@@ -55,9 +57,9 @@ function wallPieces({ network, rooms }: FloorPlanGeometry, wall: NetworkWall): W
     }
     const left = roomAlong(leftStretches)
     const right = roomAlong(rightStretches)
-    return { from: edge.from, to: edge.to, fromMm, toMm, left, right }
+    return { fromJunction: edge.from, toJunction: edge.to, fromMm, toMm, left, right }
   }
-  return network.edges.filter((edge) => edge.wallId === wall.id && !isLoopEdge(edge)).map(pieceOf)
+  return edges.map(pieceOf)
 }
 
 /** True when the side has a room with no roof, or has no room while the other side has one. */
@@ -71,16 +73,17 @@ function isOutdoors(piece: WallPiece, side: OutdoorFace['side']): boolean {
 function joinedPieces(pieces: readonly WallPiece[]): WallPiece[] {
   return pieces.reduce<WallPiece[]>((joined, piece) => {
     const previous = joined[joined.length - 1]
-    return previous?.to === piece.from
-      ? [...joined.slice(0, -1), { ...previous, to: piece.to, toMm: piece.toMm }]
+    return previous?.toJunction === piece.fromJunction
+      ? [...joined.slice(0, -1), { ...previous, toJunction: piece.toJunction, toMm: piece.toMm }]
       : [...joined, piece]
   }, [])
 }
 
 /** The stretches of the wall sides of a story that stand in the weather, in wall order. */
 export function outdoorFaces(geometry: FloorPlanGeometry): OutdoorFace[] {
+  const edgesOfWall = edgesByWallId(geometry.network.edges)
   return geometry.network.walls.flatMap((wall) => {
-    const pieces = wallPieces(geometry, wall)
+    const pieces = wallPieces(geometry, wall, edgesOfWall.get(wall.id) ?? [])
     return (['left', 'right'] as const).flatMap((side) =>
       joinedPieces(pieces.filter((piece) => isOutdoors(piece, side))).map(({ fromMm, toMm }) => ({
         wallId: wall.id,

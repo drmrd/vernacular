@@ -83,7 +83,7 @@ export function isLoopEdge(edge: NetworkEdge): boolean {
  * The network's edges, grouped by the id of their wall, each group in network order. An edge
  * from a junction to itself bounds no stretch, so it is left out.
  */
-function edgesByWallId(edges: readonly NetworkEdge[]): Map<string, NetworkEdge[]> {
+export function edgesByWallId(edges: readonly NetworkEdge[]): Map<string, NetworkEdge[]> {
   const byWallId = new Map<string, NetworkEdge[]>()
   for (const edge of edges) {
     if (isLoopEdge(edge)) continue
