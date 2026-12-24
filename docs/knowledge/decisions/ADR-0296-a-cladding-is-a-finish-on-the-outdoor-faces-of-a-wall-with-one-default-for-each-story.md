@@ -94,7 +94,8 @@ revised if a ruling differs:
 The record was revised on the day it was written, after a review against the code and before
 anything was built. The review found that the first rule for an outdoor face clad walls that
 stand inside a room, and that the click rule could not be built as written. Decisions 1, 5, 7,
-and 10 are the revised ones.
+and 10 are the revised ones. A second check on the same day found that the click and the
+selection read different sides of a wall, so decision 5 now reads the whole wall or bay.
 
 The full design, with the tables a developer builds from, is the section "Exterior wall types
 and cladding finishes" of `docs/specs/2026-06-29-finishes-system.md`.
@@ -173,11 +174,15 @@ The band of host wall over a bay opening lies over no edge. The room runs on int
 the band has no outdoor face. Walls that close no room read as garden walls until the loop
 closes.
 
+Any loop of walls is a room, so garden walls that close a yard against the house change what the
+house wall faces. A closed yard counts as roofed until its room purpose is Courtyard or Light
+Well. A walled porch counts as roofed.
+
 This differs from an exterior run in three cases. A wall toward a courtyard has a room on both
-sides, and its courtyard face is still in the weather. A garden wall has a room on neither side
-and is outdoors on both. A wall inside a room has a room on neither side and is outdoors on
-neither. `exteriorWalls` keeps its meaning and its readers, so the near-wall fade still treats a
-wall toward a courtyard as indoors (#858).
+sides, and its courtyard face is still in the weather. A garden wall that closes no room has a
+room on neither side and is outdoors on both. A wall inside a room has a room on neither side
+and is outdoors on neither. `exteriorWalls` keeps its meaning and its readers, so the near-wall
+fade still treats a wall toward a courtyard as indoors (#858).
 
 ### 2. A cladding has two addresses
 
@@ -217,23 +222,30 @@ the same revision. The shape of the schema does not change.
 
 ### 5. The story is the first target
 
-The cladding target of a wall side with an outdoor face is the wall's own cladding when that
-side has one, and the story cladding when it has none. One table in the spec gives the active
-paint surface for every way to reach a wall. In short:
+The rule reads the whole wall or bay. When none of its outdoor faces has a cladding of its own,
+the target is the story. When any has one, a 3D click targets the exterior region of the clicked
+side, and a plan selection targets the first outdoor side or facet that has its own. One table in
+the spec gives the active paint surface for every way to reach a wall. In short:
 
-| What the user does                                       | Active paint surface                  |
-| -------------------------------------------------------- | ------------------------------------- |
-| Clicks an outdoor face in 3D, wall or bay not selected   | the cladding target of that side      |
-| Clicks an outdoor face of the selected wall or bay in 3D | the wall's own cladding on that side  |
-| Clicks a face toward a room, or the band over a bay      | the whole side, as before             |
-| Selects a wall with an outdoor face on the plan          | the cladding target of its first side |
-| Selects a wall with no outdoor face on the plan          | the whole left side, as before        |
-| Clicks the outside of a gable wall                       | the gable's own ref, as before        |
+| What the user does                                       | Own cladding on any outdoor face of the wall or bay | Active paint surface                                                    |
+| -------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| Clicks an outdoor face in 3D, wall or bay not selected   | no                                                  | the story cladding                                                      |
+| The same click                                           | yes                                                 | the exterior region of the clicked side                                 |
+| Clicks an outdoor face of the selected wall or bay in 3D | either                                              | the exterior region of the clicked side                                 |
+| Clicks a face toward a room, or the band over a bay      | does not matter                                     | the whole side, as before                                               |
+| Selects a wall or bay with an outdoor face on the plan   | no                                                  | the story cladding                                                      |
+| The same selection                                       | yes                                                 | the exterior region of the first outdoor side or facet that has its own |
+| Selects a wall with no outdoor face on the plan          | does not matter                                     | the whole left side, as before                                          |
+| Selects a bay with no outdoor face on the plan           | does not matter                                     | the left side of its first facet, as before                             |
+| Clicks the outside of a gable wall                       | does not matter                                     | the gable's own ref, as before                                          |
 
-The first side is the first with an outdoor face, left before right. The floor id of the story
-ref comes from the scene node of the wall. A selected wall owns the story ref of its story when
-that ref is its cladding target, so the target survives the selection change that follows a
-click.
+Sides are read left before right. The floor id of the story ref comes from the scene node of the
+wall. A wall or bay with an outdoor face owns the story ref of its story at a selection change
+only when none of its outdoor faces has its own cladding. The click and the selection ask the same
+question of the same wall, so a target that a click sets survives the selection change that
+follows it. "Apply texture" in the library is less strict: it accepts the story ref for any
+selected wall or bay with an outdoor face, so that "This story" stays usable on a wall that has
+its own cladding.
 
 The "Wall face" switch of the wall inspector offers Outside for a side with an outdoor face and
 keeps the letter for a side toward a room. Under Outside, "Applies to" offers "This story" and
@@ -379,7 +391,10 @@ cladding does not wait for it.
 - A story being drawn on a clad house shows its cladding on both sides of each wall until the
   walls close a room.
 - A facet of a bay window has no control for a cladding of its own until the bay inspector has
-  its Finish section. Until then it draws the story cladding.
+  its Finish section. Until then it draws the story cladding, unless a texture is applied to it
+  from the library.
+- A house wall along a yard or a porch loses its cladding when walls close the loop. In the yard
+  it returns when the room gets the purpose Courtyard or Light Well.
 - The strip between stories is not clad toward a courtyard.
 - A color pick on a patterned floor or roof no longer makes it a solid color. Tests of that
   behavior change with #1408.
