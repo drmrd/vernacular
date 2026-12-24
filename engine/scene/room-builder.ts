@@ -5,7 +5,9 @@ import {
   canonicalOuterLoop,
   ceilingHeight,
   leftNormal,
+  LENGTH_TOLERANCE_MM,
   planToWorld,
+  pointOnSegment,
   roomSlabThickness,
   shift,
   type PlanRegion,
@@ -58,36 +60,38 @@ function slabCapPositions(points: Point[], triangles: Triangle[], height: number
   return positions
 }
 
+/** A directed edge of a boundary loop, from its start to its end. */
+type Edge = readonly [Point, Point]
+
+function loopEdges(loop: readonly Point[]): Edge[] {
+  return loop.map((start, i) => [start, loop[(i + 1) % loop.length] as Point])
+}
+
 /**
- * Positions for the vertical sides connecting the top and bottom caps. Each side
+ * Positions for the vertical side connecting the top and bottom caps along one edge. The side
  * face is pulled `SLAB_SIDE_FACE_INSET_MM` inboard of its boundary edge, so two
  * adjacent rooms' faces along a shared wall centerline never share a plane. Each
  * edge is offset along its own inward normal with no corner miter, since the
  * corner divergence at a sub-millimeter offset is invisible. The top and base
  * caps still reach the boundary, so the footprint is unchanged.
  */
-function loopSidePositions(boundary: Point[], thickness: number): number[] {
+function edgeSidePositions([start, end]: Edge, thickness: number): number[] {
   const positions: number[] = []
   const bottomY = FLOOR_DATUM_Y - thickness
-  for (let i = 0; i < boundary.length; i += 1) {
-    const start = boundary[i] as Point
-    const end = boundary[(i + 1) % boundary.length] as Point
-    const inward = inwardEdgeNormal(start, end)
-    const insetStart = shift(start, inward, SLAB_SIDE_FACE_INSET_MM)
-    const insetEnd = shift(end, inward, SLAB_SIDE_FACE_INSET_MM)
-    pushWorldPoint(positions, insetEnd, bottomY)
-    pushWorldPoint(positions, insetEnd, FLOOR_DATUM_Y)
-    pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
-    pushWorldPoint(positions, insetStart, bottomY)
-    pushWorldPoint(positions, insetEnd, bottomY)
-    pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
-  }
+  const inward = inwardEdgeNormal(start, end)
+  const insetStart = shift(start, inward, SLAB_SIDE_FACE_INSET_MM)
+  const insetEnd = shift(end, inward, SLAB_SIDE_FACE_INSET_MM)
+  pushWorldPoint(positions, insetEnd, bottomY)
+  pushWorldPoint(positions, insetEnd, FLOOR_DATUM_Y)
+  pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
+  pushWorldPoint(positions, insetStart, bottomY)
+  pushWorldPoint(positions, insetEnd, bottomY)
+  pushWorldPoint(positions, insetStart, FLOOR_DATUM_Y)
   return positions
 }
 
-/** The vertical sides of every loop, outlines and the holes of a cut room alike. */
-function slabSidePositions(loops: Point[][], thickness: number): number[] {
-  return loops.flatMap((loop) => loopSidePositions(loop, thickness))
+function slabSidePositions(edges: Edge[], thickness: number): number[] {
+  return edges.flatMap((edge) => edgeSidePositions(edge, thickness))
 }
 
 /**
@@ -158,20 +162,40 @@ function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] 
   return caps.flatMap((cap) => [cap.boundary, ...cap.holeLoops])
 }
 
+function liesAlong(edge: Edge, [from, to]: Edge): boolean {
+  return edge.every((point) => pointOnSegment(point, from, to, LENGTH_TOLERANCE_MM))
+}
+
 /**
- * The slab's three contiguous sections, in geometry order: top, base, sides. The base cap alone
+ * The side edges of the slab, outlines and the holes of a cut room alike, split by the mesh that
+ * draws them. Over a story below, the sides along the room's outline are the band. The sides that
+ * a cut adds stay with the floor.
+ */
+function slabSideEdges(node: RoomSceneNode, caps: RoomCapGeometry[]) {
+  const edges = slabSideLoops(node, caps).flatMap(loopEdges)
+  if (node.slabThickness === undefined) return { floor: edges, band: [] }
+  const outline = loopEdges(node.outerPolygon ?? node.clearPolygon)
+  const isOuter = (edge: Edge) => outline.some((side) => liesAlong(edge, side))
+  return { floor: edges.filter((edge) => !isOuter(edge)), band: edges.filter(isOuter) }
+}
+
+/** What the floor surface mesh of a slab is built from. */
+interface SlabShape {
+  caps: RoomCapGeometry[]
+  sidePositions: number[]
+  thickness: number
+}
+
+/**
+ * The slab's contiguous sections, in geometry order: top, base, sides. The base cap alone
  * lies the inset above the foot of the sides, so a pick from below hits the ceiling of the story
  * below, which lies at the foot (ADR-0150).
  */
-function slabSections(
-  caps: RoomCapGeometry[],
-  sideLoops: Point[][],
-  thickness: number,
-): GeometrySection[] {
+function slabSections({ caps, sidePositions, thickness }: SlabShape): GeometrySection[] {
   // The axis map is orientation-preserving, so the natural triangulation already
   // winds the caps to face up: the top cap keeps that order to face `+Y` while the
   // downward (base) cap reverses its winding to face `-Y`.
-  return [
+  const sections: GeometrySection[] = [
     {
       role: 'top',
       positions: caps.flatMap((cap) => slabCapPositions(cap.points, cap.triangles, FLOOR_DATUM_Y)),
@@ -186,29 +210,23 @@ function slabSections(
         ),
       ),
     },
-    { role: 'exteriorFace', positions: slabSidePositions(sideLoops, thickness) },
+    { role: 'exteriorFace', positions: sidePositions },
   ]
+  return sections.filter((section) => section.positions.length > 0)
 }
 
 /**
- * Builds the floor slab as a solid prism: a top cap at the floor datum (Y = 0),
- * a bottom cap at the foot of the slab, and vertical sides down to Y = -thickness along the
- * outline of every piece and, in a cut room, the holes of every piece. Every
- * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
- * Each section draws its own surface role through a per-section material group.
- * A room that a stack covers whole has no slab.
+ * The mesh of the slab that carries the floor surface. Each section draws its own surface role
+ * through a per-section material group.
  */
-function buildSlabMesh(
-  node: RoomSceneNode,
+function buildFloorSurfaceMesh(
+  shape: SlabShape,
   materials: MaterialProvider,
   floorId: string,
-): THREE.Mesh | undefined {
-  const caps = slabCaps(node)
-  if (caps.length === 0) return undefined
+): THREE.Mesh {
   const surface: SurfaceRef = { kind: 'floor', floorId }
   const topPlacement = materials.placement?.(SLAB_IMAGED_ROLE, surface)
-  const thickness = roomSlabThickness(node)
-  const sections = slabSections(caps, slabSideLoops(node, caps), thickness).map((section) =>
+  const sections = slabSections(shape).map((section) =>
     section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
   )
   const geometry = geometryFromSections(sections)
@@ -221,6 +239,35 @@ function buildSlabMesh(
   // consistent across both views.
   mesh.userData.surface = surface
   return mesh
+}
+
+/** The band carries no surface ref, so a pick on it gives the room and nothing to paint. */
+function buildBandMesh(positions: number[], materials: MaterialProvider): THREE.Mesh {
+  const geometry = geometryFromSections([{ role: 'exteriorFace', positions }])
+  return new THREE.Mesh(geometry, materials.material('exteriorFace'))
+}
+
+/**
+ * Builds the floor slab as a solid prism: a top cap at the floor datum (Y = 0),
+ * a bottom cap at the foot of the slab, and vertical sides down to Y = -thickness along the
+ * outline of every piece and, in a cut room, the holes of every piece. Every
+ * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
+ * The band, if the slab has one, is a mesh of its own.
+ * A room that a stack covers whole has no slab.
+ */
+function buildSlabMeshes(
+  node: RoomSceneNode,
+  materials: MaterialProvider,
+  floorId: string,
+): THREE.Mesh[] {
+  const caps = slabCaps(node)
+  if (caps.length === 0) return []
+  const thickness = roomSlabThickness(node)
+  const sides = slabSideEdges(node, caps)
+  const sidePositions = slabSidePositions(sides.floor, thickness)
+  const slab = buildFloorSurfaceMesh({ caps, sidePositions, thickness }, materials, floorId)
+  if (sides.band.length === 0) return [slab]
+  return [slab, buildBandMesh(slabSidePositions(sides.band, thickness), materials)]
 }
 
 /**
@@ -253,15 +300,14 @@ function buildCeilingMesh(
 /**
  * Builds the shell for one derived room, returning a group named with the
  * room's id and carrying `userData.entityId`, so a raycaster walks up to the
- * room. The group holds the floor slab mesh and the ceiling above it.
+ * room. The group holds the floor slab meshes and the ceiling above them.
  */
 export function buildRoomShell(node: RoomSceneNode, materials: MaterialProvider): THREE.Group {
   const { floorId } = node
   const group = new THREE.Group()
   group.name = node.id
   group.userData.entityId = node.id
-  const slab = buildSlabMesh(node, materials, floorId)
-  if (slab !== undefined) group.add(slab)
+  for (const mesh of buildSlabMeshes(node, materials, floorId)) group.add(mesh)
   const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials, floorId)
   if (ceiling !== undefined) group.add(ceiling)
   return group
