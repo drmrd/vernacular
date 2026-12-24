@@ -23,7 +23,7 @@ import {
   slabSidePositions,
 } from './room-slab-sides'
 import { withWallFaceUv } from './surface-uvs'
-import { wallFaceRef } from './wall-prism'
+import { wallFaceSection } from './wall-prism'
 import { buildSectionMesh } from './wall-surface-table'
 
 /** The sides of the band under one wall face, or under none. */
@@ -65,11 +65,9 @@ function bandSection(
 ): GeometrySection {
   const positions = slabSidePositions(sides, thickness)
   if (face === undefined) return { role: 'exteriorFace', positions }
-  // The same role as the wall builder gives each side, whichever of them faces out.
-  const role = face.side === 'left' ? 'interiorFace' : 'exteriorFace'
-  const ref = wallFaceRef(face.wallId, face.side)
+  const section = wallFaceSection(face.wallId, face.side, positions)
   // The room lies to the left of the stretch, so the way back has the outside on its left.
-  return withWallFaceUv({ role, positions, ref }, leftNormal(face.to, face.from), materials)
+  return withWallFaceUv(section, leftNormal(face.to, face.from), materials)
 }
 
 /** A corner at the precision that a geometry stores. */
@@ -115,6 +113,47 @@ function jointLinePositions(
   return positions
 }
 
+/** A part whose sides are split where they run over a ceiling of the story below. */
+interface SplitBandPart extends BandPart {
+  readonly overCeiling: readonly PlanEdge[]
+}
+
+function splitOverCeilings(part: BandPart, ceilingSides: readonly PlanEdge[]): SplitBandPart {
+  const { along, apart } = splitEdgesAlong(part.sides, ceilingSides)
+  return { ...part, sides: [...along, ...apart], overCeiling: along }
+}
+
+/** What the meshes of one band have in common. */
+interface Band {
+  readonly thickness: number
+  readonly corners: BandCorners
+  /** The sides of the outline that lie over a ceiling of the story below. */
+  readonly ceilingSides: readonly PlanEdge[]
+  readonly materials: MaterialProvider
+}
+
+/** The lines of one mesh of the band that the edge overlay leaves out. */
+function omittedLinePositions(
+  parts: readonly SplitBandPart[],
+  { thickness, corners }: Band,
+): number[] {
+  return [
+    ...parts.flatMap((part) => slabFootLinePositions(part.overCeiling, thickness)),
+    ...parts.flatMap((part) => jointLinePositions(part.sides, thickness, corners)),
+  ]
+}
+
+/** The mesh of the parts that stand under one element, or under none. */
+function buildBandMesh(group: readonly BandPart[], band: Band): THREE.Mesh {
+  const split = group.map((part) => splitOverCeilings(part, band.ceilingSides))
+  const sections = split.map((part) => bandSection(part, band.thickness, band.materials))
+  const mesh = buildSectionMesh(sections, band.materials)
+  const face = group[0]?.face
+  if (face !== undefined) mesh.userData.element = wallElementRef(face.wallId)
+  omitFromEdgeOverlay(mesh, omittedLinePositions(split, band))
+  return mesh
+}
+
 /**
  * The band of the slab of `node`: the `sides` over a story below, as the foot of the walls that
  * stand on them. Each wall or bay has one mesh, which shows the finish of its faces and which a pick
@@ -130,22 +169,12 @@ export function buildBandMeshes(
   node: RoomSceneNode,
   materials: MaterialProvider,
 ): THREE.Mesh[] {
-  const thickness = roomSlabThickness(node)
   const parts = partsUnderFaces(sides, node.outerWallFaces ?? [])
-  const corners = bandCorners(parts)
-  return groupByElement(parts).map((group) => {
-    const split = group.map((part) => {
-      const { along, apart } = splitEdgesAlong(part.sides, node.sidesOverCeiling ?? [])
-      return { ...part, sides: [...along, ...apart], overCeiling: along }
-    })
-    const sections = split.map((part) => bandSection(part, thickness, materials))
-    const mesh = buildSectionMesh(sections, materials)
-    const face = group[0]?.face
-    if (face !== undefined) mesh.userData.element = wallElementRef(face.wallId)
-    omitFromEdgeOverlay(mesh, [
-      ...split.flatMap((part) => slabFootLinePositions(part.overCeiling, thickness)),
-      ...split.flatMap((part) => jointLinePositions(part.sides, thickness, corners)),
-    ])
-    return mesh
-  })
+  const band: Band = {
+    thickness: roomSlabThickness(node),
+    corners: bandCorners(parts),
+    ceilingSides: node.sidesOverCeiling ?? [],
+    materials,
+  }
+  return groupByElement(parts).map((group) => buildBandMesh(group, band))
 }

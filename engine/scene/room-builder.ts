@@ -247,7 +247,9 @@ function buildCeilingMesh(
 /**
  * Builds the shell for one derived room, returning a group named with the
  * room's id and carrying `userData.entityId`, so a raycaster walks up to the
- * room. The group holds the floor slab meshes and the ceiling above them.
+ * room. The group holds the floor slab meshes and the ceiling above them. A
+ * mesh of the band that stands under a wall names that wall or bay itself, so
+ * a click there stops at the mesh.
  */
 export function buildRoomShell(node: RoomSceneNode, materials: MaterialProvider): THREE.Group {
   const { floorId } = node

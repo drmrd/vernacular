@@ -35,7 +35,7 @@ import {
 import { tessellateContourLoop } from './contour-tessellation'
 import { buildJunctionFill } from './junction-fill-builder'
 import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
-import { buildWallPrism, wallFaceRef } from './wall-prism'
+import { buildWallPrism, wallFaceSection } from './wall-prism'
 import { buildSectionMesh } from './wall-surface-table'
 import {
   aperturesIntersect,
@@ -357,16 +357,8 @@ function openingWallSections(
     triangles: reverseTriangleWinding(outline.triangles),
   }
   const sections: GeometrySection[] = [
-    {
-      role: 'interiorFace',
-      positions: longFacePositions(frame, reversed, SIDE_INTERIOR),
-      ref: wallFaceRef(wallId, 'left'),
-    },
-    {
-      role: 'exteriorFace',
-      positions: longFacePositions(frame, outline, SIDE_EXTERIOR),
-      ref: wallFaceRef(wallId, 'right'),
-    },
+    wallFaceSection(wallId, 'left', longFacePositions(frame, reversed, SIDE_INTERIOR)),
+    wallFaceSection(wallId, 'right', longFacePositions(frame, outline, SIDE_EXTERIOR)),
     { role: 'top', positions: outerCapPositions(frame, topEnd, top) },
     { role: 'base', positions: outerCapPositions(frame, base, baseEnd) },
     // The two vertical end caps (u = 0 and u = length) share the exterior-face
