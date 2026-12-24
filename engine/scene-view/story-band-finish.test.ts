@@ -17,6 +17,7 @@ import {
   IN_THE_ORIEL_BAND_MM,
   TWO_WALLS_IN_LINE,
   drawnAt,
+  expectTheSamePattern,
   faceOf,
   fromMinusY,
   houseWithOriel,
@@ -24,7 +25,6 @@ import {
   sceneOfHouse,
 } from '../scene/room-band-wall-face-test-support'
 import { buildRoomShell } from '../scene/room-builder'
-import type { Sight } from '../scene/room-slab-band-test-support'
 import { materialNameOf, RecordingProvider } from '../scene/recording-provider-test-support'
 import type { SurfaceImages } from '../materials/surface-image'
 
@@ -33,8 +33,6 @@ import type { SurfaceImages } from '../materials/surface-image'
 
 /** The band lies this far under the floor of the upper story, in the space of its room. */
 const BELOW_THE_FLOOR_MM = IN_THE_BAND_MM - 3000
-const STEP_MM = 100
-const UV_PLACES = 4
 const BLUE = '#225588'
 const RED = '#883322'
 const GREEN = '#338844'
@@ -100,28 +98,15 @@ const imageOn = (refs: readonly SurfaceRef[], texture: THREE.Texture): SurfaceIm
     ]),
   )
 
-/** Checks that the coordinates in the band carry on the straight line that the wall above draws. */
-function expectTheSamePattern(root: THREE.Object3D, sight: Sight, band: number) {
-  const wall = drawnAt(root, sight, ABOVE_THE_FLOOR_MM)
-  const higher = drawnAt(root, sight, ABOVE_THE_FLOOR_MM + STEP_MM)
-  const below = drawnAt(root, sight, band)
-  const steps = (ABOVE_THE_FLOOR_MM - band) / STEP_MM
-
-  expect(wall.material.map).toBeTruthy()
-  expect(lookOf(below.material)).toEqual(lookOf(wall.material))
-  expect(below.uv, 'coordinates in the band').toBeDefined()
-  for (const axis of ['x', 'y'] as const) {
-    const expected = wall.uv![axis] - steps * (higher.uv![axis] - wall.uv![axis])
-    expect(below.uv![axis], axis).toBeCloseTo(expected, UV_PLACES)
-  }
-}
-
 describe('the pattern on the band', () => {
   it.each([FIRST, BACKWARD])('runs on from the wall face above, at x $x', ({ x, face }) => {
     const images = imageOn([face], new THREE.Texture())
     const { root } = sceneOfHouse(houseUnder(TWO_WALLS_IN_LINE), { images })
 
-    expectTheSamePattern(root, fromMinusY(x), IN_THE_BAND_MM)
+    expectTheSamePattern(root, fromMinusY(x), {
+      band: IN_THE_BAND_MM,
+      wall: ABOVE_THE_FLOOR_MM,
+    })
   })
 
   it.each(FACET_SIGHTS)('runs on from $facet of a bay', ({ sight }) => {
@@ -132,7 +117,10 @@ describe('the pattern on the band', () => {
     )
     const { root } = sceneOfHouse(houseWithOriel(), { images })
 
-    expectTheSamePattern(root, sight, IN_THE_ORIEL_BAND_MM)
+    expectTheSamePattern(root, sight, {
+      band: IN_THE_ORIEL_BAND_MM,
+      wall: ABOVE_THE_FLOOR_MM,
+    })
   })
 })
 

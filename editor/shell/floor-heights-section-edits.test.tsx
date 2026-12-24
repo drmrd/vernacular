@@ -94,6 +94,19 @@ describe('Switching the active floor with a ceiling height being edited', () => 
     expect(session.canUndo()).toBe(false)
   })
 
+  it('applies a text still waiting for its pause to its own floor when a press leaves the field', async () => {
+    const { activate, ceilingOf } = renderHouse([LOWER, UPPER])
+    await retypeCeiling('2.5')
+
+    // A press on a floor button takes the focus from the field before the floor changes.
+    await typingUser().click(document.body)
+    activate('u')
+
+    expect(ceilingOf('g')).toBe(2500)
+    expect(ceilingOf('u')).toBe(2200)
+    expect(ceilingField()).toHaveValue('2.2')
+  })
+
   it('does not apply a text still waiting for its pause to the new floor', async () => {
     const { activate, ceilingOf } = renderHouse([LOWER, UPPER])
     await retypeCeiling('2.5')

@@ -9,6 +9,7 @@ import {
 } from '../../core'
 import { projectDispatcher } from '../../core/commands/testing/sample-results'
 import type { SurfaceImages } from '../materials/surface-image'
+import { expectTheSamePattern, fromMinusY } from '../scene/room-band-wall-face-test-support'
 import { GROUND, houseOf, UPPER } from './chimney-base-face-scene-test-support'
 import type { SceneView } from './scene-view'
 import { floorGroupOf, inputOf, viewWith } from './scene-view-test-support'
@@ -16,6 +17,10 @@ import { floorGroupOf, inputOf, viewWith } from './scene-view-test-support'
 const HOUSE_WIDTH_MM = 10_000
 const UPPER_ELEVATION_MM = 2700
 const TALLER_STORY_MM = 2800
+// After the move, a height in the band under the upper floor and one on the wall above it.
+const IN_THE_BAND_MM = 2750
+const ON_THE_UPPER_WALL_MM = 3000
+const ALONG_THE_WALL_MM = 2500
 // The move of the upper floor is a third of a tile, so a stale anchor shows.
 const TILE_SIZE = { width: 300, height: 300 }
 
@@ -90,6 +95,21 @@ describe('an image finish on a floor that moved up in the live 3D view', () => {
     const fresh = anchorsOn(viewShowing(graph, images), UPPER, texture)
     expect(fresh.length).toBeGreaterThan(0)
     expect(anchorsOn(view, UPPER, texture)).toEqual(fresh)
+  })
+})
+
+describe('an image finish on an upper wall after its floor moved up', () => {
+  it('still runs on over the band below the floor', () => {
+    const images = imagesOn(facesOfWall(`${UPPER}-0`), new THREE.Texture())
+    const { view, moveUpperFloor } = twoStoryHouseOnScreen(images)
+
+    moveUpperFloor()
+    view.root.updateMatrixWorld(true)
+
+    expectTheSamePattern(view.root, fromMinusY(ALONG_THE_WALL_MM), {
+      band: IN_THE_BAND_MM,
+      wall: ON_THE_UPPER_WALL_MM,
+    })
   })
 })
 

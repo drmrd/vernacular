@@ -38,7 +38,12 @@ async function tabThrough(picker: HTMLElement) {
   const user = typingUser()
   await user.tab()
   expect(picker).toContainElement(document.activeElement as HTMLElement)
-  while (picker.contains(document.activeElement)) await user.tab()
+  // One tab for each button at most, so a picker that holds on to the focus fails here.
+  const buttons = within(picker).getAllByRole('button').length
+  for (let tabs = 0; tabs < buttons && picker.contains(document.activeElement); tabs++) {
+    await user.tab()
+  }
+  expect(picker).not.toContainElement(document.activeElement as HTMLElement)
 }
 
 describe('The story height of the active floor', () => {
@@ -233,6 +238,18 @@ describe('Switching the active floor with a story height being edited', () => {
     act(() => void session.undo())
     expect(elevations()).toEqual([0, 2700, 5300])
     expect(session.canUndo()).toBe(false)
+  })
+
+  it('applies a text still waiting for its pause to its own floor when a press leaves the field', async () => {
+    const { activate, elevations } = renderHouse(THREE_FLOORS)
+    await retype(storyField(), '3')
+
+    // A press on a floor button takes the focus from the field before the floor changes.
+    await typingUser().click(document.body)
+    activate('u')
+
+    expect(elevations()).toEqual([0, 3000, 5600])
+    expect(storyField()).toHaveValue('2.6')
   })
 
   it('does not apply a text still waiting for its pause to the new floor', async () => {

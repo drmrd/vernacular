@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { expect } from 'vitest'
 
 import { deriveSceneGraph, type Project, type SurfaceRef } from '../../core'
 import { facetWallId } from '../../core/scene/bay-node-id'
@@ -109,4 +110,27 @@ export function lookOf(material: THREE.MeshStandardMaterial) {
     rotation: map.rotation,
   }
   return { type, color: `#${color.getHexString()}`, roughness, metalness, opacity, pattern }
+}
+
+const STEP_MM = 100
+const UV_PLACES = 4
+
+/** Checks that the coordinates in the band carry on the straight line that the wall above draws. */
+export function expectTheSamePattern(
+  root: THREE.Object3D,
+  sight: Sight,
+  heights: { band: number; wall: number },
+) {
+  const wall = drawnAt(root, sight, heights.wall)
+  const higher = drawnAt(root, sight, heights.wall + STEP_MM)
+  const below = drawnAt(root, sight, heights.band)
+  const steps = (heights.wall - heights.band) / STEP_MM
+
+  expect(wall.material.map).toBeTruthy()
+  expect(lookOf(below.material)).toEqual(lookOf(wall.material))
+  expect(below.uv, 'coordinates in the band').toBeDefined()
+  for (const axis of ['x', 'y'] as const) {
+    const expected = wall.uv![axis] - steps * (higher.uv![axis] - wall.uv![axis])
+    expect(below.uv![axis], axis).toBeCloseTo(expected, UV_PLACES)
+  }
 }
