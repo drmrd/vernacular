@@ -177,7 +177,8 @@ eaves, one gable, and an eave on an end that joins another roof (section 7.1) al
 roof. The inspector offers the forms as
 buttons that set the edge kinds, and it shows the form it reads from them. A form button never
 changes an abutting edge, so a porch, a bay, or a lean-to keeps its edge against the house. A
-form that the outline cannot take with its abutting edges is not offered.
+form that the outline cannot take with its abutting edges is not offered. A roof that reads as a form
+that is not offered shows "Mixed".
 
 The outline lies on the plate line, which is the outer face of the exterior walls. The roof
 surface passes through the plate line at the plate height. The roof thickness is a placeholder
@@ -693,9 +694,11 @@ of a wing lies in the far slope of the roof it crosses. A gable there would stan
 Gable and Gambrel buttons therefore leave an end that joins another roof of the floor an eave
 (ADR-0303). An end joins another roof when it lies within the outline of that roof, the opposite end
 does not, the outlines overlap, the plate is not above that roof, and a gable there would show. The
-inner end of a cross gable that the main roof hides takes the gable. When each of two roofs ends
+inner end of a cross gable that the main roof hides can take the gable. When each of two roofs ends
 inside the other, as in an L, the one with the larger outline is the main roof and gables both ends;
-of two equal ones it is the first in the floor's list.
+of two equal ones it is the first in the floor's list. The end that joins another roof and the side
+opposite it are the ends, also on a wing that is wider than it is deep. Otherwise the closer pair of
+sides takes the eaves (ADR-0303, decision 1).
 
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
@@ -971,8 +974,10 @@ selected edge is open as #1592.
   plate height, and the refit notice. A mansard or a gambrel roof also shows its break height and
   upper pitch (`docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`, section 6).
   The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
-  eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way. An
-  end that joins another roof stays an eave, for "Gable", "Gambrel", and "Turn ridge" (section 7.1).
+  eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way. When
+  one edge joins another roof, that edge and the one opposite it are the ends instead, whatever
+  their distance. An end that joins another roof stays an eave, for "Gable", "Gambrel", and "Turn
+  ridge" (section 7.1).
   The shed button puts the eave on the edge that faces away from the abutting edges, or on the
   longest edge when there are none. "Turn ridge" swaps the eaves and gables of a gable roof that has
   no abutting edge, moves the eave of a shed roof to the next edge that is not abutting, and leaves

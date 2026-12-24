@@ -77,9 +77,12 @@ whole upstairs plan. From above, all of that hides the roof.
 
 ### The gable button
 
-1. **An end that joins another roof stays an eave.** "Gable" and "Gambrel" put gables on the ends
-   of the roof as before, except on an end that joins another roof of the same floor. An abutting
-   edge stays abutting.
+1. **An end that joins another roof stays an eave.** When one side of a roof joins another roof of
+   the same floor, that side and the side opposite it are the ends, also when the wing is wider than
+   it is deep. "Gable" and "Gambrel" gable the free end and leave the joined one an eave. Otherwise
+   the closer pair of sides takes the eaves, as before. That also holds when both sides of a pair
+   join, when each pair has one joined side, and when an abutting edge leaves one pair for the
+   eaves. In all of these a joined end stays an eave, and an abutting edge stays abutting.
 2. **What "joins" means.** A side of a roof with four sides joins another roof of its floor when
    all of these hold:
    - The side lies within the outline of the other roof, its boundary included, with
@@ -89,7 +92,8 @@ whole upstairs plan. From above, all of that hides the roof.
    - The plate of the roof at that side is not above the roof it would join. A tower whose eaves
      stand above the main slope keeps its gables.
    - A gable-end wall on that side would show. When the other roofs hide all of it, as at the inner
-     end of a cross gable that reaches the main ridge, the side takes the gable.
+     end of a cross gable that reaches the main ridge, the side does not count as joined and can
+     take the gable.
 3. **When each of two roofs runs into the other, the larger one is the main roof.** In an L-shaped
    house each body ends inside the other. The body with the larger outline gables both ends and the
    smaller one only its free end. Of two bodies of equal area, the one that comes first in the
@@ -99,12 +103,14 @@ whole upstairs plan. From above, all of that hides the roof.
    end that joins another roof reads as gable, or as gambrel with a profile. Without this the
    picker would say "Mixed" after a press on "Gable". A roof with gables on both ends still reads
    as gable. A form that comes out as another form is not offered, so the middle body of an H, both
-   of whose ends join, offers Hip, Mansard, and Shed.
+   of whose ends join, offers Hip, Mansard, and Shed. If that body already has two gables, the
+   picker shows "Mixed", because it has no button for the form the body reads as.
 5. **"Turn ridge" follows the same rule.** The two eaves become the ends, and an end that joins
    another roof stays an eave. A turn that would leave no gable is unavailable.
 6. **The joins are derived when they are read.** Nothing is stored and the schema does not change.
    An edit elsewhere never changes the kinds of a roof. Only the press of a form button or of "Turn
-   ridge" does.
+   ridge" does. A press on "Gable" or "Gambrel" while the picker already shows that form turns each
+   gable on a joined end into an eave and changes nothing else.
 
 "Shed" and the forms of a porch roof keep their rules.
 
@@ -113,7 +119,9 @@ whole upstairs plan. From above, all of that hides the roof.
 7. **A lower roof is drawn under the rooms and the walls of the floor above.** The plan gains a
    layer, `belowRooms`, drawn first. The fill of a lower roof and its lines both go there. A line
    left above the walls would run down the middle of the wall that the fill no longer covers. The
-   lines keep the light weight they have today.
+   lines keep the light weight they have today. A room hides the roof under it when it is selected,
+   too. The selection fill is translucent in most themes, so a selected room without a floor paint
+   gets the room fill first and the selection fill over it.
 8. **The fill hides with the roof lines.** While "Roof lines" is off, a lower roof is gone as a
    whole. The toggle asks for a plan without roofs, and a gray area with no edge would mean nothing
    to a reader. The `roofLines` export option does the same.
@@ -136,6 +144,9 @@ whole upstairs plan. From above, all of that hides the roof.
 - **A kind for each side of a house roof**, as the porch inspector has. It would let a user make
   any mix. The owner ruled against it in ADR-0286. It would also leave every wing to a second step
   by hand.
+- **Always take the closer pair for the eaves.** The ridge of a wide wing would then run along the
+  main roof, with a gable on each flank of the wing. On a T whose stem is 8 m wide and 7 m deep,
+  both of those gables stand on the slope of a 5 m bar.
 - **Always gable only the free ends, for every body.** Both bodies of an L would then lose the gable
   at the corner, and the user could not get it back.
 - **The inner end as an abutting edge.** The roof would stop there with an open end, and that end
@@ -150,17 +161,25 @@ whole upstairs plan. From above, all of that hides the roof.
 ## Consequences
 
 - Pressing "Gable" on each body of an L, a T, a U, a cross, or an H gives the same roof in any
-  order, with no gable on a slope of another roof. A probe of the seven outlines in both orders
-  found no gable edge above another roof.
+  order, with no gable on a slope of another roof. A probe of ten plans in both orders found no
+  gable edge above another roof. A T and an L with a wing wider than it is deep were among them.
+- Some gables can still stand on another roof. The main roof can hide the inner end of a cross gable
+  that is at least as wide as it is deep. That end does not count as joined, so the closer pair
+  takes the eaves and the gables land on the flanks. The same can happen when each pair of sides has
+  one joined side. The notice about a gable above another roof names these edges, and for the cross
+  gable one press on "Turn ridge" puts the gable on the free end.
 - The Form picker of a roof can change when another roof of the floor is moved or removed: a wing
   with one gable that no longer joins anything reads as "Mixed", and a press on "Gable" completes
   it.
-- A project saved before this change keeps its stray gables. Pressing "Hip" and then "Gable" on the
-  wing removes them.
+- A gable on a joined end stays until the user presses "Gable" once more. Saved projects have such
+  gables, and so does a wing that was gabled before the main roof was drawn over its end. A wide
+  wing that already has gables on its flanks needs "Turn ridge" instead, because its joined side is
+  an eave.
 - An end that lies partly in one body and partly in another, as on an outline with a jog, counts as
   free.
 - The upstairs plan shows a lower roof only where no room and no wall of that floor stands over it.
   In an export of all floors at once the ground rooms now cover the lower roofs too.
+- In the themes with a translucent selection fill, the grid no longer shows through a selected room.
 - A new kind that draws in the layer above the walls stays when the roof lines are off, unless it
   sets the mark.
 
