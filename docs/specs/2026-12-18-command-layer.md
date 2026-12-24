@@ -459,7 +459,7 @@ Rules that only the editor enforced before this work and that move into handlers
 | `roof/distinct-footprint`  | Two roofs on one floor do not have the same footprint                                                | `requireDistinctRoofFootprint` (`core/roof/roof-footprint.ts`)                                      | add roofs, set roof outline, translate                                     | #1462        |
 | `chimney/no-overlap`       | Two chimney stacks that stand on a shared floor may touch and do not overlap                         | `requireStackApart` (`core/chimney/chimney-overlap.ts`)                                             | add chimney, set chimney, translate                                        | #1462        |
 
-What was built on 23 December 2026 adds these points to the table:
+What was built on 23 and 24 December 2026 adds these points to the table:
 
 - A stored break does not get in the way of an edit that leaves it no worse. An opening that a shortened wall left past its end can become narrower where it is, and a move must put it on the wall. An opening below the narrowest width may keep its width or grow. Two stacks in overlap can be edited, moved together, or moved apart, and only a change that makes the overlap larger is refused.
 - `floor/story-fit`, `floor/no-floor-above`, and the story height under `floor/height` came on 24 December 2026 with the heights of a floor (#1754), and no tool enforced them before. ADR-0295 explains them.

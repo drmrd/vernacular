@@ -246,7 +246,8 @@ ran around the house.
     default ceiling, that is 2688 mm. Add basement puts the new floor 2688 mm below the lowest one,
     which is the default ceiling height plus 250 mm. Both read the number that is also the
     placeholder of decision 2. Files made before keep the elevations they store. A story of 3000 mm
-    in such a file shows its 562 mm band until the user sets another height.
+    in such a file shows its 562 mm band until the user sets another height. When a rule refuses the
+    new floor, a notification gives the reason (`editor/shell/use-add-floor.ts`).
 
 16. **One command sets the story height and moves the floors beyond it.** The story height runs from
     a floor to the next higher one. It is worked out and not stored. `project/set-story-height` adds
