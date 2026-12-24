@@ -1,12 +1,16 @@
+import { midpoint } from '../geometry/point'
+import { pointInRegion, type PlanRegion } from '../geometry/region-difference'
 import { projectOntoPath } from '../geometry/wall-path'
-import type {
-  FloorPlanGeometry,
-  NetworkEdge,
-  NetworkWall,
-  PlanRoom,
-  WallFaceStretch,
-  WallNetwork,
-  WallSide,
+import type { Point } from '../model/types'
+import {
+  derivePlanRooms,
+  type FloorPlanGeometry,
+  type NetworkEdge,
+  type NetworkWall,
+  type PlanRoom,
+  type WallFaceStretch,
+  type WallNetwork,
+  type WallSide,
 } from '../topology/floor-plan-geometry'
 import { edgesByWallId } from '../topology/wall-face-records'
 
@@ -26,6 +30,7 @@ interface WallPiece {
   toJunction: number
   fromMm: number
   toMm: number
+  middle: Point
   left: PlanRoom | undefined
   right: PlanRoom | undefined
 }
@@ -57,16 +62,41 @@ function wallPieces(
     }
     const left = roomAlong(leftStretches)
     const right = roomAlong(rightStretches)
-    return { fromJunction: edge.from, toJunction: edge.to, fromMm, toMm, left, right }
+    const middle = midpoint(edge.path.start, edge.path.end)
+    return { fromJunction: edge.from, toJunction: edge.to, fromMm, toMm, middle, left, right }
   }
   return edges.map(pieceOf)
 }
 
-/** True when the side has a room with no roof, or has no room while the other side has one. */
-function isOutdoors(piece: WallPiece, side: OutdoorFace['side']): boolean {
+/**
+ * Tells whether a point lies in a room with a roof. The rings of the rooms come from the walls,
+ * because a stored outline can leave out a wall that stands in the room.
+ */
+function roofedRoomTest({ network, rooms }: FloorPlanGeometry): (point: Point) => boolean {
+  let roofedRegions: readonly PlanRegion[] | undefined
+  const deriveRoofedRegions = (): readonly PlanRegion[] =>
+    derivePlanRooms(network)
+      .filter((_, index) => rooms[index]?.openToSky !== true)
+      .map(({ polygon, holes }) => ({ outline: polygon, holes: holes ?? [] }))
+  return (point) => {
+    roofedRegions ??= deriveRoofedRegions()
+    return roofedRegions.some((region) => pointInRegion(point, region))
+  }
+}
+
+/**
+ * True when the side has a room with no roof. A side with no room is outdoors when the other side
+ * has a room, or when the piece stands in no roofed room.
+ */
+function isOutdoors(
+  piece: WallPiece,
+  side: OutdoorFace['side'],
+  isInRoofedRoom: (point: Point) => boolean,
+): boolean {
   const room = piece[side]
+  if (room !== undefined) return room.openToSky === true
   const roomBehind = side === 'left' ? piece.right : piece.left
-  return room === undefined ? roomBehind !== undefined : room.openToSky === true
+  return roomBehind !== undefined || !isInRoofedRoom(piece.middle)
 }
 
 /** The pieces with each run of pieces that meet end to end joined into one. */
@@ -82,15 +112,18 @@ function joinedPieces(pieces: readonly WallPiece[]): WallPiece[] {
 /** The stretches of the wall sides of a story that stand in the weather, in wall order. */
 export function outdoorFaces(geometry: FloorPlanGeometry): OutdoorFace[] {
   const edgesOfWall = edgesByWallId(geometry.network.edges)
+  const isInRoofedRoom = roofedRoomTest(geometry)
   return geometry.network.walls.flatMap((wall) => {
     const pieces = wallPieces(geometry, wall, edgesOfWall.get(wall.id) ?? [])
     return (['left', 'right'] as const).flatMap((side) =>
-      joinedPieces(pieces.filter((piece) => isOutdoors(piece, side))).map(({ fromMm, toMm }) => ({
-        wallId: wall.id,
-        side,
-        fromMm,
-        toMm,
-      })),
+      joinedPieces(pieces.filter((piece) => isOutdoors(piece, side, isInRoofedRoom))).map(
+        ({ fromMm, toMm }) => ({
+          wallId: wall.id,
+          side,
+          fromMm,
+          toMm,
+        }),
+      ),
     )
   })
 }
