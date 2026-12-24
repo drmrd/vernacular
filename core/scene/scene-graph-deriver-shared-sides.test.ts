@@ -3,6 +3,7 @@ import { roomTarget, setRoomCustomPolygon, setRoomName } from '../commands/handl
 import { projectDispatcher } from '../commands/testing/sample-results'
 import type { PlanEdge } from '../geometry/ring-edges'
 import { pointInRegion } from '../geometry/region-difference'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { createEmptyProject, createFloor, createOpening, createWall } from '../model/factories'
 import type { Floor, Point, Project } from '../model/types'
 import type { RoomSceneNode, SceneGraph } from './scene-graph'
@@ -23,20 +24,19 @@ function floorWith(id: string, lines: readonly WallLine[], elevation = 0): Floor
   return createFloor(id, { id, elevation, walls })
 }
 
-const ONE_ROOM: WallLine[] = [
-  [0, 0, 3000, 0],
-  [3000, 0, 3000, 3000],
-  [3000, 3000, 0, 3000],
-  [0, 3000, 0, 0],
-]
+/** The four walls around a rectangle: north, east, south, west. */
+function loop({ x: west, y: north }: Point, { x: east, y: south }: Point): WallLine[] {
+  return [
+    [west, north, east, north],
+    [east, north, east, south],
+    [east, south, west, south],
+    [west, south, west, north],
+  ]
+}
+
+const ONE_ROOM = loop({ x: 0, y: 0 }, { x: 3000, y: 3000 })
 /** A west and an east room with one wall between them, on x = 3000. */
-const PAIR: WallLine[] = [
-  [0, 0, 6000, 0],
-  [6000, 0, 6000, 3000],
-  [6000, 3000, 0, 3000],
-  [0, 3000, 0, 0],
-  [3000, 0, 3000, 3000],
-]
+const PAIR: WallLine[] = [...loop({ x: 0, y: 0 }, { x: 6000, y: 3000 }), [3000, 0, 3000, 3000]]
 /** A deep west room and a shallow east room. */
 const UNEVEN_PAIR: WallLine[] = [
   [0, 0, 6000, 0],
@@ -47,22 +47,13 @@ const UNEVEN_PAIR: WallLine[] = [
   [0, 4000, 0, 0],
 ]
 /** A square room of free-standing walls in the middle of a larger one. */
-const ROOM_IN_A_ROOM: WallLine[] = [
-  [0, 0, 9000, 0],
-  [9000, 0, 9000, 9000],
-  [9000, 9000, 0, 9000],
-  [0, 9000, 0, 0],
-  [3000, 3000, 6000, 3000],
-  [6000, 3000, 6000, 6000],
-  [6000, 6000, 3000, 6000],
-  [3000, 6000, 3000, 3000],
+const ROOM_IN_A_ROOM = [
+  ...loop({ x: 0, y: 0 }, { x: 9000, y: 9000 }),
+  ...loop({ x: 3000, y: 3000 }, { x: 6000, y: 6000 }),
 ]
 /** A hall with three rooms along its long side at y = 2000. */
 const HALL_AND_THREE: WallLine[] = [
-  [0, 0, 6000, 0],
-  [6000, 0, 6000, 4000],
-  [6000, 4000, 0, 4000],
-  [0, 4000, 0, 0],
+  ...loop({ x: 0, y: 0 }, { x: 6000, y: 4000 }),
   [0, 2000, 6000, 2000],
   [2000, 2000, 2000, 4000],
   [4000, 2000, 4000, 4000],
@@ -104,13 +95,9 @@ function runOf({ from, to }: PlanEdge): Run {
   return { line, low: Math.min(start, end), high: Math.max(start, end) }
 }
 
-function sharedSidesOf(room: RoomSceneNode): readonly PlanEdge[] | undefined {
-  return (room as RoomSceneNode & { sharedSides?: readonly PlanEdge[] }).sharedSides
-}
-
 /** The shared stretches of a room, ordered along the lines they lie on. */
 function sortedRuns(room: RoomSceneNode): Run[] {
-  const runs = (sharedSidesOf(room) ?? []).map(runOf)
+  const runs = (room.sharedSides ?? []).map(runOf)
   return runs.sort((a, b) => a.line.localeCompare(b.line) || a.low - b.low)
 }
 
@@ -183,6 +170,25 @@ describe('the sides that a room node shares with other rooms of its floor', () =
     expect(roomAt(graph, WEST, 'ground')).not.toHaveProperty('sharedSides')
     expect(roomAt(graph, WEST)).not.toHaveProperty('sharedSides')
   })
+
+  it('is absent on the only room of a floor whose custom outline crosses itself', () => {
+    const project = houseWith(floorWith('f', ONE_ROOM))
+    const derive = createSceneGraphDeriver()
+    const outline = [
+      { x: 0, y: 0 },
+      { x: 2000, y: 2000 },
+      { x: 2000, y: 0 },
+      { x: 0, y: 1000 },
+    ]
+
+    projectDispatcher(project).dispatch(
+      setRoomCustomPolygon(roomTarget(roomAt(derive(project), WEST)), outline),
+    )
+    const { rooms } = derive(project)
+
+    expect(rooms.map(({ polygon }) => polygon)).toEqual([outline])
+    expect(rooms[0]).not.toHaveProperty('sharedSides')
+  })
 })
 
 /** The west room before and after the east room gets an outline of its own, from one deriver. */
@@ -202,14 +208,20 @@ function rectangle(corner: Point, opposite: Point): Point[] {
 }
 
 describe('the shared sides after an edit', () => {
-  it('follow the custom outline of a neighbor that touches a part of the side', () => {
-    const { after } = westRoomAcrossEastOutline(
-      rectangle({ x: 3000, y: 500 }, { x: 5000, y: 2000 }),
-    )
+  const touching = rectangle({ x: 3000, y: 500 }, { x: 5000, y: 2000 })
 
-    expect(sharedRuns(roomAt(after, WEST))).toEqual(['x = 3000: 500 to 2000'])
-    expect(sharedRuns(roomAt(after, { x: 4000, y: 1000 }))).toEqual(['x = 3000: 500 to 2000'])
-  })
+  it.each([
+    ['one way round', touching],
+    ['the other way round', [...touching].reverse()],
+  ])(
+    'follow the custom outline of a neighbor that touches a part of the side, drawn %s',
+    (_, outline) => {
+      const { after } = westRoomAcrossEastOutline(outline)
+
+      expect(sharedRuns(roomAt(after, WEST))).toEqual(['x = 3000: 500 to 2000'])
+      expect(sharedRuns(roomAt(after, { x: 4000, y: 1000 }))).toEqual(['x = 3000: 500 to 2000'])
+    },
+  )
 
   it('leave a room whose neighbor gets a custom outline away from it', () => {
     const { previous, after } = westRoomAcrossEastOutline(
@@ -255,7 +267,7 @@ describe('the shared sides after an edit', () => {
 
     expect(sharedRuns(previous)).toEqual(['x = 3000: -100 to 3100'])
     expect(next).not.toBe(previous)
-    expect(sharedSidesOf(next)).toEqual(sharedSidesOf(previous))
+    expect(next.sharedSides).toEqual(previous.sharedSides)
   })
 
   it('leave a room whose neighbor goes away', () => {
@@ -287,22 +299,21 @@ describe('the shared sides after an edit', () => {
 })
 
 describe('the shared sides where custom outlines meet, miss, or lie over each other', () => {
-  it('hold no stretch without length where a custom outline repeats a corner', () => {
-    const corner = { x: 3000, y: 0 }
+  it('hold no stretch without length where two corners of a custom outline almost meet', () => {
     const { after } = westRoomAcrossEastOutline([
-      corner,
-      { ...corner },
-      { x: 5000, y: 0 },
+      { x: 3000, y: 1000.0005 },
+      { x: 3000, y: 1000 },
+      { x: 5000, y: 1000 },
       { x: 5000, y: 3000 },
       { x: 3000, y: 3000 },
     ])
+    const east = roomAt(after, { x: 4000, y: 2000 })
 
-    for (const room of [roomAt(after, WEST), roomAt(after, EAST)]) {
-      const lengths = (sharedSidesOf(room) ?? []).map(({ from, to }) =>
-        Math.hypot(to.x - from.x, to.y - from.y),
-      )
-      expect(sharedRuns(room)).toEqual(['x = 3000: 0 to 3000'])
-      expect(lengths).not.toContain(0)
+    expect(sharedRuns(east)).toEqual(['x = 3000: 1000.0005 to 3000'])
+    for (const room of [roomAt(after, WEST), east]) {
+      for (const { low, high } of sortedRuns(room)) {
+        expect(high - low).toBeGreaterThan(LENGTH_TOLERANCE_MM)
+      }
     }
   })
 
@@ -318,7 +329,7 @@ describe('the shared sides where custom outlines meet, miss, or lie over each ot
       ),
     )
 
-    expect(sharedSidesOf(previous)).not.toBeUndefined()
+    expect(previous.sharedSides).not.toBeUndefined()
     expect(roomAt(derive(project), { x: 4500, y: 4500 })).not.toHaveProperty('sharedSides')
   })
 
