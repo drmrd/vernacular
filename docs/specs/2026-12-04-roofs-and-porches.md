@@ -878,6 +878,11 @@ Fallbacks, applied by the resolver:
   inspector's Finish section does the same through its "Applies to" list, and "Same as the roof"
   clears a plane's override (ADR-0271). An upper plane or a deck with no treatment of its own takes
   the whole roof's treatment too, not the treatment of the lower plane below it (ADR-0284).
+- A plane of a porch roof falls back to the whole porch roof in the same way. A click on a porch
+  targets the part it hits, and the roof is one of those parts: the first click on it targets the
+  whole roof, and a click on a plane while the roof or one of its planes is the target picks that
+  plane. The porch inspector's Finish section lists the parts under "Applies to" and the planes
+  under "Roof plane" (ADR-0301).
 - The outside of a gable-end wall with no treatment takes the treatment of the exterior face of
   the wall under it, so the wall finish continues up the gable until the user picks another one.
 - A gutter lining with no treatment shows the color of its liner on each eave. It does not take
@@ -929,13 +934,14 @@ with distances in millimeters measured on the surface, the way the ground plane 
 its UVs. The engine writes them for every new mesh, whatever its treatment, so a later change of
 treatment needs no rebuild of the geometry.
 
-| Surface              | First axis                           | Second axis                                        |
-| -------------------- | ------------------------------------ | -------------------------------------------------- |
-| Roof plane           | along the eave, from the plan origin | up the slope, from the plate line, in slope length |
-| Gable-end wall       | along the edge, from the plan origin | world height                                       |
-| Porch floor, ceiling | along the first attached edge        | across it, both from the plan origin               |
-| Chimney              | around the stack, from one corner    | world height                                       |
-| Steps, piers         | along the face                       | world height                                       |
+| Surface        | First axis                           | Second axis                                        |
+| -------------- | ------------------------------------ | -------------------------------------------------- |
+| Roof plane     | along the eave, from the plan origin | up the slope, from the plate line, in slope length |
+| Gable-end wall | along the edge, from the plan origin | world height                                       |
+| Porch floor    | out from the first attached edge     | along it, both from the plan origin                |
+| Porch ceiling  | along the plan x axis                | along the plan y axis                              |
+| Chimney        | around the stack, from one corner    | world height                                       |
+| Steps, piers   | along the face                       | world height                                       |
 
 Notes on these choices:
 
@@ -947,6 +953,8 @@ Notes on these choices:
   along the roof's first eave edge and its inward normal (ADR-0284).
 - The first axis is measured from the plan origin, so the texture stays in place when the
   outline is resized.
+- The first axis of a pattern is the way its boards run, so the boards of a porch floor run out
+  from the house (ADR-0301).
 - A gable-end wall uses world height so that brick courses line up with the wall below. This
   holds only if wall faces use the same rule. The lane that builds `tiled-image` for walls and
   this design must agree on it; whichever lands second follows the first.
@@ -978,7 +986,7 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   lowest elevation strictly above the host floor, and the first in the floor list when several
   share that elevation, as for chimney segments (ADR-0254). A porch roof is drawn on the floor
   above in the same way, without its deck, columns, or steps.
-- **Porch.** The deck outline with a tint from its finish, columns as circles or squares, piers
+- **Porch.** The deck outline with a tint from its finish (ADR-0301), columns as circles or squares, piers
   as squares, treads as lines with a direction arrow, the railing as a thin line, and the
   roof lines, drawn as a house roof's are, with the back edges of its box gutters.
 - **Chimney.** A filled rectangle on every floor the stack crosses. The room fill stops at it
