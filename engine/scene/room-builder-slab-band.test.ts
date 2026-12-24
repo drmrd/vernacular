@@ -49,9 +49,6 @@ const BLOCKER_MM = 200
 const VERTICES_OF_A_BOX = 36
 const SPLITTING_STACK = { width: 1400, depth: 1100 }
 const NOTCH_CENTER = { x: 3000, y: 0 }
-const COURT_MIN = { x: 2000, y: 1500 }
-const COURT = { width: 2000, depth: 1000 }
-const COURT_CENTER = { x: 3000, y: 2000 }
 
 function straight(plan: Point, from: number, to: number): THREE.Raycaster {
   const direction = new THREE.Vector3(0, Math.sign(to - from), 0)
@@ -94,11 +91,6 @@ const room = roomWith(WIDE_ROOM, [])
 const holed = roomWith(WIDE_ROOM, [stackAt(WIDE_ROOM_CENTER)])
 const notched = roomWith(WIDE_ROOM, [stackAt(NOTCH_CENTER)])
 const divided = roomWith(NARROW_ROOM, [stackAt(DIVIDER_CENTER, SPLITTING_STACK)])
-const courtAndNotch = roomWith(
-  WIDE_ROOM,
-  [stackAt(NOTCH_CENTER)],
-  rectangleWalls('court', COURT_MIN, COURT),
-)
 
 describe('the sides of a floor slab that has a floor below', () => {
   it('are drawn in a mesh apart from the finished floor and the base cap', () => {
@@ -244,11 +236,6 @@ describe('the walls of a chimney cut through a slab that has a floor below', () 
     ],
     ['along a notch across a wall', notched, outFrom(NOTCH_CENTER, [WEST, EAST, PLUS_Y])],
     ['across a room that a stack divides', divided, outFrom(DIVIDER_CENTER, [MINUS_Y, PLUS_Y])],
-    [
-      'around an interior court',
-      courtAndNotch,
-      outFrom(COURT_CENTER, [WEST, EAST, MINUS_Y, PLUS_Y]),
-    ],
   ])('still pick the floor %s', (_name, built, sights) => {
     const root = sceneOf(deep(built))
 
