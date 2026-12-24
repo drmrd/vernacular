@@ -1,9 +1,13 @@
+import { LENGTH_TOLERANCE_MM } from '../../geometry/tolerance'
 import {
   requireCeilingHeight,
   requireFloorElevation,
   requireStoriesStillFit,
+  requireStoryHeight,
+  requireStoryHeightOf,
 } from '../../model/floor-rules'
 import { requireName } from '../../model/name-rules'
+import { floorsWithStoryShifted } from '../../model/story-height'
 import type { Floor, PeriodId, Project, ProjectMeta, StyleTag } from '../../model/types'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
@@ -17,6 +21,7 @@ import {
   REORDER_FLOOR,
   SET_FLOOR_CEILING_HEIGHT,
   SET_FLOOR_ELEVATION,
+  SET_STORY_HEIGHT,
   SET_FLOOR_PERIOD,
   SET_FLOOR_STYLE,
   SET_PROJECT_PERIOD,
@@ -30,11 +35,13 @@ import {
   type ReorderFloorParams,
   type SetFloorCeilingHeightParams,
   type SetFloorElevationParams,
+  type SetStoryHeightParams,
   type SetFloorPeriodParams,
   type SetFloorStyleParams,
   type SetProjectPeriodParams,
   type SetProjectStyleParams,
 } from './floor-and-project-command-types'
+import { requireFloor } from './require-floor'
 
 // Each handler reassigns a whole top-level slice of the root because the
 // inverse-capture proxy records only the root's top-level properties; mutating a
@@ -121,6 +128,20 @@ const setFloorElevationHandler: CommandHandler<Project, SetFloorElevationParams>
   },
 }
 
+const setStoryHeightHandler: CommandHandler<Project, SetStoryHeightParams> = {
+  apply(state, params) {
+    const floor = requireFloor(state, params.floorId)
+    const heightBefore = requireStoryHeightOf(state.floors, floor)
+    requireStoryHeight(params.height, state.meta.units)
+    const shift = params.height - heightBefore
+    // A height typed back in can miss by rounding, which would leave an empty undo step.
+    if (Math.abs(shift) <= LENGTH_TOLERANCE_MM) return
+    const floors = floorsWithStoryShifted(state.floors, floor, shift)
+    requireStoriesStillFit(state.floors, floors)
+    state.floors = floors
+  },
+}
+
 interface FloorOverrides {
   periodOverride: PeriodId | undefined
   styleOverride: StyleTag | undefined
@@ -201,6 +222,7 @@ export function registerProjectCommands(
   registry.register(REORDER_FLOOR, reorderFloorHandler)
   registry.register(SET_FLOOR_CEILING_HEIGHT, setFloorCeilingHeightHandler)
   registry.register(SET_FLOOR_ELEVATION, setFloorElevationHandler)
+  registry.register(SET_STORY_HEIGHT, setStoryHeightHandler)
   registry.register(SET_FLOOR_PERIOD, setFloorPeriodHandler)
   registry.register(SET_FLOOR_STYLE, setFloorStyleHandler)
   registry.register(SET_PROJECT_PERIOD, setProjectPeriodHandler)

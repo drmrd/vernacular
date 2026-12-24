@@ -10,6 +10,7 @@ import {
   REORDER_FLOOR,
   SET_FLOOR_CEILING_HEIGHT,
   SET_FLOOR_ELEVATION,
+  SET_STORY_HEIGHT,
   SET_FLOOR_PERIOD,
   SET_FLOOR_STYLE,
   SET_PROJECT_PERIOD,
@@ -103,6 +104,17 @@ export function setFloorElevation(
     type: SET_FLOOR_ELEVATION,
     params: { floorId, elevation },
     description: 'Set floor elevation',
+  }
+}
+
+export function setStoryHeight(
+  floorId: string,
+  height: number,
+): CommandOf<FloorAndProjectCommands, typeof SET_STORY_HEIGHT> {
+  return {
+    type: SET_STORY_HEIGHT,
+    params: { floorId, height },
+    description: 'Set story height',
   }
 }
 

@@ -4,6 +4,7 @@ import { MAX_LENGTH_MM } from '../units/length-bounds'
 import { preferencesForUnits } from '../units/preferences-for-units'
 import { floorAboveOf } from './floor-above'
 import { checkNumber, requireRule } from './require-rule'
+import { storyHeightOf } from './story-height'
 import type { Floor, UnitSystem } from './types'
 
 /** The least depth between the wall tops of a story and the floor above that is a floor structure. */
@@ -21,6 +22,31 @@ export function requireCeilingHeight(height: number, units: UnitSystem): void {
     rule: 'floor/height',
     message: `The ceiling height must be above 0 and at most ${greatest}`,
   })
+}
+
+/** Requires a height that a story can be given, with the same greatest as a ceiling height. */
+export function requireStoryHeight(height: number, units: UnitSystem): void {
+  checkNumber(height, (value) => value > 0, {
+    rule: 'floor/height',
+    message: 'The story height must be a number above 0',
+  })
+  const greatest = formatLengthLimit(MAX_LENGTH_MM, preferencesForUnits(units))
+  requireRule(
+    height <= MAX_LENGTH_MM,
+    'floor/height',
+    `The story height must be above 0 and at most ${greatest}`,
+  )
+}
+
+/** The story height of a floor, requiring a floor above it. */
+export function requireStoryHeightOf(floors: readonly Floor[], floor: Floor): number {
+  const height = storyHeightOf(floors, floor)
+  requireRule(
+    height !== undefined,
+    'floor/no-floor-above',
+    'There is no floor above this one, so it has no story height. Add a floor above it first.',
+  )
+  return height as number
 }
 
 export function requireFloorElevation(elevation: number): void {
