@@ -72,7 +72,7 @@ export const CURRENT_SCHEMA_VERSION = 19
  * the surface treatment description for the coverings of interior walls and the meaning of their
  * `scale`. It adds no field and no migration.
  * Revision 13 adds the optional Porch.deckMaterial, PorchSteps.material, PorchSteps.cheekWalls,
- * and PorchEdge.gutter fields.
+ * PorchEdge.gutter, and Bay.endDepth fields.
  */
 export const CURRENT_SCHEMA_REVISION = 13
 

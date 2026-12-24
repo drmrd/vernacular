@@ -22,6 +22,7 @@ export const SET_BAY = 'floor/set-bay'
 type OptionalBayValue =
   | 'sideAngle'
   | 'endSideAngle'
+  | 'endDepth'
   | 'segments'
   | 'support'
   | 'headHeight'
