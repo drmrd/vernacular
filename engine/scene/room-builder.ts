@@ -6,6 +6,7 @@ import {
   ceilingHeight,
   ringEdges,
   roomSlabThickness,
+  roomSurfaceRef,
   splitEdgesAlong,
   splitEdgesAlongRing,
   type PlanRegion,
@@ -158,9 +159,8 @@ function buildFloorSurfaceMesh(
     materials.material(section.role, section.role === SLAB_IMAGED_ROLE ? surface : undefined),
   )
   const mesh = new THREE.Mesh(geometry, slabMaterials)
-  // The slab carries its floor surface ref, so a 3D pick walks up to the same
-  // SurfaceRef the 2D plan paints (ADR-0056); the active paint target stays
-  // consistent across both views.
+  // The slab carries the floor surface of its own room, so a 3D pick returns that room's
+  // surface and not the floor of the whole story.
   mesh.userData.surface = surface
   return mesh
 }
@@ -204,7 +204,7 @@ function buildSlabMeshes(node: RoomSceneNode, finishes: StoryFinishes): THREE.Me
   if (caps.length === 0) return []
   const thickness = roomSlabThickness(node)
   const sides = slabSideEdges(node, caps)
-  const surface: SurfaceRef = { kind: 'floor', floorId: node.floorId }
+  const surface = roomSurfaceRef('room-floor', node)
   const floorSections = floorSurfaceSections(caps, slabSidePositions(sides.floor, thickness))
   const base = buildBaseMesh(caps, thickness, materials)
   base.userData.surface = surface
@@ -224,7 +224,6 @@ function buildSlabMeshes(node: RoomSceneNode, finishes: StoryFinishes): THREE.Me
 function buildCeilingMesh(
   node: RoomSceneNode,
   materials: MaterialProvider,
-  floorId: string,
 ): THREE.Mesh | undefined {
   // The ceiling bounds the clear interior, not the full slab footprint that reaches the wall outer faces.
   const caps = ceilingCaps(node)
@@ -232,7 +231,7 @@ function buildCeilingMesh(
   const positions = caps.flatMap((cap) =>
     slabCapPositions(cap.points, reverseTriangleWinding(cap.triangles), ceilingHeight(node)),
   )
-  const surface: SurfaceRef = { kind: 'ceiling', floorId }
+  const surface = roomSurfaceRef('room-ceiling', node)
   const placement = materials.placement?.('base', surface)
   const ceiling = withPlanUvs({ role: 'base', positions }, 'down', placement)
   const geometry = geometryFromSections([ceiling])
@@ -254,12 +253,11 @@ export function buildRoomShell(
   materials: MaterialProvider,
   paint?: Project['paint'],
 ): THREE.Group {
-  const { floorId } = node
   const group = new THREE.Group()
   group.name = node.id
   group.userData.entityId = node.id
   for (const mesh of buildSlabMeshes(node, { materials, paint })) group.add(mesh)
-  const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials, floorId)
+  const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials)
   if (ceiling !== undefined) group.add(ceiling)
   return group
 }
