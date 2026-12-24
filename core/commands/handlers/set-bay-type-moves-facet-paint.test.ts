@@ -14,7 +14,12 @@ import { patternTreatment, surfaceKey, tiledImageTreatment } from '../../model/p
 import type { Project } from '../../model/types'
 import { facetWallId } from '../../scene/bay-node-id'
 import { setBayType } from './bay-commands'
-import { bayDispatcher, GROUND_FLOOR_ID, projectWithBays } from './bay-commands-test-support'
+import {
+  bayDispatcher,
+  GROUND_FLOOR_ID,
+  projectWithBays,
+  refusalOf,
+} from './bay-commands-test-support'
 
 /** The project after the first of its bays, `bay-1` or `b1`, takes the type. */
 function afterTypeChange(bays: Bay[], paint: Project['paint'], type: string): Project {
@@ -190,5 +195,48 @@ describe('a type change that has no paint to move', () => {
 
     expect(project.floors[0]?.bays?.[0]?.type).toBe('box-bay')
     expect(project.paint).toBeUndefined()
+  })
+})
+
+const EVERY_FACET_PAINT = facetPaint('bay-1', [
+  both(SAGE),
+  both(CREAM),
+  both(BRICK),
+  both(SAGE),
+  both(CREAM),
+])
+
+describe('one undo step of a type change that moves and removes paint', () => {
+  it('brings back the type and the paint, and one redo makes the change again', () => {
+    const project = projectWithBays({ ground: [sampleBowBay()] })
+    project.paint = { ...EVERY_FACET_PAINT }
+    const before = structuredClone(project)
+    const dispatcher = bayDispatcher(project)
+    dispatcher.dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', 'box-bay'))
+    const changed = structuredClone(project)
+    expect(changed.floors[0]?.bays?.[0]?.type).toBe('box-bay')
+    expect(changed.paint).toEqual(facetPaint('bay-1', [both(SAGE), both(BRICK), both(CREAM)]))
+
+    dispatcher.undo()
+
+    expect(project).toEqual(before)
+    expect(dispatcher.canUndo()).toBe(false)
+
+    dispatcher.redo()
+
+    expect(project).toEqual(changed)
+  })
+
+  it('does not exist for a refused change, which leaves the project as it was', () => {
+    const project = projectWithBays({ ground: [sampleBowBay({ width: 1500, depth: 740 })] })
+    project.paint = { ...EVERY_FACET_PAINT }
+    const before = structuredClone(project)
+    const dispatcher = bayDispatcher(project)
+
+    const refusal = refusalOf(dispatcher, setBayType(GROUND_FLOOR_ID, 'bay-1', 'canted-bay'))
+
+    expect(refusal.rule).toBe('bay/front')
+    expect(project).toEqual(before)
+    expect(dispatcher.canUndo()).toBe(false)
   })
 })
