@@ -84,6 +84,14 @@ describe('collectReferencedAssets for finishes', () => {
     expect(collectReferencedAssets(project)).toEqual([BRICK])
   })
 
+  it('the texture of a tiled-image finish of one room is a referenced asset', () => {
+    const room = { kind: 'room-floor' as const, floorId: 'g', roomId: 'r', roomRecordId: 'parlor' }
+    const project = projectPainted([[room, tiledImageTreatment(BRICK, { tint: TINT })]])
+
+    expect(Object.keys(project.paint ?? {})).toEqual(['room-floor:parlor'])
+    expect(collectReferencedAssets(project)).toEqual([BRICK])
+  })
+
   it('a project with only solid finishes references no texture', () => {
     const project = projectPainted([[{ kind: 'floor', floorId: 'g' }, solidTreatment(TINT, 'oak')]])
 

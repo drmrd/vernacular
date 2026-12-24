@@ -234,6 +234,7 @@ describe('reading the name and the asset hashes of a stored project', () => {
 describe('reading the textures of the finishes of a stored project', () => {
   const FLOOR_KEY = 'floor:g'
   const WALL_KEY = 'wall-face:w1:left'
+  const ROOM_FLOOR_KEY = 'room-floor:parlor'
   const tint = { srgbHex: '#aa6644' }
   const tiledImage = (contentHash: string, extra: Json = {}): Json => ({
     kind: 'tiled-image',
@@ -254,6 +255,12 @@ describe('reading the textures of the finishes of a stored project', () => {
     }
 
     expect(factsOf(document).assetHashes).toEqual(['hash-furniture', 'hash-texture'])
+  })
+
+  it('lists the texture of a tiled-image finish of one room', () => {
+    const document = withPaint({ [ROOM_FLOOR_KEY]: tiledImage('hash-room-texture') })
+
+    expect(factsOf(document).assetHashes).toEqual(['hash-kept', 'hash-room-texture'])
   })
 
   it('lists a texture that two surfaces share once', () => {
