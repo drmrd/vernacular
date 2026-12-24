@@ -11,6 +11,19 @@ Starting in Phase 0e, this file is maintained automatically by
 `release-please` from Conventional Commit messages. Until then, entries
 are added by hand and intentionally coarse-grained (one bullet per phase).
 
+## [0.5.1](https://github.com/drmrd/vernacular/compare/v0.5.0...v0.5.1) (2026-12-24)
+
+
+### Documentation
+
+* clear the paint target with the selection and name the target test cases ([c7aa235](https://github.com/drmrd/vernacular/commit/c7aa23536901c60687ff65d3ee92f74309417ecb))
+* keep cladding off walls inside a room and give one table for the paint target ([ea89b28](https://github.com/drmrd/vernacular/commit/ea89b28c03d6726b197d896494ecc8311ca8658f))
+* place wall finishes and cladding in the public beta in the delivery strategy ([a4638ad](https://github.com/drmrd/vernacular/commit/a4638ad330a84154bb50df5ee30efb00ee9f619b))
+* read the whole wall when choosing the paint target of an outdoor face ([c32fbd9](https://github.com/drmrd/vernacular/commit/c32fbd9cd8882812c9bf45f46faf267b646fdb8e))
+* send the first cladding on a story to the story and a later one to one wall ([48e8192](https://github.com/drmrd/vernacular/commit/48e819242a64bfa0024d2ebca12a6873df8ad847))
+* settle the design of exterior wall cladding ([3ccbd79](https://github.com/drmrd/vernacular/commit/3ccbd79c94db21134a3bfcf886e3066139fb01e0))
+* settle the design of exterior wall cladding ([70fc279](https://github.com/drmrd/vernacular/commit/70fc279a38cde6346c0541b803162f583203c29b))
+
 ## [0.5.0](https://github.com/drmrd/vernacular/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
