@@ -1,5 +1,6 @@
 import {
   isRoomSurface,
+  roomSurfaceKey,
   storySurfaceOf,
   surfaceKey,
   type SurfaceRef,
@@ -25,4 +26,12 @@ export function shownSurfaceKey(paint: PaintMap | undefined, ref: SurfaceRef): s
   const ownKey = ownPaintKey(ref)
   const showsOwn = ownKey !== undefined && paint?.[ownKey] !== undefined
   return showsOwn ? ownKey : surfaceKey(storySurfaceOf(ref))
+}
+
+/** Whether a floor or ceiling finish names the room record. */
+export function roomRecordHasFinish(paint: PaintMap | undefined, recordId: string): boolean {
+  return (
+    paint?.[roomSurfaceKey('room-floor', recordId)] !== undefined ||
+    paint?.[roomSurfaceKey('room-ceiling', recordId)] !== undefined
+  )
 }

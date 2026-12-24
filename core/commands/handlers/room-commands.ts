@@ -9,6 +9,7 @@ import type {
   RoomRecord,
   StyleTag,
 } from '../../model/types'
+import { roomRecordHasFinish } from '../../paint/room-finish'
 import { facetHostsOf, holdsAnyField } from '../../topology/room-records'
 import { bindingOfRoom } from '../../topology/room-records-rebind'
 import { derivePlanRooms } from '../../topology/wall-network'
@@ -86,7 +87,8 @@ export function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
 }
 
 // Reassigns the whole roomRecords slice to a new list, merging the patch over the target's record
-// (or a new one bound to the target's room) and dropping the record once it holds no field.
+// (or a new one bound to the target's room) and dropping the record once it holds no field
+// and no finish names it.
 // Reassigning the root-level slice lets the inverse-capture proxy record only the root's top-level
 // change, so undo restores the prior reference (including back to an absent list).
 function updateRoomRecord(state: Project, target: RoomTarget, patch: RoomOverridePatch): void {
@@ -94,7 +96,7 @@ function updateRoomRecord(state: Project, target: RoomTarget, patch: RoomOverrid
   const existing = records.find((record) => record.id === target.recordId)
   if (existing === undefined && !holdsAnyField(patch)) return
   const updated = { ...(existing ?? newRoomRecord(state, target)), ...patch } as RoomRecord
-  if (!holdsAnyField(updated)) {
+  if (!holdsAnyField(updated) && !roomRecordHasFinish(state.paint, target.recordId)) {
     state.roomRecords = records.filter((record) => record.id !== target.recordId)
   } else if (existing === undefined) {
     state.roomRecords = [...records, updated]

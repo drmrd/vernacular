@@ -13,7 +13,7 @@ import type { Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { roomTarget, type RoomTarget } from './room-commands'
-import { ensureRoomRecord } from './room-finish-record'
+import { dropUnusedRoomRecord, ensureRoomRecord } from './room-finish-record'
 
 /** The finish a surface takes when none is named explicitly. */
 const DEFAULT_FINISH_ID = 'matte'
@@ -67,21 +67,28 @@ export const CLEAR_SURFACE_PAINT = 'paint/clear'
 
 export interface ClearSurfacePaintParams {
   key: string
+  /** For a room's own floor or ceiling: the record to remove when nothing else uses it. */
+  roomRecordId?: string
 }
 
 export function clearSurfacePaint(
   ref: SurfaceRef,
 ): CommandOf<PaintCommands, typeof CLEAR_SURFACE_PAINT> {
+  const key = surfaceKey(ref)
+  const roomRecordId = isRoomSurface(ref) ? ref.roomRecordId : undefined
   return {
     type: CLEAR_SURFACE_PAINT,
-    params: { key: surfaceKey(ref) },
+    params: roomRecordId === undefined ? { key } : { key, roomRecordId },
     description: 'Clear surface paint',
   }
 }
 
 const clearSurfacePaintHandler: CommandHandler<Project, ClearSurfacePaintParams> = {
   apply(state, params) {
-    state.paint = withoutPaintEntry(state.paint, params.key)
+    const remaining = withoutPaintEntry(state.paint, params.key)
+    if (remaining === state.paint) return
+    state.paint = remaining
+    if (params.roomRecordId !== undefined) dropUnusedRoomRecord(state, params.roomRecordId)
   },
 }
 

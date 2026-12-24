@@ -1116,7 +1116,7 @@ export {
 } from './model/paint'
 export { ownSurfacePaint, resolveSurfacePaint } from './paint/resolve-surface-paint'
 export type { PaintMap } from './paint/room-finish'
-export { shownSurfaceKey } from './paint/room-finish'
+export { roomRecordHasFinish, shownSurfaceKey } from './paint/room-finish'
 export type { PaintableSurface } from './paint/paintable-surfaces'
 export { paintableSurfaces } from './paint/paintable-surfaces'
 export { isRoofPaintKey } from './paint/roof-paint-keys'
