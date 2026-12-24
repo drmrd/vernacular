@@ -58,6 +58,8 @@ function PorchFlightGroup({
   return (
     <div role="group" aria-label={name}>
       <Stack gap="space-2">
+        {/* Hidden from assistive tech: the flight group already has the same name. */}
+        <span aria-hidden="true">{name}</span>
         {FLIGHT_FIELDS.map(({ key, label }) => (
           <LiveLengthField
             key={key}
