@@ -382,7 +382,12 @@ export interface Project {
   roomRecords?: readonly RoomRecord[]
   /** Project-local, user-editable palettes (design spec 3.1). Absent means none. */
   palettes?: ProjectPalette[] | undefined
-  /** Surface paint assignments keyed by surfaceKey(ref). Absent means none. */
+  /**
+   * Surface paint assignments keyed by surfaceKey(ref). An entry under `room-floor:<roomRecordId>`
+   * or `room-ceiling:<roomRecordId>` is one room's own finish and replaces, for that room, the
+   * entry of its story under `floor:<floorId>` or `ceiling:<floorId>`. An entry whose room record
+   * is missing is kept and shows nowhere. Absent means none.
+   */
   paint?: Record<string, SurfaceTreatment> | undefined
   /** Optional site metadata (design spec 3.1). Absent means none. */
   site?: Site | undefined

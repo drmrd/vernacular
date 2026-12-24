@@ -57,7 +57,8 @@ Revision 5 adds the optional `bays` of a floor, each a bay window on one wall of
 position, a width, a depth, and the window of each facet, and the optional `projection` of an
 opening, the distance that a window stands out from its wall. Revision 6 adds the optional
 `gutter` of a roof edge: a lined trough set into the top of the roof along an eave, with a width, a
-depth, and a liner.
+depth, and a liner. Revision 7 adds no field: it rewords the description of `paint` to cover the
+keys of one room's own floor or ceiling finish.
 
 ## `$id`
 
