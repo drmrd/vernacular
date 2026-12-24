@@ -630,6 +630,8 @@ export {
 } from './scene/scene-graph'
 export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
+export type { OutdoorFace } from './scene/outdoor-faces'
+export { outdoorFaces } from './scene/outdoor-faces'
 export { openingRoomSide, withRoomSide } from './scene/opening-room-side'
 export { openingProjection, openingProjectionBox } from './scene/opening-projection'
 export type { Entrance, FrontDirectionInput, PlanDirection } from './scene/front-direction'
