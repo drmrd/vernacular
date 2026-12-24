@@ -29,6 +29,7 @@
 - `rasterPattern(motif, colors)` samples the center of each pixel. The plank's end joint (2 mm of a 1200 mm cell, 4.7 mm for each pixel) is on no pixel center, so the 3D view does not draw it. Checked by running the line tests: 1024 line pixels today, all of them in the long joints. The other five entries give the same pixels with and without a least width of one pixel, and so does a 900 mm strip.
 - Issue #1652 says the plan shows narrow boards. The plan does not draw any pattern: `useSurfacePaintLayer` and `draw-surface-paint.ts` fill with `surfaceTintHex`, the first color. The strip floor is a flat wood color on the plan, like the plank.
 - jsdom has no 2D context: `getContext('2d')` gives a null-like value and prints "Not implemented" to the console. It has no `ImageData` constructor either.
+- `resolveHarnessPaint` is at the complexity limit of 10, and `app/harness-environment.ts` is at the limit of 300 lines without blank lines and comments. One more branch in the first, or one import and one spread in the second, fails lint.
 - `RoofFinishSection` passes on `shownTreatment`, so a plane without its own finish shows the finish of the roof.
 
 The scale rule was tried on the six entries, the strip, and the cladding entries that ADR-0296 plans, at 96 by 64 CSS pixels. Height is the height of the picture in millimeters.
@@ -248,21 +249,38 @@ All of them were readable, and the bonds could be told apart. The common bond sh
 
 ### Cycle 9: the render harness can finish its floor in any pattern
 
-- **Behavior:** `?paint=floor-pattern:<id>` finishes the harness floor in that built-in pattern, as the picker would. The picture of the strip floor needs it.
+- **Behavior:** `?paint=floor-pattern:<id>` finishes the harness floor in that built-in pattern, as the picker would. The picture of the strip floor needs it, with the view of Cycle 10.
 - **Kind:** red-green-blue.
 - **Test file:** `app/harness-paint-floor-pattern.test.ts` (new; `harness-paint.test.ts` is over 300 lines).
 - **Public signature:** `resolveHarnessPaint(paintParam: string | null): Record<string, SurfaceTreatment> | undefined`.
 - **RED cases:** `floor-pattern:wood-strip` gives one entry, under `surfaceKey({ kind: 'floor', floorId: 'demo' })`, equal to `treatmentForPattern` of the entry; `floor-pattern:plank` gives the plank; `floor-pattern:`, an unknown id, and `slate` (a roofing pattern) give `undefined`.
-- **Sweeps and fixtures in the same step:** none.
+- **Sweeps and fixtures in the same step:** none. `harness-paint.test.ts` and `harness-paint-story-joint.test.ts` pin the present values and stay green without an edit.
 - **Implementer may touch:** `app/harness-paint.ts` (with the doc comment of `resolveHarnessPaint`; the file has 249 lines).
-- **GREEN approach:** a prefix constant and one branch beside the present ones, with a lookup in `builtinFloorPatterns`.
+- **GREEN approach:** do not add a branch to `resolveHarnessPaint` (complexity limit). Put the prefixed forms (`tiled-image:`, `story-joint-painted:`, `exterior:`, and the new `floor-pattern:`) in one table from prefix to a function of the rest of the value, beside `NAMED_PAINT_STORES`. Look the prefix up once: it is the text up to and including the first colon. The present results stay the same. `floor-pattern:` looks the id up in `builtinFloorPatterns`.
 - **Commits:** `test: finish the harness floor in a built-in pattern`, `feat: finish the harness floor in a built-in pattern`.
+- [ ] RED, GREEN, BLUE
+
+### Cycle 10: the render harness can look at a floor from close by
+
+- **Behavior:** `?scene=floor-pattern-close` shows the floor of the `image-textures` room from 150 mm above it. In the view of `image-textures-interior` the joints of a strip floor fade almost to nothing, so that view cannot guard them.
+- **Kind:** red-green-blue.
+- **Test file:** `app/harness-environment-image-textures.test.ts` (more cases; it holds the helper for the bounds of the room).
+- **Public signatures:** `harnessEnvironmentState(name)`, `resolveHarnessScene(sceneParam)`.
+- **RED cases:**
+  1. `floor-pattern-close` resolves to the `image-textures` scene, at the site and instant of `image-textures-interior`, with `realistic: true`.
+  2. The camera is inside the room, at most 200 mm above the floor, and its target is a point of the floor inside the room.
+  3. The camera looks steeply down but not exactly vertical: the horizontal distance from the camera to the target is above 0 and at most a quarter of the camera height.
+  4. An end joint of the strip is in the frame: the `x` of the target is a multiple of the `unitWidth` of `wood-strip`, and the frame is at least one repeat cell (two courses) high at the target, at 75 degrees.
+- **Sweeps and fixtures in the same step:** none. The test that no state shares a name with a geometry scene reads the list and needs no edit.
+- **Implementer may touch:** `app/harness-environment-image-textures.ts` (new) and `app/harness-environment.ts`.
+- **GREEN approach:** `app/harness-environment.ts` has no line left for an import and a spread, so the new module takes over the other two states of the same scene. `imageTexturesEnvironmentStates(site, observedAt)`, on the model of `chimneyBreastEnvironmentStates`, returns `image-textures-interior`, `image-textures-exterior-close`, and `floor-pattern-close`. The poses and comments of the first two move with no change of value, and the present cases of the test file pin them. The new pose: position `{ x: 3600, y: 150, z: -2000 }`, target `{ x: 3600, y: 0, z: -2024 }`, near 50, far 40000. A floor texture starts at the plan origin, so every second course has an end joint at x 3600. The frame then shows about 350 by 240 mm of floor, clear of the walls.
+- **Commits:** `test: look at the harness floor from close by`, `feat: look at the harness floor from close by`.
 - [ ] RED, GREEN, BLUE
 
 ## Decisions taken as defaults
 
 1. A swatch shows the colors that choosing the entry gives, not the present colors of the surface on every entry (decision 5).
-2. The least line width also reaches the 3D view, so saved plank floors gain their end joints there. Issue #1652 asks that saved plans stay unchanged; their data does. The alternative is a swatch of a plank with no board ends.
+2. The least line width also reaches the 3D view, so saved plank floors gain their end joints there. Their data does not change, but their look does, and #1652 asks that a saved plan be unchanged. The alternative is to use the least width in the swatch only: saved floors then look as before, but the plank swatch shows board ends that the 3D view does not draw, against #1618, which asks that the two match. The coordinator puts this to the owner and records the answer on #1652 before the merge. Cycle 1 can go ahead on the default. If the owner chooses the other way, `rasterPattern` passes a least size of 0, and the Cycle 1 tests, decision 2 and the first consequence of ADR-0299, and the dated note in ADR-0270 change with it. The other cycles stay as they are.
 3. Swatches have no common scale and carry no size text (decision 4).
 4. The radio buttons stay visible under the swatches, like the groups beside them.
 5. The name is "Wood strip", beside "Wood plank". The id `wood-strip` leaves room for a strip in another material.
@@ -285,13 +303,15 @@ All of them were readable, and the bonds could be told apart. The common bond sh
 
 Story baselines (linux only, from `.github/workflows/refresh-story-baselines.yml`):
 
-- Expected to move: `editor-patternpicker--floor`, `editor-patternpicker--roof-plane`, `editor-roomfinishsection--default`, `editor-elements-roominspector--default`, `editor-elements-rooffinishsection--default`, `editor-elements-rooffinishsection--plane-with-its-own-finish`, and `editor-elements-roofinspector--*` (`gable`, `hip`, `mansard`, `mansard-with-deck`, `plate-below-the-wall-height`).
+- Expected to move: `editor-patternpicker--floor`, `editor-patternpicker--roof-plane`, `editor-elements-roominspector--default`, `editor-elements-rooffinishsection--default`, `editor-elements-rooffinishsection--plane-with-its-own-finish`, and `editor-elements-roofinspector--*` (`gable`, `hip`, `mansard`, `mansard-with-deck`, `plate-below-the-wall-height`).
 - New: `editor-patternswatch--every-built-in-pattern`, `editor-patternpicker--roof-plane-in-stored-colors`.
-- Expected not to move: the two gutter lining pictures of the roof finish section, since a lining has no pattern family. Explain any other picture that moves before it is committed.
+- Expected not to move: `editor-roomfinishsection--default`, which ends on the ceiling and so shows no pattern picker, and the two gutter lining pictures of the roof finish section, since a lining has no pattern family. Explain any other picture that moves before it is committed.
 
 Scene baselines:
 
-- New: `scene-wood-strip-floor-webgl.png` in `e2e/tests/scene-visual-regression.spec.ts`, with the query `&scene=image-textures-interior&paint=floor-pattern:wood-strip`, on darwin and linux. Check by eye that the boards are narrow and that their ends show.
+- New: `scene-wood-strip-floor-webgl.png` in `e2e/tests/scene-visual-regression.spec.ts`, with the query `&scene=floor-pattern-close&paint=floor-pattern:wood-strip`, on darwin and linux. It takes its own tolerance, a threshold of 0.1 and at most 1 percent of the pixels, as in `scene-image-textures.spec.ts`. `SHELL_TOLERANCE` would pass a plank floor or a flat color.
+- Check once on darwin that the picture fails with `floor-pattern:plank` in the query, then put the query back. By a calculation with the light of the present interior picture, about 3 percent of the pixels differ from a plank floor and about 2 percent from a flat color. At a height of 250 mm the plank comes to little more than 1 percent, so the camera stands lower. If the check does not fail, move the camera closer; do not loosen the tolerance.
+- The end joints are too faint for this tolerance. Cycles 1 and 8 pin them.
 - Expected not to move: `scene-hip-roof-finishes-webgl` and every other scene. No present scene has a plank floor.
 - darwin: on the development Mac, one playwright run at a time, after `pnpm build`. linux: `.github/workflows/refresh-scene-baselines.yml`.
 

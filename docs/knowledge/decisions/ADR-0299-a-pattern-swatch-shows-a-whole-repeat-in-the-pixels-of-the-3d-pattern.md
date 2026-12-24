@@ -86,7 +86,8 @@ registry entry has a staggered joint.
 ## Consequences
 
 - A floor already finished in planks shows its end joints in the 3D view after this change. The
-  stored finish does not change.
+  stored finish does not change, but the floor looks different. Issue #1652 asks that a saved plan be
+  unchanged, so this part of decision 2 is a default for the owner to confirm before the merge.
 - A line drawn at the least size looks wider than it is. On the plank the joint takes 4.7 mm of a
   1200 mm board.
 - Two entries of one family that differ only in the size of the whole pattern would look the same.
@@ -102,6 +103,10 @@ registry entry has a staggered joint.
 
 - **Repeat the 256 pixel cell as a CSS background.** Rejected. The browser scales the thin lines away,
   and the picker would need the cell size of each pattern anyway.
+- **Use the least line size in the swatch only.** A saved plank floor would then look as it did before.
+  But the plank swatch would show board ends that the 3D view leaves out, and issue #1618 asks that
+  the two match. The line test takes the least size as an argument, so changing to this later means
+  passing 0 for the 3D texture.
 - **Average several samples in each pixel.** This is closer to what a camera sees, but it would
   blur every line edge, change the pixels of every pattern, and move the roof pictures. A 2 mm
   joint would also come out so faint in a swatch that it could not be read.
