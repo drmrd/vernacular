@@ -10,6 +10,7 @@ import {
   queryFloorHeights,
   queryStructureField,
   renderHouse,
+  storyField,
   storyFloor,
   structureField,
   UPPER,
@@ -93,6 +94,34 @@ describe('Inspector floor heights with nothing selected', () => {
     expect(structureField()).toHaveValue('0.3')
     expect(session.getProject()).toEqual(before)
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+const STORY_NOTICE = 'From this floor to the floor above'
+
+describe('The notice at the story height', () => {
+  it('says what the height is, on screen and as the description of the field', () => {
+    renderHouse([LOWER, UPPER])
+
+    expect(within(floorHeights()).getByText(STORY_NOTICE)).toBeVisible()
+    expect(storyField()).toHaveAccessibleDescription(STORY_NOTICE)
+    expect(storyField()).not.toHaveAttribute('aria-invalid')
+    expect(ceilingField()).not.toHaveAccessibleDescription()
+  })
+
+  it('gives way to a refusal and comes back when the refused text is dropped', async () => {
+    renderHouse([LOWER, UPPER])
+    const user = userEvent.setup()
+
+    await user.clear(storyField())
+    await user.type(storyField(), '0{Enter}')
+    expect(storyField()).toHaveAccessibleDescription(
+      'The story height must be above 0 and at most 100.00 m',
+    )
+    expect(screen.queryByText(STORY_NOTICE)).toBeNull()
+
+    await user.type(storyField(), '{Escape}')
+    expect(storyField()).toHaveAccessibleDescription(STORY_NOTICE)
   })
 })
 
