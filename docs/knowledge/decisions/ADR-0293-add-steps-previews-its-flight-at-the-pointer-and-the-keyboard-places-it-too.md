@@ -200,8 +200,9 @@ Without a guard, that press at another free place would add a second flight. So 
 that core accepts spends the placement at once (`useFlightPlacement`). A spent placement ignores
 presses on the plan, clicks in the 3D pane, and Enter, and it adds nothing and shows no refusal.
 Pointer moves over the plan, aims, and arrow keys do not move its ghost either, so no ghost is left
-behind the new flight. A refused press does not spend the placement. The next press on "Add steps"
-starts a new one.
+behind the new flight. A refused press does not spend the placement. After the render Select is the
+tool and the focus is on "Add steps", so a second Enter that comes later starts a new placement and
+adds no flight.
 
 Core holds the second line of defense. The porch rules refuse two flights that overlap on one edge
 (`porch/steps-overlap`), so two flights can never stand at the same place.
