@@ -1020,6 +1020,10 @@ the merged room. With finishes, that let a cleared purpose change the floor of t
 the last field of a merged room now leaves the room without that field. The values of the other
 former room come back when the wall between them is drawn again.
 
+The empty record stays after that wall is drawn again, and it can hold the room at a later merge.
+The merged room then shows the story finish, while the other room's finish stays stored and returns
+with the wall.
+
 Wall commands never copy or remove a finish. The finish goes where the record goes. A divided room
 keeps it on the part that keeps the record, and the other part shows the story finish. Two merged
 rooms show the finish of the record that holds the merged room, and drawing the wall again gives
@@ -1069,8 +1073,9 @@ first record. Only keys built from a record id are written to a document.
   gap, a merged room that showed the fields of the other former room when its last field was
   cleared, is closed by the correction of cycle 4.
 - **An empty record can stay in a document for good.** A merged room that went back to the story
-  finish keeps its empty record, also after the wall is drawn again. It costs a few lines in the
-  file and shows nothing. Cycle 6 pins that such a record loads and saves.
+  finish keeps its empty record, also after the wall is drawn again. The record can hold the room
+  at a later merge, so the merged room shows the story finish while the other room's finish stays
+  stored and returns with the wall. Cycle 6 pins that such a record loads and saves.
 - **Entries that no room uses accumulate** in long-lived plans, and each `tiled-image` one keeps its
   image in the saved file. Decision 6 accepts this; file a follow-up issue for a cleanup if the owner
   wants one.
