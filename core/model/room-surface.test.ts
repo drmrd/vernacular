@@ -55,6 +55,23 @@ describe('the key of a room surface', () => {
     expect(roomSurfaceKey('room-floor', 'a|b:c')).toBe('room-floor:a|b:c')
   })
 
+  it.each(['room-floor', 'room-ceiling'] as const)(
+    'is the same for a %s built from a reference or from the record id',
+    (kind) => {
+      const room = { id: 'room:record:a|b:c', floorId: 'f1', recordId: 'a|b:c' }
+      const key = surfaceKey(roomSurfaceRef(kind, room))
+
+      expect(key).toBe(roomSurfaceKey(kind, 'a|b:c'))
+      expect(surfaceKeyOwnerId(key)).toBe('a|b:c')
+    },
+  )
+
+  it('reads the whole room id as the owner when the room has no record', () => {
+    expect(surfaceKeyOwnerId('room-floor:room:faces:w1:left|w2:right:x')).toBe(
+      'room:faces:w1:left|w2:right:x',
+    )
+  })
+
   it.each(['room-floor:a|b:c', 'room-ceiling:a|b:c'])(
     'reads the whole record id as the owner of %s',
     (key) => {
