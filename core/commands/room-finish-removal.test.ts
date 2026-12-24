@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../color/color'
-import { roomSurfaceKey, roomSurfaceRef, solidTreatment } from '../model/paint'
+import { roomSurfaceKey, roomSurfaceRef, solidTreatment, type RoomSurfaceRef } from '../model/paint'
 import type { Point, Project, RoomRecord } from '../model/types'
 import { resolveSurfacePaint } from '../paint/resolve-surface-paint'
+import type { RoomSceneNode } from '../scene/scene-graph'
 import { removeElements } from './handlers/element-commands'
 import { assignSurfaceTreatment, clearSurfacePaint } from './handlers/paint-commands'
 import { roomTarget, setRoomName, setRoomPurpose } from './handlers/room-commands'
@@ -193,27 +194,70 @@ describe('clearing a finish that is already gone', () => {
   })
 })
 
+interface MergedRooms {
+  project: Project
+  dispatcher: ReturnType<typeof dispatcherFor>
+  room: () => RoomSceneNode
+  surface: () => RoomSurfaceRef
+  leftId: string
+  rightId: string
+}
+
+/**
+ * Two rooms with a floor finish each, the left one applied first, over a story finish, after the
+ * wall between them is removed. `room` and `surface` give the merged room as it is now.
+ */
+function mergedFinishedRooms(floorId: string = GROUND_FLOOR_ID): MergedRooms {
+  const project = twoRoomProject(floorId)
+  const dispatcher = dispatcherFor(project)
+  const room = (point: Point = LEFT_POINT) => roomNodeAt(project, point, floorId)
+  const surface = (point?: Point) => roomSurfaceRef('room-floor', room(point))
+  dispatcher.dispatch(assignSurfaceTreatment(surface(), SAGE))
+  dispatcher.dispatch(assignSurfaceTreatment(surface(RIGHT_POINT), OAK))
+  dispatcher.dispatch(assignSurfaceTreatment({ kind: 'floor', floorId }, SLATE))
+  const [leftId = '', rightId = ''] = recordIds(project)
+  dispatcher.dispatch(removeElements([{ kind: 'wall', id: partitionWallId(floorId) }]))
+  return { project, dispatcher, room, surface, leftId, rightId }
+}
+
+const clearFinish = ({ dispatcher, surface }: MergedRooms) =>
+  dispatcher.dispatch(clearSurfacePaint(surface()))
+const setPurpose = ({ dispatcher, room }: MergedRooms) =>
+  dispatcher.dispatch(setRoomPurpose(roomTarget(room()), 'kitchen'))
+const clearPurpose = ({ dispatcher, room }: MergedRooms) =>
+  dispatcher.dispatch(setRoomPurpose(roomTarget(room()), undefined))
+
 describe('going back to the story finish in a room merged from two finished rooms', () => {
   it.each([GROUND_FLOOR_ID, UPPER_FLOOR_ID])(
     'shows the story finish, not that of the other former room, on story %s',
     (floorId) => {
-      const project = twoRoomProject(floorId)
-      const dispatcher = dispatcherFor(project)
-      const room = (point: Point) => roomNodeAt(project, point, floorId)
-      const surface = (point: Point) => roomSurfaceRef('room-floor', room(point))
-      dispatcher.dispatch(assignSurfaceTreatment(surface(LEFT_POINT), SAGE))
-      dispatcher.dispatch(assignSurfaceTreatment(surface(RIGHT_POINT), OAK))
-      dispatcher.dispatch(assignSurfaceTreatment({ kind: 'floor', floorId }, SLATE))
-      const [leftId = '', rightId = ''] = recordIds(project)
-      dispatcher.dispatch(removeElements([{ kind: 'wall', id: partitionWallId(floorId) }]))
-      expect(resolveSurfacePaint(project, surface(LEFT_POINT))).toEqual(SAGE)
+      const merged = mergedFinishedRooms(floorId)
+      const { project, room, surface, leftId, rightId } = merged
+      expect(resolveSurfacePaint(project, surface())).toEqual(SAGE)
 
-      dispatcher.dispatch(clearSurfacePaint(surface(LEFT_POINT)))
+      clearFinish(merged)
 
-      expect(resolveSurfacePaint(project, surface(LEFT_POINT))).toEqual(SLATE)
-      expect(room(LEFT_POINT).recordId).toBe(leftId)
+      expect(resolveSurfacePaint(project, surface())).toEqual(SLATE)
+      expect(room().recordId).toBe(leftId)
       expect(recordIds(project)).toEqual([leftId, rightId])
       expect(project.paint?.[roomSurfaceKey('room-floor', rightId)]).toEqual(OAK)
+    },
+  )
+
+  it.each([
+    { order: 'before', steps: [clearFinish, setPurpose, clearPurpose] },
+    { order: 'after', steps: [setPurpose, clearPurpose, clearFinish] },
+  ])(
+    'still shows the story finish when the finish goes $order a purpose is set and cleared',
+    ({ steps }) => {
+      const merged = mergedFinishedRooms()
+      const { project, room, surface, leftId, rightId } = merged
+
+      steps.forEach((step) => step(merged))
+
+      expect(resolveSurfacePaint(project, surface())).toEqual(SLATE)
+      expect(room().recordId).toBe(leftId)
+      expect(recordIds(project)).toEqual([leftId, rightId])
     },
   )
 })
