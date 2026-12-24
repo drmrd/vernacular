@@ -7,7 +7,7 @@ import {
   ON_THE_SOUTH_SIDE,
 } from './porch-steps-ghost-test-support'
 import { pressOnAddSteps } from './porch-steps-keyboard-test-support'
-import { groundAimAt, heldPlacement } from './porch-steps-scene-aim-test-support'
+import { aimInScene, groundAimAt, heldPlacement } from './porch-steps-scene-aim-test-support'
 import { sceneNoticeText } from './porch-steps-scene-pane-test-support'
 import { activeToolName, clickAddSteps, frontPorch, switchToView } from './porch-steps-test-support'
 
@@ -17,8 +17,17 @@ vi.mock('../../../bridge', async (importOriginal) => {
 })
 
 // Each pair of presses runs inside one `act`, so nothing renders between the first and the second.
-// The south side has room for several flights, so a second press that got through would show.
+// The south side has room for several flights. The second press goes where core accepts one more, so
+// the count alone shows a second press that got through. Enter has one ghost and so one place; there
+// the notice is what shows a second dispatch.
+const FURTHER_ALONG_THE_SOUTH_SIDE = { ...ON_THE_SOUTH_SIDE, x: 3000 }
+
 const porchWithNoSteps = () => ({ ...frontPorch(), steps: [] })
+
+function expectNoGhost(mounted: ReturnType<typeof mountPorchWithGround>): void {
+  expect(mounted.ghostTreads()).toEqual([])
+  expect(mounted.ghostLines()).toEqual([])
+}
 
 describe('one press of the armed placement', () => {
   it('adds one flight for a double click on the plan', async () => {
@@ -28,7 +37,7 @@ describe('one press of the armed placement', () => {
 
     act(() => {
       mounted.pressAt(ON_THE_SOUTH_SIDE)
-      mounted.pressAt(ON_THE_SOUTH_SIDE)
+      mounted.pressAt(FURTHER_ALONG_THE_SOUTH_SIDE)
     })
 
     expect(mounted.current().steps).toHaveLength(1)
@@ -41,11 +50,12 @@ describe('one press of the armed placement', () => {
     await switchToView('preview')
     await clickAddSteps()
     const aim = groundAimAt(mounted, ON_THE_SOUTH_SIDE)
+    const further = groundAimAt(mounted, FURTHER_ALONG_THE_SOUTH_SIDE)
     const placement = heldPlacement(mounted)
 
     act(() => {
       placement.onPlace(aim)
-      placement.onPlace(aim)
+      placement.onPlace(further)
     })
 
     expect(mounted.current().steps).toHaveLength(1)
@@ -65,5 +75,24 @@ describe('one press of the armed placement', () => {
     expect(mounted.current().steps).toHaveLength(1)
     expect(activeToolName()).toBe('Select')
     expect(planNotice()).toBeNull()
+  })
+})
+
+describe('what arrives in the same tick after the press that added the flight', () => {
+  it('leaves no ghost for an aim in the 3D pane', async () => {
+    const mounted = mountPorchWithGround(porchWithNoSteps())
+    await clickAddSteps()
+    await switchToView('split')
+    const aim = groundAimAt(mounted, ON_THE_SOUTH_SIDE)
+    aimInScene(mounted, aim)
+    const placement = heldPlacement(mounted)
+
+    act(() => {
+      placement.onPlace(aim)
+      placement.onAim(aim)
+    })
+
+    expectNoGhost(mounted)
+    expect(activeToolName()).toBe('Select')
   })
 })
