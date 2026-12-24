@@ -10,6 +10,7 @@ related:
     decisions/ADR-0177-open-transactions-for-changes-in-progress,
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines,
+    decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
   ]
 sourceFiles:
   [
@@ -26,10 +27,11 @@ sourceFiles:
     editor/elements/roof/roof-inspector.tsx,
     editor/elements/roof/roof-gutter-fields.tsx,
     editor/elements/porch/porch-inspector.tsx,
+    editor/shell/floor-heights-section.tsx,
     app/use-before-unload-guard.ts,
   ]
 status: current
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # ADR-0294: A measure field of the inspector applies its value after a pause in typing, as one edit of that field
@@ -93,10 +95,21 @@ touch screen, a second field with no blur of the first.
    projection of an opening. Enter over the untouched text used to store that default as the element's
    own value. Now it stores nothing, and the element keeps following the default.
 
+   Note, 2026-12-24: a stored value can come back from the project slightly off. A story height is the
+   difference of two elevations, so its last digits can change. The field used to take that for a
+   write from elsewhere and forgot the value from before the edit. A live field now counts a stored
+   value within 1e-9 of the one it sent as the same value. The number has no unit, because the field
+   holds millimeters, radians, or a pitch. It covers rounding only, and a real change from elsewhere
+   still counts.
+
 7. **The measures of a roof, a porch, and a chimney are live.** For a roof that includes the width and
    depth of its box gutters, in the fields that all gutters share and in the fields of one side.
    Buttons, choices, and checkboxes dispatch as before. The fields of bays, stairs, openings, walls,
    rooms, furniture, and the site still apply their value at Enter or blur.
+
+   Note, 2026-12-24: the ceiling height and the story height of a floor are live too. They stand in the
+   inspector while nothing is selected
+   ([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
 
 8. **The browser asks before the page is left while a change in progress is open.** The plan shows the
    typed value, but no save writes an open transaction (ADR-0282, decision 5), so a reload before Enter
@@ -165,4 +178,5 @@ touch screen, a second field with no blur of the first.
 - [[ADR-0104-unsaved-changes-guard-and-dirty-state-model]]
 - [[ADR-0177-open-transactions-for-changes-in-progress]]
 - [[ADR-0179-domain-rules-in-command-handlers]]
+- [[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]
 - Issues #1723, #1735, #689, and #1740.

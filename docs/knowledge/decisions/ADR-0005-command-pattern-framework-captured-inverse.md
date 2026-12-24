@@ -20,9 +20,10 @@ sourceFiles:
     core/commands/dispatcher.ts,
     core/commands/inverse-capture.ts,
     core/commands/handlers/project-commands.ts,
+    core/commands/handlers/project-command-handlers.ts,
   ]
 status: current
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # ADR-0005: Command pattern with framework-captured inverse
@@ -117,6 +118,10 @@ objects in place. The concrete handlers in
 `core/commands/handlers/project-commands.ts` follow this convention, for example
 `state.floors = [...state.floors, floor]` and
 `state.meta = { ...state.meta, name }`.
+
+> Note, 2026-12-24: the project and floor handlers now stand in
+> `core/commands/handlers/project-command-handlers.ts`. The functions that create the commands stay in
+> `project-commands.ts`.
 
 ## Why a root-level proxy plus immutable updates, not a deep proxy
 

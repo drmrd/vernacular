@@ -295,3 +295,9 @@ with texture coordinates from the same world anchor. The statements above that a
 image now hold only for the lowest slab, for the sides that a chimney cut adds, and for the parts of
 the band under no wall face
 ([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
+
+The rule for a rebuild above now has one more case. A floor whose elevation changes is rebuilt whole
+and gets a new material provider, as when its paint or its ready images change. The provider holds the
+elevation that anchors the coordinates, so a kept provider left the image on a moved floor at its old
+height and broke the line of the courses across stories
+([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]], decision 18).

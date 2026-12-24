@@ -40,10 +40,11 @@ sourceFiles:
     core/model/factories.ts,
     core/migrations/schema/add-period-and-style.ts,
     core/commands/handlers/project-commands.ts,
+    core/commands/handlers/project-command-handlers.ts,
     core/commands/handlers/room-commands.ts,
   ]
 status: current
-updated: 2026-06-09
+updated: 2026-12-24
 ---
 
 # ADR-0046: Period, Style, and Room-Purpose registries
@@ -153,6 +154,10 @@ Every mutation is an undoable command through the existing dispatch boundary:
 `setRoomPurpose`, `setRoomSubPurpose`, `setRoomPeriod`, `setRoomStyle`. Setting a
 value to `undefined` clears it and falls back to the next level; undo restores the
 prior value, including back to absent.
+
+Note, 2026-12-24: the handlers of the four project and floor commands now stand in
+`core/commands/handlers/project-command-handlers.ts`. The functions that create the commands stay in
+`project-commands.ts`.
 
 ## Spec reconciliation
 

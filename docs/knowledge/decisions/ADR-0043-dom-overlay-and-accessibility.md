@@ -38,10 +38,11 @@ sourceFiles:
     editor/plan/ruler.ts,
     editor/shell/editor-shell.tsx,
     core/commands/handlers/project-commands.ts,
+    core/commands/handlers/project-command-handlers.ts,
     core/units/preferences.ts,
   ]
 status: current
-updated: 2026-06-09
+updated: 2026-12-24
 ---
 
 # ADR-0043: DOM overlay and editor accessibility
@@ -52,6 +53,10 @@ Accepted (landed 2026-06-09 on `feat/dom-overlay-accessibility`). This is the
 architectural record for the second of the two Phase-1 finishing slices named in
 ADR-0041 (the first being underlay asset persistence, ADR-0042). It is a sibling
 of ADR-0042 on an independent branch; the two do not depend on each other.
+
+Note, 2026-12-24: the handler of the unit system command now stands in
+`core/commands/handlers/project-command-handlers.ts`. The function that creates the command stays in
+`project-commands.ts`.
 
 ## Context
 

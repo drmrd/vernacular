@@ -16,14 +16,14 @@ sourceFiles:
     core/format/codec/graft.ts,
     storage/documents/document-store.ts,
     scripts/schema/generate-schema.mjs,
-    core/commands/handlers/project-commands.ts,
+    core/commands/handlers/project-command-handlers.ts,
     core/model/known-keys.ts,
     core/model/known-keys.json,
     scripts/schema/build-known-keys.mjs,
     core/format/codec/read-stored-document.ts,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-24
 ---
 
 # ADR-0184: The save-time graft reads a table of known keys generated from the schema
@@ -42,6 +42,9 @@ does not know it at that place.
 
 > Amended on 2026-11-22 (issues #741 and #842, ADR-0214). The record now states the three cases in
 > which a save makes no graft and what the store does in each.
+
+> Note, 2026-12-24: the two rebuild functions named below now stand in
+> `core/commands/handlers/project-command-handlers.ts`.
 
 ## Context
 
