@@ -5,11 +5,11 @@ import {
   canonicalOuterLoop,
   ceilingHeight,
   leftNormal,
-  partEdgesByRing,
   planToWorld,
   ringEdges,
   roomSlabThickness,
   shift,
+  splitEdgesAlongRing,
   type PlanEdge,
   type PlanRegion,
   type Point,
@@ -84,7 +84,7 @@ function edgeSidePositions({ from, to }: PlanEdge, thickness: number): number[] 
   return positions
 }
 
-function slabSidePositions(edges: PlanEdge[], thickness: number): number[] {
+function slabSidePositions(edges: readonly PlanEdge[], thickness: number): number[] {
   return edges.flatMap((edge) => edgeSidePositions(edge, thickness))
 }
 
@@ -165,7 +165,7 @@ function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] 
 function slabSideEdges(node: RoomSceneNode, caps: RoomCapGeometry[]) {
   const edges = slabSideLoops(node, caps).flatMap(ringEdges)
   if (node.slabThickness === undefined) return { floor: edges, band: [] }
-  const { along, apart } = partEdgesByRing(edges, node.outerPolygon ?? node.clearPolygon)
+  const { along, apart } = splitEdgesAlongRing(edges, node.outerPolygon ?? node.clearPolygon)
   return { floor: apart, band: along }
 }
 
