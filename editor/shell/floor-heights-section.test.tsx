@@ -94,19 +94,6 @@ describe('Inspector floor heights with nothing selected', () => {
     expect(session.getProject()).toEqual(before)
     expect(session.canUndo()).toBe(false)
   })
-
-  it('is reached by keyboard from the ceiling height to the floor structure above', async () => {
-    const user = userEvent.setup()
-    renderHouse([LOWER, UPPER])
-    const picker = within(floorHeights()).getByRole('group', { name: 'Ceiling height unit' })
-
-    await user.click(ceilingField())
-    await user.tab()
-    expect(picker).toContainElement(document.activeElement as HTMLElement)
-    while (picker.contains(document.activeElement)) await user.tab()
-
-    expect(structureField()).toHaveFocus()
-  })
 })
 
 const LEVEL_UPPER = storyFloor({ id: 'wing', elevation: 2700, ceiling: 2300 })

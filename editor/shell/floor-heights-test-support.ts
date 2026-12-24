@@ -40,7 +40,11 @@ export function renderHouse(floors: readonly Floor[], options: HouseOptions = {}
   if (options.active !== undefined) activate(options.active)
   const ceilingOf = (floorId: string) =>
     rendered.session.getProject().floors.find((floor) => floor.id === floorId)?.defaultCeilingHeight
-  return { ...rendered, activate, ceilingOf }
+  const elevationOf = (floorId: string) =>
+    rendered.session.getProject().floors.find((floor) => floor.id === floorId)?.elevation
+  /** The elevation of every floor, in the order of the list. */
+  const elevations = () => rendered.session.getProject().floors.map((floor) => floor.elevation)
+  return { ...rendered, activate, ceilingOf, elevationOf, elevations }
 }
 
 export const floorHeights = () => screen.getByRole('group', { name: 'Floor heights' })
@@ -55,3 +59,9 @@ export const structureField = () =>
 
 export const queryStructureField = () =>
   within(floorHeights()).queryByRole('textbox', { name: 'Floor structure above' })
+
+export const storyField = () =>
+  within(floorHeights()).getByRole('textbox', { name: 'Story height' })
+
+export const queryStoryField = () =>
+  within(floorHeights()).queryByRole('textbox', { name: 'Story height' })
