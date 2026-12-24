@@ -209,12 +209,13 @@ is the color the 2D plan draws and the 3D view shows when a pattern cannot be dr
 - `docs/specs/2026-12-04-roofs-and-porches.md`, section 9.1; `docs/specs/2026-06-10-vernacular-floor-plan-format.md`,
   the `SurfaceTreatment` entry.
 
-## Update (2026-12-24): cladding adds a family, three motif kinds, and a color rule
+## Update (2026-12-24): cladding adds a family, four motif kinds, and a color rule
 
 [[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]
 plans three additions to what this record built. A cladding family joins `builtinSurfacePatterns`
 beside floors and roofing, and its entries carry a `material`. `PatternMotif` gains `plain`, `laps`,
-and `bond`, each with the raster, cell, unit size, and seamless-edge test that this record asks of a
-motif kind. `patternFamilyFor` takes the surface ref and not the kind. A color pick on a surface
+`battens`, and `bond`, each with the raster, cell, unit size, and seamless-edge test that this
+record asks of a motif kind. `patternFamilyFor` takes the surface ref and not the kind. A color pick on a surface
 with a pattern will set the first color of the pattern and keep the pattern, where today it stores
-a solid color. That last change reaches floors and roofs. None of this is built yet.
+a solid color. That last change reaches floors and roofs, so the pattern picker of every family
+gains a "Plain color" choice as the way back to a solid color. None of this is built yet.

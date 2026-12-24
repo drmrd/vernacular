@@ -285,13 +285,22 @@ shows and sets the same active surface through its "Applies to" list. The `patte
 drawn now, and its `scale` is the motif unit size in millimeters
 ([[ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture]]).
 
-## Amendment 2026-12-24: the first region, a ref for a story, and the click on an outdoor face
+## Amendment 2026-12-24: the first region, a ref for a story, and the paint target of an outdoor face
 
 [[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]
 gives `region` on the `wall-face` ref its first value. `exterior` names the parts of one side of a
 wall that face outdoors, and the entry under it is that wall's own cladding. The `SurfaceRef` union
 also gains `{ kind: 'story-exterior', floorId }`, which holds the cladding of every outdoor face of
-a story and belongs to no mesh. The first click of the paint tool on an outdoor face of a wall that
-is not selected makes the story ref the active surface. A click on the selected wall makes the
-exterior region of that side the active surface. This follows the roof rule of the amendment above.
-A click on a face toward a room is unchanged. None of this is built yet.
+a story and belongs to no mesh.
+
+The click is the select click of the 3D view; there is no paint tool. On an outdoor face of a
+wall or bay that is not selected, it makes the cladding target of that side the active surface.
+That is the exterior region of the side when the wall has a cladding of its own there, and the
+story ref when it has none. A click on an outdoor face of the selected wall makes the exterior
+region of that side active, as a second click on a roof narrows to one plane in the amendment
+above. A click on a face toward a room is unchanged. Selecting a wall on the plan makes the
+cladding target of its first side with an outdoor face active, and the whole left side when it
+has no outdoor face, as before. A selected wall owns the story ref of its story when that ref is
+its cladding target, so the target survives the selection change after a click. The floor id of
+the story ref comes from the scene node of the wall. The spec has the full table. None of this
+is built yet.

@@ -195,7 +195,9 @@ names the target of a suggested finish for the outside of a wall. The exterior s
 into the wall's own cladding, which is the `exterior` region of each side that has an outdoor face.
 The interior suggestion is copied into the whole-side entry. "A face that has no treatment" is read
 as a face that draws nothing: the copy is skipped when the outdoor face already draws its own
-cladding, the cladding of its story, or a whole-side entry. A face toward a room that is open to
-the sky counts as outside. Of the built-in profiles, `solid-masonry-brick` suggests brick in common
+cladding, the cladding of its story, or a whole-side entry. Both suggestions are judged against
+the paint as it was before the command, so the interior copy cannot hide the exterior one on a
+side that is outdoors along part of its length. A face toward a room that is open to the sky
+counts as outside. Of the built-in profiles, `solid-masonry-brick` suggests brick in common
 bond and `solid-masonry-stone` suggests coursed stone, and the framed profiles suggest nothing. No
 command applies a profile yet, so nothing reads a suggestion today.
