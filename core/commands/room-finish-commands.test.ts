@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest'
+import { colorFromHex } from '../color/color'
+import { roomSurfaceKey, roomSurfaceRef, solidTreatment } from '../model/paint'
+import { resolveSurfacePaint } from '../paint/resolve-surface-paint'
+import { NO_CHANGES } from './change-set'
+import { assignSurfaceTreatment } from './handlers/paint-commands'
+import { roomTarget, setRoomName } from './handlers/room-commands'
+import {
+  LEFT_POINT,
+  RIGHT_POINT,
+  roomNodeAt,
+  roomSurfaceAt,
+  twoRoomProject,
+} from './testing/room-finish-fixtures'
+import { dispatcherFor, GROUND_FLOOR_ID } from './testing/room-record-fixtures'
+
+const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
+const OAK = solidTreatment(colorFromHex('#c8b89a'), 'matte')
+
+/** A two room project with a dispatcher over it, and a command for the floor of the left room. */
+function leftFloorSetup() {
+  const project = twoRoomProject()
+  const command = assignSurfaceTreatment(roomSurfaceAt(project, LEFT_POINT), SAGE)
+  return { project, command, dispatcher: dispatcherFor(project) }
+}
+
+describe('the first finish on one room', () => {
+  it('changes the paint and the room records, and nothing else', () => {
+    const { command, dispatcher } = leftFloorSetup()
+
+    const outcome = dispatcher.dispatch(command)
+
+    if (outcome.status !== 'applied') throw new Error(`expected applied, got ${outcome.status}`)
+    const parts = [...outcome.changes.parts].sort()
+    expect({ ...outcome.changes, parts }).toEqual({
+      ...NO_CHANGES,
+      parts: ['paint', 'roomRecords'],
+    })
+  })
+
+  it('stores one record for the room, with the id of the command and no field', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+
+    dispatcher.dispatch(command)
+
+    const records = project.roomRecords ?? []
+    expect(records).toHaveLength(1)
+    expect(records[0]?.id).toBe(command.params.room?.recordId)
+    expect(records[0]?.floorId).toBe(GROUND_FLOOR_ID)
+    expect(Object.keys(records[0] ?? {}).sort()).toEqual(['anchor', 'boundary', 'floorId', 'id'])
+    expect(project.paint).toEqual({ [command.params.key]: SAGE })
+  })
+
+  it('shows in that room and not in its neighbor', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+
+    dispatcher.dispatch(command)
+
+    const left = roomNodeAt(project, LEFT_POINT)
+    expect(left.recordId).toEqual(expect.any(String))
+    expect(left.recordId).toBe(command.params.room?.recordId)
+    expect(roomNodeAt(project, RIGHT_POINT).recordId).toBeUndefined()
+    expect(resolveSurfacePaint(project, roomSurfaceAt(project, LEFT_POINT))).toEqual(SAGE)
+    expect(resolveSurfacePaint(project, roomSurfaceAt(project, RIGHT_POINT))).toBeUndefined()
+  })
+})
+
+describe('the history of the first finish on one room', () => {
+  it('takes the finish and the record back in one undo step', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    const formerId = roomNodeAt(project, LEFT_POINT).id
+    dispatcher.dispatch(command)
+    expect(roomNodeAt(project, LEFT_POINT).id).not.toBe(formerId)
+
+    dispatcher.undo()
+
+    expect(project.paint).toBeUndefined()
+    expect(project.roomRecords).toBeUndefined()
+    expect(roomNodeAt(project, LEFT_POINT).id).toBe(formerId)
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+
+  it('gives the same record id and key again on redo', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    dispatcher.dispatch(command)
+    dispatcher.undo()
+
+    dispatcher.redo()
+
+    const recordId = command.params.room?.recordId
+    expect(project.roomRecords?.map(({ id }) => id)).toEqual([recordId])
+    expect(Object.keys(project.paint ?? {})).toEqual([command.params.key])
+  })
+
+  it('gives equal documents from one command on two copies', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    const copy = structuredClone(project)
+
+    dispatcher.dispatch(command)
+    dispatcherFor(copy).dispatch(command)
+
+    expect(copy.roomRecords).toHaveLength(1)
+    expect(copy).toEqual(project)
+  })
+})
+
+describe('finishes on rooms and on the story', () => {
+  it('uses the record a room already has and keeps its name', () => {
+    const project = twoRoomProject()
+    const dispatcher = dispatcherFor(project)
+    const unnamed = roomNodeAt(project, LEFT_POINT)
+    dispatcher.dispatch(setRoomName(roomTarget(unnamed), 'Parlor'))
+    const recordId = roomNodeAt(project, LEFT_POINT).recordId ?? ''
+
+    dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, LEFT_POINT), SAGE))
+
+    expect(project.roomRecords).toEqual([expect.objectContaining({ id: recordId, name: 'Parlor' })])
+    expect(project.paint).toEqual({ [roomSurfaceKey('room-floor', recordId)]: SAGE })
+  })
+
+  it('keeps one record for the floor and the ceiling of one room', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    dispatcher.dispatch(command)
+
+    const ceiling = roomSurfaceAt(project, LEFT_POINT, 'room-ceiling')
+    dispatcher.dispatch(assignSurfaceTreatment(ceiling, OAK))
+
+    expect(project.roomRecords).toHaveLength(1)
+    const recordId = project.roomRecords?.[0]?.id ?? ''
+    expect(project.paint).toEqual({
+      [roomSurfaceKey('room-floor', recordId)]: SAGE,
+      [roomSurfaceKey('room-ceiling', recordId)]: OAK,
+    })
+  })
+
+  it('keeps a record and a finish of its own for each of two rooms', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    dispatcher.dispatch(command)
+
+    dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), OAK))
+
+    expect(project.roomRecords).toHaveLength(2)
+    expect(Object.keys(project.paint ?? {})).toHaveLength(2)
+    expect(resolveSurfacePaint(project, roomSurfaceAt(project, LEFT_POINT))).toEqual(SAGE)
+    expect(resolveSurfacePaint(project, roomSurfaceAt(project, RIGHT_POINT))).toEqual(OAK)
+  })
+
+  it('creates no record for a finish on the whole story', () => {
+    const project = twoRoomProject()
+    const story = { kind: 'floor', floorId: GROUND_FLOOR_ID } as const
+
+    dispatcherFor(project).dispatch(assignSurfaceTreatment(story, SAGE))
+
+    expect(project.paint).toEqual({ [`floor:${GROUND_FLOOR_ID}`]: SAGE })
+    expect(project.roomRecords).toBeUndefined()
+  })
+})
+
+describe('a finish command for a room that has changed since', () => {
+  it('leaves the first finish when a second command predates the record', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    const late = assignSurfaceTreatment(roomSurfaceAt(project, LEFT_POINT), OAK)
+
+    const first = dispatcher.dispatch(command)
+    const second = dispatcher.dispatch(late)
+
+    expect(first.status).toBe('applied')
+    expect(second.status).toBe('unchanged')
+    expect(project.roomRecords).toHaveLength(1)
+    expect(Object.keys(project.paint ?? {})).toHaveLength(1)
+    expect(resolveSurfacePaint(project, roomSurfaceAt(project, LEFT_POINT))).toEqual(SAGE)
+  })
+
+  it('changes nothing when neither its room nor its record exists', () => {
+    const project = twoRoomProject()
+    const gone = roomSurfaceRef('room-floor', { id: 'room:faces:gone', floorId: GROUND_FLOOR_ID })
+
+    const outcome = dispatcherFor(project).dispatch(assignSurfaceTreatment(gone, SAGE))
+
+    expect(outcome.status).toBe('unchanged')
+    expect(project.paint).toBeUndefined()
+    expect(project.roomRecords).toBeUndefined()
+  })
+})
