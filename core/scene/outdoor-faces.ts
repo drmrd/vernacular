@@ -73,15 +73,10 @@ function wallPieces(
  * because a stored outline can leave out a wall that stands in the room.
  */
 function roofedRoomTest({ network, rooms }: FloorPlanGeometry): (point: Point) => boolean {
-  let roofedRegions: readonly PlanRegion[] | undefined
-  const deriveRoofedRegions = (): readonly PlanRegion[] =>
-    derivePlanRooms(network)
-      .filter((_, index) => rooms[index]?.openToSky !== true)
-      .map(({ polygon, holes }) => ({ outline: polygon, holes: holes ?? [] }))
-  return (point) => {
-    roofedRegions ??= deriveRoofedRegions()
-    return roofedRegions.some((region) => pointInRegion(point, region))
-  }
+  const roofedRegions = derivePlanRooms(network)
+    .filter((_, index) => rooms[index]?.openToSky !== true)
+    .map(({ polygon, holes }): PlanRegion => ({ outline: polygon, holes: holes ?? [] }))
+  return (point) => roofedRegions.some((region) => pointInRegion(point, region))
 }
 
 /**

@@ -44,7 +44,7 @@ export const HOUSE_FACES: readonly string[] = [
   'west right 0 to 4000',
 ]
 
-export function storyOf(walls: readonly Wall[]): Floor {
+function storyOf(walls: readonly Wall[]): Floor {
   return createFloor('Ground', { id: FLOOR_ID, walls: [...walls] })
 }
 
