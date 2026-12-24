@@ -50,6 +50,10 @@ const REPEATED_COMMANDS: Readonly<
     const { floorId, elevation } = sampleOf(projects.SET_FLOOR_ELEVATION, project).params
     return projects.setFloorElevation(floorId, elevation + offset)
   },
+  setStoryHeight(project, offset = 0) {
+    const { floorId, height } = sampleOf(projects.SET_STORY_HEIGHT, project).params
+    return projects.setStoryHeight(floorId, height + offset)
+  },
   moveStair(project, offset = 0) {
     const { stairId, position } = sampleOf(MOVE_STAIR, project).params
     return moveStair(stairId, { x: position.x + offset, y: position.y })

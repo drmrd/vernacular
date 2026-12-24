@@ -36,6 +36,8 @@ const ids = FIXTURE_IDS
 const NEW_CEILING_HEIGHT_MM = 2700
 const ELEVATION_STEP_MM = 200
 const NEW_UPPER_ELEVATION_MM = UPPER_FLOOR_ELEVATION_MM + ELEVATION_STEP_MM
+// The ground floor lies at 0, so its story height is the elevation of the upper floor.
+const NEW_STORY_HEIGHT_MM = NEW_UPPER_ELEVATION_MM
 const STAIR_POSITION_MM = 600
 const STAIR_ROTATION_RADIANS = Math.PI / 2
 const CHIMNEY_HEIGHT_ABOVE_ROOF_MM = 1200
@@ -58,6 +60,8 @@ const PROJECT_SAMPLES: CommandSamples<projects.FloorAndProjectCommands> = {
     projects.setFloorCeilingHeight(ids.groundFloor, NEW_CEILING_HEIGHT_MM).params,
   [projects.SET_FLOOR_ELEVATION]: () =>
     projects.setFloorElevation(ids.upperFloor, NEW_UPPER_ELEVATION_MM).params,
+  [projects.SET_STORY_HEIGHT]: () =>
+    projects.setStoryHeight(ids.groundFloor, NEW_STORY_HEIGHT_MM).params,
   [projects.SET_FLOOR_PERIOD]: () => projects.setFloorPeriod(ids.groundFloor, undefined).params,
   [projects.SET_FLOOR_STYLE]: () => projects.setFloorStyle(ids.groundFloor, undefined).params,
   [projects.SET_PROJECT_PERIOD]: () => projects.setProjectPeriod('edwardian').params,

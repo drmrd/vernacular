@@ -9,7 +9,7 @@ import { translateElements } from '../handlers/element-commands'
 import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
 import { addDimension } from '../handlers/dimension-commands'
 import { addStair } from '../handlers/stair-commands'
-import { renameProject, setFloorCeilingHeight } from '../handlers/project-commands'
+import { renameProject, setFloorCeilingHeight, setStoryHeight } from '../handlers/project-commands'
 import { calibrateUnderlay, setUnderlayOpacity } from '../handlers/underlay-commands'
 import { addWall } from '../handlers/wall-commands'
 import {
@@ -40,6 +40,7 @@ const BEYOND_THE_MAIN_WALL_MM = 5000
 const CLEAR_OF_THE_WALLS = { x: -5000, y: -5000 }
 /** 49 mm under the upper floor of the fixture, which lies at 3000. */
 const INTO_THE_UPPER_FLOOR_MM = 2951
+const SAMPLE_STORY_HEIGHT_MM = 3000
 
 const OPENING_ON_NO_WALL = createOpening({
   id: 'opening-added',
@@ -145,6 +146,7 @@ export const OTHER_RULE_SAMPLES = [
   entry('site/location', () => setSiteLocation({ latitude: 95, longitude: 0 })),
   entry('floor/height', () => setFloorCeilingHeight(ids.groundFloor, 0)),
   entry('floor/story-fit', () => setFloorCeilingHeight(ids.groundFloor, INTO_THE_UPPER_FLOOR_MM)),
+  entry('floor/no-floor-above', () => setStoryHeight(ids.upperFloor, SAMPLE_STORY_HEIGHT_MM)),
   entry('roof/distinct-footprint', () => addRoofs(ids.groundFloor, [ROOF_ON_THE_MAIN_ROOF])),
   entry('chimney/no-overlap', () => addChimney(STACK_ON_THE_MAIN_STACK)),
 ]
