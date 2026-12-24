@@ -230,8 +230,34 @@ With `was` and `now` as the counts and `j` from 1 to `now - 2`, the middle of fr
 
 ## After the cycles (coordinator)
 
-- [ ] Add the story `PaintRemovedByATypeChange` to `editor/elements/bay/bay-inspector.stories.tsx`: `sceneOf` a bow of 5 on the negative side with SAGE, CREAM, and BRICK on facets 1 to 3; the `play` function chooses `Box bay` and expects the text for 2 facets. Commit as `test:`; it changes no component.
-- [ ] Refresh the linux story baselines through `.github/workflows/refresh-story-baselines.yml` before the pull request opens. One new file is expected: `e2e/stories/__screenshots__/editor-elements-bayinspector--paint-removed-by-a-type-change-linux.png`. No existing story, scene, or live view picture may move: no harness fixture changes the type of a bay, and the hint takes no room while it is absent.
+- [ ] Add the story `PaintRemovedByATypeChange` to `editor/elements/bay/bay-inspector.stories.tsx`. `sceneOf` does not fit: it gives the inspector a mock `dispatch` and fixed nodes, so a choice changes nothing. Build a live session in its place:
+
+  ```tsx
+  const BAY_REF = { kind: BAY_KIND_ID, id: 'bay-1' }
+  const both = (treatment: SurfaceTreatment) => ({ left: treatment, right: treatment })
+  const PAINTED_BOW_SESSION = createEditorSession({
+    ...houseProject(houseFloor([sampleBowBay({ side: 'negative' })])),
+    paint: facetPaint('bay-1', [undefined, both(SAGE), both(CREAM), both(BRICK)]),
+  })
+  const PAINTED_BOW = inspectorStoryScene(PAINTED_BOW_SESSION, BAY_REF, HOUSE_FLOOR_ID)
+  ```
+
+  Take `decorators` and `args` from `PAINTED_BOW` (`args` only satisfies the story type), and set `render`, which sends commands to the session and reads the nodes again after each change:
+
+  ```tsx
+  render: () => (
+    <ElementInspectorScene
+      editor={bayEditor}
+      session={PAINTED_BOW_SESSION}
+      element={BAY_REF}
+      activeFloorId={HOUSE_FLOOR_ID}
+    />
+  )
+  ```
+
+  `ElementInspectorScene` is in `editor/elements/element-inspector-scene-test-support.tsx` and `bayEditor` in `./bay-editor`. The `play` function chooses `Box bay` with `userEvent.selectOptions`, expects the Type select to show `Box bay`, and expects the text for 2 facets. Run it with `pnpm exec vitest run --project storybook editor/elements/bay/bay-inspector.stories.tsx`. Commit as `test:`; it changes no component.
+
+- [ ] Refresh the linux story baselines through `.github/workflows/refresh-story-baselines.yml` before the pull request opens. One new file is expected: `e2e/stories/__screenshots__/editor-elements-bayinspector--paint-removed-by-a-type-change-linux.png`. Look at it: the select shows `Box bay` and the hint is there. No existing story, scene, or live view picture may move: no harness fixture changes the type of a bay, and the hint takes no room while it is absent.
 - [ ] No new browser journey. The Type field is an existing control, the tests of Tasks 6 and 7 run it on a live session, and picking a front facet to paint needs a press in the 3D pane.
 - [ ] The specification and ADR-0280 already carry the rule (committed with this plan). Check them against the code if a review changes the wording or the counts.
 - [ ] After a rebase over the branch for #1725, run the bay tests of both. The likely conflict is `use-bay-side-lock.ts`, where this plan only takes one hook out.
