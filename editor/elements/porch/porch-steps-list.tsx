@@ -96,7 +96,7 @@ function AddStepsButton({
   return (
     <AddPorchPartButton
       label="Add steps"
-      unavailableReason={canAdd ? undefined : 'No open side has room for steps'}
+      unavailableReason={canAdd ? undefined : 'No open edge has room for steps'}
       onPointerPress={onArmPlacement}
       onKeyboardPress={onArmFromKeyboard}
       buttonRef={buttonRef}

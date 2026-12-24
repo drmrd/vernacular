@@ -43,9 +43,9 @@ export const PORCH_CORNER_CLEARED_SENTENCE = 'Porch corner cleared'
 
 export const PORCH_PLACED_SENTENCE = 'Porch placed'
 
-export const PORCH_STEPS_ARMED_SENTENCE = 'Click an open side of the porch to add steps'
+export const PORCH_STEPS_ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
 
-export const PORCH_STEPS_REFUSED_SENTENCE = 'Steps go on an open side'
+export const PORCH_STEPS_REFUSED_SENTENCE = 'Place steps on an open edge of the selected porch'
 
 export const PORCH_STEPS_ADDED_SENTENCE = 'Steps added'
 
@@ -64,7 +64,7 @@ export function porchStepsGhostSentence(name: string, position: number, units: U
   return `${name}, position ${formatAdaptiveLength(position, preferencesForUnits(units))}`
 }
 
-export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open side within reach'
+export const PORCH_STEPS_OUT_OF_REACH_SENTENCE = 'No open edge within reach'
 
 export const PORCH_ARM_ARMED_SENTENCE = 'Draw a rectangle that touches the porch'
 

@@ -13,7 +13,7 @@ import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { usePlanShown } from '../../viewport/view-mode'
 import { porchStepsGhostSentence } from './porch-tool-messages'
 import { useKeyboardGhostFeedback } from './use-keyboard-ghost-feedback'
-import { usePlaceFlightCandidate } from './use-place-porch-steps'
+import type { FlightPlacement } from './use-place-porch-steps'
 import { useShownCandidate, type ShownSceneAim } from './use-porch-steps-candidate'
 import type { PorchOnFloor } from './use-selected-porch'
 
@@ -55,10 +55,10 @@ function useShowGhostAt(): (selected: PorchOnFloor, point: Point) => void {
 export function usePorchStepsToolKeys(
   selected: PorchOnFloor | undefined,
   lastSceneAim: RefObject<ShownSceneAim | null>,
+  placeCandidate: FlightPlacement['place'],
 ): void {
   const { feedback } = useToolFeedback()
   const showGhostAt = useShowGhostAt()
-  const placeCandidate = usePlaceFlightCandidate()
   const shownAt = useShownCandidate(lastSceneAim)
   const nudge = useNudgeAsSeen()
 

@@ -22,6 +22,8 @@ export interface ToolPointerHandlers {
 
 /** What the 3D pane hands an armed tool that places in the scene. */
 export interface ToolSceneHandlers {
+  /** The name of what a click places, for the controls hint of the 3D pane. */
+  readonly placedName?: string
   /** The aim through the center of the 3D pane, in walk mode with the pointer captured. */
   readonly onAim: (aim: SceneAim) => void
   /** A click in the 3D pane, with the aim through its center. */

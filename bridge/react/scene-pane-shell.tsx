@@ -55,8 +55,8 @@ export function ScenePaneShell({
   const { dragging, paneHandlers } = useDragging()
   const chromeHidden = useSceneChromeHidden()
   const [pane, setPane] = useState<HTMLDivElement | null>(null)
-  const held = useHeldScenePlacement() !== null
-  const pointerState = { held, mode, locked: usePointerLockedWithin(pane) }
+  const placement = useHeldScenePlacement()
+  const pointerState = { held: placement !== null, mode, locked: usePointerLockedWithin(pane) }
   const aimDotShown = (mode === 'walk' && aimGuide) || placementTakesPointer(pointerState)
   return (
     <div
@@ -73,7 +73,10 @@ export function ScenePaneShell({
       {children}
       <SceneChrome>
         {aimDotShown ? <AimReticle /> : null}
-        <CameraControlsHint mode={placementHintMode(pointerState)} />
+        <CameraControlsHint
+          mode={placementHintMode(pointerState)}
+          placedName={placement?.placedName}
+        />
       </SceneChrome>
     </div>
   )

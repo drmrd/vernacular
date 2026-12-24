@@ -1,16 +1,17 @@
-import {
-  addPorchSteps,
-  freeOpenEdgeSegments,
-  type FlightCandidate,
-  type Point,
-} from '../../../core'
+import { useRef } from 'react'
+import { addPorchSteps, freeOpenEdgeSegments, type FlightCandidate } from '../../../core'
 import { useEditorSession } from '../../../bridge'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { porchStepsGhost } from './porch-steps-ghost'
 import { PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
 import { useFinishStepsPlacement } from './use-finish-steps-placement'
-import { usePorchContext, usePorchStepsCandidate } from './use-porch-steps-candidate'
+import { usePorchContext } from './use-porch-steps-candidate'
 import type { PorchOnFloor } from './use-selected-porch'
+
+export interface FlightPlacement {
+  readonly isSpent: () => boolean
+  readonly place: (selected: PorchOnFloor, candidate: FlightCandidate | undefined) => boolean
+}
 
 /**
  * Adds the flight of a snapped candidate, in one undo step, and returns to Select. A floating
@@ -18,16 +19,18 @@ import type { PorchOnFloor } from './use-selected-porch'
  * the rule's sentence and leaves the tool armed with its ghost. Either refusal keeps the candidate
  * point of the feedback, so the arrow keys and Enter go on from it. Answers whether it added the
  * flight.
+ *
+ * The first flight added spends the placement at once, because a second press can arrive before the
+ * return to Select is rendered. A spent placement does nothing.
  */
-export function usePlaceFlightCandidate(): (
-  selected: PorchOnFloor,
-  candidate: FlightCandidate | undefined,
-) => boolean {
+export function useFlightPlacement(): FlightPlacement {
+  const spent = useRef(false)
   const session = useEditorSession()
   const { show, feedback } = useToolFeedback()
   const contextOf = usePorchContext()
   const finishPlacement = useFinishStepsPlacement()
-  return (selected, candidate) => {
+  const place: FlightPlacement['place'] = (selected, candidate) => {
+    if (spent.current) return false
     const showRefusal = (notice: string): false => {
       show({
         notice,
@@ -41,20 +44,9 @@ export function usePlaceFlightCandidate(): (
     const { flight } = candidate.preview
     const outcome = session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
     if (outcome.status === 'rejected') return showRefusal(outcome.rejection.message)
+    spent.current = true
     finishPlacement()
     return true
   }
-}
-
-/**
- * Adds the flight of the ghost a point of the plan snaps, as `usePlaceFlightCandidate` does. No
- * point says where steps go and leaves the tool armed.
- */
-export function usePlacePorchSteps(): (
-  selected: PorchOnFloor,
-  point: Point | undefined,
-) => boolean {
-  const candidateAt = usePorchStepsCandidate()
-  const placeCandidate = usePlaceFlightCandidate()
-  return (selected, point) => placeCandidate(selected, point && candidateAt(selected, point))
+  return { isSpent: () => spent.current, place }
 }

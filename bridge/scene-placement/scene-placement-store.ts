@@ -2,6 +2,8 @@ import type { PlacementGhost, Point, SceneAim } from '../../core'
 
 export interface ScenePlacement {
   readonly ghost: PlacementGhost | null
+  /** The name of what a click places, for the controls hint. */
+  readonly placedName?: string
   /** The aim through the center of the 3D pane, in walk mode with the pointer captured. */
   readonly onAim: (aim: SceneAim) => void
   /** A click in the 3D pane, with the aim through its center. */

@@ -45,11 +45,17 @@ const HINT_STYLE: CSSProperties = {
  * mode looks on a drag, moves with the W, A, S, and D keys, uses E to open or close the
  * opening it faces, and uses R to shut every opening on the floor. Walk mode gates
  * selection off, so only orbit mode names the click. With a placement held in walk mode,
- * the first click captures the pointer to aim and the next one places.
+ * the first click captures the pointer to aim and the next one places. Given the name of what a
+ * held placement places, the click lines of walk mode name it, and orbit mode, where a click still
+ * selects, first says to choose Walk.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the pure hint data ships beside the component that renders it and this slice's test imports cameraControlsHint from ./camera-controls-hint.
-export function cameraControlsHint(mode: ControlsHintMode): readonly string[] {
-  return HINT_LINES_BY_MODE[mode]
+export function cameraControlsHint(mode: ControlsHintMode, placedName?: string): readonly string[] {
+  const lines = HINT_LINES_BY_MODE[mode]
+  if (placedName === undefined) return lines
+  if (mode === 'orbit') return [`Choose Walk to place ${placedName} here`, ...lines]
+  const [click, ...walkKeys] = lines
+  return [`${click} ${placedName}`, ...walkKeys]
 }
 
 /**
@@ -57,7 +63,13 @@ export function cameraControlsHint(mode: ControlsHintMode): readonly string[] {
  * scene canvas. It is inert to pointer events so it never blocks an orbit or look drag.
  * Orbit mode also names clicking to select an object, since walk mode gates selection off.
  */
-export function CameraControlsHint({ mode }: { mode: ControlsHintMode }) {
+export function CameraControlsHint({
+  mode,
+  placedName,
+}: {
+  mode: ControlsHintMode
+  placedName?: string | undefined
+}) {
   return (
     <ul
       role="group"
@@ -65,7 +77,7 @@ export function CameraControlsHint({ mode }: { mode: ControlsHintMode }) {
       className="camera-controls-hint"
       style={HINT_STYLE}
     >
-      {cameraControlsHint(mode).map((line) => (
+      {cameraControlsHint(mode, placedName).map((line) => (
         <li key={line}>{line}</li>
       ))}
     </ul>

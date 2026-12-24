@@ -7,7 +7,7 @@ import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { porchStepsGhost } from './porch-steps-ghost'
 import { useArmedStepsFeedback } from './use-armed-steps-feedback'
 import { useLatestOf } from './use-latest-of'
-import { usePlaceFlightCandidate, usePlacePorchSteps } from './use-place-porch-steps'
+import { useFlightPlacement, type FlightPlacement } from './use-place-porch-steps'
 import {
   usePorchContext,
   usePorchStepsCandidate,
@@ -26,16 +26,18 @@ interface PorchStepsPlanHandlers {
 }
 
 /** The plan handlers of this render, over the selected porch and the viewport as they are now. */
-function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchStepsPlanHandlers {
+function usePorchStepsPlanHandlers(
+  selected: PorchOnFloor | undefined,
+  placement: FlightPlacement,
+): PorchStepsPlanHandlers {
   const { moveGhost } = useToolFeedback()
   const { viewport } = useViewport()
   const candidateAt = usePorchStepsCandidate()
   const contextOf = usePorchContext()
-  const place = usePlacePorchSteps()
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || selected === undefined) return
-    place(selected, eventToWorld(event, viewport))
+    placement.place(selected, candidateAt(selected, eventToWorld(event, viewport)))
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
@@ -55,14 +57,15 @@ function usePorchStepsPlanHandlers(selected: PorchOnFloor | undefined): PorchSte
 function usePorchStepsSceneHandlers(
   selected: PorchOnFloor | undefined,
   lastSceneAim: RefObject<ShownSceneAim | null>,
+  placement: FlightPlacement,
 ): ToolSceneHandlers {
   const { moveGhost } = useToolFeedback()
   const sceneCandidateAt = usePorchStepsSceneCandidate()
   const contextOf = usePorchContext()
-  const placeCandidate = usePlaceFlightCandidate()
 
   function onAim(aim: SceneAim): void {
-    if (selected === undefined) return
+    // A second click aims before it places, and must not leave a ghost behind the added flight.
+    if (selected === undefined || placement.isSpent()) return
     const { point, candidate } = sceneCandidateAt(selected, aim)
     lastSceneAim.current = { point, aim }
     moveGhost(candidate && porchStepsGhost(candidate, contextOf(selected)), point)
@@ -70,7 +73,7 @@ function usePorchStepsSceneHandlers(
 
   function onPlace(aim: SceneAim): void {
     if (selected === undefined) return
-    placeCandidate(selected, sceneCandidateAt(selected, aim).candidate)
+    placement.place(selected, sceneCandidateAt(selected, aim).candidate)
   }
 
   return { onAim, onPlace }
@@ -92,6 +95,7 @@ function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
         onPointerLeave: () => latest.current.plan.onPointerLeave(),
       },
       scene: {
+        placedName: 'steps',
         onAim: (aim) => latest.current.scene.onAim(aim),
         onPlace: (aim) => latest.current.scene.onPlace(aim),
       },
@@ -115,11 +119,12 @@ function useSessionOfLatest(handlers: PorchStepsHandlers): ToolSession {
 export function usePorchStepsSession(): ToolSession {
   const selected = usePorchOfTool()
   const lastSceneAim = useRef<ShownSceneAim | null>(null)
+  const placement = useFlightPlacement()
   useArmedStepsFeedback(selected, lastSceneAim)
-  usePorchStepsToolKeys(selected, lastSceneAim)
+  usePorchStepsToolKeys(selected, lastSceneAim, placement.place)
 
   return useSessionOfLatest({
-    plan: usePorchStepsPlanHandlers(selected),
-    scene: usePorchStepsSceneHandlers(selected, lastSceneAim),
+    plan: usePorchStepsPlanHandlers(selected, placement),
+    scene: usePorchStepsSceneHandlers(selected, lastSceneAim, placement),
   })
 }

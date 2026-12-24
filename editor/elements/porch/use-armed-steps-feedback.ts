@@ -13,23 +13,18 @@ import { useLatestOf } from './use-latest-of'
 import { usePorchContext, useShownCandidate, type ShownSceneAim } from './use-porch-steps-candidate'
 import type { PorchOnFloor } from './use-selected-porch'
 
-/** The feedback with its sentence as the notice, which the 3D pane shows while the plan is hidden. */
-function asSceneNotice({ announcement, ...rest }: ToolFeedback): ToolFeedback {
-  return announcement === undefined ? rest : { ...rest, announcement, notice: announcement }
-}
-
 type KeyboardGhostFeedback = ReturnType<typeof useKeyboardGhostFeedback>
 
 /**
- * The ghost at the starting place with the notice that says how to move it, which the 3D-only view
- * shows on arming, or undefined without a porch or an open side with room.
+ * The ghost at the starting place with the spoken sentence that says how to move it, which the
+ * 3D-only view takes on arming, or undefined without a porch or an open side with room.
  */
 function startingInScene(
   readyAt: KeyboardGhostFeedback,
   selected: PorchOnFloor | undefined,
 ): ToolFeedback | undefined {
   const start = selected && startingFlightPoint(selected.porch)
-  return start && asSceneNotice(readyAt(selected, start, porchStepsReadyInSceneSentence))
+  return start && readyAt(selected, start, porchStepsReadyInSceneSentence)
 }
 
 interface PlacementStart {
@@ -41,7 +36,7 @@ interface PlacementStart {
 
 /**
  * What the placement shows at its start. With the plan hidden the ghost stands at the starting place
- * and the notice says how to move it. Otherwise a keyboard arm says that the flight at its ghost is
+ * and the live region says how to move it. Otherwise a keyboard arm says that the flight at its ghost is
  * ready, and a pointer arm asks for a click on an open side.
  */
 function useStart(selected: PorchOnFloor | undefined): PlacementStart {
