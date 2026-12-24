@@ -133,6 +133,28 @@ export function revealDepthBiasParameters(): THREE.MeshStandardMaterialParameter
   }
 }
 
+/**
+ * The base of an upper floor slab lies at the wall tops of the story below, in the plane of that
+ * story's room ceilings and porch ceilings, which face down as it does. Those ceilings are what the
+ * viewer should see and they are unbiased, so the slab base takes the first rung behind them. This
+ * contest has a plane of its own, so the rung does not continue the Y = 0 ladder. It must stay low:
+ * at a low angle a larger offset would reach the walls of the upper story, which stand only the
+ * slab depth farther back, and they would show through the slab base.
+ */
+export const SLAB_BASE_DEPTH_BIAS = { factor: 1, units: 1 } as const
+
+/**
+ * The polygon-offset fields that push the slab base back in depth (see SLAB_BASE_DEPTH_BIAS),
+ * mirroring slabTopDepthBiasParameters so the convention lives in one place.
+ */
+export function slabBaseDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
+  return {
+    polygonOffset: true,
+    polygonOffsetFactor: SLAB_BASE_DEPTH_BIAS.factor,
+    polygonOffsetUnits: SLAB_BASE_DEPTH_BIAS.units,
+  }
+}
+
 export function gutterLiningRole(liner: GutterLiner): SurfaceRole {
   return `gutterLining-${liner}`
 }
@@ -141,8 +163,9 @@ export function gutterLiningRole(liner: GutterLiner): SurfaceRole {
  * The standard-material parameters for each surface role that departs from the neutral default.
  * Glass is transparent and writes no depth so it blends without occluding the room behind it; the
  * fill parts are thin boxes whose face orientation depends on the opening normal sign, so leaf and
- * glass render double-sided rather than pinning a per-opening winding. The 'top' and 'reveal' roles
- * spread in their depth-bias offsets so the coincident faces they sit behind win the depth contest.
+ * glass render double-sided rather than pinning a per-opening winding. The 'top', 'slabBase', and
+ * 'reveal' roles spread in their depth-bias offsets so the coincident faces they sit behind win the
+ * depth contest.
  * The depth-bias helpers are pure and constant-derived, so this table is evaluated once at load.
  */
 const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMaterialParameters>> =
@@ -188,6 +211,11 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
       color: NEUTRAL_COLOR,
       name: 'top',
       ...slabTopDepthBiasParameters(),
+    },
+    slabBase: {
+      color: NEUTRAL_COLOR,
+      name: 'slabBase',
+      ...slabBaseDepthBiasParameters(),
     },
     reveal: {
       color: NEUTRAL_COLOR,

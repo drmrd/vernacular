@@ -158,7 +158,11 @@ function slabSideLoops(node: RoomSceneNode, caps: RoomCapGeometry[]): Point[][] 
   return caps.flatMap((cap) => [cap.boundary, ...cap.holeLoops])
 }
 
-/** The slab's three contiguous sections, in geometry order: top, base, sides. */
+/**
+ * The slab's three contiguous sections, in geometry order: top, base, sides. The base cap alone
+ * lies the inset above the foot of the sides, so a pick from below hits the ceiling of the story
+ * below, which lies at the foot (ADR-0150).
+ */
 function slabSections(
   caps: RoomCapGeometry[],
   sideLoops: Point[][],
@@ -173,12 +177,12 @@ function slabSections(
       positions: caps.flatMap((cap) => slabCapPositions(cap.points, cap.triangles, FLOOR_DATUM_Y)),
     },
     {
-      role: 'base',
+      role: 'slabBase',
       positions: caps.flatMap((cap) =>
         slabCapPositions(
           cap.points,
           reverseTriangleWinding(cap.triangles),
-          FLOOR_DATUM_Y - thickness,
+          FLOOR_DATUM_Y - thickness + SLAB_SIDE_FACE_INSET_MM,
         ),
       ),
     },
@@ -188,7 +192,7 @@ function slabSections(
 
 /**
  * Builds the floor slab as a solid prism: a top cap at the floor datum (Y = 0),
- * a bottom cap at Y = -thickness, and vertical sides connecting them along the
+ * a bottom cap at the foot of the slab, and vertical sides down to Y = -thickness along the
  * outline of every piece and, in a cut room, the holes of every piece. Every
  * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
  * Each section draws its own surface role through a per-section material group.

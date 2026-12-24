@@ -18,11 +18,11 @@ export const COMPONENTS_PER_VERTEX = 3
  * back to back with opposite normals and coplanar; the depth-bias ladder cannot break that tie,
  * because both faces draw the same `exteriorFace` role and so carry the same offset. Pulling
  * every side face this far toward its own interior separates the two so neither wins by a coin
- * flip. A chimney segment's bottom face lies this far above its base for the same reason: the
- * ceiling of the room below can lie in that plane, and the ceiling must win there. The distance
- * is far above the float32 geometric resolution at the maximum plan extent and far below both the
- * wall junction tolerance and any visible threshold, so it removes the coincidence without
- * reading as a gap (ADR-0150).
+ * flip. The base of a floor slab and the bottom face of a chimney segment lie this far above their
+ * foot for the same reason: the ceiling of the room below can lie in that plane, and the ceiling
+ * must win there. The distance is far above the float32 geometric resolution at the maximum plan
+ * extent and far below both the wall junction tolerance and any visible threshold, so it removes
+ * the coincidence without reading as a gap (ADR-0150).
  */
 export const SLAB_SIDE_FACE_INSET_MM = 0.1
 
