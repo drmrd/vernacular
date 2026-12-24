@@ -116,6 +116,10 @@ describe('depth-bias ladder', () => {
     for (const role of ['base', 'trim'] as const) {
       expect(roleMaterialParameters(role).polygonOffset ?? false, role).toBe(false)
     }
+    // No farther than the first rung: more lets what stands behind the base show through it.
+    const firstRung = slabTopDepthBiasParameters()
+    expect(slabBase.polygonOffsetFactor).toBeLessThanOrEqual(firstRung.polygonOffsetFactor!)
+    expect(slabBase.polygonOffsetUnits).toBeLessThanOrEqual(firstRung.polygonOffsetUnits!)
   })
 
   it('gives the slab base the look of the base role, under its own name', () => {

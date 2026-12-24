@@ -32,10 +32,10 @@ const MARKER_SIDE_MM = 10
 describe('the resources a scene view holds', () => {
   it('counts the same after the scene changes and comes back', () => {
     const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
-    show(view, [inputOf(graphA())])
+    show(view, [inputOf(graphC())])
     const recorded = view.resourceCounts()
 
-    show(view, [inputOf(graphB()), inputOf(graphC()), inputOf(graphA())])
+    show(view, [inputOf(graphA()), inputOf(graphB()), inputOf(graphC())])
 
     expect(view.resourceCounts()).toEqual(recorded)
     expect(recorded.geometries).toBeGreaterThan(0)
