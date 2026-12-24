@@ -63,3 +63,45 @@ export function releaseFiles({ version, summary, changelog }) {
   }
   return (path) => files[path]
 }
+
+const UNRELEASED = { published: false, tagCommit: undefined }
+
+/**
+ * A GitHub that holds the given pull requests and keeps each writing call, in order, in `calls`.
+ * A publish that is told to fail is kept too, so a test can see how far a run came.
+ *
+ * @param {{ waiting?: { number: number, title: string, mergeCommit: string }[],
+ *   findRelease?: (tag: string) => { published: boolean, tagCommit: string | undefined },
+ *   publishError?: Error }} [options]
+ */
+export function fakeGithub({ waiting = [], findRelease = () => UNRELEASED, publishError } = {}) {
+  const calls = []
+  return {
+    calls,
+    findWaitingPullRequests: () => waiting,
+    findPullRequest: (number) => waiting.find((pullRequest) => pullRequest.number === number),
+    findRelease,
+    publishRelease: (release) => {
+      calls.push(['publishRelease', release])
+      if (publishError) throw publishError
+    },
+    markReleased: (number) => {
+      calls.push(['markReleased', number])
+    },
+  }
+}
+
+/**
+ * A git that knows only the given commits. It throws for any other, a branch name included.
+ *
+ * @param {Record<string, import('./prepare-release.mjs').ReadReleaseFile>} filesByCommit
+ */
+export function fakeGit(filesByCommit) {
+  return {
+    readFileAt: (commit, path) => {
+      const readFile = filesByCommit[commit]
+      if (!readFile) throw new Error(`unknown commit ${commit}`)
+      return readFile(path)
+    },
+  }
+}
