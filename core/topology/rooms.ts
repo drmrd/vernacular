@@ -1,10 +1,22 @@
 import { polygonArea } from '../geometry/polygon'
-import type { Point, RoomOverride, Wall } from '../model/types'
+import type { Point, RoomOverride, Wall, WallSide } from '../model/types'
 import { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey } from './room-key'
 import { derivePlanRooms } from './wall-network'
 import { wallNetworkFor } from './wall-network-memo'
 
 export { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey }
+
+/** The wall that one side of a room's centerline `polygon` runs along. */
+export interface OutlineWall {
+  readonly wallId: string
+  /** The side of the wall that looks away from the room. */
+  readonly outwardSide: WallSide
+  /**
+   * How far outside the side of `polygon` the side of `outerPolygon` lies, in mm: half the wall's
+   * effective thickness, or 0 where another room lies along the wall's other side.
+   */
+  readonly outsetMm: number
+}
 
 /** A bounded region of floor enclosed by walls, derived from the wall topology. */
 export interface Room {
@@ -23,6 +35,11 @@ export interface Room {
    * boundary), in floor-plan space.
    */
   outerPolygon: Point[]
+  /**
+   * The wall behind each side of `polygon`, in step with its sides. Absent on a room with a custom
+   * polygon, whose sides follow no wall.
+   */
+  outlineWalls?: readonly OutlineWall[]
   /** Clear (thickness-aware) floor area, in squared millimeters. */
   area: number
   /**
@@ -63,6 +80,7 @@ export function mergeOverride<T extends Room>(room: T, override: RoomOverride | 
     // A custom polygon has no per-edge thickness, so the outer boundary mirrors the
     // clear one: a fresh copy of the custom polygon, for the same reason.
     merged.outerPolygon = [...override.customPolygon]
+    delete merged.outlineWalls
     merged.area = Math.abs(polygonArea(override.customPolygon))
   }
   return merged

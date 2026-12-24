@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { deriveSceneGraph } from '../../core'
-import type { Point } from '../../core'
+import type { Point, SurfaceRef } from '../../core'
 import {
   GROUND,
   WALL_THICKNESS_MM,
@@ -19,7 +19,7 @@ import { pickScene } from './pick-scene'
 import { buildRoomShell } from './room-builder'
 import { meshesDrawing } from './room-cut-test-support'
 import { ringLength, ringLengthTolerance, sideFaceArea } from './room-side-face-test-support'
-import { bandPickOf, floorPickOf, level } from './room-slab-band-test-support'
+import { floorPickOf, level } from './room-slab-band-test-support'
 
 // A chimney stack at an inside corner of an upper story, with one end in line with an outer face.
 // The wall of the notch and the outside stretch beside it then make one edge of the cut outline.
@@ -27,6 +27,7 @@ import { bandPickOf, floorPickOf, level } from './room-slab-band-test-support'
 const UPPER = 'floor-upper'
 const UPPER_ELEVATION_MM = 3000
 const IN_THE_BAND_MM = 2700
+const ABOVE_THE_FLOOR_MM = 3100
 const LOWER = { width: 4000, depth: 4000 }
 // An 8000 mm square without one quarter. Its inside corner stands over a corner of the story below.
 const UPPER_OUTLINE: readonly Point[] = [
@@ -63,17 +64,17 @@ const graph = deriveSceneGraph(
 )
 const upper = roomAt(graph, UPPER, PROBE)
 
-function pickInTheHouse(sight: typeof OUTSIDE_STRETCH) {
+function pickInTheHouse(sight: typeof OUTSIDE_STRETCH, height = IN_THE_BAND_MM) {
   const { root } = sceneOnce(graph)
   root.updateMatrixWorld(true)
-  return pickScene(level(sight, IN_THE_BAND_MM), root)
+  return pickScene(level(sight, height), root)
 }
 
 /** The plan x of each corner of the band triangles that stand along the outer face at y 4057. */
 function bandAlongTheOuterFace(): number[] {
   const group = buildRoomShell(upper, new NeutralMaterialProvider())
   const bands = meshesDrawing(group, 'exteriorFace').filter(
-    (mesh) => mesh.userData.surface === undefined,
+    (mesh) => (mesh.userData.surface as SurfaceRef | undefined)?.kind !== 'floor',
   )
   return bands.flatMap((mesh) => {
     const vertices = readPositions(mesh.geometry as THREE.BufferGeometry)
@@ -88,8 +89,11 @@ function bandAlongTheOuterFace(): number[] {
 }
 
 describe('an outside stretch of a slab in line with a chimney notch at an inside corner', () => {
-  it('picks the room and no surface from outside', () => {
-    expect(pickInTheHouse(OUTSIDE_STRETCH)).toEqual(bandPickOf(upper))
+  it('picks as the wall face above it from outside', () => {
+    const above = pickInTheHouse(OUTSIDE_STRETCH, ABOVE_THE_FLOOR_MM)
+
+    expect(above.surface?.kind).toBe('wall-face')
+    expect(pickInTheHouse(OUTSIDE_STRETCH)).toEqual(above)
   })
 
   it('is drawn as band from the outer face at the corner to the far end, and no further', () => {

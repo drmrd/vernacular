@@ -6,6 +6,7 @@ import {
   surfaceKey,
   tiledImageTreatment,
   treatmentForPattern,
+  type AssetReference,
   type Color,
   type SurfaceRef,
   type SurfaceTextureRole,
@@ -163,6 +164,19 @@ function storyJointPaintStore(): Record<string, SurfaceTreatment> {
   }
 }
 
+// The two upper walls of the `story-joint-painted` scene that meet at its front west corner,
+// each on its outward side. The image shows how a finish runs on into the floor structure.
+const STORY_JOINT_IMAGED_FACE = { kind: 'wall-face', wallId: 'upper-0', side: 'right' } as const
+const STORY_JOINT_COLORED_FACE = { kind: 'wall-face', wallId: 'upper-5', side: 'right' } as const
+
+function storyJointPaintedStore(texture: AssetReference): Record<string, SurfaceTreatment> {
+  const tint = colorFromHex(HARNESS_TILED_IMAGE_TINT_HEX)
+  return {
+    [surfaceKey(STORY_JOINT_IMAGED_FACE)]: tiledImageTreatment(texture, { tint }),
+    [surfaceKey(STORY_JOINT_COLORED_FACE)]: solidTreatment(colorFromHex(DEMO_WALL_HEX), 'matte'),
+  }
+}
+
 // The fixed paint stores, by their `?paint=` value.
 const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatment>> = new Map([
   ['demo', demoPaintStore],
@@ -174,6 +188,7 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
 ])
 
 const TILED_IMAGE_PREFIX = 'tiled-image:'
+const STORY_JOINT_PAINTED_PREFIX = 'story-joint-painted:'
 
 // The harness room's surfaces of each texture role: the shell walls' outward and inward faces,
 // the floor, and the ceiling.
@@ -203,8 +218,9 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
  * base color with contrasting finishes, `'roof-finishes'` finishes the roof of a roof
  * harness scene in wood shingles with a slate south plane, `'story-joint'` paints the
- * ground-floor ceiling of the `story-joint` scene, a bare six-hex-digit value paints
- * just the floor with that color, `exterior:` and six hex digits paint the exterior side of
+ * ground-floor ceiling of the `story-joint` scene, `story-joint-painted:exterior:<asset
+ * reference>` puts that image and a solid color on two upper walls of that house, a bare
+ * six-hex-digit value paints just the floor with that color, `exterior:` and six hex digits paint the exterior side of
  * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
  * named role's surfaces a tiled-image finish with the harness tint
  * (`HARNESS_TILED_IMAGE_TINT_HEX`), and anything else (including no parameter) leaves paint
@@ -219,6 +235,11 @@ export function resolveHarnessPaint(
   if (paintParam.startsWith(TILED_IMAGE_PREFIX)) {
     const { roles } = parseSurfaceTextureEntries(paintParam.slice(TILED_IMAGE_PREFIX.length))
     return Object.keys(roles).length === 0 ? undefined : tiledImagePaintStore(roles)
+  }
+  if (paintParam.startsWith(STORY_JOINT_PAINTED_PREFIX)) {
+    const entries = paintParam.slice(STORY_JOINT_PAINTED_PREFIX.length)
+    const { exterior } = parseSurfaceTextureEntries(entries).roles
+    return exterior && storyJointPaintedStore(exterior)
   }
   if (paintParam.startsWith(EXTERIOR_HEX_PREFIX)) {
     const hex = paintParam.slice(EXTERIOR_HEX_PREFIX.length)

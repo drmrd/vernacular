@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 import { createWall } from '../../core/model/factories'
 import { deriveSceneGraph } from '../../core'
-import type { Chimney, PlanEdge, Point, RoomSceneNode } from '../../core'
+import type { Chimney, PlanEdge, Point, RoomSceneNode, SurfaceRef } from '../../core'
 import {
   GROUND,
   WALL_THICKNESS_MM,
@@ -123,9 +123,12 @@ function sideFacesOf(mesh: THREE.Mesh): THREE.Vector3[][] {
   )
 }
 
+const isFinishedFloor = ({ userData }: THREE.Mesh): boolean =>
+  (userData.surface as SurfaceRef | undefined)?.kind === 'floor'
+
 /**
- * The stretches of the line that carry a side face of the slab, parted into the band (a mesh with
- * no surface) and the mesh of the finished floor.
+ * The stretches of the line that carry a side face of the slab, parted into the band (any mesh but
+ * the finished floor's) and the mesh of the finished floor.
  */
 export function sidesAlong(room: RoomSceneNode, line: PlanLine): { band: Run[]; floor: Run[] } {
   const group = buildRoomShell(room, new NeutralMaterialProvider())
@@ -133,8 +136,8 @@ export function sidesAlong(room: RoomSceneNode, line: PlanLine): { band: Run[]; 
   const runsOf = (drawn: readonly THREE.Mesh[]) =>
     joined(drawn.flatMap(sideFacesOf).flatMap((face) => runOn(face, line, ON_A_SIDE_MM)))
   return {
-    band: runsOf(meshes.filter((mesh) => mesh.userData.surface === undefined)),
-    floor: runsOf(meshes.filter((mesh) => mesh.userData.surface !== undefined)),
+    band: runsOf(meshes.filter((mesh) => !isFinishedFloor(mesh))),
+    floor: runsOf(meshes.filter(isFinishedFloor)),
   }
 }
 

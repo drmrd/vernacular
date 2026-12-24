@@ -71,6 +71,17 @@ export function withPlanUvs(
   return { ...section, uvs: planSurfaceUvs(section.positions, facing, placement) }
 }
 
+/** The section of one wall face with texture coordinates, when the provider lays an image on it. */
+export function withWallFaceUv(
+  section: GeometrySection,
+  outwardNormal: Point,
+  materials: MaterialProvider,
+): GeometrySection {
+  const placement = materials.placement?.(section.role, section.ref)
+  if (placement === undefined) return section
+  return { ...section, uvs: wallFaceUvs(section.positions, outwardNormal, placement) }
+}
+
 /**
  * The sections with texture coordinates on each wall face the provider lays an image on.
  * `outwardNormalBySide` gives the plan outward normal of the face named by each paint side.
@@ -83,12 +94,7 @@ export function withWallFaceUvs(
   return sections.map((section) => {
     const ref = section.ref
     if (ref?.kind !== 'wall-face') return section
-    const placement = materials.placement?.(section.role, ref)
-    if (placement === undefined) return section
-    return {
-      ...section,
-      uvs: wallFaceUvs(section.positions, outwardNormalBySide[ref.side], placement),
-    }
+    return withWallFaceUv(section, outwardNormalBySide[ref.side], materials)
   })
 }
 

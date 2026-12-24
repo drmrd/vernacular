@@ -159,10 +159,22 @@ const INSIDE_CAMERA_POSE: CameraPose = {
   far: 40_000,
 }
 
+/**
+ * From a standing height off the front west corner of the upper story, close enough to read a
+ * finish where a wall runs on into the floor structure under it, on the front and on the west side.
+ */
+const PAINTED_CAMERA_POSE: CameraPose = {
+  position: { x: -2000, y: 2000, z: 4200 },
+  target: { x: 600, y: 2900, z: 1400 },
+  near: 100,
+  far: 40_000,
+}
+
 /** The pose of each scene of the house. */
 export const STORY_JOINT_CAMERA_POSES = [
   ['story-joint', OUTSIDE_CAMERA_POSE],
   ['story-joint-interior', INSIDE_CAMERA_POSE],
+  ['story-joint-painted', PAINTED_CAMERA_POSE],
 ] as const
 
 /** The story joint fixtures, spread into `HARNESS_FIXTURES`. */
@@ -171,4 +183,6 @@ export const STORY_JOINT_HARNESS_FIXTURES = {
   'story-joint': STORY_JOINT_SCENE,
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'story-joint-interior': STORY_JOINT_SCENE,
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'story-joint-painted': STORY_JOINT_SCENE,
 } as const

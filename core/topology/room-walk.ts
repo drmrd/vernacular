@@ -1,10 +1,10 @@
 import { insetPolygon, outsetPolygon, polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { isDegenerateFace } from '../geometry/tolerance'
-import type { Point } from '../model/types'
+import type { Point, WallSide } from '../model/types'
 import type { JunctionFans } from './junction-fans'
 import { assignHoles, immediateContainer } from './room-holes'
 import { ROOM_ID_PREFIX, roomKey } from './room-key'
-import type { Room } from './rooms'
+import type { OutlineWall, Room } from './rooms'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
 
 /**
@@ -109,7 +109,7 @@ function outlineFacesOf(
 ): (number | undefined)[] {
   const outlineFaceOfHalfEdge = new Array<number | undefined>(halfEdgeCount).fill(undefined)
   boundaries.forEach((boundary, faceIndex) => {
-    for (const halfEdge of boundary.outline) outlineFaceOfHalfEdge[halfEdge] = faceIndex
+    for (const halfEdge of boundary.outline) outlineFaceOfHalfEdge[halfEdge.index] = faceIndex
   })
   return outlineFaceOfHalfEdge
 }
@@ -145,6 +145,18 @@ function roomOfEachHalfEdge(walked: WalkedFaces): (number | undefined)[] {
   )
 }
 
+/** The wall behind each edge of the boundary, and how far outside the edge the room reaches. */
+function outlineWallsOf(boundary: FaceBoundary, roomFaces: ReadonlySet<number>): OutlineWall[] {
+  return boundary.outline.map((halfEdge, index) => {
+    const isShared = roomFaces.has(boundary.twinFaceIndices[index] ?? -1)
+    return {
+      wallId: halfEdge.wallId,
+      outwardSide: outwardSideOf(halfEdge.index),
+      outsetMm: isShared ? 0 : (boundary.edgeOffsets[index] ?? 0),
+    }
+  })
+}
+
 /**
  * Assemble one room from its boundary. The clear interior insets by every edge's
  * half-thickness. The outer boundary outsets only on perimeter edges; a shared
@@ -159,16 +171,18 @@ function roomOfEachHalfEdge(walked: WalkedFaces): (number | undefined)[] {
  * lives in the geometry primitive.
  */
 function buildRoom(boundary: FaceBoundary, roomFaces: ReadonlySet<number>): Room {
-  const { polygon, edgeOffsets, twinFaceIndices, wallIds } = boundary
-  const outsetOffsets = edgeOffsets.map((offset, index) =>
-    roomFaces.has(twinFaceIndices[index] ?? -1) ? 0 : offset,
-  )
+  const { polygon, edgeOffsets, wallIds } = boundary
+  const outlineWalls = outlineWallsOf(boundary, roomFaces)
   const clearPolygon = insetPolygon(polygon, edgeOffsets)
   return {
     id: ROOM_ID_PREFIX + roomKey({ wallIds }),
     polygon,
     clearPolygon,
-    outerPolygon: outsetPolygon(polygon, outsetOffsets),
+    outerPolygon: outsetPolygon(
+      polygon,
+      outlineWalls.map((wall) => wall.outsetMm),
+    ),
+    outlineWalls,
     area: Math.abs(polygonArea(clearPolygon)),
     wallIds,
   }
@@ -187,6 +201,15 @@ function halfEdgeFromB(edgeIndex: number): number {
 /** The index of the half-edge that runs the other way along the same edge. */
 function twinOf(halfEdge: number): number {
   return halfEdge % 2 === 0 ? halfEdge + 1 : halfEdge - 1
+}
+
+/**
+ * The side of its wall that looks away from the room along a half-edge. The room lies to the left
+ * of the half-edge, and the graph keeps each edge in its wall's direction, so for the half-edge
+ * from the `a` end the room is on the positive side.
+ */
+function outwardSideOf(halfEdge: number): WallSide {
+  return halfEdge % 2 === 0 ? 'negative' : 'positive'
 }
 
 /** Emit two directed half-edges, one in each direction, for every undirected edge. */
@@ -331,8 +354,8 @@ interface BoundaryCorner {
    * shared (a kept room face) or perimeter (the exterior face), per ADR-0129.
    */
   twinFaceIndex: number
-  /** The index of the half-edge that leaves this corner along the outline. */
-  halfEdge: number
+  /** The half-edge that leaves this corner along the outline. */
+  halfEdge: HalfEdge
 }
 
 /** Read-only inputs shared while building one face's boundary. */
@@ -351,8 +374,8 @@ interface FaceBoundary {
   twinFaceIndices: number[]
   /** Sorted, unique ids of the walls that enclose the face. */
   wallIds: string[]
-  /** The indexes of the half-edges that leave the corners of `polygon`, in step with it. */
-  outline: number[]
+  /** The half-edges that leave the corners of `polygon`, in step with it. */
+  outline: HalfEdge[]
 }
 
 /**
@@ -372,7 +395,7 @@ function faceBoundary(
   const polygon: Point[] = []
   const edgeOffsets: number[] = []
   const twinFaceIndices: number[] = []
-  const outline: number[] = []
+  const outline: HalfEdge[] = []
   for (const corner of corners) {
     const vertex = vertices[corner.vertexIndex]
     // Skipping a vertex also skips its paired offset, twin face, and half-edge,
@@ -397,7 +420,7 @@ function toBoundaryCorners(face: readonly HalfEdge[], context: BoundaryContext):
       vertexIndex: half.from,
       halfThickness: thickness / 2,
       twinFaceIndex: twinFaceIndexOf(half, context.faceOfHalfEdge),
-      halfEdge: half.index,
+      halfEdge: half,
     }
   })
 }

@@ -6,9 +6,10 @@ import type { MaterialProvider } from '../materials/material-provider'
 import { geometryFromSections, type GeometrySection } from './geometry-utils'
 
 /**
- * The `userData` key under which a wall mesh carries its surface table: the paint
- * surface ref for each material group index, or null for a group that is not a
- * paintable face (caps, ends, reveals).
+ * The `userData` key under which a mesh built from sections (a wall, a gable wall, or the
+ * band between two stories) carries its surface table: the paint surface ref for each
+ * material group index, or null for a group that is not a paintable face, such as a cap,
+ * an end, a reveal, or a part of the band under no wall.
  */
 export const SURFACE_BY_MATERIAL_INDEX_KEY = 'surfaceByMaterialIndex'
 

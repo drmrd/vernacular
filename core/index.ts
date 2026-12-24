@@ -598,6 +598,7 @@ export type {
   WallSceneNode,
 } from './scene/scene-graph'
 export type { RoomCut } from './scene/room-cut'
+export type { OutlineWallFace } from './scene/room-outline-stretches'
 export {
   DIMENSION_NODE_PREFIX,
   FLOOR_NODE_PREFIX,
@@ -1508,7 +1509,7 @@ export type { SceneGraphParts } from './scene/scene-graph-of'
 export { sceneGraphOf } from './scene/scene-graph-of'
 export { nodesOf } from './scene/nodes-of'
 export { BAY_HIT_PRIORITY, BAY_KIND_ID, bayKind } from './scene/bay-kind'
-export { facetWallId, facetWallIdPrefix } from './scene/bay-node-id'
+export { facetWallId, facetWallIdPrefix, wallElementRef } from './scene/bay-node-id'
 export type { BaySceneNode } from './scene/bay-scene-node'
 export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'

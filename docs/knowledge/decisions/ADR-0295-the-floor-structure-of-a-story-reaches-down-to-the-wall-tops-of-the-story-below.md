@@ -11,6 +11,7 @@ related:
     decisions/ADR-0132-surface-edge-overlay-opt-in-view-toggle,
     decisions/ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces,
     decisions/ADR-0150-slab-side-face-inset-off-shared-centerline,
+    decisions/ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates,
     decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
     decisions/ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses,
   ]
@@ -20,6 +21,7 @@ sourceFiles:
     docs/specs/2026-12-04-roofs-and-porches.md,
     core/model/floor-above.ts,
     core/scene/floor-slab.ts,
+    core/scene/bay-node-id.ts,
     core/scene/room-nodes.ts,
     core/scene/room-outline-stretches.ts,
     core/scene/scene-graph.ts,
@@ -27,7 +29,14 @@ sourceFiles:
     core/scene/scene-graph-deriver.ts,
     core/geometry/ring-edges.ts,
     core/geometry/region-difference.ts,
+    core/geometry/polygon.ts,
+    core/topology/rooms.ts,
+    core/topology/room-walk.ts,
     engine/scene/room-builder.ts,
+    engine/scene/room-slab-band.ts,
+    engine/scene/room-slab-sides.ts,
+    engine/scene/surface-uvs.ts,
+    engine/scene/selection-outline.ts,
     engine/scene/edge-overlay.ts,
     engine/scene/geometry-utils.ts,
     engine/scene-view/room-scene-node-equal.ts,
@@ -35,6 +44,7 @@ sourceFiles:
     engine/materials/role-appearance.ts,
     engine/materials/surface-material-provider.ts,
     app/harness-environment.ts,
+    app/harness-environment-story-joint.ts,
     app/harness-paint.ts,
     bridge/react/harness-fixtures.ts,
     bridge/react/scene-harness-camera-pose.ts,
@@ -49,7 +59,8 @@ updated: 2026-12-24
 
 ## Status
 
-Current. It covers the geometry part of issue #1754. "Not built yet" below lists the rest of that
+Current. It covers the geometry of issue #1754 and the finish of the band. The finish and click
+behavior in decision 8 is a default, open to change. "Not built yet" below lists the rest of that
 issue.
 
 This record supersedes in part [[ADR-0062-three-dimensional-floor-slabs-and-ceilings]]: the 250 mm
@@ -114,12 +125,19 @@ ran around the house.
    the ceiling below. The holes that a chimney cut makes keep their faces. The lowest slab keeps
    every face.
 
-8. **Over a story below, the sides that are left along the room's outline are a mesh of their own,
-   the band.** It draws the `exteriorFace` role and carries no surface of its own. A click on it
-   selects the room, and selecting a room makes the floor of its story the paint target, so the
-   paint panel shows that floor, as after a click on the old slab edge. A floor or ceiling of that
-   story that is already the target stays it. The sides that a chimney cut adds stay with the floor
-   mesh, and so do all sides of the lowest slab. A room whose sides are all shared has no band.
+8. **Over a story below, the sides that are left along the room's outline are the band, the foot of
+   the walls that stand on it.** The band shows the finish of the upper wall face above it. A click on
+   it selects that wall, or the bay for a facet of a bay, and makes the face the paint target, so the
+   3D pane and the paint panel paint the wall and its band together. The selection outline follows
+   the pick: a selected wall or bay is outlined with its band, and the outline of the room leaves
+   that part to the wall. The band takes no part in the near-wall fade: a wall that fades leaves its
+   band solid, and a click there still selects the wall. The sides that a chimney cut adds stay with
+   the floor mesh, and so do all sides of the lowest slab. A room whose sides are all shared has no
+   band.
+
+   Note, 2026-12-24: at first this decision drew the band in the neutral `exteriorFace` role with no
+   surface of its own, and a click on it selected the room. Seen from outside, the band is the bottom
+   of the upper wall, so a paint color or an image on that wall stopped short at the floor line.
 
 9. **A side is split where an outline or a shared stretch ends.** A chimney face can stand in line
    with an outer face at an inside corner. The cut outline then has one edge for both, and only the
@@ -138,18 +156,51 @@ ran around the house.
     room's outer outline that lie over a ceiling of the floor below: inside the clear outline of a
     room there, in none of its holes, and not along its edge. A room open to the sky has no ceiling
     and does not count. `sidesOverCeilingOf` finds the stretches from the plan geometry of the floor
-    below, and the comparison of the 3D view includes the field. The builder splits the band along
+    below, and the comparison of the 3D view includes the field. The band builder splits the band along
     these stretches and names the foot lines of those parts with `omitFromEdgeOverlay`
     (`engine/scene/edge-overlay.ts`). The overlay still finds the edges of the mesh itself and then
     drops the named ones. The faces stay, and so do the top line, the upright lines at corners, and
     the foot line on every other stretch, where an overhang needs its soffit edge. The lowest slab
     does not change.
 
+12. **Each upper room node also names the wall faces along its outline.**
+    `RoomSceneNode.outerWallFaces` lists the sides of the outer outline that run along the outward
+    face of a wall, each with the wall id and the side of the wall. Room derivation records in
+    `Room.outlineWalls` the wall behind each side of the centerline polygon and how far outside that
+    side the outer outline lies. `outsetEdges` (`core/geometry/polygon.ts`) places the sides from the
+    same corners that make `outerPolygon`, so their ends agree exactly. `outerWallFacesOf` in
+    `core/scene/room-outline-stretches.ts` leaves out what has no outward face: a side on the center
+    line of a wall between two rooms, the step between two walls of different thickness, and every
+    side of a custom outline. The field is set on every floor that has a floor below, the comparison
+    of the 3D view includes it, and nothing new is stored.
+
+13. **The band is one mesh for each wall or bay** (`engine/scene/room-slab-band.ts`). The room
+    builder takes the shared stretches out of the sides. The band builder cuts what is left at the
+    ends of the faces in `outerWallFaces`, and then over the ceilings below. A part under a face is a
+    section with the surface ref of that face, in the same role as the wall builder gives that side.
+    Its texture coordinates have the same world anchor as the wall's, so a pattern or an image runs on
+    from the wall with no offset
+    ([[ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates]]).
+    The meshes carry the wall or bay in `userData.element`, which a pick reads. They have no entity
+    id of their own, and that id is what the fade looks for. The selection outline
+    (`engine/scene/selection-outline.ts`) reads the element that a mesh names before any entity id,
+    so it takes a band mesh for the same wall or bay as the pick does. A facet wall of a bay names
+    its bay in the same way, so a selected bay is outlined with its facets and the band under them.
+    The parts under no face are one neutral mesh. A click on that mesh selects the room, and
+    selecting a room makes the floor of its story the paint target unless a floor or ceiling of that
+    story already is.
+
+    The edge overlay reads one mesh at a time. Where a side face of the band goes on in the same plane
+    as another of the same room, the builder omits the upright line at that end, so no line marks the
+    change from one wall to the next. Where a partition meets the outer wall, the bands of the two
+    rooms each keep their upright line. Two faces count as one plane there when their inset ends are the same point at
+    the precision that a geometry stores. At a corner the inset keeps the ends apart, and both lines
+    stay.
+
 ## Not built yet
 
-These parts of issue #1754 are planned, and the owner has not yet confirmed their defaults.
+These parts of issue #1754 are planned. Their defaults are open to change.
 
-- The band takes the finish of the wall above it, and the paint tool paints that wall through it.
 - A rule for the fit of a story refuses a ceiling that reaches into the floor above.
 - Add floor puts a new story on a 250 mm structure. It still uses 3000 mm from floor to floor.
 - A command sets the height of a story and moves the floors beyond it. With nothing selected, the
@@ -191,15 +242,20 @@ These parts of issue #1754 are planned, and the owner has not yet confirmed thei
   `tests/performance/`, raising the ceiling of the ground floor rebuilds 20 rooms where it rebuilt 10.
 - An edit on the floor below also rebuilds an upper room when it changes the stretches of that
   room's outline that lie over a ceiling.
-- A floor slab was one mesh and is now two, or three when it has a band. The renderer already drew
-  one item for each material, so the draw count rises, by one, only for a slab whose sides are in
-  both the floor mesh and the band, as a cut room can be.
+- A paint color or an image on an outer face of an upper wall now covers the band under it, in
+  existing projects too.
+- A floor slab was one mesh. It is now the floor mesh, the base mesh, and over a story below a band
+  mesh for each wall or bay, with one more for the parts under no face. The renderer draws one item
+  for each section of a band mesh, so the draw count rises with the number of wall faces along an
+  upper room. A plain room with four outer walls draws four items for its band where one mesh of
+  neutral sides would draw one.
 - The scene harness shows the joint on an invented house, in `story-joint` and
-  `story-joint-interior`. Without the depth rung of the slab base, the darwin picture of
-  `story-joint-interior` differs by 22 pixels against a limit of 20, so it catches the loss only
-  just. In a probe of such a view, a software renderer lost far more of the ceiling than the Mac GPU
-  did. The Linux pictures come from a software renderer and should be the stronger guard, although
-  they have not been tried without the rung.
+  `story-joint-interior`. `story-joint-painted` shows a corner of the same house, with an image on
+  one upper wall face and a paint color on another. Without the depth rung of the slab base, the
+  darwin picture of `story-joint-interior` differs by 22 pixels against a limit of 20, so it catches
+  the loss only just. In a probe of such a view, a software renderer lost far more of the ceiling
+  than the Mac GPU did. The Linux pictures come from a software renderer and should be the stronger
+  guard, although they have not been tried without the rung.
 
 ## Known limits
 
@@ -223,6 +279,15 @@ These parts of issue #1754 are planned, and the owner has not yet confirmed thei
   the other room, whose stretch there still counts as shared.
 - A room inside a room can have a custom outline smaller than its walls. A gap then opens between the
   two slabs, and the outer slab shows no side in it.
+- The parts of the band under no face stay neutral even below a wall that has a finish: all of a
+  custom outline, the step between two thicknesses of one side, and the piece of a partition's center
+  line that runs past the thinner of two outer walls.
+- At a plain corner a stretch of the band ends where the wall above ends. Where three or more walls
+  meet, or at a sharp corner, it runs on below the end of another wall. If a second wall goes on in
+  line past the last corner of a room, the last half thickness shows the finish of the room's own
+  wall below the face of the second.
+- More than about 20 m from the plan origin, two stretches that meet at an angle of only a degree or
+  two can round to the same corner, and the upright line there is lost.
 
 ## References
 
@@ -234,6 +299,7 @@ These parts of issue #1754 are planned, and the owner has not yet confirmed thei
 - [[ADR-0132-surface-edge-overlay-opt-in-view-toggle]]
 - [[ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces]]
 - [[ADR-0150-slab-side-face-inset-off-shared-centerline]]
+- [[ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates]]
 - [[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]
 - [[ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses]]
 - Issues #1754, #89, and #1278.
