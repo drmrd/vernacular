@@ -1,0 +1,205 @@
+---
+slug: decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below
+title: 'ADR-0295: The floor structure of a story reaches down to the wall tops of the story below'
+type: decision
+tags: [three-dimensional, floor-slab, rooms, derived-geometry, scene-graph, depth, picking, stories]
+related:
+  [
+    decisions/ADR-0062-three-dimensional-floor-slabs-and-ceilings,
+    decisions/ADR-0076-three-dimensional-floor-slab-under-walls,
+    decisions/ADR-0129-floor-slab-shared-interior-edges-stop-at-centerline,
+    decisions/ADR-0132-surface-edge-overlay-opt-in-view-toggle,
+    decisions/ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces,
+    decisions/ADR-0150-slab-side-face-inset-off-shared-centerline,
+    decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
+    decisions/ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses,
+  ]
+sourceFiles:
+  [
+    docs/specs/2026-12-18-command-layer.md,
+    core/model/floor-above.ts,
+    core/scene/floor-slab.ts,
+    core/scene/room-nodes.ts,
+    core/scene/room-shared-sides.ts,
+    core/scene/scene-graph.ts,
+    core/scene/scene-graph-assembly.ts,
+    core/scene/scene-graph-deriver.ts,
+    core/geometry/ring-edges.ts,
+    engine/scene/room-builder.ts,
+    engine/scene/edge-overlay.ts,
+    engine/scene/geometry-utils.ts,
+    engine/scene-view/room-scene-node-equal.ts,
+    engine/materials/material-provider.ts,
+    engine/materials/role-appearance.ts,
+    engine/materials/surface-material-provider.ts,
+    bridge/react/story-joint-harness-fixtures.ts,
+    e2e/tests/scene-visual-regression.spec.ts,
+  ]
+status: current
+updated: 2026-12-24
+---
+
+# ADR-0295: The floor structure of a story reaches down to the wall tops of the story below
+
+## Status
+
+Current. It covers the geometry part of issue #1754. "Not built yet" below lists the rest of that
+issue.
+
+This record supersedes in part [[ADR-0062-three-dimensional-floor-slabs-and-ceilings]]: the 250 mm
+placeholder is no longer the slab thickness of a floor that has another floor below it. It extends
+[[ADR-0076-three-dimensional-floor-slab-under-walls]],
+[[ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces]], and
+[[ADR-0150-slab-side-face-inset-off-shared-centerline]].
+
+## Context
+
+A project stores the elevation and the ceiling height of each floor. The walls of a floor end at its
+ceiling height, and every floor slab was 250 mm thick. Nothing made the three sizes agree. A new
+floor has a ceiling height of 2438 mm, and Add floor puts the next floor 3000 mm higher. The lower
+walls then stopped at 2438 mm, the slab above them started at 2750 mm, and an open slot 312 mm high
+ran around the house.
+
+## Decision
+
+1. **The depth of a floor structure is derived from the floor below.** It is the elevation of the
+   floor minus the wall tops below, which are the elevation of the floor below plus its
+   `defaultCeilingHeight`. The floor below is the one with the next lower elevation, and on a tie
+   the first in the list (`floorBelowOf`). With the default sizes the depth is 562 mm.
+
+2. **Two cases keep the 250 mm placeholder.** One is the lowest floor, which has nothing to reach
+   down to. The other is a floor less than 50 mm above the wall tops below, or lower than they are.
+   So small a gap is no floor structure.
+
+3. **Each room node carries the depth.** `RoomSceneNode.slabThickness` holds it, and a node of the
+   lowest floor omits it. `roomSlabThickness(node)` is the read point and supplies the placeholder.
+   The room cache of the scene graph and the comparison that decides whether the 3D view rebuilds a
+   room both include the depth, so an edit of the floor below reaches the rooms above. Nothing new is
+   stored, and the file format does not change.
+
+4. **The base cap of a slab lies 0.1 mm above the foot of its sides.** The ceiling of the lower room
+   and the base of the slab above it share a plane and both face down. Without the lift, a click on
+   the ceiling could pick the floor of the story above. The distance is `SLAB_SIDE_FACE_INSET_MM`,
+   which already lifts the bottom face of a chimney segment for the same reason. The sides keep
+   their full depth, so no slot opens. The lowest slab has the lift too.
+
+5. **The base cap has a surface role of its own, `slabBase`, with a depth bias of factor 1 and
+   units 1.** A pick needs only the lift, but at a distance the lift is smaller than one step of the
+   depth buffer. The bias then lets the room ceiling win, and also a porch ceiling under an upper
+   room. This pair has its own plane, so its rung starts again at 1 and does not continue the Y = 0
+   ladder of ADR-0133. A larger factor would let the walls of the upper story show through a thin
+   structure: by calculation, for a view 1000 pixels high, from about 6 m away at factor 5 and a
+   depth of 50 mm, against 31 m at factor 1. The base always draws the neutral color and never the
+   finish of the floor.
+
+6. **Each room node also names the sides it shares with other rooms.** `RoomSceneNode.sharedSides`
+   lists the stretches of the room's outer outline where the area just outside lies in another room
+   of the same floor: inside that room's outer outline and in none of its holes. The rule covers a
+   neighbor whose outline steps past by half a wall, and a room inside a room, all four sides of
+   which are shared. Two custom outlines that lie on the same side of a line share nothing there.
+   `sharedSidesOf` in `core/scene/room-shared-sides.ts` compares bounding boxes before it compares
+   outlines, and keeps no memo of its own. A node with no shared side omits the field. The
+   comparison of the 3D view includes it, so a room rebuilds when a neighbor moves away. The plan
+   view and the file format do not change.
+
+7. **Over a story below, no side face stands where the slab meets another room.** The slab has none
+   along a shared stretch. A cut room also has none along the holes that its walls give it, around a
+   room that stands inside it. The slabs meet there, and the foot of a face would show as a line on
+   the ceiling below. The holes that a chimney cut makes keep their faces. The lowest slab keeps
+   every face.
+
+8. **Over a story below, the sides that are left along the room's outline are a mesh of their own,
+   the band.** It draws the `exteriorFace` role and carries no surface. A click on it selects the
+   room and offers nothing to paint, where a click on the slab edge used to offer the floor finish.
+   The sides that a chimney cut adds stay with the floor mesh, and so do all sides of the lowest
+   slab. A room whose sides are all shared has no band.
+
+9. **A side is split where an outline or a shared stretch ends.** A chimney face can stand in line
+   with an outer face at an inside corner. The cut outline then has one edge for both, and only the
+   outside part of that edge is band. A neighbor can also touch the middle of a side, which leaves
+   band at both ends of that side. `splitEdgesAlong` in `core/geometry/ring-edges.ts` splits the
+   edges and sorts the parts, with the same split and side test that the chimney cut uses.
+
+10. **The base cap of every slab is a mesh of its own and gets no edge overlay line.** Over a story
+    below, its outline lies just above the ceiling of that story, and a line there would show through
+    the ceiling (ADR-0132). The top cap and the sides keep their lines. The base cap carries the
+    floor surface, so a pick on it works as before.
+
+## Not built yet
+
+These parts of issue #1754 are planned, and the owner has not yet confirmed their defaults.
+
+- The band takes the finish of the wall above it, and the paint tool paints that wall through it.
+- A rule for the fit of a story refuses a ceiling that reaches into the floor above.
+- Add floor puts a new story on a 250 mm structure. It still uses 3000 mm from floor to floor.
+- A command sets the height of a story and moves the floors beyond it. With nothing selected, the
+  inspector shows the heights of the active floor. No control edits them today.
+
+## Alternatives considered
+
+- **Raise the lower walls to the slab above.** The new surface would be wall, so paint and picking
+  would need no work. But an upper story can cover part of a wall, and then the top of that wall has
+  to change along its length. That is the `wall.heightProfile` seam reserved for knee walls (#1278).
+  Roofs and porches read the wall height as their plate height and would need a second value.
+  Rejected.
+- **Change only the spacing that Add floor uses.** Every existing file would keep its slot, and a
+  later edit of a ceiling height or an elevation would open a new one. Rejected as the whole fix. It
+  is one of the planned parts above.
+- **Store the depth.** Two elevations and a ceiling height already fix it, so a stored depth could
+  only disagree with them. When floors get layered assemblies, the depth of the assembly is a real
+  fourth size, and this derivation can check its fit. Rejected for now.
+- **Only the lift, or only the bias.** A pick ignores the bias. The lift alone loses the ceiling at a
+  distance: on a building with a 20 m diagonal, one depth step at 30 m is about 0.27 mm. Rejected.
+- **Count as shared only what lies on another room's outline.** An outline that steps past by half a
+  wall, or a room inside a room, would keep faces inside the structure. Rejected.
+- **Keep one slab mesh and list its overlay lines by hand, without the base cap.** That is a second
+  edge finder, which would have to follow each change of the slab shape. Rejected.
+
+## Consequences
+
+- The slot closes in every project, on every side, and no file is changed. A two-story project with
+  the default sizes shows a band 562 mm deep, which is true to the sizes it stores but deeper than
+  most real floors.
+- Walls keep their flat top at the ceiling height, so roofs, porches, and bays derive as before. The
+  structure follows the outline of the upper rooms, so an overhang and a story that covers only part
+  of the one below need no special case.
+- A floor over a basement follows the same rule. Adding a basement therefore changes the slab depth
+  of the floor above it.
+- An edit of a ceiling height or an elevation now rebuilds the rooms of the floor above when the
+  depth changes. In the reference project of `tests/performance/`, a ceiling height edit rebuilds 20
+  rooms where it rebuilt 10.
+- A floor slab was one mesh and is now two, or three when it has a band. The renderer already drew
+  one item for each material, so the draw count rises, by one, only for a slab whose sides are in
+  both the floor mesh and the band, as a cut room can be.
+- The scene harness shows the joint on an invented house, in `story-joint` and
+  `story-joint-interior`. Only the Linux pictures, drawn by a software renderer, can catch a missing
+  depth rung.
+
+## Known limits
+
+- A room can have a ceiling of its own, higher than the walls of its floor. Under an upper room, the
+  slab base then lies below that ceiling, hides it, and takes the click. Such a ceiling used to
+  show when it ended below the 250 mm slab. See #1775.
+- The depth is one number for each floor, taken from the next lower floor even when that floor lies
+  under another part of the house. Split levels (#89) need more.
+- A gap of less than 50 mm still draws a 250 mm slab that overlaps the lower walls, as before.
+- A chimney stack that starts on an upper floor leaves a recess in the underside as deep as the
+  structure.
+- If such a stack stands flush to the line between two rooms, the recess has no wall on the side of
+  the other room, whose stretch there still counts as shared.
+- A room inside a room can have a custom outline smaller than its walls. A gap then opens between the
+  two slabs, and the outer slab shows no side in it.
+
+## References
+
+- `docs/specs/2026-12-18-command-layer.md`, section 11.
+- `docs/specs/2026-12-04-roofs-and-porches.md`, for the flat wall tops.
+- [[ADR-0062-three-dimensional-floor-slabs-and-ceilings]]
+- [[ADR-0076-three-dimensional-floor-slab-under-walls]]
+- [[ADR-0129-floor-slab-shared-interior-edges-stop-at-centerline]]
+- [[ADR-0132-surface-edge-overlay-opt-in-view-toggle]]
+- [[ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces]]
+- [[ADR-0150-slab-side-face-inset-off-shared-centerline]]
+- [[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]
+- [[ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses]]
+- Issues #1754, #89, and #1278.

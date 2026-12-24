@@ -10,10 +10,11 @@ related:
     decisions/ADR-0141-per-section-depth-bias-for-window-reveal-and-furniture-base,
     decisions/ADR-0102-depth-bias-for-coincident-surfaces,
     decisions/ADR-0076-three-dimensional-floor-slab-under-walls,
+    decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
   ]
 sourceFiles: [engine/scene/room-builder.ts, engine/scene/geometry-utils.ts]
 status: current
-updated: 2026-07-04
+updated: 2026-12-24
 ---
 
 # ADR-0150: Slab side faces step off the shared wall centerline plane
@@ -24,6 +25,12 @@ Accepted, landed. It closes the residual vertical case that
 [[ADR-0133-ordered-depth-bias-ladder-for-stacked-coincident-surfaces]] left open and
 [[ADR-0141-per-section-depth-bias-for-window-reveal-and-furniture-base]] carried forward
 as a fast-follow. It is the last coincident pair tracked under issue #391.
+
+Note, 2026-12-24: the base cap of a slab now lies the same 0.1 millimeters above the foot of its
+sides, so that a ceiling in the plane of the foot wins a pick. Over a story below, no side face
+stands where two rooms meet, so the pair of faces that this record separates is gone there
+([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
+The statement below that only the vertical skirt moves holds for the plan position of the caps.
 
 ## Context
 
