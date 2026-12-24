@@ -81,7 +81,7 @@ describe('the roof node of a porch', () => {
     node.gableWalls.forEach((wall) => {
       expect(wall.outside).toEqual(trim)
       expect(wall.inside).toEqual(trim)
-      expect('outsideFallback' in wall).toBe(false)
+      expect(wall.outsideFallbacks).toEqual([])
     })
   })
 
@@ -100,7 +100,7 @@ describe('the roof node of a porch', () => {
     node.gableWalls.forEach((wall) => {
       expect(wall.thickness).toBe(DEFAULT_WALL_THICKNESS_MM)
       expect(wall.centerOffset).toBe(0)
-      expect('outsideFallback' in wall).toBe(false)
+      expect(wall.outsideFallbacks).toEqual([])
     })
   })
 

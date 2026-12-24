@@ -9,22 +9,29 @@ import {
   patternTreatment,
   roofSceneNode,
   surfaceKey,
-  type GableWallNode,
   type Project,
   type RoofSceneNode,
   type SurfaceRef,
 } from '../../core'
 import { GABLE_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { floorWith, wallOf } from '../../core/scene/roof-gable-wall-parts-test-support'
-import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
+import type { SurfaceImagePlacement } from '../materials/material-provider'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, type MaterialGroup } from '../testing'
 
-import { pickScene } from './pick-scene'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { buildGableWalls } from './roof-gable-builder'
-import { cornersOf, expectCloseTo, paintOf, sampleGableRoofNode } from './roof-node-test-support'
+import {
+  cornersOf,
+  eastWallOnly,
+  expectCloseTo,
+  groupOfRole,
+  nameOfGroup,
+  paintOf,
+  pickFrom,
+  sampleGableRoofNode,
+} from './roof-node-test-support'
 import { frameSurfaceUvs } from './surface-uvs'
 import { surfaceTableOf } from './wall-surface-table'
 import { meshesOf } from './wall-test-support'
@@ -44,29 +51,11 @@ const MESH_GROUPS = 4
 
 const wallFaceRef: SurfaceRef = { kind: 'wall-face', wallId: 'wall-under', side: 'right' }
 
-/** The sample gable roof with only its east gable wall, overridden as asked. */
-const eastWallOnly = (overrides: Partial<GableWallNode> = {}): RoofSceneNode => {
-  const node = sampleGableRoofNode()
-  return { ...node, gableWalls: [{ ...node.gableWalls[0]!, ...overrides }] }
-}
-
 /** The sample east gable wall over a 230 mm house wall drawn along the edge at plan `x`. */
 const eastWallOver = (x: number): RoofSceneNode => {
   const house = createWall({ x, y: 0 }, { x, y: 6000 }, { thickness: WALL_THICKNESS })
   const node = roofSceneNode(sampleRoof(GABLE_KINDS), floorWith([house]))
   return { ...node, gableWalls: [wallOf(node, 'east')] }
-}
-
-const nameOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): string =>
-  (mesh.material as THREE.Material[])[group.materialIndex]!.name
-
-const groupOfRole = (mesh: THREE.Mesh, role: SurfaceRole): MaterialGroup => {
-  const found = materialGroups(mesh.geometry).find((group) => {
-    const name = nameOfGroup(mesh, group)
-    return name === role || name.startsWith(`${role}|`)
-  })
-  if (found === undefined) throw new Error(`no material group for the role ${role}`)
-  return found
 }
 
 /** The vertex numbers a material group draws, whether or not the geometry is indexed. */
@@ -106,16 +95,6 @@ const planXRange = (group: THREE.Group): [number, number] => {
   })
   return [Math.min(...xs), Math.max(...xs)]
 }
-
-const pickFrom = (
-  group: THREE.Group,
-  origin: [number, number, number],
-  direction: [number, number, number],
-): SurfaceRef | null =>
-  pickScene(
-    new THREE.Raycaster(new THREE.Vector3(...origin), new THREE.Vector3(...direction)),
-    group,
-  ).surface
 
 const CAP_INDEX_COUNT = 6
 const JUNCTION_INDEX_COUNT = 18
@@ -207,33 +186,6 @@ describe('buildGableWalls', () => {
       expect(countOf('junction')).toBe(JUNCTION_INDEX_COUNT)
     }
   })
-
-  it('draws a gable with the painted wall under it, and a gable with no wall under it as itself', () => {
-    const [overWall, alone] = sampleGableRoofNode().gableWalls
-    const gableWalls = [{ ...overWall!, outsideFallback: wallFaceRef }, alone!]
-    const node = { ...sampleGableRoofNode(), gableWalls }
-
-    const group = buildGableWalls(node, new RecordingProvider(), paintOf(wallFaceRef))
-
-    const drawn = meshesOf(group).map((mesh) =>
-      nameOfGroup(mesh, groupOfRole(mesh, 'exteriorFace')),
-    )
-    expect([...new Set(drawn)]).toEqual(
-      [wallFaceRef, alone!.outside].map((ref) => materialNameOf('exteriorFace', ref)),
-    )
-  })
-
-  it('draws the outside face with its own surface when it has its own paint', () => {
-    const node = eastWallOnly({ outsideFallback: wallFaceRef })
-    const paint = paintOf(wallFaceRef, node.gableWalls[0]!.outside)
-
-    const group = buildGableWalls(node, new RecordingProvider(), paint)
-
-    for (const mesh of meshesOf(group)) {
-      const outside = nameOfGroup(mesh, groupOfRole(mesh, 'exteriorFace'))
-      expect(outside).toBe(materialNameOf('exteriorFace', node.gableWalls[0]!.outside))
-    }
-  })
 })
 
 describe('the faces of a gable wall', () => {
@@ -309,7 +261,7 @@ describe('the faces of a gable wall', () => {
   })
 
   it('writes the outside texture coordinates from the placement of the surface drawn there', () => {
-    const node = eastWallOnly({ outsideFallback: wallFaceRef })
+    const node = eastWallOnly({ outsideFallbacks: [wallFaceRef] })
     const fallbackPlacement: SurfaceImagePlacement = {
       tileSize: { width: 900, height: 300 },
       rotationDeg: 0,
@@ -337,7 +289,7 @@ describe('the faces of a gable wall', () => {
   })
 
   it('writes the outside texture coordinates at the pattern size when the surface drawn there is a pattern', () => {
-    const node = eastWallOnly({ outsideFallback: wallFaceRef })
+    const node = eastWallOnly({ outsideFallbacks: [wallFaceRef] })
     const slate = getEntry(builtinSurfacePatterns, 'slate')!
     const unitSize = 200
     const paint = {
