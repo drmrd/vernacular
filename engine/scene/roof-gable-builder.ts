@@ -63,11 +63,10 @@ function partSections(
   part: GableWallPart,
   context: PartBuildContext,
 ): GeometrySection[] {
-  const fallbacks = wall.outsideFallback === undefined ? [] : [wall.outsideFallback]
   const outsideFace: GeometrySection = {
     role: 'exteriorFace',
     positions: sidePositions(part, 'outside'),
-    ref: surfaceDrawnAs(context.paint, [wall.outside, ...fallbacks]),
+    ref: surfaceDrawnAs(context.paint, [wall.outside, ...wall.outsideFallbacks]),
     pickRef: wall.outside,
   }
   const insideFace: GeometrySection = {

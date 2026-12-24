@@ -34,7 +34,7 @@ function porchRoofPlaneSurface(plane: RoofPlaneNode, porchId: string): SurfaceRe
 }
 
 function porchGableWall(wall: GableWallNode, trim: SurfaceRef): GableWallNode {
-  return { ...wall, outside: trim, inside: trim }
+  return { ...wall, outside: trim, inside: trim, outsideFallbacks: [] }
 }
 
 /** The bodies of a porch roof on their own, each with the ones near it. */
