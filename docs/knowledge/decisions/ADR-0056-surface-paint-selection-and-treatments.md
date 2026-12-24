@@ -20,6 +20,7 @@ tags:
   ]
 related:
   [
+    decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
     decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
     decisions/ADR-0048-paint-color-palette-and-site-metadata,
@@ -55,7 +56,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-12-16
+updated: 2026-12-24
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -283,3 +284,30 @@ plane of the selected roof makes that plane the active surface. The roof inspect
 shows and sets the same active surface through its "Applies to" list. The `pattern` variant is also
 drawn now, and its `scale` is the motif unit size in millimeters
 ([[ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture]]).
+
+## Amendment 2026-12-24: the first region, a ref for a story, and the paint target of an outdoor face
+
+[[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]
+gives `region` on the `wall-face` ref its first value. `exterior` names the parts of one side of a
+wall that face outdoors, and the entry under it is that wall's own cladding. The `SurfaceRef` union
+also gains `{ kind: 'story-exterior', floorId }`, which holds the cladding of every outdoor face of
+a story and belongs to no mesh.
+
+The click is the select click of the 3D view; there is no paint tool. The rule reads the story.
+When the story has no cladding, the target is the story. When it has, a 3D click targets the
+exterior region of the clicked side, and a plan selection targets the first outdoor side or facet
+that has its own cladding, or the first outdoor side or facet when none has. A story has cladding
+when the paint map holds its story entry, an own cladding on an outdoor side of one of its walls
+or bay facets, or an own entry on the outside of one of its gable walls. A click on an outdoor
+face of the selected wall always makes the exterior region of that side active, as a second click
+on a roof narrows to one plane in the amendment above. A click on a face toward a room is
+unchanged. So is selecting a wall or bay with no outdoor face on the plan: the target is the whole
+left side of the wall, or of the first facet. A wall or bay with an outdoor face owns the story
+ref of its story at a selection change when the story has no cladding, or when it was already the
+one selected entity. The target therefore survives the selection change after a click, and it
+stays while the wall or bay stays selected, even after a choice has clad the story. An empty or
+multiple selection clears the target, whatever its kind. That ends an effect which the amendment
+of 2026-11-15 names: a wall selected again after Escape no longer opens on the side that was
+active. The floor id
+of the story ref comes from the scene node of the wall. The spec has the full table. None of this
+is built yet.

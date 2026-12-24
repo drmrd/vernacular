@@ -5,6 +5,7 @@ type: decision
 tags: [architecture, assets, taxonomy, walls, construction-profiles, finishes, registries]
 related:
   [
+    decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
     decisions/ADR-0006-registry-pattern,
     decisions/ADR-0130-finishes-system-architecture,
     decisions/ADR-0137-wall-construction-profiles,
@@ -22,7 +23,7 @@ sourceFiles:
     core/model/types.ts,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-24
 ---
 
 # ADR-0237: A layered assembly holds the build-up of a wall, and the finish of a face stays a surface treatment
@@ -186,3 +187,17 @@ Still open:
 - [[ADR-0219-pack-assets-carry-textures]]
 - [[ADR-0234-assets-are-classified-by-domain-and-tier-and-references-point-down]]
 - [[ADR-0236-asset-contracts-are-optional-manifest-fields-in-millimeters]]
+
+## Update (2026-12-24): where the exterior suggestion is written
+
+[[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]
+names the target of a suggested finish for the outside of a wall. The exterior suggestion is copied
+into the wall's own cladding, which is the `exterior` region of each side that has an outdoor face.
+The interior suggestion is copied into the whole-side entry. "A face that has no treatment" is read
+as a face that draws nothing: the copy is skipped when the outdoor face already draws its own
+cladding, the cladding of its story, or a whole-side entry. Both suggestions are judged against
+the paint as it was before the command, so the interior copy cannot hide the exterior one on a
+side that is outdoors along part of its length. A face toward a room that is open to the sky
+counts as outside. Of the built-in profiles, `solid-masonry-brick` suggests brick in common
+bond and `solid-masonry-stone` suggests coursed stone, and the framed profiles suggest nothing. No
+command applies a profile yet, so nothing reads a suggestion today.

@@ -19,6 +19,7 @@ tags:
   ]
 related:
   [
+    decisions/ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story,
     decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
     decisions/ADR-0048-paint-color-palette-and-site-metadata,
@@ -48,7 +49,7 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
   ]
 status: current
-updated: 2026-12-16
+updated: 2026-12-24
 ---
 
 # ADR-0130: Finishes system architecture
@@ -311,3 +312,20 @@ either family by id. A pattern entry now carries a `motif`, and the 3D view draw
 texture instead of one flat color. The
 `scale` of a `pattern` treatment is the motif unit size in millimeters, and no schema revision was
 needed.
+
+## Update, 2026-12-24: cladding is stored for the outdoor faces of a wall and for a story
+
+[[ADR-0296-a-cladding-is-a-finish-on-the-outdoor-faces-of-a-wall-with-one-default-for-each-story]]
+amends the section "Exterior-face addressing reuses the existing `wall-face` ref". That section
+took a wall to be exterior or not as a whole, and it kept `SurfaceRef` and the key unchanged.
+Since ADR-0218 one side of a wall can be outside along part of its length, so the whole-side ref
+would put a cladding into a room. A wall's own cladding is now stored under the `exterior` region
+of the side, and a new `story-exterior` ref holds one cladding for every outdoor face of a story.
+An outdoor face draws its own cladding, then the story cladding, then the whole-side entry, so a
+project painted before the change looks the same.
+
+What this record said about the rest still holds: cladding is a `SurfaceTreatment` in the paint
+store, outside-ness is derived and never stored, the structure is the construction profile, and
+there is no wall element type for cladding. The section "Floor-first sequencing" put cladding
+after the interior wall finishes. The two no longer depend on each other, because ADR-0270 built
+the lookup and the drawing that both were to share.
