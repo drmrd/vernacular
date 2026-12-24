@@ -11,7 +11,7 @@ const PORCH_DEPTH_MM = 2400
 const SHALLOWEST_DEPTH_MM = 2 * PIER_WIDTH_MM
 const ONE_MM = 1
 const COLUMN_LINE_RULE = /column line must keep every porch edge at least one pier width long/
-const EXTENT_RULE = 'Porch porch-sample leaves the supported extent of 1000000 mm'
+const EXTENT_RULE = 'The porch leaves the supported extent of 1000000 mm'
 const NEAR_STRAIGHT_DEPTH_MM = 0.0025
 const SLIVER_HEIGHT_MM = 1000
 

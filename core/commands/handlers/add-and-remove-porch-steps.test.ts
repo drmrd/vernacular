@@ -137,7 +137,7 @@ describe('addPorchSteps', () => {
     )
 
     expect(rejection.rule).toBe('porch/steps-within-edge')
-    expect(rejection.message).toMatch(/lie within edge/i)
+    expect(rejection.message).toMatch(/lie within their edge/i)
     expect(project).toStrictEqual(before)
   })
 

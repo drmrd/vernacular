@@ -93,7 +93,7 @@ describe('setPorchOutlineAndSteps', () => {
     const project = dispatchOutlineAndSteps(porch, outline)
 
     expect(rejection.rule).toBe('porch/steps-within-edge')
-    expect(rejection.message).toMatch(/lie within edge/i)
+    expect(rejection.message).toMatch(/lie within their edge/i)
     expect(porchOnGround(project)?.outline).toEqual(outline)
     expect(porchOnGround(project)?.steps).toEqual([
       { ...porch.steps[0], position: SHORT_SOUTH_FLIGHT_MM },
@@ -125,7 +125,7 @@ describe('setPorchOutlineAndSteps when the steps do not fit the outline', () => 
     )
 
     expect(rejection.rule).toBe('porch/steps-within-edge')
-    expect(rejection.message).toMatch(/lie within edge/i)
+    expect(rejection.message).toMatch(/lie within their edge/i)
     expect(project).toStrictEqual(before)
   })
 })

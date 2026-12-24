@@ -129,13 +129,13 @@ describe('setPorchSteps when the steps do not fit', () => {
       label: 'a flight that starts before its edge',
       steps: [flight({ edgeId: 'south', position: 500 })],
       rule: 'porch/steps-within-edge',
-      message: /lie within edge/i,
+      message: /lie within their edge/i,
     },
     {
       label: 'a flight that runs past the end of its edge',
       steps: [flight({ edgeId: 'south', position: 5800 })],
       rule: 'porch/steps-within-edge',
-      message: /lie within edge/i,
+      message: /lie within their edge/i,
     },
   ])('rejects and changes nothing for $label', ({ steps, rule, message }) => {
     const project = projectWithPorches({ ground: [samplePorch()] })
