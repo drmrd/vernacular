@@ -9,7 +9,7 @@ import { DEFAULT_REPOSITORY, errorLine, jobSummaryWriter, warningLine } from './
 import { prepareRelease } from './prepare-release.mjs'
 import { NOTES_LIMIT_BYTES } from './release-notes.mjs'
 
-const ERROR_TITLE = 'Release notes'
+const ANNOTATION_TITLE = 'Release notes'
 
 /**
  * @typedef {{ readFile: import('./prepare-release.mjs').ReadReleaseFile, repository: string,
@@ -27,7 +27,7 @@ export function runPreviewReleaseNotes({ readFile, repository, writeNotes, log }
     `Release notes for ${release.tag}: ${Buffer.byteLength(release.notes)} of ${NOTES_LIMIT_BYTES} bytes, ${release.omitted} entries left to the full list`,
   )
   if (!release.hasSummary) {
-    log(warningLine(ERROR_TITLE, `No summary. To add one, write ${release.summaryPath}.`))
+    log(warningLine(ANNOTATION_TITLE, `No summary. To add one, write ${release.summaryPath}.`))
   }
 }
 
@@ -63,7 +63,7 @@ if (isDirectInvocation) {
   try {
     runPreviewReleaseNotes(defaultPreviewDeps({ cwd: process.cwd(), env: process.env, print }))
   } catch (error) {
-    print(errorLine(ERROR_TITLE, error.message))
+    print(errorLine(ANNOTATION_TITLE, error.message))
     process.exitCode = 1
   }
 }
