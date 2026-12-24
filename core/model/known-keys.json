@@ -890,6 +890,9 @@
       "endSideAngle": {
         "kind": "leaf"
       },
+      "endDepth": {
+        "kind": "leaf"
+      },
       "segments": {
         "kind": "leaf"
       },
@@ -920,6 +923,7 @@
     "optional": [
       "sideAngle",
       "endSideAngle",
+      "endDepth",
       "segments",
       "support",
       "headHeight",

@@ -62,6 +62,12 @@ export interface Bay {
   /** Canted form only. Angle of the side nearer the host wall end. Absent means `sideAngle`. */
   endSideAngle?: number
   /**
+   * Canted and box forms only. Millimeters from the host wall to the front at the side nearer the
+   * host wall end. When present, `depth` is the depth at the side nearer the host wall start.
+   * Absent means `depth` at both sides.
+   */
+  endDepth?: number
+  /**
    * Bow form only. The count of facets.
    * @asType integer
    */
