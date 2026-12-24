@@ -1,7 +1,14 @@
 import { withoutUnsetKeys } from '../elements/project-slices'
-import { SURFACE_KEY_SEPARATOR, surfaceKeyOwnerId, withoutPaintKeys } from '../model/paint'
+import {
+  SURFACE_KEY_SEPARATOR,
+  surfaceKeyOwnerId,
+  withoutPaintKeys,
+  type SurfaceTreatment,
+} from '../model/paint'
+import type { Bay } from '../model/bay'
 import type { Floor, Project } from '../model/types'
-import { facetOfWallId } from '../scene/bay-node-id'
+import { facetOfWallId, facetWallId } from '../scene/bay-node-id'
+import { facetsAtThePlaceOf, type FacetCounts } from './bay-facet-place'
 import { facetLengths } from './bay-facets'
 
 /** The bay and the index of the facet whose face `key` paints, or undefined for any other key. */
@@ -41,4 +48,51 @@ export function withoutPaintOfLostFacets(before: Project, after: Project): Proje
   const paint = withoutPaintKeys(after.paint, isPaintOfLostFacet(before.floors, after.floors))
   if (paint === after.paint) return after
   return withoutUnsetKeys<Project>({ ...after, paint })
+}
+
+type PaintedProject = Readonly<Pick<Project, 'floors' | 'paint'>>
+
+type PaintEntry = [key: string, treatment: SurfaceTreatment]
+
+/** The start of the paint keys of one facet. The side and the region of a face follow it. */
+function facetPaintKeyPrefix(bayId: string, facet: number): string {
+  return ['wall-face', facetWallId(bayId, facet), ''].join(SURFACE_KEY_SEPARATOR)
+}
+
+/** The paint entries of a bay, each under the facet of the new shape that takes it (ADR-0306). */
+function movedToTheirPlaces(
+  entries: readonly PaintEntry[],
+  bayId: string,
+  counts: FacetCounts,
+): PaintEntry[] {
+  const newFacets = Array.from({ length: counts.now }, (_, facet) => facet)
+  return newFacets.flatMap((facet) => {
+    const newPrefix = facetPaintKeyPrefix(bayId, facet)
+    // The preferred old facet comes last, because the last entry of a key wins.
+    const oldPrefixes = facetsAtThePlaceOf(facet, counts)
+      .reverse()
+      .map((old) => facetPaintKeyPrefix(bayId, old))
+    return oldPrefixes.flatMap((oldPrefix) =>
+      entries
+        .filter(([key]) => key.startsWith(oldPrefix))
+        .map(
+          ([key, treatment]): PaintEntry => [newPrefix + key.slice(oldPrefix.length), treatment],
+        ),
+    )
+  })
+}
+
+/** The paint of the project after `before`, a bay of it, takes the shape of `after`. */
+export function paintAfterReshape(
+  { paint }: PaintedProject,
+  before: Bay,
+  after: Bay,
+): Project['paint'] {
+  const counts = { was: facetLengths(before).length, now: facetLengths(after).length }
+  if (paint === undefined || counts.was === counts.now) return paint
+  const isOfTheBay = (key: string) => paintedFacet(key)?.bayId === before.id
+  const entries = Object.entries(paint).filter(([key]) => isOfTheBay(key))
+  const moved = movedToTheirPlaces(entries, before.id, counts)
+  const others = withoutPaintKeys(paint, isOfTheBay)
+  return moved.length === 0 ? others : { ...others, ...Object.fromEntries(moved) }
 }
