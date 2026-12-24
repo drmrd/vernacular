@@ -105,8 +105,9 @@ function buildGroups(build: CachedFloorBuild): SceneRoot[] {
 
 /**
  * Retires what a replaced floor build's successor dropped from it. A successor that draws from a
- * different provider reused nothing, which is the end of the floor's build lineage (a paint or
- * images change), so every kind group of the replaced build retires with its provider.
+ * different provider reused nothing, which is the end of the floor's build lineage (a paint,
+ * images, or elevation change), so every kind group of the replaced build retires with its
+ * provider.
  */
 function retireReplacedBuild(
   replaced: CachedFloorBuild,
@@ -230,7 +231,7 @@ interface ReconcilePass {
 /**
  * Returns the cached build for a floor when its node, paint, images, furniture readiness, and
  * element nodes are all unchanged, else builds it afresh (reusing the unchanged sub-groups of
- * the prior build when its paint and images references are unchanged) and stores it under the
+ * the prior build when its paint, images, and elevation are unchanged) and stores it under the
  * floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
@@ -238,8 +239,8 @@ function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBui
   const cached = cache.get(node.id)
   const request = floorRequestOf(node, pass, cached)
   if (cached !== undefined && isCachedBuildFresh(cached, request)) return cached
-  // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
-  // whole; otherwise each builder reuses what still stands of its prior build.
+  // After a paint, image, or elevation change prev is undefined and the floor rebuilds whole;
+  // otherwise each builder reuses what still stands of its prior build.
   const prev = cached !== undefined && sharesMaterialLineage(cached, request) ? cached : undefined
   const build = buildFloorBuild({ ...request, graph, builders, view, prev, models })
   if (cached !== undefined) retireReplacedBuild(cached, build, retired)
@@ -403,8 +404,8 @@ function disposeHeld(state: ReconcilerState): void {
  * scene view constructs a fresh reconciler when the toggle flips, which discards the
  * stale builds rather than reusing groups that baked the other setting in.
  *
- * What a reconcile replaces (a rebuilt sub-group, a floor build and provider a paint or images
- * change replaced, a dropped scene's ground plane, a superseded empty-graph scene) is retired, not
+ * What a reconcile replaces (a rebuilt sub-group, a floor build and provider a paint, images, or
+ * elevation change replaced, a dropped scene's ground plane, a superseded empty-graph scene) is retired, not
  * freed, until the caller runs releaseRetired once the scene the latest reconcile returned is
  * the one drawn. dispose frees everything still held, for the owner that drops the reconciler.
  */

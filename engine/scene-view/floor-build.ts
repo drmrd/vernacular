@@ -206,11 +206,16 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
 }
 
 /**
- * Whether a cached build drew from the request's paint and images, so its material provider and
- * unchanged sub-groups stay valid.
+ * Whether a cached build drew from the request's paint and images at the request's elevation, so
+ * its material provider and unchanged sub-groups stay valid. The provider anchors images and
+ * patterns at the elevation it was made with.
  */
 export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRequest): boolean {
-  return cached.paint === request.paint && cached.images === request.images
+  return (
+    cached.paint === request.paint &&
+    cached.images === request.images &&
+    cached.floorNode.elevation === request.floorNode.elevation
+  )
 }
 
 /**
