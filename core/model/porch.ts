@@ -81,5 +81,5 @@ export function isPorch(source: Roof | Porch): source is Porch {
 /** The parameters of a porch that a parameters edit replaces. The rest of the porch stays. */
 export type PorchParameters = Pick<
   Porch,
-  'deckDrop' | 'plateHeight' | 'wallTie' | 'supports' | 'railing' | 'roof'
+  'deckDrop' | 'plateHeight' | 'wallTie' | 'supports' | 'railing' | 'roof' | 'deckMaterial'
 >
