@@ -14,7 +14,7 @@ import {
 import type { SettingsService } from '../../session'
 import { createEditorSession } from '../../session/testing'
 import { addWall, createEmptyProject, createFloor, elementKey, WALL_KIND_ID } from '../../core'
-import { ThemeProvider } from '../design-system'
+import { ThemeProvider, ToastRegion } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 
 const GROUND_FLOOR_ID = 'g'
@@ -49,6 +49,7 @@ export function renderEditorShell({ props = {}, settingsService }: RenderEditorS
               <ActiveToolProvider>
                 <EditLayerProvider>
                   <EditorShell saveStatus="idle" {...props} />
+                  <ToastRegion />
                 </EditLayerProvider>
               </ActiveToolProvider>
             </ActiveFloorProvider>

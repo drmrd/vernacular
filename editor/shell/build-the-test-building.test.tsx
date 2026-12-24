@@ -10,9 +10,21 @@ const BUILD_LIMIT_MS = 240_000
 const COVERED_ROOF_CENTER: Point = { x: 5000, y: 5000 }
 const HIT_TOLERANCE_MM = 50
 const FLOOR_PARTS = ['walls', 'bays', 'openings', 'roofs', 'porches', 'rest']
+// The default 2438 mm ceiling and the 250 mm floor structure on it. The editor has no control for
+// an elevation, and the upper floor of the harness building stands higher.
+const ADDED_FLOOR_ELEVATION_MM = 2688
+
+/** The scene harness building with its upper floor where Add floor puts one. */
+function harnessAsTheEditorStacksIt(): Project {
+  const harness = everyRoofProject()
+  const floors = harness.floors.map((floor) =>
+    floor.elevation > 0 ? { ...floor, elevation: ADDED_FLOOR_ELEVATION_MM } : floor,
+  )
+  return { ...harness, floors }
+}
 
 describe('a person with the tools of the editor builds the whole test building', () => {
-  const harness = everyRoofProject()
+  const harness = harnessAsTheEditorStacksIt()
   let built: Readonly<Project>
   let refusals: readonly string[]
 
