@@ -24,8 +24,11 @@ sourceFiles:
     core/porch/flight-aim-from-scene.ts,
     core/porch/flight-ghost-prisms.ts,
     core/porch/new-porch-steps.ts,
+    core/porch/starting-porch.ts,
     core/porch/open-edge-at.ts,
     core/scene/porch-plan-lines.ts,
+    bridge/react/camera-controls-hint.tsx,
+    bridge/react/scene-placement-gate.ts,
     editor/elements/porch/porch-steps-tool.ts,
     editor/elements/porch/use-porch-steps-session.ts,
     editor/elements/porch/use-porch-steps-candidate.ts,
@@ -42,6 +45,10 @@ sourceFiles:
     editor/elements/porch/porch-tool-messages.ts,
     editor/plan/keyboard-candidate.ts,
     editor/plan/keyboard-guard.ts,
+    editor/plan/length-field.css,
+    editor/paint/color-picker.tsx,
+    editor/design-system/stack.tsx,
+    editor/design-system/stack.css,
   ]
 status: current
 updated: 2026-12-23
@@ -54,15 +61,21 @@ updated: 2026-12-23
 Current. Built with the plan `docs/plans/2026-12-21-preview-porch-steps-at-the-pointer.md`, for
 issue #1714. The owner ruled on seven questions on 2026-12-21 and on two more on 2026-12-22. The
 later rulings replace ruling 6 with first-person placing at the center of the view in walk mode, and
-confirm that the arrow keys follow the camera in the 3D-only view.
+confirm that the arrow keys follow the camera in the 3D-only view. On 2026-12-23 the owner tried the
+tool in a browser and gave six more rulings (10 to 15). A new porch now has no steps, the sentences
+say "edge", the legend of the 3D pane names the steps, and the inspector shows the name of each
+flight inside the width of its panel.
 
 This record amends
 [[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]].
 In the section "'Add steps' arms a second porch tool" it replaces the keyboard activation that adds
 a flight at once, the reach of a click, and the paragraph "The tool needs the plan". To the section
-"The plan marks the open edges" it adds a ghost of the flight, drawn beside the marks. The edits to
-sections 8 and 9.4 of `docs/specs/2026-12-11-porch-views.md` landed with this record. The 3D path
-this tool uses is
+"The plan marks the open edges" it adds a ghost of the flight, drawn beside the marks. Ruling 10
+replaces the starting flight of the section "The starting porch". The edits to sections 3.4, 8, 9.2,
+and 9.4 and to decision 4 of `docs/specs/2026-12-11-porch-views.md` landed with this record, and so
+did the notes on the starting flight in
+`docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md` and
+`docs/specs/2026-12-04-roofs-and-porches.md`. The 3D path this tool uses is
 [[ADR-0292-a-tool-aims-and-places-in-the-3d-pane-through-one-scene-aim-one-placement-ghost-and-a-session-hosted-in-the-shell]].
 
 ## Context
@@ -112,6 +125,31 @@ Ruling 8 replaces ruling 6. Under ruling 6 the pointer was free while the placem
 the user had to press Escape, look, and arm again to turn the head. The owner wanted to place steps
 while walking around, as a first-person view does.
 
+## The owner's rulings of 2026-12-23
+
+| Subject                                            | The owner's words                                                                                                                                                                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10. A new porch                                    | "The porch started with steps already placed by default. This shouldn't be the case."                                                                                                                                                          |
+| 11. The refusal                                    | "'Steps go on an open side' might be better rewritten as 'Place steps on an open edge of the selected porch'"                                                                                                                                  |
+| 12. The sentence with the keys in the 3D-only view | "That should just have an updated line in the legend about clicking/mouse to place the steps (like there already is in other circumstances). The sentence is out of place and covers functionality that can be hidden power features for now." |
+| 13. The names of the flights                       | "I don't see 'South steps' anywhere. Did you mean 'south edge'?"                                                                                                                                                                               |
+| 14. The width of the inspector                     | "the side menu content is too wide, so it's hard to see what's selected"                                                                                                                                                                       |
+| 15. Flights for one press                          | "I don't know if I've technically confirmed how many flights are added (assuming identically placed steps can be added due to some kind of race condition, say)"                                                                               |
+
+What was built from them:
+
+- **Ruling 11 covers every sentence of the placement.** They all say "edge", the word the roof rows
+  of the inspector use ("South edge"). This record says "side" and "edge" of a porch for the same
+  thing.
+- **Ruling 12 takes the sentence off the screen only.** The live region still speaks it, so a
+  screen reader user hears which keys move and add the steps.
+- **Ruling 13 is a question, and the name was the missing part.** Each flight group had the name
+  "South steps" for assistive technology, and nothing showed it on screen. The name stays, and it is
+  now visible.
+- **Ruling 14 is issue #1383,** which already described the unit picker cut off at the panel edge.
+- **Ruling 15 asks for a guarantee.** One press adds one flight, whatever arrives before the next
+  render.
+
 ## Decision
 
 ### One candidate gives the ghost and the placement
@@ -147,12 +185,33 @@ A plan press, a placing click in the 3D pane, and Enter all add the flight of th
 shown, and never compute another. Enter with a candidate and no ghost on show adds nothing yet: it
 shows the ghost first ("The keyboard path"). Each added flight is one `floor/add-porch-steps`, one
 undo step (ADR-0276).
+
 The live region says "Steps added", the tool returns to Select, and the porch stays selected. A
-press while the ghost floats adds nothing, shows "Steps go on an open side", leaves the ghost
-floating, and keeps the tool armed. A flight that a rule refuses adds nothing either. The tool
-shows the rule's sentence as its notice and in the live region and stays armed with the ghost and
-its candidate point, so the arrow keys and Enter go on from there. Aims, ghost moves, and arrow keys
-dispatch nothing.
+press while the ghost floats adds nothing, shows "Place steps on an open edge of the selected
+porch", leaves the ghost floating, and keeps the tool armed. A flight that a rule refuses adds
+nothing either. The tool shows the rule's sentence as its notice and in the live region and stays
+armed with the ghost and its candidate point, so the arrow keys and Enter go on from there. Aims,
+ghost moves, and arrow keys dispatch nothing.
+
+### One press adds one flight
+
+A second press can arrive before the return to Select is rendered: a double click, or Enter twice.
+Without a guard, that press at another free place would add a second flight. So the first flight
+that core accepts spends the placement at once (`useFlightPlacement`). A spent placement ignores
+presses on the plan, clicks in the 3D pane, and Enter, and it adds nothing and shows no refusal.
+Pointer moves over the plan, aims, and arrow keys do not move its ghost either, so no ghost is left
+behind the new flight. A refused press does not spend the placement. The next press on "Add steps"
+starts a new one.
+
+Core holds the second line of defense. The porch rules refuse two flights that overlap on one edge
+(`porch/steps-overlap`), so two flights can never stand at the same place.
+
+### A new porch has no steps
+
+`startingPorch` returns a porch with an empty list of steps, for every period and every outline
+(ruling 10). The user adds the first flight with "Add steps", where they want it. The rest of the
+starting porch is as ADR-0287 records it. A porch drawn in a postwar project is a bare deck until
+then, because its preset has no supports, railing, or roof.
 
 ### The ghost
 
@@ -196,14 +255,14 @@ pointer or the keyboard moves.
 ### The keyboard path
 
 - Enter or Space on "Add steps" arms the placement with a snapped ghost at the starting place and
-  says, for example, "South steps 1 ready. Arrow keys move them, Enter adds them, Escape cancels".
+  says, for example, "South steps ready. Arrow keys move them, Enter adds them, Escape cancels".
   The name comes from `porchFlightNames` through `newFlightName`, so it is the name the flight will
-  have in the list. The focus stays on the button.
+  have in the list, with a number when the side already has a flight. The focus stays on the button.
 - The starting place is `startingFlightPlace(porch)`: the middle of the longest free stretch of any
   open side. A tie goes to the edge first in the wound outline, then the stretch earlier along it.
 - The arrow keys move the candidate 100 mm per press (ADR-0115), and the ghost follows it, snapped
   or floating. Each press says the flight and its position along the side, as
-  `formatAdaptiveLength` gives it in the project's units, or "No open side within reach". They work
+  `formatAdaptiveLength` gives it in the project's units, or "No open edge within reach". They work
   with the focus on "Add steps" or on the porch's proxy on the plan.
 - Enter or Space adds the flight at the ghost and puts the focus back on "Add steps". When the
   pointer has left the plan, or a lost room has come back, the candidate stands with no ghost on
@@ -216,7 +275,7 @@ pointer or the keyboard moves.
   steps" still belongs to the button.
 
 Pointer moves are silent in both views, and a snap is not spoken. A pointer click on "Add steps"
-with the plan shown arms with the sentence "Click an open side of the porch to add steps".
+with the plan shown arms with the sentence "Click an open edge of the porch to add steps".
 
 ### A measure typed while the placement is armed
 
@@ -250,17 +309,40 @@ flight as the later step.
 
 The tool sets `placesInScene`, so it stays armed in every view (ADR-0292). Whenever the placement is
 armed while the plan is hidden, by a click or a key on "Add steps" in the 3D-only view or by a
-switch to that view while armed, the ghost goes to the starting place, and the scene pane shows and
-speaks "South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the center dot aims
-them and a click adds them". With the orbit camera a click on the 3D pane adds nothing, so the
-armed sentence for a click is used there only while no open side has room. The placement then has no
-candidate for the keys to go on from, so the change of the porch that makes the room shows and
-speaks the start. Later changes are silent again. An aim in Walk sets a candidate, and then the
-first Enter shows the steps when room returns. A switch back to a view with the plan keeps the ghost
-and its candidate point where they stood, keeps the marks, and drops the notice of the 3D pane. The
-ghost stays there until the next aim, pointer move, or arrow key. Escape ends the placement in every
-view, unless a field has the focus. While the canvas holds the pointer, the first Escape frees the
-pointer and the next one ends the placement.
+switch to that view while armed, the ghost goes to the starting place, and the live region of the
+scene pane speaks "South steps ready. Arrow keys move them, Enter adds them. In Walk, the center dot
+aims them and a click adds them". The sentence is not visible (ruling 12). On screen the legend says
+what to do (next section). A refusal is still a visible notice, in this view as on the plan. With
+the orbit camera a click on the 3D pane adds nothing, so the armed sentence for a click is used
+there only while no open side has room. The placement then has no candidate for the keys to go on
+from, so the change of the porch that makes the room shows and speaks the start. Later changes are
+silent again. An aim in Walk sets a candidate, and then the first Enter shows the steps when room
+returns. A switch back to a view with the plan keeps the ghost and its candidate point where they
+stood, keeps the marks, and drops the sentence of the 3D pane. The ghost stays there until the next
+aim, pointer move, or arrow key. Escape ends the placement in every view, unless a field has the
+focus. While the canvas holds the pointer, the first Escape frees the pointer and the next one ends
+the placement.
+
+### The legend of the 3D pane names the steps
+
+The legend at the corner of the 3D pane lists what the mouse and the keys do in the camera mode. It
+shows in every view that has the pane. While the placement is armed, one of its lines names the
+steps:
+
+| Camera mode            | Line                   | Place in the legend                 |
+| ---------------------- | ---------------------- | ----------------------------------- |
+| Walk, pointer captured | "Click to place steps" | first, in place of "Drag to look"   |
+| Walk, pointer free     | "Click to aim steps"   | first, in place of "Drag to look"   |
+| Orbit                  | "Walk to place steps"  | last, in place of "Click to select" |
+
+The orbit legend keeps its four lines, and the new line is short. A longer first wording covered
+part of the ghost in the split view of a window of 1280 by 720 pixels. A click with the orbit camera
+still selects, and a click that selects something else ends the placement (ADR-0292). The legend
+leaves that out while the placement is armed.
+
+The word "steps" comes from the tool. Its session gives a `placedName`, and the bridge puts that
+name in the line and knows no element kind. A placement with no name reads "Click to place" and
+"Click to aim", and its orbit legend does not change.
 
 ### The arrow keys in the 3D-only view
 
@@ -285,13 +367,30 @@ In the plan and split views the arrows follow the plan, as in every other tool.
 The fallback is gone. `withNewPorchSteps(porch, at)` requires a place, and the longest-edge rule
 for a flight with no place was removed. No press of "Add steps" adds a flight at a place of its own
 choosing. The button is available when `startingFlightPlace` finds room, and otherwise unavailable
-with the reason "No open side has room for steps". A steps list with no tool context, which only
+with the reason "No open edge has room for steps". A steps list with no tool context, which only
 stories and tests render, presses nothing.
+
+### The inspector shows the name of each flight and keeps to its panel
+
+Each flight in the steps list shows its name as text over its fields, as a roof row shows "South
+edge". A flight alone on its side is "South steps", and two on one side are "South steps 1" and
+"South steps 2" (ADR-0276). The text is hidden from assistive technology, because the group already
+has the same name.
+
+Nothing in the porch, chimney, or roof inspector is wider than the panel at its 240 px width, in
+metric or imperial units (issue #1383). Two things were too wide. A length field kept the default
+width of its input and pushed the unit picker past the edge, so the field may now shrink. The unit
+buttons are narrower, so a value such as 123.456 stays readable beside them. A panel with no room for
+a few characters there puts the picker on the next line. The rows of color chips in the chimney and
+roof inspectors ran on in one line, and they now wrap. Both parts are shared, so every inspector with
+a length field and every use of the color picker follow.
 
 ## Consequences
 
 - The user sees where a flight will land before it lands, in the plan and in the 3D pane, and the
   click or the key adds exactly that flight.
+- A porch has no way up to its deck until the user adds steps. The user never has to remove a flight
+  they did not ask for.
 - The keyboard has a path equal to the pointer's in the plan, the split view, and the 3D-only view.
 - Core exports `newFlightPreview`, `newFlightRun`, `flightCandidate`, `candidateFlight`,
   `flightAimFromScene`, `flightGhostPrisms`, `porchFlightPrimitives`, `startingFlightPlace`, and
@@ -306,6 +405,8 @@ stories and tests render, presses nothing.
   that presses nothing, is an open question for the owner.
 - A check that a flight does not run into another arm or flight at an inside corner (#1678) applies
   to the ghost too. Until then the ghost may show a flight that check would refuse.
+- In the 3D-only view no visible text names the arrow keys or Enter. The owner accepts them as hidden
+  features for now (ruling 12).
 - The 3D pane draws no marks of the free sides (ADR-0292).
 - A changed porch can move the ghost to another side, or from a side to floating, and a screen reader
   user is not told. Enter adds the flight the ghost shows, which may then be on a side other than
@@ -320,7 +421,7 @@ stories and tests render, presses nothing.
 ## References
 
 - Plan: `docs/plans/2026-12-21-preview-porch-steps-at-the-pointer.md`.
-- Spec: `docs/specs/2026-12-11-porch-views.md`, sections 8 and 9.4.
+- Spec: `docs/specs/2026-12-11-porch-views.md`, sections 3.4, 8, 9.2, and 9.4, and decision 4.
 - [[ADR-0287-the-porch-tool-draws-a-rectangle-against-the-house-and-add-steps-arms-a-second-porch-tool]]:
   the placement this record amends.
 - [[ADR-0292-a-tool-aims-and-places-in-the-3d-pane-through-one-scene-aim-one-placement-ghost-and-a-session-hosted-in-the-shell]]:

@@ -1037,6 +1037,10 @@ ship. They are not claims about history.
 
 The porch presets come with the Porch tool, not with the porch core (ADR-0259).
 
+Note, 2026-12-23: no preset places steps. A new porch has none until the user adds a flight, so a
+new postwar porch is a bare deck and becomes the stoop of the table with its first flight
+(ADR-0293).
+
 A box gutter takes its starting width, depth, and liner from a second registry,
 `core/registries/box-gutter-presets.ts`, by the same effective period. A gutter added to a roof
 that already has one copies the size that all its gutters share and the liner that they share,

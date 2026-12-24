@@ -46,7 +46,7 @@ sourceFiles:
     editor/shell/scene-tool-status.tsx,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0292: A tool aims and places in the 3D pane through one scene aim, one placement ghost, and a session hosted in the shell
@@ -58,7 +58,8 @@ issue #1714. The owner ruled on the plan's questions on 2026-12-21. "Add steps" 
 first tool to use this path. What that tool does with it is
 [[ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too]]. Amended on
 2026-12-22: walk mode places at the center of the view with the pointer captured (ADR-0293, ruling
-8).
+8). Amended on 2026-12-23: the controls hint names what a held placement places (ADR-0293, ruling
+12).
 
 ## Context
 
@@ -172,11 +173,14 @@ In walk mode, while a placement is held:
 - W, A, S, and D walk, and the ghost follows the eye.
 - The pane shows the aim dot while it aims, with the aim guide on or off. The first line of the walk
   controls hint reads "Click to place" while the pointer is captured and "Click to aim" while it is
-  free.
+  free. A session can give its scene handlers a `placedName`, and the line then ends with that name,
+  as in "Click to place steps".
 
 With the orbit camera the pane takes no aim and no placing click. Every gesture works as it did: a
 drag orbits, and a click selects when the selection toggle allows it. `selectionAllowed` did not
 change. A click that selects something else ends a tool that needs its selection, as it did before.
+While a placement with a `placedName` is held, the orbit hint reads "Walk to place steps" where it
+otherwise reads "Click to select" (ADR-0293).
 
 ### A session for the armed tool, hosted in the shell
 

@@ -43,7 +43,7 @@ sourceFiles:
     editor/shell/shell-providers.tsx,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # ADR-0287: The Porch tool draws a rectangle against the house, and "Add steps" arms a second porch tool
@@ -63,6 +63,10 @@ snap radius plus the run of a new flight. The keyboard arms the placement, moves
 arrow keys, and adds it with Enter, so no press adds a flight at once. The paragraph "The tool needs
 the plan" no longer holds: the placement stays armed in the 3D-only view and places from the 3D pane
 in walk mode.
+
+Amended on 2026-12-23 by the same record. A new porch has no steps, so the starting flight of "The
+starting porch" and owner ruling 1 no longer hold. The sentences of the steps placement say "edge"
+where this record quotes "side". ADR-0293 gives the present wording.
 
 ## Context
 
@@ -125,6 +129,11 @@ attached edge. On a porch along one wall that is the edge opposite the wall, the
 away from the house. When every open edge touches an attached edge, or no edge is attached, the
 flight goes to the longest open edge. This replaces "centered on the longest open edge" in decision
 4 of the porch-views spec. The two rules differ only on a porch deeper than it is wide.
+
+> Amended by [[ADR-0293-add-steps-previews-its-flight-at-the-pointer-and-the-keyboard-places-it-too]]
+> on 2026-12-23. `startingPorch` returns no steps. The rule for the edge above places no flight any
+> more. Core still uses its test, an open edge that shares no corner with an attached edge, to choose
+> the roof edges of a shed porch with arms.
 
 `withNewPorchSteps(porch, at)` gains the optional place of section 9.4: an edge id and a position
 along it.
@@ -193,7 +202,7 @@ channel a tool draws through (ADR-0273).
 ### Owner rulings, 2026-12-18
 
 1. The starting flight faces away from the house, as #1515 says, and not toward the longest open
-   edge.
+   edge. Replaced on 2026-12-23 by ruling 10 of ADR-0293: a new porch has no steps.
 2. A rectangle that overlaps a room is refused.
    [[ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle]]
    replaces this with a cut at the walls. The refusal stays where the cut leaves no single outline.

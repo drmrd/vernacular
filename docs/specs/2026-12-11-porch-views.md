@@ -12,7 +12,9 @@ steps") and ADR-0289 (handles that an element editor defines) explain the edits 
 3.5, 8, 9.2, and decisions 4 and 5. Revised 2026-12-22 for the steps preview (#1714): ADR-0293
 (the flight that follows the pointer and the keyboard path) and ADR-0292 (placing from the 3D
 pane) explain the edits to sections 8 and 9.4. Revised 2026-12-23: ADR-0293 also explains what an
-armed placement does while a measure is typed (section 8).
+armed placement does while a measure is typed (section 8). After the owner's browser check of that
+day it also explains why a new porch has no steps (section 9.2 and decision 4), and the sentences,
+the legend, and the visible flight names (sections 3.4 and 8).
 
 ## 1. Purpose
 
@@ -148,7 +150,7 @@ and a pier width of 300 mm. The railing is 900 mm high. The roof has a pitch of 
 overhang of 300 mm. Turning a part off drops its values, and undo brings them back. Each flight
 is named by the compass side its edge faces, as "South steps", and flights that share a side are
 numbered in outline order and then by position: "South steps 1" and "South steps 2" (ADR-0276,
-which applies ADR-0269).
+which applies ADR-0269). The name shows as text over the fields of the flight (ADR-0293).
 
 The inspector also carries the notice of section 12.4 of the roofs and porches spec, for a porch
 whose deck is at or below the grade while it has steps. It shows when a flight has no riser. The
@@ -417,15 +419,16 @@ carry one flight and one flight id. Each press is one undo step
 
 "Add steps" is a button in the steps list (decision 6). Pressing it arms one placement. The
 placement is a second tool of the porch, with no chip in the tools panel, that the porch editor
-registers beside the Porch tool (ADR-0287). While it is armed, the plan marks the free open edges
-of the selected porch, and a see-through flight of steps follows the pointer (ADR-0293). Within
-the snap radius plus the run of a new flight of an open edge with room, the flight snaps to that
-edge and shows whole, from the deck edge down to the ground. Elsewhere it floats at the pointer. A
-click while it is snapped adds exactly that flight, moved into the nearest free stretch when the
-edge already holds one (9.4). The live region says "Steps added", the Select tool returns, and
-the porch stays selected. A click while the flight floats adds nothing, says "Steps go on an open
-side", and leaves the placement armed. The cancel key ends it in every view, except in a field, where
-it takes back the typed value.
+registers beside the Porch tool (ADR-0287). While it is armed, the plan marks the free open edges of
+the selected porch, and a see-through flight of steps follows the pointer (ADR-0293). Within the
+snap radius plus the run of a new flight of an open edge with room, the flight snaps to that edge
+and shows whole, from the deck edge down to the ground. Elsewhere it floats at the pointer. A click
+while it is snapped adds exactly that flight, moved into the nearest free stretch when the edge
+already holds one (9.4). The live region says "Steps added", the Select tool returns, and the porch
+stays selected. A click while the flight floats adds nothing, says "Place steps on an open edge of
+the selected porch", and leaves the placement armed. The cancel key ends it in every view, except in
+a field, where it takes back the typed value. One press adds one flight: a second press that arrives
+before the Select tool returns adds nothing and says nothing (ADR-0293).
 
 When the porch changes while the placement is armed, for example by a measure typed in the
 inspector, the flight stays where it stands and is drawn again over the changed porch, and nothing is
@@ -445,11 +448,13 @@ center of the view aims: snapped to an open edge in reach, or floating. A click 
 flight, as a click on the plan does. Escape frees the pointer and leaves the placement armed, and
 the cancel key then ends it. With the orbit camera the 3D pane only shows the flight. In the 3D-only
 view the placement stays armed: arming there, or switching there while armed, puts the flight at the
-starting place and shows a sentence that names the keys. A switch back to a view with the plan keeps
-the flight where it stood. In the 3D-only view the arrow keys follow the camera, so Up moves the
-flight away from the viewer (ADR-0293). They work together with W, A, S, and D, which walk. The
-button never adds a flight at a place of its own choosing. When no open edge has room for a flight,
-the button is unavailable and says why.
+starting place, and the live region speaks a sentence that names the keys. The sentence is not
+visible. The legend of the pane names the steps in every view: "Click to aim steps" and then "Click
+to place steps" in walk mode, and "Walk to place steps" with the orbit camera. A switch back to a
+view with the plan keeps the flight where it stood. In the 3D-only view the arrow keys follow the
+camera, so Up moves the flight away from the viewer (ADR-0293). They work together with W, A, S, and
+D, which walk. The button never adds a flight at a place of its own choosing. When no open edge has
+room for a flight, the button is unavailable and says why.
 
 The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
 its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges
@@ -482,10 +487,11 @@ the roof presets, and the document stores the values and never the preset id. De
 the values. They are first guesses, and the owner took them as such.
 
 `corners` is a list of any length, not four, so the input of an L-shaped or wrap-around porch can
-use the same function. The one starting flight goes to the middle of the longest open edge that
-shares no corner with an attached edge. On a porch along one wall, that is the edge facing away
-from the house. When every open edge touches an attached edge, or no edge is attached, it goes to
-the longest open edge (ADR-0287).
+use the same function. The porch has no steps. The user adds each flight with "Add steps" (section 8).
+
+Note, 2026-12-23: until this date a new porch had one flight, on the longest open edge that shares
+no corner with an attached edge (ADR-0287). The owner ruled that a porch must not start with steps
+(ADR-0293).
 
 `porchPlacement(project, floorId, corners)` wraps `startingPorch` for the tool. It reads the
 floor's walls, rooms, and effective period, and it returns the porch or the reason none fits: no
@@ -715,11 +721,16 @@ millimeters.
 | Contemporary, Unknown    | square, 150 | 2400    | none                 | none    | shed, 0.2, 300             |
 | Colonial, Early Republic | as Unknown  |         |                      |         |                            |
 
-Every preset has a deck drop of 50 mm and one flight, 1200 mm wide with treads 280 mm deep.
+Every preset has a deck drop of 50 mm and no steps. A flight that "Add steps" adds is 1200 mm wide,
+or as wide as a shorter edge, with treads 280 mm deep.
 
 Note, 2026-12-18: the flight was first centered on the longest open edge. It now goes on the open
 edge that faces away from the house (section 9.2, ADR-0287), as issue #1515 asks. The two rules
 differ only on a porch deeper than it is wide.
+
+Note, 2026-12-23: the owner tried the tool and ruled "The porch started with steps already placed by
+default. This shouldn't be the case." Every preset now starts with no flight, which is option 3
+below together with option 1 (ADR-0293). The table does not change.
 
 1. **Take the table as the first guesses,** and correct the values when the period sources are
    checked. Chosen. The document stores values and never a preset id, so a later correction
@@ -727,7 +738,7 @@ differ only on a porch deeper than it is wide.
 2. **One preset for every period until the sources are checked:** the Contemporary row.
 3. **Start with no flight.** The spec has steps placed by a click, and a deck above the ground
    with no way up looks unfinished. This option could be combined with either of the others. It
-   was not taken, so every preset starts with one flight.
+   was not taken on 2026-12-11. The owner chose it on 2026-12-23 (the note above).
 
 The spec gives Colonial and Early Republic "none by default". A user who picks the Porch tool in
 such a project still needs a porch, and the table gives them the Unknown row.
