@@ -157,8 +157,9 @@ function buildBandMesh(group: readonly BandPart[], band: Band): THREE.Mesh {
 /**
  * The band of the slab of `node`: the `sides` over a story below, as the foot of the walls that
  * stand on them. Each wall or bay has one mesh, which shows the finish of its faces and which a pick
- * takes for that element. The mesh carries no entity id, so the near-wall fade leaves it solid. The
- * parts under no wall are a neutral mesh, and a pick on it gives the room and nothing to paint.
+ * and the selection outline take for that element. The mesh carries no entity id, so the near-wall
+ * fade leaves it solid. The parts under no wall are a neutral mesh, which stays with the room: a
+ * pick on it gives the room and nothing to paint.
  *
  * The edge overlay draws the band as one surface, with no line where one mesh goes on from another.
  * The foot of the band lies in the plane of the ceiling below, so it is split where it runs over
