@@ -114,6 +114,33 @@ describe('setBay', () => {
   })
 })
 
+describe('setBay and the second depth of a bay', () => {
+  it('stores an end depth on a box bay, and one undo takes it away', () => {
+    const bay = sampleBoxBay()
+    const project = projectWithBays({ ground: [bay] })
+    const before = structuredClone(project)
+    const dispatcher = bayDispatcher(project)
+
+    dispatcher.dispatch(setBay(GROUND_FLOOR_ID, 'bay-1', { endDepth: 625 }))
+    expect(storedBay(project)).toEqual({ ...bay, endDepth: 625 })
+
+    dispatcher.undo()
+    expect(project).toEqual(before)
+  })
+
+  it('removes an end depth that the changes set to null, and one undo restores it', () => {
+    const project = projectWithBays({ ground: [sampleBoxBay({ endDepth: 625 })] })
+    const before = structuredClone(project)
+    const dispatcher = bayDispatcher(project)
+
+    dispatcher.dispatch(setBay(GROUND_FLOOR_ID, 'bay-1', { endDepth: null }))
+    expect('endDepth' in storedBay(project)).toBe(false)
+
+    dispatcher.undo()
+    expect(project).toEqual(before)
+  })
+})
+
 const REFUSED_CHANGES: {
   label: string
   floorId?: string
