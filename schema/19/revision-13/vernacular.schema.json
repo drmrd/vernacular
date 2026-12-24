@@ -953,6 +953,10 @@
         "roofEdge": {
           "$ref": "#/definitions/RoofEdgeKind",
           "description": "Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`."
+        },
+        "gutter": {
+          "$ref": "#/definitions/BoxGutter",
+          "description": "The box gutter of the eave over this edge. Read only on the first edge of an eave side."
         }
       },
       "required": [

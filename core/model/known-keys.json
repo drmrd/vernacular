@@ -761,10 +761,15 @@
       },
       "roofEdge": {
         "kind": "leaf"
+      },
+      "gutter": {
+        "kind": "object",
+        "type": "BoxGutter"
       }
     },
     "optional": [
-      "roofEdge"
+      "roofEdge",
+      "gutter"
     ]
   },
   "PorchSupports": {
