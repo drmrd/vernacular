@@ -45,3 +45,9 @@ export async function expectButtonsInsidePanel(
     .map((button) => button.textContent)
   await expect(outside).toEqual([])
 }
+
+/** Fails when the content of the panel box is wider than the box. */
+export async function expectPanelNotToScrollSideways(canvasElement: HTMLElement): Promise<void> {
+  const panel = within(canvasElement).getByTestId(PANEL_TEST_ID)
+  await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
+}

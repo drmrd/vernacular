@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import { MAXIMUM_ROOF_PITCH } from '../../core'
+import {
+  atSitePanelWidth,
+  expectPanelNotToScrollSideways,
+} from './inspector-panel-width-story-support'
 import { pitchRangeMessage } from './pitch-entry'
 import { PitchField } from './pitch-field'
 
@@ -29,6 +33,9 @@ const ENTERED_DEGREES_AS_PITCH = 1
 const DEGREES_OUT_OF_RANGE = '90'
 const CLOSE_DIGITS = 10
 const INCHES_PER_FOOT = 12
+// A rise of 18.75 in 12 is one of the longest values the field shows.
+const LONG_RISE = '18.75'
+const LONG_RISE_AS_PITCH = 1.5625
 
 export const Imperial: Story = {
   args: { units: 'imperial' },
@@ -90,5 +97,24 @@ export const LiveEditOutOfRange: Story = {
     await expect(screen.getByRole('alert')).toHaveTextContent(pitchRangeMessage('metric'))
     await expect(args.onCommitPitch).not.toHaveBeenCalled()
     await expect(args.liveEdit?.commit).not.toHaveBeenCalled()
+  },
+}
+
+export const ImperialAtSitePanelWidth: Story = {
+  args: { units: 'imperial', pitch: LONG_RISE_AS_PITCH },
+  decorators: [atSitePanelWidth],
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Pitch' })
+    await expect(input).toHaveValue(LONG_RISE)
+    await document.fonts.ready
+
+    await expectPanelNotToScrollSideways(canvasElement)
+    await expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth)
+    const unit = screen.getByText('in 12')
+    await expect(unit).toBeVisible()
+    const text = document.createRange()
+    text.selectNodeContents(unit)
+    await expect(text.getClientRects()).toHaveLength(1)
   },
 }
