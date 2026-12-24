@@ -87,14 +87,27 @@ describe('createPorch', () => {
     expect(porch.wallTie).toBe('ledger')
   })
 
-  it('writes no key for a name, plate height, wall tie, supports, railing, or roof not given', () => {
+  it('keeps the material that it is given for the deck and for a flight', () => {
+    const porch = createPorch({
+      edges: CORNERS.map((start) => ({ start })),
+      deckDrop: DECK_DROP_MM,
+      deckMaterial: 'masonry',
+      steps: [{ ...STEPS, material: 'masonry' }],
+    })
+
+    expect(porch.deckMaterial).toBe('masonry')
+    expect(porch.steps[0]?.material).toBe('masonry')
+  })
+
+  it('writes no key for an optional field that is not given', () => {
     const porch = createPorch({
       edges: CORNERS.map((start) => ({ start })),
       deckDrop: DECK_DROP_MM,
     })
+    const optional = ['name', 'plateHeight', 'wallTie', 'supports', 'railing', 'roof']
 
     expect(porch.deckDrop).toBe(DECK_DROP_MM)
-    for (const key of ['name', 'plateHeight', 'wallTie', 'supports', 'railing', 'roof']) {
+    for (const key of [...optional, 'deckMaterial']) {
       expect(key in porch, key).toBe(false)
     }
   })
