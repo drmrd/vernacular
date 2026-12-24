@@ -16,7 +16,7 @@ import {
 
 afterEach(cleanup)
 
-const NO_ROOM_REASON = 'No open side has room for steps'
+const NO_ROOM_REASON = 'No open edge has room for steps'
 const EDITED_POSITION_MM = 1000
 const EAST_FLIGHT: PorchSteps = {
   id: 'east-steps',
@@ -155,7 +155,7 @@ describe('Porch inspector "Add steps"', () => {
     expect(within(stepsGroup).getByRole('group', { name: 'East steps' })).toBeInTheDocument()
   })
 
-  it('marks "Add steps" unavailable and describes it with "No open side has room for steps" when no open edge has room for a flight', () => {
+  it('marks "Add steps" unavailable and describes it with "No open edge has room for steps" when no open edge has room for a flight', () => {
     renderPorch(porchWithNoRoomForAFlight())
 
     expect(addButton()).toHaveAttribute('aria-disabled', 'true')

@@ -53,7 +53,7 @@ export function ghostSentence(name: string, position: string): string {
   return `${name}, position ${position}`
 }
 
-export const OUT_OF_REACH_SENTENCE = 'No open side within reach'
+export const OUT_OF_REACH_SENTENCE = 'No open edge within reach'
 
 /** Focuses "Add steps" and presses the keys, as a keyboard user does. */
 export async function pressOnAddSteps(keys: string): Promise<void> {

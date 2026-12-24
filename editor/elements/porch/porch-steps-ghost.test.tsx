@@ -6,7 +6,7 @@ import { eastOf, flightCenter, mountArmedPorch } from './porch-steps-ghost-test-
 import { frontPorchWithItsWestSideFull } from './porch-steps-test-support'
 import { EAST_OUT } from './porch-tool-test-support'
 
-const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
+const ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
 const OPEN_SIDE_COUNT = 3
 const JUST_OUTSIDE_MM = 20
 const ALONG_THE_SIDE_MM = 500

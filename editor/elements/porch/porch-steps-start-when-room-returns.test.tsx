@@ -17,6 +17,7 @@ import {
 } from './porch-steps-keyboard-test-support'
 import { frontPorchWithAFlightOnEveryOpenSide } from './porch-steps-room-test-support'
 import { sceneGhost } from './porch-steps-scene-aim-test-support'
+import { sceneNoticeText } from './porch-steps-scene-pane-test-support'
 import { activeToolName, clickAddSteps, switchToView } from './porch-steps-test-support'
 import { porchStepsReadyInSceneSentence } from './porch-tool-messages'
 
@@ -65,6 +66,7 @@ describe('"Add steps" in the 3D-only view when a typed width gives back the room
       const start = startingPoint(mounted)
       const ready = porchStepsReadyInSceneSentence(ghostAt(mounted, start).name)
       expect(listener.spoken()).toEqual([ready])
+      expect(sceneNoticeText()).toBeNull()
       expectSceneGhostAt(mounted, start)
 
       await typeOnTheFarFlight(mounted, 'width', LATER_WIDTH_MM)

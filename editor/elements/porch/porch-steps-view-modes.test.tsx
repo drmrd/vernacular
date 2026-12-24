@@ -8,7 +8,7 @@ import { porchStepsReadyInSceneSentence } from './porch-tool-messages'
 import { ghostAt, startingPoint } from './porch-steps-keyboard-test-support'
 import { mountPorchWithGround } from './porch-steps-ghost-test-support'
 import { sceneGhost } from './porch-steps-scene-aim-test-support'
-import { sceneNoticeText } from './porch-steps-scene-pane-test-support'
+import { sceneNoticeText, sceneStatusText } from './porch-steps-scene-pane-test-support'
 import {
   activeToolName,
   addStepsButton,
@@ -22,7 +22,7 @@ vi.mock('../../../bridge', async (importOriginal) => {
   return withStubbedSceneCanvas(await importOriginal<typeof import('../../../bridge')>())
 })
 
-const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
+const ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
 
 describe('"Add steps" pressed with the pointer while the plan shows', () => {
   it.each<ViewMode>(['plan', 'split'])(
@@ -75,9 +75,10 @@ describe('"Add steps" pressed with the pointer in the 3D-only view', () => {
     expect(activeToolName()).toBe('Add steps')
     expect(mounted.dispatched()).toEqual([])
     expect(sceneGhost(mounted)).toMatchObject({ snapped: true })
-    expect(sceneNoticeText()).toBe(
+    expect(sceneStatusText()).toBe(
       porchStepsReadyInSceneSentence(ghostAt(mounted, startingPoint(mounted)).name),
     )
+    expect(sceneNoticeText()).toBeNull()
     act(() => mounted.session.undo())
     expect(mounted.session.canUndo()).toBe(false)
   })
@@ -107,9 +108,10 @@ describe('changing to the 3D-only view while the placement is armed', () => {
     ])
     expect(screen.getByRole('button', { name: 'Add steps' })).toBeInTheDocument()
     expect(sceneGhost(mounted)).toMatchObject({ snapped: true })
-    expect(sceneNoticeText()).toBe(
+    expect(sceneStatusText()).toBe(
       porchStepsReadyInSceneSentence(ghostAt(mounted, startingPoint(mounted)).name),
     )
+    expect(sceneNoticeText()).toBeNull()
     expect(mounted.dispatched()).toEqual([])
     expect(mounted.storedPorch()).toStrictEqual(mounted.porch)
   })

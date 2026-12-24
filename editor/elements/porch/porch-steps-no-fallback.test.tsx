@@ -78,7 +78,7 @@ describe('the availability of "Add steps"', () => {
 
       expect(startingFlightPlace(mounted.porch)).toBeUndefined()
       expect(addStepsButton()).toHaveAttribute('aria-disabled', 'true')
-      expect(addStepsButton()).toHaveAccessibleDescription('No open side has room for steps')
+      expect(addStepsButton()).toHaveAccessibleDescription('No open edge has room for steps')
     },
   )
 

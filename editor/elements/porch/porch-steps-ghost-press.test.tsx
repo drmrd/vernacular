@@ -8,7 +8,7 @@ import { activeToolName, clickAddSteps } from './porch-steps-test-support'
 import { EAST_OUT } from './porch-tool-test-support'
 
 const STEPS_ADDED = 'Steps added'
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const ADD_STEPS_COMMAND = 'floor/add-porch-steps'
 const JUST_OUTSIDE_MM = 20
 const BEYOND_EVERY_SIDE: Point = { x: 4000, y: -5000 }
@@ -116,7 +116,7 @@ describe('a press while the ghost flight floats', () => {
     moveTo(BEYOND_EVERY_SIDE)
     tapAt(BEYOND_EVERY_SIDE)
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(dispatched()).toEqual([])
     expect(storedPorch()).toStrictEqual(porch)
     expect(activeToolName()).toBe('Add steps')

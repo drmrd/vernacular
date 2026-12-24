@@ -19,7 +19,7 @@ import {
 import { activeToolName, switchToView } from './porch-steps-test-support'
 
 const STEPS_ADDED = 'Steps added'
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const ADD_STEPS_COMMAND = 'floor/add-porch-steps'
 /** A pixel this narrow gives the 3D pane a snap radius far below that of the plan. */
 const NARROW_PIXEL_SPREAD = 0.0001
@@ -82,7 +82,7 @@ describe('Enter after an aim in the 3D pane', () => {
     await pressOnAddSteps('{Enter}')
 
     expect(mounted.dispatched()).toEqual([])
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(activeToolName()).toBe('Add steps')
   })
 

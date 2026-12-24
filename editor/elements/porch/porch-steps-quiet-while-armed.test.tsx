@@ -29,8 +29,8 @@ vi.mock('../../../bridge', async (importOriginal) => {
   return withStubbedSceneCanvas(await importOriginal<typeof import('../../../bridge')>())
 })
 
-const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
-const OPEN_SIDE = 'Steps go on an open side'
+const ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const JUST_OUTSIDE_MM = 20
 const BEYOND_EVERY_SIDE: Point = { x: 4000, y: -5000 }
 const SECOND_DROP_MM = 250
@@ -58,7 +58,7 @@ async function refusedIn3dOnly(): Promise<Armed> {
   const armed = await armedIn3dOnlyByAKey()
   aimInScene(armed.mounted, groundAimAt(armed.mounted, BEYOND_EVERY_SIDE))
   await pressOnAddSteps('{Enter}')
-  return { ...armed, sentence: OPEN_SIDE, candidate: BEYOND_EVERY_SIDE }
+  return { ...armed, sentence: OPEN_EDGE, candidate: BEYOND_EVERY_SIDE }
 }
 
 async function armedOnThePlanByAKey(): Promise<Armed> {
@@ -81,7 +81,7 @@ async function refusedOnThePlan(): Promise<Armed> {
   const mounted = await mountArmedPorch()
   mounted.pressAt(BEYOND_EVERY_SIDE)
   mounted.leavePlan()
-  return { mounted, sentence: OPEN_SIDE, candidate: BEYOND_EVERY_SIDE, region: planLiveRegion }
+  return { mounted, sentence: OPEN_EDGE, candidate: BEYOND_EVERY_SIDE, region: planLiveRegion }
 }
 
 /** What an ArrowUp says from the candidate, over the porch as it is now. */

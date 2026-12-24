@@ -104,6 +104,32 @@ describe('ScenePaneShell while a placement takes the pointer', () => {
     expect(hintLines()).toEqual(cameraControlsHint('orbit'))
   })
 
+  it.each([
+    ['captured', true, 'Click to place steps'],
+    ['free', false, 'Click to aim steps'],
+  ])(
+    'names what the placement places in the walk hint while the pointer is %s',
+    (_state, captured, line) => {
+      const store = createScenePlacementStore()
+      store.set(aPlacement({ placedName: 'steps' }))
+
+      mount('walk', store)
+      if (captured) capturePointer()
+
+      expect(hintLines()).toEqual([line, ...cameraControlsHint('walk').slice(1)])
+    },
+  )
+
+  // A click in the pane still selects in orbit mode while a placement is held, so that line stays.
+  it('first says to choose Walk in orbit mode, keeping every orbit line', () => {
+    const store = createScenePlacementStore()
+    store.set(aPlacement({ placedName: 'steps' }))
+
+    mount('orbit', store)
+
+    expect(hintLines()).toEqual(['Choose Walk to place steps here', ...cameraControlsHint('orbit')])
+  })
+
   it('works with no provider, as in the scene harness', () => {
     const { container } = render(
       <ScenePaneShell mode="walk" aimGuide={false}>

@@ -26,8 +26,8 @@ import {
 import { ON_THE_SOUTH_SIDE } from './porch-steps-ghost-test-support'
 import { EAST_OUT, FRONT_FACE_MM, WEST_ON_FACE } from './porch-tool-test-support'
 
-const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
-const OPEN_SIDE = 'Steps go on an open side'
+const ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const FLIGHT_FLUSH_WITH_THE_START_MM = 600
 
 const NORTH_EAST: Point = { x: EAST_OUT.x, y: FRONT_FACE_MM }
@@ -114,7 +114,7 @@ describe('the plan while the placement is armed', () => {
 
     pressAt({ x: 4000, y: -1300 })
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(markedSides()).toEqual(normalizedSides(FRONT_PORCH_OPEN_SIDES))
   })
 })

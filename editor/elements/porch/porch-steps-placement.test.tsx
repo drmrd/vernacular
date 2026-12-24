@@ -13,7 +13,7 @@ import {
 import { EAST_OUT, FRONT_FACE_MM } from './porch-tool-test-support'
 
 const STEPS_ADDED = 'Steps added'
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const FLIGHT_WIDTH_MM = 1200
 const FAR_FACE_MM = EAST_OUT.y
 const OUTSIDE_MM = 20
@@ -80,13 +80,13 @@ describe('a press that no open side of the porch can take', () => {
   ]
 
   it.each(REFUSED)(
-    'changes nothing, says to use an open side, and keeps the tool armed (%s)',
+    'changes nothing, says to use an open edge, and keeps the tool armed (%s)',
     async (_where, point) => {
       const { pressAt, dispatched, storedPorch, session, porch } = await mountArmed()
 
       pressAt(point)
 
-      expect(planNotice()).toBe(OPEN_SIDE)
+      expect(planNotice()).toBe(OPEN_EDGE)
       expect(dispatched()).toEqual([])
       expect(storedPorch()).toStrictEqual(porch)
       expect(session.canUndo()).toBe(false)
@@ -99,7 +99,7 @@ describe('a press that no open side of the porch can take', () => {
 
     tapAt({ x: 4000, y: -5000 })
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(dispatched()).toEqual([])
     expect(storedPorch()).toStrictEqual(porch)
     expect(activeToolName()).toBe('Add steps')
@@ -112,7 +112,7 @@ describe('a press that no open side of the porch can take', () => {
 
     pressAt(westSide)
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(dispatched()).toEqual([])
     expect(storedPorch()).toStrictEqual(full)
     expect(activeToolName()).toBe('Add steps')
@@ -121,7 +121,7 @@ describe('a press that no open side of the porch can take', () => {
   it('leaves the tool working, and the next press on an open side clears the notice', async () => {
     const { pressAt, dispatched, storedPorch, porch } = await mountArmed()
     pressAt({ x: 4000, y: -1300 })
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
 
     pressAt(BESIDE_FAR_EDGE)
 

@@ -38,10 +38,10 @@ describe('"Add steps" on a porch whose open sides all hold a flight, one of them
 })
 
 describe('"Add steps" on a porch with no room left on any open side', () => {
-  it('is unavailable and says that no open side has room for steps', () => {
+  it('is unavailable and says that no open edge has room for steps', () => {
     mountSelectedPorch(frontPorchWithNoRoomForAFlight())
 
     expect(addStepsButton()).toHaveAttribute('aria-disabled', 'true')
-    expect(addStepsButton()).toHaveAccessibleDescription('No open side has room for steps')
+    expect(addStepsButton()).toHaveAccessibleDescription('No open edge has room for steps')
   })
 })

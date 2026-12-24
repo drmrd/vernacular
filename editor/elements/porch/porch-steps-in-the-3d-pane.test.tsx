@@ -15,8 +15,8 @@ import {
 import { activeToolName, clickAddSteps, switchToView } from './porch-steps-test-support'
 
 const STEPS_ADDED = 'Steps added'
-const OPEN_SIDE = 'Steps go on an open side'
-const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
+const ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
 const ADD_STEPS_COMMAND = 'floor/add-porch-steps'
 const JUST_OUTSIDE_MM = 20
 const BEYOND_EVERY_SIDE: Point = { x: 4000, y: -5000 }
@@ -43,10 +43,15 @@ describe('the 3D pane placement while "Add steps" is armed', () => {
     expect(sceneGhost(mounted)).toBeNull()
   })
 
-  it('hands the 3D pane an aim handler and a place handler, and none for a pointer that leaves', async () => {
+  it('hands the 3D pane an aim handler, a place handler, and the name of what it places, and none for a pointer that leaves', async () => {
     const mounted = await mountArmedInSplit()
 
-    expect(Object.keys(heldPlacement(mounted)).sort()).toEqual(['ghost', 'onAim', 'onPlace'])
+    expect(Object.keys(heldPlacement(mounted)).sort()).toEqual([
+      'ghost',
+      'onAim',
+      'onPlace',
+      'placedName',
+    ])
   })
 
   it('holds none under Select', () => {
@@ -226,7 +231,7 @@ describe('a click in the 3D pane while the aim floats', () => {
 
     act(() => heldPlacement(mounted).onPlace(aim))
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(mounted.dispatched()).toEqual([])
     expect(mounted.storedPorch()).toStrictEqual(mounted.porch)
     expect(activeToolName()).toBe('Add steps')

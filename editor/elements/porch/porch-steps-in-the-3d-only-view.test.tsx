@@ -34,7 +34,7 @@ vi.mock('../../../bridge', async (importOriginal) => {
 })
 
 const STEPS_ADDED = 'Steps added'
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const ADD_STEPS_COMMAND = 'floor/add-porch-steps'
 const JUST_OUTSIDE_MM = 20
 const BEYOND_EVERY_SIDE: Point = { x: 4000, y: -5000 }
@@ -70,12 +70,12 @@ function expectToBeArmedWithTheStartingGhost(mounted: In3dOnly): void {
   expect(mounted.dispatched()).toEqual([])
   expect(activeToolName()).toBe('Add steps')
   expect(sceneGhost(mounted)).toMatchObject({ prisms: starting.prisms, snapped: true })
-  expect(sceneNoticeText()).toBe(porchStepsReadyInSceneSentence(starting.name))
+  expect(sceneNoticeText()).toBeNull()
   expect(sceneStatusText()).toBe(porchStepsReadyInSceneSentence(starting.name))
 }
 
 describe('"Add steps" pressed with the pointer in the 3D-only view', () => {
-  it('arms the placement with the ghost at the starting place and the sentence as the notice, adding nothing', async () => {
+  it('arms the placement with the ghost at the starting place, speaking the sentence with no notice, and adds nothing', async () => {
     const mounted = await mountIn3dOnly()
 
     await clickAddSteps()
@@ -167,7 +167,7 @@ describe('the keys after a pointer click armed the placement in the 3D-only view
 })
 
 describe('the pointer in the 3D pane while the placement is armed in the 3D-only view', () => {
-  it('moves the ghost in silence and keeps the notice', async () => {
+  it('moves the ghost in silence, with no notice', async () => {
     const mounted = await mountIn3dOnly()
     await clickAddSteps()
     const ready = sceneStatusText()
@@ -182,7 +182,7 @@ describe('the pointer in the 3D pane while the placement is armed in the 3D-only
       snapped: true,
     })
     expect(sceneGhost(mounted)?.prisms).not.toEqual(startingGhost(mounted).prisms)
-    expect(sceneNoticeText()).toBe(ready)
+    expect(sceneNoticeText()).toBeNull()
     expect(sceneStatusText()).toBe(ready)
   })
 
@@ -194,8 +194,8 @@ describe('the pointer in the 3D pane while the placement is armed in the 3D-only
 
     act(() => heldPlacement(mounted).onPlace(aim))
 
-    expect(sceneNoticeText()).toBe(OPEN_SIDE)
-    expect(sceneStatusText()).toBe(OPEN_SIDE)
+    expect(sceneNoticeText()).toBe(OPEN_EDGE)
+    expect(sceneStatusText()).toBe(OPEN_EDGE)
     expect(mounted.dispatched()).toEqual([])
     expect(activeToolName()).toBe('Add steps')
   })
@@ -220,10 +220,20 @@ describe('"Add steps" in the 3D-only view on a porch with no room on any open si
     await clickAddSteps()
 
     expect(addStepsButton()).toHaveAttribute('aria-disabled', 'true')
-    expect(addStepsButton()).toHaveAccessibleDescription('No open side has room for steps')
+    expect(addStepsButton()).toHaveAccessibleDescription('No open edge has room for steps')
     expect(activeToolName()).toBe('Select')
     expect(mounted.scenePlacement().get()).toBeNull()
     expect(mounted.dispatched()).toEqual([])
+  })
+})
+
+describe('what the 3D pane is told of the armed placement', () => {
+  it('names what a click in it places, which is steps', async () => {
+    const mounted = await mountIn3dOnly()
+
+    await clickAddSteps()
+
+    expect(heldPlacement(mounted).placedName).toBe('steps')
   })
 })
 

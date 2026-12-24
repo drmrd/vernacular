@@ -20,7 +20,7 @@ import {
 // it, and a click adds exactly that flight, so one side takes two. Undo takes the last one away.
 // The same placement works from the keyboard, with Enter and with Space, and Escape ends it with
 // nothing added. In the 3D-only view, where the plan is hidden, the keys work the placement and the
-// scene pane says so.
+// scene pane speaks of them without a notice.
 
 test.describe('Adding steps where the ghost shows', () => {
   test.beforeEach(({ browserName }) => {
@@ -115,7 +115,7 @@ test.describe('Adding steps where the ghost shows', () => {
     await expect(allFlights(page)).toHaveCount(1)
   })
 
-  // The plan is hidden in the 3D-only view, so the scene pane shows the notice and speaks it.
+  // The plan is hidden in the 3D-only view, so the scene pane speaks the sentence of the keys.
   test('arms and adds from the keyboard in the 3D-only view, where the scene pane says so', async ({
     page,
   }) => {
@@ -126,9 +126,10 @@ test.describe('Adding steps where the ghost shows', () => {
 
     await focusAddSteps(page)
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('scene-tool-notice')).toContainText(
+    await expect(page.getByTestId('scene-tool-status')).toContainText(
       'Arrow keys move them, Enter adds them. In Walk, the center dot aims them and a click adds them',
     )
+    await expect(page.getByTestId('scene-tool-notice')).toHaveCount(0)
 
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('scene-tool-status')).toHaveText('Steps added')

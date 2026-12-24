@@ -42,7 +42,7 @@ function stage(feedback: ToolFeedback) {
   )
 }
 
-const REFUSAL: ToolFeedback = { notice: 'Steps go on an open side' }
+const REFUSAL: ToolFeedback = { notice: 'Place steps on an open edge of the selected porch' }
 
 // A refusal shows where the user looks in the 3D-only view, and the status region speaks it too.
 export const WithANotice: Story = {
@@ -50,10 +50,10 @@ export const WithANotice: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTestId('scene-tool-notice')).toHaveTextContent(
-      'Steps go on an open side',
+      'Place steps on an open edge of the selected porch',
     )
     await expect(canvas.getByTestId('scene-tool-status')).toHaveTextContent(
-      'Steps go on an open side',
+      'Place steps on an open edge of the selected porch',
     )
   },
 }

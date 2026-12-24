@@ -41,7 +41,7 @@ vi.mock('../../bridge', () => ({
 afterEach(cleanup)
 
 const READY = 'South steps 1 ready. Arrow keys move them, Enter adds them.'
-const REFUSAL = 'Steps go on an open side'
+const REFUSAL = 'Place steps on an open edge of the selected porch'
 
 let feedbackOfTheTool: ToolFeedbackValue | undefined
 

@@ -4,7 +4,7 @@ import { eastOf, mountArmedPorch } from './porch-steps-ghost-test-support'
 import { activeToolName } from './porch-steps-test-support'
 import { EAST_OUT, FRONT_FACE_MM } from './porch-tool-test-support'
 
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const ADD_STEPS_COMMAND = 'floor/add-porch-steps'
 const JUST_INSIDE_MM = 1
 const JUST_BEYOND_MM = 1
@@ -35,7 +35,7 @@ describe('how far from an open side the ghost flight snaps', () => {
     expect(ghostFloats()).toBe(true)
     tapAt(point)
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(dispatched()).toEqual([])
     expect(activeToolName()).toBe('Add steps')
   })
@@ -79,7 +79,7 @@ describe('how far from an open side the ghost flight snaps', () => {
     expect(ghostFloats()).toBe(true)
     tapAt(point)
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(dispatched()).toEqual([])
   })
 })

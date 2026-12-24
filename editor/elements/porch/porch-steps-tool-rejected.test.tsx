@@ -29,7 +29,7 @@ const REFUSAL: Rejection<'porch/steps-overlap'> = {
 /** A press 20 mm outside the edge opposite the wall, where a flight fits. */
 const BESIDE_FAR_EDGE: Point = { x: 2000, y: EAST_OUT.y - 20 }
 const JUST_OUTSIDE_MM = 20
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 /** Far from every side of the porch, beyond the reach of the ghost. */
 const OUT_OF_REACH: Point = { x: 4000, y: -9000 }
 
@@ -96,7 +96,7 @@ describe('a flight the Porch steps tool adds when a rule refuses the command', (
     expect(mounted.ghostFloats()).toBe(true)
 
     await pressOnAddSteps('{Enter}')
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     const refusedGhost = mounted.ghostTreads()
     await pressOnAddSteps('{ArrowUp}')
 

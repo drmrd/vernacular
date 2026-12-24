@@ -12,10 +12,10 @@ import {
 } from './porch-steps-test-support'
 import { frontPorchWithNoRoomForAFlight } from './porch-steps-room-test-support'
 
-const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
+const ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
 
 describe('"Add steps" pressed with the pointer', () => {
-  it('dispatches nothing and tells the user to click an open side', async () => {
+  it('dispatches nothing and tells the user to click an open edge', async () => {
     const { dispatched, storedPorch, session } = mountSelectedPorch()
     const porchBefore = storedPorch()
 
@@ -62,7 +62,7 @@ describe('choosing another tool while the placement is armed', () => {
       await userEvent.click(screen.getByRole('radio', { name: chip }))
 
       expect(activeToolName()).toBe(chip)
-      expect(liveRegionText()).not.toContain('open side')
+      expect(liveRegionText()).not.toContain('open edge')
       expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
       expect(screen.queryByTestId('plan-tool-outline')).toBeNull()
       expect(dispatched()).toEqual([])
@@ -133,7 +133,7 @@ describe('"Add steps" with no open side that has room', () => {
     await userEvent.click(addStepsButton())
 
     expect(addStepsButton()).toHaveAttribute('aria-disabled', 'true')
-    expect(addStepsButton()).toHaveAccessibleDescription('No open side has room for steps')
+    expect(addStepsButton()).toHaveAccessibleDescription('No open edge has room for steps')
     expect(dispatched()).toEqual([])
     expect(storedPorch()?.steps).toStrictEqual(stepsBefore)
     expect(activeToolName()).toBe('Select')

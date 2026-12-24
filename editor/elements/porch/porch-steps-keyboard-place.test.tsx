@@ -18,7 +18,7 @@ import {
 import { activeToolName, addStepsButton, switchToView } from './porch-steps-test-support'
 
 const STEPS_ADDED = 'Steps added'
-const OPEN_SIDE = 'Steps go on an open side'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 /** Far from every side of the porch, beyond the reach of the ghost. */
 const OUT_OF_REACH: Point = { x: 4000, y: -9000 }
 
@@ -132,7 +132,7 @@ describe('Enter or Space on the armed "Add steps" with no snapped ghost', () => 
 
       await pressOnAddSteps(keys)
 
-      expect(planNotice()).toBe(OPEN_SIDE)
+      expect(planNotice()).toBe(OPEN_EDGE)
       expect(mounted.dispatched()).toEqual([])
       expect(mounted.current()).toStrictEqual(mounted.porch)
       expect(activeToolName()).toBe('Add steps')
@@ -147,7 +147,7 @@ describe('Enter or Space on the armed "Add steps" with no snapped ghost', () => 
 
       await pressOnAddSteps(keys)
 
-      expect(planNotice()).toBe(OPEN_SIDE)
+      expect(planNotice()).toBe(OPEN_EDGE)
       expect(mounted.dispatched()).toEqual([])
       expect(activeToolName()).toBe('Add steps')
     },

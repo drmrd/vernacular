@@ -17,7 +17,7 @@ import {
   groundAimAt,
   sceneGhost,
 } from './porch-steps-scene-aim-test-support'
-import { sceneNoticeText } from './porch-steps-scene-pane-test-support'
+import { sceneStatusText } from './porch-steps-scene-pane-test-support'
 import { activeToolName, switchToView } from './porch-steps-test-support'
 
 vi.mock('../../../bridge', async (importOriginal) => {
@@ -75,11 +75,11 @@ describe('a measure typed in the inspector while "Add steps" is armed', () => {
     mounted.expectGhostToShow(mounted.drawnAt(eastOf(JUST_OUTSIDE_MM)))
   })
 
-  it('keeps the ghost and the notice of the 3D-only view where the last aim put them', async () => {
+  it('keeps the ghost and the status of the 3D-only view where the last aim put them', async () => {
     const mounted = mountPorchWithGround(undefined, { scenePane: true })
     await switchToView('preview')
     await pressOnAddSteps('{Enter}')
-    const notice = sceneNoticeText()
+    const status = sceneStatusText()
     const aim = groundAimAt(mounted, eastOf(JUST_OUTSIDE_MM))
     aimInScene(mounted, aim)
 
@@ -90,6 +90,6 @@ describe('a measure typed in the inspector while "Add steps" is armed', () => {
       prisms: flightGhostPrisms(candidate, mounted.context()),
       snapped: true,
     })
-    expect(sceneNoticeText()).toBe(notice)
+    expect(sceneStatusText()).toBe(status)
   })
 })
