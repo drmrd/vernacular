@@ -65,6 +65,12 @@ height, and it closed both where they differed. Two things were wrong. The scene
 with several bodies kept the gutter parts of its first body only, and the lining pointed at a
 finish key that belongs to a house roof.
 
+A second run on the same day found two more. With the roof of a porch off, the core divides
+nothing, so every open edge counts as a roof side of its own, and the two front edges on either
+side of an entry bay are two sides. And an attached edge can store the roof edge kind `eave`. No porch
+rule refuses that, and a porch drawn with a roof stores a kind on every edge. The house roof code
+then cuts a trough along the house wall, which no roof side names.
+
 ## Decision
 
 1. **A porch edge stores the gutter of its eave.** `PorchEdge.gutter?: BoxGutter` holds the same
@@ -73,7 +79,8 @@ finish key that belongs to a house roof.
    gutter along its front and none along its ends, as a house roof can.
 
 2. **The derived roof carries the gutter, and the geometry of a house roof applies to it.** The
-   roof edge that the core derives from a porch edge takes the gutter when its kind is `eave`.
+   roof edge that the core derives from a porch edge takes the gutter when the porch edge is open
+   and the kind of the roof edge is `eave`.
    From there decisions 2 to 6 of ADR-0291 apply without change: the trough between the eave line
    and the back line, the level floor, the miter where equal troughs meet, the end faces, the
    joined rule among the bodies of one porch and between a porch and the house roofs, and the
@@ -91,7 +98,9 @@ finish key that belongs to a house roof.
    one slope goes through, and the side shows the gutter of its first edge.
 
 4. **Only an eave has a gutter.** A gutter on an attached edge, a gable edge, or an abutting edge
-   is read as absent, as decision 11 of ADR-0291 reads one on a house roof. The outline command
+   is read as absent, as decision 11 of ADR-0291 reads one on a house roof. That holds for an
+   attached edge that stores the roof edge kind `eave` as well: the roof sides of a porch are its
+   open edges, so no row of the inspector and no command could reach a gutter there. The outline command
    and the roof form command drop the gutter of an edge that stops being an eave, whether the
    user changes a side to a gable, picks another roof form, or moves an edge onto a wall. One
    undo gives back the kind and the gutter together. The gutter command also drops a gutter that
@@ -117,7 +126,9 @@ finish key that belongs to a house roof.
    record, an id that names no roof side of the porch, and a side that is not an eave. For the
    last it gives the sentence that a house roof gives, "Only an eave can have a gutter". It works
    on a porch whose roof is off as well, and it holds each gutter it is given to the size rules
-   of decision 2 there too, so the roof can come back. Each committed edit is one undo step
+   of decision 2 there too, so the roof can come back. The roof sides come from the outline
+   alone, so a porch whose roof is off has the sides that it has with a roof. The two front edges
+   on either side of an entry bay stay one side, and the command writes to both. Each committed edit is one undo step
    (ADR-0282).
 
 8. **The change is additive.** `schemaRevision` of version 19 goes up by one, with no migration
@@ -135,8 +146,10 @@ finish key that belongs to a house roof.
 
 10. **The lining finish is picked in the porch's Finish section.** That section is built for issue
     #1615. It gains a "Gutter lining" target while the porch has a gutter on an eave, with the
-    "Same as the liner" button of the roof's section. This step waits for that section and is not
-    part of the cycles of the plan.
+    "Same as the liner" button of the roof's section. A first click on a trough in the 3D view
+    targets the whole porch roof, as a first click on a house trough targets the whole roof, and
+    a second click targets the lining. This step waits for that section and is not part of the
+    cycles of the plan.
 
 11. **New porches start without a gutter.** The Porch tool makes none, as the Roof tool makes none
     (decision 14 of ADR-0291).
@@ -162,8 +175,9 @@ the house roofs. The size is a starting value that the user edits.
   begins.
 - A porch whose plate sits below the house eave has its troughs closed at the house wall.
 - A file can hold a gutter on a porch edge that shows none: on a later edge of a roof side, on a
-  porch with no roof, or, from an older application, on an edge that is no eave. The first two
-  are kept. The third goes with the next outline, roof form, or gutter command on that porch.
+  porch with no roof, or, from an older application or another writer, on an edge that is not an
+  open eave. The first two are kept. The third goes with the next outline, roof form, or gutter
+  command on that porch.
 - A file can keep a lining finish for a porch that has no gutter any more. It costs one paint
   entry.
 - An application at revision 12 or lower reads a porch edge with a gutter tolerantly, draws the
