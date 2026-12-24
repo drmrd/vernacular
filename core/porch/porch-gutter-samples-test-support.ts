@@ -18,6 +18,8 @@ export function withPorchGutters(
   porch: Porch,
   gutters: Readonly<Record<string, RoofGutter>>,
 ): Porch {
+  const unknown = Object.keys(gutters).find((id) => !porch.outline.some((edge) => edge.id === id))
+  if (unknown !== undefined) throw new Error(`The porch has no edge ${unknown}`)
   const outline = porch.outline.map((edge) => {
     const gutter = gutters[edge.id]
     return gutter === undefined ? edge : { ...edge, gutter: { ...gutter } }
