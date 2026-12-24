@@ -70,9 +70,6 @@ export function onlyRoomOf(graph: SceneGraph, floorId: string): RoomSceneNode {
   return room
 }
 
-/** The field that the room node does not declare yet. */
-type OverCeiling = RoomSceneNode & { readonly sidesOverCeiling?: readonly PlanEdge[] }
-
 interface Run {
   line: string
   low: number
@@ -93,7 +90,7 @@ function runOf(stretch: PlanEdge): Run {
   return { line, low: Math.min(start, end), high: Math.max(start, end) }
 }
 
-function sortedRuns(room: OverCeiling): Run[] {
+function sortedRuns(room: RoomSceneNode): Run[] {
   const runs = (room.sidesOverCeiling ?? []).map(runOf)
   return runs.sort((a, b) => a.line.localeCompare(b.line) || a.low - b.low)
 }

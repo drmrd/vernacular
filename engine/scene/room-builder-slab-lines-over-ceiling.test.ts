@@ -55,7 +55,7 @@ function northStretch(fromX: number, toX: number): PlanEdge {
 /** The square room over a story below, with stretches of its outline over a ceiling there. */
 function overCeiling(sidesOverCeiling: readonly PlanEdge[]): RoomSceneNode {
   const room = deep(squareRoom())
-  return { ...room, outerPolygon: room.polygon, sidesOverCeiling } as RoomSceneNode
+  return { ...room, outerPolygon: room.polygon, sidesOverCeiling }
 }
 
 const isUpright = ([from, to]: DrawnLine) => Math.abs(to!.y - from!.y) > UPRIGHT_RISE_MM
