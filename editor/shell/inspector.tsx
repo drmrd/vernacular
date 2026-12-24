@@ -40,27 +40,18 @@ function planIsEmpty(graph: SceneGraph): boolean {
   )
 }
 
-interface SelectionInspectorProps {
+interface NothingSelectedContentProps {
   session: EditorSession
   graph: SceneGraph
-  selectedIds: ReadonlySet<string>
 }
 
-// The selection-driven content: any non-empty selection renders nothing here (each kind is
-// edited through its registry entry); an empty selection shows the heights of the active floor,
-// then the first-run cue or the nothing-selected hint.
-function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
+function NothingSelectedContent({ session, graph }: NothingSelectedContentProps) {
   const activeFloorId = useActiveFloorId()
-  if (selectedIds.size > 0) {
-    return null
-  }
   const project = session.getProject()
   const floor = activeFloor(project, activeFloorId)
   return (
     <>
-      {floor !== undefined && (
-        <FloorHeightsSection key={floor.id} project={project} floor={floor} />
-      )}
+      {floor !== undefined && <FloorHeightsSection project={project} floor={floor} />}
       <p className="inspector__empty">
         {planIsEmpty(graph) ? FIRST_RUN_CUE : NOTHING_SELECTED_HINT}
       </p>
@@ -145,7 +136,7 @@ export function Inspector() {
       </div>
       {title !== undefined ? <h3 className="inspector__component-title">{title}</h3> : null}
       <EntrySection session={session} graph={graph}>
-        <SelectionInspector session={session} graph={graph} selectedIds={selectedIds} />
+        {count === 0 ? <NothingSelectedContent session={session} graph={graph} /> : null}
       </EntrySection>
       <TransformPanel session={session} selectedIds={selectedIds} />
     </div>

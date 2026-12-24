@@ -442,12 +442,6 @@ export const UNCOVERED_COMPONENTS: {
       'composes the entire editor across twelve contexts and a live scene pane; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
-    component: 'FloorHeightsSection',
-    file: 'editor/shell/floor-heights-section.tsx',
-    reason:
-      'the heights of the active floor, drawn only by the inspector while nothing is selected; the inspector stories show it at the width of the panel, with a floor above and without one (see ADR-0111).',
-  },
-  {
     component: 'ScenePane',
     file: 'editor/shell/scene-pane.tsx',
     reason:

@@ -20,15 +20,12 @@ export interface FloorHeightsSectionProps {
   floor: Floor
 }
 
-/**
- * The heights of one floor. Give it the floor id as its key: the fields of the floor left behind
- * then end their edits, and nothing they hold shows on the next floor.
- */
 export function FloorHeightsSection({ project, floor }: FloorHeightsSectionProps): ReactElement {
   const preferences = preferencesForUnits(project.meta.units)
   const above = floorAbove(project.floors, floor)
   return (
-    <div role="group" aria-label={SECTION_NAME}>
+    // A new floor mounts new fields, so no edit or typed text carries over from the last one.
+    <div key={floor.id} role="group" aria-label={SECTION_NAME}>
       <Stack gap="space-2">
         <SectionLabel>{SECTION_NAME}</SectionLabel>
         <LiveLengthField
