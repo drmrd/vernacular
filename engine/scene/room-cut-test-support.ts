@@ -11,7 +11,7 @@ import {
   type Size,
 } from '../../core/scene/room-cut-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { materialGroups, readPositions } from '../testing'
+import { materialGroups, readNormals, readPositions } from '../testing'
 import { buildRoomShell } from './room-builder'
 
 const VERTICES_PER_TRIANGLE = 3
@@ -80,6 +80,27 @@ export function slabMeshesOf(root: THREE.Object3D): THREE.Mesh[] {
 /** The meshes that carry the floor surface: the slab without the band over a floor below. */
 export function floorMeshesOf(group: THREE.Object3D): THREE.Mesh[] {
   return meshesOf(group).filter((mesh) => mesh.userData.surface?.kind === 'floor')
+}
+
+interface DrawnSection {
+  role: string | undefined
+  count: number
+  positions: ReturnType<typeof readPositions>
+  normals: ReturnType<typeof readNormals>
+}
+
+/** The material groups of one mesh, with the role that draws each and its vertices. */
+export function sectionsOf(mesh: THREE.Mesh): DrawnSection[] {
+  const geometry = mesh.geometry as THREE.BufferGeometry
+  const materials = [mesh.material].flat()
+  const positions = readPositions(geometry)
+  const normals = readNormals(geometry)
+  return materialGroups(geometry).map(({ materialIndex, start, count }) => ({
+    role: materials[materialIndex]?.name,
+    count,
+    positions: positions.slice(start, start + count),
+    normals: normals.slice(start, start + count),
+  }))
 }
 
 function triangulate(points: readonly Point[]): PlanTriangle[] {

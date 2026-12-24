@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Point } from '../model/types'
-import { splitEdgesAlongRing, type PlanEdge } from './ring-edges'
+import { splitEdgesAlong, splitEdgesAlongRing, type PlanEdge } from './ring-edges'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
 
 // A 4000 mm square without one quarter.
@@ -78,6 +78,19 @@ describe('splitEdgesAlongRing', () => {
     expect(parted).toEqual({
       along: [],
       apart: [edge([1000, -500], [1000, 0]), edge([1000, 0], [1000, 500])],
+    })
+  })
+})
+
+describe('splitEdgesAlong', () => {
+  it('cuts an edge at both ends of a stretch in its middle and parts the three pieces', () => {
+    const stretch = edge([3000, 0], [1000, 0])
+
+    const parted = splitEdgesAlong([edge([0, 0], [4000, 0])], [stretch])
+
+    expect(parted).toEqual({
+      along: [edge([1000, 0], [3000, 0])],
+      apart: [edge([0, 0], [1000, 0]), edge([3000, 0], [4000, 0])],
     })
   })
 })

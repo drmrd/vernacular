@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
 import { buildRoomShell } from './room-builder'
+import { sectionsOf, slabMeshesOf } from './room-cut-test-support'
+import { SIDE_FACE_INSET_MM } from './room-side-face-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { materialGroups, readIndex, readNormals, readPositions } from '../testing'
@@ -144,30 +146,20 @@ describe('buildRoomShell', () => {
 
     const group = buildRoomShell(node, new NeutralMaterialProvider())
 
-    const meshes = meshesOf(group)
-
-    // A later cycle adds a ceiling mesh to the same group, so select the floor
-    // slab as the only surface that carries an upward `top` cap.
-    const slab = meshes.find(
-      (mesh) =>
-        Array.isArray(mesh.material) && mesh.material.some((material) => material.name === 'top'),
-    )
-    expect(slab).toBeDefined()
-    const slabMesh = slab as THREE.Mesh
-
-    const geometry = slabMesh.geometry as THREE.BufferGeometry
-    const materials = slabMesh.material as THREE.Material[]
-
-    const groups = materialGroups(geometry)
-    const drawnRoles = new Set(groups.map((g) => materials[g.materialIndex]?.name))
+    // The slab may be more than one mesh, so the roles are collected over all of them.
+    const slabMeshes = slabMeshesOf(group)
+    const drawnRoles = new Set(slabMeshes.flatMap(sectionsOf).map((section) => section.role))
 
     expect([...drawnRoles].sort()).toEqual(['exteriorFace', 'slabBase', 'top'])
     expect(drawnRoles.has('reveal')).toBe(false)
 
-    const index = readIndex(geometry)
-    const totalTriangleVertices = index.length > 0 ? index.length : readPositions(geometry).length
-    const coveredTriangleVertices = groups.reduce((sum, g) => sum + g.count, 0)
-    expect(coveredTriangleVertices).toBe(totalTriangleVertices)
+    for (const mesh of slabMeshes) {
+      const geometry = mesh.geometry as THREE.BufferGeometry
+      const index = readIndex(geometry)
+      const totalTriangleVertices = index.length > 0 ? index.length : readPositions(geometry).length
+      const covered = sectionsOf(mesh).reduce((sum, section) => sum + section.count, 0)
+      expect(covered).toBe(totalTriangleVertices)
+    }
   })
 
   it('winds the floor slab faces so role normals tie to the foundation orientation rule', () => {
@@ -175,29 +167,12 @@ describe('buildRoomShell', () => {
 
     const group = buildRoomShell(node, new NeutralMaterialProvider())
 
-    const meshes = meshesOf(group)
+    const sections = slabMeshesOf(group).flatMap(sectionsOf)
 
-    // A later cycle adds a ceiling mesh to the same group, so select the floor
-    // slab as the only surface that carries an upward `top` cap.
-    const slab = meshes.find(
-      (mesh) =>
-        Array.isArray(mesh.material) && mesh.material.some((material) => material.name === 'top'),
-    )
-    expect(slab).toBeDefined()
-    const slabMesh = slab as THREE.Mesh
-
-    const geometry = slabMesh.geometry as THREE.BufferGeometry
-    const materials = slabMesh.material as THREE.Material[]
-
-    const groups = materialGroups(geometry)
-    const normals = readNormals(geometry)
-
-    // The slab geometry is non-indexed, so a group's `start` is a vertex offset
-    // directly and the first vertex's normal stands for the role's facing.
-    const roleNormal = (role: string): Vector3 | undefined => {
-      const matched = groups.find((g) => materials[g.materialIndex]?.name === role)
-      return matched === undefined ? undefined : normals[matched.start]
-    }
+    // The slab geometry is non-indexed, so the first vertex's normal of a role's
+    // group stands for the role's facing.
+    const roleNormal = (role: string): Vector3 | undefined =>
+      sections.find((section) => section.role === role)?.normals[0]
 
     const top = roleNormal('top')
     expect(top).toBeDefined()
@@ -205,11 +180,26 @@ describe('buildRoomShell', () => {
     expect(top?.y).toBeCloseTo(1, PRECISION_5)
     expect(top?.z).toBeCloseTo(0, PRECISION_5)
 
-    const base = roleNormal('slabBase')
-    expect(base).toBeDefined()
-    expect(base?.x).toBeCloseTo(0, PRECISION_5)
-    expect(base?.y).toBeCloseTo(-1, PRECISION_5)
-    expect(base?.z).toBeCloseTo(0, PRECISION_5)
+    // The base cap faces down, over the whole footprint, the inset above the foot of the slab.
+    const base = sections.filter((section) => section.role === 'slabBase')
+    const baseNormals = base.flatMap((section) => section.normals)
+    expect(baseNormals.length).toBeGreaterThan(0)
+    for (const normal of baseNormals) {
+      expect(normal.x).toBeCloseTo(0, PRECISION_5)
+      expect(normal.y).toBeCloseTo(-1, PRECISION_5)
+      expect(normal.z).toBeCloseTo(0, PRECISION_5)
+    }
+    const baseBox = new THREE.Box3().setFromPoints(
+      base.flatMap((section) => section.positions).map(({ x, y, z }) => new THREE.Vector3(x, y, z)),
+    )
+    const baseHeight = SIDE_FACE_INSET_MM - floorSlabThickness()
+    expect(baseBox.min.y).toBeCloseTo(baseHeight, PRECISION)
+    expect(baseBox.max.y).toBeCloseTo(baseHeight, PRECISION)
+    expect(baseBox.min.x).toBeCloseTo(ORIGIN, PRECISION)
+    expect(baseBox.max.x).toBeCloseTo(ROOM_WIDTH, PRECISION)
+    // Plan y in [0, ROOM_DEPTH] maps to world z in [-ROOM_DEPTH, 0].
+    expect(baseBox.min.z).toBeCloseTo(-ROOM_DEPTH, PRECISION)
+    expect(baseBox.max.z).toBeCloseTo(ORIGIN, PRECISION)
 
     const side = roleNormal('exteriorFace')
     expect(side).toBeDefined()
