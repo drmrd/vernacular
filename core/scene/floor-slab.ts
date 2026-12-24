@@ -1,5 +1,5 @@
 import { floorBelowOf } from '../model/floor-above'
-import { MINIMUM_FLOOR_STRUCTURE_DEPTH_MM } from '../model/floor-rules'
+import { floorStructureDepth, MINIMUM_FLOOR_STRUCTURE_DEPTH_MM } from '../model/floor-rules'
 import type { Floor } from '../model/types'
 import type { RoomSceneNode } from './scene-graph'
 
@@ -31,6 +31,6 @@ export function floorStructureDepthOverFloorBelow(
   const below = floors.find((candidate) => candidate.id === belowId)
   if (below === undefined) return undefined
 
-  const depth = floor.elevation - (below.elevation + below.defaultCeilingHeight)
+  const depth = floorStructureDepth(below, floor)
   return depth < MINIMUM_FLOOR_STRUCTURE_DEPTH_MM ? floorSlabThickness() : depth
 }

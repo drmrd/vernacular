@@ -25,13 +25,18 @@ export function requireFloorElevation(elevation: number): void {
   )
 }
 
+/** The depth from the wall tops of `below` up to `above`. Negative where its ceiling reaches past
+ *  the floor of `above`. */
+export function floorStructureDepth(below: Floor, above: Floor): number {
+  return above.elevation - (below.elevation + below.defaultCeilingHeight)
+}
+
 /** How far the ceiling of a floor reaches into the least structure under the floor above. */
 function storyShortfall(floor: Floor, floors: readonly Floor[]): number {
   const aboveId = floorAboveOf(floors, floor)
   const above = floors.find((candidate) => candidate.id === aboveId)
   if (above === undefined) return 0
-  const ceiling = floor.elevation + floor.defaultCeilingHeight
-  return ceiling + MINIMUM_FLOOR_STRUCTURE_DEPTH_MM - above.elevation
+  return MINIMUM_FLOOR_STRUCTURE_DEPTH_MM - floorStructureDepth(floor, above)
 }
 
 /** Requires that the ceiling of a floor stays under the floor above, or reaches no further into it
