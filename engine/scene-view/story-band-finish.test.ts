@@ -68,19 +68,24 @@ describe('the material of the band', () => {
     },
   )
 
-  it.each([
-    ['unpainted', undefined, []],
-    ['painted', FINISHES, [BLUE, RED]],
-  ])('looks like the wall face above, %s', (_name, paint, colors) => {
+  /** How the band and the wall face above it look, at both places along the two walls in line. */
+  function acrossTheJoint(paint?: Project['paint']) {
     const { root } = sceneOfHouse(houseUnder(TWO_WALLS_IN_LINE), { paint })
-
-    const drawn = [FIRST, BACKWARD].map(({ x }) => ({
+    return [FIRST, BACKWARD].map(({ x }) => ({
       band: lookOf(drawnAt(root, fromMinusY(x), IN_THE_BAND_MM).material),
       wall: lookOf(drawnAt(root, fromMinusY(x), ABOVE_THE_FLOOR_MM).material),
     }))
+  }
+
+  it('looks like the wall face above, unpainted', () => {
+    for (const { band, wall } of acrossTheJoint()) expect(band).toEqual(wall)
+  })
+
+  it('looks like the wall face above, painted', () => {
+    const drawn = acrossTheJoint(FINISHES)
 
     for (const { band, wall } of drawn) expect(band).toEqual(wall)
-    if (colors.length > 0) expect(drawn.map(({ band }) => band.color)).toEqual(colors)
+    expect(drawn.map(({ band }) => band.color)).toEqual([BLUE, RED])
   })
 })
 

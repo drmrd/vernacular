@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { deriveSceneGraph, type Project, type RoomSceneNode } from '../../core'
@@ -41,12 +42,12 @@ const IN_THE_LOWEST_SLAB_MM = -100
 const MIDDLE = { x: 500, y: 500 }
 const NOTHING = { element: null, surface: null }
 
-const pickAt = (root: Parameters<typeof pickScene>[1], sight: Sight, height: number) =>
+const pickAt = (root: THREE.Object3D, sight: Sight, height: number) =>
   pickScene(level(sight, height), root)
 
 /** Checks that a click on the band picks what a click on that face of the wall above picks. */
 function expectBandToPickTheWall(
-  root: Parameters<typeof pickScene>[1],
+  root: THREE.Object3D,
   sight: Sight,
   face: ReturnType<typeof faceOf>,
 ) {
@@ -57,7 +58,7 @@ function expectBandToPickTheWall(
   expect(pickAt(root, sight, IN_THE_BAND_MM), where).toEqual(above)
 }
 
-const meshAt = (root: Parameters<typeof pickScene>[1], sight: Sight, height = IN_THE_BAND_MM) =>
+const meshAt = (root: THREE.Object3D, sight: Sight, height = IN_THE_BAND_MM) =>
   drawnAt(root, sight, height).mesh
 
 describe('a click on the band of an upper room', () => {
