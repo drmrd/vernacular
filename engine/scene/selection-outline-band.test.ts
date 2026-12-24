@@ -36,13 +36,22 @@ function outlineOf(project: Project, selected: string): THREE.Vector3[][] {
   })
 }
 
-const isUnderTheFloor = (end: THREE.Vector3) => end.y < UPPER_FLOOR_Y - ON_THE_FLOOR_MM
+/** The west end, the two ends of the front, and the east end of the outer faces of the bay. */
+const OUTER_CORNERS_OF_THE_ORIEL = ['2769,-75', '3369,-675', '4631,-675', '5231,-75']
+/** The sides of the window in the front facet, which only the outline of that facet draws. */
+const SIDES_OF_THE_FRONT_WINDOW = ['3550,-675', '4450,-675']
 
-/** The plan places, in whole millimeters, of the upright lines that reach under the upper floor. */
-function uprightsUnderTheFloor(lines: readonly THREE.Vector3[][]): string[] {
+const isUnderTheFloor = (end: THREE.Vector3) => end.y < UPPER_FLOOR_Y - ON_THE_FLOOR_MM
+const isOverTheFloor = (end: THREE.Vector3) => end.y > UPPER_FLOOR_Y + ON_THE_FLOOR_MM
+
+/** The plan places, in whole millimeters, of the upright lines with an end on that side. */
+function uprights(
+  lines: readonly THREE.Vector3[][],
+  isOnThatSide: (end: THREE.Vector3) => boolean,
+): string[] {
   return lines
     .filter(([from, to]) => Math.abs(from!.y - to!.y) > ON_THE_FLOOR_MM)
-    .filter((ends) => ends.some(isUnderTheFloor))
+    .filter((ends) => ends.some(isOnThatSide))
     .map(([from]) => `${Math.round(from!.x)},${Math.round(0 - from!.z)}`)
     .sort()
 }
@@ -54,7 +63,7 @@ describe('the selection outline of a wall of an upper story', () => {
   it('traces the band under it, and no band of another wall', () => {
     const lines = outlineOf(houseUnder(ONE_ROOM), elementKey({ kind: 'wall', id: 'upper-0' }))
 
-    expect(uprightsUnderTheFloor(lines)).toEqual(['-100,-100', '3100,-100'])
+    expect(uprights(lines, isUnderTheFloor)).toEqual(['-100,-100', '3100,-100'])
   })
 })
 
@@ -63,6 +72,9 @@ describe('the selection outline of a bay of an upper story', () => {
     const lines = outlineOf(houseWithOriel(), elementKey({ kind: 'bay', id: 'bay-1' }))
 
     expect(lines.some((ends) => ends.every(isUnderTheFloor))).toBe(true)
+    expect(uprights(lines, isOverTheFloor)).toEqual(
+      expect.arrayContaining([...OUTER_CORNERS_OF_THE_ORIEL, ...SIDES_OF_THE_FRONT_WINDOW]),
+    )
   })
 })
 
@@ -76,7 +88,7 @@ describe('the selection outline of an upper room', () => {
     const outline = outlineOf(project, roomKeyOf(project))
 
     expect(outline.length).toBeGreaterThan(0)
-    expect(uprightsUnderTheFloor(outline)).toEqual([])
+    expect(uprights(outline, isUnderTheFloor)).toEqual([])
   })
 
   it('keeps the part of the band that stands under no wall face', () => {
@@ -89,6 +101,6 @@ describe('the selection outline of an upper room', () => {
 
     const outline = outlineOf(project, roomKeyOf(project))
 
-    expect(uprightsUnderTheFloor(outline)).toEqual(['1500,-100', '1500,-200'])
+    expect(uprights(outline, isUnderTheFloor)).toEqual(['1500,-100', '1500,-200'])
   })
 })
