@@ -14,7 +14,11 @@ export interface PorchEdge {
   kind: PorchEdgeKind
   /** Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`. */
   roofEdge?: RoofEdgeKind
-  /** The box gutter of the eave over this edge. Read only on the first edge of an eave side. */
+  /**
+   * The gutter set into the top of the porch roof along the eave of this edge. Absent means no
+   * gutter. Read only when the edge is `open` and its roof edge kind is `eave`, and only on the
+   * first edge of the edges that share one roof slope.
+   */
   gutter?: BoxGutter
 }
 
