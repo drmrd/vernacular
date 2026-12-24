@@ -39,6 +39,16 @@ const HOUSE_AND_YARD: readonly Wall[] = [
   wall('yard-west', YARD_NORTH_WEST, { x: 0, y: DEPTH_MM }),
 ]
 
+const YARD_WEST_MM = 3000
+
+/** The house with a yard that reaches along only a part of its north wall. */
+const HOUSE_AND_SHORT_YARD: readonly Wall[] = [
+  ...HOUSE_WALLS,
+  wall('yard-east', { x: WIDTH_MM, y: DEPTH_MM }, YARD_NORTH_EAST),
+  wall('yard-north', YARD_NORTH_EAST, { x: YARD_WEST_MM, y: YARD_NORTH_EAST.y }),
+  wall('yard-west', { x: YARD_WEST_MM, y: YARD_NORTH_EAST.y }, { x: YARD_WEST_MM, y: DEPTH_MM }),
+]
+
 const HOUSE_AND_RING: readonly Wall[] = [
   ...HOUSE_WALLS,
   ...ringWalls('ring', { x: 2000, y: 1000 }, { x: 4000, y: 3000 }),
@@ -120,6 +130,39 @@ describe('outdoorFaces beside a yard', () => {
     },
   )
 
+  it('cross from a courtyard to the open air as one face of the house wall', () => {
+    const record = roomRecord(['north', 'yard-east', 'yard-north', 'yard-west'], {
+      purpose: 'courtyard',
+    })
+
+    const geometry = geometryWithRecord(HOUSE_AND_SHORT_YARD, record)
+
+    expect(faceLines(outdoorFaces(geometry))).toEqual([
+      'east right 0 to 4000',
+      'north right 0 to 6000',
+      'south right 0 to 6000',
+      'west right 0 to 4000',
+      'yard-east left 0 to 3000',
+      'yard-east right 0 to 3000',
+      'yard-north left 0 to 3000',
+      'yard-north right 0 to 3000',
+      'yard-west left 0 to 3000',
+      'yard-west right 0 to 3000',
+    ])
+  })
+
+  it('lie on only the open part of a house wall beside a shorter yard with no purpose', () => {
+    expect(facesOf(HOUSE_AND_SHORT_YARD)).toEqual([
+      'east right 0 to 4000',
+      'north right 3000 to 6000',
+      'south right 0 to 6000',
+      'west right 0 to 4000',
+      'yard-east right 0 to 3000',
+      'yard-north right 0 to 3000',
+      'yard-west right 0 to 3000',
+    ])
+  })
+
   it('leave out a ring of walls in a room when the ring has no purpose', () => {
     expect(facesOf(HOUSE_AND_RING)).toEqual(HOUSE_FACES)
   })
@@ -174,6 +217,7 @@ describe('outdoorFaces from the walls of the story', () => {
   it.each([
     ['a wall drawn on part of another wall', { x: 1000, y: 0 }, { x: 3000, y: 0 }],
     ['a wall with no length', { x: 2000, y: 2000 }, { x: 2000, y: 2000 }],
+    ['a wall that stands free in a room', { x: 1000, y: 2000 }, { x: 3000, y: 2000 }],
   ])('have nothing for %s', (_, start, end) => {
     expect(facesOf([...HOUSE_WALLS, wall('extra', start, end)])).toEqual(HOUSE_FACES)
   })
