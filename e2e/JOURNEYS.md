@@ -34,6 +34,6 @@ adds the journey test.
 | finish-a-chimney-stack                | chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack       | required |
 | make-a-mansard-roof-in-the-inspector  | picks Mansard in the inspector, edits its break, gives it a deck, and undoes the changes              | required |
 | draw-a-porch                          | draws a porch against a wall, adds steps, and reshapes it with a handle                               | required |
-| add-porch-steps-where-the-ghost-shows | floats away from the porch, snaps beside an open side, and adds the flight it shows                   | required |
+| add-porch-steps-where-the-ghost-shows | floats away from the porch, snaps beside an open edge, and adds the flight it shows                   | required |
 | add-box-gutters-in-the-inspector      | adds a box gutter to an eave, changes its size and lining, and keeps it after a reload                | required |
 | follow-a-typed-measure                | types a chimney width that the plan follows, takes it back with Escape, and undoes it as one step     | required |

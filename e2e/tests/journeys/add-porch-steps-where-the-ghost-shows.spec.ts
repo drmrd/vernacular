@@ -30,7 +30,7 @@ test.describe('Adding steps where the ghost shows', () => {
     )
   })
 
-  test('floats away from the porch, snaps beside an open side, and adds the flight it shows', async ({
+  test('floats away from the porch, snaps beside an open edge, and adds the flight it shows', async ({
     page,
   }) => {
     await gotoEditor(page)

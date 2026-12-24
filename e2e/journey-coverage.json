@@ -167,7 +167,7 @@
     },
     {
       "id": "add-porch-steps-where-the-ghost-shows",
-      "title": "floats away from the porch, snaps beside an open side, and adds the flight it shows",
+      "title": "floats away from the porch, snaps beside an open edge, and adds the flight it shows",
       "status": "required"
     },
     {
