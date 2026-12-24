@@ -97,6 +97,7 @@ test.describe('The width of the inspector panel', () => {
     // Only a floor with a floor above it shows the structure row.
     await selectors.addFloorButton(page).click()
     await page.getByRole('button', { name: 'Ground', exact: true }).click()
+    await expect(inspectorOf(page).getByRole('textbox', { name: 'Story height' })).toBeVisible()
     await expect(
       inspectorOf(page).getByRole('textbox', { name: 'Floor structure above' }),
     ).toBeVisible()

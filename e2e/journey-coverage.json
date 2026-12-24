@@ -179,6 +179,11 @@
       "id": "follow-a-typed-measure",
       "title": "types a chimney width that the plan follows, takes it back with Escape, and undoes it as one step",
       "status": "required"
+    },
+    {
+      "id": "set-the-heights-of-a-floor",
+      "title": "sets the ceiling and story height of a floor, moves the floor above, and undoes each as one step",
+      "status": "required"
     }
   ]
 }
