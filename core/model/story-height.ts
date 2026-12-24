@@ -1,10 +1,15 @@
 import { floorAbove } from './floor-above'
 import type { Floor } from './types'
 
+/** From `floor` up to `above`, the floor above it. */
+export function storyHeightUpTo(floor: Floor, above: Floor): number {
+  return above.elevation - floor.elevation
+}
+
 /** From `floor` up to the next higher floor. Undefined where no floor is above. */
 export function storyHeightOf(floors: readonly Floor[], floor: Floor): number | undefined {
   const above = floorAbove(floors, floor)
-  return above && above.elevation - floor.elevation
+  return above && storyHeightUpTo(floor, above)
 }
 
 /**

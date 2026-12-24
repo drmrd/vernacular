@@ -5,7 +5,7 @@ import {
   preferencesForUnits,
   setFloorCeilingHeight,
   setStoryHeight,
-  storyHeightOf,
+  storyHeightUpTo,
   type Floor,
   type Project,
   type UnitPreferences,
@@ -18,26 +18,24 @@ const SECTION_NAME = 'Floor heights'
 /** The floor structure follows from the other heights, so it takes no entry. */
 function ignoreTyped(): void {}
 
-interface FloorAboveFieldsProps {
-  floors: readonly Floor[]
+interface FieldsUpToTheFloorAboveProps {
   floor: Floor
   above: Floor
   preferences: UnitPreferences
 }
 
 /** The heights that a floor has only where another floor is above it. */
-function FloorAboveFields({
-  floors,
+function FieldsUpToTheFloorAbove({
   floor,
   above,
   preferences,
-}: FloorAboveFieldsProps): ReactElement {
+}: FieldsUpToTheFloorAboveProps): ReactElement {
   return (
     <>
       <LiveLengthField
         inputId={`floor-story-height-${floor.id}`}
         label="Story height"
-        valueMm={storyHeightOf(floors, floor)}
+        valueMm={storyHeightUpTo(floor, above)}
         preferences={preferences}
         onApplyMm={(mm, apply) => apply(setStoryHeight(floor.id, mm))}
       />
@@ -74,12 +72,7 @@ export function FloorHeightsSection({ project, floor }: FloorHeightsSectionProps
           onApplyMm={(mm, apply) => apply(setFloorCeilingHeight(floor.id, mm))}
         />
         {above !== undefined && (
-          <FloorAboveFields
-            floors={project.floors}
-            floor={floor}
-            above={above}
-            preferences={preferences}
-          />
+          <FieldsUpToTheFloorAbove floor={floor} above={above} preferences={preferences} />
         )}
       </Stack>
     </div>
