@@ -1,3 +1,4 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { formatLengthLimit } from '../units/format-adaptive-length'
 import { MAX_LENGTH_MM } from '../units/length-bounds'
 import { preferencesForUnits } from '../units/preferences-for-units'
@@ -26,9 +27,12 @@ export function requireFloorElevation(elevation: number): void {
 }
 
 /** The depth from the wall tops of `below` up to `above`. Negative where its ceiling reaches past
- *  the floor of `above`. */
+ *  the floor of `above`. A depth that rounding leaves just under the minimum is the minimum, so
+ *  the rule and the drawn slab agree at the limit. */
 export function floorStructureDepth(below: Floor, above: Floor): number {
-  return above.elevation - (below.elevation + below.defaultCeilingHeight)
+  const depth = above.elevation - (below.elevation + below.defaultCeilingHeight)
+  const isRounding = Math.abs(MINIMUM_FLOOR_STRUCTURE_DEPTH_MM - depth) <= LENGTH_TOLERANCE_MM
+  return isRounding ? MINIMUM_FLOOR_STRUCTURE_DEPTH_MM : depth
 }
 
 /** How far the ceiling of a floor reaches into the least structure under the floor above. */
@@ -40,12 +44,12 @@ function storyShortfall(floor: Floor, floors: readonly Floor[]): number {
 }
 
 /** Requires that the ceiling of a floor stays under the floor above, or reaches no further into it
- *  than `shortfallBefore`. */
+ *  than `shortfallBefore`, within the length tolerance. */
 export function requireStoryFit(floor: Floor, floors: readonly Floor[], shortfallBefore = 0): void {
   requireRule(
-    storyShortfall(floor, floors) <= Math.max(0, shortfallBefore),
+    storyShortfall(floor, floors) <= Math.max(0, shortfallBefore) + LENGTH_TOLERANCE_MM,
     'floor/story-fit',
-    'This ceiling would reach into the floor above. Make the story taller first.',
+    'The ceiling of a story must leave room for the floor above. Lower the ceiling or make the story taller.',
   )
 }
 
