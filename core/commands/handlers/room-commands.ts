@@ -74,7 +74,7 @@ export function setRoomCustomPolygon(
 type RoomOverridePatch = { [Field in keyof RoomOverride]?: RoomOverride[Field] | undefined }
 
 /** A record with the target's id and no fields, bound to the room the target names. */
-function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
+export function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
   const [found] = state.floors.flatMap((floor) => {
     const network = floorNetworkFor(floor)
     return derivePlanRooms(network)

@@ -1,5 +1,8 @@
 import type { Color } from '../../color/color'
 import {
+  isRoomSurface,
+  roomSurfaceKey,
+  type RoomSurfaceRef,
   solidTreatment,
   surfaceKey,
   type SurfaceRef,
@@ -9,6 +12,8 @@ import {
 import type { Project } from '../../model/types'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
+import { roomTarget, type RoomTarget } from './room-commands'
+import { ensureRoomRecord } from './room-finish-record'
 
 /** The finish a surface takes when none is named explicitly. */
 const DEFAULT_FINISH_ID = 'matte'
@@ -18,15 +23,24 @@ export const ASSIGN_SURFACE_TREATMENT = 'paint/assign'
 export interface AssignSurfaceTreatmentParams {
   key: string
   treatment: SurfaceTreatment
+  /** For a room's own floor or ceiling: the room, and the record the finish belongs to. */
+  room?: RoomTarget
+}
+
+function roomSurfaceTarget(ref: RoomSurfaceRef): { key: string; room: RoomTarget } {
+  const { roomId: id, roomRecordId: recordId } = ref
+  const room = roomTarget(recordId === undefined ? { id } : { id, recordId })
+  return { key: roomSurfaceKey(ref.kind, room.recordId), room }
 }
 
 export function assignSurfaceTreatment(
   ref: SurfaceRef,
   treatment: SurfaceTreatment,
 ): CommandOf<PaintCommands, typeof ASSIGN_SURFACE_TREATMENT> {
+  const target = isRoomSurface(ref) ? roomSurfaceTarget(ref) : { key: surfaceKey(ref) }
   return {
     type: ASSIGN_SURFACE_TREATMENT,
-    params: { key: surfaceKey(ref), treatment },
+    params: { ...target, treatment },
     description: 'Paint surface',
   }
 }
@@ -41,6 +55,7 @@ export function assignSurfacePaint(
 
 const assignSurfaceTreatmentHandler: CommandHandler<Project, AssignSurfaceTreatmentParams> = {
   apply(state, params) {
+    if (params.room !== undefined && !ensureRoomRecord(state, params.room)) return
     // Reassign the whole paint slice so the inverse-capture proxy records the
     // root-level change and undo restores the prior reference (including back to
     // an absent map).
