@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  createFloor,
-  DEFAULT_FLOOR_SLAB_THICKNESS_MM,
-  floorSlabThickness,
-  floorStructureDepth,
-} from '../../core'
+import { createFloor, DEFAULT_FLOOR_SLAB_THICKNESS_MM, floorSlabThickness } from '../../core'
+import { floorStructureDepthOverFloorBelow } from './floor-slab'
 
 describe('floorSlabThickness', () => {
   it('is the single read point that returns the placeholder slab thickness', () => {
@@ -21,17 +17,19 @@ function story(id: string, elevation: number, defaultCeilingHeight = 2438) {
   return createFloor(id, { id, elevation, defaultCeilingHeight })
 }
 
-describe('floorStructureDepth', () => {
+describe('floorStructureDepthOverFloorBelow', () => {
   it('fills from the ceiling of the story below up to the floor', () => {
-    const floors = [story('ground', 0), story('upper', 3000)]
+    const upper = story('upper', 3000)
 
-    expect(floorStructureDepth(floors, 'upper')).toBe(562)
+    expect(floorStructureDepthOverFloorBelow([story('ground', 0), upper], upper)).toBe(562)
   })
 
-  it('is the placeholder slab thickness for the lowest floor', () => {
-    const floors = [story('ground', 0), story('upper', 3000)]
+  it('is undefined for the lowest floor', () => {
+    const ground = story('ground', 0)
 
-    expect(floorStructureDepth(floors, 'ground')).toBe(250)
+    expect(
+      floorStructureDepthOverFloorBelow([ground, story('upper', 3000)], ground),
+    ).toBeUndefined()
   })
 
   it.each([
@@ -39,21 +37,25 @@ describe('floorStructureDepth', () => {
     { room: 'leaves only 49 mm', elevation: 2487, depth: 250 },
     { room: 'reaches below the ceiling under it', elevation: 2338, depth: 250 },
   ])('is $depth when the floor $room', ({ elevation, depth }) => {
-    const floors = [story('ground', 0), story('upper', elevation)]
+    const upper = story('upper', elevation)
 
-    expect(floorStructureDepth(floors, 'upper')).toBe(depth)
+    expect(floorStructureDepthOverFloorBelow([story('ground', 0), upper], upper)).toBe(depth)
   })
 
   it('works the same over a basement below elevation zero', () => {
-    const floors = [story('basement', -2700, 2100), story('ground', 0)]
+    const ground = story('ground', 0)
 
-    expect(floorStructureDepth(floors, 'ground')).toBe(600)
+    expect(
+      floorStructureDepthOverFloorBelow([story('basement', -2700, 2100), ground], ground),
+    ).toBe(600)
   })
 
   it('follows the nearest floor below, whatever the array order', () => {
-    const floors = [story('upper', 3000), story('basement', -3000, 2100), story('ground', 0)]
+    const upper = story('upper', 3000)
+    const ground = story('ground', 0)
+    const floors = [upper, story('basement', -3000, 2100), ground]
 
-    expect(floorStructureDepth(floors, 'upper')).toBe(562)
-    expect(floorStructureDepth(floors, 'ground')).toBe(900)
+    expect(floorStructureDepthOverFloorBelow(floors, upper)).toBe(562)
+    expect(floorStructureDepthOverFloorBelow(floors, ground)).toBe(900)
   })
 })
