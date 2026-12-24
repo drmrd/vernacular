@@ -1,4 +1,4 @@
-import { toRadians } from '../environment/angle-units'
+import { toDegrees, toRadians } from '../environment/angle-units'
 import { shift } from '../geometry/vector'
 import { normalAlong, pointAlong, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
@@ -49,14 +49,20 @@ export function sideAngles(bay: Bay): BaySideAngles | undefined {
     : undefined
 }
 
+/** The depth at the side nearer the host wall end. A bow has one depth, whatever its record holds. */
+function depthAtEnd(bay: Bay): number {
+  return bayForm(bay) === 'bow' ? bay.depth : (bay.endDepth ?? bay.depth)
+}
+
 function bayCorners(bay: Bay): BayCorner[] {
   if (bayForm(bay) === 'bow') return bowCorners(bay)
   const angles = sideAngles(bay)
   const half = bay.width / 2
+  const endDepth = depthAtEnd(bay)
   return [
     { along: -half, out: 0 },
     { along: -half + sideReach(bay.depth, angles?.start), out: bay.depth },
-    { along: half - sideReach(bay.depth, angles?.end), out: bay.depth },
+    { along: half - sideReach(endDepth, angles?.end), out: endDepth },
     { along: half, out: 0 },
   ]
 }
@@ -70,10 +76,30 @@ export function facetLengths(bay: Bay): number[] {
   })
 }
 
-/** What the sides leave of the width for the front. Below 0 when the sides cross. */
-export function frontLength(bay: Bay): number {
+/** From the start corner of the front to its end corner. `along` is below 0 when the sides cross. */
+function frontRun(bay: Bay): { along: number; out: number } {
   const angles = sideAngles(bay)
-  return bay.width - sideReach(bay.depth, angles?.start) - sideReach(bay.depth, angles?.end)
+  const endDepth = depthAtEnd(bay)
+  return {
+    along: bay.width - sideReach(bay.depth, angles?.start) - sideReach(endDepth, angles?.end),
+    out: endDepth - bay.depth,
+  }
+}
+
+/** The distance between the two front corners, negative when the sides cross before the front. */
+export function frontLength(bay: Bay): number {
+  const { along, out } = frontRun(bay)
+  const distance = Math.hypot(along, out)
+  return along < 0 ? -distance : distance
+}
+
+/**
+ * Degrees between the front and the line of the host wall, positive when the end side is the
+ * deeper one. 0 for a bay with one depth and for a bow.
+ */
+export function frontSkew(bay: Bay): number {
+  const { along, out } = frontRun(bay)
+  return toDegrees(Math.atan2(out, Math.abs(along)))
 }
 
 /** The facets of a bay in plan, from the one nearest the start of the host wall. */
