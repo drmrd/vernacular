@@ -226,7 +226,7 @@ describe('buildRoomShell', () => {
 
     const meshes = meshesOf(group)
 
-    // The floor slab sits at roughly y in [-250, 0]; the ceiling is the only
+    // The floor slab sits below the finished floor; the ceiling is the only
     // surface lifted up to the ceiling height, so select it by its world AABB.
     const ceiling = meshes.find((mesh) => {
       const box = new THREE.Box3().setFromObject(mesh)

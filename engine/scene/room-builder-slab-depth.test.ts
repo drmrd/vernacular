@@ -1,6 +1,11 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { deriveSceneGraph, floorSlabThickness, wallHeight } from '../../core'
+import {
+  createSceneGraphDeriver,
+  deriveSceneGraph,
+  floorSlabThickness,
+  wallHeight,
+} from '../../core'
 import type { RoomSceneNode } from '../../core'
 import {
   GROUND,
@@ -19,14 +24,20 @@ import { slabSideFaces } from './room-side-face-test-support'
 
 // The structure under an upper story 3000 mm above a story with 2438 mm walls.
 const DEEP_SLAB_MM = 562
+// The structure under an upper story 2600 mm above a story with 2400 mm walls.
+const SHALLOW_SLAB_MM = 200
 const UPPER = 'floor-upper'
 const UPPER_ELEVATION_MM = 3000
 const PROBE = { x: 500, y: 500 }
 const NORTH_WALL_CENTER = { x: 3000, y: 0 }
 const PRECISION = 3
 
+function withDepth(room: RoomSceneNode, slabThickness: number): RoomSceneNode {
+  return { ...room, slabThickness }
+}
+
 function deep(room: RoomSceneNode): RoomSceneNode {
-  return { ...room, slabThickness: DEEP_SLAB_MM }
+  return withDepth(room, DEEP_SLAB_MM)
 }
 
 function boundsOf(meshes: readonly THREE.Object3D[]): THREE.Box3 {
@@ -55,15 +66,18 @@ function sideSpansOf(room: RoomSceneNode): string[] {
 describe('buildRoomShell floor slab as deep as its room node says', () => {
   const room = roomWith(WIDE_ROOM, [])
 
-  it('hangs the base the slab thickness below the finished floor', () => {
-    const bounds = slabBoundsOf(deep(room))
+  it.each([DEEP_SLAB_MM, SHALLOW_SLAB_MM])(
+    'hangs the base %i mm below the finished floor when the room node says so',
+    (depth) => {
+      const bounds = slabBoundsOf(withDepth(room, depth))
 
-    expect(bounds.max.y).toBeCloseTo(0, PRECISION)
-    expect(bounds.min.y).toBeCloseTo(-DEEP_SLAB_MM, PRECISION)
-  })
+      expect(bounds.max.y).toBeCloseTo(0, PRECISION)
+      expect(bounds.min.y).toBeCloseTo(-depth, PRECISION)
+    },
+  )
 
-  it('runs every side face the full depth', () => {
-    expect(sideSpansOf(deep(room))).toEqual([`${-DEEP_SLAB_MM} to 0`])
+  it.each([DEEP_SLAB_MM, SHALLOW_SLAB_MM])('runs every side face the full %i mm', (depth) => {
+    expect(sideSpansOf(withDepth(room, depth))).toEqual([`${-depth} to 0`])
   })
 
   it('meets the wall tops of the story below', () => {
@@ -100,6 +114,28 @@ describe('buildRoomShell deep floor slab of a room that a chimney stack cuts', (
     ['across a wall', NORTH_WALL_CENTER],
   ])('runs every wall of a cut %s the full depth', (_name, position) => {
     const room = deep(roomWith(WIDE_ROOM, [stackAt(position)]))
+
+    expect(room.cut).toBeDefined()
+    expect(sideSpansOf(room)).toEqual([`${-DEEP_SLAB_MM} to 0`])
+    expect(slabBoundsOf(room).min.y).toBeCloseTo(-DEEP_SLAB_MM, PRECISION)
+  })
+})
+
+describe('buildRoomShell deep floor slab of a cut room, as the scene graph derives it', () => {
+  const floorAt = (id: string, elevation: number) =>
+    floorWithWalls(id, elevation, rectangleWalls(id, { x: 0, y: 0 }, WIDE_ROOM))
+  const project = projectOf(
+    [floorAt(GROUND, 0), floorAt(UPPER, UPPER_ELEVATION_MM)],
+    [stackAt(WIDE_ROOM_CENTER)],
+  )
+  const warm = createSceneGraphDeriver()
+  warm({ ...project, chimneys: [] })
+
+  it.each([
+    ['the pure projection', deriveSceneGraph(project)],
+    ['a warm deriver that gets the stack as an edit', warm(project)],
+  ])('runs the slab the full depth from %s', (_name, graph) => {
+    const room = roomAt(graph, UPPER, PROBE)
 
     expect(room.cut).toBeDefined()
     expect(sideSpansOf(room)).toEqual([`${-DEEP_SLAB_MM} to 0`])
