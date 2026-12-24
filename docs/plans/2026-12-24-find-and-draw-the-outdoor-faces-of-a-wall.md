@@ -23,15 +23,16 @@ Each cycle runs as red-green-blue: a failing test, the least code that passes it
 
 The work on wall tops under roofs (#1342) changes the wall prism, the opening walls, the junction fills, and the bay head bands. It lands first.
 
-- Cycles 1 to 4 touch none of its engine files, so they can go first. Cycle 4 shares only `core/` neighbors with it.
+- Cycles 1 to 4 touch none of its engine files, so they can go first.
+- Cycle 4 edits `core/scene/porch-roof-node.ts`, which Tasks 2 and 3 of the wall top plan also change; Task 3 gives the porch roof the real walls of the floor. Keep the edit to `porchGableWall`. After the rebase run `core/scene/porch-roof-node.test.ts` again: a porch gable over a house wall must still have an empty `outsideFallbacks`.
 - Rebase onto it before cycle 5. If it has not landed by then, cycles 5 to 10 still work on today's builders.
 - The join of cycle 5 maps finished sections by their `ref`. It works for any number of sections on one side, so the extra step faces of a cut wall top need nothing from this work, as long as they carry the wall face ref.
 
 ## Facts this plan relies on
 
-A throwaway prototype of cycles 1 to 9, now deleted, gave these. A case marked "not probed" was not run.
+A throwaway prototype of cycles 1 to 9, now deleted, gave these.
 
-1. The rule of the spec gives the table of cycles 2 and 3 for every case listed there, except a courtyard with a purpose, a stub in such a courtyard, and a custom outline (not probed).
+1. The rule of the spec gives the table of cycles 2 and 3 for every case listed there. The cases with a room record ran in a second probe of the rule alone, on the real `deriveFloorPlanGeometry`, and give the table only when the record binds to its room (see the note under the table of cycle 2).
 2. A wall face carries its texture coordinates only when `withWallFaceUvs` (`engine/scene/surface-uvs.ts`) finds a `wall-face` ref. It reads `section.ref`, which can now be a `story-exterior` ref. It must read the side from `section.pickRef ?? section.ref`, or a story cladding draws with no coordinates.
 3. The fill of a tee on a straight wall touches the outer face at one point, for walls of equal and of unequal thickness. So no neutral side shows on the outdoor face.
 4. `surfaceDrawnAs` looks only at the paint store. In the product every image comes from a paint entry (`paintAssignments`, `bridge/react/surface-images.ts`). Some tests pass `images` with no paint, and those images vanish from outdoor faces. Cycle 6 repairs these fixtures; the product rule stays.
@@ -126,7 +127,9 @@ export function outdoorFaces(geometry: FloorPlanGeometry): OutdoorFace[]
 | The house with a record that stores a custom outline at the inner faces of its walls | the same as without the outline                                                         |
 | A wall drawn on part of `south`, and a wall with no length                           | none for either                                                                         |
 
-The form of a room record is in `core/scene/scene-graph-open-to-sky.test.ts`.
+The form of a room record is in `core/scene/scene-graph-open-to-sky.test.ts`. A record of that form binds only when its `boundary` names every wall of the room and no other: the yard record lists `north` and the three yard walls, and a record of a room with a stub on one of its walls lists the stub too. Its `floorId` must be the id of the floor.
+
+In each case with a record, also expect that a room of `geometry.rooms` has the `recordId` of that record, so that the case cannot pass with a record that did nothing. An empty `geometry.setAside.unboundRecordIds` is not enough: a record with another `floorId`, or with none, is left out and is not listed there.
 
 **GREEN:** for each wall of `network.walls`, take its edges that are not loop edges, in order. The positive side is `left`. A side of an edge has the room of the face stretch (`network.faces`) that holds the middle of the edge. It is outdoors when that room is open to the sky, or when it has no room and the other side has one. Join edges that follow each other (`previous.to === next.from`) with the same outdoor side. An edge with no room on either side gives nothing in this cycle.
 
@@ -153,6 +156,8 @@ The form of a room record is in `core/scene/scene-graph-open-to-sky.test.ts`.
 | A wall that ends free inside a ring with the purpose `courtyard`          | both sides                                           |
 | Three walls of the house with no fourth, so no room                       | both sides of each                                   |
 | A stub in the house with a stored custom outline that leaves the stub out | none: the ring of the walls decides, not the outline |
+
+Two cases need a room record: the wall in the `courtyard` ring and the stub under the custom outline. The rule of cycle 2 holds for both. The record lists the four walls of the room and the added wall that touches them, and the case also expects a room with its `recordId`. With only the four walls the record does not bind: the first case can then never pass, and the second passes even for code that reads the stored outline.
 
 **GREEN:** for such an edge, and for no other, ask whether its middle lies in a roofed room: some room of `derivePlanRooms(network)` with `geometry.rooms[index].openToSky !== true` whose ring and holes hold the point (`pointInRegion`). The two lists have the same order. Do not read `geometry.rooms[].polygon`. Derive the rings once for a call, and only when an edge needs them.
 
@@ -184,7 +189,9 @@ The form of a room record is in `core/scene/scene-graph-open-to-sky.test.ts`.
 
 **Test files:** new `engine/scene/outdoor-wall-faces.test.ts`, `core/scene/outdoor-faces.test.ts` (the `outdoorFaceAt` cases only).
 
-**Implementer may touch:** `core/scene/outdoor-faces.ts`, `core/index.ts`, new `engine/scene/outdoor-wall-sections.ts`, `engine/scene/wall-builder.ts`, `engine/scene/wall-prism.ts`, `engine/scene/surface-uvs.ts`.
+**Implementer may touch:** `core/scene/outdoor-faces.ts`, `core/index.ts`, new `engine/scene/outdoor-wall-sections.ts`, `engine/scene/wall-builder.ts`, `engine/scene/wall-prism.ts`, `engine/scene/surface-uvs.ts`. After the rebase also `engine/scene/wall-cut-top.ts` and `engine/scene/wall-opening-cut-top.ts`, for the call of the join only. The band over a bay is built with `wall-cut-top.ts` too, and it must not get the join.
+
+**File size:** `wall-builder.ts` has 292 of its 300 counted lines (measured before the rebase), so the join and its helpers go in `outdoor-wall-sections.ts`, and `wall-builder.ts` gains only the input field and the calls. If it still passes 300, move `buildJunctionFills` and `fillHeight` to `engine/scene/junction-fill-builder.ts` in the refactor commit.
 
 **Public signatures:**
 
@@ -223,7 +230,7 @@ outdoor?: OutdoorWalls
 
 **Fixtures:** none expected. The builder gets no faces from the scene view until cycle 6.
 
-**GREEN:** `outdoorFaceSection(section, floorId, paint)` returns the section with `ref: surfaceDrawnAs(paint, outdoorFaceDrawList(...))` and `pickRef: section.ref`. `withOutdoorFaces(sections, { host, path }, outdoor)` finds the middle of the edge, measures it along the host wall with `distanceAlongWall`, and maps each section whose `ref` is a wall face that `outdoorFaceAt` finds. Split `buildWallPrism` into the sections of a piece and the mesh of sections, so that `buildWalls` can put the join between them. `buildWallPrism` keeps its signature for the band over a bay. The floor id is `WallSceneNode.floorId`. Apply fact 2 in `withWallFaceUvs`. If the other lane has moved the sections of a cut wall into its own modules, put the join where the finished sections meet `withWallFaceUvs`.
+**GREEN:** `outdoorFaceSection(section, floorId, paint)` returns the section with `ref: surfaceDrawnAs(paint, outdoorFaceDrawList(...))` and `pickRef: section.ref`. `withOutdoorFaces(sections, { host, path }, outdoor)` finds the middle of the edge, measures it along the host wall with `distanceAlongWall`, and maps each section whose `ref` is a wall face that `outdoorFaceAt` finds. Split `buildWallPrism` into the sections of a piece and the mesh of sections, so that `buildWalls` can put the join between them. `buildWallPrism` keeps its signature for the band over a bay. The floor id is `WallSceneNode.floorId`. Apply fact 2 in `withWallFaceUvs`. If the other lane builds the sections of a cut wall in `wall-cut-top.ts` or `wall-opening-cut-top.ts`, call the join where the finished sections meet `withWallFaceUvs`.
 
 **Commits:** `test: draw the cladding of a wall on its outdoor faces only` / `feat: draw the cladding of a wall on its outdoor faces only`
 
