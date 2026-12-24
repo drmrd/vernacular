@@ -293,14 +293,18 @@ wall that face outdoors, and the entry under it is that wall's own cladding. The
 also gains `{ kind: 'story-exterior', floorId }`, which holds the cladding of every outdoor face of
 a story and belongs to no mesh.
 
-The click is the select click of the 3D view; there is no paint tool. The rule reads the whole
-wall or bay. When none of its outdoor faces has a cladding of its own, the target is the story.
-When any has one, a 3D click targets the exterior region of the clicked side, and a plan selection
-targets the first outdoor side or facet that has its own. A click on an outdoor face of the
-selected wall always makes the exterior region of that side active, as a second click on a roof
-narrows to one plane in the amendment above. A click on a face toward a room is unchanged. So is
-selecting a wall or bay with no outdoor face on the plan: the target is the whole left side of the
-wall, or of the first facet. A wall or bay with an outdoor face owns the story ref of its story at
-a selection change only when none of its outdoor faces has its own cladding, so the target
-survives the selection change after a click. The floor id of the story ref comes from the scene
-node of the wall. The spec has the full table. None of this is built yet.
+The click is the select click of the 3D view; there is no paint tool. The rule reads the story.
+When the story has no cladding, the target is the story. When it has, a 3D click targets the
+exterior region of the clicked side, and a plan selection targets the first outdoor side or facet
+that has its own cladding, or the first outdoor side or facet when none has. A story has cladding
+when the paint map holds its story entry, an own cladding on an outdoor side of one of its walls
+or bay facets, or an own entry on the outside of one of its gable walls. A click on an outdoor
+face of the selected wall always makes the exterior region of that side active, as a second click
+on a roof narrows to one plane in the amendment above. A click on a face toward a room is
+unchanged. So is selecting a wall or bay with no outdoor face on the plan: the target is the whole
+left side of the wall, or of the first facet. A wall or bay with an outdoor face owns the story
+ref of its story at a selection change when the story has no cladding, or when it was already the
+one selected entity. The target therefore survives the selection change after a click, and it
+stays while the wall or bay stays selected, even after a choice has clad the story. The floor id
+of the story ref comes from the scene node of the wall. The spec has the full table. None of this
+is built yet.

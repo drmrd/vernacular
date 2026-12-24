@@ -159,7 +159,9 @@ twice.
 
 ADR-0296 settled this section on 2026-12-24. It answers the open points of #1406, and it is what
 #1407 to #1412, #1651, #1697, and the wall-pattern part of #378 build against. A file and line
-named here refers to the code at the 0.5.0 release.
+named here refers to the code at the 0.5.0 release. The rule for the paint target follows a
+ruling of the same day: the first cladding on a story goes to the story, and a later one goes to
+one wall.
 
 A cladding is what the outside of a wall is finished in: stucco, brick in a bond, clapboard,
 shingles, board and batten. It is a finish, so it has no thickness and adds no geometry. The
@@ -170,6 +172,10 @@ section uses three terms.
 - The story cladding is the one finish that every outdoor face of a story draws unless the wall
   says otherwise.
 - A wall's own cladding is a finish stored for the outdoor faces of one side of one wall.
+
+A wall's own cladding covers the whole outdoor part of a side in the first release. Claddings
+that cover part of a wall, or run across several walls, come later as regions of their own; see
+"Cladding regions, later".
 
 ### Outdoor faces
 
@@ -381,7 +387,8 @@ has no row for those. A tee leaves both walls whole.
 
 One side of a wall has one own cladding, however many outdoor stretches the side has. A long
 wall that is brick on one stretch and shingled on another, with a room between them on that
-side, cannot be stored. The user draws it as two walls.
+side, cannot be stored. The user draws it as two walls. This is a limit of the first release and
+not of the design; see "Cladding regions, later".
 
 The JSON schema of `paint` keys entries by any string, so no field changes and no migration is
 needed. The first pull request that writes one of the two keys raises the schema revision and
@@ -395,6 +402,35 @@ the older build would show the house bare and say nothing. It keeps both keys wh
 because no repair removes a paint key it does not know (`core/repairs/`). The same pull request
 names the two keys in the `SurfaceTreatment` entry of
 `docs/specs/2026-06-10-vernacular-floor-plan-format.md`.
+
+### Cladding regions, later
+
+Both addresses tie a cladding to something else in the plan: one side of a wall, or a story. A
+house is not always clad that way. One wall can be brick up to the sill line and shingled above
+it, and one band of shingles can run across several walls. The design is meant to grow into
+cladding regions that do not depend on walls. That feature is not designed here. What is settled
+is how the two addresses leave room for it.
+
+- A cladding region would be a stored record of its own, with an id and an extent. The extent
+  names the stretches of outdoor wall that the region covers, on one wall or on several, and a
+  range of heights. Its finish would be an entry in `project.paint` under a ref of a new kind
+  that carries the region id, so a finish still has one home.
+- A region goes in front of the list that an outdoor face draws from. A piece of a face draws
+  the region that covers it, then the wall's own cladding, then the story cladding, then the
+  whole-side entry.
+- The two entries of the first release keep their keys and their meaning. The wall's own
+  cladding stays the finish of the whole outdoor part of one side. The story cladding stays the
+  finish of every outdoor face that nothing else covers. Both follow the rooms as the plan
+  changes, which a stored extent does not, so they remain as the layers under the regions.
+- A plan saved by the first release therefore needs no migration of its claddings. It opens with
+  the picture it had and with no regions. If the later design turns a wall's own cladding into a
+  region, the region covers the whole outdoor part of that side at every height and takes the
+  same treatment, so the conversion loses nothing.
+
+The `region` part of a `wall-face` ref is a different thing from a cladding region. It names a
+fixed part of one wall side, and `exterior` is its one value for cladding. The rule for the
+paint target, below, stores nothing. The design of regions can change it without touching a
+saved plan.
 
 ### Which surfaces take a cladding
 
@@ -669,67 +705,106 @@ arrangement and adds a rule for which surface becomes active.
 
 #### The paint target
 
-The rule reads the whole wall or bay. When none of its outdoor faces has a cladding of its own,
-the target is the story. When any has one, a 3D click targets the exterior region of the clicked
-side, and a plan selection targets the first outdoor side or facet that has its own.
+The first cladding chosen on a story goes to the whole story. After that, a choice goes to the
+selected wall or bay alone, unless "Applies to" is set to "This story". For the table this
+means: when the story has no cladding, the target is the story. When it has, a 3D click targets
+the exterior region of the clicked side, and a plan selection targets an outdoor side of the
+selected wall or bay.
 
-An outdoor face has a cladding of its own when `project.paint` holds an entry under the key of
-the exterior region of its side. An entry left on a side that has no outdoor face now does not
-count. Sides are read left before right, and facets by their index. The first facet of a bay is
-its first facet with an outdoor face.
+A story has cladding when `project.paint` holds any of these:
 
-| What the user does                                                     | Own cladding on any outdoor face of the wall or bay | Active paint surface                                                        |
-| ---------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------- |
-| 3D: clicks an outdoor face of a wall or bay that is not selected       | no                                                  | the `story-exterior` ref of the story                                       |
-| 3D: the same click                                                     | yes                                                 | the exterior region of the clicked side                                     |
-| 3D: clicks an outdoor face of the wall or bay that is already selected | either                                              | the exterior region of the clicked side                                     |
-| 3D: clicks a part of a wall face toward a room, or the band over a bay | does not matter                                     | the whole side, as today                                                    |
-| 3D: clicks the outside of a gable wall                                 | does not matter                                     | its own `gable-wall` ref, as today                                          |
-| Plan: selects a wall that has an outdoor face                          | no                                                  | the `story-exterior` ref of the story                                       |
-| Plan: the same selection                                               | yes                                                 | the exterior region of the first outdoor side that has its own              |
-| Plan: selects a wall with no outdoor face                              | does not matter                                     | the whole left side, as today                                               |
-| Plan: selects a bay that has an outdoor face                           | no                                                  | the `story-exterior` ref of the story                                       |
-| Plan: the same selection                                               | yes                                                 | the exterior region of the outdoor side of the first facet that has its own |
-| Plan: selects a bay with no outdoor face                               | does not matter                                     | the left side of its first facet by index, as today                         |
+- the entry of its `story-exterior` ref;
+- an own cladding on a side of a wall or of a bay facet of the story, where that side has an
+  outdoor face now;
+- an own entry on the outside of a gable wall of a roof of the story.
+
+A side has a cladding of its own when `project.paint` holds an entry under the key of its
+exterior region. A whole-side entry does not count. It is the paint of a project from before
+this work, and it sits under the story cladding in the draw order. An own cladding left on a
+side that has no outdoor face now does not count either, and neither does the gable of a porch
+roof, which takes a color only. Sides are read left before right, and facets by their index. The
+first facet of a bay is its first facet with an outdoor face.
+
+| What the user does                                                     | The story has cladding | Active paint surface                                                                                                    |
+| ---------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 3D: clicks an outdoor face of a wall or bay that is not selected       | no                     | the `story-exterior` ref of the story                                                                                   |
+| 3D: the same click                                                     | yes                    | the exterior region of the clicked side                                                                                 |
+| 3D: clicks an outdoor face of the wall or bay that is already selected | either                 | the exterior region of the clicked side                                                                                 |
+| 3D: clicks a part of a wall face toward a room, or the band over a bay | does not matter        | the whole side, as today                                                                                                |
+| 3D: clicks the outside of a gable wall                                 | does not matter        | its own `gable-wall` ref, as today                                                                                      |
+| Plan: selects a wall that has an outdoor face                          | no                     | the `story-exterior` ref of the story                                                                                   |
+| Plan: the same selection                                               | yes                    | the exterior region of its first outdoor side that has its own cladding, or of its first outdoor side if none has       |
+| Plan: selects a wall with no outdoor face                              | does not matter        | the whole left side, as today                                                                                           |
+| Plan: selects a bay that has an outdoor face                           | no                     | the `story-exterior` ref of the story                                                                                   |
+| Plan: the same selection                                               | yes                    | the exterior region of the outdoor side of its first facet that has its own cladding, or of its first facet if none has |
+| Plan: selects a bay with no outdoor face                               | does not matter        | the left side of its first facet by index, as today                                                                     |
+| Plan: selects the wall or bay that is already selected                 | either                 | the surface that is active stays                                                                                        |
+| Chooses a cladding while the wall or bay stays selected                | either                 | the surface that is active stays                                                                                        |
 
 "Plan" stands for every way to select one wall or bay without clicking a face of it. Most houses
-have one cladding for a story, which is why a wall with none of its own sends the choice to its
-story. A second click on the selected wall narrows the target to that wall, as a second click on
-a roof narrows it to one plane (ADR-0271).
+have one cladding for a story, which is why the first choice on a bare story goes to the story.
+Once the story is clad, a person who selects one wall and chooses a cladding means that wall: a
+stuccoed rear wall, or a bay in wood on a brick house. On a bare story a second click on the
+selected wall narrows the target to that wall, as a second click on a roof narrows it to one
+plane (ADR-0271).
 
-The story rows arrive with the story controls in #1412. Until then a 3D click on an outdoor face
-always gives the exterior region of the clicked side. A plan selection of a wall or bay with no
-cladding of its own gives the exterior region of its first outdoor side.
+The target is set when a wall or bay is clicked in 3D or becomes the selection. It is not set
+again while that wall or bay stays selected. This matters right after the first choice. On a
+bare story the user clicks a wall, chooses brick, looks at the house, and chooses clapboard. The
+first choice gave the story a cladding. The second must still go to the story, and the wall
+must not get an entry of its own. A new target comes only with a click on a face in 3D, with the
+selection of another wall or bay, or with a change of "Applies to".
 
-A garden wall shows why the rule cannot read one side alone. Say it has its own cladding on the
-left only, and the user clicks the right. If the click read the right side alone, it would target
-the story. The selection that follows would find that the wall has a cladding of its own, take
-the story target away, and jump to the left face, which the user did not click. Read as a whole,
-the wall gives the right side at the click, and the selection keeps it.
+"Applies to" is the way back to the story. On a clad story every wall starts on "This wall".
+Choosing "This story" on any wall or bay with an outdoor face makes the story the target, and
+the next choice changes the story cladding.
+
+The rows for a story with no cladding arrive with the story controls in #1412. Until then the
+table is built as if every story had cladding. A 3D click on an outdoor face gives the exterior
+region of the clicked side. A plan selection gives the exterior region of the first outdoor side
+that has its own cladding, or of the first outdoor side.
+
+The click and the selection that follows it ask the same question about the same story, so they
+cannot disagree. A garden wall shows what that prevents. Say it has its own cladding on the left
+only, and the user clicks the right. The story has cladding, so the click gives the right side,
+and the selection keeps it, because a wall owns every `wall-face` ref of its own. A rule that
+read the clicked side alone at the click and the whole wall at the selection would send the
+click to the story and then jump to the left face, which the user did not click.
 
 What has to change in the code for the table to hold:
 
-- One function in `core/paint/` answers whether any outdoor face of a wall or bay has a cladding
-  of its own. The click and the selection both ask it, so they cannot disagree.
+- One function in `core/paint/` answers whether a story has cladding. It takes the paint map,
+  the floor id, the outdoor faces of the story, and the gable walls of its roofs. The click and
+  the selection both ask it.
 - The section of an outdoor face carries the exterior-region ref as the ref a click picks (step
-  2 under "The 3D view"). When the wall or bay is not selected and has no cladding of its own,
+  2 under "The 3D view"). When the wall or bay is not selected and its story has no cladding,
   `paintTargetFor` in `bridge/react/scene-selection.tsx` turns that ref into the story ref.
   `wholeSurfaceOf` cannot do that, as it does for a roof by dropping the edge id, because a
   `wall-face` ref has no floor id. `paintTargetFor` therefore gains the paint map, and the wall
-  nodes and the plan geometry of the scene graph. The floor id of the story ref is the `floorId`
-  of the wall node whose id is `wall:` plus the `wallId` of the ref. A facet of a bay is such a
-  node too.
+  nodes, the roof nodes, and the plan geometry of the scene graph. The floor id of the story ref
+  is the `floorId` of the wall node whose id is `wall:` plus the `wallId` of the ref. A facet of
+  a bay is such a node too.
 - After the click the selection changes, and `paintTargetForSelection` keeps the active surface
   only when the selected entity owns it. A wall owns its `wall-face` refs with any region, as
   today (`isSurfaceOfEntity`), and a bay owns those of its facets (`isFacetFaceOfBay`). A wall
-  or bay that has an outdoor face also owns the `story-exterior` ref of its own story at a
-  selection change, but only when none of its outdoor faces has its own cladding. The condition
-  matters when the story ref is still active from another wall: a wall with its own cladding does
-  not keep it, and the plan rows of the table apply.
-- `isSurfaceOfSelection` in the same file serves "apply texture" in the library, and there the
-  condition does not hold. It accepts the `story-exterior` ref of the story of any selected wall
-  or bay that has an outdoor face, whether or not it has its own cladding. Otherwise choosing
-  "This story" on a wall with its own cladding would turn "apply texture" off.
+  or bay that has an outdoor face also owns the `story-exterior` ref of its own story in two
+  cases. The first is that the story has no cladding, which keeps the target that a click on a
+  bare story sets. The second is that the wall or bay was already the one selected entity before
+  the change. When neither holds, the story ref is left over from another wall of a clad story,
+  and the plan rows of the table apply.
+- The second case is needed because the selection store builds a new set on every `select`
+  (`bridge/selection/selection-store.ts`), and a click on the plan selects what it hits whether
+  or not it was selected (`editor/plan/use-plan-selection.ts`). A plan click on the selected
+  wall therefore runs the rule again, and by then the first choice has clad the story. The hook
+  that runs the rule (`useEntitySurfaceBridge`, `editor/paint/use-entity-surface-bridge.ts`)
+  remembers the one entity it last ran for and passes it on.
+- That hook runs when the selection changes and not when the paint changes. It reads the scene
+  graph inside its effect today. It reads the paint map and the plan geometry the same way, so
+  that a cladding choice does not run the rule.
+- `isSurfaceOfSelection` in `editor/paint/entity-surface.ts` serves "apply texture" in the
+  library, and there neither condition applies. It accepts the `story-exterior` ref of the story
+  of any selected wall or bay that has an outdoor face. Otherwise choosing "This story" on a
+  clad story would turn "apply texture" off.
 - `wallFaceForSelection` gives the plan rows of a wall in place of the left face, and
   `bayPaintTarget` gives those of a bay.
 - The outside of a gable wall keeps its own ref through the click. Keeping it through the
@@ -754,8 +829,8 @@ come from the faces of the wall:
 
 The usual outside wall therefore shows Outside and one letter. A partition shows A and B, as
 today. Choosing a letter makes the whole side the active surface. Choosing Outside gives what a
-first 3D click on that side gives: the story when no outdoor face of the wall has its own
-cladding, and the exterior region of that side when any has. The switch shows Outside when the
+first 3D click on that side gives: the story when the story has no cladding, and the exterior
+region of that side when it has. The switch shows Outside when the
 active surface is the exterior region of a side or the `story-exterior` ref. The story ref names
 no side, so the section keeps the side in its own state and starts on the first side with an
 outdoor face. On a garden wall it therefore shows Outside A after a click on either face that
@@ -765,15 +840,22 @@ Under Outside the section holds, from the top:
 
 1. "Applies to", with "This story" and "This wall", like "Applies to" in the roof's Finish
    section. It shows "This story" when the active surface is the `story-exterior` ref and "This
-   wall" when it is the exterior region, so it starts on the value the table gives. Choosing the
-   other value makes that surface active.
+   wall" when it is the exterior region, so it starts on the value the table gives: "This story"
+   on a story with no cladding, "This wall" on a clad one. Choosing the other value makes that
+   surface active. "This story" is how the story cladding is changed later, from any wall of the
+   story that has an outdoor face.
 2. The cladding picker: "Plain color" and then the entries of the family, each with a swatch
    (#1618).
 3. The color, the mortar color for brick and stone, and the size field.
 4. The sheen picker, for a plain color only, and the installed texture picker, both as today.
-5. With "This wall" active and no own cladding on the side: a line that says the side draws the
-   cladding of its story. Any choice in the controls then writes the side's own entry. With an
-   own cladding on the side: a button "Use the story's cladding", which removes that entry.
+5. With "This wall" active and no own cladding on the side: the controls above show what the
+   side draws, which is the first entry of its list in "Where a cladding is stored", and a line
+   says that the side shows the cladding of its story. A side that draws an old whole-side entry
+   or nothing has no such line. A choice in the cladding picker writes the side's own entry. A
+   change of one value, such as the color, writes the own entry as a copy of what the side draws
+   with that value changed, so a wall that shows the story's brick gets the same brick in the
+   new color. With an own cladding on the side: a button "Use the story's cladding", which
+   removes that entry.
 6. With "This story" active: a button "Remove the story's cladding" when the story has one, a
    button "Apply to every story", and, when walls of the story have their own cladding, a line
    with their count and a button "Reset them".
@@ -1018,20 +1100,20 @@ Walls stay bare geometry with an optional construction-profile reference. A thir
 
 ### Build order
 
-| Step | Issue | What it builds                                                                                                                                                                                                                                                                                  |
-| ---- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | #1407 | `outdoorFaces` from the plan geometry with the named cases, the `story-exterior` ref and the `exterior` region with their keys, `outdoorFaceDrawList`, and `surfaceDrawnAs` over a list.                                                                                                        |
-| 2    | new   | The 3D view draws an outdoor face by the list: the wall builder and the ref a click picks, the reuse check, the strip between stories, the gable list, the band over a bay left as it is, and a baseline of a tee on a clad wall.                                                               |
-| 3    | #1408 | The registry with its entries other than brick, the `plain`, `laps`, and `battens` motifs, `patternFamilyFor(surface)`, the Outside option for one wall, the paint target table without its story rows, the color rule, "Plain color" for every family, and the raise of the schema revision.   |
-| 4    | #1618 | The swatches of the pattern pickers.                                                                                                                                                                                                                                                            |
-| 5    | #1410 | The `bond` motif, the five brick entries, and the mortar color.                                                                                                                                                                                                                                 |
-| 6    | #1409 | The band on the plan and the mark of the active outdoor faces.                                                                                                                                                                                                                                  |
-| 7    | #1412 | The story rows of the paint target table, "Applies to" with the story, "Use the story's cladding", "Remove the story's cladding", `paint/set-entries` with "Apply to every story" and "Reset them", the copy when a story is added, and the removal of the story entry when a story is deleted. |
-| 8    | new   | The Finish section of the bay inspector, with "Apply to all facets".                                                                                                                                                                                                                            |
-| 9    | #1411 | Baselines of a clad building: a corner, a tee, two stories, a gable, a bay, a courtyard, and each motif kind.                                                                                                                                                                                   |
-| 10   | #1651 | Sills and lintels that follow the cladding.                                                                                                                                                                                                                                                     |
-| 11   | #1697 | The masonry claddings on a chimney stack.                                                                                                                                                                                                                                                       |
-| 12   | #1616 | The gable wall in the inspector, with its target kept through the selection change.                                                                                                                                                                                                             |
+| Step | Issue | What it builds                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | #1407 | `outdoorFaces` from the plan geometry with the named cases, the `story-exterior` ref and the `exterior` region with their keys, `outdoorFaceDrawList`, and `surfaceDrawnAs` over a list.                                                                                                                                                                                                                                                      |
+| 2    | new   | The 3D view draws an outdoor face by the list: the wall builder and the ref a click picks, the reuse check, the strip between stories, the gable list, the band over a bay left as it is, and a baseline of a tee on a clad wall.                                                                                                                                                                                                             |
+| 3    | #1408 | The registry with its entries other than brick, the `plain`, `laps`, and `battens` motifs, `patternFamilyFor(surface)`, the Outside option for one wall, the rows of the paint target table for a story that has cladding, the color rule, "Plain color" for every family, and the raise of the schema revision.                                                                                                                              |
+| 4    | #1618 | The swatches of the pattern pickers.                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 5    | #1410 | The `bond` motif, the five brick entries, and the mortar color.                                                                                                                                                                                                                                                                                                                                                                               |
+| 6    | #1409 | The band on the plan and the mark of the active outdoor faces.                                                                                                                                                                                                                                                                                                                                                                                |
+| 7    | #1412 | The rows of the paint target table for a story with no cladding, the target that stays while a wall or bay stays selected, "Applies to" with the story, the controls of a wall that shows the cladding of its story, "Use the story's cladding", "Remove the story's cladding", `paint/set-entries` with "Apply to every story" and "Reset them", the copy when a story is added, and the removal of the story entry when a story is deleted. |
+| 8    | new   | The Finish section of the bay inspector, with "Apply to all facets".                                                                                                                                                                                                                                                                                                                                                                          |
+| 9    | #1411 | Baselines of a clad building: a corner, a tee, two stories, a gable, a bay, a courtyard, and each motif kind.                                                                                                                                                                                                                                                                                                                                 |
+| 10   | #1651 | Sills and lintels that follow the cladding.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 11   | #1697 | The masonry claddings on a chimney stack.                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 12   | #1616 | The gable wall in the inspector, with its target kept through the selection change.                                                                                                                                                                                                                                                                                                                                                           |
 
 Steps 2 and 3 can be built side by side after step 1, but step 2 merges first, because the 3D
 rows of the paint target table read the ref that step 2 puts on an outdoor face. Until step 3
@@ -1056,7 +1138,9 @@ removal of the story entry in `removeFloorHandler` belongs to step 7, with the c
 - Period brick sizes, as registry entries or as a size choice beside the bond.
 - Claddings on porch piers, which need texture coordinates first.
 - The strip between stories toward a courtyard, which needs an outer face there first.
-- Two own claddings on one side of one wall.
+- Cladding regions that do not depend on walls: several claddings on one side of a wall, such as
+  brick to the sill line with shingles above, and one cladding that runs across adjacent walls.
+  See "Cladding regions, later".
 - A cladding that is offset from the structural face, such as a rain screen. It would need an
   address of its own.
 - Finishes on the exported plan.
