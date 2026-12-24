@@ -85,7 +85,7 @@ ref" of [[ADR-0130-finishes-system-architecture]], and it does not replace that 
 treatment seam, the registry for each surface family, and the split between structure and finish
 all stand. ADR-0130, ADR-0056, ADR-0237, and ADR-0270 carry dated notes that point here.
 
-Five choices in it were the owner's to make. One is ruled, and decision 5 follows the ruling:
+Five choices in it were left open. One is settled, and decision 5 follows it:
 the first cladding chosen on a story applies to the story, and a later one applies to one wall.
 The other four stand as working defaults, and the record is revised if a ruling differs:
 
@@ -259,8 +259,9 @@ One table in the spec gives the active paint surface for every way to reach a wa
 The target is set when a wall or bay is clicked in 3D or becomes the selection, and it is not
 set again while that wall or bay stays selected. A person who clicks a wall on a bare story and
 tries brick and then clapboard changes the story both times, although the first choice has
-already clad the story. A new target comes with a click on a face in 3D, the selection of
-another wall or bay, or a change of "Applies to".
+already clad the story. A new target comes with a click on a face in 3D, with a wall or bay that
+becomes the selection, or with a choice in the inspector ("Wall face", the facet of a bay, or
+"Applies to"). Undo, redo, and removing a cladding do not set it.
 
 Sides are read left before right. The floor id of the story ref comes from the scene node of the
 wall. A wall or bay with an outdoor face owns the story ref of its story at a selection change in
@@ -269,7 +270,10 @@ second case exists because the selection store makes a new set on every `select`
 click on the selected wall runs the selection rule again. The click and the selection ask the
 same question about the same story, so a target that a click sets survives the selection change
 that follows it. The hook that runs the rule reads the paint inside its effect, so a cladding
-choice does not run it. "Apply texture" in the library is less strict: it accepts the story ref
+choice does not run it. An empty or multiple selection clears the target. Without that, a wall
+selected again would keep its old target, because it owns it. The clear holds for every kind of
+surface, so a ceiling, one plane of a roof, or the second side of a wall has to be chosen again
+after Escape. "Apply texture" in the library is less strict: it accepts the story ref
 for any selected wall or bay with an outdoor face, so that "This story" stays usable on a clad
 story.
 
@@ -390,15 +394,16 @@ stores leaves room for it.
   map stays the one home of a finish (ADR-0056).
 - A region goes in front of the list of decision 3. A piece of an outdoor face draws the region
   that covers it, then the wall's own cladding, then the story cladding, then the whole-side
-  entry. `outdoorFaceDrawList` gains the regions at its head, and its readers do not change.
+  entry. `outdoorFaceDrawList` gains the regions at its head. The list is then asked for a
+  piece of a face, so its readers pass the piece and the 3D view cuts the face at the region's
+  edges. No stored key changes.
 - The two entries keep their keys and their meaning. The wall's own cladding stays the finish of
   the whole outdoor part of one side, and the story cladding stays the finish of every outdoor
   face that nothing else covers. Both follow the rooms as the plan changes, which a stored
   extent does not, so they remain as the layers under the regions.
 - A plan saved by the first release needs no migration of its claddings. It opens with the
-  picture it had and with no regions. If the later design turns a wall's own cladding into a
-  region, that region covers the whole outdoor part of the side at every height with the same
-  treatment, so the conversion loses nothing.
+  picture it had and with no regions. The two entries are never turned into regions. They stay
+  under them, so a cladding on a side that has no outdoor face now is kept too.
 
 Nothing changes in a key or a name now. Three changes were weighed and not made.
 
@@ -478,6 +483,9 @@ replace it without touching a saved plan.
 - The strip between stories is not clad toward a courtyard.
 - A color pick on a patterned floor or roof no longer makes it a solid color. Tests of that
   behavior change with #1408.
+- The paint target is cleared when the selection becomes empty or holds several entities. Today it
+  stays, and tests in `entity-surface.test.ts` and `use-entity-surface-bridge.test.tsx` pin that.
+  They change with #1408.
 - `patternFamilyFor` changes its parameter, so its callers and `surface-patterns.test.ts` change.
 - Deleting a wall leaves its own cladding in the store, as it leaves its whole-side paint today.
   #1323 tracks the cleanup of leftover paint.

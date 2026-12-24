@@ -305,6 +305,9 @@ unchanged. So is selecting a wall or bay with no outdoor face on the plan: the t
 left side of the wall, or of the first facet. A wall or bay with an outdoor face owns the story
 ref of its story at a selection change when the story has no cladding, or when it was already the
 one selected entity. The target therefore survives the selection change after a click, and it
-stays while the wall or bay stays selected, even after a choice has clad the story. The floor id
+stays while the wall or bay stays selected, even after a choice has clad the story. An empty or
+multiple selection clears the target, whatever its kind. That ends an effect which the amendment
+of 2026-11-15 names: a wall selected again after Escape no longer opens on the side that was
+active. The floor id
 of the story ref comes from the scene node of the wall. The spec has the full table. None of this
 is built yet.
