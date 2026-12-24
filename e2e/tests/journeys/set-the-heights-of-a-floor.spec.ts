@@ -29,11 +29,15 @@ interface StoredFloor {
 const inTenthsOfAMillimeter = (mm: number) => Math.round(mm * TENTHS_PER_MM) / TENTHS_PER_MM
 
 // The elevation and the ceiling height of every floor of the stored project, read through the
-// storage hook. The inspector shows no elevation, so this is where the upper floor shows.
+// storage hook. The inspector shows no elevation, so this is where the upper floor shows. A read in
+// the middle of a save can fail, and then it counts as no floors, so that a poll reads again.
 async function storedHeights(page: Page, id: string) {
   const path = `${id}/vernacular.json`
   const files = await page.evaluate(
-    (projectId) => window.vernacularE2eStorage!.storedFilesOfProject(projectId),
+    (projectId) =>
+      window
+        .vernacularE2eStorage!.storedFilesOfProject(projectId)
+        .catch((): Record<string, string> => ({})),
     id,
   )
   const { floors } = JSON.parse(files[path] ?? '{"floors":[]}') as { floors: StoredFloor[] }
@@ -76,8 +80,13 @@ test('sets the ceiling and story height of a floor, moves the floor above, and u
   const startStory = await story.inputValue()
   const startStructure = await structure.inputValue()
   const id = await projectIdOfAddress(page)
-  await expect.poll(() => storedHeights(page, id)).toHaveLength(2)
-  const start = await storedHeights(page, id)
+  let start: Awaited<ReturnType<typeof storedHeights>> = []
+  await expect
+    .poll(async () => {
+      start = await storedHeights(page, id)
+      return start
+    })
+    .toHaveLength(2)
   const [ground, upper] = start
   const withTheNewCeiling = [{ ...ground!, ceiling: NEW_CEILING_MM }, upper!]
   const withTheNewStory = [withTheNewCeiling[0]!, { ...upper!, elevation: NEW_STORY_MM }]
