@@ -35,7 +35,8 @@ tint }`. The third replaces the shape ADR-0056 reserved (`assetRef`, `repeatMm`,
 - 2D rendering of paint on the plan (a color band along a wall face, a floor fill) and 3D
   rendering through a material provider (`engine/materials/surface-material-provider.ts`) that
   keys a material by surface and reads `resolveSurfacePaint` (ADR-0067).
-- Per-room floor color and a 3D-selectable floor surface (#205, closed).
+- One floor color for each story and a 3D-selectable floor surface (#205, closed). Finishes for
+  a single room are #1560 and #1561 (ADR-0298).
 - Floor wearing-surface finishes (#377, closed; PR #385). This is the first material-backed
   treatment: a floor-pattern registry (`core/registries/floor-patterns.ts`) of wood plank,
   ceramic tile, and parquet, mapped to the `pattern` treatment variant, resolved through
@@ -93,7 +94,7 @@ needs no change in the engine.
 
 ## Relationship to #205
 
-#205 (per-room floor color and texture, closed) and #377 (floor wearing-surface finishes,
+#205 (floor color and texture, closed) and #377 (floor wearing-surface finishes,
 closed) are one coherent floor-treatment flow, not two parallel features. #205 shipped the
 `solid` treatment and the 3D-selectable floor surface. #377 added material finishes on that
 same `floor` `SurfaceRef`, through the same `project.paint` store, as the `pattern` variant.
@@ -101,6 +102,10 @@ The finishes system is the generalization of #205's color-or-texture into the
 `SurfaceTreatment` union: a solid color is one variant, a material finish is another, both on
 the same surface and store. The wall slices follow the same rule. No surface gets two finish
 mechanisms.
+
+#205 gave each story one floor color, which every room on the story shares. A room's own floor and
+ceiling finish is #1560 (the model, the commands, and the format) and #1561 (the views and the
+inspector). It uses the same store and the same union, and ADR-0298 records it.
 
 ## Floor finishes (delivered)
 

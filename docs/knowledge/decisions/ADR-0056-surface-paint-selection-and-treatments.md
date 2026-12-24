@@ -32,6 +32,7 @@ related:
     decisions/ADR-0086-near-wall-transparency,
     decisions/ADR-0224-one-3d-pick-gives-the-selection-and-the-paint-target,
     decisions/ADR-0220-wall-fade-by-camera-distance,
+    decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
   ]
 sourceFiles:
   [
@@ -39,6 +40,7 @@ sourceFiles:
     docs/specs/2026-06-10-editor-experience-makeover.md,
     core/model/paint.ts,
     core/paint/resolve-surface-paint.ts,
+    core/paint/room-finish.ts,
     core/commands/handlers/paint-commands.ts,
     core/migrations/schema/add-surface-treatment.ts,
     bridge/selection/surface-selection-store.ts,
@@ -311,3 +313,15 @@ of 2026-11-15 names: a wall selected again after Escape no longer opens on the s
 active. The floor id
 of the story ref comes from the scene node of the wall. The spec has the full table. None of this
 is built yet.
+
+## Amendment 2026-12-24: a room's floor and ceiling are surfaces
+
+[[ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record]]
+adds two surface kinds, `room-floor` and `room-ceiling`, which name the floor and the ceiling of one
+room. Their entries are stored under a key made from the room's record id. A room surface with no
+entry of its own shows the entry of its story, under the `floor` or `ceiling` key.
+`resolveSurfacePaint` applies that rule, and `ownSurfacePaint` gives only the entry of the surface
+itself.
+
+The paint target of a selected room does not change here. It is still the floor or the ceiling of the
+whole story, until the views and the inspector take the new surfaces with #1561.

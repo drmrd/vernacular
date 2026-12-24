@@ -15,6 +15,7 @@ related:
     decisions/ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back,
     decisions/ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending,
     decisions/ADR-0202-overlapping-walls-share-one-edge-and-drawing-over-a-wall-merges,
+    decisions/ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record,
     decisions/ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name,
   ]
 sourceFiles:
@@ -23,6 +24,7 @@ sourceFiles:
     core/model/types.ts,
     core/model/paint.ts,
     core/commands/handlers/room-commands.ts,
+    core/commands/handlers/empty-room-record.ts,
     core/commands/handlers/register-all-project-commands.ts,
     core/migrations/schema/rekey-room-overrides.ts,
     core/migrations/schema/room-records.ts,
@@ -37,7 +39,7 @@ sourceFiles:
     docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md,
   ]
 status: current
-updated: 2026-12-14
+updated: 2026-12-24
 ---
 
 # ADR-0203: A room keeps its data in a stored room record that binds to its room by wall faces first and an anchor second
@@ -137,6 +139,12 @@ the shared centerline); repairing the binding in the command step from the rooms
 history); admitting any room with half the faces when no room holds the anchor (this undoes the
 2026-11-23 condition: the neighbor of an opened room would take the name).
 
+Amendment (2026-12-24), a record with no field: [[ADR-0298-a-rooms-own-floor-and-ceiling-finish-is-a-paint-entry-keyed-by-its-room-record]]
+stores a room's own floor or ceiling finish as a paint entry that names the room's record, so a
+record can now be needed while it holds no field. The section "Room ids and the life of a record"
+says when an empty record stays. It said before that a record whose last field is cleared is
+removed, and that records exist only while they hold something the user entered.
+
 ## Context
 
 A room's id is the sorted ids of its bounding walls (`core/topology/rooms.ts`). The user's data for a
@@ -232,10 +240,12 @@ set. ADR-0179 and the command layer redesign the place it is registered.
   from its faces. The plan fixes the forms `room:record:<recordId>` and `room:faces:<faces>`, where
   `<faces>` is the sorted list of `<wallId>:<side>` joined with `|`. The faces id differs from every
   record id, and it differs for the two halves of a divided round room, because faces carry a side.
-- The first command that sets a field on a room creates its record, with an id fixed when the command
-  is made, so redo gives the same record.
-- A record whose last field is cleared is removed. Records exist only while they hold something the
-  user entered.
+- The first command that sets a field on a room, or gives it a floor or ceiling finish of its own,
+  creates its record, with an id fixed when the command is made, so redo gives the same record.
+- A record stays while a paint entry names it. A command that leaves a record with no field and no
+  paint entry removes it, unless another record would then take the room. That happens after two
+  rooms merge: the record that was set aside would put the data of a room that is gone on the merged
+  room (ADR-0298).
 - The room commands take the record id, or the room's current id when it has no record yet. The
   lookups in `core/architecture-era/` do the same.
 - The application never deletes an unbound record. The cost is that a name can come back: a user who

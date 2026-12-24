@@ -310,7 +310,9 @@ surface of the format.
   the record was last bound (each a `wallId` and an optional `side`, `positive` or `negative`), and
   an optional `anchor`, a point inside the room in plan millimeters. It holds the optional fields
   `name`, `customPolygon`, `purpose` (a registry id), `subPurpose`, `periodOverride`,
-  `styleOverride`, `ceilingHeight`, and `extensions`. A reader binds each record to a derived room
+  `styleOverride`, `ceilingHeight`, and `extensions`. A record can hold none of them, and a reader
+  keeps such a record: a `paint` entry can name it, or it can hold a merged room that another record
+  would otherwise take (ADR-0298). A reader binds each record to a derived room
   by its faces first and its anchor second, and a record that binds no room is kept (ADR-0203).
   A face with no `side` matches either face of its wall when a reader scores faces. A record
   whose faces all lack a `side` and that has no `anchor` is the exception: it binds only to the
@@ -332,7 +334,14 @@ surface of the format.
   schema version 18, revision 2 (ADR-0250). A reader at revision 1 or below reads a revision 2
   file tolerantly, but a `tiled-image` entry matches none of the kinds it knows, so the file fails
   the check and is refused, with the stored file left as it is. The repairs of ADR-0190 do not
-  apply to a Document from a higher revision.
+  apply to a Document from a higher revision. The finish of a whole story is stored under
+  `floor:<floorId>` and `ceiling:<floorId>`. One room's own finish is stored under
+  `room-floor:<roomRecordId>` and `room-ceiling:<roomRecordId>`, where the record id is the whole rest
+  of the key, colons included. For that room, the room entry replaces the entry of its story. A
+  reader keeps an entry whose room record is missing and otherwise ignores it. The room keys are
+  schema version 19, revision 7, which changes only the description of `paint` and adds no field
+  (ADR-0298). A reader at revision 6 or below keeps the room entries and shows the finish of the
+  story.
 
 ### 4.2 Normative invariants
 
