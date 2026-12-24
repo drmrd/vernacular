@@ -89,14 +89,25 @@ finish creates.
 | The wall to a room with no record is deleted                | Covers the whole merged room.                                                                                                                                                                                                  |
 | The wall between two rooms with their own finish is deleted | The merged room shows one of the two: that of the record that keeps the larger share of its wall faces, and on a tie the one stored first. The other record and entry stay stored, and drawing the wall again gives both back. |
 | Then "Same as all rooms" on the merged room                 | Shows the story finish. See the note below.                                                                                                                                                                                    |
+| Then a purpose of the merged room is set and cleared        | Still shows the story finish. See the note below.                                                                                                                                                                              |
 | The story is deleted                                        | Records and entries stay stored and show nowhere. One undo brings all back.                                                                                                                                                    |
 
 **Note on the merged room.** `main` binds records on each derivation. If the record that holds the
 merged room is removed, the record that was set aside takes the room at once. For the room commands
-that is today's behavior: clear the last field of a merged room, and the name of the other former
-room appears. For a finish it would mean that "back to the finish of all rooms" shows the finish of
-a room that is gone. So clearing a finish removes an empty record only when no other record would
-then take its room (decision 5). The room commands keep their present behavior on this point.
+that is the behavior of `main`: clear the last field of a merged room, and the fields of the other
+former room appear. For a finish it would mean that "back to the finish of all rooms" shows the
+finish of a room that is gone. So an empty record is removed only when no other record would then
+take its room (decision 5).
+
+The rule holds for the room commands too. An earlier form of this plan left them as they were on
+`main`, with only the room name in mind. The review of cycle 4 showed what that does once rooms
+have finishes: go back to the story finish in a merged room, set a purpose, clear it, and the floor
+changes to the finish of the other former room. The same three steps in another order kept the
+story finish. A room command now keeps an empty record under the same rule as the clear of a
+finish, so the result does not depend on which command empties the record. For a merged room
+without any finish this also changes what `main` does: clearing the last field leaves the room
+without that field, and the fields of the other former room come back only with the wall. The
+correction at the end of cycle 4 has the tests.
 
 ## Global constraints
 
@@ -192,10 +203,11 @@ the code.
    finish, pattern, and texture pickers dispatch what they dispatch today.
 5. Assigning to a room with no record creates the record inside the same command (no name, no
    other field), with the id fixed when the command is created, so the command gives the same
-   document on every copy it is applied to. Clearing a room's last finish removes a record that
-   holds nothing else, unless another stored record would then take the room. The room commands keep
-   a record that a finish names, even when its last field is cleared. A wall command never copies or
-   removes a finish.
+   document on every copy it is applied to. A record that holds no field and that no finish names
+   is removed, unless another stored record would then take its room. That one rule serves the
+   clear of a room's last finish and the room commands that clear a record's last field, so a room
+   command keeps a record that a finish names, and keeps the empty record of a merged room. A wall
+   command never copies or removes a finish.
 6. An entry that no room uses (its record is unbound, or its story was removed) stays in the map
    and shows nowhere, the way a wall-face entry of a deleted wall does today. Roofs, porches,
    chimneys, and bay facets do drop their paint when they are removed, but each of those is removed
@@ -529,6 +541,31 @@ asks `roomRecordHasFinish(state.paint, target.recordId)`; nothing else changes t
 
 **Commits:** `test: remove a room's finish in one undo step and keep its record while in use`,
 `feat: remove a room's finish and the record it leaves empty`, `refactor: ...`.
+
+**Correction after the review: one rule for an empty record.** The GREEN above left
+`updateRoomRecord` without the question "would another record take the room", so a room command
+could bring back the finish of a former room (see the note on the merged room).
+
+- **RED** (`test: keep the empty record of a merged room when a room command empties it`):
+  in `core/commands/room-finish-removal.test.ts`, the merged room of review focus 2 with the steps
+  clear the floor, set the purpose `kitchen`, clear the purpose, and the same steps with the clear
+  of the floor last. Both end with the story finish on the merged room, the left record on it, and
+  both records stored. The first order fails before the fix. In
+  `core/commands/room-record-edit-table.test.ts`, with no paint at all: two rooms whose records hold
+  only a purpose, the partition removed, the purpose of the merged room cleared. The room keeps its
+  record, has no purpose, and both records are stored. It fails before the fix.
+- **Implementer may touch:** `core/commands/handlers/room-commands.ts`,
+  `core/commands/handlers/room-finish-record.ts`, and one new module beside them that both import.
+- **GREEN** (`fix: keep the empty record of a merged room when a room command empties it`): move the
+  two questions "does a finish name the record" and "would another stored record take its room" out
+  of `room-finish-record.ts` into a module that imports neither handler file, as one predicate over
+  the project and a stored record (`room-finish-record.ts` imports `room-commands.ts`, so the
+  predicate cannot stay where it is). `dropUnusedRoomRecord` and the remove-when-empty branch of
+  `updateRoomRecord` both ask it. In `updateRoomRecord` the branch applies only to a record that is
+  already stored, and it asks the question against the stored list before the patch; a record that
+  must stay is stored with the patch applied, so the cleared field is gone. Nothing else changes:
+  a room that is not merged still loses its empty record, and the cases of
+  `room-commands.test.ts` and `room-commands-fields.test.ts` pass unchanged.
 
 ### Cycle 5: the finish follows its room through wall edits
 
@@ -925,14 +962,16 @@ All in pull request 1 except the last line. Each passes the `humanizer` skill, t
   this plan and the files of cycles 1 to 6). Issue #1560 names the
   number that was reserved before, ADR-0253; ADR-0298 replaces it. `docs: record how a room's own floor and ceiling finish is stored`.
 - **ADR-0203, amendment** (section "Room ids and the life of a record"): a record stays while a
-  paint entry names it, and removing a room's last finish removes a record that holds nothing else,
-  unless another record would then take the room.
+  paint entry names it. A record that holds no field and that no entry names is removed, whichever
+  command emptied it, unless another record would then take the room. The amendment replaces the
+  sentence "A record whose last field is cleared is removed."
 - **ADR-0056, amendment:** the two room surface kinds, and that a room surface shows the story's
   entry when it has none. The paint target of a selected room is amended in pull request 2.
 - **Kernel specification** (`docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md`, section
   5.6, point 7): the same exception as in ADR-0203.
 - **Format specification** (`docs/specs/2026-06-10-vernacular-floor-plan-format.md`, section 4.1):
-  under RoomRecord, that a record may hold no field when a paint entry names it; under
+  under RoomRecord, that a record may hold no field (a paint entry names it, or it holds a merged
+  room that another record would otherwise take); under
   SurfaceTreatment, the two room key forms, that a room entry replaces the story entry for that
   room, that an entry whose record is missing is kept and ignored, and "schema version 19, revision
   7".
@@ -974,6 +1013,12 @@ one exception. When two rooms have merged, the record of one holds the merged ro
 set aside, ready to take the room as soon as the first is gone. An empty record therefore stays when
 another would take its room, so that going back to the story finish never shows the finish of a room
 that no longer exists.
+
+The exception covers every command that can empty a record, the room commands included. Before this
+record a room command removed a record with its last field, and the record that was set aside took
+the merged room. With finishes, that let a cleared purpose change the floor of the room. Clearing
+the last field of a merged room now leaves the room without that field. The values of the other
+former room come back when the wall between them is drawn again.
 
 Wall commands never copy or remove a finish. The finish goes where the record goes. A divided room
 keeps it on the part that keeps the record, and the other part shows the story finish. Two merged
@@ -1019,9 +1064,13 @@ first record. Only keys built from a record id are written to a document.
 - **The first pick after a merge can surprise.** The merged room takes one of two finishes by the
   rule of ADR-0203, which weighs wall faces and not floor area. The name of the room behaves the
   same way.
-- **The room commands still have the two gaps that the paint handlers close:** a stale target stores
-  a second record that shows nowhere, and clearing the last field of a merged room shows the other
-  room's fields. They are outside this plan and worth an issue.
+- **The room commands still have one of the two gaps that the paint handlers close:** a stale target
+  stores a second record that shows nowhere. It is outside this plan and worth an issue. The other
+  gap, a merged room that showed the fields of the other former room when its last field was
+  cleared, is closed by the correction of cycle 4.
+- **An empty record can stay in a document for good.** A merged room that went back to the story
+  finish keeps its empty record, also after the wall is drawn again. It costs a few lines in the
+  file and shows nothing. Cycle 6 pins that such a record loads and saves.
 - **Entries that no room uses accumulate** in long-lived plans, and each `tiled-image` one keeps its
   image in the saved file. Decision 6 accepts this; file a follow-up issue for a cleanup if the owner
   wants one.
