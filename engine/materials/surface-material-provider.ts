@@ -43,15 +43,15 @@ function surfaceMaterialKey(role: SurfaceRole, key: string): string {
 }
 
 /**
- * The shared surface-material machinery for the paint providers. It resolves a
- * surface's SurfaceRef to its assigned treatment and uses that as the albedo; an
- * unpainted or reference-less surface keeps the neutral gray. The color temperature
- * lives in the light (ADR-0065), so a painted surface is shown under the illuminant
- * rather than tinted twice. A surface whose image is ready draws that image, which
- * wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
+ * The shared surface-material machinery for the paint providers. It resolves a surface's
+ * SurfaceRef to the treatment it shows (a room with no finish of its own shows that of its story,
+ * see `shownSurfaceKey`) and uses that as the albedo; an unpainted or reference-less surface keeps
+ * the neutral gray. The color temperature lives in the light (ADR-0065), so a painted surface is
+ * shown under the illuminant rather than tinted twice. A surface whose image is ready draws that
+ * image, which wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
  * painted materials are cached by the key of the entry shown and the depth bias, and neutral ones
- * by role; the subclass supplies each painted material's construction. A registered pattern surface is placed
- * at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
+ * by role; the subclass supplies each painted material's construction. A registered pattern surface
+ * is placed at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
  * with rotation 0.
  */
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
