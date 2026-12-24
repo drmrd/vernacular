@@ -166,6 +166,11 @@
       "status": "required"
     },
     {
+      "id": "add-porch-steps-where-the-ghost-shows",
+      "title": "floats away from the porch, snaps beside an open edge, and adds the flight it shows",
+      "status": "required"
+    },
+    {
       "id": "add-box-gutters-in-the-inspector",
       "title": "adds a box gutter to an eave, changes its size and lining, and keeps it after a reload",
       "status": "required"

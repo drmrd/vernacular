@@ -6,7 +6,7 @@ import {
   turnedAboutOrigin,
   wrapAroundPorch,
 } from '../../../core/porch/porch-inside-corner-samples-test-support'
-import { porchSizeSentence } from './porch-tool-messages'
+import { porchSizeSentence, porchStepsReadyInSceneSentence } from './porch-tool-messages'
 
 const TURN_DEGREES = 30
 const RECTANGLE_WIDTH_MM = 6000
@@ -60,5 +60,13 @@ describe('porchSizeSentence of a rectangle porch', () => {
     ['imperial', `Porch 19'8 1/4" by 8'2 3/8"`],
   ])('gives the two sides, with no floor area, in a %s project', (units, sentence) => {
     expect(porchSizeSentence(rectanglePorch(), units)).toBe(sentence)
+  })
+})
+
+describe('porchStepsReadyInSceneSentence', () => {
+  it('names the flight, the keys, and that in Walk the center dot aims and a click adds', () => {
+    expect(porchStepsReadyInSceneSentence('South steps 1')).toBe(
+      'South steps 1 ready. Arrow keys move them, Enter adds them. In Walk, the center dot aims them and a click adds them',
+    )
   })
 })

@@ -22,7 +22,6 @@ const meta: Meta<typeof PorchStepsList> = {
     canAdd: true,
     onCommitSteps: fn(),
     onRemove: fn(),
-    onAdd: fn(),
   },
 }
 
@@ -59,6 +58,6 @@ export const EverySideTaken: Story = {
       'aria-disabled',
       'true',
     )
-    await expect(screen.getByText('No open side has room for steps')).toBeInTheDocument()
+    await expect(screen.getByText('No open edge has room for steps')).toBeInTheDocument()
   },
 }

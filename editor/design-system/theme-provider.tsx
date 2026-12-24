@@ -78,3 +78,9 @@ export function useTheme(): ThemeContextValue {
   }
   return value
 }
+
+/** The resolved theme, or undefined outside a ThemeProvider, for a reader that also renders alone. */
+// eslint-disable-next-line react-refresh/only-export-components -- a second read half of this provider's contract, beside useTheme.
+export function useResolvedTheme(): ResolvedTheme | undefined {
+  return useContext(ThemeContext)?.resolved
+}

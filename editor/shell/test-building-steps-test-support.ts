@@ -169,6 +169,24 @@ async function drawThePorches(): Promise<void> {
   pressOnThePlan({ x: -2000, y: 9000 }, { x: 5000, y: 3400 })
   await pressButton('Add arm')
   pressOnThePlan({ x: 2500, y: 10_500 }, { x: 4500, y: 9000 })
+  await addTheFlightsOfSteps()
+}
+
+/** For each porch, in the order drawn, a point just outside the open edge where its steps go. */
+const FLIGHT_PLACES: readonly (readonly [porch: RegExp, at: Point])[] = [
+  [/^Porch 1/, { x: 12_000, y: -2020 }],
+  [/^Porch 2/, { x: 5100, y: -1820 }],
+  [/^Porch 3/, { x: 1500, y: 9020 }],
+]
+
+/** A new porch has no steps, so each one takes its flight from "Add steps" and a press. */
+async function addTheFlightsOfSteps(): Promise<void> {
+  await chooseTool('Select')
+  for (const [porch, at] of FLIGHT_PLACES) {
+    await selectElement(porch)
+    await pressButton('Add steps')
+    pressOnThePlan(at)
+  }
 }
 
 /** A press this near an inner wall face sets the stack flush against it. */

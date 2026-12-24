@@ -20,6 +20,7 @@ import { createHarnessAssetRegistry } from './create-asset-library-registry'
 import { portsAreDurable, type BuiltSessionPorts } from './create-session-ports'
 import { NotificationProvider, ThemeProvider } from '../editor/design-system'
 import { DEFAULT_DRAFTING_BACKDROP } from '../editor/plan/drafting-backdrop'
+import { DEFAULT_GHOST_COLOR } from '../editor/plan/ghost-color'
 import { probeStorageCapabilities, type AssetCache, type StorageCapabilities } from '../storage'
 import type { DocumentHandle, SessionPorts } from '../session'
 import { type SurfaceTreatment } from '../core'
@@ -106,6 +107,7 @@ function SceneHarnessApp() {
         scene={resolveHarnessScene(sceneParam ?? undefined)}
         environment={environment}
         backdrop={DEFAULT_DRAFTING_BACKDROP}
+        ghostColor={DEFAULT_GHOST_COLOR}
         revisit={revisit}
         quality={harnessQualityLevel(searchParam('quality'))}
       />

@@ -23,10 +23,11 @@ import {
   type MountSelectedPorchOptions,
   type Side,
 } from './porch-steps-test-support'
+import { ON_THE_SOUTH_SIDE } from './porch-steps-ghost-test-support'
 import { EAST_OUT, FRONT_FACE_MM, WEST_ON_FACE } from './porch-tool-test-support'
 
-const ARMED_SENTENCE = 'Click an open side of the porch to add steps'
-const OPEN_SIDE = 'Steps go on an open side'
+const ARMED_SENTENCE = 'Click an open edge of the porch to add steps'
+const OPEN_EDGE = 'Place steps on an open edge of the selected porch'
 const FLIGHT_FLUSH_WITH_THE_START_MM = 600
 
 const NORTH_EAST: Point = { x: EAST_OUT.x, y: FRONT_FACE_MM }
@@ -113,7 +114,7 @@ describe('the plan while the placement is armed', () => {
 
     pressAt({ x: 4000, y: -1300 })
 
-    expect(planNotice()).toBe(OPEN_SIDE)
+    expect(planNotice()).toBe(OPEN_EDGE)
     expect(markedSides()).toEqual(normalizedSides(FRONT_PORCH_OPEN_SIDES))
   })
 })
@@ -130,8 +131,9 @@ describe('the marks when the placement ends', () => {
   })
 
   it('go when Enter on the armed button adds the flight', async () => {
-    const { markedSides } = await mountArmed()
+    const { markedSides, moveTo } = await mountArmed()
     expect(markedSides()).toHaveLength(FRONT_PORCH_OPEN_SIDES.length)
+    moveTo(ON_THE_SOUTH_SIDE)
     act(() => addStepsButton().focus())
 
     await userEvent.keyboard('{Enter}')
@@ -179,16 +181,16 @@ describe('the marks when the placement ends', () => {
     expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
   })
 
-  it('go when the view hides the plan, and are not there when the plan shows again', async () => {
+  it('go while the 3D-only view hides the plan, and come back with the plan, the tool still armed', async () => {
     const { markedSides } = await mountArmed()
     expect(markedSides()).toHaveLength(FRONT_PORCH_OPEN_SIDES.length)
 
     await switchToView('preview')
-    await waitFor(() => expect(activeToolName()).toBe('Select'))
+    expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
     await switchToView('plan')
 
-    expect(activeToolName()).toBe('Select')
-    expect(screen.queryByTestId('plan-tool-mark')).toBeNull()
+    expect(activeToolName()).toBe('Add steps')
+    expect(markedSides()).toHaveLength(FRONT_PORCH_OPEN_SIDES.length)
   })
 })
 

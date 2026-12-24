@@ -1,0 +1,9 @@
+/* In a narrow panel the input gets narrower than its default width, and the unit beside it stays
+   on one line. */
+.pitch-field .ds-field {
+  min-width: 0;
+}
+
+.pitch-field__unit {
+  white-space: nowrap;
+}

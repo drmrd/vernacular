@@ -14,6 +14,7 @@ import {
 } from './pitch-entry'
 import { useErrorUntilFollow } from './use-error-until-follow'
 import { useFollowingText } from './use-following-text'
+import './pitch-field.css'
 
 export interface PitchFieldProps {
   inputId: string
@@ -111,26 +112,28 @@ export function PitchField(props: PitchFieldProps): ReactElement {
   }
 
   return (
-    <Stack direction="horizontal" gap="space-2">
-      <Field
-        htmlFor={inputId}
-        label={label}
-        hint={entry.error ?? undefined}
-        hintRole={entry.live.errorRole}
-      >
-        <input
-          id={inputId}
-          type="text"
-          value={entry.text}
-          aria-invalid={entry.error === null ? undefined : 'true'}
-          onChange={(event) => entry.typeText(event.target.value)}
-          onKeyDown={handleKeyDown}
-          onBlur={entry.blur}
-          {...entry.live.inputHandlers}
-        />
-      </Field>
-      {units === 'imperial' ? <span>in 12</span> : null}
-    </Stack>
+    <div className="pitch-field">
+      <Stack direction="horizontal" gap="space-2">
+        <Field
+          htmlFor={inputId}
+          label={label}
+          hint={entry.error ?? undefined}
+          hintRole={entry.live.errorRole}
+        >
+          <input
+            id={inputId}
+            type="text"
+            value={entry.text}
+            aria-invalid={entry.error === null ? undefined : 'true'}
+            onChange={(event) => entry.typeText(event.target.value)}
+            onKeyDown={handleKeyDown}
+            onBlur={entry.blur}
+            {...entry.live.inputHandlers}
+          />
+        </Field>
+        {units === 'imperial' ? <span className="pitch-field__unit">in 12</span> : null}
+      </Stack>
+    </div>
   )
 }
 

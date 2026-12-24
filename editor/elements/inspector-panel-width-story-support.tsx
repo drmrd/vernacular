@@ -5,15 +5,31 @@ import { expect, within } from 'storybook/test'
 /** The width of the inspector panel in the editor frame, in CSS pixels. */
 export const INSPECTOR_PANEL_WIDTH_PX = 240
 
+// The panel's padding and border take the rest of its width, so this is all a field gets.
+const INSPECTOR_CONTENT_WIDTH_PX = 223
+
+/** The width that the site panel has for its content, in CSS pixels. */
+const SITE_PANEL_WIDTH_PX = 176
+
 const PANEL_TEST_ID = 'inspector-panel'
 const SUBPIXEL_SLACK_PX = 0.5
 
+function atPanelWidth(width: number): Decorator {
+  return (story) => (
+    <div data-testid={PANEL_TEST_ID} style={{ width }}>
+      {story()}
+    </div>
+  )
+}
+
 /** Renders a story in a container as wide as the inspector panel, so overflow shows up. */
-export const atInspectorPanelWidth: Decorator = (story) => (
-  <div data-testid={PANEL_TEST_ID} style={{ width: INSPECTOR_PANEL_WIDTH_PX }}>
-    {story()}
-  </div>
-)
+export const atInspectorPanelWidth = atPanelWidth(INSPECTOR_PANEL_WIDTH_PX)
+
+/** Renders a story in a container as wide as the content of the inspector panel. */
+export const atInspectorContentWidth = atPanelWidth(INSPECTOR_CONTENT_WIDTH_PX)
+
+/** Renders a story in a container as narrow as the site panel. */
+export const atSitePanelWidth = atPanelWidth(SITE_PANEL_WIDTH_PX)
 
 /** Fails with the labels of the buttons of the named group that end outside the panel box. */
 export async function expectButtonsInsidePanel(
@@ -28,4 +44,10 @@ export async function expectButtonsInsidePanel(
     .filter((button) => button.getBoundingClientRect().right > panelRight + SUBPIXEL_SLACK_PX)
     .map((button) => button.textContent)
   await expect(outside).toEqual([])
+}
+
+/** Fails when the content of the panel box is wider than the box. */
+export async function expectPanelNotToScrollSideways(canvasElement: HTMLElement): Promise<void> {
+  const panel = within(canvasElement).getByTestId(PANEL_TEST_ID)
+  await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth)
 }

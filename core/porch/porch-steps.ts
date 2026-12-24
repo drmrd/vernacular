@@ -1,4 +1,5 @@
 import { nextOf } from '../geometry/convex-loop-rules'
+import { midpoint } from '../geometry/point'
 import { countToCover, snapPointToDerivedGrid } from '../geometry/tolerance'
 import { leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
@@ -58,11 +59,32 @@ function treadCorners(
   return [at(-1, depths.near), at(-1, depths.far), at(1, depths.far), at(1, depths.near)]
 }
 
+/** The middle of the outer edge of the lowest tread, or undefined for a flight with no tread. */
+export function flightFoot(flight: PorchFlight): Point | undefined {
+  const [, outerLeft, outerRight] = flight.treads.at(-1)?.corners ?? []
+  return outerLeft && outerRight ? midpoint(outerLeft, outerRight) : undefined
+}
+
+/** How many risers a flight needs from the grade up to the deck. */
+function flightRiserCount(levels: PorchLevels): number {
+  return Math.max(0, countToCover(levels.deckTop - levels.grade, MAXIMUM_RISER_HEIGHT_MM))
+}
+
+/** How many treads a flight with this many risers has: one fewer. */
+function treadCountFor(riserCount: number): number {
+  return Math.max(0, riserCount - 1)
+}
+
+/** How many treads a flight from the grade up to the deck has: one fewer than its risers. */
+export function flightTreadCount(levels: PorchLevels): number {
+  return treadCountFor(flightRiserCount(levels))
+}
+
 function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevels): PorchFlight {
   const rise = levels.deckTop - levels.grade
-  const riserCount = Math.max(0, countToCover(rise, MAXIMUM_RISER_HEIGHT_MM))
+  const riserCount = flightRiserCount(levels)
   const riserHeight = riserCount > 0 ? rise / riserCount : 0
-  const treads = Array.from({ length: Math.max(0, riserCount - 1) }, (_, index) => ({
+  const treads = Array.from({ length: treadCountFor(riserCount) }, (_, index) => ({
     corners: treadCorners(frame, flight.width, {
       near: index * flight.treadDepth,
       far: (index + 1) * flight.treadDepth,

@@ -20,6 +20,7 @@ import { Banner, EmptyState, LoadingState, type Notification } from '../design-s
 import { DEFAULT_DRAFTING_BACKDROP, resolveDraftingBackdrop } from '../plan/drafting-backdrop'
 import { sceneFailureAnnouncement } from './scene-failure-copy'
 import { ScenePaneFailureView } from './scene-pane-failure-view'
+import { SceneToolStatus } from './scene-tool-status'
 import './scene-pane.css'
 
 const LIVE_SCENE_CANVAS_SELECTOR = `[data-testid="${LIVE_SCENE_CANVAS_TEST_ID}"]`
@@ -198,6 +199,7 @@ export function ScenePane(): ReactElement {
         </div>
       ) : null}
       <SceneFailureAnnouncer failureKind={failureKind} />
+      <SceneToolStatus />
     </div>
   )
 }

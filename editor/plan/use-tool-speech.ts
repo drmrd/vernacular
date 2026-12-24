@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useToolFeedback } from '../tools/tool-feedback-context'
-import { toolFeedbackSpeech } from './overlay-announce'
+import { toolFeedbackSpeech } from '../tools/tool-feedback-speech'
 import type { OverlayEntity } from './overlay-entities'
 
 /**

@@ -1,11 +1,21 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react'
 import type { Point } from '../../core'
 import { DEFAULT_TOOL, useActiveTool } from './active-tool-context'
 import {
+  ArmToolContext,
   ReturnToSelectContext,
   ToolFeedbackContext,
   type ToolFeedback,
+  type ToolGhost,
 } from './tool-feedback-context'
+import type { ToolId } from './tool-types'
 
 interface FeedbackState {
   readonly feedback: ToolFeedback
@@ -16,6 +26,43 @@ function withoutOutline(feedback: ToolFeedback): ToolFeedback {
   const kept = { ...feedback }
   delete kept.outline
   return kept
+}
+
+function withGhost(feedback: ToolFeedback, ghost: ToolGhost | undefined): ToolFeedback {
+  if (ghost !== undefined) return { ...feedback, ghost }
+  const { ghost: removed, ...rest } = feedback
+  return removed === undefined ? feedback : rest
+}
+
+function useFeedbackMoves(setState: Dispatch<SetStateAction<FeedbackState>>) {
+  const showOnce = useCallback(
+    (feedback: ToolFeedback) => {
+      setState((current) => ({ ...current, feedback }))
+    },
+    [setState],
+  )
+  const moveOutline = useCallback(
+    (outline: readonly Point[] | undefined, candidate?: Point) => {
+      const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
+      setState((current) => ({ ...current, feedback: { ...current.feedback, ...moved } }))
+    },
+    [setState],
+  )
+  const removeOutline = useCallback(() => {
+    setState((current) => ({ ...current, feedback: withoutOutline(current.feedback) }))
+  }, [setState])
+  const moveGhost = useCallback(
+    (ghost: ToolGhost | undefined, candidate?: Point, marks?: ToolFeedback['marks']) => {
+      const moved = { ...(candidate ? { candidate } : {}), ...(marks ? { marks } : {}) }
+      setState((current) => ({
+        ...current,
+        feedback: { ...withGhost(current.feedback, ghost), ...moved },
+      }))
+    },
+    [setState],
+  )
+  const clear = useCallback(() => showOnce({}), [showOnce])
+  return { showOnce, moveOutline, removeOutline, moveGhost, clear }
 }
 
 /**
@@ -33,33 +80,29 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const show = useCallback((feedback: ToolFeedback) => {
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
-  const showOnce = useCallback((feedback: ToolFeedback) => {
-    setState((current) => ({ ...current, feedback }))
-  }, [])
-  const moveOutline = useCallback((outline: readonly Point[] | undefined, candidate?: Point) => {
-    const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
-    setState((current) => ({ ...current, feedback: { ...current.feedback, ...moved } }))
-  }, [])
-  const removeOutline = useCallback(() => {
-    setState((current) => ({ ...current, feedback: withoutOutline(current.feedback) }))
-  }, [])
-  const clear = useCallback(() => showOnce({}), [showOnce])
-  const returnToSelect = useCallback(
-    (feedback: ToolFeedback) => {
-      setTool(DEFAULT_TOOL)
+  const { showOnce, moveOutline, removeOutline, moveGhost, clear } = useFeedbackMoves(setState)
+  const armTool = useCallback(
+    (armed: ToolId, feedback: ToolFeedback) => {
+      setTool(armed)
       // The tool is recorded in the same batch, so the change does not empty the new feedback.
-      setFeedbackTool(DEFAULT_TOOL)
+      setFeedbackTool(armed)
       show(feedback)
     },
     [setTool, show],
   )
+  const returnToSelect = useCallback(
+    (feedback: ToolFeedback) => armTool(DEFAULT_TOOL, feedback),
+    [armTool],
+  )
   const value = useMemo(
-    () => ({ ...state, show, showOnce, moveOutline, removeOutline, clear }),
-    [state, show, showOnce, moveOutline, removeOutline, clear],
+    () => ({ ...state, show, showOnce, moveOutline, removeOutline, moveGhost, clear }),
+    [state, show, showOnce, moveOutline, removeOutline, moveGhost, clear],
   )
   return (
     <ReturnToSelectContext.Provider value={returnToSelect}>
-      <ToolFeedbackContext.Provider value={value}>{children}</ToolFeedbackContext.Provider>
+      <ArmToolContext.Provider value={armTool}>
+        <ToolFeedbackContext.Provider value={value}>{children}</ToolFeedbackContext.Provider>
+      </ArmToolContext.Provider>
     </ReturnToSelectContext.Provider>
   )
 }

@@ -1,5 +1,6 @@
 import type { Icon } from '@phosphor-icons/react'
 import type { ComponentType, PointerEvent } from 'react'
+import type { SceneAim } from '../../core'
 import type { ToolId } from './tool-types'
 
 export type ToolSection = 'select' | 'draw' | 'period' | 'annotate'
@@ -17,6 +18,22 @@ export interface ToolPointerHandlers {
   readonly onPointerCancel?: (event: PointerEvent<HTMLCanvasElement>) => void
   readonly onPointerLeave?: () => void
   readonly onDoubleClick?: () => void
+}
+
+/** What the 3D pane hands an armed tool that places in the scene. */
+export interface ToolSceneHandlers {
+  /** The name of what a click places, for the controls hint of the 3D pane. */
+  readonly placedName?: string
+  /** The aim through the center of the 3D pane, in walk mode with the pointer captured. */
+  readonly onAim: (aim: SceneAim) => void
+  /** A click in the 3D pane, with the aim through its center. */
+  readonly onPlace: (aim: SceneAim) => void
+}
+
+/** What an armed tool shares with the panes while it is armed. */
+export interface ToolSession {
+  readonly plan?: ToolPointerHandlers
+  readonly scene?: ToolSceneHandlers
 }
 
 export interface ToolChipProps {
@@ -50,11 +67,24 @@ export interface ToolEntry {
    * the proxies and select.
    */
   readonly takesPlanKeys?: true
+  /**
+   * Set by a tool that also places in the 3D pane, so it stays armed while the plan is hidden. Absent:
+   * a tool that works on the selected element returns to Select when the plan is hidden.
+   */
+  readonly placesInScene?: true
   /** Absent: the tool rail shows no options while the tool is active. */
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
   readonly Options?: ComponentType
   /** Runs in a host keyed by the tool id, so its hook order is stable per mount. */
   readonly usePointerHandlers?: () => ToolPointerHandlers
+  /**
+   * Runs once in the shell, above both panes, from the arming of the tool to its end, so the session
+   * outlives a hidden plan and a change of view mode. The session keeps its identity across
+   * renders, so a render of the hook (a pointer move that redraws a ghost, say) hands the panes no
+   * new session: a hook that renders often keeps its handlers in a ref and returns a memoized
+   * session that calls them.
+   */
+  readonly useSession?: () => ToolSession
 }
 
 export interface ToolRegistry {

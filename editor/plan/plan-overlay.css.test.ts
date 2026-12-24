@@ -40,4 +40,51 @@ describe('plan-overlay.css', () => {
     expect(stage).toMatch(/overflow:\s*clip\b/)
     expect(stage).not.toMatch(/(?:width|height):\s*[\d.]+px/)
   })
+
+  describe('the ghost of a tool', () => {
+    const GHOST_FILL_OPACITY = '0.35'
+    const FLOATING_FILL_OPACITY = '0.12'
+
+    /** The declarations, in source order, of every rule whose selector list holds the class. */
+    function declarationsOf(className: string, without?: string): [string, string][] {
+      const own = new RegExp(`\\.${className}(?![-\\w])`)
+      const excluded = without === undefined ? undefined : new RegExp(`\\.${without}(?![-\\w])`)
+      const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      return rules
+        .filter(([, selectors = '']) =>
+          selectors.split(',').some((selector) => own.test(selector) && !excluded?.test(selector)),
+        )
+        .flatMap(([, , body = '']) => body.split(';'))
+        .map((declaration): [string, string] => {
+          const [property = '', ...value] = declaration.split(':')
+          return [property.trim(), value.join(':').trim()]
+        })
+        .filter(([property]) => property !== '')
+    }
+
+    function lastOf(declarations: [string, string][], property: string): string | undefined {
+      return declarations.filter(([name]) => name === property).at(-1)?.[1]
+    }
+
+    it('strokes and fills the shapes of a ghost with the ghost color token, faintly', () => {
+      const ghost = declarationsOf('plan-overlay__tool-ghost', 'plan-overlay__tool-ghost--floating')
+
+      expect(lastOf(ghost, 'stroke')).toBe('var(--color-canvas-ghost)')
+      expect(lastOf(ghost, 'fill')).toBe('var(--color-canvas-ghost)')
+      expect(lastOf(ghost, 'fill-opacity')).toBe(GHOST_FILL_OPACITY)
+    })
+
+    it('fills a floating ghost more faintly than a snapped one', () => {
+      const floating = declarationsOf('plan-overlay__tool-ghost--floating')
+
+      expect(lastOf(floating, 'fill-opacity')).toBe(FLOATING_FILL_OPACITY)
+    })
+
+    it('strokes the polylines of a ghost with the ghost color token and fills them with nothing', () => {
+      const line = declarationsOf('plan-overlay__tool-ghost-line')
+
+      expect(lastOf(line, 'stroke')).toBe('var(--color-canvas-ghost)')
+      expect(lastOf(line, 'fill')).toBe('none')
+    })
+  })
 })
