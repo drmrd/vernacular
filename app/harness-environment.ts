@@ -386,7 +386,9 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * by the cover of its story over the house rooms only, so the yard and its garden wall stay bare. The
  * `box-gutter-house` scene is a two-story test house with copper-lined box gutters on two eaves of
  * its hip roof and EPDM-lined ones on the eaves of its one-story wing, seen down into the corner
- * where the copper ones meet.
+ * where the copper ones meet. The `story-joint` scene is a two-story test house whose upper story
+ * overhangs its front and covers only part of the ground floor, with a porch under the overhang,
+ * and `story-joint-interior` is the same house from inside its main ground-floor room.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -414,6 +416,8 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'two-plane-roof-house',
   'edge-courtyard-roof',
   'box-gutter-house',
+  'story-joint',
+  'story-joint-interior',
 ]
 
 /**

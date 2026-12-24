@@ -102,6 +102,15 @@ describe('resolveHarnessCameraPose', () => {
     expect(rear?.position.z).toBeLessThan(EVERY_ROOF_BACK_WALL_Z)
   })
 
+  it('looks at the far corner of the story joint room from 1600 mm up in the near one', () => {
+    expect(resolveHarnessCameraPose('story-joint-interior')).toEqual({
+      position: { x: 300, y: 1600, z: -300 },
+      target: { x: 5700, y: 1550, z: -3700 },
+      near: 100,
+      far: 40000,
+    })
+  })
+
   it('auto-frames (undefined) with neither an environment pose nor a geometry override', () => {
     expect(resolveHarnessCameraPose('shell', ENVIRONMENT_WITHOUT_POSE)).toBeUndefined()
     expect(resolveHarnessCameraPose('shell')).toBeUndefined()

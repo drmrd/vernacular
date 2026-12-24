@@ -35,6 +35,7 @@ import {
 import { harnessStateKey } from './scene-harness-state-key'
 import { SceneLighting } from './scene-lighting'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
+import { STORY_JOINT_CAMERA_POSES } from './story-joint-harness-fixtures'
 import type { MemoryInfoRenderer } from './renderer-memory-attributes'
 import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
 import type { TextureStatus } from './texture-cache'
@@ -164,14 +165,15 @@ const GEOMETRY_CAMERA_POSES = new Map<HarnessScene, CameraPose>([
   ['adjacent-rooms', ADJACENT_ROOMS_CAMERA_POSE],
   ['box-gutter-house', BOX_GUTTER_CAMERA_POSE],
   ...EVERY_ROOF_CAMERA_POSES,
+  ...STORY_JOINT_CAMERA_POSES,
 ])
 
 /**
  * The single place the harness camera is chosen. Precedence: a named environment
  * state's own `cameraPose` (an interior view through a window) wins; failing that, a
  * per-geometry override (the adjacent-rooms view of the shared slab underside from
- * below the floor datum, ADR-0150, the view down into a box gutter, or a view of one
- * side of the every-roof building); failing both, undefined, so the state auto-frames its own
+ * below the floor datum, ADR-0150, the view down into a box gutter, a view of one side of the
+ * every-roof building, or a view of the story joint from outside or inside); failing both, undefined, so the state auto-frames its own
  * bounds. Every other geometry frames its own bounds.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- the pure camera resolver ships beside the component that frames with it and this slice's test imports resolveHarnessCameraPose from ./scene-harness-view
