@@ -288,7 +288,6 @@ export {
   SET_PROJECT_STYLE,
   SET_UNITS,
   addFloor,
-  registerProjectCommands,
   removeFloor,
   renameFloor,
   renameProject,
@@ -301,6 +300,7 @@ export {
   setProjectStyle,
   setUnits,
 } from './commands/handlers/project-commands'
+export { registerProjectCommands } from './commands/handlers/project-command-handlers'
 export type {
   AddChimneyParams,
   ChimneyChanges,
