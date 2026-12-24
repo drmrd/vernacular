@@ -31,11 +31,12 @@
 - `floorImagesOf` in `engine/scene-view/floor-build.ts` keeps only images whose owner is the floor, an element, or a wall of the floor. A room's image would not be drawn. Neither the old sketch nor a type error names the scene keys list in `app/harness-environment.ts`, which a new harness scene also needs.
 - `surfaceRefsByRole` has no user in the product since the `surfaceTextures` parameter was removed (`df37d06b8`). Its one user is `app/harness-paint.test.ts`, which compares its keys with the paint store of the harness. The issue asks for one reference for each room there. Decision 7 keeps it as it is, and no cycle touches it.
 - Before the edit, the ceiling cap is culled when seen from above (its material draws the front side only), so a harness camera over the walls sees the floors.
+- `EntrySection` in `editor/shell/inspector.tsx` gives the inspector of the selected element the React key `elementKey(selected.element)`. A room's first finish or first name changes its id, so React builds the whole inspector again. A probe on this branch showed what that does: the "Search colors" input is a new element with no text, all chips are listed again, and the focus is on the body. A click on a chip right after typing a name stores the name and loses the color, because the blur builds the inspector again before the click lands. The undo of a first finish builds the inspector again too. Cycle 9 corrects this.
 - The edits of Cycles 1 and 2 were tried in the working tree and taken back. The tests that failed are the list in Cycle 2.
 
 ## Shared test support that exists
 
-- `core/commands/testing/room-finish-fixtures.ts`: `twoRoomProject()` (two loop floors `g` and `u` of 4000 by 3000 mm, the ground one divided at x = 2000 by the wall `PARTITION_WALL_ID`, no records), `LEFT_POINT`, `RIGHT_POINT`, `roomNodeAt(project, point, floorId?)`, `roomSurfaceAt(project, point, kind?)`, `leftRoomSession(project?)`.
+- `core/commands/testing/room-finish-fixtures.ts`: `twoRoomProject()` (two loop floors `g` and `u` of 4000 by 3000 mm, the ground one divided at x = 2000 by the wall `PARTITION_WALL_ID`, no records), `LEFT_POINT`, `RIGHT_POINT`, `roomNodeAt(project, point, floorId?)`, `roomSurfaceAt(project, point, kind?)`, `leftRoomSession(project?)`. Both floors stand at elevation 0, so their slabs and ceilings lie in the same planes; a test that draws or picks both stories raises `u` first.
 - `core/commands/testing/room-record-fixtures.ts`: `GROUND_FLOOR_ID`, `UPPER_FLOOR_ID`, `dispatcherFor(project)`.
 - `sceneOnce(graph, { paint, images })` from `engine/testing` gives `{ root, view }`; `pickScene(raycaster, root)` gives `{ element, surface }`.
 - `renderInspectorOn(project)` in `editor/shell/inspector-test-support.tsx`; `createEditorSession(project)` from `session/testing`; `elementRefOf(id)` from `core/elements/element-ref-test-support`.
@@ -44,9 +45,10 @@
 
 1. A room whose image is still loading on a story with a loaded image shows its own tint, not the image of the story (Cycle 1).
 2. A room inside a room, and a room that a chimney cuts into pieces: every piece carries the reference of its own room (Cycle 2).
-3. The first name or the first color gives the room a new id. The "Applies to" and "Surface" switches must not move (Cycles 5 and 9).
-4. Two clicks on color chips in a row on a room without a record: one record, one entry, and the second color shows (Cycle 9).
-5. The color chips do not move under the pointer when the first color is picked: the line of text under "Applies to" is always there (Cycle 8).
+3. The first name or the first color gives the room a new id. The "Applies to" and "Surface" switches must not move (Cycles 5 and 10).
+4. Two clicks on color chips in a row on a room without a record: one record, one entry, and the second color shows, also when the chips are filtered by a search (Cycles 9 and 10).
+5. The color chips do not move under the pointer when the first color is picked: the line of text under "Applies to" is always there (Cycle 8), and the inspector is not built again, so the text in "Search colors", the filtered chips, and the focus on the clicked chip stay (Cycle 9).
+6. A name is typed in a room without a record and a color chip is clicked next, with no Enter between: one click stores the name and the color (Cycle 9).
 
 ---
 
@@ -94,8 +96,8 @@
 - **Public signatures** (exist): `buildRoomShell(node: RoomSceneNode, materials: MaterialProvider): THREE.Group`; `pickScene(raycaster: THREE.Raycaster, root: THREE.Object3D): { element: ElementRef | null; surface: SurfaceRef | null }`. A mesh holds its reference in `userData.surface`.
 - **RED cases:**
   1. For a node with a `recordId` and for one without: the finished floor and the base cap carry the room's floor reference, and the ceiling carries its ceiling reference. A band mesh carries no floor reference, as today.
-  2. `twoRoomProject()` with a floor and a ceiling finish on the left room and others on the story, drawn with `sceneOnce(graph, { paint })`: the `top` and `base` materials of the left room have its colors, and those of the right room and of the upper room (with an entry for floor `g` only) do not.
-  3. `pickScene` straight down on the left slab gives the left room and its floor reference. Straight up from inside gives its ceiling reference, also under the upper story, whose slab base lies in the plane of that ceiling.
+  2. Use a copy of `twoRoomProject()` with floor `u` at elevation 3000 here and in case 3 (ceilings are 2438 mm, as in `engine/scene-view/story-joint-ceiling.test.ts`), so that the slab base of `u` lies in the plane of the ceiling of `g`. Do not change the shared fixture. With a floor and a ceiling finish on the left room and others on the story, drawn with `sceneOnce(graph, { paint })`: the `top` and `base` materials of the left room have its colors, and those of the right room and of the upper room (with an entry for floor `g` only) do not.
+  3. `pickScene` straight down on the left slab gives the left room and its floor reference. Straight up from inside gives its ceiling reference, with the slab base of `u` in the plane of that ceiling. Assert that the ray also meets a `slabBase` face within 1 mm of that plane, so the case cannot pass without one.
   4. Review focus 2: a loop of walls inside a larger loop gives a room with a hole and a room in the hole, each with its own reference and, with different finishes, its own color. A room that a chimney stack divides has one reference on all its pieces.
 - **Sweeps and fixtures in the same step.** These failed in the trial, because they name the story's reference or pick meshes by the kinds `floor` and `ceiling`:
   - helpers: `engine/scene/room-cut-test-support.ts` (`floorMeshesOf`, `ceilingTriangles`), `engine/scene/room-slab-band-test-support.ts` (`floorPickOf`), `engine/scene/room-slab-joint-test-support.ts` (`isFinishedFloor`). Correct these three first; they repair most of the room builder tests;
@@ -168,8 +170,8 @@
 
 - **Behavior:** decisions 4 and 5.
 - **Kind:** red-green-blue. Hard.
-- **Test files:** `editor/paint/entity-surface-rooms.test.ts` (new), `editor/paint/use-entity-surface-bridge-rooms.test.tsx` (new), `editor/paint/paint-panel.test.tsx` (one case).
-- **Public signatures** (unchanged):
+- **Test files:** `editor/paint/entity-surface-rooms.test.ts` (new), `editor/paint/use-entity-surface-bridge-rooms.test.tsx` (new), `editor/elements/same-element-after-change.test.ts` (new), `editor/paint/paint-panel.test.tsx` (one case).
+- **Public signatures** (the last one is new):
 
   ```ts
   paintTargetForSelection(
@@ -183,6 +185,13 @@
     graph: Pick<SceneGraph, 'walls' | 'rooms'>,
   ): boolean
   useEntitySurfaceBridge(): void
+  // editor/elements/same-element-after-change.ts (new); Cycle 9 uses it too
+  export interface ElementInGraph {
+    readonly element: ElementRef
+    readonly graph: SceneGraph
+  }
+  /** Whether both name one element, also when a room got another id between the two graphs. */
+  export function isSameElementAfterChange(before: ElementInGraph, after: ElementInGraph): boolean
   ```
 
 - **RED cases for `paintTargetForSelection`**, with rooms A (no record) and B (record `b`) on story `g`, U on story `u`, and B selected:
@@ -202,10 +211,11 @@
   2. The left room is selected and then the ceiling of the story is chosen. The same naming, its undo, and its redo leave the ceiling of the story active.
   3. The floor of the story is chosen, and then the right room is selected: its own floor is active. The same when the upper room is selected.
   4. The floor of the story is chosen with the left room selected, `PARTITION_WALL_ID` is removed, and the merged room is selected: the merged room's own floor is active.
+- **RED cases for `isSameElementAfterChange`:** true for a room before and after its first name, and in reverse; true for a room that keeps its record while a new wall gives it other faces; true for one wall in two graphs; false for two rooms, and for a room and a wall.
 - **RED case for the paint panel:** with a room's floor active, the editor shows, a color pick dispatches `paint/assign` with `params.room`, and neither the "Floor" nor the "Ceiling" row is pressed. (No source change is expected for it.)
 - **Sweeps and fixtures in the same step:** `editor/paint/entity-surface.test.ts` (the two groups of cases that keep or select `floorOfG` and `ceilingOfG` for a selected room) and `editor/paint/use-entity-surface-bridge.test.tsx` (the four cases with a room that expect the story's floor or ceiling). `use-texture-apply.test.tsx` must stay green: it applies to story surfaces with a room selected.
-- **Implementer may touch:** `editor/paint/entity-surface.ts`, `editor/paint/use-entity-surface-bridge.ts`.
-- **GREEN approach:** one small function gives the kind: `room-ceiling` when the active surface is a `ceiling` or `room-ceiling` with the room's `floorId`, else `room-floor`. `isSurfaceOfRoom` had two callers that now need different answers, so split it: a room's own surface (same `roomId`), and that or a surface of its story. The hook keeps, in a ref, the element of the one room selected at its last run and the scene graph of that run. When `roomAfterChange(thatGraph, currentGraph, thatElement)` names the room that is selected now, and the active surface is one of its story, it leaves the target alone.
+- **Implementer may touch:** `editor/paint/entity-surface.ts`, `editor/paint/use-entity-surface-bridge.ts`, `editor/elements/same-element-after-change.ts` (new).
+- **GREEN approach:** one small function gives the kind: `room-ceiling` when the active surface is a `ceiling` or `room-ceiling` with the room's `floorId`, else `room-floor`. `isSurfaceOfRoom` had two callers that now need different answers, so split it: a room's own surface (same `roomId`), and that or a surface of its story. The hook keeps, in a ref, the element of the one room selected at its last run and the scene graph of that run. When that element and the room selected now are the same room, and the active surface is one of its story, it leaves the target alone. The helper `isSameElementAfterChange` makes that comparison. It is true when `sameElement` holds, or when `roomAfterChange(before.graph, after.graph, before.element)` names `after.element`. Both halves are needed: `roomAfterChange` compares wall faces and gives nothing for a room that keeps its record while its faces change.
 - **Commits:** `test: make the selected room's own floor or ceiling the paint target`, `feat: target the room's own surface when a room is selected`.
 - [ ] RED, GREEN, BLUE
 
@@ -286,7 +296,36 @@
 - **Commits:** `test: choose between this room and all rooms in the finish section`, `feat: finish one room or every room of its story from the inspector`.
 - [ ] RED, GREEN, BLUE
 
-### Cycle 9: a room goes back to the finish of its story and stays selected
+### Cycle 9: the inspector of a room stays mounted when the room's id changes
+
+- **Behavior:** the first name, the first finish, and their undo leave the inspector of the selected room in place, with its search text, its filtered chips, and the focus. Another selected element still gets a fresh inspector.
+- **Kind:** red-green-blue. Hard. It comes after Cycle 8 because until then a color pick goes to the story and changes no id.
+- **Test file:** `editor/shell/inspector-room-id-change.test.tsx` (new).
+- **Public signatures:** `renderInspectorOn(project)` (exists); `isSameElementAfterChange` from Cycle 5; and
+
+  ```ts
+  // editor/shell/use-inspector-key.ts (new)
+  /** A key that changes when another element is selected, and not when the selected room gets another id. */
+  export function useInspectorKey(element: ElementRef | undefined, graph: SceneGraph): number
+  ```
+
+- **RED cases**, on `twoRoomProject()` with the left room selected and no record. Pick chips with `userEvent`, which moves the focus and blurs as a browser does:
+  1. Type "blue" in "Search colors" and click a chip: the search input is the same element and still holds "blue", the same chips are listed, and the clicked chip has the focus. The paint has one `room-floor:` key.
+  2. Type a name, then click a chip without Enter: after that one click the project holds one room record with the name and one `room-floor:` entry with the color.
+  3. Type in "Search colors", click a chip, and call `undo()`: the input is the same element with the same text. The same after `redo()`.
+  4. After the first color, add a wall with `addWall` that divides the room, so that the record stays with other wall faces: the "Search colors" input is the same element. Assert first that the id of the selected room did not change.
+  5. Type in "Search colors" and select the right room: the input is a new element with no text.
+  6. Type a name and press Enter, then `undo()`: "Name" shows the name and then nothing.
+
+  Cases 4 to 6 pass before the change. They hold the edges of the rule, so keep them in the same `test:` commit as cases 1 to 3, which fail.
+
+- **Sweeps and fixtures in the same step:** none. In a trial of this change, every other test below `editor/shell`, `editor/elements/room`, and the room files of `editor/plan` stayed green.
+- **Implementer may touch:** `editor/shell/inspector.tsx`, `editor/shell/use-inspector-key.ts` (new).
+- **GREEN approach:** the hook keeps the last element, the last graph, and a number in state, and compares during the render as `editor/elements/use-following-text.ts` does. When `isSameElementAfterChange` holds, the number stays; else it goes up by one. It takes the new graph at each change, so the next comparison starts from there. Call it in `EntrySection` before the early return. A number cannot give two rooms the same key, which a kept `elementKey` could. The name, ceiling height, and sub-purpose editors have keys of their own that hold the room id, so they still take new values.
+- **Commits:** `test: keep the inspector in place when the selected room gets another id`, `feat: keep the inspector of a room mounted through its first name and finish`.
+- [ ] RED, GREEN, BLUE
+
+### Cycle 10: a room goes back to the finish of its story and stays selected
 
 - **Behavior:** the button of decision 6, and the section over a live session.
 - **Kind:** red-green-blue.
@@ -296,7 +335,7 @@
   1. In "This room", with a finish of its own on the shown surface, a click on the button dispatches one `paint/clear` whose params are `{ key: 'room-floor:<record id>', roomRecordId: '<record id>' }`; for the ceiling, the ceiling key.
   2. The button is absent in "All rooms on this floor", for a room that follows its story, and for the ceiling of a room that has only a floor finish.
 - **RED cases over a session** of `twoRoomProject()`, with the inspector, the selection, and a component that calls `useEntitySurfaceBridge()` as the shell does:
-  1. The left room (no record) is selected and a color is picked: "This room" is still chosen, the color is shown as chosen, and `roomRecords` has one record. A second pick changes the same entry and adds no record (review focus 4). The right room still shows nothing.
+  1. The left room (no record) is selected and a color is picked: "This room" is still chosen, the color is shown as chosen, and `roomRecords` has one record. A second pick, on a chip that was on screen at the first one, changes the same entry and adds no record (review focus 4). The right room still shows nothing.
   2. "Ceiling" is chosen first: after the first color "Ceiling" is still chosen, and `paint` has one `room-ceiling:` key.
   3. "All rooms on this floor" is chosen, the room gets its first name, and a color is picked: the entry is `floor:g`, and the room has no finish of its own.
   4. After "Same as all rooms" the section shows the same room and the color of the story, the button is gone, and `roomRecords` holds no record. One `undo()` brings the finish and the button back.
@@ -304,13 +343,13 @@
 - **Sweeps and fixtures in the same step:** `editor/shell/inspector-test-support.tsx` may gain an option that mounts the paint target hook and may return the surface selection store; its present callers do not change.
 - **Stories:** `RoomWithItsOwnFloorFinish` clicks the button and expects one dispatch, as the roof story does.
 - **Implementer may touch:** `editor/plan/room-finish-section.tsx`, `editor/plan/use-room-finish-target.ts`.
-- **GREEN approach:** `<Button onClick={() => dispatch(clearSurfacePaint(ref))}>`, shown when the scope is the room and `ownTreatmentFor(ref)` is defined. The session cases need no code beyond Cycle 5. If one fails, stop and report.
+- **GREEN approach:** `<Button onClick={() => dispatch(clearSurfacePaint(ref))}>`, shown when the scope is the room and `ownTreatmentFor(ref)` is defined. The session cases need no code beyond Cycle 5 (the paint target) and Cycle 9 (the inspector stays mounted). If one fails, stop and report.
 - **Commits:** `test: return a room to the finish of its story and keep it selected`, `feat: remove a room's own finish from the inspector`.
 - [ ] RED, GREEN, BLUE
 
 ## Part C: the harness
 
-### Cycle 10: a harness scene with one finished room
+### Cycle 11: a harness scene with one finished room
 
 - **Behavior:** `?fixture=scene-harness&scene=adjacent-rooms-finishes&paint=room-finishes` draws the two adjacent rooms from above, the left one with a floor of its own.
 - **Kind:** red-green-blue.
@@ -387,4 +426,5 @@ The coordinator does this part. `test(e2e):` and `docs:` commits are outside the
 3. The line of text is always there, with a third text for a room that has its own finish (decision 6).
 4. `surfaceRefsByRole` stays as it is (decision 7), against the wording of the issue.
 5. A pick of the finish a room already shows stores nothing. There is no control that fixes a room to the present finish of the story.
-6. The harness scene has a floor finish only, because its camera cannot see a ceiling. The ceilings are covered by the engine tests of Cycle 2.
+6. The inspector stays mounted when the room's id changes (decision 8). The name, ceiling height, and sub-purpose fields keep the room id in their own keys, so they are still built again then. A press of Tab after the first name of a room therefore still loses the focus, and so does a click into "Sub-purpose". That is so today, for a room without a record, and this plan does not change it.
+7. The harness scene has a floor finish only, because its camera cannot see a ceiling. The ceilings are covered by the engine tests of Cycle 2.

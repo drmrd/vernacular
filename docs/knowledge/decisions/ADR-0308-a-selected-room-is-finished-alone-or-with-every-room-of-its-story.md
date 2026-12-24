@@ -36,6 +36,7 @@ sourceFiles:
     editor/paint/entity-surface.ts,
     editor/paint/use-entity-surface-bridge.ts,
     editor/plan/room-finish-section.tsx,
+    editor/shell/inspector.tsx,
   ]
 status: current
 updated: 2026-12-24
@@ -61,6 +62,11 @@ floor holds the id of the room, and that id changes when the room gets its recor
 first color on a room does this, and so does the first name. A ceiling is also not drawn in the
 plan, so a target that moves back to the floor without notice puts the next color in the wrong
 place.
+
+The inspector depends on that id too. It is keyed by the id of the selected element, so a room's
+first name or first color builds it again. The text in "Search colors" and the focus are lost. If a
+person types a name and then clicks a color, leaving the name field builds the inspector again
+before the click lands, and the color is not stored.
 
 ## Decision
 
@@ -88,6 +94,10 @@ place.
 7. `surfaceRefsByRole` keeps one floor and one ceiling for each story. Its one user is the
    test of the scene harness paint. A paint store made from the reference of a room without a record
    would show nowhere, so a reference for each room would be wrong there.
+8. The inspector stays in place while the same room stays selected, also when the id of that room
+   changes. Two ids name the same room if they are equal, or if the wall faces of the room are the
+   same before and after the change. Decision 5 uses the same test. Selecting another element still
+   starts a fresh inspector.
 
 ## Consequences
 
