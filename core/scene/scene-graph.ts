@@ -3,6 +3,7 @@ import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { dimensionLength } from '../geometry/dimension'
+import type { PlanEdge } from '../geometry/ring-edges'
 import type { WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
@@ -109,6 +110,11 @@ export interface RoomSceneNode extends ElementSceneNode {
   openToSky?: boolean
   /** Interior void rings in floor-plan space, mirroring the derived room's holes. */
   holes?: Point[][]
+  /**
+   * The stretches of `outerPolygon` with another room of the floor just outside them: inside that
+   * room's `outerPolygon` and in none of its `holes`. Absent when there are none.
+   */
+  readonly sharedSides?: readonly PlanEdge[]
   /** What element footprints leave of the room; absent when none overlaps it. */
   readonly cut?: RoomCut
   /**
