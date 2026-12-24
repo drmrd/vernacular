@@ -164,7 +164,8 @@ const ROOM_SURFACE_KINDS: ReadonlySet<string> = new Set(
 /**
  * The id of the element a surface key belongs to, or '' for a malformed key. That is its second
  * part, except on a wall face, whose wall id runs up to the side: the id of a facet of a bay holds
- * the separator. A room's record id is the whole rest of the key, because it may hold it too.
+ * the separator. A room surface's owner id (the room's record id, or the room id of a room without
+ * a record) is the whole rest of the key, because it may hold it too.
  */
 export function surfaceKeyOwnerId(key: string): string {
   const parts = key.split(SURFACE_KEY_SEPARATOR)
