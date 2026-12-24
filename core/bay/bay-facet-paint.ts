@@ -86,14 +86,24 @@ function movedToTheirPlaces(
   })
 }
 
-/** The paint of the project after `before`, a bay of it, takes the shape of `after`. */
+/** Whether two bays have the id, as a damaged file can hold. Both then show the same paint entries. */
+function isIdOfTwoBays(floors: readonly Floor[], bayId: string): boolean {
+  const bays = floors.flatMap((floor) => floor.bays ?? [])
+  return bays.filter((bay) => bay.id === bayId).length > 1
+}
+
+/**
+ * The paint of the project after `before`, a bay of it, takes the shape of `after`. No paint moves
+ * where another bay has the same id, because that would repaint the other bay.
+ */
 export function paintAfterReshape(
-  { paint }: PaintedProject,
+  { floors, paint }: PaintedProject,
   before: Bay,
   after: Bay,
 ): Project['paint'] {
   const counts = { was: facetLengths(before).length, now: facetLengths(after).length }
   if (paint === undefined || counts.was === counts.now) return paint
+  if (isIdOfTwoBays(floors, before.id)) return paint
   const isOfTheBay = (key: string) => paintedFacet(key)?.bayId === before.id
   const entries = Object.entries(paint).filter(([key]) => isOfTheBay(key))
   const moved = movedToTheirPlaces(entries, before.id, counts)
