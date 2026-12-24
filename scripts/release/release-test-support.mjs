@@ -48,3 +48,18 @@ function sectionText(release) {
 export function changelogText(versions) {
   return `${[PREAMBLE, ...versions.map(sectionText)].join('\n\n')}\n`
 }
+
+/**
+ * The files of a commit that a release reads. A part that is left out is a file that is absent.
+ * @param {{ version?: string, summary?: string, changelog?: string }} parts
+ *   version: the one in package.json; summary: the text of the summary of that version
+ * @returns {import('./prepare-release.mjs').ReadReleaseFile}
+ */
+export function releaseFiles({ version, summary, changelog }) {
+  const files = {
+    'package.json': version && `${JSON.stringify({ name: 'vernacular', version }, null, 2)}\n`,
+    'CHANGELOG.md': changelog,
+    [`docs/release-notes/${version}.md`]: summary,
+  }
+  return (path) => files[path]
+}
