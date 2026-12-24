@@ -24,10 +24,14 @@ export function twoRoomProject(): Project {
   return { ...project, floors }
 }
 
-/** The ground floor room node that holds the point. */
-export function roomNodeAt(project: Project, point: Point): RoomSceneNode {
+/** The room node that holds the point, on the ground floor unless another floor is named. */
+export function roomNodeAt(
+  project: Project,
+  point: Point,
+  floorId: string = GROUND_FLOOR_ID,
+): RoomSceneNode {
   const room = deriveSceneGraph(project).rooms.find(
-    (node) => node.floorId === GROUND_FLOOR_ID && pointInPolygon(point, node.clearPolygon),
+    (node) => node.floorId === floorId && pointInPolygon(point, node.clearPolygon),
   )
   if (room === undefined) throw new Error(`expected a room at ${point.x}, ${point.y}`)
   return room

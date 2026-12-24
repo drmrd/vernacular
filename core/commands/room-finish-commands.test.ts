@@ -12,7 +12,7 @@ import {
   roomSurfaceAt,
   twoRoomProject,
 } from './testing/room-finish-fixtures'
-import { dispatcherFor, GROUND_FLOOR_ID } from './testing/room-record-fixtures'
+import { dispatcherFor, GROUND_FLOOR_ID, UPPER_FLOOR_ID } from './testing/room-record-fixtures'
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const OAK = solidTreatment(colorFromHex('#c8b89a'), 'matte')
@@ -104,6 +104,33 @@ describe('the history of the first finish on one room', () => {
   })
 })
 
+describe('undo and the finishes of two rooms', () => {
+  it('takes back the second finish and leaves the first as it was', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    dispatcher.dispatch(command)
+    const { roomRecords, paint } = structuredClone(project)
+    dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), OAK))
+
+    dispatcher.undo()
+
+    expect(project.roomRecords).toEqual(roomRecords)
+    expect(project.paint).toEqual(paint)
+  })
+})
+
+describe('a finish on a room of the upper story', () => {
+  it('stores the record on that story and shows the finish in that room', () => {
+    const project = twoRoomProject()
+    const upperFloorNow = () =>
+      roomSurfaceRef('room-floor', roomNodeAt(project, LEFT_POINT, UPPER_FLOOR_ID))
+
+    dispatcherFor(project).dispatch(assignSurfaceTreatment(upperFloorNow(), SAGE))
+
+    expect(project.roomRecords?.map(({ floorId }) => floorId)).toEqual([UPPER_FLOOR_ID])
+    expect(resolveSurfacePaint(project, upperFloorNow())).toEqual(SAGE)
+  })
+})
+
 describe('finishes on rooms and on the story', () => {
   it('uses the record a room already has and keeps its name', () => {
     const project = twoRoomProject()
@@ -169,6 +196,19 @@ describe('a finish command for a room that has changed since', () => {
     expect(project.roomRecords).toHaveLength(1)
     expect(Object.keys(project.paint ?? {})).toHaveLength(1)
     expect(resolveSurfacePaint(project, roomSurfaceAt(project, LEFT_POINT))).toEqual(SAGE)
+  })
+
+  it('writes nothing when undo has removed the record it was built from', () => {
+    const { project, command, dispatcher } = leftFloorSetup()
+    dispatcher.dispatch(command)
+    const late = assignSurfaceTreatment(roomSurfaceAt(project, LEFT_POINT), OAK)
+    dispatcher.undo()
+
+    const outcome = dispatcher.dispatch(late)
+
+    expect(outcome.status).toBe('unchanged')
+    expect(project.paint).toBeUndefined()
+    expect(project.roomRecords).toBeUndefined()
   })
 
   it('changes nothing when neither its room nor its record exists', () => {
