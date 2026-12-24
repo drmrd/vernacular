@@ -203,6 +203,13 @@ export {
   builtinSillsAndLintels,
   stoneSizesFor,
 } from './registries/sills-and-lintels'
+export type { PorchMaterialEntry, PorchMaterialId } from './registries/porch-materials'
+export {
+  DEFAULT_PORCH_MATERIAL_ID,
+  PORCH_MATERIAL_REGISTRY_VERSION,
+  builtinPorchMaterials,
+  porchMaterialFor,
+} from './registries/porch-materials'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
