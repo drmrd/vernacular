@@ -50,12 +50,12 @@ function useShowGhostAt(): (selected: PorchOnFloor, point: Point) => void {
  * the ghost at the candidate shows, that of the last aim of the 3D pane included, and gives the
  * focus back to "Add steps". While no ghost is on show, the press shows it and says where it stands
  * instead, so no unseen flight is added. With the plan hidden, the arrows move the candidate as seen
- * from the camera of the 3D pane.
+ * from the camera of the 3D pane. A spent placement ignores the arrows.
  */
 export function usePorchStepsToolKeys(
   selected: PorchOnFloor | undefined,
   lastSceneAim: RefObject<ShownSceneAim | null>,
-  placeCandidate: FlightPlacement['place'],
+  placement: FlightPlacement,
 ): void {
   const { feedback } = useToolFeedback()
   const showGhostAt = useShowGhostAt()
@@ -72,7 +72,7 @@ export function usePorchStepsToolKeys(
       return showGhostAt(porchOnFloor, point)
     }
     const addSteps = pressedArmedToolControl()
-    if (placeCandidate(porchOnFloor, flight)) addSteps?.focus()
+    if (placement.place(porchOnFloor, flight)) addSteps?.focus()
   }
 
   useArmedToolKeydown(true, (event) => {
@@ -82,6 +82,7 @@ export function usePorchStepsToolKeys(
       if (!event.repeat) placeOrShow(selected)
       return
     }
+    if (placement.isSpent()) return
     const next = feedback.candidate && nudge(feedback.candidate, event.key)
     if (!next) return
     event.preventDefault()

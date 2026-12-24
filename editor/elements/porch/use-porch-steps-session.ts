@@ -41,7 +41,7 @@ function usePorchStepsPlanHandlers(
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
-    if (selected === undefined) return
+    if (selected === undefined || placement.isSpent()) return
     const point = eventToWorld(event, viewport)
     const candidate = candidateAt(selected, point)
     moveGhost(candidate && porchStepsGhost(candidate, contextOf(selected)), point)
@@ -121,7 +121,7 @@ export function usePorchStepsSession(): ToolSession {
   const lastSceneAim = useRef<ShownSceneAim | null>(null)
   const placement = useFlightPlacement()
   useArmedStepsFeedback(selected, lastSceneAim)
-  usePorchStepsToolKeys(selected, lastSceneAim, placement.place)
+  usePorchStepsToolKeys(selected, lastSceneAim, placement)
 
   return useSessionOfLatest({
     plan: usePorchStepsPlanHandlers(selected, placement),
