@@ -35,6 +35,7 @@ function FieldsUpToTheFloorAbove({
       <LiveLengthField
         inputId={`floor-story-height-${floor.id}`}
         label="Story height"
+        notice="From this floor to the floor above"
         valueMm={storyHeightUpTo(floor, above)}
         preferences={preferences}
         onApplyMm={(mm, apply) => apply(setStoryHeight(floor.id, mm))}
