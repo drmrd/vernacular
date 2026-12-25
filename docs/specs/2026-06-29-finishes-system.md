@@ -1495,36 +1495,50 @@ export type FinishRegionScope =
   | { kind: 'room'; roomRecordId: string }
   | { kind: 'story-exterior'; floorId: string }
 
+/** One side of one wall. */
+export interface WallFaceId {
+  wallId: string
+  side: 'left' | 'right'
+}
+
 /** A distance along a wall side, from an end or the middle of its extent in the scope. */
 export interface AlongRef {
   from: 'start' | 'end' | 'center'
   mm: number
 }
 
-/** A height, up from the bottom of the scope or down from its top. */
+/** A height, up from the bottom of the scope, down from its top, or up from its middle. */
 export interface HeightRef {
-  from: 'bottom' | 'top'
+  from: 'bottom' | 'top' | 'center'
   mm: number
 }
 
 /** A stretch of one wall side. An absent end is the end of the extent. */
-export interface FaceSpan {
-  wallId: string
-  side: 'left' | 'right'
+export interface FaceSpan extends WallFaceId {
   from?: AlongRef
   to?: AlongRef
 }
 
 export type FaceRun =
-  | { kind: 'all'; except?: readonly { wallId: string; side: 'left' | 'right' }[] }
+  | { kind: 'all'; except?: readonly WallFaceId[] }
   | { kind: 'faces'; spans: readonly FaceSpan[] }
 
 /** A point of a ceiling: a place along a wall side and a distance from that wall into the room. */
-export interface CeilingPoint {
-  wallId: string
-  side: 'left' | 'right'
+export interface CeilingPoint extends WallFaceId {
   along: AlongRef
   inMm?: number
+}
+
+/** A corner of an outline on a wall. */
+export interface OutlineCorner {
+  along: AlongRef
+  up: HeightRef
+}
+
+/** A line across a ceiling, between two points on the walls. */
+export interface CeilingLine {
+  from: CeilingPoint
+  to: CeilingPoint
 }
 
 export type FinishRegionPart =
@@ -1533,10 +1547,10 @@ export type FinishRegionPart =
       kind: 'outline'
       wallId: string
       side: 'left' | 'right'
-      corners: readonly { along: AlongRef; up: HeightRef }[]
+      corners: readonly OutlineCorner[]
     }
   | { kind: 'ceiling-band'; run: FaceRun; depthMm: number }
-  | { kind: 'ceiling-side'; lines: readonly { from: CeilingPoint; to: CeilingPoint }[] }
+  | { kind: 'ceiling-side'; lines: readonly CeilingLine[] }
   | { kind: 'ceiling-outline'; corners: readonly CeilingPoint[] }
 
 export interface FinishRegion {
@@ -1544,8 +1558,12 @@ export interface FinishRegion {
   name?: string
   scope: FinishRegionScope
   parts: readonly FinishRegionPart[]
+  extensions?: Extensions
 }
 ```
+
+Every nested object has a name because the generator of the published schema refuses an object
+written in place (`scripts/schema/build-known-keys.mjs`).
 
 `Project.finishRegions` is an optional list of these records. A region that comes later in the
 list is drawn over an earlier one.
@@ -1585,52 +1603,68 @@ Ceiling parts are valid in a room scope only.
 No part stores a point in building coordinates. Each number is a distance from something that
 the plan derives again after every change.
 
-- The extent of a wall side in a scope runs from the first to the last point at which that
-  side faces the scope. For a room these are the stretches of `indoorFaces` whose room record is
-  the scope's. For a story they are the stretches of `outdoorFaces`. An exterior wall that passes
-  two rooms has one extent for each room.
+- The extent of a wall side in a scope runs from the first to the last point at which a person
+  in the scope sees that side. For a room, the side faces the scope along the stretches of
+  `indoorFaces` whose room record is the scope's. For a story these are the stretches of
+  `outdoorFaces`. An exterior wall that passes two rooms has one extent for each room.
+- Those stretches run between junctions, on the center lines of the walls. The face does not. At
+  a square corner of walls 100 mm thick, the inner face starts 50 mm after the junction and the
+  outer face starts 50 mm before it. The extent therefore ends at the mitered corners of the
+  wall's footprint, which the wall network holds (`WallNetwork.footprints`). Measured from the
+  center lines, a base would leave a strip of the upper cladding at every outer corner, and a
+  strip of 450 mm beside an inner corner would show 400.
 - Along a wall, a distance is measured from the start of the extent, from its end, or from
   its center, in the direction in which the wall is stored. A strip at a corner is measured from
   that corner, so it stays there when the far end of the wall moves. A panel measured from the
   center stays centered. The inspector shows these as "from the left", "from the right", and
   "from the middle", as seen by a person who faces the wall.
-- Up a wall, a height is measured up from the bottom or down from the top. In a room the
-  bottom is the finished floor and the top is the ceiling of the room. Outdoors the bottom is the
+- Up a wall, a height is measured up from the bottom, down from the top, or from the middle
+  between them. In a room the bottom is the finished floor. The top is the ceiling of the room, or
+  the top of the walls where the room has a ceiling height above that of its story, because the
+  walls of a story all have one height and nothing is drawn above them. Outdoors the bottom is the
   floor level of the story and the top is the top of its walls, before a roof cuts them. A
   wainscot keeps its height above the floor. A frieze keeps its depth below the ceiling when the
-  ceiling height changes.
+  ceiling height changes, and a stripe measured from the middle stays in the middle.
 - On a ceiling, a point is a place along a wall and a distance into the room at a right angle
-  to that wall. A panel 600 mm in from the walls stays 600 mm in when the room grows.
+  to that wall. A panel 600 mm in from the walls stays 600 mm in when the room grows. Such a point
+  can lie past the end of its wall. In an L-shaped room the corner of a panel beside the corner
+  that stands into the room does.
 
-A part is clipped to the faces it names. A measurement that falls outside the extent is cut at
-its end. A band whose top is not above its bottom draws nothing.
+A part is clipped to the faces it names, and a ceiling part to the room. On a wall, a measurement
+that falls outside the extent is cut at its end. A band whose top is not above its bottom draws
+nothing.
+
+A deep ceiling band goes no further than its own part of the room. Two strips meet on the line that
+halves the corner between their walls. Where the next wall is not in the run, the strip ends
+square. A strip along one arm of a U-shaped room does not come out in the other arm.
 
 ### What happens when the plan changes
 
 The rule is that the data stays and the derivation filters. No command deletes a part because
 its wall is not there at the moment.
 
-| Change                                                  | What the region does                                                                                                                                                                            |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A wall moves or changes length                          | Anchored measurements follow. A run `all` needs nothing.                                                                                                                                        |
-| The ceiling height changes                              | Heights from the bottom stay. Heights from the top follow the ceiling.                                                                                                                          |
-| A door or window is added, moved, or removed            | The region is cut around the opening when the scene is derived. Nothing stored changes.                                                                                                         |
-| A partition is drawn across the room                    | The region follows its room record, which binds to one of the two rooms (ADR-0203). The other room starts with no region.                                                                       |
-| A wall between two rooms is removed                     | The merged room shows the regions of the record that holds it. The other record keeps its regions and shows them when the wall is drawn again (ADR-0298).                                       |
-| A wall that a part names is deleted                     | That span or part is skipped. It is kept, so undo and a wall with the same id bring it back. Cleanup is #1323.                                                                                  |
-| A wall is drawn over part of another wall               | The existing wall keeps its id and its parts. The new wall is in every run `all` of the rooms it faces.                                                                                         |
-| A future command splits one stored wall, or joins two   | That command rewrites the spans of the wall in the same undo step. No such command exists today.                                                                                                |
-| An end of a wall is dragged past the other end          | Left and right swap, as they do for the wall's own paint. A part that names a side follows the stored side. This limit is shared and known.                                                     |
-| A bay is added to a wall                                | Its facets are walls, so a run `all` covers them. The wall's extent keeps its ends, and the part behind the bay draws nothing.                                                                  |
-| The room becomes a courtyard or open to the sky         | Its faces are outdoor faces, so room regions draw nothing there. A ceiling part draws nothing without a ceiling.                                                                                |
-| A story is removed                                      | Its exterior regions, the regions of its room records, and their paint entries are removed in the same command.                                                                                 |
-| A story is added                                        | It copies the story cladding of the nearest story (ADR-0296) and no region.                                                                                                                     |
-| A room record is removed                                | Its regions and their paint entries go with it. A record with a region counts as having a finish and is not removed as empty.                                                                   |
-| Undo and redo                                           | Each command on a region is one step. Adding an area with its record is one step.                                                                                                               |
-| Walls are copied and pasted                             | A pasted wall has a new id and no paint today, and it brings no region. When paste learns to carry finishes, regions travel with the room record, with new ids and with the wall ids rewritten. |
-| An older build opens the file                           | It keeps `finishRegions` and the `finish-region` paint entries, says that a newer build wrote the file, and draws the layers under the regions (ADR-0178).                                      |
-| A build opens a part kind or an anchor it does not know | It keeps the part, draws nothing for it, and names the area as made by a newer version.                                                                                                         |
-| A plan saved before regions existed                     | It opens with the picture it had and with no region. Nothing is migrated.                                                                                                                       |
+| Change                                                  | What the region does                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A wall moves or changes length                          | Anchored measurements follow. A run `all` needs nothing.                                                                                                                                                                                                                                                |
+| The ceiling height changes                              | Heights from the bottom stay. Heights from the top follow the ceiling.                                                                                                                                                                                                                                  |
+| A door or window is added, moved, or removed            | The region is cut around the opening when the scene is derived. Nothing stored changes.                                                                                                                                                                                                                 |
+| A partition is drawn across the room                    | The region follows its room record, which binds to one of the two rooms (ADR-0203). The other room starts with no region. A span on a wall that now faces only the other room is skipped.                                                                                                               |
+| A wall between two rooms is removed                     | The merged room shows the regions of the record that holds it. The other record keeps its regions and shows them when the wall is back (ADR-0298). After an undo all is as it was. A wall drawn again by hand has a new id, so runs `all` return and parts that named the old wall do not.              |
+| A wall that a part names is deleted                     | That span or part is skipped and kept, and undo brings it back. A wall drawn anew in the same place has another id, so the inspector says that the part names a wall that is not there, and the user picks the new one. Cleanup is #1323.                                                               |
+| A wall is drawn over part of another wall               | The existing wall keeps its id and its parts. The new wall is in every run `all` of the rooms it faces. An older wall that is moved onto another can end up covered, and its parts are skipped while it is.                                                                                             |
+| A future command splits one stored wall, or joins two   | That command rewrites the spans of the wall in the same undo step. No such command exists today.                                                                                                                                                                                                        |
+| An end of a wall is dragged past the other end          | Left and right swap, as they do for the wall's own paint. A part that names a side now names the side that looks out of the scope, so it is skipped and the inspector says so. Runs `all` are not affected.                                                                                             |
+| A bay is added to a wall                                | Its facets are walls, so a run `all` covers them. The wall's extent keeps its ends. Across the bay only the band of wall over the opening is there to draw on, and it takes the part of a region that reaches it. The ceiling runs on into the bay, so a border follows the facets.                     |
+| A bay changes its type or its number of facets          | A part that names a facet that is gone is skipped and kept. It draws again if a facet with that number returns.                                                                                                                                                                                         |
+| The room becomes a courtyard or open to the sky         | Its faces are outdoor faces, so room regions draw nothing there. A ceiling part draws nothing without a ceiling.                                                                                                                                                                                        |
+| A story is removed                                      | Its exterior regions, the regions of its room records, and their paint entries are removed in the same command. The room records stay in the file, as they do today.                                                                                                                                    |
+| A story is added                                        | It copies the story cladding of the nearest story (ADR-0296) and no region.                                                                                                                                                                                                                             |
+| A room loses its last name, field, or finish            | A record with a region stays, as a record with a finish does. No command removes a record that has a region.                                                                                                                                                                                            |
+| Undo and redo                                           | Each command on a region is one step. Adding an area with its record is one step. When an undo takes the chosen area away, the paint target goes back to the whole: the walls or the ceiling of the room, or the story.                                                                                 |
+| Walls are copied and pasted                             | A pasted wall has a new id and no paint today, and it brings no region. When paste learns to carry finishes, regions travel with the room record, with new ids and with the wall ids rewritten.                                                                                                         |
+| An older build opens the file                           | It keeps `finishRegions` and the `finish-region` paint entries, says that a newer build wrote the file, and draws the layers under the regions (ADR-0178). If the user clears the last field of a room there, that build drops the room record, and the regions of that room draw nothing from then on. |
+| A build opens a part kind or an anchor it does not know | It does not open the file, as with any finish kind it does not know (ADR-0178). The file is kept as it is. A build that knows no regions at all is the row above.                                                                                                                                       |
+| A plan saved before regions existed                     | It opens with the picture it had and with no region. Nothing is migrated.                                                                                                                                                                                                                               |
 
 ### Layers
 
@@ -1687,19 +1721,29 @@ regions it cuts those triangles again along the edges of the regions that cover 
 sorts the pieces into one section for each finish.
 
 1. `core/` derives the covers of each face: for every region that reaches the face, convex
-   pieces in face coordinates (distance along the wall, height above the floor), topmost first.
+   pieces in face coordinates (distance along the wall, height above the floor), topmost first. A
+   piece runs to the visible end of the face at a corner.
 2. A pure function in `core/` cuts a list of triangles by the boundary lines of the covers. Each
    line cuts across the whole face. Each cell is then given to the first cover that holds its
    center, or to none. Cutting by whole lines keeps the pieces meeting corner to corner, so no
-   hairline opens between them.
+   hairline opens between them. Whether a corner of a triangle lies on a line is decided for the
+   corner and not for the triangle, so two triangles at one edge are cut alike. A cell is never
+   dropped for being small, since that would leave a hole. This matters beside a curved
+   head, where the triangles are thin before any region cuts them.
 3. The engine turns each face triangle into face coordinates, calls that function, and builds
    sections from the cells. A cell of a region gets the region's ref as the surface it draws and
    as the ref that a click picks. The other cells keep the surface they have today.
-4. Texture coordinates are computed from positions as before, so nothing shifts.
+4. Texture coordinates are computed from positions as before, so nothing shifts. They depend on
+   the side of the wall, which is read from the ref of a section today. A region's ref names no
+   side, so a section of a region also carries the wall face it lies on.
 5. Ceilings are cut the same way in plan coordinates.
 
-The check that decides whether a wall mesh can be reused compares the covers by value. A plan
-with no region takes the path of today and builds the same meshes.
+The scene view gets the regions of the project as an input beside the paint, because a height can
+change with no change of any finish. The check that decides whether a wall mesh can be reused
+compares the covers by value, so such a change builds the walls of one room again and leaves the
+rest of the story alone. A plan with no region takes the path of today and builds the same
+meshes. In a plan with regions, a wall has one more material group, and so one more draw call,
+for each finish on each of its faces.
 
 ### The plan
 
@@ -1707,7 +1751,8 @@ The strip beside a wall face (ADR-0315) shows the finish at one height, 1200 mm 
 which is about where a plan is cut. The strip is divided where that finish changes along the
 wall, so an accent panel shows as a short strip of its color. A wainscot of 900 mm does not show
 at that height. While an area is the active surface, its run is marked in brass along the wall
-whatever its heights, and a ceiling part is drawn as a dashed outline in the room.
+whatever its heights and also before it has a finish, and a ceiling part is drawn as a dashed
+outline in the room.
 
 ### Exports and areas of materials
 
@@ -1717,9 +1762,9 @@ with regions goes through save, load, and exchange whole.
 
 The area of each finish is computed in `core/` from the same covers that the 3D view cuts by:
 the face with its openings taken out, then each region topmost first, each piece counted once.
-A test compares these areas with the areas of the triangles that the engine builds. The
-inspector shows the area of the chosen region. A list of quantities for a whole house is
-separate work.
+A test compares these areas with the areas of the triangles that the engine builds. The readout
+of the chosen region's area in the inspector is in group F of the build order. A list of
+quantities for a whole house is separate work.
 
 ### How a user makes and edits an area
 
@@ -1729,24 +1774,24 @@ a finish. Nothing else in the interface needs to be learned first.
 "Add an area" offers starting shapes. Each is an ordinary region that the user
 can change afterwards in every respect.
 
-| On              | Starting shape          | What it makes                                                             |
-| --------------- | ----------------------- | ------------------------------------------------------------------------- |
-| Walls of a room | Wainscot                | a band on all walls, from the floor to 900 mm                             |
-|                 | Frieze                  | a band on all walls, from 450 mm below the ceiling to the ceiling         |
-|                 | Stripe                  | a band on all walls, from 900 to 1050 mm                                  |
-|                 | Accent panel            | a full-height strip 1200 mm wide, centered on one wall                    |
-|                 | Diagonal                | a triangle on one wall, from a lower corner to the opposite upper corner  |
-|                 | Wrap around the corners | one whole wall and 600 mm of the wall on each side of it                  |
-|                 | Wrap onto the ceiling   | one whole wall and a strip of ceiling 600 mm deep along it                |
-|                 | Custom shape            | a rectangle on one wall, with corners to move, add, and remove            |
-| Ceiling         | Border                  | a strip 450 mm deep along every wall                                      |
-|                 | Divide the ceiling      | the half of the ceiling on one side of a line between two opposite walls  |
-|                 | Panel                   | a rectangle 600 mm in from the walls                                      |
-| Outside         | Base                    | a band on every outdoor face of the story, from the floor level to 900 mm |
-|                 | Upper band              | a band on every outdoor face, from 900 mm to the top of the walls         |
-|                 | Band below the top      | a band on every outdoor face, 300 mm deep under the top of the walls      |
-|                 | Turn the corner         | one whole wall and 600 mm of the wall on each side of it                  |
-|                 | Diagonal, Custom shape  | as inside                                                                 |
+| On              | Starting shape          | What it makes                                                                  |
+| --------------- | ----------------------- | ------------------------------------------------------------------------------ |
+| Walls of a room | Wainscot                | a band on all walls, from the floor to 900 mm                                  |
+|                 | Frieze                  | a band on all walls, from 450 mm below the ceiling to the ceiling              |
+|                 | Stripe                  | a band on all walls, from 900 to 1050 mm                                       |
+|                 | Accent panel            | a full-height strip 1200 mm wide, centered on one wall                         |
+|                 | Diagonal                | a triangle on one wall, from a lower corner to the opposite upper corner       |
+|                 | Wrap around the corners | one whole wall and 600 mm of the wall on each side of it                       |
+|                 | Wrap onto the ceiling   | one whole wall and a strip of ceiling 600 mm deep along it                     |
+|                 | Custom shape            | a rectangle on one wall, with corners to move, add, and remove                 |
+| Ceiling         | Border                  | a strip 450 mm deep along every wall                                           |
+|                 | Divide the ceiling      | the part of the ceiling on one side of a line straight across from one wall    |
+|                 | Panel                   | the outline of the room, 600 mm in from the walls; a rectangle in a plain room |
+| Outside         | Base                    | a band on every outdoor face of the story, from the floor level to 900 mm      |
+|                 | Upper band              | a band on every outdoor face, from 900 mm to the top of the walls              |
+|                 | Band below the top      | a band on every outdoor face, 300 mm deep under the top of the walls           |
+|                 | Turn the corner         | one whole wall and 600 mm of the wall on each side of it                       |
+|                 | Diagonal, Custom shape  | as inside                                                                      |
 
 A shape for one wall starts on the selected wall. With a room selected it starts on the first
 wall of the room, and the field "Walls" changes that. A new area has no finish, the inspector
@@ -1754,19 +1799,29 @@ says "Choose a color or a covering for this area", and the pickers below apply t
 
 The areas of the room, or of the outside of the story, are listed topmost first
 with their name and a swatch. A row can be renamed, moved up or down, and removed. Choosing a
-row makes that area the surface that the color and pattern pickers change.
+row makes that area the surface that the color and pattern pickers change. An area with a part on
+a wall is listed under Walls and one with a part on the ceiling under Ceiling, so a color that
+wraps from one to the other is in both lists.
+
+Walls have no names of their own, so the lists of walls use the side of the room: "South wall", or
+"South wall 1" and "South wall 2". They run in order around the room. A row that has the pointer
+or the focus lights up its wall on the plan.
 
 The fields depend on the part.
 
 - Band: "Walls" (All walls, or Chosen walls with a checklist and an optional start and end on
-  each wall), "From" and "To" as heights "above the floor" or "below the ceiling". Outdoors the
-  words are "above the floor level" and "below the top of the wall".
-- Outline: a table of corners, each with a distance from the left, the right, or the middle, and
+  each wall), "From" and "To" as heights "above the floor", "below the ceiling", or "from the
+  middle". Outdoors the first two are "above the floor level" and "below the top of the wall".
+- Outline: "Wall", and a table of corners, each with a distance from the left, the right, or the middle, and
   a height. "Mirror" swaps left and right. "Flip" swaps top and bottom.
 - Ceiling band: "Walls" and "Depth".
 - Ceiling side: the two ends of the line, each a wall and a distance along it, and "Other side".
 - Ceiling outline: a table of corners, each a wall, a distance along it, and a distance from it.
-- "Add a part" adds another starting shape to the same area, so the parts share one finish.
+- "Add a part" adds another starting shape to the same area, so the parts share one finish. With
+  more than one part, a group "Part" chooses the one that the fields show, and "Remove this part"
+  takes it away.
+- A part that names a wall outside the scope says so: "This part names a wall that is not in this
+  room, so it is not drawn there." Choosing another wall repairs it.
 
 Under the fields is a diagram: a small drawing of the wall face with its openings, or of the
 ceiling in plan. It shows the other areas in faint lines and the chosen part with handles on its
@@ -1776,7 +1831,15 @@ is one undo step. Buttons step to the next and the previous wall of the room.
 
 Everything above is reachable from the keyboard with Tab. The fields take typed values. In the
 diagram each handle takes focus, the arrow keys move it by 10 mm and with Shift by 100 mm, Enter
-on an edge adds a corner, and Delete removes the focused corner. The list reorders with buttons.
+on an edge adds a corner, and Delete removes the focused corner. The diagram keeps the keys it
+answers. Delete is a shortcut of the whole editor, and on a focused handle it would otherwise
+delete the selected wall. Each handle says what it is and where: a corner reads "Corner 2 of 3, 1200 from
+the left, 900 above the floor", and the edge of a band is a slider whose value is read in the
+units of the project. The list reorders with buttons. After an area or a corner is added, moved,
+or removed, the focus goes to it or to its neighbor, and the change is announced.
+
+The left and the right are those of a person who faces the wall. On the stored `left` side of a
+wall, that person has the end of the wall on the left.
 
 In the 3D view, a click on a piece that an area draws selects the wall or the ceiling and
 makes that area the paint target. A click on any other piece of the wall works as it does today.
@@ -1803,16 +1866,20 @@ Some examples, step by step:
 
 - `finish-region/add` stores a region, and the room record if the room has none, in one undo
   step. It can carry a treatment, for a copy of an area.
-- `finish-region/update` replaces the name, the scope, or the parts of a region.
+- `finish-region/update` replaces the name or the parts of a region. The scope never changes.
 - `finish-region/remove` removes a region and its paint entry.
 - `finish-region/reorder` moves a region in the list.
 - The finish of a region is set with `paint/assign` and removed with `paint/clear` on its ref.
+  Assigning to a region that does not exist changes nothing, so a choice made after an undo cannot
+  leave an entry that belongs to nothing.
   `paintableSurfaces` and `surfaceKeyOwnerId` learn the ref, and a selected wall or room owns
   the regions of its scope, so the paint target survives a change of selection.
 
 `finishRegions` is a new optional field at the top of the project, so the change is additive and
-raises the schema revision (ADR-0178). A later part kind or anchor raises it again. No stored
-plan is migrated.
+raises the schema revision (ADR-0178). A later part kind or anchor raises it again, and a build
+from before that kind does not open a file that uses it. This is why every part kind and anchor of
+this design goes into the first schema, though the ceilings are built last. No stored plan is
+migrated.
 
 ### What waits
 

@@ -133,7 +133,8 @@ face two rooms and the outdoors along its length. The scope picks the stretches 
 - `band`: a range of heights on a run of faces. The run is `all` (every face of the scope, with
   an optional list of faces left out) or `faces` (listed stretches of wall sides).
 - `outline`: a polygon on one side of one wall, as a list of corners.
-- `ceiling-band`: the strip of ceiling within a depth of the faces of a run.
+- `ceiling-band`: the strip of ceiling within a depth of the faces of a run. Two strips meet on
+  the line that halves their corner.
 - `ceiling-side`: the part of the ceiling to the left of one or more lines between points on the
   walls.
 - `ceiling-outline`: a polygon on the ceiling, as a list of corners.
@@ -147,26 +148,33 @@ No part stores a point in building coordinates.
 
 - Along a wall, a distance runs from the start, the end, or the center of the extent of that
   wall side in the scope. The extent runs from the first to the last point at which the side
-  faces the scope.
-- Up a wall, a height runs up from the bottom or down from the top. In a room these are the
-  finished floor and the room's ceiling. Outdoors they are the floor level of the story and the
-  top of its walls before a roof cuts them.
+  faces the scope, and it ends where the visible face ends, at the mitered corner of the wall's
+  footprint. The junction on the center line is half a thickness away from that corner. Measured
+  from there, a base would leave a bare strip at each outer corner of the house.
+- Up a wall, a height runs up from the bottom, down from the top, or from the middle. In a room
+  the bottom is the finished floor, and the top is the room's ceiling or the top of the walls,
+  whichever is lower. Outdoors they are the floor level of the story and the top of its walls
+  before a roof cuts them.
 - On a ceiling, a point is a place along a wall side and a distance from that wall into the
-  room.
+  room. It may lie past the end of the wall, as the corner of an L-shaped panel does.
 
 A wainscot keeps its height when the ceiling rises, a frieze keeps its depth, a strip at a
-corner stays at the corner, and a centered panel stays centered.
+corner stays at the corner, and a centered panel or stripe stays centered.
 
 ### 5. The data stays and the derivation filters
 
 A span whose wall is missing, or whose side does not face the scope now, is skipped and kept. So
-are a part whose outline crosses itself and a region whose room record binds to no room. Undo, a
-redrawn wall, and a rebuilt room bring them back. Regions follow their room record when a room
+are a part whose outline crosses itself and a region whose room record binds to no room. Undo
+brings them back, and so does a room whose record binds again. A wall that is drawn anew has a new
+id: runs `all` cover it at once, and a part that named the old wall waits until the user picks the
+new one. The inspector names such a part. Regions follow their room record when a room
 is split or merged, by the rules of ADR-0203 and ADR-0298. A new opening cuts a region when the
 scene is derived and changes nothing stored.
 
-Three commands do remove regions: removing a region, removing its room record, and removing its
-story. Each removes the paint entry in the same step. A future command that splits or joins
+Two commands remove regions: removing a region and removing its story. Each removes the paint
+entry in the same step. A room record that has a region is not removed when its last field or
+finish goes. Assigning a finish to a region that does not exist changes nothing, so an entry never
+outlives an undo. A future command that splits or joins
 stored walls must rewrite the spans in the same undo step.
 
 ### 6. Regions lie over the existing finishes
@@ -199,9 +207,12 @@ of its region is a later option.
 pure function in `core/` cuts a list of triangles along the boundary lines of the covers, each
 line across the whole face, and gives each cell to the first cover that holds its center. The
 engine builds one section for each finish from the cells. The ref a click picks on a cell of a
-region is the region's ref. Ceilings are cut the same way in plan coordinates.
+region is the region's ref. The section keeps the wall face it lies on beside that ref, since the
+texture coordinates depend on the side of the wall. Ceilings are cut the same way in plan
+coordinates.
 
-A plan with no region builds the meshes of today.
+The regions are an input of the scene view beside the paint. A changed height changes no paint, and
+the view would otherwise keep the old walls. A plan with no region builds the meshes of today.
 
 ### 10. Four commands, and the paint commands for the finish
 
@@ -209,20 +220,23 @@ A plan with no region builds the meshes of today.
 change the records. `paint/assign` and `paint/clear` on the region's ref change its finish. The
 field is additive and raises the schema revision (ADR-0178). An older build keeps the field and
 the paint entries, says that a newer build wrote the file, and draws the layers under the
-regions. A build that meets a part kind it does not know keeps it and draws nothing for it.
+regions. A build that knows regions and meets a part kind it does not know does not open the file,
+as for every tagged union of the format (ADR-0178). The first schema therefore holds every part
+kind and anchor of this design, also those that are drawn last.
 
 ### 11. The plan shows one height
 
 The strip beside a wall face shows the finish at 1200 mm above the floor, divided where that
-finish changes along the wall. The active region is marked along its run whatever its heights. A
-ceiling part is drawn as a dashed outline while its region is active.
+finish changes along the wall. The active region is marked along its run whatever its heights, and
+also while it has no finish. A ceiling part is drawn as a dashed outline while its region is active.
 
 ### 12. "An area" is the third option of "Applies to"
 
 The interface calls a region an area. "Applies to" offers the whole (all walls of the room, or
 the story), then one wall, then "An area", wherever a wall or a ceiling takes a finish. "An
 area" lists the areas of the room or of the outside of the story, and adds one from a starting
-shape. Choosing an area makes its ref the surface that the existing pickers change. A click in
+shape. An area with parts on a wall and on the ceiling is listed under both. When the chosen area
+is taken away by an undo, the target goes back to the whole. Choosing an area makes its ref the surface that the existing pickers change. A click in
 the 3D view on a piece that an area draws starts on that area.
 
 ### 13. Starting shapes come from how old houses are decorated
@@ -235,8 +249,9 @@ The sizes are in the spec section.
 ### 14. A diagram in the inspector edits a part by pointer and by keyboard
 
 A small drawing of the wall face, or of the ceiling in plan, shows the part with handles. A
-handle can be dragged, and it takes focus and moves with the arrow keys. Every field can also be
-typed. Handles in the 3D view and on the plan come later.
+handle can be dragged, and it takes focus and moves with the arrow keys. The diagram keeps the keys
+it answers, because Delete is a shortcut of the whole editor and would delete the selected wall.
+Every field can also be typed. Handles in the 3D view and on the plan come later.
 
 ## Alternatives considered
 
@@ -266,7 +281,10 @@ typed. Handles in the 3D view and on the plan come later.
   and the inspector section.
 - The simple paths are untouched. A user who never chooses "An area" stores no region and sees
   no new control but one option.
-- The wall builder gains a cutting step. Its cost is paid only by faces that a region reaches.
+- The wall builder gains a cutting step. Its cost is paid only by faces that a region reaches. A
+  wall also has one more draw call for each region on each of its faces.
+- A build from before regions that drops an emptied room record leaves the regions of that room
+  without a room. They stay in the file and draw nothing.
 - A click on a wall can now pick one of several refs on one face. The paint target rule reads
   the ref of the clicked piece.
 - The plan cannot show a wainscot and the wall above it at once. It shows one height.
