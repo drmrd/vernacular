@@ -24,7 +24,7 @@ export function formatPitch(pitch: number, units: UnitSystem): string {
   return toDegrees(pitch).toFixed(DEGREE_DECIMALS)
 }
 
-const PLAIN_DECIMAL = /^\d+(\.\d+)?$/
+const PLAIN_DECIMAL = /^(?:\d+(?:\.\d+)?|\.\d+)$/
 
 /** Whether the text reads as a number, in range or not. */
 export function isPitchNumber(text: string): boolean {
