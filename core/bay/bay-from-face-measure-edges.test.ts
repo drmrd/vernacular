@@ -3,6 +3,7 @@ import { BAY_MESSAGES } from './bay-messages'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { checkBaySize } from './bay-rules'
 import { HOUSE_WALL_THICKNESS_MM, houseWall, southBay } from './bay-house-test-support'
+import { SKEWED_BOX, SKEWED_CANTED } from './bay-two-depths-face-test-support'
 
 const HOST = HOUSE_WALL_THICKNESS_MM
 const SQUARE_SIDE_DEGREES = 90
@@ -32,4 +33,29 @@ describe('a side typed that no side of the bay can have', () => {
       expect(checkBaySize(bay, HOST_WALL), String(value)).toBe(BAY_MESSAGES.sideAngleOutOfRange)
     }
   })
+})
+
+describe('a measure typed on a bay with two depths that the bay cannot have', () => {
+  it('is refused as a short front for a front shorter than the difference of the depths', () => {
+    const result = bayFromFaceMeasure(SKEWED_CANTED.bay, HOST, {
+      face: 'outer',
+      measure: 'front',
+      value: 50,
+    })
+
+    expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.frontTooShort)
+  })
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY])(
+    'gives a bay that the rules refuse for a side depth of %s, which never settles',
+    (value) => {
+      const result = bayFromFaceMeasure(SKEWED_BOX.bay, HOST, {
+        face: 'outer',
+        measure: 'startDepth',
+        value,
+      })
+
+      expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.depthTooSmall)
+    },
+  )
 })
