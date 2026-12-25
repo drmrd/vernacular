@@ -1,8 +1,6 @@
 import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
-import { overlapLength } from '../geometry/rectangle-union'
 import { hasInsideCorner } from '../geometry/right-angle-loop'
-import { sideSpan, spanOnSide, type Stretch } from '../geometry/stretch'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { liesAlong, type Stretch } from '../geometry/stretch'
 import type { PorchEdge } from '../model/porch'
 import { edgeKindsForForm, type RoofForm } from '../roof/roof-form'
 import { edgeEnd } from './porch-flight-span'
@@ -48,11 +46,6 @@ function readsAsShed(outline: readonly PorchEdge[]): boolean {
 
 function stretchOf(outline: readonly PorchEdge[], edge: PorchEdge): Stretch {
   return { start: edge.start, end: edgeEnd(outline, edge) }
-}
-
-function liesAlong(side: Stretch, other: Stretch): boolean {
-  const span = spanOnSide(side, other)
-  return span !== undefined && overlapLength(sideSpan(side), span) > LENGTH_TOLERANCE_MM
 }
 
 /** Where the edges lie whose roof edge kind is not the one that a new shed porch starts with. */
