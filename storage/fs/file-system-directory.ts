@@ -49,23 +49,8 @@ export class FileSystemDirectory implements DirectoryPort {
   }
 
   async readFile(path: string): Promise<Uint8Array | undefined> {
-    const { dirs, name } = this.split(path)
-    const dir = await this.resolveDir(dirs, { create: false })
-    if (dir === undefined) {
-      return undefined
-    }
-    let handle: FileSystemFileHandle
-    try {
-      handle = await dir.getFileHandle(name)
-    } catch (error) {
-      // Absent file reads as undefined; other failures propagate.
-      if (isAbsentEntry(error)) {
-        return undefined
-      }
-      throw error
-    }
-    const file = await handle.getFile()
-    return new Uint8Array(await file.arrayBuffer())
+    const file = await this.fileAt(path)
+    return file === undefined ? undefined : new Uint8Array(await file.arrayBuffer())
   }
 
   async writeFile(path: string, bytes: Uint8Array): Promise<void> {
@@ -73,9 +58,8 @@ export class FileSystemDirectory implements DirectoryPort {
     const dir = await this.resolveDir(dirs, { create: true })
     // resolveDir with create:true always returns a handle.
     const handle = await dir!.getFileHandle(name, { create: true })
-    let writable: FileSystemWritableFileStream | undefined
     try {
-      writable = await handle.createWritable()
+      const writable = await handle.createWritable()
       // The DOM write chunk type wants an ArrayBuffer-backed view, while the
       // DirectoryPort contract's Uint8Array is the wider ArrayBufferLike variant.
       // These bytes are always ArrayBuffer-backed, so narrow the view for the API.
@@ -83,7 +67,6 @@ export class FileSystemDirectory implements DirectoryPort {
       await writable.close()
     } catch (error) {
       // The caller gets the error of the write, whatever happens during the cleanup.
-      await writable?.abort().catch(() => undefined)
       await this.removeEmptyFile(path).catch(() => undefined)
       throw error
     }
