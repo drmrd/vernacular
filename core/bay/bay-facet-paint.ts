@@ -1,3 +1,4 @@
+import { sameContentAtEveryDepth } from '../commands/same-content'
 import { withoutUnsetKeys } from '../elements/project-slices'
 import {
   SURFACE_KEY_SEPARATOR,
@@ -10,6 +11,7 @@ import type { Floor, Project } from '../model/types'
 import { facetOfWallId, facetWallId } from '../scene/bay-node-id'
 import { facetsAtThePlaceOf, type FacetCounts } from './bay-facet-place'
 import { facetLengths } from './bay-facets'
+import { convertedToBayType } from './convert-bay-type'
 
 /** The bay and the index of the facet whose face `key` paints, or undefined for any other key. */
 function paintedFacet(key: string): { bayId: string; index: number } | undefined {
@@ -109,4 +111,34 @@ export function paintAfterReshape(
   const moved = movedToTheirPlaces(entries, before.id, counts)
   const others = withoutPaintKeys(paint, isOfTheBay)
   return moved.length === 0 ? others : { ...others, ...Object.fromEntries(moved) }
+}
+
+/** The facets of the new shape in the same part of the bay as old facet `facet`: an end or the front. */
+function facetsOfTheSamePart(facet: number, { was, now }: FacetCounts): number[] {
+  if (facet === 0) return [0]
+  if (facet === was - 1) return [now - 1]
+  return Array.from({ length: now - 2 }, (_, front) => front + 1)
+}
+
+/**
+ * How many facets of a bay of the project have paint that the same part of the bay, its start end,
+ * its front, or its other end, no longer shows once the bay takes the type.
+ */
+export function facetsLosingPaint(project: PaintedProject, bay: Bay, typeId: string): number {
+  if (isIdOfTwoBays(project.floors, bay.id)) return 0
+  const after = convertedToBayType(bay, typeId)
+  const counts = { was: facetLengths(bay).length, now: facetLengths(after).length }
+  const entries = Object.entries(project.paint ?? {})
+  const newEntries = Object.entries(paintAfterReshape(project, bay, after) ?? {})
+  const losesPaint = (facet: number) => {
+    const prefix = facetPaintKeyPrefix(bay.id, facet)
+    // Under the key of the old facet, so that a face compares with the same face.
+    const shown = facetsOfTheSamePart(facet, counts).flatMap((now) =>
+      entriesUnderPrefix(newEntries, facetPaintKeyPrefix(bay.id, now), prefix),
+    )
+    return entries
+      .filter(([key]) => key.startsWith(prefix))
+      .some((entry) => !shown.some((other) => sameContentAtEveryDepth(entry, other)))
+  }
+  return Array.from({ length: counts.was }, (_, facet) => facet).filter(losesPaint).length
 }
