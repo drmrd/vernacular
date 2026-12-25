@@ -1,0 +1,48 @@
+import type { Porch, PorchEdge } from '../model/porch'
+import type { RoofEdge, RoofGutter } from '../model/roof'
+import { DEFAULT_PORCH_ROOF } from './porch-parameters'
+import { isOpenEave, porchRoofEdge } from './porch-roof'
+import { porchRoofSides, type PorchRoofSide } from './porch-roof-bodies'
+import { woundStoredPorch } from './porch-winding'
+
+/**
+ * The roof sides that the outline gives with a roof, also while the porch has none: `porchRoofSides`
+ * joins no edges into one side when the roof is off.
+ */
+export function roofSidesOfOutline(porch: Porch): PorchRoofSide[] {
+  return porchRoofSides({ ...porch, roof: porch.roof ?? DEFAULT_PORCH_ROOF })
+}
+
+/**
+ * The eave sides of the porch roof as roof edges: the id and the start of the first edge of each
+ * side, with the gutter of that edge. A porch whose roof is off has the sides that it has with one.
+ */
+export function porchGutterSides(porch: Porch): RoofEdge[] {
+  const sideIds = new Set(roofSidesOfOutline(porch).map(({ edgeIds }) => edgeIds[0]))
+  return woundStoredPorch(porch)
+    .outline.filter((edge) => sideIds.has(edge.id) && isOpenEave(edge))
+    .map(porchRoofEdge)
+}
+
+/** The edge with no gutter: it has no `gutter` key, as in a saved file. */
+export function withoutPorchGutter(edge: PorchEdge): PorchEdge {
+  const bare = { ...edge }
+  delete bare.gutter
+  return bare
+}
+
+/** The porch with the gutter of each named side on every edge of that side; `null` removes it. */
+export function porchWithGutters(
+  porch: Porch,
+  gutters: Readonly<Record<string, RoofGutter | null>>,
+): Porch {
+  const sides = roofSidesOfOutline(porch)
+  const gutterBySideId = new Map<string | undefined, RoofGutter | null>(Object.entries(gutters))
+  const outline = porch.outline.map((edge) => {
+    const side = sides.find(({ edgeIds }) => edgeIds.includes(edge.id))
+    const gutter = gutterBySideId.get(side?.edgeIds[0])
+    if (gutter === undefined) return edge
+    return gutter === null ? withoutPorchGutter(edge) : { ...edge, gutter }
+  })
+  return { ...porch, outline }
+}
