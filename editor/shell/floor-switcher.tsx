@@ -55,11 +55,12 @@ function FloorTabs({ floors, activeFloorId, onSelectFloor }: FloorTabsProps): Re
 
 interface FloorRename {
   floorId: string
+  startName: string
   draft: string
 }
 
 // The open rename stays with the floor it was started for. When that floor stops
-// being the active one, the rename ends and a changed name is saved on it.
+// being the active one, the rename ends and a typed name is saved on it.
 function useFloorRename({
   floors,
   activeFloorId,
@@ -73,7 +74,7 @@ function useFloorRename({
     const renamed = floors.find((floor) => floor.id === rename.floorId)
     if (renamed !== undefined && renamed.id === activeFloorId) return
     setRename(null)
-    if (renamed !== undefined && renamed.name !== rename.draft) {
+    if (renamed !== undefined && rename.draft !== rename.startName) {
       onRenameFloor?.(renamed.id, rename.draft)
     }
   }, [rename, floors, activeFloorId, onRenameFloor])
@@ -180,7 +181,10 @@ export function FloorSwitcher({
           canRename={onRenameFloor !== undefined && activeFloor !== undefined}
           onAddFloor={onAddFloor}
           onStartRename={() => {
-            if (activeFloor) setRename({ floorId: activeFloor.id, draft: activeFloor.name })
+            if (activeFloor) {
+              const { id, name } = activeFloor
+              setRename({ floorId: id, startName: name, draft: name })
+            }
           }}
         />
       )}
