@@ -1,3 +1,8 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { devNull } from 'node:os'
+import { dirname, join } from 'node:path'
+
 const REPOSITORY_URL = 'https://github.com/drmrd/vernacular'
 const COMMIT = '5b5c00014316c7ef0bef8831ae5863ed22c05597'
 const SHORT_COMMIT_LENGTH = 7
@@ -113,5 +118,49 @@ export function fakeGit(filesByCommit) {
       if (!readFile) throw new Error(`unknown commit ${commit}`)
       return readFile(path)
     },
+  }
+}
+
+/**
+ * The environment without the variables that point git at another repository, as a git hook sets
+ * them.
+ *
+ * @param {Record<string, string | undefined>} env
+ * @returns {Record<string, string | undefined>}
+ */
+export function withoutGitVariables(env) {
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith('GIT_')))
+}
+
+const SCRATCH_AUTHOR = {
+  GIT_AUTHOR_NAME: 'A Test',
+  GIT_AUTHOR_EMAIL: 'test@example.invalid',
+  GIT_COMMITTER_NAME: 'A Test',
+  GIT_COMMITTER_EMAIL: 'test@example.invalid',
+}
+
+/**
+ * Makes a real git repository that takes no settings from the computer it runs on.
+ *
+ * @param {string} cwd an empty folder
+ * @returns {(files: Record<string, string>) => string} commits the files and gives the commit id
+ */
+export function scratchRepository(cwd) {
+  const env = {
+    ...withoutGitVariables(process.env),
+    ...SCRATCH_AUTHOR,
+    GIT_CONFIG_GLOBAL: devNull,
+    GIT_CONFIG_NOSYSTEM: '1',
+  }
+  const git = (...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim()
+  git('init', '--quiet', '--template=')
+  return (files) => {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(cwd, path)), { recursive: true })
+      writeFileSync(join(cwd, path), text)
+    }
+    git('add', '--all')
+    git('commit', '--quiet', '--message', 'files')
+    return git('rev-parse', 'HEAD')
   }
 }
