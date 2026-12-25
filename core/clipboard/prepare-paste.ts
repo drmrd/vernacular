@@ -1,4 +1,5 @@
-import { fitsFormatAt, revisionOfSave } from '../format/codec/revision'
+import { revisionOfSave } from '../format/codec/revision'
+import { checkCurrentSchema } from '../format/current-schema'
 import { createEmptyProject, createFloor, CURRENT_SCHEMA_REVISION } from '../model/factories'
 import type { Floor, Project } from '../model/types'
 import { removeFromKnownObjects } from '../repairs/known-walk'
@@ -64,7 +65,7 @@ export function preparePaste(snapshot: ClipboardSnapshot, target: Project): Prep
   const { document, removed } = keeps
     ? { document: copied, removed: [] }
     : removeFromKnownObjects(copied, undefinedKeysOf)
-  if (!fitsFormatAt(keeps ? revisionOfSave(target) : CURRENT_SCHEMA_REVISION, document)) {
+  if (checkCurrentSchema(document, keeps ? 'tolerant' : 'strict').length > 0) {
     return { ok: false, reason: 'not-valid' }
   }
   const [floor] = (document as Project).floors
