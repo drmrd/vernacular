@@ -137,6 +137,18 @@ function wallsWithEastSideInTwo(): Wall[] {
   return [south!, longer, atApex, west!]
 }
 
+/**
+ * The 200 mm east wall stopping short of the apex, then a 114 mm wall with its outside face on the
+ * outline, so on another center line, that ends where it crosses that of the west wall.
+ */
+function wallsWithThinRestOnAnotherLine(): Wall[] {
+  const [south, longer, atApex] = wallsWithEastSideInTwo()
+  const [, thin, west] = wallsInside({ joined: true, thickness: { east: 114 } })
+  const { start, end } = thin!
+  const split = { x: start.x + 0.6 * (end.x - start.x), y: start.y + 0.6 * (end.y - start.y) }
+  return [south!, longer!, { ...thin!, id: atApex!.id, start: split }, west!]
+}
+
 const APEX: Point = { x: 1000, y: 6000 }
 const SHARP_FACES = facesAt(['east', 'west'], APEX)
 
@@ -165,6 +177,10 @@ describe('two gable walls past the miter limit over walls inside the outline', (
         const [, , west] = wallsInside()
         return [south!, east!, west!]
       },
+    ],
+    [
+      'the wall that joins stands on another center line than the longest one',
+      wallsWithThinRestOnAnotherLine,
     ],
   ])('keep the corner of the outline where %s', (_case, walls) => {
     const node = sharpOn(walls())

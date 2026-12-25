@@ -27,13 +27,22 @@ const JOIN: Point = { x: 1000, y: 6 * (1000 - ACROSS_MM) }
 /** A point on the center line of the east wall, well short of the join. */
 const PULLED_BACK: Point = { x: 2000 - 3000 / 6 - ACROSS_MM, y: 3000 }
 
-/** The 200 mm walls inside the outline, the east one running from the south to `eastEnd`. */
-function projectWithEastWallTo(eastEnd: Point): Project {
+/** The point this fraction of the way along the east center line, from the south to the join. */
+const alongEast = (fraction: number): Point => ({
+  x: SOUTH_EAST.x + fraction * (JOIN.x - SOUTH_EAST.x),
+  y: SOUTH_EAST.y + fraction * (JOIN.y - SOUTH_EAST.y),
+})
+
+/**
+ * The 200 mm walls inside the outline, the east side running from the south through `eastPoints`,
+ * one wall in line to each of them.
+ */
+function projectWithEastSideThrough(...eastPoints: Point[]): Project {
   const wall = (id: string, from: Point, to: Point): Wall =>
     createWall(from, to, { id, thickness: 200 })
   const walls = [
     wall('wall-south', SOUTH_WEST, SOUTH_EAST),
-    wall('wall-east', SOUTH_EAST, eastEnd),
+    ...eastPoints.map((end, n) => wall(`wall-east-${n}`, eastPoints[n - 1] ?? SOUTH_EAST, end)),
     wall('wall-west', JOIN, SOUTH_WEST),
   ]
   const floor = { ...createFloor('Ground', { id: 'f1', elevation: 0, walls }), roofs: [SHARP_SHED] }
@@ -76,24 +85,34 @@ function topEndOf(node: RoofSceneNode | undefined, edgeId: string): string[] {
 }
 
 describe('the roof node after a wall under a gable edge moves its end along its own line', () => {
-  it('is new, with gable walls that no longer end where the walls below joined', () => {
-    const derive = createSceneGraphDeriver()
-    const [first] = nodesOf(derive(projectWithEastWallTo(JOIN)), roofKind)
+  it.each<[string, Point[], Point[]]>([
+    ['one wall', [JOIN], [PULLED_BACK]],
+    [
+      'two walls in line, of which only the shorter one moves',
+      [alongEast(0.6), JOIN],
+      [alongEast(0.6), alongEast(0.8)],
+    ],
+  ])(
+    'is new, with gable walls that no longer end where the walls below joined, for %s',
+    (_case, joined, pulledBack) => {
+      const derive = createSceneGraphDeriver()
+      const [first] = nodesOf(derive(projectWithEastSideThrough(...joined)), roofKind)
 
-    const [second] = nodesOf(derive(projectWithEastWallTo(PULLED_BACK)), roofKind)
+      const [second] = nodesOf(derive(projectWithEastSideThrough(...pulledBack)), roofKind)
 
-    expect(second).not.toBe(first)
-    expect(topEndOf(first, 'east')).toEqual(['1099,5408', '901,5375'])
-    expect(topEndOf(first, 'west')).toEqual(['1099,5375', '901,5408'])
-    expect(topEndOf(second, 'east')).toEqual(['1000,6000', '803,5967'])
-    expect(topEndOf(second, 'west')).toEqual(['1000,6000', '1197,5967'])
-  })
+      expect(second).not.toBe(first)
+      expect(topEndOf(first, 'east')).toEqual(['1099,5408', '901,5375'])
+      expect(topEndOf(first, 'west')).toEqual(['1099,5375', '901,5408'])
+      expect(topEndOf(second, 'east')).toEqual(['1000,6000', '803,5967'])
+      expect(topEndOf(second, 'west')).toEqual(['1000,6000', '1197,5967'])
+    },
+  )
 })
 
 describe('the roof node after a wall that stands under no gable edge changes', () => {
   it('is the same node', () => {
     const derive = createSceneGraphDeriver()
-    const project = projectWithEastWallTo(JOIN)
+    const project = projectWithEastSideThrough(JOIN)
     const [first] = nodesOf(derive(project), roofKind)
 
     const [second] = nodesOf(derive(withThickerSouthWall(project)), roofKind)
@@ -106,7 +125,7 @@ describe('the roof node after a wall that stands under no gable edge changes', (
 describe('the roof node after a shorter wall closes the side below a gable edge up to the corner', () => {
   it('is new, with gable walls that end where the walls below now join', () => {
     const derive = createSceneGraphDeriver()
-    const project = projectWithEastWallTo(PULLED_BACK)
+    const project = projectWithEastSideThrough(PULLED_BACK)
     const [first] = nodesOf(derive(project), roofKind)
 
     const [second] = nodesOf(derive(withEastSideClosed(project)), roofKind)
