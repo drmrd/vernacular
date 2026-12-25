@@ -105,22 +105,28 @@ describe('a window kept at an end of a shortened wall that is not parallel to an
     expect({ interior, exterior }).toEqual({ interior: cut, exterior: cut })
   })
 
-  it('is cut up to the miter of a corner on that end', () => {
-    const wall = turnedWall(35, LENGTH, CORNER_THICKNESS)
-    const next = createWall(wall.end, stepFrom(wall.end, 35 + 90, 2000), {
+  it.each([
+    ['end', 35, STORED_PAST_THE_END],
+    ['start', 35, 0],
+  ])('is cut from both faces up to the miter of a corner on its %s', (end, degrees, stored) => {
+    const wall = turnedWall(degrees, LENGTH, CORNER_THICKNESS)
+    const corner = end === 'end' ? wall.end : wall.start
+    const next = createWall(corner, stepFrom(corner, degrees + 90, 2000), {
       id: 'next',
       thickness: CORNER_THICKNESS,
     })
 
-    const { interior, exterior } = areasOfTurnedWall(house([wall, next], [STORED_PAST_THE_END]), 35)
+    const areas = areasOfTurnedWall(house([wall, next], [stored]), degrees)
 
     // Each face ends where the miter puts it, half a wall short of the corner inside
     // and past it outside, and so does its hole.
     const faceUpToMiter = (reach: number) =>
       closeTo((LENGTH + reach) * STORY - (WINDOW_WIDTH + reach) * WINDOW_HEIGHT)
-    expect({ interior, exterior }).toEqual({
+    const lined = (2 * WINDOW_WIDTH + WINDOW_HEIGHT) * CORNER_THICKNESS
+    expect(areas).toEqual({
       interior: faceUpToMiter(-CORNER_THICKNESS / 2),
       exterior: faceUpToMiter(CORNER_THICKNESS / 2),
+      reveal: closeTo(lined),
     })
   })
 })
@@ -138,6 +144,31 @@ describe('windows that share a jamb on a wall that is not parallel to an axis', 
     const face = closeTo(LENGTH * STORY - positions.length * WINDOW_AREA)
     const holeWidth = positions.length * WINDOW_WIDTH
     const lined = 2 * (holeWidth + WINDOW_HEIGHT) * THICKNESS
+    expect(areas).toEqual({ interior: face, exterior: face, reveal: closeTo(lined) })
+  })
+})
+
+describe('a window where a second wall in the same line begins to overlap its host', () => {
+  const LENGTH = 5000
+  const OVERLAP_FROM = 2500
+
+  // A jamb at that point is closed by the end of the stretch beside it: no reveal there.
+  it.each([
+    { window: 'with its right jamb at that point', degrees: 11, stored: 2050, linedJambs: 1 },
+    { window: 'with its left jamb at that point', degrees: 16, stored: 2950, linedJambs: 1 },
+    { window: 'that crosses that point', degrees: 16, stored: 2600, linedJambs: 2 },
+  ])('is cut once, $window, at $degrees degrees', ({ degrees, stored, linedJambs }) => {
+    const overlapping = createWall(
+      stepFrom(START, degrees, OVERLAP_FROM),
+      stepFrom(START, degrees, OVERLAP_FROM + 4000),
+      { id: 'n', thickness: THICKNESS },
+    )
+    const walls = [turnedWall(degrees, LENGTH, THICKNESS), overlapping]
+
+    const areas = areasOfTurnedWall(house(walls, [stored]), degrees)
+
+    const face = closeTo(LENGTH * STORY - WINDOW_AREA)
+    const lined = (2 * WINDOW_WIDTH + linedJambs * WINDOW_HEIGHT) * THICKNESS
     expect(areas).toEqual({ interior: face, exterior: face, reveal: closeTo(lined) })
   })
 })
