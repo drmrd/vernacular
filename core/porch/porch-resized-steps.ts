@@ -41,7 +41,7 @@ export function stepsAfterResize(
   const after = woundByArea(outline).edges
   const steps = stored.steps.flatMap((flight) => {
     const middle = middleOfEdge(moved, flight.edgeId)
-    const edge = middle && openEdgeThrough(after, middle)
+    const edge = middle && openEdgeThrough(after, middle, LENGTH_TOLERANCE_MM)
     if (edge === undefined) return []
     const position = positionCarriedTo(flight, edge, { before: stored.outline, after })
     return [{ ...flight, edgeId: edge.id, position }]
