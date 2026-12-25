@@ -2,6 +2,7 @@ import type { HarnessScene } from '../bridge'
 import type { CameraPose, ObservationInstant, QualityLevel, Site } from '../core'
 import { openingInstant, referenceLightingInput } from '../core'
 import { chimneyBreastEnvironmentStates } from './harness-environment-chimney-breasts'
+import { imageTexturesEnvironmentStates } from './harness-environment-image-textures'
 import { TWO_STORY_SCENE_KEYS } from './harness-environment-two-story'
 
 /**
@@ -104,27 +105,6 @@ const SHADOW_ON_LAWN_CAMERA_POSE: CameraPose = {
 const RAISED_FURNITURE_CAMERA_POSE: CameraPose = {
   position: { x: -6500, y: 2800, z: 3000 },
   target: { x: 2000, y: 1200, z: 3000 },
-  near: 100,
-  far: 40000,
-}
-
-// The image-textures state stands in the middle of its 6000 by 4000 mm room, 1500 mm up, and
-// looks south-west and slightly down at a point 900 mm up near the south-west corner, so the
-// frame holds the floor, the ceiling, the west and south walls, the return wall, and the door.
-const IMAGE_TEXTURES_INTERIOR_CAMERA_POSE: CameraPose = {
-  position: { x: 3700, y: 1500, z: -2700 },
-  target: { x: 500, y: 900, z: -500 },
-  near: 100,
-  far: 40000,
-}
-
-// The image-textures-exterior-close state stands 1800 mm south of the south wall's centerline,
-// 1200 mm up, and looks straight north at the wall's exterior face between the door and the
-// south-east corner, so the face fills the frame width and one 300 mm brick course of a 600 mm
-// tile spans about 27 of the frame's 240 px (75 degree vertical field of view).
-const IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE: CameraPose = {
-  position: { x: 4000, y: 1200, z: 1800 },
-  target: { x: 4000, y: 1200, z: 0 },
   near: 100,
   far: 40000,
 }
@@ -324,26 +304,6 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
     },
   ],
   [
-    'image-textures-interior',
-    {
-      site: CANONICAL_SITE,
-      observedAt: EQUINOX_NOON_OBSERVATION,
-      realistic: true,
-      scene: 'image-textures',
-      cameraPose: IMAGE_TEXTURES_INTERIOR_CAMERA_POSE,
-    },
-  ],
-  [
-    'image-textures-exterior-close',
-    {
-      site: CANONICAL_SITE,
-      observedAt: EQUINOX_NOON_OBSERVATION,
-      realistic: true,
-      scene: 'image-textures',
-      cameraPose: IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE,
-    },
-  ],
-  [
     'porch-steps-ghost-realistic',
     {
       site: CANONICAL_SITE,
@@ -353,6 +313,7 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
     },
   ],
   ...chimneyBreastEnvironmentStates(CANONICAL_SITE, EQUINOX_NOON_OBSERVATION),
+  ...imageTexturesEnvironmentStates(CANONICAL_SITE, EQUINOX_NOON_OBSERVATION),
 ])
 
 /** Resolves a named canonical environment state; unknown or absent names resolve to none. */
