@@ -50,6 +50,9 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly images: SurfaceImages
   private readonly floorElevation: number
   private readonly neutralByRole = new HeldMaterialCache<SurfaceRole>()
+  // Keyed by surface alone. The first role's build serves every role of one surface (a gutter
+  // lining has one for each liner), so those roles may differ only in name and color: they have to
+  // agree in sides, depth bias, and blending.
   private readonly surfaceByKey = new HeldMaterialCache<string>()
   private readonly patternTextures = new PatternTextureCache()
 
@@ -98,9 +101,6 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   }
 
   private imageMaterial(role: SurfaceRole, key: string, image: SurfaceImage): THREE.Material {
-    // Keyed by surface alone. The first role's build serves every role of one surface (a gutter
-    // lining has one for each liner), so those roles may differ only in name and color: they have
-    // to agree in sides, depth bias, and blending.
     return this.surfaceByKey.get(key, () => {
       const material = this.createPaintedMaterial(role, IMAGE_BASE_TREATMENT)
       material.map = image.appearance.texture

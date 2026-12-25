@@ -47,9 +47,9 @@ function depthBiasParameters(bias: {
 export const SLAB_TOP_DEPTH_BIAS = { factor: 1, units: 1 } as const
 
 /**
- * The polygon-offset fields that push the slab top back in depth (see SLAB_TOP_DEPTH_BIAS). Both
- * the neutral 'top' role and the painted floor branch source the bias from here so the convention
- * lives in one place rather than diverging per material path.
+ * The polygon-offset fields that push the slab top back in depth (see SLAB_TOP_DEPTH_BIAS). The
+ * 'top' role spreads these, and a finished surface keeps them because it starts from the parameters
+ * of its role.
  */
 export function slabTopDepthBiasParameters(): THREE.MeshStandardMaterialParameters {
   return depthBiasParameters(SLAB_TOP_DEPTH_BIAS)
