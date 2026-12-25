@@ -149,16 +149,16 @@ describe('Space on a control that answers it itself', () => {
 })
 
 describe('Space still held when the window loses the focus', () => {
-  it('lets go, so that the next presses draw a wall and the view stays', async () => {
+  it('lets go, so that the next drag draws a wall and the view stays', async () => {
     const plan = mountPlanWithTools()
     await chooseTool('Wall')
     plan.holdSpace()
 
     fireEvent.blur(window)
     const drag = dragOnPlan(plan, OPEN_FLOOR)
-    plan.pressAt(ELSEWHERE)
 
     expect(drag.view).toEqual(STILL)
+    // The wall of the plan, and the one that the drag draws from its press to its release.
     expect(plan.project().floors[0]!.walls).toHaveLength(2)
   })
 
