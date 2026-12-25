@@ -8,6 +8,7 @@ import {
 import { Segmented } from '../../design-system'
 import { LiveLengthField } from '../../plan/length-field'
 import { LivePlateHeightField } from '../plate-height-field'
+import { PorchMaterialField } from './porch-material-field'
 import { changedChoice } from './porch-option-choice'
 import type { PorchPartProps } from './porch-part-props'
 
@@ -68,6 +69,12 @@ export function PorchDeckFields({
         onUseWallHeight={() => onPress(porchParametersWithout(porch, 'plateHeight'))}
       />
       <WallTieField porch={porch} onPress={onPress} />
+      <PorchMaterialField
+        selectId={`porch-deck-material-${porch.id}`}
+        label="Deck material"
+        material={porch.deckMaterial}
+        onChange={(deckMaterial) => onPress({ ...stored, deckMaterial })}
+      />
     </>
   )
 }

@@ -45,3 +45,23 @@ export const HiddenDeck: Story = {
     await expect(screen.getByRole('status')).toHaveTextContent(HIDDEN_DECK_NOTICE)
   },
 }
+
+export const MasonryDeck: Story = {
+  args: { porch: samplePorch({ deckMaterial: 'masonry' }) },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('combobox', { name: 'Deck material' })).toHaveDisplayValue(
+      'Masonry',
+    )
+  },
+}
+
+export const UnknownDeckMaterial: Story = {
+  args: { porch: samplePorch({ deckMaterial: 'stone' }) },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('combobox', { name: 'Deck material' })).toHaveDisplayValue(
+      'Unknown material (stone), drawn as wood',
+    )
+  },
+}

@@ -40,6 +40,18 @@ export const TwoFlights: Story = {
   },
 }
 
+export const MasonryFlight: Story = {
+  args: {
+    porch: samplePorch({
+      steps: samplePorch().steps.map((flight) => ({ ...flight, material: 'masonry' })),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const south = within(within(canvasElement).getByRole('group', { name: 'South steps' }))
+    await expect(south.getByRole('combobox', { name: 'Material' })).toHaveDisplayValue('Masonry')
+  },
+}
+
 export const EverySideTaken: Story = {
   args: { porch: porchWithNoRoomForAFlight(), canAdd: false },
   play: async ({ canvasElement }) => {
