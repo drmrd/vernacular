@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { createEmptyProject, type CodecOptions } from '../core'
 import { version } from '../package.json'
 import { IndexedDbProjectIndex, InMemoryProjectIndex, hasSwitchedToMemory } from '../storage'
 import { sampleRecord } from '../storage/project-index/project-record-test-kit'
@@ -8,8 +9,8 @@ import { resolveProjectStorage } from './resolve-project-store'
 vi.mock('./resolve-project-store', async () => {
   const storage = await import('../storage')
   return {
-    resolveProjectStorage: vi.fn(async () => ({
-      store: new storage.InMemoryProjectStore(),
+    resolveProjectStorage: vi.fn(async (_index: unknown, options?: CodecOptions) => ({
+      store: new storage.InMemoryProjectStore(undefined, options),
       assets: new storage.InMemoryAssetCache(),
     })),
   }
@@ -34,6 +35,26 @@ describe('the ports that the builder gives', () => {
 
   it('the build of the ports is the version of the package', () => {
     expect(createTemporarySessionPorts().ports.build).toBe(version)
+  })
+
+  it.each([
+    ['durable', async () => (await createSessionPorts()).ports],
+    ['temporary', async () => createTemporarySessionPorts().ports],
+  ])('the workspace of the %s ports writes the version of the package', async (_kind, build) => {
+    const { workspace } = await build()
+    const project = createEmptyProject({
+      name: 'House of an older build',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: 'an-older-build',
+    })
+
+    await workspace.save('a', project)
+
+    expect(await workspace.read('a')).toMatchObject({
+      ok: true,
+      value: { project: { meta: { appVersion: version } } },
+    })
   })
 
   it('the durable ports answer from memory, with one warning, when the browser index cannot be read', async () => {
