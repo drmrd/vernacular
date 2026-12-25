@@ -1,5 +1,7 @@
 import { useState, type ReactElement } from 'react'
 import {
+  BAY_MESSAGES,
+  bayRejection,
   defaultFacetWindow,
   facetLengths,
   openingTypeProjects,
@@ -100,6 +102,19 @@ interface FacetWindowSettingsProps {
   onPressWindow: (window: BayFacetWindow) => void
 }
 
+type WindowMove = Pick<FacetWindowSettingsProps, 'at' | 'window' | 'onWindow'>
+
+/**
+ * Moves the drawn window to a typed position. A stored offset can already be too large, and the
+ * rules of the bay then let any smaller one pass, so the place is judged here.
+ */
+function moveWindowTo({ at, window, onWindow }: WindowMove, position: number): CommitOutcome {
+  const offset = windowOffset(at, window, position)
+  return offset === undefined
+    ? { status: 'rejected', rejection: bayRejection(BAY_MESSAGES.windowOffTheFacet) }
+    : onWindow({ ...window, offset })
+}
+
 function FacetWindowSettings(props: FacetWindowSettingsProps) {
   const { at, window, preferences, onWindow, onPressWindow } = props
   const inputId = (name: string) => `bay-window-${name}-${at.bay.id}`
@@ -133,9 +148,7 @@ function FacetWindowSettings(props: FacetWindowSettingsProps) {
       />
       <LengthField
         {...length('position', 'Window position', windowPosition(at, window))}
-        onCommitMm={(position) =>
-          onWindow({ ...window, offset: windowOffset(at, window, position) })
-        }
+        onCommitMm={(position) => moveWindowTo(props, position)}
       />
     </>
   )

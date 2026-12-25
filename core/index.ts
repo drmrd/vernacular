@@ -1401,10 +1401,17 @@ export type { TypedBayMeasure } from './bay/bay-from-face-measure'
 export { bayFromTypedMeasure } from './bay/bay-from-typed-measure'
 export { drawnBays } from './bay/bay-placement'
 export { BAY_MESSAGES } from './bay/bay-messages'
+export { bayRejection } from './bay/bay-rejection'
 export { checkBayPlace, checkBaySize, MAX_BOW_SEGMENTS, MIN_BOW_SEGMENTS } from './bay/bay-rules'
 export type { BayStretch } from './bay/bay-span'
 export { bayStretch, checkBaySpan } from './bay/bay-span'
-export { checkBayWindows, checkFacetWindow, facetClearSpan } from './bay/bay-window-rules'
+export type { FacetClearSpan } from './bay/bay-window-rules'
+export {
+  checkBayWindows,
+  checkFacetWindow,
+  facetClearSpan,
+  fittedWindow,
+} from './bay/bay-window-rules'
 export { bayTypeNamed } from './bay/bay-type-named'
 export { bowSegmentCount } from './bay/bow-arc'
 export { startingBayPreset } from './bay/bay-starting-preset'

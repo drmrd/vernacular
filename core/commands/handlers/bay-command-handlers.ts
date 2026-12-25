@@ -7,7 +7,7 @@ import { isPaintOfLostFacet } from '../../bay/bay-facet-paint'
 import { facetLengths } from '../../bay/bay-facets'
 import { floorAsDrawn } from '../../bay/bay-placement'
 import { checkBayPlace, checkBaySupport } from '../../bay/bay-rules'
-import { checkBayWindows, hostedOn } from '../../bay/bay-window-rules'
+import { checkBayWindows, checkBayWindowsChange, hostedOn } from '../../bay/bay-window-rules'
 import { requireNoRefusal } from '../../bay/bay-rejection'
 import { convertedToBayType } from '../../bay/convert-bay-type'
 import { requireRule } from '../../model/require-rule'
@@ -133,9 +133,14 @@ function requireFacetsOnce(bay: Bay, changes: readonly FacetWindowChange[]): voi
 }
 
 // A window that the command does not name may no longer fit its facet, which refuses nothing here.
-function requireNewWindowsFit(bay: Bay, floor: Floor, changes: readonly FacetWindowChange[]): void {
+function requireNoWindowMadeWorse(
+  bay: Bay,
+  floor: Floor,
+  changes: readonly FacetWindowChange[],
+): void {
   requireNoRefusal(
-    checkBayWindows(
+    checkBayWindowsChange(
+      hostedOn(bay, floor),
       hostedOn(withFacetWindows(bay, changes), floor),
       changes.map(({ facet }) => facet),
     ),
@@ -146,7 +151,7 @@ const setBayFacetWindowsHandler: CommandHandler<Project, SetBayFacetWindowsParam
   apply(state, params) {
     changeBay(state, params, (bay, floor) => {
       requireFacetsOnce(bay, params.facets)
-      requireNewWindowsFit(bay, floor, params.facets)
+      requireNoWindowMadeWorse(bay, floor, params.facets)
       return withFacetWindows(bay, params.facets)
     })
   },

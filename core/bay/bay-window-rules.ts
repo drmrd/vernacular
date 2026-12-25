@@ -9,7 +9,7 @@ import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
 import { facetFaceSpans, type BayFace, type FacetFaceSpan } from './bay-face-measures'
 import { bayForm, facetLengths } from './bay-facets'
 import { BAY_MESSAGES, type BayMessage } from './bay-messages'
-import { checkWindowHeights } from './bay-value-rules'
+import { isPositive, isZeroOrMore, keptOrBroken } from './bay-value-rules'
 
 /** The least solid wall at the start and at the end of a facet, in millimeters. */
 export type FacetJambs = readonly [start: number, end: number]
@@ -44,6 +44,59 @@ function clearSpanBetween(facetLength: number, [start, end]: FacetJambs): FacetC
   return { width, middle: start + width / 2 }
 }
 
+/** A window and the width between the posts of the facet that it stands on. */
+interface WindowOnFacet {
+  readonly window: BayFacetWindow
+  readonly clearWidth: number
+}
+
+/** A rule on the window of a facet. */
+interface FacetWindowRule {
+  readonly message: BayMessage
+  /** How far the window falls short of the rule. 0 or less means that the window keeps it. */
+  readonly shortfall: (placed: WindowOnFacet) => number
+}
+
+function projects({ type }: BayFacetWindow): boolean {
+  const windowType = getEntry(builtinElementTypes, type)
+  return windowType !== undefined && openingTypeProjects(windowType)
+}
+
+/** The room on each side of a centered window. Below 0, the window is wider than its place. */
+function slackOf({ window, clearWidth }: WindowOnFacet): number {
+  return (clearWidth - (window.width ?? clearWidth)) / 2
+}
+
+/** The rules on the window of a facet, in the order in which a window is told of them. */
+const FACET_WINDOW_RULES: readonly FacetWindowRule[] = [
+  {
+    message: BAY_MESSAGES.projectingWindowOnAFacet,
+    shortfall: ({ window }) => keptOrBroken(!projects(window)),
+  },
+  {
+    message: BAY_MESSAGES.windowHeightNotPositive,
+    shortfall: ({ window }) => keptOrBroken(isPositive(window.height)),
+  },
+  {
+    message: BAY_MESSAGES.sillBelowTheFloor,
+    shortfall: ({ window }) => keptOrBroken(isZeroOrMore(window.sillHeight)),
+  },
+  {
+    message: BAY_MESSAGES.windowTooNarrow,
+    shortfall: ({ window }) =>
+      window.width === undefined ? 0 : MIN_OPENING_WIDTH_MM - window.width,
+  },
+  {
+    message: BAY_MESSAGES.windowTooWideForTheFacet,
+    shortfall: (placed) => -slackOf(placed) - LENGTH_TOLERANCE_MM,
+  },
+  {
+    message: BAY_MESSAGES.windowOffTheFacet,
+    shortfall: (placed) =>
+      Math.abs(placed.window.offset ?? 0) - Math.max(0, slackOf(placed)) - LENGTH_TOLERANCE_MM,
+  },
+]
+
 /**
  * The message of the first rule that the window breaks on its facet, or undefined for none. A
  * window with no width of its own keeps its setting on a facet too short for it, and derivation
@@ -54,18 +107,25 @@ export function checkFacetWindow(
   facetLength: number,
   jambs: FacetJambs,
 ): BayMessage | undefined {
-  const windowType = getEntry(builtinElementTypes, window.type)
-  if (windowType && openingTypeProjects(windowType)) return BAY_MESSAGES.projectingWindowOnAFacet
-  const refusal = checkWindowHeights(window)
-  if (refusal !== undefined) return refusal
-  const widest = clearSpanBetween(facetLength, jambs).width
-  const width = window.width ?? widest
-  const isWideEnough = window.width === undefined || window.width >= MIN_OPENING_WIDTH_MM
-  if (!isWideEnough) return BAY_MESSAGES.windowTooNarrow
-  const slack = (widest - width) / 2 + LENGTH_TOLERANCE_MM
-  if (slack < 0) return BAY_MESSAGES.windowTooWideForTheFacet
-  if (!(Math.abs(window.offset ?? 0) <= slack)) return BAY_MESSAGES.windowOffTheFacet
-  return undefined
+  const placed = { window, clearWidth: clearSpanBetween(facetLength, jambs).width }
+  return FACET_WINDOW_RULES.find(({ shortfall }) => !(shortfall(placed) <= 0))?.message
+}
+
+/**
+ * The message of the first rule that a change to a window breaks, or undefined for none. A rule
+ * that the window broke before does not count unless the change makes it worse. The posts can move
+ * with the type of a window, so the old window is measured between the new posts for that.
+ */
+function checkWindowChange(
+  before: WindowOnFacet | undefined,
+  after: WindowOnFacet,
+): BayMessage | undefined {
+  const isBrokenFurther = ({ shortfall }: FacetWindowRule) => {
+    if (shortfall(after) <= 0) return false
+    if (before === undefined || shortfall(before) <= 0) return true
+    return !(shortfall(after) <= shortfall({ ...before, clearWidth: after.clearWidth }))
+  }
+  return FACET_WINDOW_RULES.find(isBrokenFurther)?.message
 }
 
 /**
@@ -184,19 +244,36 @@ export function facetClearSpan(
   return clearSpanBetween(facetLength, facetJambs(hosted, index))
 }
 
-/**
- * The message of the first window of the bay that does not fit its facet, or undefined for none.
- * Given the facets to check, the windows of the others still shape the posts but are not checked.
- */
-export function checkBayWindows(
-  hosted: HostedBay,
-  onlyFacets?: readonly number[],
-): BayMessage | undefined {
+/** The message of the first window of the bay that does not fit its facet, or undefined for none. */
+export function checkBayWindows(hosted: HostedBay): BayMessage | undefined {
   return facetLengths(hosted.bay)
     .map((length, index) => {
-      const isChecked = onlyFacets?.includes(index) ?? true
-      const window = isChecked ? hosted.bay.facets?.[index]?.window : undefined
+      const window = hosted.bay.facets?.[index]?.window
       return window && checkFacetWindow(window, length, facetJambs(hosted, index))
+    })
+    .find((refusal) => refusal !== undefined)
+}
+
+function windowOnFacet(hosted: HostedBay, index: number): WindowOnFacet | undefined {
+  const window = hosted.bay.facets?.[index]?.window
+  const length = facetLengths(hosted.bay)[index] as number
+  return window && { window, clearWidth: facetClearSpan(hosted, index, length).width }
+}
+
+/**
+ * The message of the first rule that a change to the windows of the named facets breaks, or
+ * undefined for none. A facet that had no window takes its window as a new one. The windows of the
+ * other facets still shape the posts but are not checked.
+ */
+export function checkBayWindowsChange(
+  before: HostedBay,
+  after: HostedBay,
+  facets: readonly number[],
+): BayMessage | undefined {
+  return facets
+    .map((index) => {
+      const placed = windowOnFacet(after, index)
+      return placed && checkWindowChange(windowOnFacet(before, index), placed)
     })
     .find((refusal) => refusal !== undefined)
 }
