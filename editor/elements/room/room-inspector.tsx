@@ -2,6 +2,7 @@ import {
   builtinPeriods,
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
+  ownSurfacePaint,
   preferencesForUnits,
   resolveSurfacePaint,
   roomTarget,
@@ -22,13 +23,6 @@ import { RoomStyleEditor } from '../../plan/room-style-editor'
 import { RoomSubPurposeEditor } from '../../plan/room-sub-purpose-editor'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
-
-// How many rooms sit on one floor. Floor and ceiling finishes are floor-scoped,
-// so the finish section needs this count to warn before a room-driven edit repaints
-// every room sharing that floor.
-function roomsSharingFloor(rooms: readonly RoomSceneNode[], floorId: string): number {
-  return rooms.filter((room) => room.floorId === floorId).length
-}
 
 interface PeriodTagsProps {
   periodName: string | undefined
@@ -104,13 +98,7 @@ function roomFieldsOf(
   return project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId)
 }
 
-export function RoomInspector({
-  nodes,
-  project,
-  graph,
-  activeFloorId,
-  dispatch,
-}: ElementInspectorProps) {
+export function RoomInspector({ nodes, project, activeFloorId, dispatch }: ElementInspectorProps) {
   const roomNode = nodeForFloor(nodes, activeFloorId) as RoomSceneNode | undefined
   if (roomNode === undefined) return null
   const target = roomTarget(roomNode)
@@ -128,11 +116,11 @@ export function RoomInspector({
       />
       <RoomMetadataEditors target={target} fields={fields} dispatch={dispatch} />
       <RoomFinishSection
-        floorId={roomNode.floorId}
+        room={roomNode}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
+        ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
         recent={[]}
         dispatch={dispatch}
-        roomsOnFloor={roomsSharingFloor(graph.rooms, roomNode.floorId)}
       />
     </>
   )
