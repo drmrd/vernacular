@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import type { TextureDescription } from '../../core'
 import { InMemoryAssetCache } from '../in-memory-asset-cache'
 import { AssetRegistry } from './asset-registry'
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
@@ -177,5 +178,62 @@ describe('AssetRegistry with a source that fails to read', () => {
     })
 
     await expect(registry.resolve(UNINSTALLED_MODEL)).rejects.toBe(FETCH_FAILURE)
+  })
+})
+
+const DESCRIBED_HASH = 'e'.repeat(64)
+
+const meadowDescription: TextureDescription = {
+  kind: 'texture',
+  mediaType: 'image/png',
+  image: { width: 512, height: 512 },
+  tileSize: { width: 1000, height: 1000 },
+  colorSpace: 'srgb',
+}
+
+const describingPack: AssetSource = {
+  id: WORKING_SCOPE,
+  read: async () => undefined,
+  describe: async (contentHash) => (contentHash === DESCRIBED_HASH ? meadowDescription : undefined),
+}
+
+describe('AssetRegistry with a source that fails to describe', () => {
+  it('describes from the pack named by the reference when an earlier pack fails to load', async () => {
+    const registry = new AssetRegistry([
+      { kind: 'pack', source: offlinePackSource() },
+      { kind: 'pack', source: describingPack },
+    ])
+
+    const description = await registry.describe({
+      scope: WORKING_SCOPE,
+      contentHash: DESCRIBED_HASH,
+    })
+
+    expect(description).toEqual(meadowDescription)
+  })
+
+  it('keeps the description already found when a later pack fails to load', async () => {
+    const registry = new AssetRegistry([
+      { kind: 'pack', source: describingPack },
+      { kind: 'pack', source: offlinePackSource() },
+    ])
+
+    const description = await registry.describe({
+      scope: 'pack:meadow-textures@0.9.0',
+      contentHash: DESCRIBED_HASH,
+    })
+
+    expect(description).toEqual(meadowDescription)
+  })
+
+  it('rejects when no source describes the hash and one failed, so a failed read is not "no description"', async () => {
+    const registry = new AssetRegistry([
+      { kind: 'pack', source: offlinePackSource() },
+      { kind: 'pack', source: describingPack },
+    ])
+
+    const description = registry.describe({ scope: WORKING_SCOPE, contentHash: MODEL_HASH })
+
+    await expect(description).rejects.toBe(FETCH_FAILURE)
   })
 })
