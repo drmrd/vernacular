@@ -418,6 +418,34 @@
       "projection": {
         "kind": "leaf"
       },
+      "sill": {
+        "kind": "union",
+        "tag": "kind",
+        "variants": [
+          {
+            "value": "none",
+            "type": "SillOrLintelSetting.none"
+          },
+          {
+            "value": "stone",
+            "type": "SillOrLintelSetting.stone"
+          }
+        ]
+      },
+      "lintel": {
+        "kind": "union",
+        "tag": "kind",
+        "variants": [
+          {
+            "value": "none",
+            "type": "SillOrLintelSetting.none"
+          },
+          {
+            "value": "stone",
+            "type": "SillOrLintelSetting.stone"
+          }
+        ]
+      },
       "extensions": {
         "kind": "opaque"
       }
@@ -425,6 +453,8 @@
     "optional": [
       "entrance",
       "projection",
+      "sill",
+      "lintel",
       "extensions"
     ]
   },
@@ -438,6 +468,35 @@
       }
     },
     "optional": []
+  },
+  "SillOrLintelSetting.none": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "SillOrLintelSetting.stone": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "height": {
+        "kind": "leaf"
+      },
+      "projection": {
+        "kind": "leaf"
+      },
+      "extension": {
+        "kind": "leaf"
+      }
+    },
+    "optional": [
+      "height",
+      "projection",
+      "extension"
+    ]
   },
   "Dimension": {
     "keys": {

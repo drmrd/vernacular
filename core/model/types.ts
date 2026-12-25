@@ -2,6 +2,7 @@ import type { NamedColor } from '../color/color'
 import type { AssetReference } from './asset-reference'
 import type { Bay } from './bay'
 import type { EnvironmentScene, OpeningLight } from './environment-scene'
+import type { SillOrLintelSetting } from './opening-sill-and-lintel'
 import type { SurfaceTreatment } from './paint'
 import type { Porch } from './porch'
 import type { Roof } from './roof'
@@ -126,6 +127,10 @@ export interface Opening {
    * default of the type; a type that does not project ignores it.
    */
   projection?: number
+  /** The sill below the opening. Absent: it follows the cladding of the wall (ADR-0310). */
+  sill?: SillOrLintelSetting
+  /** The lintel above the opening. Absent: it follows the cladding of the wall (ADR-0310). */
+  lintel?: SillOrLintelSetting
   /** Third-party extension data; see {@link Extensions}. */
   extensions?: Extensions
 }
