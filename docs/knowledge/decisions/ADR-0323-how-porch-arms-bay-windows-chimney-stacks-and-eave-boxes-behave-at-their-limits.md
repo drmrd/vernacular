@@ -165,6 +165,6 @@ No correction changes the plan file.
 - A stack placed just past the snap radius of a sharp corner can still reach into the next wall, as
   ADR-0288 allows.
 - The move out of a sharp corner follows the other wall as far as its face runs straight, through
-  walls that continue its line and past walls that join its far side. If the face bends, or a third
-  wall joins it on the side of the stack, before it passes the far side of the stack, the stack can
-  still reach into what comes after.
+  walls that continue its line and past walls that join its far side. If the face bends, the wall
+  changes thickness, or a third wall joins it on the side of the stack before it passes the far side
+  of the stack, the stack can still reach into what comes after.
