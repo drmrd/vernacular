@@ -155,6 +155,21 @@ describe('a drag that starts on a handle', () => {
     expect(session.canUndo()).toBe(false)
   })
 
+  it.each([
+    { held: 'without Shift', options: {} },
+    { held: 'with Shift', options: { shiftKey: true } },
+  ])('keeps the selection when the press is released in place $held', ({ options }) => {
+    const { pressDown, release, selection, dispatchedTypes } = mountRoofsWithTestHandles()
+    const before = [...selection.getSelectedIds()]
+
+    pressDown(SOUTH_CORNER, options)
+    release(SOUTH_CORNER, options)
+
+    expect(before).toHaveLength(1)
+    expect([...selection.getSelectedIds()]).toEqual(before)
+    expect(dispatchedTypes()).toEqual([])
+  })
+
   it('ends with the release, so a later move sends nothing', () => {
     const { pressDown, dragTo, release, moveTo, dispatchedTypes } = mountRoofsWithTestHandles()
     pressDown(SOUTH_CORNER)
