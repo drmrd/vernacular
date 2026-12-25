@@ -24,7 +24,7 @@ interface BayCorner {
   readonly out: number
 }
 
-/** How much of the width a side facet takes. A side with no angle stands square to the wall. */
+/** A side with no angle stands square to the wall, so it takes none of the width. */
 function sideReach(depth: number, angle: number | undefined): number {
   return angle === undefined ? 0 : depth / Math.tan(toRadians(angle))
 }
@@ -49,20 +49,33 @@ export function sideAngles(bay: Bay): BaySideAngles | undefined {
     : undefined
 }
 
-/** The depth at the side nearer the host wall end. A bow has one depth, whatever its record holds. */
-function depthAtEnd(bay: Bay): number {
-  return bayForm(bay) === 'bow' ? bay.depth : (bay.endDepth ?? bay.depth)
+interface BaySide {
+  readonly depth: number
+  /** How much of the width the side facet takes. */
+  readonly reach: number
+}
+
+/**
+ * The two sides of a canted or box bay: `start` is the one nearer the host wall start. A bow has
+ * one depth and no side angle, whatever its record holds.
+ */
+function baySides(bay: Bay): { readonly start: BaySide; readonly end: BaySide } {
+  const angles = sideAngles(bay)
+  const endDepth = bayForm(bay) === 'bow' ? bay.depth : (bay.endDepth ?? bay.depth)
+  return {
+    start: { depth: bay.depth, reach: sideReach(bay.depth, angles?.start) },
+    end: { depth: endDepth, reach: sideReach(endDepth, angles?.end) },
+  }
 }
 
 function bayCorners(bay: Bay): BayCorner[] {
   if (bayForm(bay) === 'bow') return bowCorners(bay)
-  const angles = sideAngles(bay)
+  const { start, end } = baySides(bay)
   const half = bay.width / 2
-  const endDepth = depthAtEnd(bay)
   return [
     { along: -half, out: 0 },
-    { along: -half + sideReach(bay.depth, angles?.start), out: bay.depth },
-    { along: half - sideReach(endDepth, angles?.end), out: endDepth },
+    { along: -half + start.reach, out: start.depth },
+    { along: half - end.reach, out: end.depth },
     { along: half, out: 0 },
   ]
 }
@@ -78,12 +91,8 @@ export function facetLengths(bay: Bay): number[] {
 
 /** From the start corner of the front to its end corner. `along` is below 0 when the sides cross. */
 function frontRun(bay: Bay): { along: number; out: number } {
-  const angles = sideAngles(bay)
-  const endDepth = depthAtEnd(bay)
-  return {
-    along: bay.width - sideReach(bay.depth, angles?.start) - sideReach(endDepth, angles?.end),
-    out: endDepth - bay.depth,
-  }
+  const { start, end } = baySides(bay)
+  return { along: bay.width - start.reach - end.reach, out: end.depth - start.depth }
 }
 
 /** The distance between the two front corners, negative when the sides cross before the front. */
