@@ -29,6 +29,7 @@ sourceFiles:
     core/chimney/chimney-turn.ts,
     core/chimney/chimney-wall-snap.ts,
     core/chimney/wall-face-lines.ts,
+    core/roof/roof-eave-ends.ts,
     core/roof/roof-eaves.ts,
     core/roof/roof-notices.ts,
     editor/elements/bay/bay-window-position.ts,

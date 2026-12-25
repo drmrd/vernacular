@@ -595,9 +595,9 @@ holds, for each plane, the visible convex pieces as points with heights, its `Su
 texture frame (section 9.2). It also holds the gable-end walls, the soffit and fascia pieces, the
 eave ends, the lines, the floors, sides, and end faces of the box gutters, the liner of each edge
 that has a trough, and the `SurfaceRef` of the lining. An eave end (`RoofEaveEnd`, in
-`core/roof/roof-eaves.ts`) is `{roofId, edgeId, kind: 'end' | 'return', corners}`. A boxed eave is
-closed with an `end` face where it meets a rake, and a projecting rake adds a `return` face under
-it. A flush rake gets no return. Node heights are relative to the host floor, as wall
+`core/roof/roof-eaves.ts`) is `{roofId, edgeId, kind: 'end' | 'return', corners}`. An `end` face
+stands on the outset line of a gable or an abutting edge, and a `return` face stands on the plate
+line past the ends of the wall (section 6.1). A flush rake gets no return. Node heights are relative to the host floor, as wall
 heights are, so the engine places them in the floor's group. The derivation reads every floor's
 roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 
