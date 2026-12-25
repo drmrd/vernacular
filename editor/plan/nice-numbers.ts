@@ -18,3 +18,13 @@ export function nice125AtLeast(min: number): number {
   const niceMultiplier = NICE_MULTIPLIERS.find((step) => normalized <= step) ?? DECADE_BASE
   return niceMultiplier * magnitude
 }
+
+/**
+ * Largest 1-2-5 nice number not exceeding `max`, which must be positive (3.28 -> 2, 0.4 -> 0.2).
+ */
+export function nice125AtMost(max: number): number {
+  const magnitude = DECADE_BASE ** Math.floor(Math.log10(max))
+  const normalized = max / magnitude // in [1, 10)
+  const niceMultiplier = [...NICE_MULTIPLIERS].reverse().find((step) => step <= normalized) ?? 1
+  return niceMultiplier * magnitude
+}
