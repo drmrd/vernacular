@@ -77,9 +77,13 @@ describe('Inspector rotation of a selection that is not only on the active floor
     expectBetween(upper, BELOW_MIDDLE, ABOVE_MIDDLE)
   })
 
-  it('turns a selected dimension of another floor with the wall', async () => {
+  it('turns a wall and a dimension of another floor about the center of them both', async () => {
     const wall = createWall(START, END)
-    const dimension = createDimension({ id: 'dim-upper', start: START, end: END })
+    const dimension = createDimension({
+      id: 'dim-upper',
+      start: { x: 1000, y: 2000 },
+      end: { x: 3000, y: 2000 },
+    })
     const { selection, session } = renderInspector({
       walls: [wall],
       upperFloor: { dimensions: [dimension] },
@@ -95,7 +99,7 @@ describe('Inspector rotation of a selection that is not only on the active floor
     await userEvent.setup().click(screen.getByRole('button', { name: 'Rotate clockwise' }))
 
     const [ground, upper] = session.getProject().floors
-    expectBetween(ground?.walls[0], ABOVE_MIDDLE, BELOW_MIDDLE)
-    expectBetween(upper?.dimensions[0], ABOVE_MIDDLE, BELOW_MIDDLE)
+    expectBetween(ground?.walls[0], { x: 1000, y: 2000 }, { x: 1000, y: 0 })
+    expectBetween(upper?.dimensions[0], { x: 3000, y: 2000 }, { x: 3000, y: 0 })
   })
 })
