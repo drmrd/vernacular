@@ -93,8 +93,8 @@ export interface OpenRequest {
   readonly id: string
   readonly location: ProjectLocation
   /**
-   * When set, a missing project starts from this document instead of failing. So does one with an
-   * empty plan file beside a copy that restores, and the read removes that file.
+   * When set, a missing project starts from this document instead of failing. So does a workspace
+   * project with an empty plan file beside a copy that restores, and the read removes that file.
    */
   readonly create?: () => Project
   /** True opens the main file without asking when a second file sits beside it. */
