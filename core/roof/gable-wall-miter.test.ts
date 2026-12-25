@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { distance } from '../geometry/point'
 import type { Point } from '../model/types'
 import { gableWallMiter, type StandingGableWall } from './gable-wall-miter'
 
 const SIDE_MM = 6000
 const SHORT_MM = 300
 const CORNER: Point = { x: SIDE_MM, y: SIDE_MM }
+/** At 90 degrees beside a 200 mm wall, this thickness puts the two crossings 800 mm apart. */
+const AT_LIMIT_MM = 774.5966692414835
 
 /** A 200 mm gable wall centered on its edge, drawn from `startMm` along it to its end. */
 function standing(
@@ -91,6 +94,18 @@ describe('the limit on the miter of a gable wall', () => {
     ],
   ])('judges both walls alike at %s', (_case, shape, isCut) => {
     expect(cutsOf(shape)).toEqual([isCut, isCut])
+  })
+
+  it('miters both walls where the crossings lie exactly at the limit', () => {
+    const corner = { x: SIDE_MM, y: 0 }
+    const walls = [
+      standing('arriving', [{ x: 0, y: 0 }, corner], { thickness: AT_LIMIT_MM }),
+      standing('leaving', [corner, CORNER]),
+    ]
+
+    expect(distance({ x: 0, y: 0 }, { x: 200, y: AT_LIMIT_MM })).toBe(800)
+    expect(gableWallMiter(walls[0]!, 'to', walls)).toBeDefined()
+    expect(gableWallMiter(walls[1]!, 'from', walls)).toBeDefined()
   })
 
   it('does not depend on the tops that the elevations give at the corner', () => {
