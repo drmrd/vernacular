@@ -153,6 +153,15 @@ function activeTools(probed: Probed): ActiveToolValue {
   return probed.tools
 }
 
+const spaceKey = {
+  /** Space goes down on `target`, the focused element; false when the keystroke was claimed. */
+  holdSpace: (target: Element | Window = window) =>
+    fireEvent.keyDown(target, { key: ' ', code: 'Space' }),
+  /** Space comes up on `target`; false when the keystroke was claimed. */
+  releaseSpace: (target: Element | Window = window) =>
+    fireEvent.keyUp(target, { key: ' ', code: 'Space' }),
+}
+
 /**
  * Pointer input on the plan canvas, mapped through a fixed viewport so a pointer event lands on a
  * known plan point. jsdom has no layout, so the canvas gets a bounding box the size of its pixels.
@@ -188,8 +197,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
       send('pointerup', to, MOVE)
     },
     clientOf: (point: Point) => clientPosition(point, viewport()),
-    holdSpace: () => fireEvent.keyDown(window, { key: ' ', code: 'Space' }),
-    releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
+    ...spaceKey,
     changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
     /** Makes the tool of that id the active one, which puts the tool in use away. */
     changeTool: (toolId: string) => act(() => activeTools(probed).setTool(toolId)),
