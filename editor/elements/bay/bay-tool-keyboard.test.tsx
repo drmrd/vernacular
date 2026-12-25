@@ -7,6 +7,7 @@ import {
   armBayTool,
   houseWithDoor,
   keyOf,
+  liveRegionText,
   mountArmed,
   moveCandidateTo,
   planNotice,
@@ -245,6 +246,21 @@ describe('Enter with the Bay window tool', () => {
     expect(bays()).toEqual([])
     expect(dispatched()).toEqual([])
     expect(selection.getSelectedIds().size).toBe(0)
+  })
+
+  it('held down places one bay and claims its repeats, which refuse nothing', async () => {
+    const { candidate, bays } = await mountArmed()
+    await moveCandidateTo(candidate, ON_SOUTH_WALL)
+    await press('Enter')
+    const spoken = liveRegionText()
+
+    await press('Enter', 5, { repeat: true })
+
+    expect(bays()).toHaveLength(1)
+    expect(planNotice()).toBeNull()
+    expect(spoken).toMatch(/placed|added/i)
+    expect(liveRegionText()).toBe(spoken)
+    expect(await pressClaimed('Enter', { repeat: true })).toBe(true)
   })
 
   it('on the focused armed Bay window chip places a bay at the candidate', async () => {

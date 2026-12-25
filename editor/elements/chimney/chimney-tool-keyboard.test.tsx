@@ -24,10 +24,15 @@ const CUTS_INTO_FIRST: Point = { x: 2500, y: 3000 }
 const POINTER_SPOT: Point = { x: 6000, y: 2000 }
 
 /** Dispatches a key press on the window and returns whether the tool claimed it. */
-async function pressClaimed(key: string): Promise<boolean> {
+async function pressClaimed(key: string, modifiers: KeyboardEventInit = {}): Promise<boolean> {
   let claimed = false
   await act(async () => {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...modifiers,
+    })
     window.dispatchEvent(event)
     claimed = event.defaultPrevented
   })
@@ -148,6 +153,21 @@ describe('Enter with the Chimney tool', () => {
     expect(planNotice()).toBe(OCCUPIED)
     expect(chimneys()).toHaveLength(1)
     expect(dispatched()).toHaveLength(1)
+  })
+
+  it('held down places one stack and claims its repeats, which refuse nothing', async () => {
+    const { candidate, chimneys } = await mountArmed()
+    await moveCandidateTo(candidate, FIRST)
+    await press('Enter')
+    const spoken = liveRegionText()
+
+    await press('Enter', 5, { repeat: true })
+
+    expect(chimneys()).toHaveLength(1)
+    expect(planNotice()).toBeNull()
+    expect(spoken).toMatch(/placed/i)
+    expect(liveRegionText()).toBe(spoken)
+    expect(await pressClaimed('Enter', { repeat: true })).toBe(true)
   })
 
   it('on the focused armed Chimney chip places a stack at the candidate', async () => {
