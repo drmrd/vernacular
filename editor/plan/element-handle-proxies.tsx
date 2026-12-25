@@ -3,6 +3,7 @@ import { useId, type KeyboardEvent, type ReactElement } from 'react'
 import { ReasonDescription } from '../../bridge'
 import type { Point } from '../../core'
 import type { ElementHandle } from '../elements/element-handles'
+import { hasForeignModifier } from './keyboard-guard'
 import { arrowStep } from './selection-key-actions'
 import { worldToScreen, type Viewport } from './viewport'
 
@@ -18,11 +19,6 @@ export interface ElementHandleProxiesProps {
 
 /** What every handle says about the keys that move it. */
 const KEYS_DESCRIPTION = 'Arrow keys move it, with Shift by more'
-
-/** The keys with a modifier other than Shift belong to the browser and to assistive technology. */
-function hasForeignModifier(event: KeyboardEvent): boolean {
-  return event.altKey || event.ctrlKey || event.metaKey
-}
 
 /** Keeps the key from scrolling the page and from the keys of the editor. */
 function claim(event: KeyboardEvent): void {

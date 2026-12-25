@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import type { ElementKindRegistry, SceneGraph } from '../../core'
 import { computeFitViewport, planFitBounds } from './fit'
-import { wasKeystrokeClaimed } from './keyboard-guard'
+import { hasForeignModifier, wasKeystrokeClaimed } from './keyboard-guard'
 import { eventToCanvas } from './plan-pointer'
 import { usePanGesture, type PanGesture } from './use-pan-gesture'
 import { wheelZoomFactor, zoomAtCursor, type Viewport, type ViewportSize } from './viewport'
@@ -91,7 +91,7 @@ export interface FitTarget {
 
 /** The fit key alone, also with Shift or Caps Lock. With a command modifier it is a shortcut. */
 function isFitKeyPress(event: KeyboardEvent): boolean {
-  if (event.metaKey || event.ctrlKey || event.altKey) return false
+  if (hasForeignModifier(event)) return false
   return event.key.toLowerCase() === FIT_TO_CONTENT_KEY
 }
 

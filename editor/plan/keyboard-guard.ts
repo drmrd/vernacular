@@ -28,6 +28,13 @@ function isEditableRegion(element: HTMLElement): boolean {
   return element.isContentEditable === true || element.closest(EDITABLE_SELECTOR) !== null
 }
 
+/** The keys with a modifier other than Shift belong to the browser and to assistive technology. */
+export function hasForeignModifier(
+  event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey'>,
+): boolean {
+  return event.altKey || event.ctrlKey || event.metaKey
+}
+
 /**
  * True when the keystroke landed in a field that consumes everything typed into
  * it, so no tool shortcut hijacks a name, a thickness, or an angle being edited.
