@@ -9,8 +9,7 @@ const NICE_MULTIPLIERS = [1, 2, HALF_DECADE] as const
  * Smallest 1-2-5 nice number at or above `min`.
  *
  * Snaps `min` up to the nearest value of the form `m * 10^k` where `m` is one of
- * the 1-2-5 ratios. Both the grid spacing and the ruler label spacing climb
- * through this same ladder so their intervals stay visually consistent.
+ * the 1-2-5 ratios.
  */
 export function nice125AtLeast(min: number): number {
   const magnitude = DECADE_BASE ** Math.floor(Math.log10(min))
