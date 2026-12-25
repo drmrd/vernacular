@@ -1,8 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Project } from '../../core'
+import { deriveFloorPlanGeometry, type Project } from '../../core'
 import {
+  dispatcherFor,
+  drawPartition,
   GROUND_FLOOR_ID,
   onlyRoomOn,
   twoLoopsWithRecordHolding,
@@ -81,5 +83,59 @@ describe('Inspector selection of a room whose record comes and goes', () => {
     ])
     expectGroundRoomSelected(rendered)
     expect(screen.getByLabelText('Name')).toHaveValue('Kitchen')
+  })
+})
+
+function twoRoomsOnGroundFloor(): Project {
+  const dispatcher = dispatcherFor(twoLoopsWithoutRecords())
+  dispatcher.dispatch(drawPartition())
+  return dispatcher.committed()
+}
+
+function groundRoomIds(project: Project): string[] {
+  const floor = project.floors.find((candidate) => candidate.id === GROUND_FLOOR_ID)
+  if (floor === undefined) throw new Error('expected the ground floor')
+  const { rooms } = deriveFloorPlanGeometry(floor, { records: project.roomRecords })
+  return rooms.map((room) => room.id)
+}
+
+function renderTwoRooms() {
+  const project = twoRoomsOnGroundFloor()
+  const rendered = renderInspectorOn(project)
+  const [firstId, secondId, ...others] = groundRoomIds(project)
+  if (firstId === undefined || secondId === undefined || others.length > 0) {
+    throw new Error('expected two rooms on the ground floor')
+  }
+  const select = (roomId: string) =>
+    act(() => {
+      rendered.selection.select(elementRefOf(roomId))
+    })
+  // Storing a field can give the first room a new id, so it is found as the room that is
+  // not the second one.
+  const selectFirst = () => {
+    const ids = groundRoomIds(rendered.session.getProject())
+    select(ids.find((id) => id !== secondId) ?? firstId)
+  }
+  select(firstId)
+  return { ...rendered, selectFirst, selectSecond: () => select(secondId) }
+}
+
+describe('Inspector storage of a room sub-purpose typed without Enter', () => {
+  it('keeps the sub-purpose after a press outside the field, as one undo step', async () => {
+    const user = userEvent.setup()
+    const { session, selectFirst, selectSecond } = renderTwoRooms()
+
+    await user.type(screen.getByLabelText('Sub-purpose'), 'Cold Pantry')
+    await user.click(document.body)
+    selectSecond()
+    expect(screen.getByLabelText('Sub-purpose')).toHaveValue('')
+    selectFirst()
+
+    expect(screen.getByLabelText('Sub-purpose')).toHaveValue('Cold Pantry')
+    act(() => {
+      session.undo()
+    })
+    expect(screen.getByLabelText('Sub-purpose')).toHaveValue('')
+    expect(session.getProject().roomRecords ?? []).toEqual([])
   })
 })
