@@ -52,7 +52,7 @@ export function sideAngles(bay: Bay): BaySideAngles | undefined {
     : undefined
 }
 
-interface BaySidePair {
+export interface BaySidePair {
   readonly start: number
   readonly end: number
 }
