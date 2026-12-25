@@ -148,8 +148,8 @@ describe('a thick wall that another wall continues in a straight line', () => {
 })
 
 /** Where the two faces of the partition of `continued` cross the line at `y`. */
-function onFaceAt(y: number, partition: number): [Point, Point] {
-  const angle = (PARTITION_DEGREES * Math.PI) / 180
+function onFaceAt(y: number, partition: number, degrees = PARTITION_DEGREES): [Point, Point] {
+  const angle = (degrees * Math.PI) / 180
   const middle = y / Math.tan(angle)
   const reach = partition / 2 / Math.sin(angle)
   return [
@@ -199,5 +199,19 @@ describe('a partition where a thinner wall continues a thick wall', () => {
     const across = { x: (THICK / 2) * Math.sin(angle), y: (-THICK / 2) * Math.cos(angle) }
 
     expectPoints(cornersAtOrigin(walls, 'partition'), [across, { x: -across.x, y: -across.y }])
+  })
+})
+
+describe('a partition at an acute angle beside a thick wall that goes on thinner', () => {
+  it('leaves the end of the thick wall square and keeps the corner of the partition', () => {
+    const degrees = 45
+    const walls = continued(450, THIN, { degrees })
+    const [onNearFace] = onFaceAt(450 / 2, THIN, degrees)
+
+    expectPoints(cornersAtOrigin(walls, 'east'), [
+      { x: 0, y: 450 / 2 },
+      { x: 0, y: -450 / 2 },
+    ])
+    expect(cornersAtOrigin(walls, 'partition')).toContainEqual(near(onNearFace))
   })
 })
