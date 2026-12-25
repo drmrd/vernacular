@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { edgeKindsForForm, roofFormOf, roofFormsFor } from '../index'
 import type { RoofEdgeKind, RoofForm } from '../index'
-import { kindsRecord, withKinds } from './roof-form-test-support'
+import { kindsRecord, pentagon, withKinds } from './roof-form-test-support'
 import { GABLE_KINDS, HIP_KINDS, sampleRoof, type SampleSide } from './roof-samples-test-support'
 
 const HIP = kindsRecord('eave', 'eave', 'eave', 'eave')
@@ -109,6 +109,18 @@ describe('roofFormOf an outline with joined ends', () => {
   ])('reads two gables as gable and four eaves as hip with %s joined', (_case, sides) => {
     expect(roofFormOf(sampleRoof(GABLE_KINDS).outline, joined(...sides))).toBe('gable')
     expect(roofFormOf(sampleRoof(HIP_KINDS).outline, joined(...sides))).toBe('hip')
+  })
+
+  it('reads two neighboring gables as mixed when the side opposite one of them is joined', () => {
+    const { outline } = sampleRoof({ south: 'gable', east: 'gable' })
+
+    expect(roofFormOf(outline, joined('west'))).toBe('mixed')
+  })
+
+  it('reads five sides with three eaves as mixed when a joined one is two places from a gable', () => {
+    const outline = withKinds(pentagon(), { c: 'gable', e: 'gable' })
+
+    expect(roofFormOf(outline, new Set(['a']))).toBe('mixed')
   })
 })
 
