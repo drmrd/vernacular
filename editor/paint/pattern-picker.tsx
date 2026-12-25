@@ -3,8 +3,11 @@ import {
   patternFamilyFor,
   treatmentForPattern,
   type ProjectCommand,
+  type SurfacePattern,
   type SurfaceRef,
 } from '../../core'
+import { PatternSwatch } from './pattern-swatch'
+import './pattern-picker.css'
 
 export interface PatternPickerProps {
   surface: SurfaceRef
@@ -27,18 +30,35 @@ export function PatternPicker({ surface, patternId, dispatch }: PatternPickerPro
   return (
     <fieldset>
       <legend>{legend}</legend>
-      {Object.values(family.entries).map((pattern) => (
-        <label key={pattern.id}>
-          <input
-            type="radio"
-            name={`${surface.kind}-pattern`}
-            value={pattern.id}
+      <div className="pattern-picker__choices">
+        {Object.values(family.entries).map((pattern) => (
+          <PatternChoice
+            key={pattern.id}
+            pattern={pattern}
+            group={`${surface.kind}-pattern`}
             checked={pattern.id === patternId}
-            onChange={() => dispatch(assignSurfaceTreatment(surface, treatmentForPattern(pattern)))}
+            onChoose={() => dispatch(assignSurfaceTreatment(surface, treatmentForPattern(pattern)))}
           />
-          {pattern.name}
-        </label>
-      ))}
+        ))}
+      </div>
     </fieldset>
+  )
+}
+
+interface PatternChoiceProps {
+  pattern: SurfacePattern
+  /** The name the radio buttons of one picker share. */
+  group: string
+  checked: boolean
+  onChoose: () => void
+}
+
+function PatternChoice({ pattern, group, checked, onChoose }: PatternChoiceProps) {
+  return (
+    <label className="pattern-picker__choice">
+      <PatternSwatch motif={pattern.motif} colors={pattern.colors} />
+      <input type="radio" name={group} value={pattern.id} checked={checked} onChange={onChoose} />
+      {pattern.name}
+    </label>
   )
 }
