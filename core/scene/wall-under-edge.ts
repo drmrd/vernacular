@@ -68,3 +68,12 @@ export function wallUnderEdge(
     exteriorSide: leftSide ? 'left' : 'right',
   }
 }
+
+/** The two ends of the center line of the wall under an edge; undefined where there is no wall. */
+export function endsOfWallUnder(
+  walls: readonly Wall[],
+  under: WallUnderEdge | undefined,
+): readonly Point[] | undefined {
+  const wall = walls.find(({ id }) => id === under?.wallId)
+  return wall && [wall.start, wall.end]
+}

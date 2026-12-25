@@ -580,7 +580,8 @@ where along the edge the wall stands. Across its thickness the top follows the r
 bottom follows the plate or the other body, so on the high side of a shed roof the inside face is
 lower than the outside face (ADR-0322). At a corner of two gable edges, both walls run to the
 miter (ADR-0323). Where the faces cross farther out than the miter limit of the walls below, both
-walls end square at the corner instead.
+walls end square instead. They end where the center lines of the walls below join, as those walls
+do, or at the corner of the outline where the walls below do not join.
 
 ### 6.5 The height query
 

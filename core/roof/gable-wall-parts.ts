@@ -77,7 +77,7 @@ function groundOfPiece(
   return [at(fromMm, outside), at(toMm, outside), at(toMm, inside), at(fromMm, inside)]
 }
 
-/** The ground of each piece; an end that meets another gable wall runs on to the miter between them. */
+/** The ground of each piece; an end that meets another gable wall runs to the cut between them. */
 function groundsOfPieces(
   standing: StandingGableWall,
   walls: readonly StandingGableWall[],
@@ -225,7 +225,7 @@ function sidesOf(
  * plane becomes the lowest one over it or another surface the highest one under it. The planes of
  * a body under the wall run on across the wall past its outline, so the wall never steps down to the
  * plate between its faces. Along the wall they end with the outline. `walls` are the gable walls of
- * the roof, because a wall that meets another one at a corner ends on the miter between them.
+ * the roof, because a wall that meets another one at a corner ends on the cut between them.
  */
 export function gableWallParts(
   standing: StandingGableWall,

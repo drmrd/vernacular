@@ -2,7 +2,7 @@ import { halfPlaneLeftOf, type HalfPlane } from '../geometry/convex-clip'
 import { distance } from '../geometry/point'
 import { lineIntersection } from '../geometry/segment'
 import { pointsCoincide } from '../geometry/tolerance'
-import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
+import { dot, leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { MITER_LIMIT } from '../topology/wall-footprint'
 import type { GableEndWall } from './gable-end-walls'
@@ -18,13 +18,15 @@ export interface GableWallStrip {
 export interface StandingGableWall {
   wall: GableEndWall
   strip: GableWallStrip
+  /** The two ends of the center line of the wall below; absent where no wall stands there. */
+  endsBelow?: readonly Point[] | undefined
 }
 
-/** The cut that ends a gable wall where its faces cross those of the next one. */
+/** The cut that ends a gable wall at a corner: on the miter with the next one, or square. */
 export interface GableWallMiter {
   /** The ground on the wall's own side of the cut. */
   ownSide: HalfPlane
-  /** The distance along the edge, from its start, of the crossing that lies farther out. */
+  /** The distance along the edge, from its start, of the point of the cut that lies farthest out. */
   reachMm: number
 }
 
@@ -84,9 +86,27 @@ function isWithinMiterLimit(
   return distance(miter.outside, miter.inside) <= limit
 }
 
+/** The point where the walls below two gable walls join; undefined where they do not. */
+function joinBelow(one: StandingGableWall, other: StandingGableWall): Point | undefined {
+  return one.endsBelow?.find((end) =>
+    other.endsBelow?.some((otherEnd) => pointsCoincide(end, otherEnd)),
+  )
+}
+
+/** The cut straight across a gable wall at a point of its center line. */
+function squareCutAt(point: Point, { wall }: StandingGableWall, side: WallSide): GableWallMiter {
+  const along = direction(wall)
+  const normal = side === 'from' ? along : negate(along)
+  return {
+    ownSide: { normal, offset: dot(point, normal) },
+    reachMm: dot(subtract(point, wall.from), along),
+  }
+}
+
 /**
- * The miter at one end of a gable wall, where it meets the end of another one at a corner point.
- * Undefined for an end that stays square, as past the limit where the walls below end square too.
+ * The cut at one end of a gable wall, where it meets the end of another one at a corner point.
+ * Past the miter limit the cut is square, at the point where the walls below join and end square
+ * too. Undefined for an end that stays at the corner of the outline.
  */
 export function gableWallMiter(
   standing: StandingGableWall,
@@ -101,7 +121,10 @@ export function gableWallMiter(
   const outside = faceCrossing(standing, neighbor, 'outside')
   const inside = faceCrossing(standing, neighbor, 'inside')
   if (outside === null || inside === null) return undefined
-  if (!isWithinMiterLimit({ outside, inside }, standing.strip, neighbor.strip)) return undefined
+  if (!isWithinMiterLimit({ outside, inside }, standing.strip, neighbor.strip)) {
+    const join = joinBelow(standing, neighbor)
+    return join === undefined ? undefined : squareCutAt(join, standing, side)
+  }
   const reaches = [outside, inside].map((point) => dot(subtract(point, wall.from), direction(wall)))
   return side === 'from'
     ? { ownSide: halfPlaneLeftOf(inside, outside), reachMm: Math.min(...reaches) }

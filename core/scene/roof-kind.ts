@@ -20,7 +20,7 @@ import {
   type RoofSceneNode,
 } from './roof-scene-node'
 import { sameItems } from './same-items'
-import { wallUnderEdge } from './wall-under-edge'
+import { endsOfWallUnder, wallUnderEdge } from './wall-under-edge'
 
 export const ROOF_KIND_ID = 'roof'
 
@@ -41,15 +41,15 @@ interface CachedRoofNode {
 }
 
 /**
- * What the node reads from the floor: elevation, ceiling height, the wall under each gable edge,
- * and the id of the floor above.
+ * What the node reads from the floor: elevation, ceiling height, the wall under each gable edge
+ * and its ends, and the id of the floor above.
  */
 function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined): string {
-  const wallsUnderGableEdges = roof.outline.flatMap((edge, index) =>
-    edge.kind === 'gable'
-      ? [wallUnderEdge(floor.walls, edge.start, nextEdge(roof, index, edge).start) ?? null]
-      : [],
-  )
+  const wallsUnderGableEdges = roof.outline.flatMap((edge, index) => {
+    if (edge.kind !== 'gable') return []
+    const under = wallUnderEdge(floor.walls, edge.start, nextEdge(roof, index, edge).start)
+    return [{ ...under, ends: endsOfWallUnder(floor.walls, under) }]
+  })
   return JSON.stringify([
     floor.id,
     floor.elevation,
