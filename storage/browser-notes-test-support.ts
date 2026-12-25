@@ -5,8 +5,7 @@
  */
 
 import { vi } from 'vitest'
-
-const FILE_SYSTEM_USE_KEY = 'vernacular.fileSystemUse'
+import { FILE_SYSTEM_USE_KEY } from './opfs/file-system-use-test-support'
 
 /** A browser that the application has never started in. */
 export function clearBrowserNotes(): void {

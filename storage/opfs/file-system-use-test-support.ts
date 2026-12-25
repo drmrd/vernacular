@@ -3,7 +3,7 @@
  * tests outside storage/, where the lint rule keeps localStorage out.
  */
 
-const FILE_SYSTEM_USE_KEY = 'vernacular.fileSystemUse'
+export const FILE_SYSTEM_USE_KEY = 'vernacular.fileSystemUse'
 
 export function plantFileSystemUse(use: 'used' | 'never-used'): void {
   localStorage.setItem(FILE_SYSTEM_USE_KEY, use)

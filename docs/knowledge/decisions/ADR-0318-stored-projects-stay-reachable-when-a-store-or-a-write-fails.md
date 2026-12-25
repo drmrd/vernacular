@@ -94,7 +94,8 @@ Three facts shape the decisions:
    read IndexedDB. A start on IndexedDB alone lists, opens, saves, and deletes each noted project
    under its second name. The plain id then means the project in the file system, which this start
    cannot reach: its card keeps its name and says so, and neither an open nor a delete under that
-   id acts on IndexedDB. Tabs of both kinds take the same lock for one project.
+   id acts on IndexedDB. When the tab on IndexedDB alone found the second name in the note at its
+   start, it takes the same lock for that project as a tab that reads both stores.
 
    A profile from before the note has none, and a browser can refuse to give it or give text that
    is not a note. While projects may be missing, such a start cannot tell whether both stores hold
@@ -193,6 +194,10 @@ Three facts shape the decisions:
   lacks, and no mark is there, so a start without the file system expects no missing project
   (decision 4). It shows the project of IndexedDB under `current` and deletes it on request.
   The project in the file system stays.
+- A tab that started on IndexedDB alone without a note of the second name, because the profile had
+  none, the browser did not give it, or the name was assigned after that start, opens the project of
+  IndexedDB as `current`. A tab on both stores opens it as `current-other-store`. The two take
+  different locks, so both can have it open and write to it.
 
 ## Alternatives considered
 

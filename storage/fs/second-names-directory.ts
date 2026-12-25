@@ -21,13 +21,18 @@ export class SecondNamesDirectory extends ForwardingDirectory {
     ])
   }
 
-  protected override prefixed(path: string): string {
+  protected override pathInRoot(path: string): string {
     const name = path.replace(/\/.*/, '')
-    return (this.swapped.get(name) ?? name) + path.slice(name.length)
+    return this.otherNameOf(name) + path.slice(name.length)
   }
 
   override async list(prefix: string): Promise<string[]> {
     const children = await super.list(prefix)
-    return prefix === '' ? children.map((name) => this.prefixed(name)) : children
+    return prefix === '' ? children.map((name) => this.otherNameOf(name)) : children
+  }
+
+  /** The second name of an id and the id of a second name; any other name is its own. */
+  private otherNameOf(name: string): string {
+    return this.swapped.get(name) ?? name
   }
 }

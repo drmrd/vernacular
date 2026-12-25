@@ -15,7 +15,7 @@ export class SubdirectoryPort extends ForwardingDirectory {
     super(root)
   }
 
-  protected override prefixed(path: string): string {
+  protected override pathInRoot(path: string): string {
     return path === '' ? this.prefix : `${this.prefix}/${path}`
   }
 }

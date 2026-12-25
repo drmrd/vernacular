@@ -384,7 +384,7 @@ No draft is left out. Three are wrong in a detail, and the plan differs from the
 - Moving the projects of IndexedDB into the origin private file system. Reading both needs no spare space and cannot fail halfway.
 - An asset that only undo steps or recovery copies of other projects name can still go with a delete (issue #1045).
 - An empty plan file in a picked folder. The folder is the user's; the failed-open dialog and its recovery copies stay the way in.
-- One lock for the two names of a project whose id both stores hold. A tab that started on IndexedDB alone opens it as `<id>`, and a tab that started on the file system opens it as `<id>-other-store`, so both can have it open at once. This needs a double id and two tabs with different starts.
+- One lock for the two names of a project whose id both stores hold, when a tab started on IndexedDB alone without a note of the second name (ADR-0318, Consequences). That tab opens it as `<id>` and a tab that started on the file system opens it as `<id>-other-store`, so both can have it open at once. This needs a double id, two tabs with different starts, and no noted name.
 - A banner for a store that did not answer. The card line and the dialog say it where the user looks for the project.
 
 ## Open questions and their defaults
