@@ -130,7 +130,10 @@ Compare numbers in tests with `toBeCloseTo(value, 2)` unless a cycle says otherw
   // core/bay/bay-facets.ts (unchanged signatures)
   export function bayFacets(bay: Bay, hostWall: Pick<Wall, 'start' | 'end'>): BayFacetLine[]
   export function facetLengths(bay: Bay): number[]
-  /** The distance between the two front corners, negative when the sides cross before the front. */
+  /**
+   * The distance between the two front corners. When the sides cross before the front, minus the
+   * length by which they overlap along the wall.
+   */
   export function frontLength(bay: Bay): number
   // new
   /**
@@ -149,9 +152,9 @@ Compare numbers in tests with `toBeCloseTo(value, 2)` unless a cycle says otherw
   5. A shallower end side, `endDepth: 575` on the box with depth 600: lengths 600, 1800.174, 575; `frontSkew` -0.796.
   6. `endDepth` equal to `depth`: the same facet lines as the bay without the field, and `frontSkew` 0.
   7. `sampleBowBay({ side: 'negative', endDepth: 900 })`: `bayFacets` and `facetLengths` equal those of the bow without the field; `frontSkew` 0.
-  8. `southBay({ width: 1500, endDepth: 1000 })` (the sides cross): `frontLength` is below 0.
+  8. `southBay({ width: 1500, endDepth: 1000 })` (the sides cross): `frontLength` is -100, minus the overlap of the sides along the wall.
 - **Sweeps and fixtures:** none.
-- **GREEN approach:** the private corner function takes the end depth as `bay.endDepth ?? bay.depth` for the end corner. The front length is the distance between the front corners with the sign of the run along the wall, `w - ds / tan(as) - de / tan(ae)`, which equals today's value for one depth. `frontSkew` is `atan2(de - ds, run)` in degrees.
+- **GREEN approach:** the private corner function takes the end depth as `bay.endDepth ?? bay.depth` for the end corner. The front length is the distance between the front corners while the run along the wall, `w - ds / tan(as) - de / tan(ae)`, is not below 0, and the run itself when it is. A bay with one depth keeps today's value in both cases. The distance with a minus sign would not do: it can grow while the overlap falls, so the front length rule would refuse a step toward a repair. `frontSkew` is `atan2(de - ds, run)` in degrees.
 - **Commits:** `test: expect the front of a bay to run between the corners that two depths give` then `feat: lay out the corners of a canted or box bay from two depths`.
 - [ ] RED, GREEN, BLUE
 
@@ -179,15 +182,16 @@ Compare numbers in tests with `toBeCloseTo(value, 2)` unless a cycle says otherw
   5. Canted 2400 with `sideAngle: 20`: depths 300 and 400 give `frontCornerTooFlat` (turns 8.154 and 31.846); 400 and 300 give `frontCornerTooFlat`; 300 and 330 give none (turns 17.433 and 22.567).
   6. `sampleBowBay({ side: 'negative', endDepth: 10 })` gives none.
   7. A command case: `setBay` with `{ endDepth: 1700 }` on the stored box 1800 by 600 is refused with rule `bay/front` and the cause `frontTooSkewed`, and the project is unchanged.
-  8. Two command cases on a stored crossed canted bay, where `setBay` must allow each change:
-     - width 1000, depth 600, `sideAngle: 80`, `endSideAngle: 30`, given `endDepth: 550` (the front length goes from about -145 to -77);
-     - `sideAngle: 45`, width 1500, depth 1200, `endDepth: 1300`, given `width: 2400` (the front length goes from about -1005 to -141).
+  8. Three command cases on a stored crossed canted bay, where `setBay` must allow each change:
+     - width 1000, depth 600, `sideAngle: 80`, `endSideAngle: 30`, given `endDepth: 550` (the front length goes from about -145 to -58);
+     - `sideAngle: 45`, width 1500, depth 1200, `endDepth: 1300`, given `width: 2400` (the front length goes from -1000 to -100);
+     - `sideAngle: 45`, width 1000, depth 600, `endDepth: 1000`, given `endDepth: 600` (the front length goes from -600 to -200, while the skew goes from about 146 to 180, so a skew shortfall of `abs(frontSkew) - 30` alone would refuse it).
 - **Sweeps and fixtures (same RED step):**
   - `core/commands/handlers/bay-values-out-of-range.test.ts`: rows `[{ endDepth: NaN }, /deep|depth/i]` and `[{ endDepth: Infinity }, /deep|depth/i]`.
   - `core/commands/handlers/bay-rule-of-each-value.test.ts`: rows for an end depth under the least (`bay/depth`), a front skewed past the limit, and a front corner too flat (both `bay/front`).
   - `core/model/stored-bay-breaks-test-support.ts`: `bayBreak('bay/depth', 'a bay whose second side is too shallow', ...)` and `bayBreak('bay/front', 'a bay whose front is skewed too far', ...)`. Read how the breaks are counted before adding them.
   - `core/bay/bay-rules.test.ts` checks that the messages are non-empty and unique; it needs no edit.
-- **GREEN approach:** rule order: width, depth (the greater of the two shortfalls, `Infinity` for a value that is not finite), side angles, front length, front skew (`abs(frontSkew) - 30`), front corner turn (`Infinity` when `frontLength(bay) < 0`, and `15 - min(turn)` otherwise), then the bow rules. The turns of a crossed bay do not measure how close it is to a repair: the skew passes from 180 to a negative angle when the end side becomes the shallower one, and the smaller turn moves to the other corner. A new crossed bay is still told `frontTooShort` first, and the turn rule does not refuse a change to a bay that was crossed already. The two new rules and the `endDepth` part of the depth rule apply to canted and box bays only (`sidedBayRule`). Limits are named constants. Add both messages to `RULE_OF_MESSAGE` under `'bay/front'`.
+- **GREEN approach:** rule order: width, depth (the greater of the two shortfalls, `Infinity` for a value that is not finite), side angles, front length, front skew (`abs(frontSkew) - 30`), front corner turn (`15 - min(turn)`), then the bow rules. One helper serves the skew rule and the turn rule: it gives `Infinity` when `frontLength(bay) < 0`, and the shortfall of the rule otherwise. Neither the skew nor the turns of a crossed bay measure how close it is to a repair: the skew rises toward 180 as the two depths become equal, it passes from 180 to a negative angle when the end side becomes the shallower one, and the smaller turn moves to the other corner. A new crossed bay is still told `frontTooShort` first, and neither rule refuses a change to a bay that was crossed already. The two new rules and the `endDepth` part of the depth rule apply to canted and box bays only (`sidedBayRule`). Limits are named constants. Add both messages to `RULE_OF_MESSAGE` under `'bay/front'`.
 - **Commits:** `test: expect the rules of a bay to cover its second depth and the angle of its front` then `feat: refuse a bay whose second depth is too small or whose front is skewed too far`.
 - [ ] RED, GREEN, BLUE
 
