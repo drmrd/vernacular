@@ -196,6 +196,7 @@ export {
   PERIOD_REGISTRY_VERSION,
   UNSET_PERIOD,
   builtinPeriods,
+  isDatedPeriod,
   periodLabel,
   periodName,
 } from './registries/periods'

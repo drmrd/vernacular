@@ -1,12 +1,12 @@
 import {
-  builtinPeriods,
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
+  isDatedPeriod,
+  periodName,
   ownSurfacePaint,
   preferencesForUnits,
   resolveSurfacePaint,
   roomTarget,
-  UNSET_PERIOD,
   type ProjectCommand,
   type Project,
   type RoomOverride,
@@ -104,14 +104,12 @@ export function RoomInspector({ nodes, project, activeFloorId, dispatch }: Eleme
   if (roomNode === undefined) return null
   const target = roomTarget(roomNode)
   const fields = roomFieldsOf(project, roomNode)
-  const periodName =
-    fields?.periodOverride === UNSET_PERIOD
-      ? undefined
-      : resolveDisplayName(builtinPeriods.entries, fields?.periodOverride)
+  const period = fields?.periodOverride
+  const periodTag = period !== undefined && isDatedPeriod(period) ? periodName(period) : undefined
   const styleName = resolveDisplayName(builtinStyles.entries, fields?.styleOverride?.styleId)
   return (
     <>
-      <PeriodTags periodName={periodName} styleName={styleName} />
+      <PeriodTags periodName={periodTag} styleName={styleName} />
       <RoomBasicsEditors
         roomNode={roomNode}
         target={target}

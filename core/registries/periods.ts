@@ -49,6 +49,11 @@ export function periodName(period: PeriodId): string {
   return getEntry(builtinPeriods, period)?.displayName['en-US'] ?? period
 }
 
+/** Whether the registry lists the period with a span of years: not so for the unset one. */
+export function isDatedPeriod(period: PeriodId): boolean {
+  return getEntry(builtinPeriods, period)?.approximateRange !== undefined
+}
+
 /** The display name and the years, such as "Victorian, c. 1837-1901". */
 export function periodLabel(period: PeriodId): string {
   const range = getEntry(builtinPeriods, period)?.approximateRange
