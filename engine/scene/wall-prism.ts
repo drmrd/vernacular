@@ -22,7 +22,7 @@ import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
 import { buildSectionMesh } from './wall-surface-table'
 
 /** The paint surface ref for one named side of a wall's long face. */
-export function wallFaceRef(wallId: string, side: 'left' | 'right'): SurfaceRef {
+function wallFaceRef(wallId: string, side: 'left' | 'right'): SurfaceRef {
   return { kind: 'wall-face', wallId, side }
 }
 

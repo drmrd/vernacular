@@ -23,7 +23,6 @@ import { materialGroups } from '../testing'
 import { pickScene, type ScenePick } from './pick-scene'
 import { buildFloorWalls } from './wall-builder'
 import { RecordingProvider } from './recording-provider-test-support'
-import { surfaceTableOf } from './wall-surface-table'
 import { worldAt, worldDirection, worldTriangles } from './wall-winding-test-support'
 
 export const STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'ground' }
@@ -95,17 +94,18 @@ const rayAlong = ({ from, toward, height = EYE_MM }: Look) =>
 export const clicked = (group: THREE.Group, look: Look): ScenePick =>
   pickScene(rayAlong(look), group)
 
-/** What the nearest wall along the look draws there: its material name, address, and coordinates. */
+/** What the nearest wall along the look draws there: its material name and coordinates. */
 export function seen(group: THREE.Group, look: Look) {
   const [hit] = rayAlong(look).intersectObject(group, true)
   if (hit === undefined) {
-    throw new Error(`expected a wall from ${look.from.x}, ${look.from.y}`)
+    throw new Error(
+      `expected a wall from ${look.from.x}, ${look.from.y} at ${look.height ?? EYE_MM}`,
+    )
   }
   const mesh = hit.object as THREE.Mesh
   const index = hit.face!.materialIndex
   return {
     material: [mesh.material].flat()[index]!.name,
-    address: surfaceTableOf(mesh)?.[index],
     uv: hit.uv,
   }
 }
