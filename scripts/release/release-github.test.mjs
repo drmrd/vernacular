@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { releaseGithub } from './release-github.mjs'
@@ -74,13 +75,19 @@ describe('reading pull requests through gh', () => {
     expect(calls[0][3]).toMatch(/^query=/)
   })
 
-  it.each([
-    { state: 'is not merged', pullRequest: node(12, null) },
-    { state: 'does not exist', pullRequest: null },
-  ])('rejects a pull request that $state', ({ pullRequest }) => {
-    const { github } = answering({ pullRequest })
+  it('rejects a pull request that is not merged', () => {
+    const { github } = answering({ pullRequest: node(12, null) })
 
     expect(() => github.findPullRequest(12)).toThrow(new Error('Pull request #12 is not merged'))
+  })
+
+  it('passes on the error of gh for a number that no pull request has', () => {
+    const error = new Error('Could not resolve to a PullRequest with the number of 12.')
+    const { github } = fakeGh(() => {
+      throw error
+    })
+
+    expect(() => github.findPullRequest(12)).toThrow(error)
   })
 })
 
@@ -151,6 +158,7 @@ describe('publishing a release through gh', () => {
     ])
     expect(seen.notes).toBe(newRelease.notes)
     expect(seen.fullList).toBe(newRelease.fullList.text)
+    expect(dirname(seen.folder)).toBe(tmpdir())
     expect(existsSync(seen.folder)).toBe(false)
   })
 

@@ -64,6 +64,8 @@ beforeAll(() => {
   writeFileSync(join(bin, 'gh'), FAKE_GH, { mode: 0o755 })
   const commit = scratchRepository(cwd)
   mergeCommit = commit({ 'package.json': '{ "version": "0.6.0" }\n', 'CHANGELOG.md': changelog })
+  // HEAD and the working tree move on, so that only the merge commit holds the files of the release.
+  commit({ 'package.json': '{ "version": "0.7.0" }\n', 'CHANGELOG.md': 'later text\n' })
 })
 
 afterAll(() => {
