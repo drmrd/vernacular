@@ -1,0 +1,44 @@
+import type { Roof, RoofEdgeKind } from '../model/roof'
+import { endsJoiningAnotherRoof } from './ends-joining-another-roof'
+import { roofOfCorners, sampleFloor } from './joined-roof-samples-test-support'
+import { rotated, withKinds } from './roof-form-test-support'
+import { rectangle, SAMPLE_PLATE_HEIGHT_MM } from './roof-samples-test-support'
+
+/** Each roof of a floor, by id, with its joined sides. */
+export type JoinedSides = [roofId: string, sides: string[]][]
+
+const SIXTHS_OF_A_HALF_TURN = 6
+const THIRTY_DEGREES_RAD = Math.PI / SIXTHS_OF_A_HALF_TURN
+
+/** A hip over the rectangle, its sides south, east, north, and west. */
+export function hip(
+  id: string,
+  [west, south, east, north]: [number, number, number, number],
+): Roof {
+  const corners = rectangle({ x: west, y: south }, { x: east, y: north })
+  return roofOfCorners(
+    id,
+    corners.map((point) => ({ point, kind: 'eave' })),
+  )
+}
+
+export function raised(roof: Roof, rise: number): Roof {
+  return { ...roof, plateHeight: SAMPLE_PLATE_HEIGHT_MM + rise }
+}
+
+export function withSides(roof: Roof, kinds: Record<string, RoofEdgeKind>): Roof {
+  return { ...roof, outline: withKinds(roof.outline, kinds) }
+}
+
+export function turned(roof: Roof): Roof {
+  return { ...roof, outline: rotated(roof.outline, THIRTY_DEGREES_RAD) }
+}
+
+export function joinedSidesOf(roof: Roof, roofsOfTheFloor: Roof[]): string[] {
+  const floor = sampleFloor('ground', 0, { roofs: roofsOfTheFloor })
+  return [...endsJoiningAnotherRoof(roof, floor)].sort()
+}
+
+export function joinedSidesOfEach(roofs: Roof[]): JoinedSides {
+  return roofs.map((roof) => [roof.id, joinedSidesOf(roof, roofs)])
+}

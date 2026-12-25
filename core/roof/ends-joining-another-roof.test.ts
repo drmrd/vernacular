@@ -1,52 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import type { Roof, RoofEdgeKind } from '../model/roof'
-import { endsJoiningAnotherRoof } from './ends-joining-another-roof'
+import {
+  hip,
+  joinedSidesOf,
+  joinedSidesOfEach,
+  raised,
+  turned,
+  withSides,
+  type JoinedSides,
+} from './ends-joining-another-roof-test-support'
 import {
   crossGableRoof,
   legARoof,
   legBRoof,
   mainRoof,
   roofOfCorners,
-  sampleFloor,
   shortGableRoof,
 } from './joined-roof-samples-test-support'
-import { rotated, withKinds } from './roof-form-test-support'
-import { rectangle, SAMPLE_PLATE_HEIGHT_MM } from './roof-samples-test-support'
-
-/** Each roof of a floor, by id, with its joined sides. */
-type JoinedSides = [roofId: string, sides: string[]][]
-
-const THIRTY_DEGREES_RAD = Math.PI / 6
-
-/** A hip over the rectangle, its sides south, east, north, and west. */
-function hip(id: string, [west, south, east, north]: [number, number, number, number]): Roof {
-  const corners = rectangle({ x: west, y: south }, { x: east, y: north })
-  return roofOfCorners(
-    id,
-    corners.map((point) => ({ point, kind: 'eave' })),
-  )
-}
-
-function raised(roof: Roof, rise: number): Roof {
-  return { ...roof, plateHeight: SAMPLE_PLATE_HEIGHT_MM + rise }
-}
-
-function withSides(roof: Roof, kinds: Record<string, RoofEdgeKind>): Roof {
-  return { ...roof, outline: withKinds(roof.outline, kinds) }
-}
-
-function turned(roof: Roof): Roof {
-  return { ...roof, outline: rotated(roof.outline, THIRTY_DEGREES_RAD) }
-}
-
-function joinedSidesOf(roof: Roof, roofsOfTheFloor: Roof[]): string[] {
-  const floor = sampleFloor('ground', 0, { roofs: roofsOfTheFloor })
-  return [...endsJoiningAnotherRoof(roof, floor)].sort()
-}
-
-function joinedSidesOfEach(roofs: Roof[]): JoinedSides {
-  return roofs.map((roof) => [roof.id, joinedSidesOf(roof, roofs)])
-}
 
 const firstOfTheEqualL = (): Roof => hip('first', [0, 0, 10000, 4000])
 const secondOfTheEqualL = (): Roof => hip('second', [0, 0, 4000, 10000])
@@ -292,7 +262,7 @@ describe('a roof with no joined end', () => {
     expect(joinedSidesOf(legBRoof(), [rejected, legBRoof()])).toEqual([])
   })
 
-  it('is a roof of another floor, over or under the floor asked about', () => {
+  it('is a roof that the floor does not list', () => {
     expect(joinedSidesOf(legBRoof(), [legARoof()])).toEqual([])
   })
 })
