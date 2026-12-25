@@ -1,3 +1,4 @@
+import { translatePoint } from '../geometry/point'
 import { pointsCoincide } from '../geometry/tolerance'
 import { subtract } from '../geometry/vector'
 import { wallPath } from '../geometry/wall-path'
@@ -18,6 +19,14 @@ function landsOn(copied: TwoEnds, stored: TwoEnds, offset: Point): boolean {
   )
 }
 
+function anyLandsOn(
+  copied: readonly TwoEnds[],
+  stored: readonly TwoEnds[],
+  offset: Point,
+): boolean {
+  return copied.some((element) => stored.some((other) => landsOn(element, other, offset)))
+}
+
 /**
  * The first multiple of `step` that puts no copied wall on a wall of the floor, and no copied
  * dimension on a dimension of the floor. The search ends, because each stored element rules out at
@@ -26,14 +35,12 @@ function landsOn(copied: TwoEnds, stored: TwoEnds, offset: Point): boolean {
 export function freePasteOffset(snapshot: ClipboardSnapshot, floor: Floor, step: Point): Point {
   const copiedWalls = snapshot.walls.map(wallPath)
   const storedWalls = floor.walls.map(wallPath)
-  const isTaken = (offset: Point): boolean => {
-    const anyLandsOn = (copied: readonly TwoEnds[], stored: readonly TwoEnds[]): boolean =>
-      copied.some((element) => stored.some((other) => landsOn(element, other, offset)))
-    return anyLandsOn(copiedWalls, storedWalls) || anyLandsOn(snapshot.dimensions, floor.dimensions)
+  const isTaken = (offset: Point): boolean =>
+    anyLandsOn(copiedWalls, storedWalls, offset) ||
+    anyLandsOn(snapshot.dimensions, floor.dimensions, offset)
+  let offset = step
+  while (isTaken(offset)) {
+    offset = translatePoint(offset, step)
   }
-  let count = 1
-  while (isTaken({ x: step.x * count, y: step.y * count })) {
-    count += 1
-  }
-  return { x: step.x * count, y: step.y * count }
+  return offset
 }
