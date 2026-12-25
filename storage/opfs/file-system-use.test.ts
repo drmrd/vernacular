@@ -123,15 +123,21 @@ describe('whether the file system may hold projects, in a browser with no mark',
     expect(storedFileSystemUse()).toBe('never-used')
   })
 
-  it('keeps the used that another tab noted while it read what IndexedDB holds', async () => {
-    const ids = async () => {
-      plantFileSystemUse('used')
-      return []
-    }
+  it.each([
+    ['used', true],
+    ['never-used', false],
+  ] as const)(
+    'follows a mark of %s that another tab noted while it read what IndexedDB holds',
+    async (use, answer) => {
+      const ids = async () => {
+        plantFileSystemUse(use)
+        return []
+      }
 
-    expect(await fileSystemMayHoldProjects({ ids }, await indexNaming())).toBe(true)
-    expect(storedFileSystemUse()).toBe('used')
-  })
+      expect(await fileSystemMayHoldProjects({ ids }, await indexNaming())).toBe(answer)
+      expect(storedFileSystemUse()).toBe(use)
+    },
+  )
 
   it('takes a record of a folder project for no sign of the file system', async () => {
     const index = new InMemoryProjectIndex()
