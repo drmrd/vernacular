@@ -146,9 +146,6 @@ few habits of the editor.
 
 ## Known limits
 
-- The first field set on a room gives the room another id, and the inspector is built again for it.
-  The work on finishes for single rooms (#1560) gives the inspector a key that stays. Until both have
-  landed, that one entry still loses the focus.
 - A furniture angle stored wrong before this change has to be typed again.
 - `6'-8` with no inch mark stays unreadable, because a live field treats it as half typed.
 - Typographic marks for feet and inches are not read.
