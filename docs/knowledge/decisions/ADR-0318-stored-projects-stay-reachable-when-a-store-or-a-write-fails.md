@@ -80,7 +80,9 @@ Three facts shape the decisions:
    older builds used one fixed id, the project in IndexedDB gets a second card under
    `<id>-other-store`. That name is a valid project id, so the card has an address that a reload
    keeps. If the name is taken or too long, the port picks another valid one, and it picks the same
-   one at each start.
+   one at each start. A delete of the project in the file system leaves an empty file
+   `.kept-for-other-store` in its directory, so that the name stays taken and the project in
+   IndexedDB keeps its `-other-store` address at later starts.
 
 4. **While a store does not answer, nothing about its projects is forgotten.** The workspace says
    that projects may be missing. Until a start on which every store answers, the index keeps the
@@ -147,6 +149,10 @@ Three facts shape the decisions:
   answer. Nothing collects it later.
 - A user who deletes the open project while its changes cannot be saved cannot get them back, also
   when the removal then fails.
+- The directory of a deleted project that had a namesake in IndexedDB stays in the file system, also
+  after the other project is deleted. It is not listed as a project and is not offered for recovery.
+- When the file that keeps the name cannot be written, the delete still succeeds. The other project
+  can then be listed under the plain id at the next start.
 
 ## Alternatives considered
 
