@@ -65,9 +65,21 @@ export function withWalls(project: Project, walls: Wall[]): Project {
   return { ...project, floors: project.floors.map((floor) => ({ ...floor, walls })) }
 }
 
-/** The roof node of a porch on a one-story house with that roof and those walls. */
-export function porchRoofOnHouse(house: Roof, porch: Porch, walls: Wall[]): RoofSceneNode {
-  const graph = deriveSceneGraph(withWalls(projectOf([house], [porch]), walls))
+/** The same roof or porch, moved north by that many millimeters. */
+export function movedNorth<Shape extends { outline: readonly { start: Point }[] }>(
+  shape: Shape,
+  by: number,
+): Shape {
+  const outline = shape.outline.map((edge) => ({
+    ...edge,
+    start: { x: edge.start.x, y: edge.start.y + by },
+  }))
+  return { ...shape, outline }
+}
+
+/** The roof node of a porch on a one-story house with that roof or those roofs, and those walls. */
+export function porchRoofOnHouse(house: Roof | Roof[], porch: Porch, walls: Wall[]): RoofSceneNode {
+  const graph = deriveSceneGraph(withWalls(projectOf([house].flat(), [porch]), walls))
   const { roof } = porchNodeOfId(nodesOf(graph, porchKind), porch.id)
   if (roof === undefined) throw new Error(`the porch ${porch.id} has no roof node`)
   return roof
