@@ -4,7 +4,7 @@ import { isComposingKey } from '../design-system'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import { commitRefusal, rejectionMessage, type CommitOutcome } from './rejection-message'
-import { entryText, useEntryDraft } from './use-length-draft'
+import { entryText, useLengthDraft } from './use-length-draft'
 import {
   useLiveEntry,
   type EntryReading,
@@ -113,7 +113,7 @@ function useEntryText(
   entryUnit: AssumedUnit,
   { onCommitMm, onClear, readOnly }: LengthActions,
 ) {
-  const draft = useEntryDraft(entryText(valueMm, entryUnit))
+  const draft = useLengthDraft(entryText(valueMm, entryUnit))
   const [seenMm, setSeenMm] = useState(valueMm)
   const showValue = (mm: number | undefined, unit: AssumedUnit): void =>
     draft.showText(entryText(mm, unit))

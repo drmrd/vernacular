@@ -13,7 +13,7 @@ interface HeldText {
 }
 
 // Holds the text, whether it is an edit that has not ended, and the error that stands under it.
-export function useEntryDraft(firstText: string) {
+export function useLengthDraft(firstText: string) {
   const [held, setHeld] = useState<HeldText>({ text: firstText })
   const [edited, setEdited] = useState(false)
   const [error, setError] = useState<string | null>(null)
