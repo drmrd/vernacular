@@ -1,8 +1,10 @@
 import { halfPlaneLeftOf, type HalfPlane } from '../geometry/convex-clip'
+import { distance } from '../geometry/point'
 import { lineIntersection } from '../geometry/segment'
 import { pointsCoincide } from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
+import { MITER_LIMIT } from '../topology/wall-footprint'
 import type { GableEndWall } from './gable-end-walls'
 
 /** Where a gable wall stands across its edge line. */
@@ -70,8 +72,21 @@ function faceCrossing(
 }
 
 /**
+ * Whether both crossings lie within the miter limit of plan walls from the point where the center
+ * lines cross. That point is midway between them, so their distance is held to twice the limit.
+ */
+function isWithinMiterLimit(
+  miter: { outside: Point; inside: Point },
+  one: GableWallStrip,
+  other: GableWallStrip,
+): boolean {
+  const limit = MITER_LIMIT * Math.min(one.thickness, other.thickness)
+  return distance(miter.outside, miter.inside) <= limit
+}
+
+/**
  * The miter at one end of a gable wall, where it meets the end of another one at a corner point.
- * Undefined for an end that stays square.
+ * Undefined for an end that stays square, as past the limit where the walls below end square too.
  */
 export function gableWallMiter(
   standing: StandingGableWall,
@@ -86,6 +101,7 @@ export function gableWallMiter(
   const outside = faceCrossing(standing, neighbor, 'outside')
   const inside = faceCrossing(standing, neighbor, 'inside')
   if (outside === null || inside === null) return undefined
+  if (!isWithinMiterLimit({ outside, inside }, standing.strip, neighbor.strip)) return undefined
   const reaches = [outside, inside].map((point) => dot(subtract(point, wall.from), direction(wall)))
   return side === 'from'
     ? { ownSide: halfPlaneLeftOf(inside, outside), reachMm: Math.min(...reaches) }

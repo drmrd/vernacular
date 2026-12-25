@@ -131,7 +131,9 @@ No correction changes the plan file.
     share stays open inside the box. A truncated eave keeps its level soffit at the usual height,
     has no fascia, and is closed at its sides. This settles the design question of #1298.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
-    with a gable on the next edge. The faces of the two walls end where they cross. The roof slope
+    with a gable on the next edge. The faces of the two walls end where they cross. Where the faces
+    cross farther from the crossing of the center lines than four times the smaller half thickness,
+    both walls end square, as the walls below do (`MITER_LIMIT`, ADR-0080). The roof slope
     cuts the tops of both walls (ADR-0322), so the tops meet on the miter at one height. Each wall
     stays a closed solid there, and the two end faces touch where nobody sees them. The bottoms may
     differ, because another roof can raise one wall. The lower wall's end face then shows below the
