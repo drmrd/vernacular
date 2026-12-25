@@ -109,6 +109,19 @@ describe('a canted bay with two depths', () => {
   })
 })
 
+describe('a bay whose sides cross before the front', () => {
+  it.each([
+    ['the end side is the deeper one', southBay({ width: 1500, endDepth: 1000 }), 104.036],
+    [
+      'the start side is the deeper one',
+      southBay({ width: 1500, depth: 1000, endDepth: 600 }),
+      -104.036,
+    ],
+  ])('has a front turned past a right angle when %s', (_, bay, skew) => {
+    expect(frontSkew(bay)).toBeCloseTo(skew, DIGITS)
+  })
+})
+
 describe('a bay whose front is parallel to the host wall', () => {
   it('has the facets of one depth when the end depth equals the depth', () => {
     expect(bayFacets(skewedBox({ endDepth: 600 }), HOST_WALL)).toEqual(
