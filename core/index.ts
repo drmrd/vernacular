@@ -204,7 +204,11 @@ export type { PatternMotif } from './patterns/pattern-motif'
 export type { PatternTiling } from './patterns/pattern-tiling'
 export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
 export type { PatternRaster } from './patterns/pattern-raster'
-export { PATTERN_RASTER_SIZE, rasterPattern } from './patterns/pattern-raster'
+export {
+  PATTERN_RASTER_MAX_SIZE,
+  PATTERN_RASTER_SIZE,
+  rasterPattern,
+} from './patterns/pattern-raster'
 export { resolvePeriod } from './architecture-era/resolve-period'
 export { resolveStyle } from './architecture-era/resolve-style'
 export type {
