@@ -39,7 +39,8 @@ export type SurfaceRef =
   // `tier` names an upper plane above a break, as on a `roof-plane`.
   | { kind: 'porch-roof'; porchId: string; edgeId?: string; tier?: number }
   | { kind: 'porch-roof-deck'; porchId: string }
-  | { kind: 'porch-part'; porchId: string; part: PorchPart }
+  // `stepsId` names one flight and has meaning only with the part `steps`; absent means every flight.
+  | { kind: 'porch-part'; porchId: string; part: PorchPart; stepsId?: string }
   | RoomSurfaceRef
 
 export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim' | 'base'
@@ -278,7 +279,7 @@ function porchSurfaceKeyParts(ref: PorchSurfaceRef): string[] {
     case 'porch-roof':
       return withEdgeAndTier([ref.kind, ref.porchId], ref.edgeId, ref.tier)
     case 'porch-part':
-      return [ref.kind, ref.porchId, ref.part]
+      return withOptionalPart([ref.kind, ref.porchId, ref.part], ref.stepsId)
   }
 }
 

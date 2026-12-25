@@ -18,7 +18,7 @@ export const porchBuilder: ElementBuilder<PorchSceneNode> = perNodeBuilder<Porch
       buildPorchDeck(node, context.materials, context.paint),
       buildPorchSupports(node, context.materials),
       buildPorchRailing(node, context.materials),
-      buildPorchSteps(node, context.materials),
+      buildPorchSteps(node, context.materials, context.paint),
       cover,
     )
   },

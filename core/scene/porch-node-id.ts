@@ -17,3 +17,8 @@ export function porchElementRef(porchId: string): ElementRef {
 export function porchPartSurface(porchId: string, part: PorchPart): SurfaceRef {
   return { kind: 'porch-part', porchId, part }
 }
+
+/** The paint surface of one flight of the steps of a porch. */
+export function porchFlightSurface(porchId: string, stepsId: string): SurfaceRef {
+  return { kind: 'porch-part', porchId, part: 'steps', stepsId }
+}
