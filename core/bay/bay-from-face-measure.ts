@@ -74,12 +74,12 @@ function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeas
 /**
  * How much wider a bay gets when its front takes this length and its sides stay. The front of a bay
  * with two depths is longer than its run along the host wall. A front shorter than the difference
- * between the depths has no run, which the bay rules refuse.
+ * between the depths has no run, and one below zero runs backward. The bay rules refuse both.
  */
 function widthMoveOfFront(atFace: Bay, length: number): number {
   if (atFace.endDepth === undefined) return length - frontLength(atFace)
   const { along, out } = frontRun(atFace)
-  return Math.sqrt(Math.max(0, length ** 2 - out ** 2)) - along
+  return Math.sign(length) * Math.sqrt(Math.max(0, length ** 2 - out ** 2)) - along
 }
 
 /** The bay with the width and the angles that the typed measure gives it, and its depths as stored. */
