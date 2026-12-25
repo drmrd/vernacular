@@ -94,14 +94,19 @@ function FloorSwitchSelectionClearer() {
   return null
 }
 
-// A render-nothing layer that moves to a floor that exists when the active floor is removed.
+const REMOVED_FLOOR_TOAST_ID = 'removed-floor'
+
+// A render-nothing layer that moves to a floor that exists when the active floor is removed. Its
+// message replaces the one before it, which would name a floor that is no longer shown.
 function RemovedFloorFollower() {
   const session = useEditorSession()
   const activeFloorStore = useActiveFloorStore()
   const { info } = useNotifications()
   useEffect(() => {
     return followActiveFloor(session, activeFloorStore, ({ name }) => {
-      info(`The floor you were on was removed. Now showing ${name}.`)
+      info(`The floor you were on was removed. Now showing ${name}.`, {
+        id: REMOVED_FLOOR_TOAST_ID,
+      })
     })
   }, [session, activeFloorStore, info])
   return null
