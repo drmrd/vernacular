@@ -1,34 +1,32 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  SurfaceSelectionProvider,
-  createSurfaceSelectionStore,
-  type SurfaceSelectionStore,
-} from '../../../bridge'
+import { createSurfaceSelectionStore } from '../../../bridge'
 import {
   assignSurfacePaint,
   builtinFloorPatterns,
-  createFloor,
   getEntry,
   motifUnitSize,
   patternTreatment,
-  porchSceneNode,
   solidTreatment,
-  surfaceKey,
-  type Porch,
-  type ProjectCommand,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../../core'
 import {
-  SAMPLE_PORCH_CONTEXT,
   porchWithoutRailing,
-  porchWithoutRoof,
   samplePorch,
+  stoop,
 } from '../../../core/porch/porch-samples-test-support'
 import { distinctSwatches } from '../chimney/chimney-inspector-test-support'
-import { PorchFinishSection } from './porch-finish-section'
+import { exactTreatments } from '../roof/roof-finish-section-two-plane-test-support'
+import {
+  activeStore,
+  expectOneCommand,
+  partButton,
+  partLabels,
+  pressedParts,
+  renderSection,
+} from './porch-finish-section-test-support'
 
 afterEach(cleanup)
 
@@ -39,84 +37,10 @@ const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part:
 const RAILING: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'railing' }
 const SOUTH_PLANE: SurfaceRef = { kind: 'porch-roof', porchId: 'porch-sample', edgeId: 'south' }
 
-const floor = createFloor('Ground', { id: 'floor-1', ...SAMPLE_PORCH_CONTEXT.floor })
-
-function stoop(): Porch {
-  const porch = porchWithoutRoof()
-  delete porch.supports
-  delete porch.railing
-  return porch
-}
-
 function plankFinish(): SurfaceTreatment {
   const plank = getEntry(builtinFloorPatterns, 'plank')
   if (plank === undefined) throw new Error('plank is missing from the floor registry')
   return patternTreatment('plank', motifUnitSize(plank.motif), plank.colors)
-}
-
-// Answers only for the exact surfaces given, like the project paint lookup: no fallback.
-function exactTreatments(
-  entries: [SurfaceRef, SurfaceTreatment][],
-): (ref: SurfaceRef) => SurfaceTreatment | undefined {
-  return (ref) => entries.find(([entry]) => surfaceKey(entry) === surfaceKey(ref))?.[1]
-}
-
-function activeStore(active?: SurfaceRef): SurfaceSelectionStore {
-  const store = createSurfaceSelectionStore()
-  if (active !== undefined) store.select(active)
-  return store
-}
-
-interface SectionOptions {
-  porch?: Porch
-  store?: SurfaceSelectionStore
-  dispatch?: (command: ProjectCommand) => void
-  treatmentFor?: (ref: SurfaceRef) => SurfaceTreatment | undefined
-}
-
-function renderSection({
-  porch = samplePorch(),
-  store = createSurfaceSelectionStore(),
-  dispatch = vi.fn(),
-  treatmentFor = () => undefined,
-}: SectionOptions = {}) {
-  const node = porchSceneNode(porch, { floor, gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation })
-  return render(
-    <SurfaceSelectionProvider store={store}>
-      <PorchFinishSection
-        porch={porch}
-        node={node}
-        treatmentFor={treatmentFor}
-        recent={[]}
-        dispatch={dispatch}
-      />
-    </SurfaceSelectionProvider>,
-  )
-}
-
-function partButtons(): HTMLElement[] {
-  return within(screen.getByRole('group', { name: 'Applies to' })).getAllByRole('button')
-}
-
-function partLabels(): (string | null)[] {
-  return partButtons().map((button) => button.textContent)
-}
-
-function pressedParts(): (string | null)[] {
-  return partButtons()
-    .filter((button) => button.getAttribute('aria-pressed') === 'true')
-    .map((button) => button.textContent)
-}
-
-function partButton(name: string): HTMLElement {
-  return within(screen.getByRole('group', { name: 'Applies to' })).getByRole('button', { name })
-}
-
-function expectOneCommand(dispatch: ReturnType<typeof vi.fn>, expected: ProjectCommand) {
-  expect(dispatch).toHaveBeenCalledTimes(1)
-  const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
-  expect(sent.type).toBe(expected.type)
-  expect(sent.params).toEqual(expected.params)
 }
 
 describe('the parts the Finish section of a porch offers', () => {

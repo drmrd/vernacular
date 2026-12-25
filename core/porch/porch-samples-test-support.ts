@@ -86,6 +86,14 @@ export function porchWithoutRoof(): Porch {
   return porch
 }
 
+/** The sample porch as a bare stoop: a deck and its steps, with no supports, railing, or roof. */
+export function stoop(): Porch {
+  const porch = porchWithoutRoof()
+  delete porch.supports
+  delete porch.railing
+  return porch
+}
+
 const TWO = 2
 const SIDE_STEPS_POSITION_MM = 1200
 const NEAR_STEPS_POSITION_MM = 1500

@@ -11,8 +11,8 @@ import {
 } from '../../../core'
 import {
   SAMPLE_PORCH_CONTEXT,
-  porchWithoutRoof,
   samplePorch,
+  stoop,
 } from '../../../core/porch/porch-samples-test-support'
 import { PorchFinishSection } from './porch-finish-section'
 
@@ -23,13 +23,6 @@ const COLUMN_COLOR = Object.values(builtinPalettes.entries)[0]!.colors[0]!
 function porchArgs(porch: Porch) {
   const { gradeElevation } = SAMPLE_PORCH_CONTEXT
   return { porch, node: porchSceneNode(porch, { floor: FLOOR, gradeElevation }) }
-}
-
-function stoop(): Porch {
-  const porch = porchWithoutRoof()
-  delete porch.supports
-  delete porch.railing
-  return porch
 }
 
 // The surface selection starts on the columns of the sample porch.
