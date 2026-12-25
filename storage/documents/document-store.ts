@@ -41,7 +41,7 @@ import {
 import { listRecoveryCopies, readRecoveryCopy } from './recovery-copies'
 import type { ChosenRecoveryCopy, RecoveryCopy, RecoveryCopyRead } from './recovery-copies'
 import { toStoreRead, type DecodedRead, type StoredRead, type StoreRead } from './store-read'
-import { listProjectFiles } from './stored-files'
+import { listProjectFiles, type StoredFilesChoice } from './stored-files'
 
 export type { StoreRead, StoreReadFailure } from './store-read'
 
@@ -337,11 +337,14 @@ export class DocumentStore {
    * The project's document files, backups, and recovery snapshots, keyed by their path relative to
    * its directory. No other file there is read. A project that the store does not hold has no files.
    */
-  async storedFiles(id: string): Promise<ReadonlyMap<string, Uint8Array>> {
+  async storedFiles(
+    id: string,
+    choice?: StoredFilesChoice,
+  ): Promise<ReadonlyMap<string, Uint8Array>> {
     if (!this.files.holds(id)) {
       return new Map()
     }
-    return listProjectFiles(this.files.projectDirectory(id))
+    return listProjectFiles(this.files.projectDirectory(id), choice)
   }
 
   /**

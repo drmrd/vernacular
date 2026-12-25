@@ -17,6 +17,12 @@ async function collect(
   }
 }
 
+/** Which of the project's own files to read. */
+export interface StoredFilesChoice {
+  /** Leaves the document files unopened, so only the backups and the snapshots are read. */
+  readonly withoutDocumentFiles?: boolean
+}
+
 /**
  * The project's own files, keyed by their path relative to its directory: the document files, the
  * backups, and the recovery snapshots. It opens nothing else, because the directory of a folder
@@ -24,10 +30,12 @@ async function collect(
  */
 export async function listProjectFiles(
   directory: DirectoryPort,
+  { withoutDocumentFiles }: StoredFilesChoice = {},
 ): Promise<ReadonlyMap<string, Uint8Array>> {
   const found = new Map<string, Uint8Array>()
   for (const name of await directory.list('')) {
-    if (isDocumentPath(name) || SIDECAR_DIRECTORIES.includes(name)) {
+    const isWantedDocument = !withoutDocumentFiles && isDocumentPath(name)
+    if (isWantedDocument || SIDECAR_DIRECTORIES.includes(name)) {
       await collect(directory, name, found)
     }
   }

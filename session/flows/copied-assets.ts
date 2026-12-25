@@ -1,5 +1,4 @@
 import { storedContentHashes } from '../../core'
-import { isSidecarPath } from '../../storage'
 import type { SessionPorts } from '../ports'
 import type { AssetUsers } from './asset-users'
 
@@ -9,12 +8,10 @@ import type { AssetUsers } from './asset-users'
 async function copiesOf(
   ports: SessionPorts,
   id: string,
-  countsAsCopy: (path: string) => boolean,
+  choice: { readonly withoutDocumentFiles: boolean },
 ): Promise<Uint8Array[]> {
-  const files = [...(await ports.workspace.storedFiles(id))]
-  return files
-    .filter(([path, bytes]) => bytes.length > 0 && countsAsCopy(path))
-    .map(([, bytes]) => bytes)
+  const files = await ports.workspace.storedFiles(id, choice)
+  return [...files.values()].filter((bytes) => bytes.length > 0)
 }
 
 async function readHashesInCopies(
@@ -28,8 +25,8 @@ async function readHashesInCopies(
   const named = new Set<string>()
   for (const id of otherIds) {
     // Without a document, a second document file is a copy too, so every file counts.
-    const countsAsCopy = withoutDocument.has(id) ? () => true : isSidecarPath
-    for (const copy of await copiesOf(ports, id, countsAsCopy)) {
+    const choice = { withoutDocumentFiles: !withoutDocument.has(id) }
+    for (const copy of await copiesOf(ports, id, choice)) {
       const hashes = storedContentHashes(copy)
       if (hashes === undefined) {
         return undefined

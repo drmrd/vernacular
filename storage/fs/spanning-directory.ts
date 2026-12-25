@@ -68,7 +68,10 @@ class SpanningDirectory implements DirectoryPort {
   }
 
   async byteLengthOf(path: string): Promise<number | undefined> {
-    const place = await this.placeToRead(path)
+    if (isAssetPath(path)) {
+      return this.sizeOfAsset(path)
+    }
+    const place = this.placeOf(path)
     return place.store.byteLengthOf(place.path)
   }
 
@@ -167,6 +170,15 @@ class SpanningDirectory implements DirectoryPort {
       return own
     }
     return (await this.other.readFile(path)) ?? own
+  }
+
+  /** Sizes by the rule of {@link placeToRead}, and asks each store only once. */
+  private async sizeOfAsset(path: string): Promise<number | undefined> {
+    const own = await this.primary.byteLengthOf(path)
+    if (own) {
+      return own
+    }
+    return (await this.other.byteLengthOf(path)) ?? own
   }
 
   /** An asset comes from the other store when the primary has no file of it or an empty one. */
