@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import type { ElementKindRegistry, SceneGraph } from '../../core'
 import { computeFitViewport, planFitBounds } from './fit'
-import { hasForeignModifier, wasKeystrokeClaimed } from './keyboard-guard'
+import { hasForeignModifier, keyBelongsElsewhere, wasKeystrokeClaimed } from './keyboard-guard'
 import { eventToCanvas } from './plan-pointer'
 import { usePanGesture, type PanGesture } from './use-pan-gesture'
 import { wheelZoomFactor, zoomAtCursor, type Viewport, type ViewportSize } from './viewport'
@@ -16,25 +16,38 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   )
 }
 
-/** Tracks whether the spacebar is held (outside text controls); drives spacebar-drag pan. */
+/**
+ * Tracks whether the spacebar is held; drives spacebar-drag pan. A window that loses the focus
+ * lets go, because the key release then goes elsewhere.
+ */
 function useSpaceHeld(): RefObject<boolean> {
   const spaceHeld = useRef(false)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === 'Space' && !isEditableTarget(event.target)) {
+      if (event.code === 'Space' && !keyBelongsElsewhere(event)) {
         spaceHeld.current = true
       }
     }
+    const letGo = () => {
+      spaceHeld.current = false
+    }
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === 'Space') {
-        spaceHeld.current = false
+      if (event.code !== 'Space') {
+        return
       }
+      // A focused button is pressed by the release of Space, which after a hold belongs to the pan.
+      if (spaceHeld.current && event.target instanceof HTMLButtonElement) {
+        event.preventDefault()
+      }
+      letGo()
     }
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', letGo)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', letGo)
     }
   }, [])
   return spaceHeld
