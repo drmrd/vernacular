@@ -17,7 +17,9 @@ import { createEditorSession } from '../../session/testing'
 import { ZoomControl } from '../shell/zoom-control'
 import { drawEndpointHandles, drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
-import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
+import type { DrawableOpening } from './draw-opening'
+import type { SurfacePaintLayer } from './draw-surface-paint'
+import { fillsOf, ring, sorted, strokesOf } from './face-strip-test-support'
 import { computeFitViewport, planContentPoints } from './fit'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type Viewport } from './viewport'
@@ -62,17 +64,32 @@ function strokesIn(recorder: ReturnType<typeof recordingContext>, style: string)
     .map((segment) => [...segment.from, ...segment.to].map(rounded))
 }
 
-function paintStrokes(overrides: Partial<SurfacePaintLayer>, style: string): number[][] {
+/** The plan of one wall with its surface paint, and a doorway in it where one is given. */
+function paintedPlan(
+  surfacePaint: Partial<SurfacePaintLayer>,
+  { wall = SLOPED, openings = [] as DrawableOpening[] } = {},
+) {
   const recorder = recordingContext()
-  drawSurfacePaint(recorder.ctx, {
-    walls: [SLOPED],
-    treatmentForFace: () => undefined,
-    activeSurface: null,
+  drawPlan(recorder.ctx, {
+    walls: [wall],
+    openings,
     viewport: VIEWPORT,
-    ...overrides,
+    width: 800,
+    height: 600,
+    selectedIds: new Set(),
+    surfacePaint: { treatmentForFace: () => undefined, activeSurface: null, ...surfacePaint },
   })
-  return strokesIn(recorder, style)
+  return recorder
 }
+
+const stripsIn = (recorder: ReturnType<typeof recordingContext>) =>
+  sorted(fillsOf(recorder, SAGE_HEX, VIEWPORT))
+
+/** The lines stroked in the accent color, in plan millimeters. */
+const accentLinesIn = (recorder: ReturnType<typeof recordingContext>) =>
+  strokesOf(recorder, ACCENT_HEX, VIEWPORT).map((line) =>
+    line.map(({ x, y }) => ({ x: rounded(x), y: rounded(y) })),
+  )
 
 const paintEveryFace = () => solidTreatment(colorFromHex(SAGE_HEX), 'matte')
 
@@ -92,70 +109,64 @@ const DOORWAY: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   orientation: { hinge: 'start', facing: 'positive' },
   hostWallId: 'a',
 })
+const DRAWABLE_DOORWAY: DrawableOpening = {
+  node: DOORWAY,
+  symbol: 'cased-opening',
+  double: false,
+  selected: false,
+}
 
 describe('surface paint on a sloped wall', () => {
-  it('offsets each painted face band square to the wall by half its thickness', () => {
-    expect(paintStrokes({ treatmentForFace: paintEveryFace }, SAGE_HEX)).toEqual([
-      screenSegment([
-        { x: 60, y: 230 },
-        { x: 3060, y: 4230 },
+  // The strips reach 4.25 px from the faces, which is 53.125 mm at this scale.
+  it('fills a strip square to the wall beside each painted face', () => {
+    expect(stripsIn(paintedPlan({ treatmentForFace: paintEveryFace }))).toEqual(
+      sorted([
+        ring([60, 230], [3060, 4230], [3017.5, 4261.875], [17.5, 261.875]),
+        ring([140, 170], [3140, 4170], [3182.5, 4138.125], [182.5, 138.125]),
       ]),
-      screenSegment([
-        { x: 140, y: 170 },
-        { x: 3140, y: 4170 },
-      ]),
-    ])
+    )
   })
 
-  it('cuts the face bands at the jambs measured along the slope', () => {
-    const layer = { treatmentForFace: paintEveryFace, openings: [DOORWAY] }
+  it('cuts the strips at the jambs measured along the slope', () => {
+    const recorder = paintedPlan(
+      { treatmentForFace: paintEveryFace },
+      { openings: [DRAWABLE_DOORWAY] },
+    )
 
-    expect(paintStrokes(layer, SAGE_HEX)).toEqual([
-      screenSegment([
-        { x: 60, y: 230 },
-        { x: 1260, y: 1830 },
+    expect(stripsIn(recorder)).toEqual(
+      sorted([
+        ring([60, 230], [1260, 1830], [1217.5, 1861.875], [17.5, 261.875]),
+        ring([1860, 2630], [3060, 4230], [3017.5, 4261.875], [1817.5, 2661.875]),
+        ring([140, 170], [1340, 1770], [1382.5, 1738.125], [182.5, 138.125]),
+        ring([1940, 2570], [3140, 4170], [3182.5, 4138.125], [1982.5, 2538.125]),
       ]),
-      screenSegment([
-        { x: 1860, y: 2630 },
-        { x: 3060, y: 4230 },
-      ]),
-      screenSegment([
-        { x: 140, y: 170 },
-        { x: 1340, y: 1770 },
-      ]),
-      screenSegment([
-        { x: 1940, y: 2570 },
-        { x: 3140, y: 4170 },
-      ]),
-    ])
+    )
   })
 
   it('strokes the active-surface accent from the wall start to its end', () => {
-    const layer: Partial<SurfacePaintLayer> = {
+    const recorder = paintedPlan({
       activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
-    }
+    })
 
-    expect(paintStrokes(layer, ACCENT_HEX)).toEqual([
-      screenSegment([pathStart(SLOPED.path), pathEnd(SLOPED.path)]),
-    ])
+    expect(accentLinesIn(recorder)).toEqual([[pathStart(SLOPED.path), pathEnd(SLOPED.path)]])
   })
 })
 
 describe('surface paint on a zero-length wall', () => {
-  it('paints no face band', () => {
-    const layer = { walls: [POINT_WALL], treatmentForFace: paintEveryFace }
+  it('paints no face strip', () => {
+    const recorder = paintedPlan({ treatmentForFace: paintEveryFace }, { wall: POINT_WALL })
 
-    expect(paintStrokes(layer, SAGE_HEX)).toEqual([])
+    expect(stripsIn(recorder)).toEqual([])
   })
 
   it('strokes the active-surface accent as a zero-length line at the wall point', () => {
-    const layer: Partial<SurfacePaintLayer> = {
-      walls: [POINT_WALL],
-      activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
-    }
+    const recorder = paintedPlan(
+      { activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' } },
+      { wall: POINT_WALL },
+    )
 
-    expect(paintStrokes(layer, ACCENT_HEX)).toEqual([
-      screenSegment([pathStart(POINT_WALL.path), pathStart(POINT_WALL.path)]),
+    expect(accentLinesIn(recorder)).toEqual([
+      [pathStart(POINT_WALL.path), pathStart(POINT_WALL.path)],
     ])
   })
 })

@@ -345,20 +345,9 @@ describe('drawPlan wall symbology', () => {
   }
 
   // A muted sage finish for the painted faces; colorFromHex normalizes it to the
-  // same lowercase hex the painted band carries as its stroke style.
+  // same lowercase hex the painted strip carries as its fill style.
   const SAGE_HEX = '#9aa583'
   const paintEveryFace = () => solidTreatment(colorFromHex(SAGE_HEX), 'matte')
-
-  /** The `ops` index of the op that recorded `segments[wanted]`: the fake pushes one `lineTo` op per recorded segment, in order. */
-  function opIndexOfSegment(ops: readonly string[], wanted: number): number {
-    let seen = 0
-    for (const [index, op] of ops.entries()) {
-      if (op !== 'lineTo') continue
-      if (seen === wanted) return index
-      seen += 1
-    }
-    return -1
-  }
 
   it('leaves the wall centerline unstroked, the two faces carrying the cut line instead', () => {
     const recorder = recordingContext()
@@ -381,7 +370,7 @@ describe('drawPlan wall symbology', () => {
     expect(pocheRings(broken)).toHaveLength(2)
   })
 
-  it('paints the poche beneath the surface-paint bands and the face lines above them', () => {
+  it('paints the poche beneath the surface-paint strips and the face lines above them', () => {
     const recorder = recordingContext()
 
     drawPlan(
@@ -392,17 +381,14 @@ describe('drawPlan wall symbology', () => {
     )
 
     // A painted face has to stay visible between the wall's fill and its ink, so the
-    // band is sandwiched: poche fill, then band, then the face line over both.
-    const styles = recorder.segments.map((segment) => segment.style)
-    expect(recorder.fills).toContain(DEFAULT_PLAN_PALETTE.poche)
-    expect(styles).toContain(SAGE_HEX)
-    expect(styles).toContain(DEFAULT_PLAN_PALETTE.wall)
-
-    const pocheFill = recorder.ops.indexOf('fill')
-    const band = opIndexOfSegment(recorder.ops, styles.indexOf(SAGE_HEX))
-    const faceLine = opIndexOfSegment(recorder.ops, styles.lastIndexOf(DEFAULT_PLAN_PALETTE.wall))
-    expect(pocheFill).toBeLessThan(band)
-    expect(band).toBeLessThan(faceLine)
+    // strip is sandwiched: poche fill, then strip, then the face line over both.
+    const painted = recorder.paintedPaths.map(({ paint, style }) => `${paint} ${style}`)
+    const pocheFill = painted.indexOf(`fill ${DEFAULT_PLAN_PALETTE.poche}`)
+    const strip = painted.indexOf(`fill ${SAGE_HEX}`)
+    const faceLine = painted.lastIndexOf(`stroke ${DEFAULT_PLAN_PALETTE.wall}`)
+    expect(pocheFill).toBeGreaterThanOrEqual(0)
+    expect(strip).toBeGreaterThan(pocheFill)
+    expect(faceLine).toBeGreaterThan(strip)
   })
 
   it('mitres the poche where two walls meet at a right angle so the joint tiles', () => {

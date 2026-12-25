@@ -1,107 +1,51 @@
 import { describe, it, expect } from 'vitest'
+import { drawPlan } from './draw-plan'
 import { drawSurfacePaint } from './draw-surface-paint'
 import type { SurfacePaintLayer } from './draw-surface-paint'
 import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
-import { DEFAULT_PLAN_SCALE, worldToScreen } from './viewport'
+import type { DrawableOpening } from './draw-opening'
+import { boxesAlongX, fillsOf, stripWallsOf, strokesOf, type Box } from './face-strip-test-support'
+import { PLAN_INK_WIDTH } from './plan-ink'
+import { DEFAULT_PLAN_SCALE } from './viewport'
 import type { Viewport } from './viewport'
 import {
-  pathEnd,
-  pathStart,
   colorFromHex,
   effectiveWallThickness,
   patternTreatment,
   solidTreatment,
   tiledImageTreatment,
 } from '../../core'
-import type {
-  AssetReference,
-  OpeningSceneNode,
-  Point,
-  SurfaceTreatment,
-  WallSceneNode,
-} from '../../core'
+import type { AssetReference, OpeningSceneNode, SurfaceTreatment, WallSceneNode } from '../../core'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A muted sage finish; colorFromHex normalizes so its srgbHex round-trips to the
-// same lowercase hex, which is the value the painted band's stroke style carries.
+// same lowercase hex, which is the value the painted strip's fill style carries.
 const SAGE_HEX = '#9aa583'
 
 // The base (first) color of the pattern finish; no other fixture color shares it.
 const TERRACOTTA_HEX = '#b4593d'
 
-// The brass accent the active-surface highlight and the new face highlight both stroke.
+// The brass accent of both the active-surface line and the highlighted-face mark.
 const ACCENT_HEX = '#b5894a'
 
 // The shared viewport: the world origin maps to the screen origin (no pan).
 const VIEWPORT: Viewport = { scale: DEFAULT_PLAN_SCALE }
 
-// Halves a thickness into the perpendicular reach a face band offsets from centerline.
-const HALF = 0.5
+// The sample wall is 1000 mm along +x and 114 mm thick, so its faces lie at y = 57 and -57.
+const FACE_MM = sampleWall.thickness / 2
+// A finish reaches 4.25 px from its face and the highlight mark 7.25 px, as millimeters here.
+const FINISH_REACH_MM = 4.25 / DEFAULT_PLAN_SCALE
+const MARK_REACH_MM = 7.25 / DEFAULT_PLAN_SCALE
 
-/**
- * The screen endpoints of a face-offset band for one side of `sampleWall`, offset by
- * `halfThickness` along the perpendicular of the wall direction: `dir = unit(start
- * -> end)`, `perpendicular = { x: -dir.y, y: dir.x }`, and `reach = (side === 'left'
- * ? 1 : -1) * halfThickness`. The band endpoints are `start + perpendicular * reach`
- * and `end + perpendicular * reach`, in world space, projected with the layer
- * viewport. Taking the offset directly, rather than deriving it from a wall's raw
- * thickness, lets a case drive the band from `effectiveWallThickness` instead.
- */
-function faceBandAtOffset(
-  side: 'left' | 'right',
-  halfThickness: number,
-): { from: Point; to: Point } {
-  const start = pathStart(sampleWall.path)
-  const end = pathEnd(sampleWall.path)
-  const length = Math.hypot(end.x - start.x, end.y - start.y)
-  const dir = { x: (end.x - start.x) / length, y: (end.y - start.y) / length }
-  const perpendicular = { x: -dir.y, y: dir.x }
-  const reach = (side === 'left' ? 1 : -1) * halfThickness
-  const offset = { x: perpendicular.x * reach, y: perpendicular.y * reach }
-  return {
-    from: worldToScreen({ x: start.x + offset.x, y: start.y + offset.y }, VIEWPORT),
-    to: worldToScreen({ x: end.x + offset.x, y: end.y + offset.y }, VIEWPORT),
-  }
+/** The finish strip over `from` to `to` beside the face at `faceY`. */
+function finishStrip(faceY: number, from = 0, to = 1000): Box {
+  return { from, to, near: faceY, far: faceY + Math.sign(faceY) * FINISH_REACH_MM }
 }
 
-/** The face-offset band for one side of `sampleWall`, offset by half its raw thickness. */
-function faceBand(side: 'left' | 'right'): { from: Point; to: Point } {
-  return faceBandAtOffset(side, sampleWall.thickness * HALF)
-}
-
-// The sample wall runs along +x from the world origin, so a distance along it is
-// simply an x coordinate and a face band sits at a constant world y.
-const WALL_LENGTH_MM = 1000
-const BOTH_SIDES = ['left', 'right'] as const
-
-// Screen coordinates come out of a line crossing rather than a direct multiply, so
-// a cut band endpoint is compared within a tolerance rather than for exact equality.
-const SCREEN_TOLERANCE_PX = 1e-6
-
-/** The screen endpoints of the part of one side's face band between two distances along the wall. */
-function faceBandSpan(
-  side: 'left' | 'right',
-  fromMm: number,
-  toMm: number,
-): { from: Point; to: Point } {
-  const reach = (side === 'left' ? 1 : -1) * sampleWall.thickness * HALF
-  return {
-    from: worldToScreen({ x: fromMm, y: reach }, VIEWPORT),
-    to: worldToScreen({ x: toMm, y: reach }, VIEWPORT),
-  }
-}
-
-/** Whether a recorded segment runs between `band`'s endpoints (either direction) within the screen tolerance. */
-function nearBand(
-  segment: { from: [number, number]; to: [number, number] },
-  band: { from: Point; to: Point },
-): boolean {
-  const at = (a: readonly [number, number], point: Point): boolean =>
-    Math.abs(a[0] - point.x) < SCREEN_TOLERANCE_PX && Math.abs(a[1] - point.y) < SCREEN_TOLERANCE_PX
-  return (
-    (at(segment.from, band.from) && at(segment.to, band.to)) ||
-    (at(segment.from, band.to) && at(segment.to, band.from))
-  )
+/** The highlight mark over `from` to `to`, beyond the finish strip of the face at `faceY`. */
+function highlightMark(faceY: number, from = 0, to = 1000): Box {
+  const out = Math.sign(faceY)
+  return { from, to, near: faceY + out * FINISH_REACH_MM, far: faceY + out * MARK_REACH_MM }
 }
 
 /** A treatment resolver that paints every wall face with the sage finish. */
@@ -121,305 +65,180 @@ const patternEveryFace = (): SurfaceTreatment =>
 const paintNothing = (): undefined => undefined
 
 /** The single-wall layer the cases share; each case overrides what differs. */
-function layer(overrides: Partial<SurfacePaintLayer> = {}): SurfacePaintLayer {
-  return {
+function drawn(overrides: Partial<SurfacePaintLayer> = {}) {
+  const recorder = recordingContext()
+  drawSurfacePaint(recorder.ctx, {
     walls: [sampleWall],
+    stripWalls: stripWallsOf([sampleWall]),
     treatmentForFace: paintNothing,
     activeSurface: null,
     viewport: VIEWPORT,
     ...overrides,
-  }
+  })
+  return recorder
 }
 
+const boxesIn = (recorder: ReturnType<typeof recordingContext>, style: string): Box[] =>
+  boxesAlongX(fillsOf(recorder, style, VIEWPORT))
+
+const face = (side: 'left' | 'right') => ({ kind: 'wall-face', wallId: 'a', side }) as const
+
 describe('drawSurfacePaint', () => {
-  it('draws a painted wall face as a band in the treatment color', () => {
-    const recorder = recordingContext()
+  it.each([
+    ['a solid finish', paintEveryFace, SAGE_HEX],
+    ['an image finish, in its tint', imageEveryFace, SAGE_HEX],
+    ['a pattern finish, in its base color', patternEveryFace, TERRACOTTA_HEX],
+  ])('fills a strip beside each face for %s', (_, treatmentForFace, color) => {
+    const recorder = drawn({ treatmentForFace })
 
-    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: paintEveryFace }))
-
-    expect(recorder.segments.some((segment) => segment.style === SAGE_HEX)).toBe(true)
-  })
-
-  it('draws a wall face with an image finish as a band in its tint', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: imageEveryFace }))
-
-    const bands = recorder.segments.filter((segment) => segment.style === SAGE_HEX)
-    expect(bands.some((segment) => nearBand(segment, faceBand('left')))).toBe(true)
-    expect(bands.some((segment) => nearBand(segment, faceBand('right')))).toBe(true)
-  })
-
-  it('a pattern-finished wall face draws a band in its base color', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: patternEveryFace }))
-
-    const bands = recorder.segments.filter((segment) => segment.style === TERRACOTTA_HEX)
-    expect(bands.some((segment) => nearBand(segment, faceBand('left')))).toBe(true)
-    expect(bands.some((segment) => nearBand(segment, faceBand('right')))).toBe(true)
+    expect(boxesIn(recorder, color)).toEqual([finishStrip(-FACE_MM), finishStrip(FACE_MM)])
   })
 
   it('draws nothing for a wall whose faces are all unpainted', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: paintNothing }))
-
-    // No painted faces means no bands: holding this independent of the left/right
-    // perpendicular-offset convention the band routine will choose.
-    expect(recorder.segments).toHaveLength(0)
+    expect(drawn().paintedPaths).toHaveLength(0)
   })
 
   it('adds a highlight stroke for the active surface that an unpainted plan otherwise lacks', () => {
-    const withoutHighlight = recordingContext()
-    drawSurfacePaint(withoutHighlight.ctx, layer({ treatmentForFace: paintNothing }))
+    const withHighlight = drawn({ activeSurface: face('left') })
+    const both = drawn({ treatmentForFace: paintEveryFace, activeSurface: face('left') })
 
-    const withHighlight = recordingContext()
-    drawSurfacePaint(
-      withHighlight.ctx,
-      layer({
-        treatmentForFace: paintNothing,
-        activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
-      }),
-    )
-
-    // With no paint bands, the active-surface highlight is the only thing that can
-    // stroke a segment, so it appears solely when an active surface is supplied.
-    expect(withoutHighlight.segments).toHaveLength(0)
-    expect(withHighlight.segments.length).toBeGreaterThan(0)
-
-    // The highlight is an accent distinct from a face's treatment color: when both
-    // a painted band and the highlight are present, the highlight stroke uses a
-    // style other than the band's treatment color (without pinning the accent hex).
-    const both = recordingContext()
-    drawSurfacePaint(
-      both.ctx,
-      layer({
-        treatmentForFace: paintEveryFace,
-        activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
-      }),
-    )
-    expect(both.segments.some((segment) => segment.style !== SAGE_HEX)).toBe(true)
+    expect(drawn().paintedPaths).toHaveLength(0)
+    expect(withHighlight.paintedPaths.length).toBeGreaterThan(0)
+    // The line along the wall is told apart from the finish by its color.
+    expect(both.strokes.some((stroke) => stroke.style !== SAGE_HEX)).toBe(true)
   })
 
-  it('strokes the highlighted surface as a face band along the left side of its wall', () => {
-    const recorder = recordingContext()
+  it.each([
+    ['left', FACE_MM],
+    ['right', -FACE_MM],
+  ] as const)('marks the highlighted surface beside the %s face only', (side, faceY) => {
+    const recorder = drawn({ highlightedSurface: face(side) })
 
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({ highlightedSurface: { kind: 'wall-face', wallId: 'a', side: 'left' } }),
-    )
-
-    // The left face band runs at world y = +57 (half of the 114 mm thickness), which
-    // projects to screen y = -4.56 at the default scale: from (0, -4.56) to (80, -4.56).
-    const band = faceBand('left')
-    expect(
-      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, band)),
-    ).toBe(true)
+    expect(boxesIn(recorder, ACCENT_HEX)).toEqual([highlightMark(faceY)])
   })
 
-  it('strokes the highlighted surface on the opposite side for a right-face ref', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({ highlightedSurface: { kind: 'wall-face', wallId: 'a', side: 'right' } }),
-    )
-
-    // The right face band mirrors the left across the wall axis: world y = -57, which
-    // projects to screen y = +4.56: from (0, 4.56) to (80, 4.56), distinct from the left.
-    const right = faceBand('right')
-    const left = faceBand('left')
-    expect(
-      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, right)),
-    ).toBe(true)
-    expect(
-      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, left)),
-    ).toBe(false)
-  })
-
-  it('draws no face highlight band when no surface is highlighted', () => {
-    const omitted = recordingContext()
-    drawSurfacePaint(omitted.ctx, layer())
-
-    const nulled = recordingContext()
-    drawSurfacePaint(nulled.ctx, layer({ highlightedSurface: null }))
-
-    // With no highlighted surface and no active surface, the accent brass is never
-    // stroked, so neither the left nor right face band appears.
-    const left = faceBand('left')
-    const right = faceBand('right')
-    for (const recorder of [omitted, nulled]) {
-      expect(
-        recorder.segments.some(
-          (segment) =>
-            segment.style === ACCENT_HEX && (nearBand(segment, left) || nearBand(segment, right)),
-        ),
-      ).toBe(false)
+  it('draws no face highlight mark when no surface is highlighted', () => {
+    for (const recorder of [drawn(), drawn({ highlightedSurface: null })]) {
+      expect(boxesIn(recorder, ACCENT_HEX)).toEqual([])
     }
-  })
-
-  it('draws the highlight band for a highlighted surface even when that face is unpainted', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({
-        treatmentForFace: paintNothing,
-        highlightedSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
-      }),
-    )
-
-    // The highlight tracks selection, not treatment: an unpainted face still lights up.
-    const band = faceBand('left')
-    expect(
-      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, band)),
-    ).toBe(true)
-  })
-})
-
-describe('drawSurfacePaint construction-profile thickness', () => {
-  // effectiveWallThickness is the resolver ADR-0160 moved the drawn wall faces onto
-  // (issue #414); the painted band should key on that same assembly total rather
-  // than the wall's raw thickness, so it lands on the drawn face instead of inside
-  // the poche.
-  it('offsets a painted wall face band by half the resolved assembly thickness for a wall with a construction profile', () => {
-    const masonryWall: WallSceneNode = { ...sampleWall, constructionProfile: 'solid-masonry-brick' }
-    const halfAssembly = effectiveWallThickness(masonryWall) * HALF
-
-    const recorder = recordingContext()
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({ walls: [masonryWall], treatmentForFace: paintEveryFace }),
-    )
-
-    // The resolved assembly (231 mm) is a little over double the wall's raw
-    // thickness (114 mm), so a band still keyed on raw thickness cannot land here.
-    const band = faceBandAtOffset('left', halfAssembly)
-    expect(
-      recorder.segments.some((segment) => segment.style === SAGE_HEX && nearBand(segment, band)),
-    ).toBe(true)
   })
 })
 
 describe('drawSurfacePaint line weights', () => {
   // Pinned as bare numbers rather than ink-table expressions: these cases exist to
   // catch a width moving, and restating the derivation would make them tautologies.
-  // Each case supplies only the layer whose width it reads, so that layer's stroke
-  // is the last one the draw call sets.
-  it('strokes a painted face band at three pixels', () => {
-    const recorder = recordingContext()
+  it('shows three pixels of a painted face beside the ink of its face line', () => {
+    const [strip] = boxesIn(drawn({ treatmentForFace: paintEveryFace }), SAGE_HEX)
 
-    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: paintEveryFace }))
+    const widthPx = Math.abs((strip?.far ?? 0) - (strip?.near ?? 0)) * VIEWPORT.scale
 
-    expect(recorder.ctx.lineWidth).toBe(3)
+    expect(widthPx - PLAN_INK_WIDTH.cut / 2).toBeCloseTo(3)
   })
 
   it('strokes the active-surface accent centerline at two pixels', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({ activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' } }),
-    )
-
-    expect(recorder.ctx.lineWidth).toBe(2)
+    expect(drawn({ activeSurface: face('left') }).ctx.lineWidth).toBe(2)
   })
 
-  it('strokes the highlighted-face band at four pixels, over the paint band', () => {
-    const recorder = recordingContext()
+  it('marks the highlighted face with three pixels of brass beyond the finish strip', () => {
+    const recorder = drawn({
+      treatmentForFace: paintEveryFace,
+      highlightedSurface: face('left'),
+    })
 
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({ highlightedSurface: { kind: 'wall-face', wallId: 'a', side: 'left' } }),
-    )
+    const [mark] = boxesIn(recorder, ACCENT_HEX)
 
-    expect(recorder.ctx.lineWidth).toBe(4)
+    expect(mark?.near).toBe(boxesIn(recorder, SAGE_HEX)[1]?.far)
+    expect(((mark?.far ?? 0) - (mark?.near ?? 0)) * VIEWPORT.scale).toBeCloseTo(3)
   })
 })
 
-// A wall a doorway stands in has no face there to finish, so the painted bands
-// stop at the jambs the poche and face lines already stop at (ADR-0160 decision
-// 4). Until the opening's own gap fill retired, an unbroken band survived only
-// because the opening painted over the part of it that crossed the doorway.
-describe('drawSurfacePaint at openings', () => {
-  const OPENING_FROM_MM = 300
-  const OPENING_TO_MM = 700
+function planOf(
+  walls: WallSceneNode[],
+  surfacePaint: Partial<SurfacePaintLayer>,
+  openings: DrawableOpening[] = [],
+) {
+  const recorder = recordingContext()
+  drawPlan(recorder.ctx, {
+    walls,
+    openings,
+    viewport: VIEWPORT,
+    width: 800,
+    height: 600,
+    selectedIds: new Set(),
+    surfacePaint: { treatmentForFace: paintNothing, activeSurface: null, ...surfacePaint },
+  })
+  return recorder
+}
 
+describe('drawSurfacePaint construction-profile thickness', () => {
+  // The strip keys on the assembly total the drawn face lines use (ADR-0160, issue
+  // #414), not on the wall's raw thickness, which would put it inside the poche.
+  it('starts a painted strip at half the resolved assembly thickness of a wall with a profile', () => {
+    const masonry: WallSceneNode = { ...sampleWall, constructionProfile: 'solid-masonry-brick' }
+    const faceMm = effectiveWallThickness(masonry) / 2
+
+    const recorder = planOf([masonry], { treatmentForFace: paintEveryFace })
+
+    expect(boxesIn(recorder, SAGE_HEX)).toEqual([finishStrip(-faceMm), finishStrip(faceMm)])
+  })
+})
+
+// A wall a doorway stands in has no face there to finish, so the painted strips
+// stop at the jambs the poche and face lines already stop at (ADR-0160 decision 4).
+describe('drawSurfacePaint at openings', () => {
   // A cased opening clearing the middle 400 mm of the sample wall, leaving a stub
-  // of standing wall at each end. hostWallId is the RAW wall id: the scene node id
-  // 'wall:a' with its 'wall:' prefix stripped.
+  // of standing wall at each end. hostWallId is the RAW wall id.
   // prettier-ignore
-  const doorway: OpeningSceneNode = sceneNode<OpeningSceneNode>({
+  const node: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:a', kind: 'opening', floorId: 'g', type: 'cased-opening',
     center: { x: 500, y: 0 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
-    width: OPENING_TO_MM - OPENING_FROM_MM, height: 2032, sillHeight: 0, hostThickness: 114,
+    width: 400, height: 2032, sillHeight: 0, hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' }, hostWallId: 'a',
   })
-
-  /** The sage bands `drawSurfacePaint` records for a wall painted on both faces with `doorway` in it. */
-  function paintedBands(): { from: [number, number]; to: [number, number] }[] {
-    const recorder = recordingContext()
-    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: paintEveryFace, openings: [doorway] }))
-    return recorder.segments.filter((segment) => segment.style === SAGE_HEX)
+  const doorway: DrawableOpening = {
+    node,
+    symbol: 'cased-opening',
+    double: false,
+    selected: false,
   }
+  const planWithDoorway = (surfacePaint: Partial<SurfacePaintLayer>) =>
+    planOf([sampleWall], surfacePaint, [doorway])
 
-  it('breaks a painted face band at each jamb, leaving one band per standing stretch', () => {
-    const painted = paintedBands()
+  it('breaks a painted face strip at each jamb, leaving one for each standing stretch', () => {
+    const recorder = planWithDoorway({ treatmentForFace: paintEveryFace })
 
-    // Two painted faces, each cut into a stub either side of the doorway.
-    expect(painted).toHaveLength(4)
-    for (const side of BOTH_SIDES) {
-      const before = faceBandSpan(side, 0, OPENING_FROM_MM)
-      const after = faceBandSpan(side, OPENING_TO_MM, WALL_LENGTH_MM)
-      expect(painted.some((segment) => nearBand(segment, before))).toBe(true)
-      expect(painted.some((segment) => nearBand(segment, after))).toBe(true)
-    }
+    expect(boxesIn(recorder, SAGE_HEX)).toEqual([
+      finishStrip(-FACE_MM, 0, 300),
+      finishStrip(-FACE_MM, 700, 1000),
+      finishStrip(FACE_MM, 0, 300),
+      finishStrip(FACE_MM, 700, 1000),
+    ])
   })
 
   it('stops running a finish across the doorway once the opening paints over nothing', () => {
-    const painted = paintedBands()
+    const strips = boxesIn(planWithDoorway({ treatmentForFace: paintEveryFace }), SAGE_HEX)
 
-    for (const side of BOTH_SIDES) {
-      expect(painted.some((segment) => nearBand(segment, faceBand(side)))).toBe(false)
-    }
+    expect(strips.length).toBeGreaterThan(0)
+    expect(strips.filter((strip) => strip.from < 700 && strip.to > 300)).toEqual([])
   })
 
-  it('breaks the highlighted face band at the same jambs', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({
-        highlightedSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
-        openings: [doorway],
-      }),
-    )
+  it('breaks the highlighted face mark at the same jambs', () => {
+    const recorder = planWithDoorway({ highlightedSurface: face('left') })
 
     // The highlight marks a face, so it stops where the face does.
-    const accents = recorder.segments.filter((segment) => segment.style === ACCENT_HEX)
-    expect(accents).toHaveLength(2)
-    expect(accents.some((segment) => nearBand(segment, faceBand('left')))).toBe(false)
+    expect(boxesIn(recorder, ACCENT_HEX)).toEqual([
+      highlightMark(FACE_MM, 0, 300),
+      highlightMark(FACE_MM, 700, 1000),
+    ])
   })
 
   it('keeps the active-surface accent running the full wall a doorway sits in', () => {
-    const recorder = recordingContext()
-
-    drawSurfacePaint(
-      recorder.ctx,
-      layer({
-        activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
-        openings: [doorway],
-      }),
-    )
+    const recorder = planWithDoorway({ activeSurface: face('left') })
 
     // The accent runs the centerline to say which wall is being painted, and a wall
     // with a door in it is still one wall. It is not ink on a face, so it is not cut.
-    const centerline = {
-      from: worldToScreen(pathStart(sampleWall.path), VIEWPORT),
-      to: worldToScreen(pathEnd(sampleWall.path), VIEWPORT),
-    }
-    const accents = recorder.segments.filter((segment) => segment.style === ACCENT_HEX)
-    expect(accents.some((segment) => nearBand(segment, centerline))).toBe(true)
+    expect(boxesAlongX(strokesOf(recorder, ACCENT_HEX, VIEWPORT))).toEqual([
+      { from: 0, to: 1000, near: 0, far: 0 },
+    ])
   })
 })
