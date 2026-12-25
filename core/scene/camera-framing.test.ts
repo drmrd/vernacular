@@ -257,4 +257,14 @@ describe('sceneDepthRange from where the eye stands', () => {
   it('keeps the far plane at four diagonals for an eye close by', () => {
     expect(rangeFrom({ x: 18000, y: 0, z: 24000 })).toEqual(cameraDepthRange(DIAGONAL))
   })
+
+  it('reaches as far for a distant eye that also has a clearance', () => {
+    const range = sceneDepthRange(boxWithDiagonal(DIAGONAL), {
+      position: fromCenter(DIAGONAL, { x: 20000, y: 30000, z: 60000 }),
+      clearance: { distance: 50, viewport: { aspect: 2, fovRadians: (50 * Math.PI) / 180 } },
+    })
+
+    expect(range?.far).toBeCloseTo(70000 + DIAGONAL / 2)
+    expect(range?.near).toBeLessThan(cameraDepthRange(DIAGONAL).near)
+  })
 })
