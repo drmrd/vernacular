@@ -3,6 +3,7 @@ import {
   buildClipboardSnapshot,
   clipboardSourceOf,
   DIMENSION_KIND_ID,
+  freePasteOffset,
   instantiateClipboard,
   OPENING_KIND_ID,
   pasteEntities,
@@ -32,9 +33,9 @@ import { selectedEntityIds } from './selection-entities'
 // A plain arrow nudge moves by a grid step; holding shift moves by a coarse step.
 const NUDGE_STEP_MM = 100
 const NUDGE_SHIFT_STEP_MM = 1000
-// Paste lands the copy offset from the original so it is visible and distinct;
-// paste-at-pointer is a documented follow-up.
-const PASTE_OFFSET: Point = { x: 300, y: 300 }
+// Paste lands the copy whole steps away from the original, on the first place that no earlier copy
+// takes, so it is visible and distinct; paste-at-pointer is a documented follow-up.
+const PASTE_STEP: Point = { x: 300, y: 300 }
 
 const FIELDS_LEFT_OUT_MESSAGE =
   'Some details of the copied elements come from a newer version of Vernacular and were left out.'
@@ -134,10 +135,15 @@ function cutSelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): vo
   ctx.selection.clear()
 }
 
+// The floor as it is now: an earlier paste may have landed on it since the keystroke.
+function currentFloor(ctx: SelectionKeyContext, floor: Floor): Floor {
+  return ctx.session.getProject().floors.find(({ id }) => id === floor.id) ?? floor
+}
+
 // Prefers a valid operating-system payload, falling back to the in-app store, so
 // paste works within a session and across tabs when clipboard access is granted.
 // A refused paste adds nothing, so the selection stays on what it was.
-async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promise<void> {
+async function pasteSelection(ctx: SelectionKeyContext, floor: Floor): Promise<void> {
   const snapshot = (await readSystemClipboard()) ?? ctx.clipboard.read()
   if (snapshot === undefined) {
     return
@@ -147,8 +153,9 @@ async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promis
     ctx.showRefusal?.(pasteRefusalMessage(prepared.reason))
     return
   }
-  const entities = instantiateClipboard(prepared.snapshot, PASTE_OFFSET)
-  const refusal = rejectionMessage(ctx.session.dispatch(pasteEntities(floorId, entities)))
+  const offset = freePasteOffset(prepared.snapshot, currentFloor(ctx, floor), PASTE_STEP)
+  const entities = instantiateClipboard(prepared.snapshot, offset)
+  const refusal = rejectionMessage(ctx.session.dispatch(pasteEntities(floor.id, entities)))
   if (refusal !== null) {
     ctx.showRefusal?.(refusal)
     return
@@ -177,7 +184,7 @@ function handleClipboardKey({ event, ctx, floor, ids }: ClipboardKeyAction): voi
     cutSelection(ctx, floor, ids)
   } else if (key === 'v') {
     event.preventDefault()
-    void pasteSelection(ctx, floor.id)
+    void pasteSelection(ctx, floor)
   }
 }
 

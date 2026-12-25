@@ -945,6 +945,7 @@ export {
   instantiateClipboard,
   serializeClipboard,
 } from './clipboard/clipboard'
+export { freePasteOffset } from './clipboard/paste-offset'
 export type { PreparedPaste } from './clipboard/prepare-paste'
 export { clipboardSourceOf, preparePaste } from './clipboard/prepare-paste'
 export type { ExportMediaType, ExportResult, Exporter } from './export/exporter'
