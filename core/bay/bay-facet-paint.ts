@@ -94,6 +94,10 @@ function isIdOfTwoBays(floors: readonly Floor[], bayId: string): boolean {
   return bays.filter((bay) => bay.id === bayId).length > 1
 }
 
+function facetCounts(before: Bay, after: Bay): FacetCounts {
+  return { was: facetLengths(before).length, now: facetLengths(after).length }
+}
+
 /**
  * The paint of the project after `before`, a bay of it, takes the shape of `after`. No paint moves
  * where another bay has the same id, because that would repaint the other bay.
@@ -103,7 +107,7 @@ export function paintAfterReshape(
   before: Bay,
   after: Bay,
 ): Project['paint'] {
-  const counts = { was: facetLengths(before).length, now: facetLengths(after).length }
+  const counts = facetCounts(before, after)
   if (paint === undefined || counts.was === counts.now) return paint
   if (isIdOfTwoBays(floors, before.id)) return paint
   const isOfTheBay = (key: string) => paintedFacet(key)?.bayId === before.id
@@ -127,14 +131,14 @@ function facetsOfTheSamePart(facet: number, { was, now }: FacetCounts): number[]
 export function facetsLosingPaint(project: PaintedProject, bay: Bay, typeId: string): number {
   if (isIdOfTwoBays(project.floors, bay.id)) return 0
   const after = convertedToBayType(bay, typeId)
-  const counts = { was: facetLengths(bay).length, now: facetLengths(after).length }
+  const counts = facetCounts(bay, after)
   const entries = Object.entries(project.paint ?? {})
   const newEntries = Object.entries(paintAfterReshape(project, bay, after) ?? {})
   const losesPaint = (facet: number) => {
     const prefix = facetPaintKeyPrefix(bay.id, facet)
     // Under the key of the old facet, so that a face compares with the same face.
-    const shown = facetsOfTheSamePart(facet, counts).flatMap((now) =>
-      entriesUnderPrefix(newEntries, facetPaintKeyPrefix(bay.id, now), prefix),
+    const shown = facetsOfTheSamePart(facet, counts).flatMap((newFacet) =>
+      entriesUnderPrefix(newEntries, facetPaintKeyPrefix(bay.id, newFacet), prefix),
     )
     return entries
       .filter(([key]) => key.startsWith(prefix))
