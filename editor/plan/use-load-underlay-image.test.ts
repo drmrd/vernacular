@@ -93,6 +93,11 @@ function putThatFailsOnce() {
   return vi.fn().mockRejectedValueOnce(fullStorageError()).mockResolvedValue(undefined)
 }
 
+// A store whose question about an asset gets no answer.
+function hasThatCannotTell() {
+  return vi.fn().mockRejectedValue(new Error('the store did not answer'))
+}
+
 function refusedPlacement(): DispatchOutcome {
   return rejectedOutcome({
     rule: 'floor/missing',
@@ -186,6 +191,16 @@ describe('loadImageFile when the image cannot be stored', () => {
     expect(notify.mock.calls).toEqual([[NOT_STORED_NOTICE]])
   })
 
+  it('says nothing about an image that is already stored when the storage is full', async () => {
+    const put = vi.fn().mockRejectedValue(fullStorageError())
+
+    const { dispatch, notify } = await loadPickedImage(FLOOR_ID, { has: async () => true, put })
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(notify).not.toHaveBeenCalled()
+    expect(put).not.toHaveBeenCalled()
+  })
+
   it('shows only the refusal when the placement is refused as well', async () => {
     const put = vi.fn().mockRejectedValue(fullStorageError())
 
@@ -201,6 +216,17 @@ describe('loadImageFile when an image on the floor is loaded again', () => {
   it('tells the user again, and places no second copy, when the bytes still cannot be stored', async () => {
     const put = vi.fn().mockRejectedValue(fullStorageError())
     const { load, dispatch, notify } = imageLoader(FLOOR_ID, { put })
+
+    await load()
+    await load()
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(notify.mock.calls).toEqual([[NOT_STORED_NOTICE], [NOT_STORED_NOTICE]])
+  })
+
+  it('places no second copy when the store can neither tell nor keep the image', async () => {
+    const put = vi.fn().mockRejectedValue(fullStorageError())
+    const { load, dispatch, notify } = imageLoader(FLOOR_ID, { has: hasThatCannotTell(), put })
 
     await load()
     await load()
@@ -251,8 +277,7 @@ describe('loadImageFile when an image on the floor is loaded again', () => {
   })
 
   it('shows no notice when the store cannot tell whether it holds the image', async () => {
-    const has = vi.fn().mockRejectedValue(new Error('the store did not answer'))
-    const { load, dispatch, notify } = imageLoader(FLOOR_ID, { has })
+    const { load, dispatch, notify } = imageLoader(FLOOR_ID, { has: hasThatCannotTell() })
 
     await load()
     await load()
