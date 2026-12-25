@@ -16,6 +16,7 @@ import { porchOutlineCarriedOver } from './porch-outline-carried-over'
 import { isWithinAJoin } from './porch-placement'
 import { acceptedPorch } from './porch-rules'
 import { woundStoredPorch } from './porch-winding'
+import { withShedRoofEdgeKindsKept } from './starting-roof-edges'
 
 export type PorchArmRefusal = 'no-floor' | 'no-porch' | 'does-not-touch' | 'no-porch-fits'
 
@@ -68,14 +69,16 @@ function cornersWithArm(
 
 function porchWithArm(porch: Porch, corners: readonly Point[], walls: Floor['walls']): Porch {
   const carried = porchOutlineCarriedOver(porch.outline, corners)
-  const outline = withDefaultKindsWhereChanged(withAttachedEdges(carried, walls), carried)
+  const joined = withDefaultKindsWhereChanged(withAttachedEdges(carried, walls), carried)
+  const outline = withShedRoofEdgeKindsKept(porch.outline, joined)
   return { ...porch, outline, steps: flightsLeftBy(porch, outline) }
 }
 
 /**
  * The outline and the steps of a porch with a drawn rectangle joined to it as an arm, or the reason
  * that none fits. The house is cut out of the arm at the outer faces of its walls. An edge that the
- * arm leaves keeps its id, its roof edge kind, and its flights. A flight under the arm is dropped.
+ * arm leaves keeps its id, its roof edge kind, and its flights, but the open edges of a shed porch
+ * take the kinds of a new one with the joined outline. A flight under the arm is dropped.
  */
 export function porchArmPlacement(
   project: Project,

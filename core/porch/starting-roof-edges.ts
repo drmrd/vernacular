@@ -1,0 +1,84 @@
+import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
+import { overlapLength } from '../geometry/rectangle-union'
+import { hasInsideCorner } from '../geometry/right-angle-loop'
+import { sideSpan, spanOnSide, type Stretch } from '../geometry/stretch'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { PorchEdge } from '../model/porch'
+import { edgeKindsForForm, type RoofForm } from '../roof/roof-form'
+import { edgeEnd } from './porch-flight-span'
+import { defaultRoofEdgeKind, porchRoofEdge } from './porch-roof'
+
+function meetsAttachedEdge(outline: readonly PorchEdge[], edge: PorchEdge): boolean {
+  const index = outline.indexOf(edge)
+  return [previousOf, nextOf].some((neighbor) => neighbor(outline, index, edge).kind === 'attached')
+}
+
+/** The open edges that share no corner with an attached edge, or all open edges when none qualify. */
+function openEdgesClearOfTheHouse(outline: readonly PorchEdge[]): PorchEdge[] {
+  const open = outline.filter((edge) => edge.kind === 'open')
+  const clear = open.filter((edge) => !meetsAttachedEdge(outline, edge))
+  return clear.length > 0 ? clear : open
+}
+
+/** An eave on every open edge, but for a shed a gable where an arm ends against the house. */
+function withRoofEdgeKindsOfArms(edges: readonly PorchEdge[], form: RoofForm): PorchEdge[] {
+  const clear = openEdgesClearOfTheHouse(edges)
+  return edges.map((edge) => {
+    const endsArm = form === 'shed' && edge.kind === 'open' && !clear.includes(edge)
+    return { ...edge, roofEdge: endsArm ? 'gable' : defaultRoofEdgeKind(edge) }
+  })
+}
+
+/** The edges with the roof edge kinds that a new porch of this outline and form starts with. */
+export function withStartingRoofEdgeKinds(
+  edges: readonly PorchEdge[],
+  form: RoofForm,
+): PorchEdge[] {
+  if (hasInsideCorner(cornersOf(edges))) return withRoofEdgeKindsOfArms(edges, form)
+  const kinds = edgeKindsForForm(edges.map(porchRoofEdge), form)
+  // The fallback only satisfies noUncheckedIndexedAccess; edgeKindsForForm keys every edge.
+  return edges.map((edge) => ({ ...edge, roofEdge: kinds[edge.id] ?? porchRoofEdge(edge).kind }))
+}
+
+function readsAsShed(outline: readonly PorchEdge[]): boolean {
+  return outline.some(
+    (edge) => edge.kind === 'open' && edge.roofEdge === 'gable' && meetsAttachedEdge(outline, edge),
+  )
+}
+
+function stretchOf(outline: readonly PorchEdge[], edge: PorchEdge): Stretch {
+  return { start: edge.start, end: edgeEnd(outline, edge) }
+}
+
+function liesAlong(side: Stretch, other: Stretch): boolean {
+  const span = spanOnSide(side, other)
+  return span !== undefined && overlapLength(sideSpan(side), span) > LENGTH_TOLERANCE_MM
+}
+
+/** Where the edges lie whose roof edge kind is not the one that a new shed porch starts with. */
+function stretchesWithAChosenKind(outline: readonly PorchEdge[]): Stretch[] {
+  const starting = withStartingRoofEdgeKinds(outline, 'shed')
+  return outline
+    .filter((edge, index) => porchRoofEdge(edge).kind !== starting[index]?.roofEdge)
+    .map((edge) => stretchOf(outline, edge))
+}
+
+/**
+ * The joined outline of a porch and an arm. When the porch had a shed roof, each open edge takes
+ * the kind that a new shed porch starts with, but for an edge on the line of an old one whose kind
+ * the user had changed (ADR-0323). The edges of any other porch, and a joined outline with no open
+ * edge to give an eave to, stay as they are.
+ */
+export function withShedRoofEdgeKindsKept(
+  previous: readonly PorchEdge[],
+  joined: PorchEdge[],
+): PorchEdge[] {
+  if (!readsAsShed(previous) || joined.every(({ kind }) => kind === 'attached')) return joined
+  const chosen = stretchesWithAChosenKind(previous)
+  const starting = withStartingRoofEdgeKinds(joined, 'shed')
+  return joined.map((edge, index) => {
+    const side = stretchOf(joined, edge)
+    const isKept = edge.kind === 'attached' || chosen.some((stretch) => liesAlong(side, stretch))
+    return isKept ? edge : (starting[index] ?? edge)
+  })
+}
