@@ -9,7 +9,7 @@ import {
   type ProjectCardModel,
   type SessionPorts,
 } from '../session'
-import type { AssetCache, LibraryItem } from '../storage'
+import type { AssetCache, LibraryItem, TextureItem } from '../storage'
 import { useCardExport } from './card-export'
 import { deleteFailureText, removeFromListFailureText, renameFailureText } from './card-action-text'
 import { createAssetLibrary } from './create-asset-library-registry'
@@ -23,6 +23,7 @@ import type { HistoryNavigation } from './use-history-navigation'
  */
 interface LibraryCatalog {
   catalog(): Promise<readonly LibraryItem[]>
+  catalogTextures(): Promise<readonly TextureItem[]>
 }
 
 export interface CardActionsParts {

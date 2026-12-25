@@ -38,7 +38,7 @@ export interface ScopedAssetSource {
  * unlisted sources. A source that fails to list is skipped with a warning.
  * `catalog` concatenates every source, listed or not, in the same order, and
  * rejects when any source fails, so a caller can tell a partial catalog from a
- * full one. A caller that must keep every asset the library holds, such as a
+ * full one. `catalogTextures` does the same for textures. A caller that must keep every asset the library holds, such as a
  * project delete, reads `catalog`: `list` would hide a failed read and an
  * unlisted source. `textures` concatenates the textures of the listed sources
  * in scope precedence order, with no de-duplication, and skips a failing source
@@ -77,6 +77,18 @@ export class AssetRegistry {
     return this.collectFromSources(isListed, (source) =>
       listingOrNothing(source, () => source.textures?.()),
     )
+  }
+
+  async catalogTextures(): Promise<TextureItem[]> {
+    return this.collectFromSources(
+      () => true,
+      (source) => source.textures?.(),
+    )
+  }
+
+  /** A registry with one more source and the same options. This one does not change. */
+  withSource(scoped: ScopedAssetSource): AssetRegistry {
+    return new AssetRegistry([...this.sources, scoped], this.options)
   }
 
   async describe(reference: AssetReference): Promise<AssetDescription | undefined> {
