@@ -70,9 +70,9 @@ function heldByOpenProject(
 }
 
 /**
- * The assets that go with the project. No asset goes while the workspace may miss projects, since a
- * project that it does not list may use it. The locks and the copies of the others are read only
- * when one could go.
+ * The assets that go with the project while no other tab has a project open. No asset goes while the
+ * workspace may miss projects, since a project that it does not list may use it. The copies of the
+ * others are read only when one could go.
  */
 async function assetsToRemove(
   ports: SessionPorts,
@@ -82,7 +82,7 @@ async function assetsToRemove(
   const candidates = ports.workspace.mayMissProjects
     ? []
     : removableAssets(id, users, libraryHashes)
-  if (candidates.length === 0 || (await mayBeOpenInAnotherTab(ports, current, id))) {
+  if (candidates.length === 0) {
     return []
   }
   const copied = await hashesInCopies(ports, id, users)
@@ -99,13 +99,17 @@ async function removeProjectAndItsAssets(
   { current, currentSaved }: OpenProject,
   request: DeleteRequest,
 ): Promise<Removal> {
+  const { id } = request
   try {
+    // The locks come first: a tab that has closed by then has saved, so the later reads see its assets.
+    const openInAnotherTab = await mayBeOpenInAnotherTab(ports, current, id)
     const read = await usersOf(ports, current, { currentSaved })
     if (!read.ok) {
       return read
     }
-    const { id } = request
-    const removedAssets = await assetsToRemove(ports, { users: read.users, current }, request)
+    const removedAssets = openInAnotherTab
+      ? []
+      : await assetsToRemove(ports, { users: read.users, current }, request)
     await ports.workspace.delete(id)
     await ports.index.remove(id)
     if (removedAssets.length > 0) {
