@@ -25,6 +25,7 @@ const AREA_OF_NOTHING_MM2 = 1
 const ON_THE_FACE_MM = 0.01
 const TENTHS = 10
 const CORNERS_PER_TRIANGLE = 3
+const TOP_MATERIAL_INDEX = 3
 
 interface Vertex {
   x: number
@@ -46,6 +47,14 @@ const drawnVertices = ({ geometry }: THREE.Mesh): Vertex[] => {
     const vertex = index === null ? offset : index.getX(offset)
     return { x: position.getX(vertex), y: -position.getZ(vertex), height: position.getY(vertex) }
   })
+}
+
+/** The corners that the mesh draws with its top material. */
+const topVertices = (mesh: THREE.Mesh): Vertex[] => {
+  const drawn = drawnVertices(mesh)
+  return materialGroups(mesh.geometry)
+    .filter(({ materialIndex }) => materialIndex === TOP_MATERIAL_INDEX)
+    .flatMap(({ start, count }) => drawn.slice(start, start + count))
 }
 
 const keyOf = ({ x, y, height }: Vertex): string =>
@@ -161,6 +170,18 @@ describe.each(CASES)('the gable walls of $name', ({ node, roofAt, edgeId, highes
     expect(meshes.map((mesh) => distinct(drawnVertices(mesh))).sort()).toEqual(
       parts.map(solidOf).sort(),
     )
+  })
+
+  it('draw the face in the roof plane with the top material', () => {
+    const tops = meshesOfNode(node()).map(topVertices)
+
+    expect(tops.length).toBeGreaterThan(0)
+    for (const vertices of tops) {
+      expect(vertices.length).toBeGreaterThan(0)
+      for (const { x, y, height } of vertices) {
+        expect(Math.abs(height - roofAt(x, y))).toBeLessThanOrEqual(LENGTH_TOLERANCE_MM)
+      }
+    }
   })
 
   it('are closed solids that face outward', () => {
