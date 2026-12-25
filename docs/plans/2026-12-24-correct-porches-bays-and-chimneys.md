@@ -260,7 +260,7 @@ Build on `main` as it is. Nothing here waits for another branch. These meet at t
 ## Left out
 
 - **Raise the ground floor of a new project** (the other half of #1637). On a flat site the levels of the building should change and the ground stay at 0. Nothing is drawn below a raised ground floor except the floor band of its rooms, so the house would float. That needs a foundation, which is a new element with its own design.
-- **A stack placed just past the snap radius of a corner** can still reach into the next wall. An existing test and ADR-0288 ask for it.
+- **A stack placed just past the snap radius of a corner of 90 degrees or more** can still reach into the next wall. An existing test asks for it at 90 degrees. Below 90 degrees the stack moves along its wall until it is clear, also past the snap radius (decision 10).
 - **Porches that already store wrong roof edges** from an earlier arm keep them. A stored kind may be the user's choice, and the inspector can change it.
 
 ## Open questions and their defaults

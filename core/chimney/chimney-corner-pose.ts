@@ -1,5 +1,6 @@
-import { JOIN_DISTANCE_MM, STRAIGHT_WALL_SINE } from '../geometry/tolerance'
+import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM, STRAIGHT_WALL_SINE } from '../geometry/tolerance'
 import { distance } from '../geometry/point'
+import { nearestPointOnSegment } from '../geometry/segment'
 import { crossProduct, dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import { DEFAULT_CHIMNEY_DEPTH_MM, DEFAULT_CHIMNEY_WIDTH_MM } from '../model/factories'
 import type { Point } from '../model/types'
@@ -103,41 +104,6 @@ function wallsMeetingAt(
     .map((otherEnd) => joinedPieces(otherEnd, others, leftNormal(face.start, face.end)))
 }
 
-/** The end of a straight wall face at a corner, with the other walls that meet it there. */
-interface FaceCorner {
-  readonly corner: Point
-  /** The unit direction of the face away from the corner. */
-  readonly alongFace: Point
-  readonly otherWalls: readonly JoinedPieces[]
-}
-
-/**
- * The end of the straight wall of `face` nearest `raw` within the tolerance where another face turns
- * a corner.
- */
-function faceCorner(
-  raw: Point,
-  face: WallFaceLine,
-  query: ChimneyWallSnapQuery,
-): FaceCorner | undefined {
-  return endsOf(face)
-    .map(({ near, far }) => ({
-      corner: endOfStraightWall({ near: far, far: near }, query.faces),
-      alongFace: unit(subtract(far, near)),
-    }))
-    .map(({ corner, alongFace }) => ({
-      corner,
-      alongFace,
-      otherWalls: wallsMeetingAt(corner, face, query.faces),
-      reachMm: distance(raw, corner),
-    }))
-    .filter(({ otherWalls, reachMm }) => reachMm <= query.toleranceMm && otherWalls.length > 0)
-    .reduce<(FaceCorner & { reachMm: number }) | undefined>(
-      (best, corner) => (best === undefined || corner.reachMm < best.reachMm ? corner : best),
-      undefined,
-    )
-}
-
 /** Where a point lies from a corner: along the face of the stack, and out from it. */
 interface CornerOffset {
   readonly runMm: number
@@ -171,29 +137,83 @@ function clearanceMm(face: WallFaceLine, alongFace: Point, otherWall: JoinedPiec
   return Math.max(0, ...runs)
 }
 
+/** The end of a straight wall face at a corner where other walls meet it. */
+interface FaceCorner {
+  readonly corner: Point
+  /** The unit direction of the face away from the corner. */
+  readonly alongFace: Point
+  /** How far the near side of the stack stays from the corner to be clear of the other walls. */
+  readonly clearanceMm: number
+}
+
+/** The ends of the straight wall of `face` where another face turns a corner. */
+function faceCorners(face: WallFaceLine, faces: readonly WallFaceLine[]): readonly FaceCorner[] {
+  return endsOf(face).flatMap(({ near, far }) => {
+    const corner = endOfStraightWall({ near: far, far: near }, faces)
+    const alongFace = unit(subtract(far, near))
+    const clearances = wallsMeetingAt(corner, face, faces).map((otherWall) =>
+      clearanceMm(face, alongFace, otherWall),
+    )
+    return clearances.length === 0
+      ? []
+      : [{ corner, alongFace, clearanceMm: Math.max(...clearances) }]
+  })
+}
+
+/** How far from the corner, along the face, the center of a stack set into it lies. */
+function centerRunMm(corner: FaceCorner): number {
+  return DEFAULT_CHIMNEY_WIDTH_MM / 2 + corner.clearanceMm
+}
+
+/**
+ * Whether a stack centered opposite `foot` would reach into a wall that leans over the face at a
+ * sharp corner. A wall that stands square to the face, or leans away from it, never counts.
+ */
+function reachesIntoLeaningWall(foot: Point, corner: FaceCorner): boolean {
+  const footRunMm = dot(subtract(foot, corner.corner), corner.alongFace)
+  return corner.clearanceMm > LENGTH_TOLERANCE_MM && footRunMm < centerRunMm(corner)
+}
+
+/**
+ * The corner of `face` that sets the place of the stack: the nearest to `raw` of those within the
+ * tolerance and those whose other wall is in the way of a stack opposite `raw`.
+ */
+function cornerForStack(
+  raw: Point,
+  face: WallFaceLine,
+  query: ChimneyWallSnapQuery,
+): FaceCorner | undefined {
+  const foot = nearestPointOnSegment(raw, face.start, face.end)
+  const reachMm = ({ corner }: FaceCorner): number => distance(raw, corner)
+  return faceCorners(face, query.faces)
+    .filter(
+      (corner) => reachMm(corner) <= query.toleranceMm || reachesIntoLeaningWall(foot, corner),
+    )
+    .reduce<FaceCorner | undefined>(
+      (best, corner) => (best === undefined || reachMm(corner) < reachMm(best) ? corner : best),
+      undefined,
+    )
+}
+
 /**
  * The stack flush against `face`, as near the corner as the other walls that meet there let it. The
  * corner of a slightly crooked wall lies off the line of `face`, so it is moved onto that line.
  */
-function poseInCorner(
-  face: WallFaceLine,
-  { corner, alongFace, otherWalls }: FaceCorner,
-): ChimneyPose {
-  const clearances = otherWalls.map((otherWall) => clearanceMm(face, alongFace, otherWall))
-  const reachMm = DEFAULT_CHIMNEY_WIDTH_MM / 2 + Math.max(...clearances)
-  const cornerRunMm = dot(subtract(corner, face.start), alongFace)
-  return poseFlushOn(face, shift(face.start, alongFace, cornerRunMm + reachMm))
+function poseInCorner(face: WallFaceLine, corner: FaceCorner): ChimneyPose {
+  const cornerRunMm = dot(subtract(corner.corner, face.start), corner.alongFace)
+  return poseFlushOn(face, shift(face.start, corner.alongFace, cornerRunMm + centerRunMm(corner)))
 }
 
 /**
- * The pose of the stack set into the corner that `raw` reaches at an end of the straight wall of
- * `face`; undefined when no corner lies within the tolerance.
+ * The pose of the stack set into a corner at an end of the straight wall of `face`, when `raw`
+ * reaches that corner or when the corner is so sharp that a stack opposite `raw` would stand inside
+ * the other wall; undefined when neither holds.
  */
 export function chimneyPoseInCorner(
   raw: Point,
   face: WallFaceLine,
   query: ChimneyWallSnapQuery,
 ): ChimneyPose | undefined {
-  const corner = faceCorner(raw, face, query)
+  const corner = cornerForStack(raw, face, query)
   return corner === undefined ? undefined : poseInCorner(face, corner)
 }
