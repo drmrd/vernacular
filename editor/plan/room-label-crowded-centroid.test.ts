@@ -59,6 +59,48 @@ const CROWDED_ROOMS = [
   },
 ]
 
+/** A 6 m by 5 m L whose long leg is 1 m wide, so half its depth is inside that leg. */
+const NARROW_LEG_OUTLINE: Point[] = [
+  { x: 0, y: 0 },
+  { x: 6000, y: 0 },
+  { x: 6000, y: 1500 },
+  { x: 1000, y: 1500 },
+  { x: 1000, y: 5000 },
+  { x: 0, y: 5000 },
+]
+
+/** A 6 m square U whose arms are 1 m wide, so half its depth is inside the arms. */
+const NARROW_ARMS_OUTLINE: Point[] = [
+  { x: 0, y: 0 },
+  { x: 6000, y: 0 },
+  { x: 6000, y: 6000 },
+  { x: 5000, y: 6000 },
+  { x: 5000, y: 2000 },
+  { x: 1000, y: 2000 },
+  { x: 1000, y: 6000 },
+  { x: 0, y: 6000 },
+]
+
+/** Rooms with free floor in their wide part only, away from half their depth. */
+const NARROW_MIDDLE_ROOMS = [
+  {
+    shape: 'L room with a narrow leg',
+    room: {
+      ...roomWithin(wallsAround('narrow-leg', NARROW_LEG_OUTLINE), [], PROBE),
+      name: 'Living room',
+    },
+    freePoint: { x: 3000, y: 750 },
+  },
+  {
+    shape: 'U room with narrow arms',
+    room: {
+      ...roomWithin(wallsAround('narrow-arms', NARROW_ARMS_OUTLINE), [], PROBE),
+      name: 'Living room',
+    },
+    freePoint: { x: 3000, y: 1000 },
+  },
+]
+
 function twoLinesAt(anchor: Point, lines: readonly string[], viewport: Viewport) {
   const { x, y } = worldToScreen(anchor, viewport)
   return [y - LINE_OFFSET_PX, y + LINE_OFFSET_PX].map((lineY, index) =>
@@ -101,6 +143,20 @@ describe('the plan label of a room with a crowded centroid', () => {
       const painted = paintedLines(room, viewport)
 
       expect(painted).toEqual(twoLinesAt(centroid, [room.name, areaTextOf(room)], viewport))
+    },
+  )
+})
+
+describe('the plan label of a room that is narrow at half its depth', () => {
+  it.each(NARROW_MIDDLE_ROOMS)(
+    'shows the name and the area in the wide part at the default zoom ($shape)',
+    ({ room, freePoint }) => {
+      const painted = paintedLines(room, DEFAULT_VIEWPORT)
+
+      expect(painted).toEqual(
+        twoLinesAt(freePoint, [room.name, areaTextOf(room)], DEFAULT_VIEWPORT),
+      )
+      expect(linesOffTheFloor(room, DEFAULT_VIEWPORT)).toEqual([])
     },
   )
 })
