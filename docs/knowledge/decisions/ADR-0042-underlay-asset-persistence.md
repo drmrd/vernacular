@@ -75,6 +75,11 @@ updated: 2026-11-21
 > tracks removing it or putting it to use. Updated on 2026-11-21 to describe the code. See
 > [[ADR-0213-an-archive-is-read-as-an-untrusted-file]].
 
+> Decided on 2026-12-24. A raster whose bytes could not be stored is still placed, and the user now
+> gets a notice at once. An asset file with 0 bytes counts as missing, so the next copy or load writes
+> it again. See
+> [[ADR-0318-stored-projects-stay-reachable-when-a-store-or-a-write-fails]].
+
 Accepted (slice 13, underlay asset persistence, the first finishing slice of the
 Phase 1 two-dimensional plan editor per ADR-0041), landed on branch
 `feat/underlay-asset-persistence`. Records

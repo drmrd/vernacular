@@ -68,6 +68,12 @@ updated: 2026-11-21
 > `ProjectNotFoundError` remains only for a replace of a stored project whose document is gone
 > (`DocumentStore.replaceStored`).
 
+> Decided on 2026-12-24. The choice between the two durable browser stores no longer hides the
+> projects of the other one. A start on the origin private file system also reads the projects that
+> IndexedDB holds, and a start that could not open the file system keeps the records of its projects.
+> See
+> [[ADR-0318-stored-projects-stay-reachable-when-a-store-or-a-write-fails]].
+
 Accepted. The three provider interfaces, a Map-backed `InMemoryProjectStore`
 reference implementation, and a durable `IndexedDbProjectStore` are implemented
 in `storage/`. The folder-shaped durable stores are now built as well:
