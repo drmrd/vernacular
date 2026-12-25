@@ -45,6 +45,14 @@ function touches(corners: readonly Point[], arm: readonly Point[]): boolean {
   return clipToHalfPlanes(corners, insideHalfPlanes(grown)).length > 0
 }
 
+/** Whether the arm, with the house left out of account, stands apart from the porch. */
+function missesThePorch(corners: readonly Point[], arm: readonly Point[]): boolean {
+  const joined = rightAngleRegionOutline([corners, arm], [], JOIN_DISTANCE_MM)
+  if (!('fault' in joined)) return false
+  if (joined.fault === 'several-pieces') return true
+  return joined.fault === 'not-square' && !touches(corners, arm)
+}
+
 /** The corners of the porch and the arm together, less the part inside the house. */
 function cornersWithArm(
   porch: Porch,
@@ -52,11 +60,7 @@ function cornersWithArm(
   house: readonly (readonly Point[])[],
 ): Point[] | PorchArmRefusal {
   const corners = cornersOf(porch.outline)
-  const joined = rightAngleRegionOutline([corners, arm], [], JOIN_DISTANCE_MM)
-  if ('fault' in joined && joined.fault === 'several-pieces') return 'does-not-touch'
-  if ('fault' in joined && joined.fault === 'not-square' && !touches(corners, arm)) {
-    return 'does-not-touch'
-  }
+  if (missesThePorch(corners, arm)) return 'does-not-touch'
   const region = rightAngleRegionOutline([corners, arm], house, JOIN_DISTANCE_MM)
   const addsNothing = 'fault' in region || isWithinAJoin(corners, region.outline)
   return addsNothing ? 'no-porch-fits' : region.outline

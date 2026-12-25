@@ -25,8 +25,9 @@ import { usePorchOfTool } from './use-selected-porch'
 /**
  * Two primary presses, or two Enters at the candidate, join their rectangle to the selected porch
  * and return to Select. The rectangle runs in the directions of the porch, and its corners snap to
- * the porch and to the wall faces. The candidate starts at the middle of the longest open edge, and the outline
- * on the plan is that of the porch with the arm. A refused rectangle leaves the tool armed.
+ * the porch and to the wall faces. The candidate starts at the middle of the longest open edge, and
+ * the outline on the plan is that of the porch with the arm. A refused rectangle leaves the tool
+ * armed.
  */
 export function usePorchArmTool(): ToolPointerHandlers {
   const session = useEditorSession()

@@ -17,7 +17,7 @@ export interface CornerToolActions {
   readonly armed: boolean
   /** The active floor, or null with none: a drawn shape needs an active floor to stand on. */
   readonly floorId: string | null
-  /** The corner a point sets, snapped to the walls of the floor. */
+  /** The corner a point sets, snapped to the walls of the floor or to the tool's own outlines. */
   readonly snap: (point: Point) => OutlineCorner
   /** Sets a corner, the same for a primary press and for Enter. */
   readonly setCorner: (corner: OutlineCorner) => void
