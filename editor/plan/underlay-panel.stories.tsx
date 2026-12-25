@@ -1,7 +1,5 @@
-import { useMemo, type ReactElement, type ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { EditorSessionProvider } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import {
   REMOVE_UNDERLAY,
@@ -12,6 +10,7 @@ import {
   type ProjectCommand,
   type Underlay,
 } from '../../core'
+import { withSession } from '../elements/element-inspector-story-support'
 import { UnderlayRow } from './underlay-panel'
 
 const FLOOR_ID = 'ground'
@@ -25,25 +24,20 @@ function newUnderlay(): Underlay {
 const UNDERLAY = newUnderlay()
 
 // The row records a drag of its opacity slider on the editor session.
-function UnderlaySession({ children }: { children: ReactNode }): ReactElement {
-  const session = useMemo(() => {
-    const project = createEmptyProject({
-      name: 'Sample plan',
-      units: 'imperial',
-      period: 'modern',
-      appVersion: '0.0.0',
-    })
-    project.floors = [{ ...createFloor('Ground', { id: FLOOR_ID }), underlays: [UNDERLAY] }]
-    return createEditorSession(project)
-  }, [])
-  return <EditorSessionProvider session={session}>{children}</EditorSessionProvider>
-}
+const PROJECT = createEmptyProject({
+  name: 'Sample plan',
+  units: 'imperial',
+  period: 'modern',
+  appVersion: '0.0.0',
+})
+PROJECT.floors = [{ ...createFloor('Ground', { id: FLOOR_ID }), underlays: [UNDERLAY] }]
+const SESSION = createEditorSession(PROJECT)
 
 const meta: Meta<typeof UnderlayRow> = {
   title: 'Editor/UnderlayRow',
   component: UnderlayRow,
   tags: ['autodocs'],
-  decorators: [(story) => <UnderlaySession>{story()}</UnderlaySession>],
+  decorators: [withSession(SESSION)],
 }
 
 export default meta
