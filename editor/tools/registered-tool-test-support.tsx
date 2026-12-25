@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import {
   ActiveFloorProvider,
   createActiveFloorStore,
@@ -54,5 +54,16 @@ export function renderEditorWithRegisteredTool(extra: ToolEntry): void {
         </EditorSessionProvider>
       </ThemeProvider>
     </NotificationProvider>,
+  )
+}
+
+/**
+ * A primary press on the plan canvas. jsdom has no PointerEvent, so `fireEvent.pointerDown` sends
+ * an event without a button; only a MouseEvent carries the button of the press.
+ */
+export function pressPlan(): void {
+  fireEvent(
+    screen.getByLabelText('Floor plan'),
+    new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
   )
 }

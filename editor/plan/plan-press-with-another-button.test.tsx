@@ -111,6 +111,8 @@ describe.each(OTHER_BUTTONS)('a press on the plan with $name', ({ button }) => {
 
     expect(plan.dispatchedTypes()).toEqual([])
     expect(plan.project()).toBe(before)
+    plan.click(at)
+    expect(plan.dispatchedTypes()).toHaveLength(1)
   })
 
   it('adds no corner to a wall run', () => {

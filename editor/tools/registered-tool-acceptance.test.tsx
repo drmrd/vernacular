@@ -1,8 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ToolEntry } from './tool-entry'
-import { renderEditorWithRegisteredTool } from './registered-tool-test-support'
+import { pressPlan, renderEditorWithRegisteredTool } from './registered-tool-test-support'
 
 const ANNOTATE_ORDER = 5
 
@@ -38,10 +38,7 @@ describe('a tool registered only in a test', () => {
     renderEditorWithRegisteredTool(stampWithSpy(onPointerDown))
     await userEvent.click(screen.getByRole('radio', { name: 'Stamp' }))
 
-    fireEvent(
-      screen.getByLabelText('Floor plan'),
-      new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
-    )
+    pressPlan()
 
     expect(onPointerDown).toHaveBeenCalledTimes(1)
   })

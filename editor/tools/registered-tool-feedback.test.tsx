@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../core'
-import { renderEditorWithRegisteredTool } from './registered-tool-test-support'
+import { pressPlan, renderEditorWithRegisteredTool } from './registered-tool-test-support'
 import type { ToolEntry } from './tool-entry'
 import { useToolFeedback, type ToolFeedback } from './tool-feedback-context'
 
@@ -38,13 +38,6 @@ function stampShowing(feedback: ToolFeedback, moves: { count: number } = { count
 async function armStamp(feedback: ToolFeedback, moves?: { count: number }): Promise<void> {
   renderEditorWithRegisteredTool(stampShowing(feedback, moves))
   await userEvent.click(screen.getByRole('radio', { name: 'Stamp' }))
-}
-
-function pressPlan(): void {
-  fireEvent(
-    screen.getByLabelText('Floor plan'),
-    new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
-  )
 }
 
 function liveRegion(): Element {

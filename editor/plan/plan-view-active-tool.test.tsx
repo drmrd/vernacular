@@ -17,6 +17,7 @@ import { useActiveTool } from '../tools/active-tool-context'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { BUILTIN_TOOLS } from '../tools/builtin-tools'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
+import { pressPlan } from '../tools/registered-tool-test-support'
 import { createToolRegistry, type ToolEntry } from '../tools/tool-entry'
 import { ToolRegistryProvider } from '../tools/tool-registry-context'
 import type { ToolId } from '../tools/tool-types'
@@ -79,14 +80,6 @@ function renderPlanWithStampRegistered(initialTool: ToolId): {
   }
   renderPlanWithTools([stamp], initialTool)
   return { onPointerDown }
-}
-
-// jsdom has no PointerEvent, so only a MouseEvent carries the button of the press.
-function pressPlan(): void {
-  fireEvent(
-    screen.getByLabelText('Floor plan'),
-    new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
-  )
 }
 
 describe('PlanView active tool pointer handlers', () => {
