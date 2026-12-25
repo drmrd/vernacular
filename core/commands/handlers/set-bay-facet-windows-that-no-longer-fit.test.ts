@@ -208,6 +208,18 @@ describe('a stored sill below the floor or a stored height of 0 or less', () => 
     front.refuse({ ...flat, height }, BAY_MESSAGES.windowHeightNotPositive)
     front.accept({ ...flat, sillHeight: 500 })
   })
+
+  it('takes a sill and a height that are still refused when new but nearer the rule', () => {
+    const sunk = { ...SAMPLE_WINDOW, sillHeight: -100 }
+    frontWith(sunk).accept({ ...sunk, sillHeight: -50 })
+
+    const inverted = { ...SAMPLE_WINDOW, height: -50 }
+    frontWith(inverted).accept({ ...inverted, height: 0 })
+  })
+
+  it('takes a sill of 0, level with the floor', () => {
+    facetOf(sampleBay(), FRONT).accept({ ...SAMPLE_WINDOW, sillHeight: 0 })
+  })
 })
 
 describe('a window that no longer fits a side of a box bay or a facet of a bow', () => {
