@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import type { PorchSceneNode } from '../../core'
+import { samplePorch } from '../../core/porch/porch-samples-test-support'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 
 import {
@@ -10,6 +11,8 @@ import {
   expectMeshOnCorners,
   expectWallFaceUvs,
   heightRangeOf,
+  planFacing,
+  porchNodeOf,
   positionOfVertex,
   samplePorchNode,
   triangleCenters,
@@ -30,6 +33,11 @@ const GRADE = -1200
 const SAMPLE_TREAD_COUNT = 3
 const UV_FLOOR_ELEVATION = 3000
 const FLAT_TOLERANCE = 0.01
+const UPPER_FLOOR_ELEVATION = 3000
+/** Puts the grade so near under the deck that the top step stands above the underside of the deck. */
+const SHALLOW_GRADE = -730
+/** The sample flight starts at the south edge of the porch, which runs along plan y = 0. */
+const SOUTH_EDGE_Y = 0
 
 const STEPS_TILE: SurfaceImagePlacement = {
   tileSize: { width: 400, height: 300 },
@@ -165,5 +173,55 @@ describe('buildPorchSteps', () => {
 
     expect(group).toBeInstanceOf(THREE.Group)
     expect(group.children).toHaveLength(0)
+  })
+})
+
+describe('buildPorchSteps on a porch over another story', () => {
+  const topTreadOf = (flight: Flight): Flight['treads'][number] =>
+    flight.treads.reduce((highest, tread) => (tread.top > highest.top ? tread : highest))
+
+  /** The area of the triangles that reach above `height`, each checked to face out from the porch. */
+  const outwardAreaAbove = (mesh: THREE.Mesh, height: number): number => {
+    const normals = triangleNormals(mesh)
+    return triangleIndicesOf(mesh).reduce((area, corners, triangle) => {
+      const points = corners.map((vertex) => positionOfVertex(mesh, vertex))
+      if (points.every(({ y }) => y <= height + FLAT_TOLERANCE)) return area
+      const facing = planFacing(normals[triangle]!)
+      expect([facing.x, facing.y]).toEqual([
+        expect.closeTo(0, PORCH_PRECISION),
+        expect.closeTo(-1, PORCH_PRECISION),
+      ])
+      return area + new THREE.Triangle(...points).getArea()
+    }, 0)
+  }
+
+  it('closes the gap between the top step and the deck with an upright face toward the climber', () => {
+    const node = porchNodeOf(samplePorch(), UPPER_FLOOR_ELEVATION, { overStory: true })
+    const flight = onlyFlightOf(node)
+    const { top, corners } = topTreadOf(flight)
+    const { deckBottom } = node.levels
+    const innerCorners = corners.filter(({ y }) => Math.abs(y - SOUTH_EDGE_Y) < FLAT_TOLERANCE)
+    expect(node.aprons).toEqual([])
+    expect(top).toBeLessThan(deckBottom)
+    expect(innerCorners).toHaveLength(2)
+
+    const mesh = onlyMeshOf(buildPorchSteps(node, tiledProvider()))
+
+    expectMeshOnCorners(mesh, [
+      ...prismCorners(flight),
+      ...innerCorners.map(({ x, y }) => ({ x, y, height: deckBottom })),
+    ])
+    const width = Math.abs(innerCorners[1]!.x - innerCorners[0]!.x)
+    expect(outwardAreaAbove(mesh, top)).toBeCloseTo(width * (deckBottom - top), 0)
+    expect(expectWallFaceUvs(mesh, STEPS_TILE, PORCH_PRECISION)).toBeGreaterThan(0)
+  })
+
+  it('adds nothing to a flight whose top step already stands above the underside of the deck', () => {
+    const site = { overStory: true, gradeElevation: SHALLOW_GRADE }
+    const node = porchNodeOf(samplePorch(), 0, site)
+    const flight = onlyFlightOf(node)
+    expect(topTreadOf(flight).top).toBeGreaterThan(node.levels.deckBottom)
+
+    expectMeshOnCorners(onlyMeshOf(build(node)), prismCorners(flight))
   })
 })

@@ -22,10 +22,17 @@ const UPRIGHT_TOLERANCE = 0.01
 /** Positions are single-precision floats, which hold about 0.001 mm at 6 m. */
 export const PORCH_PRECISION = 2
 
+/** What lies under and around the host floor, where it differs from the sample's. */
+export interface PorchSite {
+  gradeElevation?: number
+  overStory?: boolean
+}
+
 /** The scene node of any porch on a floor at `floorElevation`; a new object on every call. */
 export function porchNodeOf(
   porch: Porch,
   floorElevation: number = SAMPLE_PORCH_CONTEXT.floor.elevation,
+  site: PorchSite = {},
 ): PorchSceneNode {
   const floor = createFloor('Ground', {
     id: FLOOR_ID,
@@ -35,6 +42,7 @@ export function porchNodeOf(
   return porchSceneNode(porch, {
     floor,
     gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
+    ...site,
   })
 }
 
