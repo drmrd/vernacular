@@ -7,7 +7,10 @@ import {
   sampleBowBay,
   sampleBoxBay,
 } from '../../bay/bay-test-support'
+import { facetLengths } from '../../bay/bay-facets'
+import { facetClearSpan, hostedOn } from '../../bay/bay-window-rules'
 import type { Bay, BayFacetWindow } from '../../model/bay'
+import type { Floor } from '../../model/types'
 import { addBay, setBay, setBayFacetWindows, type BayChanges } from './bay-commands'
 import {
   GROUND_FLOOR_ID,
@@ -145,6 +148,43 @@ describe('a facet window that is judged as new', () => {
 
     front.refuse({ ...SAMPLE_WINDOW, width: 610 }, BAY_MESSAGES.windowTooWideForTheFacet)
   })
+
+  it('is refused when it is the second of two named facets and the first one fits', () => {
+    const bay = sampleBay()
+    const project = projectWithBays({ ground: [bay] })
+    const before = structuredClone(project)
+    const change = setBayFacetWindows(GROUND_FLOOR_ID, bay.id, [
+      { facet: START_SIDE, window: { ...SAMPLE_WINDOW, height: 1400 } },
+      { facet: FRONT, window: { ...SAMPLE_WINDOW, width: 901 } },
+    ])
+
+    expectMessage(refusalOf(bayDispatcher(project), change), BAY_MESSAGES.windowTooWideForTheFacet)
+    expect(project).toEqual(before)
+  })
+
+  it('is refused a type whose wider post leaves no room for a window that fits exactly', () => {
+    const bay = sampleBowBay()
+    const floor = projectWithBays({ ground: [bay] }).floors[0] as Floor
+    const length = facetLengths(bay)[0] as number
+    const { width } = facetClearSpan(hostedOn(bay, floor), 0, length)
+    const exact = { ...BOW_WINDOW, width }
+    const first = facetOf(bay, 0)
+    first.accept(exact)
+
+    first.refuse({ ...exact, type: 'double-hung-window' }, BAY_MESSAGES.windowTooWideForTheFacet)
+  })
+})
+
+describe('a stored facet window narrower than the smallest opening', () => {
+  it('takes a new height and a width nearer 50 mm, and no narrower one', () => {
+    const sliver = { ...SAMPLE_WINDOW, width: 40 }
+    const facets = [{ window: SAMPLE_WINDOW }, { window: sliver }, { window: SAMPLE_WINDOW }]
+    const front = facetOf(sampleBay({ facets }), FRONT)
+
+    front.accept({ ...sliver, height: 1400 })
+    front.refuse({ ...sliver, width: 30 }, BAY_MESSAGES.windowTooNarrow)
+    front.accept({ ...sliver, width: 45 })
+  })
 })
 
 describe('a window that no longer fits a side of a box bay or a facet of a bow', () => {
@@ -184,5 +224,19 @@ describe('a window that no longer fits a side of a box bay or a facet of a bow',
     change(0, { ...widest, height: 1200 })
 
     expect(groundBays(project)?.[0]?.facets?.[0]?.window).toEqual({ ...widest, height: 1200 })
+  })
+
+  it('takes a type that widens its own posts while it falls no further short of them', () => {
+    // As above, the casement window of 447 mm no longer fits beside the double-hung one. With a
+    // double-hung type of its own the first facet leaves 372 mm.
+    const widest = { ...BOW_WINDOW, width: 447 }
+    const hung = { ...widest, type: 'double-hung-window' }
+    const neighbor = { ...BOW_WINDOW, type: 'double-hung-window' }
+    const windows = [widest, neighbor, BOW_WINDOW, BOW_WINDOW, BOW_WINDOW]
+    const bay = sampleBowBay({ facets: windows.map((window) => ({ window })) })
+    const first = facetOf(bay, 0)
+
+    first.refuse({ ...hung, width: 448 }, BAY_MESSAGES.windowTooWideForTheFacet)
+    first.accept(hung)
   })
 })
