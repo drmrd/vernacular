@@ -1,7 +1,7 @@
 import type { NotificationApi } from '../editor/design-system'
 import type { DocumentHandle, SessionPorts, SwitchFailure } from '../session'
 import type { PackSupplies } from '../storage'
-import { missingAssetsText } from './open-failure-text'
+import { missingAssetsText } from './asset-report-text'
 import { loadPackSupplies, type PackCatalog } from './pack-supplies'
 import type { RunFlow } from './use-open-project'
 

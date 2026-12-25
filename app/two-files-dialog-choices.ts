@@ -10,7 +10,7 @@ import {
   type KeptFileResult,
   type SessionPorts,
 } from '../session'
-import { missingAssetsText } from './open-failure-text'
+import { missingAssetsText } from './asset-report-text'
 import type { HistoryNavigation } from './use-history-navigation'
 import type { FlowOutcome } from './use-open-project'
 

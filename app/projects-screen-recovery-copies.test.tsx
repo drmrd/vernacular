@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { RecoveryCopy } from '../storage'
 import { PROJECT_ID, STORED_NAME } from '../session/flows/open-failed-test-kit'
 import { expectOpenProject, renderAppAt, settleForAWhile, storedIds } from './app-test-support'
-import { missingAssetsText } from './open-failure-text'
+import { missingAssetsText } from './asset-report-text'
 import {
   FILE_TITLE,
   changeTheSnapshot,
