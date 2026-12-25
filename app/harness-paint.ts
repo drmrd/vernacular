@@ -1,4 +1,5 @@
 import {
+  builtinFloorPatterns,
   builtinSurfacePatterns,
   colorFromHex,
   getEntry,
@@ -41,6 +42,7 @@ const FINISH_CONTRAST_HEX = '#808080'
 // exterior side of the four walls instead, the solid reference the image texture gate reads.
 const SIX_HEX_DIGITS = /^[0-9a-fA-F]{6}$/
 const EXTERIOR_HEX_PREFIX = 'exterior:'
+const FLOOR_PATTERN_PREFIX = 'floor-pattern:'
 
 /**
  * The tint the harness gives every tiled-image finish. It is far from the neutral color a
@@ -190,6 +192,14 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
 const TILED_IMAGE_PREFIX = 'tiled-image:'
 const STORY_JOINT_PAINTED_PREFIX = 'story-joint-painted:'
 
+function floorPatternPaintStore(paintParam: string): Record<string, SurfaceTreatment> | undefined {
+  if (!paintParam.startsWith(FLOOR_PATTERN_PREFIX)) return undefined
+  const patternId = paintParam.slice(FLOOR_PATTERN_PREFIX.length)
+  const pattern = getEntry(builtinFloorPatterns, patternId)
+  const floorKey = surfaceKey({ kind: 'floor', floorId: HARNESS_FLOOR_ID })
+  return pattern && { [floorKey]: treatmentForPattern(pattern) }
+}
+
 // The harness room's surfaces of each texture role: the shell walls' outward and inward faces,
 // the floor, and the ceiling.
 function harnessSurfacesOfRole(role: SurfaceTextureRole): SurfaceRef[] {
@@ -223,7 +233,8 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
  * six-hex-digit value paints just the floor with that color, `exterior:` and six hex digits paint the exterior side of
  * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
  * named role's surfaces a tiled-image finish with the harness tint
- * (`HARNESS_TILED_IMAGE_TINT_HEX`), and anything else (including no parameter) leaves paint
+ * (`HARNESS_TILED_IMAGE_TINT_HEX`), `floor-pattern:<id>` finishes the floor in the built-in
+ * floor pattern of that id, and anything else (including no parameter) leaves paint
  * unset.
  */
 export function resolveHarnessPaint(
@@ -245,5 +256,7 @@ export function resolveHarnessPaint(
     const hex = paintParam.slice(EXTERIOR_HEX_PREFIX.length)
     return SIX_HEX_DIGITS.test(hex) ? exteriorWallsPaintStore(`#${hex}`) : undefined
   }
-  return SIX_HEX_DIGITS.test(paintParam) ? floorPaintStore(paintParam) : undefined
+  return SIX_HEX_DIGITS.test(paintParam)
+    ? floorPaintStore(paintParam)
+    : floorPatternPaintStore(paintParam)
 }
