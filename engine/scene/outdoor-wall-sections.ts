@@ -1,5 +1,6 @@
 import {
   distanceAlongWall,
+  exteriorRegionRef,
   midpoint,
   outdoorFaceAt,
   outdoorFaceDrawList,
@@ -13,7 +14,6 @@ import {
 } from '../../core'
 
 import type { GeometrySection } from './geometry-utils'
-import { wallFaceRef } from './wall-prism'
 
 /** The outdoor faces of the walls of a floor, and the paint that says what they draw. */
 export interface OutdoorWalls {
@@ -49,7 +49,7 @@ export function outdoorFaceSection(
   paint: Project['paint'],
 ): GeometrySection {
   const drawn = surfaceDrawnAs(paint, outdoorFaceDrawList(wallId, side, floorId))
-  return { ...section, ref: drawn, pickRef: wallFaceRef(wallId, side) }
+  return { ...section, ref: drawn, pickRef: exteriorRegionRef(wallId, side) }
 }
 
 /** The sections of a piece of wall, with the cladding on each face that stands outdoors. */
