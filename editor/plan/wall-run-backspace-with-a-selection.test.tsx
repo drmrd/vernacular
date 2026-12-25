@@ -6,6 +6,7 @@ import { GROUND, mountPlan, point, press } from './plan-view-wall-test-support'
 const APART_MM = 2000
 const APART_SPAN = [5000, 6000]
 const ELSEWHERE_SPAN = [8000, 9000]
+const HELD_REPEATS = 3
 const SELECTED: ElementRef = { kind: 'wall', id: 'apart' }
 
 afterEach(() => {
@@ -53,6 +54,18 @@ it('ends a run that has no wall yet with Backspace and keeps the selected elemen
 
   press('Backspace')
   plan.clickAt(1000)
+
+  expect(plan.xSpans()).toEqual([APART_SPAN])
+  expect(plan.selection.getSelectedElements()).toEqual([SELECTED])
+})
+
+it('keeps the selected element when Backspace is held past the end of the run', () => {
+  const plan = mountBesideAWall()
+  for (const x of [0, 1000]) plan.clickAt(x)
+  plan.selectTheWallApart()
+
+  press('Backspace')
+  for (let count = 0; count < HELD_REPEATS; count += 1) press('Backspace', { repeat: true })
 
   expect(plan.xSpans()).toEqual([APART_SPAN])
   expect(plan.selection.getSelectedElements()).toEqual([SELECTED])
