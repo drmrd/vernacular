@@ -48,8 +48,16 @@ function stroke(wallId: string, coordinates: string, cap: 'round' | 'butt'): str
   return `<line ${ends(coordinates)} stroke="#222222" stroke-width="114" stroke-linecap="${cap}" data-node-id="wall:${wallId}"/>`
 }
 
+/** The disc that fills the corner at an end of a cut wall, with half its 114 mm as the radius. */
+function disc(wallId: string, center: string): string {
+  const [x, y] = center.split(' ')
+  return `<circle cx="${x}" cy="${y}" r="57" fill="#222222" data-node-id="wall:${wallId}"/>`
+}
+
 function jambs(openingId: string, first: string, second: string): string {
-  const caps = [first, second].map((cap) => `<line ${ends(cap)} stroke="#222222"/>`)
+  const caps = [first, second].map(
+    (cap) => `<line ${ends(cap)} stroke="#222222" stroke-width="20"/>`,
+  )
   return `<g data-node-id="opening:${openingId}">${caps.join('')}</g>`
 }
 
@@ -127,7 +135,9 @@ describe('SVG export output for walls cut by openings', () => {
         size: '3200 4200',
         walls: [
           stroke('slope', '100 4100 1060 2820', 'butt'),
+          disc('slope', '100 4100'),
           stroke('slope', '1540 2180 3100 100', 'butt'),
+          disc('slope', '3100 100'),
           stroke('base', '100 4100 3100 4100', 'round'),
         ],
         openings: [jambs('door', '1105.6 2854.2 1014.4 2785.8', '1585.6 2214.2 1494.4 2145.8')],
@@ -143,7 +153,9 @@ describe('SVG export output for walls cut by openings', () => {
         size: '3200 4200',
         walls: [
           stroke('slope', '3100 100 2440 980', 'butt'),
+          disc('slope', '3100 100'),
           stroke('slope', '1960 1620 100 4100', 'butt'),
+          disc('slope', '100 4100'),
         ],
         openings: [jambs('door', '2394.4 945.8 2485.6 1014.2', '1914.4 1585.8 2005.6 1654.2')],
       }),
@@ -158,8 +170,10 @@ describe('SVG export output for walls cut by openings', () => {
         size: '3200 4200',
         walls: [
           stroke('slope', '100 4100 610 3420', 'butt'),
+          disc('slope', '100 4100'),
           stroke('slope', '1090 2780 2110 1420', 'butt'),
           stroke('slope', '2590 780 3100 100', 'butt'),
+          disc('slope', '3100 100'),
         ],
         openings: [
           jambs('far', '2155.6 1454.2 2064.4 1385.8', '2635.6 814.2 2544.4 745.8'),
@@ -173,7 +187,7 @@ describe('SVG export output for walls cut by openings', () => {
     expect(exportedSvg([slopeWall()], [doorAt('door', 'slope', 400)])).toBe(
       svgFile({
         size: '3245.6 4234.2',
-        walls: [stroke('slope', '625.6 3460 3145.6 100', 'butt')],
+        walls: [stroke('slope', '625.6 3460 3145.6 100', 'butt'), disc('slope', '3145.6 100')],
         openings: [jambs('door', '191.2 4134.2 100 4065.8', '671.2 3494.2 580 3425.8')],
       }),
     )
@@ -183,7 +197,7 @@ describe('SVG export output for walls cut by openings', () => {
     expect(exportedSvg([slopeWall()], [doorAt('door', 'slope', 4600)])).toBe(
       svgFile({
         size: '3245.6 4234.2',
-        walls: [stroke('slope', '100 4134.2 2620 774.2', 'butt')],
+        walls: [stroke('slope', '100 4134.2 2620 774.2', 'butt'), disc('slope', '100 4134.2')],
         openings: [jambs('door', '2665.6 808.4 2574.4 740', '3145.6 168.4 3054.4 100')],
       }),
     )

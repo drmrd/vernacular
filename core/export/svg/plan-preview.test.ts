@@ -19,23 +19,11 @@ import {
 } from './svg-plan-exporter-test-fixtures'
 import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
 
-const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'polygon']
+const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'polygon', 'circle']
 const ALLOWED_ATTRIBUTES = [
-  'xmlns',
-  'viewBox',
-  'width',
-  'height',
-  'data-layer',
-  'data-node-id',
-  'x1',
-  'y1',
-  'x2',
-  'y2',
-  'points',
-  'stroke',
-  'stroke-width',
-  'stroke-linecap',
-  'fill',
+  ...['xmlns', 'viewBox', 'width', 'height', 'data-layer', 'data-node-id', 'fill'],
+  ...['x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'points'],
+  ...['stroke', 'stroke-width', 'stroke-linecap'],
 ]
 const MARKUP_ID = 'x"><script>alert(1)</script>&'
 const MARKUP_WALL_IDS = ['a', 'b', 'c', 'd'].map((letter) => `${MARKUP_ID}${letter}`)

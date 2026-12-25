@@ -41,7 +41,7 @@ function attribute(shape: string, name: string): number {
   return Number.parseFloat(new RegExp(`\\s${name}="([^"]*)"`).exec(shape)?.[1] ?? 'NaN')
 }
 
-/** Every point that a line, a polygon, a polyline, or a rectangle of the plan names, in SVG units. */
+/** Every point that a line, a polygon, a polyline, a disc, or a rectangle of the plan reaches. */
 function drawnPoints(svg: string): Point[] {
   const points: Point[] = []
   for (const shape of svg.match(/<(?:polygon|polyline)\s[^>]*>/g) ?? []) {
@@ -58,7 +58,18 @@ function drawnPoints(svg: string): Point[] {
     const [x, y] = [attribute(rect, 'x'), attribute(rect, 'y')]
     points.push({ x, y }, { x: x + attribute(rect, 'width'), y: y + attribute(rect, 'height') })
   }
-  return points
+  return [...points, ...discExtents(svg)]
+}
+
+/** The two far corners of the box around each disc of the plan. */
+function discExtents(svg: string): Point[] {
+  return (svg.match(/<circle\s[^>]*>/g) ?? []).flatMap((disc) => {
+    const [x, y, radius] = [attribute(disc, 'cx'), attribute(disc, 'cy'), attribute(disc, 'r')]
+    return [
+      { x: x - radius, y: y - radius },
+      { x: x + radius, y: y + radius },
+    ]
+  })
 }
 
 /** The width and the height of the view box of the exported plan, in SVG units. */
