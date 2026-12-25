@@ -449,6 +449,11 @@ Nothing changes in a key or a name now. Three changes were weighed and not made.
 The rule of decision 5 stores nothing. It is a starting point, and the design of regions can
 replace it without touching a saved plan.
 
+Update, 2026-12-25: the feature is designed in
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]].
+It keeps the four points above. The record is called a finish region, its extent is a list of
+parts, and it also serves the walls and ceilings of a room.
+
 ## Alternatives considered
 
 - **The story as the target for every wall that has no cladding of its own.** This was the

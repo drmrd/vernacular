@@ -335,3 +335,12 @@ target is the room's own ceiling. The whole story is the target only after a per
 rooms on this floor" in the inspector, and it lasts while the same room stays selected.
 [[ADR-0308-a-selected-room-is-finished-alone-or-with-every-room-of-its-story]]
 records the rule.
+
+## Amendment 2026-12-25: a subdivided face is drawn from finish regions
+
+This record foresaw a subdivided wall face as several keys of one `wall-face` ref, told apart by
+`region`.
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]
+adds the ref `finish-region`, whose key holds the id of a stored record, and draws the pieces of
+a face from the regions that reach it. The face keeps its own key, with `exterior` as the one
+value of `region`.

@@ -49,7 +49,7 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0130: Finishes system architecture
@@ -329,3 +329,12 @@ store, outside-ness is derived and never stored, the structure is the constructi
 there is no wall element type for cladding. The section "Floor-first sequencing" put cladding
 after the interior wall finishes. The two no longer depend on each other, because ADR-0270 built
 the lookup and the drawing that both were to share.
+
+## Update, 2026-12-25: a band of a wall is a finish region
+
+This record said that a wainscot and the finish above it compose through the upper `region` of
+the face.
+[[ADR-0326-a-finish-region-is-a-record-with-anchored-parts-that-lies-over-the-finishes-of-a-room-or-of-the-outside-of-a-story]]
+gives a part of a wall or a ceiling its own finish through a finish region, a stored record with
+anchored parts. The `region` part of a `wall-face` ref keeps `exterior` as its one value. The
+rule that geometry lives in features and color and texture live in finishes still holds.

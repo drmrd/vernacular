@@ -1,9 +1,11 @@
 # Finishes system: floor, interior wall, and exterior wall finishes
 
 Status: ratified by the owner on 2026-08-14 (ADR-0130). The exterior section was settled on
-2026-12-24 (ADR-0296), and its part on sills and lintels was refined the same day (ADR-0310).
+2026-12-24 (ADR-0296), and its part on sills and lintels was refined the same day (ADR-0310). The
+section on finish regions was settled on 2026-12-25 (ADR-0326).
 Epic: #208. Children: #377 (floor, done), #378 (interior wall), #379 (exterior wall types and cladding).
-Architecture decisions: ADR-0130, ADR-0296 for exterior cladding, and ADR-0310 for sills and lintels.
+Architecture decisions: ADR-0130, ADR-0296 for exterior cladding, ADR-0310 for sills and lintels, and
+ADR-0326 for several finishes on one wall or ceiling.
 
 ## Purpose
 
@@ -129,9 +131,11 @@ and is already paintable.
 - Render on the 2D plan wall band and the 3D wall face, both of which already read
   `resolveSurfacePaint`. Expose the wall finish in the paint panel picker alongside color and
   sheen.
-- Use the existing `region` seam on `wall-face` for banded treatments. A wall face split into
-  a lower band and an upper band is two regions; each carries its own treatment. This is how
-  a wainscoted wall composes with a finish above it (see open question 1).
+- A wall with a lower band and an upper band, such as a painted dado under a papered wall, is
+  made with finish regions. See "Finish regions: several finishes on one wall or ceiling"
+  (ADR-0326). An earlier version of this section used the `region` part of a `wall-face` ref
+  for bands. That part names a fixed part of one wall side and holds no height, so it stays as
+  it is and bands are regions.
 
 ### Open question 1: wall covering finish versus modeled paneling feature
 
@@ -149,7 +153,8 @@ Resolution: they are distinct representations on different axes, and they compos
   moulded cap) and stand proud of the wall plane. They are geometry, not a finish. This is
   the old-house vocabulary track's job.
 - They compose two ways. First, by region: a wainscot feature occupies the lower band of a
-  wall, and the wall area above it (its upper `region`) carries a wallpaper or paint finish.
+  wall, and the wall area above it carries a wallpaper or paint finish, either as the finish of
+  the wall or the room, or as a finish region (ADR-0326).
   Second, by surface: a feature's own faces are surfaces that carry finishes, so paneling can
   be painted or stained, and a wainscot's panels can carry a different finish from the wall
   above. A finish never produces geometry, and a feature never replaces a finish; a feature is
@@ -157,8 +162,7 @@ Resolution: they are distinct representations on different axes, and they compos
 
 This keeps a single rule: geometry lives in features, color and texture live in finishes. A
 wall with a painted wainscot below and a papered wall above is a wainscot feature, a finish on
-the wainscot's surfaces, and a finish on the upper face region. None of it is represented
-twice.
+the wainscot's surfaces, and a finish on the wall above it. None of it is represented twice.
 
 ## Exterior wall types and cladding finishes (#379)
 
@@ -435,6 +439,10 @@ The `region` part of a `wall-face` ref is a different thing from a cladding regi
 fixed part of one wall side, and `exterior` is its one value for cladding. The rule for the
 paint target, below, stores nothing. The design of regions can change it without touching a
 saved plan.
+
+That design now exists. It is the section "Finish regions: several finishes on one wall or
+ceiling" (ADR-0326), which serves walls indoors, ceilings, and cladding with one record. It keeps
+the four points above. The record is called a finish region, and its extent is a list of parts.
 
 ### Which surfaces take a cladding
 
@@ -1305,7 +1313,8 @@ removal of the story entry in `removeFloorHandler` belongs to step 7, with the c
 - The strip between stories toward a courtyard, which needs an outer face there first.
 - Cladding regions that do not depend on walls: several claddings on one side of a wall, such as
   brick to the sill line with shingles above, and one cladding that runs across adjacent walls.
-  See "Cladding regions, later".
+  They are designed in "Finish regions: several finishes on one wall or ceiling" (ADR-0326) and
+  built by the plan named there.
 - A cladding that is offset from the structural face, such as a rain screen. It would need an
   address of its own.
 - Finishes on the exported plan.
@@ -1361,6 +1370,521 @@ Read on 24 December 2026:
   "The finish coat can be troweled smooth, hand-textured, floated to a sand finish or sprayed."
   The `plain` motif draws none of these textures.
 
+## Finish regions: several finishes on one wall or ceiling (#1790)
+
+Settled on 2026-12-25 (ADR-0326). The sections above give a finish to something whole: one side
+of a wall, the walls of a room, the outside of a story, a ceiling. This section adds the finish
+of a part. A room can have a painted dado under a papered wall, a frieze under the ceiling, an
+accent color that starts on a diagonal, and a ceiling with a border. A house can be brick up to
+the sill line and shingled above it.
+
+The owner set the requirement on 2026-12-25. All the walls of a room are the default target.
+Finishing wall by wall is supported and easy to switch to. Custom divisions are supported on
+walls and on ceilings, with a separation that is parallel to an edge or is not, at any place
+along the wall or the ceiling. The uncommon options must be easy to find, and they may take more
+steps than the common ones. One day earlier the owner said of cladding that it should in
+principle be independent of walls, with several claddings on one wall and with a cladding that
+does or does not continue onto the next wall. One design answers both.
+
+The stored record is called a finish region. The interface calls it an area, because "region"
+already names a part of a `wall-face` ref and means something else there.
+
+The interior layers used below come from records that land with their own work: the finish of
+one room's floor and ceiling (ADR-0298, #1560), the room inspector (ADR-0308, #1561), the finish
+of the walls of a room and of a story (ADR-0314, #378), and the strip on the plan (ADR-0315,
+#1409). Finish regions are built after them.
+
+### Three steps, each one switch from the last
+
+A user who wants one finish never sees a region. The control "Applies to" has the three steps
+in one place, in the order in which most people need them.
+
+| What is selected                    | "Applies to" offers                         | Starts on              |
+| ----------------------------------- | ------------------------------------------- | ---------------------- |
+| A wall, clicked on a face in a room | All walls of the room, This wall, An area   | All walls of the room  |
+| A wall, clicked on an outdoor face  | This story, This wall, An area              | as ADR-0296 decision 5 |
+| A room, with the surface Walls      | This room, All rooms on this floor, An area | This room              |
+| A room, with the surface Ceiling    | This room, All rooms on this floor, An area | This room              |
+
+Two cases start further along, because what the user clicked is what the user changes. A click
+on a wall that has a finish of its own starts on "This wall". A click on a piece that an area
+draws starts on "An area", with that area chosen.
+
+"An area" is always the last option. Choosing it shows the areas of the room, or of the outside
+of the story, and a button to add one. With no area yet, one line says what an area is: "An area
+is a part of the walls or the ceiling with its own finish, such as a wainscot, a stripe, or an
+accent." The options for a floor do not include an area in this version.
+
+### How walls and ceilings are divided in old houses
+
+The starting shapes follow what decorators and builders did in the periods this project serves.
+The sources are listed at the end of the section.
+
+| Practice                                                                                                                 | What the model must hold                                               |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| A dado or wainscot: the lower part of the wall, below the dado rail (also called a chair rail), about a meter high       | a band on every wall of a room, from the floor to a height             |
+| A frieze: the part of the wall above the picture rail and under the cornice                                              | a band on every wall, measured down from the ceiling                   |
+| The wall in three parts: wainscot, field, frieze                                                                         | two bands over the finish of the room, which is the field              |
+| An embossed relief paper below the chair rail, painted                                                                   | a band that takes a pattern as well as a color                         |
+| A high wainscot with a plate rail, about 1500 to 1800 mm                                                                 | the same band with another height                                      |
+| A picture rail at the height of the door heads, or 200 to 300 mm below the ceiling, with the frieze in the ceiling color | a band whose finish can be the same as the ceiling's                   |
+| A ceiling in parts: a field, a molding around it, a filler that takes up the odd size of the room, and a cornice         | a border of one depth around the ceiling, with the field inside it     |
+| A coved ceiling, where the cove is decorated with the wall or with the ceiling                                           | a frieze band or a ceiling border, until a cove has a shape of its own |
+| A base of brick or stone up to a water table or the sill line, with clapboard or shingles above                          | a band on every outdoor face of a story, from the base to a height     |
+| A belt course between the claddings of two stories                                                                       | one cladding for each story, which ADR-0296 has                        |
+| Shingles in the gable over clapboard walls                                                                               | the gable's own entry, which ADR-0296 has                              |
+| Shingles that wrap a corner, or siding that stops at a corner board                                                      | a run that goes on past a corner, or stops at it                       |
+| An accent wall, a color carried a short way onto the next wall or the ceiling, a diagonal division                       | a part of one wall with any straight outline, and a strip of ceiling   |
+
+The last row has no period source. It is present-day practice, and the owner's answer is its
+source. The rails themselves, the cornice, and a paneled wainscot are modeled parts with
+geometry (#364). A region is the finish between them and never stands in for them.
+
+### Models compared
+
+Four models were weighed.
+
+Model A stores dividing lines on a surface. Each wall face or ceiling holds a list of lines, and
+each cell between the lines takes a finish. It reads well for one line across a ceiling. It
+fails in three places. A cell has no identity of its own, so a finish must be stored against
+"the cell below line 2", and moving, adding, or removing a line changes which cell that is. A
+wainscot around a room of eight walls is eight lines and sixteen cells, and the user or the
+program must keep them equal. And a line belongs to one face, so nothing can run past a corner
+without a second mechanism.
+
+Model B stores finish regions, which are records with anchored parts. A region has an id, a scope
+(one room, or the outside of one story), a list of parts, and one finish. A part is a band of
+heights on a run of walls, an outline on one wall, or a part of a ceiling. Every measurement is
+anchored to something the plan already has: an end of a wall, the floor, the ceiling. Regions
+lie over the finishes that exist today and are drawn topmost first. A wainscot around the room
+is one record with one part, whatever the number of walls.
+
+Model C puts named bands in the paint key. The `region` part of a `wall-face` ref would get values
+such as `lower` and `upper`, as the interior section once proposed. A key has no place for a
+height, so the heights need a second store. Each wall needs its own entries. A diagonal, a
+stripe, and a ceiling are out of reach. It is the least change and reaches the fewest cases.
+
+Model D fixes shapes in space. A region is a polygon or a box in building coordinates, projected
+onto whatever it meets. Such a shape continues across a corner for free. It also stays where it
+is when a wall moves, so a wainscot slides off its wall, and "every wall up to 900" has to be
+drawn again whenever the room changes.
+
+| Case                                               | A. Lines | B. Regions | C. Key bands | D. Fixed shapes |
+| -------------------------------------------------- | -------- | ---------- | ------------ | --------------- |
+| Wainscot around a room as one thing                | no       | yes        | no           | no              |
+| Stripe at a height, stripe centered on a wall      | yes      | yes        | no           | yes             |
+| Diagonal                                           | yes      | yes        | no           | yes             |
+| Color carried onto the next wall or the ceiling    | no       | yes        | no           | yes             |
+| Two materials on one ceiling                       | yes      | yes        | no           | yes             |
+| Follows a moved wall and a changed ceiling height  | in part  | yes        | in part      | no              |
+| A finish keeps its identity when another is edited | no       | yes        | yes          | yes             |
+| An old plan needs no migration                     | yes      | yes        | yes          | yes             |
+
+Model B is the design. It takes one thing from model A: a ceiling can be divided by a line
+between two points on its walls, because there a line is the simplest statement of what the
+user means. The line is a part of a region, so it still has an id and one finish.
+
+A room can also be pictured as one long strip, with its walls unrolled side by side. The editor
+uses that picture to show a run of walls. The file does not store positions on such a strip,
+because the strip changes length whenever a wall does.
+
+### What a finish region is
+
+```ts
+export type FinishRegionScope =
+  | { kind: 'room'; roomRecordId: string }
+  | { kind: 'story-exterior'; floorId: string }
+
+/** A distance along a wall side, from an end or the middle of its extent in the scope. */
+export interface AlongRef {
+  from: 'start' | 'end' | 'center'
+  mm: number
+}
+
+/** A height, up from the bottom of the scope or down from its top. */
+export interface HeightRef {
+  from: 'bottom' | 'top'
+  mm: number
+}
+
+/** A stretch of one wall side. An absent end is the end of the extent. */
+export interface FaceSpan {
+  wallId: string
+  side: 'left' | 'right'
+  from?: AlongRef
+  to?: AlongRef
+}
+
+export type FaceRun =
+  | { kind: 'all'; except?: readonly { wallId: string; side: 'left' | 'right' }[] }
+  | { kind: 'faces'; spans: readonly FaceSpan[] }
+
+/** A point of a ceiling: a place along a wall side and a distance from that wall into the room. */
+export interface CeilingPoint {
+  wallId: string
+  side: 'left' | 'right'
+  along: AlongRef
+  inMm?: number
+}
+
+export type FinishRegionPart =
+  | { kind: 'band'; run: FaceRun; bottom: HeightRef; top: HeightRef }
+  | {
+      kind: 'outline'
+      wallId: string
+      side: 'left' | 'right'
+      corners: readonly { along: AlongRef; up: HeightRef }[]
+    }
+  | { kind: 'ceiling-band'; run: FaceRun; depthMm: number }
+  | { kind: 'ceiling-side'; lines: readonly { from: CeilingPoint; to: CeilingPoint }[] }
+  | { kind: 'ceiling-outline'; corners: readonly CeilingPoint[] }
+
+export interface FinishRegion {
+  id: string
+  name?: string
+  scope: FinishRegionScope
+  parts: readonly FinishRegionPart[]
+}
+```
+
+`Project.finishRegions` is an optional list of these records. A region that comes later in the
+list is drawn over an earlier one.
+
+- The scope: a region belongs to one room, through the room record of ADR-0203, or to the
+  outside of one story. It covers only wall faces that look into that room, the ceiling of that
+  room, or the outdoor faces of that story. It can never reach the far side of a wall, the next
+  room, or indoors from outdoors. The first region of a room creates the room record in the same
+  command, as the first finish of a room does (ADR-0298).
+- A band is a range of heights on a run of faces. With the run `all` it goes around the room, or
+  around the story, on every face of the scope, and a wall added later is in it. `except` leaves
+  a face out. With the run `faces` it covers the listed stretches, so it stops at a corner, turns
+  one corner, or covers a strip in the middle of one wall.
+- An outline is any straight-sided shape on one side of one wall, given as a list of corners. A
+  rectangle, a triangle under a diagonal, and a stepped shape are all outlines. The corners must
+  make a polygon that does not cross itself. If they do not, the part draws nothing, and the
+  inspector says so.
+- A ceiling band is the strip of ceiling within a depth of the faces of a run. With the run
+  `all` it is a border around the ceiling. With one wall it is the strip where the wall's finish
+  continues onto the ceiling.
+- A ceiling side is the part of the ceiling to the left of a line, for a person who walks from
+  the first point to the second. With two lines it is the part to the left of both, which makes
+  a stripe or a wedge. The points sit on wall faces, so the line follows the walls.
+- A ceiling outline is any straight-sided shape on the ceiling. Each corner is a place along a
+  wall and a distance from that wall into the room.
+- The finish is one entry in `project.paint` under a new ref,
+  `{ kind: 'finish-region', regionId, scope }`, with the key `finish-region:<id>`. `scope` is
+  `'room'` or `'story-exterior'`. It is not part of the key, and it tells the pickers whether to
+  offer interior coverings or claddings. A region with several parts has one finish, so a color
+  that wraps from a wall onto the ceiling is one region. A region with no entry draws nothing and
+  is listed as "no finish yet".
+
+Ceiling parts are valid in a room scope only.
+
+### Anchors: what a measurement is measured from
+
+No part stores a point in building coordinates. Each number is a distance from something that
+the plan derives again after every change.
+
+- The extent of a wall side in a scope runs from the first to the last point at which that
+  side faces the scope. For a room these are the stretches of `indoorFaces` whose room record is
+  the scope's. For a story they are the stretches of `outdoorFaces`. An exterior wall that passes
+  two rooms has one extent for each room.
+- Along a wall, a distance is measured from the start of the extent, from its end, or from
+  its center, in the direction in which the wall is stored. A strip at a corner is measured from
+  that corner, so it stays there when the far end of the wall moves. A panel measured from the
+  center stays centered. The inspector shows these as "from the left", "from the right", and
+  "from the middle", as seen by a person who faces the wall.
+- Up a wall, a height is measured up from the bottom or down from the top. In a room the
+  bottom is the finished floor and the top is the ceiling of the room. Outdoors the bottom is the
+  floor level of the story and the top is the top of its walls, before a roof cuts them. A
+  wainscot keeps its height above the floor. A frieze keeps its depth below the ceiling when the
+  ceiling height changes.
+- On a ceiling, a point is a place along a wall and a distance into the room at a right angle
+  to that wall. A panel 600 mm in from the walls stays 600 mm in when the room grows.
+
+A part is clipped to the faces it names. A measurement that falls outside the extent is cut at
+its end. A band whose top is not above its bottom draws nothing.
+
+### What happens when the plan changes
+
+The rule is that the data stays and the derivation filters. No command deletes a part because
+its wall is not there at the moment.
+
+| Change                                                  | What the region does                                                                                                                                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A wall moves or changes length                          | Anchored measurements follow. A run `all` needs nothing.                                                                                                                                        |
+| The ceiling height changes                              | Heights from the bottom stay. Heights from the top follow the ceiling.                                                                                                                          |
+| A door or window is added, moved, or removed            | The region is cut around the opening when the scene is derived. Nothing stored changes.                                                                                                         |
+| A partition is drawn across the room                    | The region follows its room record, which binds to one of the two rooms (ADR-0203). The other room starts with no region.                                                                       |
+| A wall between two rooms is removed                     | The merged room shows the regions of the record that holds it. The other record keeps its regions and shows them when the wall is drawn again (ADR-0298).                                       |
+| A wall that a part names is deleted                     | That span or part is skipped. It is kept, so undo and a wall with the same id bring it back. Cleanup is #1323.                                                                                  |
+| A wall is drawn over part of another wall               | The existing wall keeps its id and its parts. The new wall is in every run `all` of the rooms it faces.                                                                                         |
+| A future command splits one stored wall, or joins two   | That command rewrites the spans of the wall in the same undo step. No such command exists today.                                                                                                |
+| An end of a wall is dragged past the other end          | Left and right swap, as they do for the wall's own paint. A part that names a side follows the stored side. This limit is shared and known.                                                     |
+| A bay is added to a wall                                | Its facets are walls, so a run `all` covers them. The wall's extent keeps its ends, and the part behind the bay draws nothing.                                                                  |
+| The room becomes a courtyard or open to the sky         | Its faces are outdoor faces, so room regions draw nothing there. A ceiling part draws nothing without a ceiling.                                                                                |
+| A story is removed                                      | Its exterior regions, the regions of its room records, and their paint entries are removed in the same command.                                                                                 |
+| A story is added                                        | It copies the story cladding of the nearest story (ADR-0296) and no region.                                                                                                                     |
+| A room record is removed                                | Its regions and their paint entries go with it. A record with a region counts as having a finish and is not removed as empty.                                                                   |
+| Undo and redo                                           | Each command on a region is one step. Adding an area with its record is one step.                                                                                                               |
+| Walls are copied and pasted                             | A pasted wall has a new id and no paint today, and it brings no region. When paste learns to carry finishes, regions travel with the room record, with new ids and with the wall ids rewritten. |
+| An older build opens the file                           | It keeps `finishRegions` and the `finish-region` paint entries, says that a newer build wrote the file, and draws the layers under the regions (ADR-0178).                                      |
+| A build opens a part kind or an anchor it does not know | It keeps the part, draws nothing for it, and names the area as made by a newer version.                                                                                                         |
+| A plan saved before regions existed                     | It opens with the picture it had and with no region. Nothing is migrated.                                                                                                                       |
+
+### Layers
+
+A piece of a surface draws the first of these that has an entry.
+
+| Surface               | Order                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A wall face in a room | the regions of the room that cover the piece, topmost first; the wall's own finish; the walls of the room; the walls of the story; neutral        |
+| An outdoor wall face  | the exterior regions of the story that cover the piece, topmost first; the wall's own cladding; the story cladding; the whole-side entry; neutral |
+| A ceiling             | the regions of the room that cover the piece, topmost first; the ceiling of the room; the ceilings of the story                                   |
+
+The rules that follow from this:
+
+- A region is over a wall's own finish. A wainscot around the room therefore crosses an
+  accent wall. To stop it there, leave that wall out of the band with `except`.
+- The finishes of the room and of the story are the field. A region never changes their entries, and
+  removing every region gives back the picture from before.
+- Where two regions of one scope overlap, the one later in the list
+  wins. The inspector shows the list topmost first and can move a row up or down.
+- A region is cut around doors and windows. The reveal inside an opening, the
+  casing, the sill, and the lintel keep what they draw today.
+- Baseboards, rails, cornices, and paneling (#364) are parts with
+  their own surfaces. A region does not paint them. A flat painted dado is a region. A paneled
+  wainscot is a feature, and it hides the wall finish behind it. When trim exists, the edges of a
+  region snap to its heights, and a rail can sit on the edge of a region.
+- A gable wall keeps its own entry and its fallback list (ADR-0296). A region does
+  not reach into a gable in this version, so an upper band of shingles ends at the top of the
+  story's walls and the gable is finished by its own entry.
+- The facets of a bay are walls. A run `all` covers them, and a run `faces` can name
+  them. The band over the head of a bay is a piece of the host wall's side and is cut like the
+  rest of it.
+- The edge of the floor structure between stories draws what the outdoor face above it
+  draws at its lowest edge, so a masonry base continues down over it.
+- A span names one side of a wall. The other side is never touched.
+
+### Pattern alignment across a division
+
+Every finish is laid as if it covered the whole face. Texture coordinates come from the place in
+the building (ADR-0250), and the cut changes the outline of a piece and not its coordinates. So
+the courses of one finish line up on both sides of a region that interrupts it, and around a
+corner as they do today. A band of brick under shingles starts its courses where the story
+cladding would. The edge of a band can cut through a course. A user who wants whole courses
+sets the height to a multiple of the course height. An option to start a pattern at the lower
+edge of its region is left for later. So is a pattern that runs on without a break across the
+fold from a wall to the ceiling.
+
+### The 3D view
+
+A region is never a second plane in front of the wall. This project has had depth fighting more
+than once, and the fix was always to have one surface in one place.
+
+The wall builder already makes each face as a list of triangles, cut around the openings. With
+regions it cuts those triangles again along the edges of the regions that cover the face, and
+sorts the pieces into one section for each finish.
+
+1. `core/` derives the covers of each face: for every region that reaches the face, convex
+   pieces in face coordinates (distance along the wall, height above the floor), topmost first.
+2. A pure function in `core/` cuts a list of triangles by the boundary lines of the covers. Each
+   line cuts across the whole face. Each cell is then given to the first cover that holds its
+   center, or to none. Cutting by whole lines keeps the pieces meeting corner to corner, so no
+   hairline opens between them.
+3. The engine turns each face triangle into face coordinates, calls that function, and builds
+   sections from the cells. A cell of a region gets the region's ref as the surface it draws and
+   as the ref that a click picks. The other cells keep the surface they have today.
+4. Texture coordinates are computed from positions as before, so nothing shifts.
+5. Ceilings are cut the same way in plan coordinates.
+
+The check that decides whether a wall mesh can be reused compares the covers by value. A plan
+with no region takes the path of today and builds the same meshes.
+
+### The plan
+
+The strip beside a wall face (ADR-0315) shows the finish at one height, 1200 mm above the floor,
+which is about where a plan is cut. The strip is divided where that finish changes along the
+wall, so an accent panel shows as a short strip of its color. A wainscot of 900 mm does not show
+at that height. While an area is the active surface, its run is marked in brass along the wall
+whatever its heights, and a ceiling part is drawn as a dashed outline in the room.
+
+### Exports and areas of materials
+
+The plan export draws no finish today, and regions follow that rule until "finishes on the
+exported plan" is built for all finishes. The `.building` file carries the records, so a plan
+with regions goes through save, load, and exchange whole.
+
+The area of each finish is computed in `core/` from the same covers that the 3D view cuts by:
+the face with its openings taken out, then each region topmost first, each piece counted once.
+A test compares these areas with the areas of the triangles that the engine builds. The
+inspector shows the area of the chosen region. A list of quantities for a whole house is
+separate work.
+
+### How a user makes and edits an area
+
+"An area" is the last option of "Applies to" wherever a wall or a ceiling takes
+a finish. Nothing else in the interface needs to be learned first.
+
+"Add an area" offers starting shapes. Each is an ordinary region that the user
+can change afterwards in every respect.
+
+| On              | Starting shape          | What it makes                                                             |
+| --------------- | ----------------------- | ------------------------------------------------------------------------- |
+| Walls of a room | Wainscot                | a band on all walls, from the floor to 900 mm                             |
+|                 | Frieze                  | a band on all walls, from 450 mm below the ceiling to the ceiling         |
+|                 | Stripe                  | a band on all walls, from 900 to 1050 mm                                  |
+|                 | Accent panel            | a full-height strip 1200 mm wide, centered on one wall                    |
+|                 | Diagonal                | a triangle on one wall, from a lower corner to the opposite upper corner  |
+|                 | Wrap around the corners | one whole wall and 600 mm of the wall on each side of it                  |
+|                 | Wrap onto the ceiling   | one whole wall and a strip of ceiling 600 mm deep along it                |
+|                 | Custom shape            | a rectangle on one wall, with corners to move, add, and remove            |
+| Ceiling         | Border                  | a strip 450 mm deep along every wall                                      |
+|                 | Divide the ceiling      | the half of the ceiling on one side of a line between two opposite walls  |
+|                 | Panel                   | a rectangle 600 mm in from the walls                                      |
+| Outside         | Base                    | a band on every outdoor face of the story, from the floor level to 900 mm |
+|                 | Upper band              | a band on every outdoor face, from 900 mm to the top of the walls         |
+|                 | Band below the top      | a band on every outdoor face, 300 mm deep under the top of the walls      |
+|                 | Turn the corner         | one whole wall and 600 mm of the wall on each side of it                  |
+|                 | Diagonal, Custom shape  | as inside                                                                 |
+
+A shape for one wall starts on the selected wall. With a room selected it starts on the first
+wall of the room, and the field "Walls" changes that. A new area has no finish, the inspector
+says "Choose a color or a covering for this area", and the pickers below apply to it.
+
+The areas of the room, or of the outside of the story, are listed topmost first
+with their name and a swatch. A row can be renamed, moved up or down, and removed. Choosing a
+row makes that area the surface that the color and pattern pickers change.
+
+The fields depend on the part.
+
+- Band: "Walls" (All walls, or Chosen walls with a checklist and an optional start and end on
+  each wall), "From" and "To" as heights "above the floor" or "below the ceiling". Outdoors the
+  words are "above the floor level" and "below the top of the wall".
+- Outline: a table of corners, each with a distance from the left, the right, or the middle, and
+  a height. "Mirror" swaps left and right. "Flip" swaps top and bottom.
+- Ceiling band: "Walls" and "Depth".
+- Ceiling side: the two ends of the line, each a wall and a distance along it, and "Other side".
+- Ceiling outline: a table of corners, each a wall, a distance along it, and a distance from it.
+- "Add a part" adds another starting shape to the same area, so the parts share one finish.
+
+Under the fields is a diagram: a small drawing of the wall face with its openings, or of the
+ceiling in plan. It shows the other areas in faint lines and the chosen part with handles on its
+edges and corners. A handle can be dragged. It snaps to the heads, sills, and sides of openings, to
+the corners of the wall, to the edges of other areas, and later to the heights of trim. One drag
+is one undo step. Buttons step to the next and the previous wall of the room.
+
+Everything above is reachable from the keyboard with Tab. The fields take typed values. In the
+diagram each handle takes focus, the arrow keys move it by 10 mm and with Shift by 100 mm, Enter
+on an edge adds a corner, and Delete removes the focused corner. The list reorders with buttons.
+
+In the 3D view, a click on a piece that an area draws selects the wall or the ceiling and
+makes that area the paint target. A click on any other piece of the wall works as it does today.
+Handles in the 3D view and on the plan strip come later; the diagram does that work until then.
+
+Some examples, step by step:
+
+- A stripe of wallpaper under the picture rail of a room: select the room, choose the surface
+  Walls, choose "An area", add a Frieze, pick the paper, and set "From" to 600 and "To" to 300
+  below the ceiling.
+- A stripe of wallpaper centered on one wall: click the wall, choose "An area", add an Accent
+  panel, pick the paper, and type the width.
+- An accent color that starts on a diagonal: click the wall, choose "An area", add a Diagonal,
+  pick the color, and use "Mirror" or "Flip", or drag a corner in the diagram.
+- A color carried 450 mm onto the next walls and the ceiling: click the wall, choose "An area",
+  add Wrap around the corners, pick the color, set the two strips to 450, then "Add a part" with
+  Wrap onto the ceiling and a depth of 450.
+- Brick below and shingles above: give the story its shingles as today, click an outdoor face,
+  choose "An area", add a Base, and pick the brick.
+- Shingles on the front that turn 600 mm around each corner: click the front wall, choose "An
+  area", and add Turn the corner.
+
+### Commands and the file format
+
+- `finish-region/add` stores a region, and the room record if the room has none, in one undo
+  step. It can carry a treatment, for a copy of an area.
+- `finish-region/update` replaces the name, the scope, or the parts of a region.
+- `finish-region/remove` removes a region and its paint entry.
+- `finish-region/reorder` moves a region in the list.
+- The finish of a region is set with `paint/assign` and removed with `paint/clear` on its ref.
+  `paintableSurfaces` and `surfaceKeyOwnerId` learn the ref, and a selected wall or room owns
+  the regions of its scope, so the paint target survives a change of selection.
+
+`finishRegions` is a new optional field at the top of the project, so the change is additive and
+raises the schema revision (ADR-0178). A later part kind or anchor raises it again. No stored
+plan is migrated.
+
+### What waits
+
+These are not in the first design. The model leaves room for each: a new part kind is cut into
+convex pieces before the same cutting step, and a new scope is one more member of a union.
+
+- Arcs, circles, and ellipses, such as the ground of a ceiling medallion or an arched top.
+- Freehand outlines.
+- Regions on curved walls, on gable walls, on roof planes, and on floors (borders and inlays).
+- A cove with a shape of its own between wall and ceiling.
+- One exterior region across several stories, and one interior region for every room of a story.
+- Copying an area to another room.
+- A pattern that starts at the edge of its region, and a pattern that runs on from a wall onto
+  the ceiling.
+- Handles in the 3D view and on the plan strip.
+- Regions on the exported plan, and a list of quantities.
+
+### Build order
+
+The plan is `docs/plans/2026-12-25-divide-finishes-on-walls-and-ceilings.md`. Each group leaves
+something a user can use.
+
+| Group | What it adds                                                                                         | Useful by itself because                                                             |
+| ----- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A     | The record, its ref and commands, the covers of a face, and the cutting function, all in `core/`     | a plan with regions loads, saves, and is tested without a view                       |
+| B     | Bands in the 3D view, inside and outside                                                             | a file with a wainscot or a brick base draws it                                      |
+| C     | "An area" in the inspectors, the list, every shape that is a band, and the plan strip                | wainscot, frieze, stripe, accent panel, wraps, base, and upper band are made by hand |
+| D     | Outlines: the core covers, the face diagram, and the shapes Diagonal and Custom shape                | any straight division of one wall                                                    |
+| E     | Ceilings: the core covers, the cut caps, and the ceiling shapes with their outline on the plan       | two finishes on one ceiling, and a wall color carried onto it                        |
+| F     | Areas of materials, pattern origin, handles in 3D and on the plan, the exported plan, copy to a room | each is an addition to a complete feature                                            |
+
+Groups A to C meet what #1790 asks, and they cover a stripe at a height, a stripe centered on a
+wall, and a color carried onto the next wall. Group D adds the diagonal, and group E the
+ceiling. The owner's requirement names all of these, so groups A to E belong in one release.
+Group F can follow in a later one.
+
+### Sources for finish regions
+
+Read on 25 December 2026:
+
+- Wikipedia, "Dado (architecture)". "The dado is the lower part of a wall, below the dado rail
+  and above the skirting board." "This area is given a decorative treatment different from that
+  for the upper part of the wall." "The dado rail itself is sometimes referred to as a chair
+  rail."
+- Wikipedia, "Panelling". "Today the term wainscot refers commonly to the different treatment of
+  the lower part of the wall", roughly a meter, or 3 to 4 feet.
+- Wikipedia, "Molding (decorative)". A picture rail is "functional molding" installed 2.1 to 2.7
+  meters (7 to 9 feet) above the floor, "from which framed art is hung".
+- Wikipedia, "Frieze". "In interiors, the frieze of a room is the section of wall above the
+  picture rail and under the crown moldings or cornice."
+- Wikipedia, "Belt course". "A continuous row or layer of stones or brick set in a wall." "Set
+  between the floors of a house, it helps to make the separate floors distinguishable from the
+  exterior of the building."
+- Wikipedia, "Water table (architecture)". "A projection of masonry on the lower outside of a
+  wall, slightly above the ground", or "at the top of a wainscot section of a wall". It can sit
+  "at a transition between materials, such as from stone to brick."
+- Wikipedia, "Coved ceiling". "A large concave curve at the wall-to-ceiling transition."
+- Wikipedia, "Queen Anne style architecture in the United States". "Differing wall textures,
+  such as patterned wood shingles shaped into varying designs."
+- US National Park Service, Preservation Brief 49, "Historic Decorative Metal Ceilings and
+  Walls: Use, Repair, and Replacement", by Kaaren R. Staveteig. A pressed-metal ceiling
+  "generally consisted of four principal parts": "a field, molding around the field, filler, and
+  cornice". "The fillers ... completed the overall design while compensating for irregular room
+  sizes." Side walls "were commonly based on the traditional tripartite wall design of frieze,
+  field, and wainscot. Walls could incorporate a chair rail." Wainscots used 30 inch panels.
+- Trade and restoration articles, read for the usual sizes and not quoted: a dado rail at about
+  900 to 1000 mm, a frieze 300 to 450 mm deep, a plate rail at about 1500 to 1800 mm, a picture
+  rail at the door heads or 200 to 300 mm below the ceiling, and corner boards against shingles
+  that wrap a corner.
+- The accent wall, the color carried onto the next wall or the ceiling, and the diagonal have no
+  period source. The owner's answer of 25 December 2026 is the source for them.
+
 ## Cross-cutting concerns
 
 - core purity. All finish data is plain TypeScript in `core/`: registries, the treatment
@@ -1412,8 +1936,8 @@ registries and entries.
 
 1. Wall covering versus paneling feature (#378). Distinct, and they compose. A covering is a
    finish (a `SurfaceTreatment`, no geometry); paneling and wainscot are modeled features
-   (#364, geometry). Finishes apply to a feature's own surfaces and to the face regions around
-   it.
+   (#364, geometry). Finishes apply to a feature's own surfaces and to the wall around it. A
+   flat band with its own finish is a finish region (ADR-0326).
 2. Exterior wall type (#379). A combination. Structure is the construction profile (#365);
    the visible cladding is a registry-backed `SurfaceTreatment` on the outdoor faces of a wall
    or on its story, reusing the floor seam's `pattern` and `tiled-image` variants. No new wall
