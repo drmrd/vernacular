@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFloor } from '../model/factories'
+import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
 import { wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
@@ -11,6 +12,7 @@ import {
   MANSARD_PLATE_HEIGHT_MM,
   mansardDeckRoof,
   mansardRoof,
+  TURNED_CORNERS,
 } from '../roof/two-plane-roof-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { projectOf } from './overlapping-roof-bodies-test-support'
@@ -37,6 +39,13 @@ function floorAt(elevation: number, defaultCeilingHeight: number): Floor {
 
 const upperFloor = floorAt(UPPER_ELEVATION_MM, CEILING_MM)
 
+/** A mansard off the axes, with corners drawn a hair under the level of its break. */
+function turnedMansardRoof(): Roof {
+  const roof = mansardRoof()
+  const outline = roof.outline.map((edge, index) => ({ ...edge, start: TURNED_CORNERS[index]! }))
+  return { ...roof, outline, pitch: 1.19 }
+}
+
 describe('the wall cover of a roof node', () => {
   it.each([
     ['hip', sampleRoof(HIP_KINDS)],
@@ -45,6 +54,12 @@ describe('the wall cover of a roof node', () => {
     ['mansard deck', mansardDeckRoof()],
   ])('is the drawn roofing of a %s roof, with no eave trim or gable wall in it', (_, roof) => {
     const node = roofSceneNode(roof, upperFloor)
+
+    expect(keysOf(coverOf(node))).toEqual(keysOf(drawnRoofing(node)))
+  })
+
+  it('keeps every corner at the very height that the roof draws it at', () => {
+    const node = roofSceneNode(turnedMansardRoof(), upperFloor)
 
     expect(keysOf(coverOf(node))).toEqual(keysOf(drawnRoofing(node)))
   })
