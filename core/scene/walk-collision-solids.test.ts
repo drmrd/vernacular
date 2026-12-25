@@ -148,3 +148,45 @@ describe('a walker who is already too close on both sides', () => {
     expect(walker.x).toBeCloseTo(350)
   })
 })
+
+// A point or a step in world coordinates, turned by 30 degrees about the origin.
+function turned(x: number, z: number) {
+  const turn = Math.PI / 6
+  return {
+    x: x * Math.cos(turn) - z * Math.sin(turn),
+    z: x * Math.sin(turn) + z * Math.cos(turn),
+  }
+}
+
+function turnedFootprintCorner(x: number, z: number) {
+  const world = turned(x, z)
+  return { x: world.x, y: -world.z }
+}
+
+describe('a walker in a narrow gap that lies along no axis', () => {
+  it('can walk from the middle of the gap past the end of a piece', () => {
+    const besideWall: FurnitureSceneNode = {
+      ...piece({ bottom: 0, top: 750 }),
+      footprintCorners: [
+        turnedFootprintCorner(400, 1000),
+        turnedFootprintCorner(1300, 1000),
+        turnedFootprintCorner(1300, -1000),
+        turnedFootprintCorner(400, -1000),
+      ],
+    }
+    const wall = { start: turned(0, -5000), end: turned(0, 5000), thickness: 200 }
+    const segments = [...furnitureSegmentsForWalk([besideWall]), wall]
+    const stride = turned(0, 50)
+
+    let walker = turned(250, 0)
+    for (let sweep = 0; sweep < 60; sweep += 1) {
+      const ahead = { x: walker.x + stride.x, z: walker.z + stride.z }
+      walker = sweepWalkCollision(walker, ahead, { segments, radius: 250 })
+    }
+
+    const alongGap = turned(0, 1)
+    const acrossGap = turned(1, 0)
+    expect(walker.x * alongGap.x + walker.z * alongGap.z).toBeGreaterThan(1250)
+    expect(walker.x * acrossGap.x + walker.z * acrossGap.z).toBeCloseTo(350)
+  })
+})
