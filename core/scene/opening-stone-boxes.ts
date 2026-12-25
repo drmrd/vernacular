@@ -47,11 +47,6 @@ function overlap(a: OpeningFillExtent, b: OpeningFillExtent): boolean {
   return hasLength(sharedExtent(a, b))
 }
 
-function touchOrOverlap(a: OpeningFillExtent, b: OpeningFillExtent): boolean {
-  const shared = sharedExtent(a, b)
-  return shared.max - shared.min >= -LENGTH_TOLERANCE_MM
-}
-
 /** Where the void of `other` lies along the wall, from the center of `node`. */
 function voidAlong(other: OpeningSceneNode, node: OpeningSceneNode): OpeningFillExtent {
   const place = dot(subtract(other.center, node.center), node.along)
@@ -89,6 +84,17 @@ function plainUp(
   return part === 'sill' ? { min: bottom - height, max: bottom } : { min: head, max: head + height }
 }
 
+/** The height of the void of an opening together with a stone of `height` on it. */
+function voidAndStoneUp(
+  node: OpeningSceneNode,
+  part: SillOrLintelPart,
+  height: number,
+): OpeningFillExtent {
+  const { min: bottom, max: head } = voidUp(node)
+  const stone = plainUp(node, part, height)
+  return { min: Math.min(bottom, stone.min), max: Math.max(head, stone.max) }
+}
+
 /** Whether the void of `other` lies clear of this opening's along the wall. */
 function isBeside(other: OpeningSceneNode, node: OpeningSceneNode): boolean {
   return !overlap(voidAlong(other, node), voidAlong(node, node))
@@ -104,18 +110,20 @@ function isBlockedByNeighbor(
 }
 
 /**
- * The stretches along the wall that the neighbors beside the opening leave to a stone in the band
- * `up`. A void counts from where it touches the band, because windows of one height only touch
- * each other's sill and lintel bands.
+ * The stretches along the wall that the neighbors beside the opening leave to its stone. A
+ * neighbor counts with a stone of the same height on it, so that two level stones meet halfway.
  */
 function stretchesBesideNeighbors(
   node: OpeningSceneNode,
-  up: OpeningFillExtent,
+  { part, size }: { part: SillOrLintelPart; size: StoneSize },
   neighbors: readonly OpeningSceneNode[],
 ): OpeningFillExtent[] {
   const own = voidAlong(node, node)
+  const up = plainUp(node, part, size.height)
   return neighbors
-    .filter((other) => isBeside(other, node) && touchOrOverlap(voidUp(other), up))
+    .filter(
+      (other) => isBeside(other, node) && overlap(voidAndStoneUp(other, part, size.height), up),
+    )
     .map((other) => upToMiddleOfGap(own, voidAlong(other, node)))
 }
 
@@ -129,7 +137,7 @@ function stoneOfPart(
   if (isBlockedByNeighbor(node, plain, site.neighbors)) return []
 
   const halfLength = node.width / 2 + size.extension
-  const stretches = stretchesBesideNeighbors(node, plain, site.neighbors)
+  const stretches = stretchesBesideNeighbors(node, { part, size }, site.neighbors)
   const along = [site.reach, ...stretches].reduce(sharedExtent, {
     min: -halfLength,
     max: halfLength,
