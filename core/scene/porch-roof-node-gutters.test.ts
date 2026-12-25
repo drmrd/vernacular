@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createElementKindRegistry } from '../elements/element-kind'
+import type { Porch } from '../model/porch'
 import {
   PORCH_GUTTER,
   withPorchGutters,
   withStoredValues,
 } from '../porch/porch-gutter-samples-test-support'
+import { wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import { BOTH_WINDINGS, samplePorch } from '../porch/porch-samples-test-support'
 import {
   edgeIdsOf,
@@ -31,6 +33,9 @@ const MANSARD_PROFILE = { breaks: [{ height: 600, pitchAbove: 0.25 }] }
 const DOWN_THE_PORCH_END = { x: 0, y: -1, z: 0 }
 
 const EAVES = { south: PORCH_GUTTER, east: PORCH_GUTTER, west: PORCH_GUTTER }
+const WRAP_AROUND_EAVES = Object.fromEntries(
+  ['south', 'east-end', 'north-end', 'west'].map((edgeId) => [edgeId, PORCH_GUTTER]),
+)
 
 describe.each(BOTH_WINDINGS)(
   'the roof node of a porch with box gutters on its three eaves, stored %s',
@@ -183,6 +188,22 @@ describe('the roof node of a mansard porch with box gutters', () => {
       to: { x: 6000, y: 0 },
       bottom: MANSARD_FLOOR_MM,
       top: MANSARD_BACK_TOP_MM,
+    })
+  })
+})
+
+describe('the paint reference of the gutter lining on the roof node of a porch', () => {
+  it.each<[string, Porch]>([
+    ['a porch with box gutters', withPorchGutters(samplePorch(), EAVES)],
+    [
+      'a porch with two roof bodies and box gutters',
+      withPorchGutters(wrapAroundPorch(), WRAP_AROUND_EAVES),
+    ],
+    ['a porch with no gutter', samplePorch()],
+  ])('is the gutter surface of %s', (_label, porch) => {
+    expect(roofOfAlonePorch(porch).gutterSurface).toStrictEqual({
+      kind: 'porch-gutter',
+      porchId: porch.id,
     })
   })
 })

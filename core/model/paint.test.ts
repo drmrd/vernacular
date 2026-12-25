@@ -97,6 +97,7 @@ describe('surfaceKey', () => {
       'porch-roof:p1:south:upper-1',
     ],
     ['the deck of a porch roof', { kind: 'porch-roof-deck', porchId: 'p1' }, 'porch-roof-deck:p1'],
+    ['the gutter lining of a porch', { kind: 'porch-gutter', porchId: 'p1' }, 'porch-gutter:p1'],
     [
       'the columns of a porch',
       { kind: 'porch-part', porchId: 'p1', part: 'columns' },
