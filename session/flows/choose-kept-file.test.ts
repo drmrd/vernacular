@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Hashes files with the real digest.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AssetReference } from '../../core'
 import { DirectoryAssetCache } from '../../storage'
 import { digestOf, treeOf } from '../../storage/documents/document-store-test-kit'
 import { contentHashOf } from '../../storage/zip/zip-test-kit'
@@ -15,7 +16,11 @@ import {
   rename,
   storedName,
 } from '../handle/handle-test-kit'
-import { SECOND_FILE_NAME, documentReferring } from '../handle/second-file-test-kit'
+import {
+  SECOND_FILE_NAME,
+  documentPlacing,
+  documentReferring,
+} from '../handle/second-file-test-kit'
 import {
   openKeepingBothFiles,
   openSecondFileAsNew,
@@ -189,6 +194,19 @@ describe('opening the second file as a new project', () => {
 
     expect(result).toMatchObject({ ok: true, missingAssets: [] })
     expect(await ports.workspace.assets(handleOf(result).id).get(imageHash)).toEqual(IMAGE)
+  })
+
+  it('does not name as missing a pack asset that the pack supplies of the request have', async () => {
+    const ports = createTestPorts({ durable: true })
+    const contentHash = await contentHashOf(IMAGE)
+    const reference = { scope: 'pack:vernacular-starter@1.0.0', contentHash } as const
+    await storeProject(ports, 'newer-main', documentPlacing(reference, 'Second file'))
+    const packSupplies = (asked: AssetReference) => asked.contentHash === contentHash
+    const request = { ...(await choiceOf(ports)), packSupplies }
+
+    const result = await openSecondFileAsNew(ports, undefined, request)
+
+    expect(result).toMatchObject({ ok: true, missingAssets: [] })
   })
 
   it.each([
