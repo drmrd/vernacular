@@ -6,3 +6,9 @@ export const PORCH_MATERIAL_ROLES: Readonly<Record<PorchMaterialId, SurfaceRole>
   wood: 'decking',
   masonry: 'masonry',
 }
+
+/** The neutral role the base of a deck asks for, by material. */
+export const PORCH_BASE_ROLES: Readonly<Record<PorchMaterialId, SurfaceRole>> = {
+  wood: 'trim',
+  masonry: 'masonry',
+}

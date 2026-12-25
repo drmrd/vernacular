@@ -20,6 +20,7 @@ export interface PorchSurfaces {
   steps: SurfaceRef
   railing: SurfaceRef
   trim: SurfaceRef
+  base: SurfaceRef
 }
 
 export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
@@ -60,6 +61,7 @@ function porchSurfaces(porchId: string): PorchSurfaces {
     steps: porchPartSurface(porchId, 'steps'),
     railing: porchPartSurface(porchId, 'railing'),
     trim: porchPartSurface(porchId, 'trim'),
+    base: porchPartSurface(porchId, 'base'),
   }
 }
 

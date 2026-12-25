@@ -6,6 +6,8 @@ export type PorchMaterialId = 'wood' | 'masonry'
 export interface PorchMaterialEntry extends RegistryEntry {
   id: PorchMaterialId
   name: string
+  /** Whether the base of a deck of this material, with no finish of its own, takes the trim finish. */
+  baseTakesTrimFinish: boolean
 }
 
 export const PORCH_MATERIAL_REGISTRY_VERSION = 1
@@ -13,8 +15,8 @@ export const PORCH_MATERIAL_REGISTRY_VERSION = 1
 export const DEFAULT_PORCH_MATERIAL_ID: PorchMaterialId = 'wood'
 
 const ENTRY_OF_MATERIAL: Readonly<Record<PorchMaterialId, PorchMaterialEntry>> = {
-  wood: { id: 'wood', name: 'Wood' },
-  masonry: { id: 'masonry', name: 'Masonry' },
+  wood: { id: 'wood', name: 'Wood', baseTakesTrimFinish: true },
+  masonry: { id: 'masonry', name: 'Masonry', baseTakesTrimFinish: false },
 }
 
 export const builtinPorchMaterials: Registry<PorchMaterialEntry> = createRegistry(
