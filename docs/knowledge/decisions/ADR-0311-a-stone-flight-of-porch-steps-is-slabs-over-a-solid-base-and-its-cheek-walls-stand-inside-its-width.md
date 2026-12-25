@@ -53,8 +53,11 @@ Checks against the code:
 
 - A riser of a flight that has a tread is always taller than 95 mm, because the count of risers
   is the rise over 190 mm, rounded up. A slab thinner than that always leaves some base to see.
-- The flight stands outside the deck. The piers at its two sides stand behind the deck edge, so
-  a wall at the side of the flight never runs into a pier.
+- The flight stands outside the outline of the porch, and the outer faces of the piers stand on
+  that outline, so no part of the flight in front of it meets a pier. With raised piers the
+  solid deck stands 10 mm behind the outline (`porchDeck` in `core/porch/porch-deck.ts`). A wall
+  that ended at the outline would leave an open slit in front of the deck. The Victorian,
+  Edwardian, and interwar presets all have raised piers.
 - The width of a flight decides a lot: whether it fits its edge, whether two flights overlap,
   where the flank columns stand, where the railing stops, and how a new outline moves the
   flights. All of it reads the stored `width`.
@@ -111,11 +114,22 @@ Checks against the code:
 
 5. **The height is measured from the treads, and no wall stands above the deck.** `height` is how
    far the top of the wall is above the front edges of the treads. For a level wall that is the
-   height above the top tread. Both kinds stop at the height of the deck, so the wall meets the
-   deck edge in a flat top and never stands in front of the railing. The default is a sloped
+   height above the top tread. Both kinds stop at the height of the deck, so a wall
+   never stands in front of the railing. The default is a sloped
    wall, 200 mm high and 200 mm thick. Since a riser is at most 190 mm, a default wall reaches
    the deck, and a default level wall is flush with it. A height of 0 is allowed and gives a wall
    level with the front edges of the treads.
+
+   The deck end of a wall reaches back to the solid deck. That is the outline on most porches. On
+   a porch with raised piers it is 10 mm farther in, and the wall crosses that strip at the height
+   it has at the outline. The treads start at the outline, as they do in wood. Where a flight
+   reaches an open corner of the deck, the wall ends at the corner of the solid deck. Its last
+   10 mm are inside the corner pier there. They turn in from the plane of the pier face, because
+   two faces in one plane would flicker.
+
+   A level wall has one riser of room under the deck, so the default of 200 mm is always more than
+   it can use. The inspector says so under the height field when the stored height is more than
+   one riser.
 
 6. **The walls stand inside the width of the flight.** `width` stays the whole width of the
    flight, walls included, and the treads run between the walls. No rule about edges, overlaps,
@@ -144,7 +158,8 @@ Checks against the code:
 9. **The plan shows the slabs and the walls.** A stone flight draws the tread lines at the front
    edges and a dashed hidden line for the face of each riser under its nosing. Each cheek wall is
    an outline. The arrow is unchanged. A click on a cheek wall selects the porch, as a click on a
-   tread does. The preview in the plan draws the riser lines solid, because it has no dashes.
+   tread does. The outline of a wall starts at the outline of the porch, also with raised piers,
+   because the plan draws the deck that way. The preview in the plan draws the riser lines solid, because it has no dashes.
 
 10. **The change to the file is additive.** The schema revision of version 19 goes up by one for
     `cheekWalls`, and nothing migrates. Storing `stone` needs no revision (ADR-0302). An earlier
@@ -161,7 +176,9 @@ Checks against the code:
 - A finish set on a flight covers its slabs, base, and walls together. Walls with a finish of
   their own are later work.
 - A deck of stone or masonry is still a slab over aprons that are set back (ADR-0302, decision 14).
-- A stored thickness can be larger than the wall that is drawn, and only the inspector says so.
+- A stored thickness, or the stored height of a level wall, can be larger than what is drawn, and
+  only the inspector says so. A sloped wall as high as the whole flight is flat at the deck height,
+  and more height then changes nothing. The inspector gives no note for that.
 
 ## References
 
