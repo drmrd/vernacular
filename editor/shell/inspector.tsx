@@ -17,6 +17,7 @@ import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
 import { FloorHeightsSection } from './floor-heights-section'
+import { PeriodSection } from './period-section'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
 
@@ -55,6 +56,7 @@ function NothingSelectedContent({ session, graph }: NothingSelectedContentProps)
   return (
     <>
       {floor !== undefined && <FloorHeightsSection project={project} floor={floor} />}
+      <PeriodSection project={project} floor={floor} dispatch={session.dispatch} />
       <p className="inspector__empty">
         {planIsEmpty(graph) ? FIRST_RUN_CUE : NOTHING_SELECTED_HINT}
       </p>
