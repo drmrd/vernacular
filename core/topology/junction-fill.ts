@@ -4,7 +4,7 @@ import { lineIntersection, pointOnSegment, segmentIntersection } from '../geomet
 import { FILL_CORNER_MATCH_MM, isDegenerateFace, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, negate, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
-import { signedArea } from '../scene/winding'
+import { canonicalOuterLoop, signedArea } from '../scene/winding'
 
 import { type FanGraph, type FanMember, standingFan } from './buried-wall-ends'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
@@ -25,7 +25,10 @@ interface FillOptions extends FanOptions {
  * vertex (its source walls), an edge that is buried there included.
  */
 export interface JunctionFill {
-  /** A closed ring that does not cross itself, of footprint corners and crossings of the core ring. */
+  /**
+   * A closed ring that does not cross itself, of footprint corners and crossings of the core
+   * ring. It runs counterclockwise, so the sides built along it face outward.
+   */
   polygon: Point[]
   /**
    * Indices into {@link PlanarGraph.edges} of the walls meeting at the vertex, ascending.
@@ -80,7 +83,10 @@ export function junctionFills(
     if (standing.length < MIN_FILL_INCIDENCE) continue
     for (const polygon of simpleLoops(coreRing(context, vertexIndex, standing))) {
       if (isDegenerateFace(Math.abs(signedArea(polygon)), polygonPerimeter(polygon))) continue
-      fills.push({ polygon, edgeIndexes: [...edgeIndexes].sort((left, right) => left - right) })
+      fills.push({
+        polygon: canonicalOuterLoop(polygon),
+        edgeIndexes: [...edgeIndexes].sort((left, right) => left - right),
+      })
     }
   }
   return fills
@@ -135,9 +141,11 @@ function simpleLoops(points: Point[]): Point[][] {
 
 /**
  * A wall's near edge at a junction vertex: the footprint corners on the spoke's
- * counter-clockwise (`+leftPerp(spoke.out)`) and clockwise (`-leftPerp(spoke.out)`) sides.
+ * counter-clockwise (`+leftPerp(spoke.out)`) and clockwise (`-leftPerp(spoke.out)`) sides,
+ * and the unit direction `out` in which the wall's faces leave the vertex.
  */
 interface WallCap {
+  out: Point
   ccwCorner: Point
   cwCorner: Point
 }
@@ -145,6 +153,7 @@ interface WallCap {
 /** Read a wall's near edge at the vertex from its footprint corners on each side. */
 function wallCap(footprint: WallFootprint, spoke: Spoke): WallCap {
   return {
+    out: spoke.out,
     ccwCorner: cornerOf(footprint, spoke, leftPerp(spoke.out)),
     cwCorner: cornerOf(footprint, spoke, negate(leftPerp(spoke.out))),
   }
@@ -157,13 +166,17 @@ function wallCap(footprint: WallFootprint, spoke: Spoke): WallCap {
  * Where the two caps meet, that is their one common point: the shared miter for a clean
  * wedge, the near-vertex crossing for an acute wedge where the walls overlap. Cap lines
  * that cross only past the end of a cap would take the fill outside the walls. The ring
- * then goes to a corner that bounds this wedge (`a`'s counter-clockwise-side corner or
- * `b`'s clockwise-side corner) straight from the cap of the other wall, or from corner to
- * corner where neither corner lies square to the other cap.
+ * then joins the two corners that bound this wedge (`a`'s counter-clockwise-side corner and
+ * `b`'s clockwise-side corner). It goes from corner to corner where that line runs along a
+ * face of one of the walls, because a step square to a cap would leave a gap beside that
+ * face. Elsewhere it goes to one corner straight from the cap of the other wall, or from
+ * corner to corner where neither corner lies square to the other cap.
  */
 function pointsBetweenCaps(a: WallCap, b: WallCap): Point[] {
   const crossing = lineIntersection(a.ccwCorner, capLine(a), b.ccwCorner, capLine(b))
   if (crossing !== null && isOnCap(crossing, a) && isOnCap(crossing, b)) return [crossing]
+  const between = subtract(b.cwCorner, a.ccwCorner)
+  if ([a, b].some((cap) => runsAlongFaces(between, cap))) return [a.ccwCorner, b.cwCorner]
   const footOnA = footOnCap(b.cwCorner, a)
   if (footOnA !== null) return [footOnA, b.cwCorner]
   return [a.ccwCorner, footOnCap(a.ccwCorner, b) ?? b.cwCorner]
@@ -176,6 +189,11 @@ function capLine(cap: WallCap): Point {
 
 function isOnCap(point: Point, cap: WallCap): boolean {
   return pointOnSegment(point, cap.ccwCorner, cap.cwCorner, LENGTH_TOLERANCE_MM)
+}
+
+/** Whether a step runs in the direction of the wall's faces, within the length tolerance. */
+function runsAlongFaces(step: Point, cap: WallCap): boolean {
+  return Math.abs(dot(step, leftPerp(cap.out))) <= LENGTH_TOLERANCE_MM
 }
 
 /** The foot of the perpendicular from `point` to the line of `cap`, or null where it misses the cap. */
