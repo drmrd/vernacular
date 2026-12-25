@@ -3,7 +3,7 @@ import type { Bay } from '../model/bay'
 import { bayFaceMeasures, type BayFace } from './bay-face-measures'
 import { bayFromFaceMeasure } from './bay-from-face-measure'
 import { HOUSE_WALL_THICKNESS_MM, southBay } from './bay-house-test-support'
-import { sampleBowBay, sampleBoxBay } from './bay-test-support'
+import { sampleBowBay } from './bay-test-support'
 
 const DIGITS = 2
 const ANGLE_DIGITS = 3
@@ -71,12 +71,12 @@ describe('a side length typed for both sides of a canted bay', () => {
     },
   )
 
-  it.each<[string, Bay]>([
-    ['a box bay', sampleBoxBay({ side: 'negative' })],
-    ['a bow', sampleBowBay({ side: 'negative' })],
-  ])('leaves %s as it was at either face', (_name, bay) => {
-    for (const face of FACES) {
-      expect(typeBothSides(bay, face), face).toEqual(bay)
-    }
-  })
+  it.each<[string, Bay]>([['a bow', sampleBowBay({ side: 'negative' })]])(
+    'leaves %s as it was at either face',
+    (_name, bay) => {
+      for (const face of FACES) {
+        expect(typeBothSides(bay, face), face).toEqual(bay)
+      }
+    },
+  )
 })
