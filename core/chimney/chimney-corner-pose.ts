@@ -1,4 +1,4 @@
-import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
+import { JOIN_DISTANCE_MM, STRAIGHT_WALL_SINE } from '../geometry/tolerance'
 import { distance } from '../geometry/point'
 import { crossProduct, dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import { DEFAULT_CHIMNEY_DEPTH_MM, DEFAULT_CHIMNEY_WIDTH_MM } from '../model/factories'
@@ -18,9 +18,6 @@ function endsOf(face: WallFaceLine): readonly FaceEnd[] {
     { near: face.end, far: face.start },
   ]
 }
-
-/** The sine of the largest angle, about 1 degree, at which two pieces count as one straight wall. */
-const STRAIGHT_WALL_SINE = 0.0175
 
 /** Whether `face` runs in `direction` or against it, give or take a slightly crooked joint. */
 function runsStraightAlong(direction: Point, face: WallFaceLine): boolean {

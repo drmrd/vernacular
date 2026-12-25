@@ -30,6 +30,7 @@ sourceFiles:
     core/bay/bay-window-rules.ts,
     core/chimney/chimney-turn.ts,
     core/chimney/chimney-wall-snap.ts,
+    core/chimney/chimney-corner-pose.ts,
     core/chimney/wall-face-lines.ts,
     core/roof/gable-wall-miter.ts,
     core/roof/gable-wall-parts.ts,

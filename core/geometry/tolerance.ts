@@ -291,3 +291,10 @@ export const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
  * the stop it started on.
  */
 export const TURN_STOP_TOLERANCE_RAD = 1e-4
+
+/**
+ * Two wall pieces whose angle has a sine at most this, about 1 degree, count as one straight wall
+ * (core/chimney/chimney-corner-pose.ts), so a joint drawn slightly crooked is not taken for a
+ * corner.
+ */
+export const STRAIGHT_WALL_SINE = 0.0175
