@@ -6,10 +6,12 @@ import type { RoofProfile } from '../model/roof'
 import { entryBayPorch, wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import {
   SAMPLE_PORCH_CONTEXT,
+  SAMPLE_PORCH_LENGTH_MM,
   clockwiseForm,
   porchWithoutRailing,
   porchWithoutRoof,
   porchWithoutSupports,
+  sampleFlight,
   samplePorch,
 } from '../porch/porch-samples-test-support'
 import { porchRoofNode } from './porch-roof-node'
@@ -67,6 +69,16 @@ describe('the parts of a porch that can take a finish', () => {
 
   it('leave out the railing of a porch with no railing', () => {
     expect(keysOf(porchWithoutRailing()).parts).toStrictEqual(partsWithout(RAILING))
+  })
+
+  it('leave out the railing where the steps take the whole open side', () => {
+    const outline = samplePorch().outline.map((edge) =>
+      edge.id === 'south' ? edge : { ...edge, kind: 'attached' as const },
+    )
+    const flight = sampleFlight('front-steps', 'south', SAMPLE_PORCH_LENGTH_MM / 2)
+    const porch = samplePorch({ outline, steps: [{ ...flight, width: SAMPLE_PORCH_LENGTH_MM }] })
+
+    expect(keysOf(porch).parts).toStrictEqual(partsWithout(RAILING))
   })
 
   it('leave out the ceiling and the roof of a porch with no roof, which has no roof parts', () => {
