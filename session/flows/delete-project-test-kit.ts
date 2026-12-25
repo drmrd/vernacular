@@ -7,8 +7,8 @@ import { AUTOSAVE_DIRECTORY } from '../../storage/snapshots/snapshot-store'
 import { contentHashOf, projectReferring } from '../../storage/zip/zip-test-kit'
 import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { settle } from '../autosave/save-gate-test-kit'
-import { createTestPorts, rememberFolder } from '../handle/handle-test-kit'
-import type { TestPorts } from '../handle/handle-test-kit'
+import { createTestPorts, failSaves, rememberFolder } from '../handle/handle-test-kit'
+import type { TestPorts, TestPortsOptions } from '../handle/handle-test-kit'
 import type { DocumentHandle } from '../handle/handle-types'
 import { folderRecord } from '../projects/rebuild-test-kit'
 import { reconcileIndex } from '../projects/reconcile-index'
@@ -67,8 +67,8 @@ export interface SharedScenario {
  * Two stored projects with records. `FIRST_ID` uses `only` and `shared`, and `SECOND_ID` uses
  * `shared`. The pool holds both assets.
  */
-export async function sharedScenario(): Promise<SharedScenario> {
-  const ports = createTestPorts()
+export async function sharedScenario(options: TestPortsOptions = {}): Promise<SharedScenario> {
+  const ports = createTestPorts(options)
   const only = await putInPool(ports, 'only the first project uses')
   const shared = await putInPool(ports, 'both projects use')
   await storeUsing(ports, FIRST_ID, [only, shared])
@@ -129,6 +129,17 @@ export async function expectOnlyRecoveryFilesAdded(
   expect(kept).toEqual(before.files)
   expect(added.filter((path) => !path.startsWith(recoveryPrefix))).toEqual([])
   expect(after.records).toEqual(before.records)
+}
+
+/** From now on the saves of the store reject, as on a full storage, until a project is deleted. */
+export function fillStorageUntilADelete(store: WorkspaceDocumentStore): void {
+  const realSave = store.save.bind(store)
+  const realDelete = store.delete.bind(store)
+  failSaves(store)
+  store.delete = async (id) => {
+    await realDelete(id)
+    store.save = realSave
+  }
 }
 
 export interface DeleteHold {
