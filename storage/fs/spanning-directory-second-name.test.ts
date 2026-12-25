@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import type { Project } from '../../core'
+import { createEmptyProject } from '../../core'
+import { isValidProjectId } from '../active-project/project-id'
+import { readProject, storeOver } from '../documents/document-store-test-kit'
+import { spanDirectories } from './spanning-directory'
+import { namesUnder, twoStores } from './spanning-directory-test-support'
+import type { Files } from './spanning-directory-test-support'
+
+const DOCUMENT = 'current/vernacular.json'
+const SECOND = 'current-other-store'
+
+function projectNamed(name: string): Project {
+  return createEmptyProject({ name, units: 'imperial', period: 'modern', appVersion: '0.0.0' })
+}
+
+/** Both stores hold a project under the id `current`, each with its own document. */
+async function currentInBothStores() {
+  const stores = await twoStores([], [])
+  await storeOver(stores.primary).save('current', projectNamed('File system house'))
+  await storeOver(stores.other).save('current', projectNamed('Database house'))
+  const span = await spanDirectories(stores.primary, stores.other)
+  return { ...stores, store: storeOver(span) }
+}
+
+describe('spanDirectories: a document store over an id that both stores hold', () => {
+  it('lists two projects with ids that are valid, each with its own document', async () => {
+    const { store } = await currentInBothStores()
+
+    const ids = (await store.list()).map((summary) => summary.id)
+
+    expect(ids).toEqual(['current', SECOND])
+    expect(ids.every(isValidProjectId)).toBe(true)
+    expect((await readProject(store, 'current')).meta.name).toBe('File system house')
+    expect((await readProject(store, SECOND)).meta.name).toBe('Database house')
+  })
+
+  it.each([
+    ['current', 'primary', 'other'],
+    [SECOND, 'other', 'primary'],
+  ] as const)('saves %s in the %s store only', async (id, written, untouched) => {
+    const stores = await currentInBothStores()
+    const before = await stores[untouched].readFile(DOCUMENT)
+
+    await stores.store.save(id, projectNamed('Renamed house'))
+
+    expect(await stores[untouched].readFile(DOCUMENT)).toEqual(before)
+    expect((await readProject(storeOver(stores[written]), 'current')).meta.name).toBe(
+      'Renamed house',
+    )
+    expect(await stores[written].list(SECOND)).toEqual([])
+  })
+
+  it('deletes the second name from the other store only', async () => {
+    const { primary, other, store } = await currentInBothStores()
+
+    await store.delete(SECOND)
+
+    expect(await other.list('current')).toEqual([])
+    expect(await primary.readFile(DOCUMENT)).toBeDefined()
+  })
+})
+
+/** One file for each id, whose only byte is `mark`. */
+function projects(marks: Readonly<Record<string, number>>): Files {
+  return Object.entries(marks).map(([id, mark]) => [`${id}/vernacular.json`, mark] as const)
+}
+
+/** The mark of each project that the root of `span` lists, by its id. */
+async function listedMarks(primary: Files, other: Files): Promise<Record<string, number>> {
+  const { span } = await twoStores(primary, other)
+  const marks: Record<string, number> = {}
+  for (const id of await namesUnder(span)) {
+    expect(isValidProjectId(id)).toBe(true)
+    marks[id] = (await span.readFile(`${id}/vernacular.json`))?.[0] ?? -1
+  }
+  return marks
+}
+
+const SHARED_START = 'p'.repeat(50)
+const UPPER_ID = `${SHARED_START}ppZZZZZZZZZZZZ`
+const LOWER_ID = `${SHARED_START}ppaaaaaaaaaaaa`
+
+describe('spanDirectories: the second name', () => {
+  it('cuts the end of an id of 64 characters, so that the second name stays an id', async () => {
+    const id = 'a'.repeat(64)
+
+    const marks = await listedMarks(projects({ [id]: 1 }), projects({ [id]: 2 }))
+
+    expect(marks).toEqual({ [id]: 1, [`${'a'.repeat(52)}-other-store`]: 2 })
+  })
+
+  it('follows with -2 when the primary holds the second name already', async () => {
+    const marks = await listedMarks(projects({ current: 1, [SECOND]: 3 }), projects({ current: 2 }))
+
+    expect(marks).toEqual({ current: 1, [SECOND]: 3, [`${SECOND}-2`]: 2 })
+  })
+
+  it('follows with -2 when the other store holds the second name already', async () => {
+    const marks = await listedMarks(projects({ current: 1 }), projects({ current: 2, [SECOND]: 3 }))
+
+    expect(marks).toEqual({ current: 1, [SECOND]: 3, [`${SECOND}-2`]: 2 })
+  })
+
+  it('goes on to -3 when -2 is held too', async () => {
+    const marks = await listedMarks(
+      projects({ current: 1, [SECOND]: 3, [`${SECOND}-2`]: 4 }),
+      projects({ current: 2 }),
+    )
+
+    expect(marks).toEqual({ current: 1, [SECOND]: 3, [`${SECOND}-2`]: 4, [`${SECOND}-3`]: 2 })
+  })
+
+  it.each([
+    ['one order', { [UPPER_ID]: 1, [LOWER_ID]: 2 }],
+    ['the other order', { [LOWER_ID]: 2, [UPPER_ID]: 1 }],
+  ])(
+    'names two long ids with one start in code unit order, stored in %s',
+    async (_, stored: Record<string, number>) => {
+      const marks = await listedMarks(projects(stored), projects({ [UPPER_ID]: 3, [LOWER_ID]: 4 }))
+
+      expect(marks).toEqual({
+        [UPPER_ID]: 1,
+        [LOWER_ID]: 2,
+        [`${SHARED_START}pp-other-store`]: 3,
+        [`${SHARED_START}-other-store-2`]: 4,
+      })
+    },
+  )
+
+  it('never gives the asset folder a second name', async () => {
+    const { span } = await twoStores([['assets/aa', 1]], [['assets/bb', 2]])
+
+    expect(await namesUnder(span)).toEqual(['assets'])
+  })
+})
