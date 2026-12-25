@@ -2,12 +2,14 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  ASSIGN_SURFACE_TREATMENT,
   assignSurfaceTreatment,
   builtinFloorPatterns,
   builtinRoofingPatterns,
   getEntry,
   motifUnitSize,
   patternTreatment,
+  roomSurfaceKey,
   type SurfaceRef,
   type ProjectCommand,
 } from '../../core'
@@ -143,16 +145,18 @@ describe('PatternPicker', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Parquet' }))
 
+    // The room has no record yet, so each command for it carries a record id of its own. The id is
+    // new on every build of the command, and the key of the finish has to name the same one.
     const parquet = getEntry(builtinFloorPatterns, 'parquet')
-    const expected = assignSurfaceTreatment(
-      ROOM_FLOOR_REF,
-      patternTreatment('parquet', 100, parquet?.colors ?? []),
-    )
-    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand<typeof ASSIGN_SURFACE_TREATMENT>
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(sent.type).toBe('paint/assign')
-    expect(sent.params).toEqual(expected.params)
-    expect(sent.params).toHaveProperty('room')
+    expect(sent.params.treatment).toEqual(patternTreatment('parquet', 100, parquet?.colors ?? []))
+    expect(sent.params.room).toEqual({
+      roomId: ROOM_FLOOR_REF.roomId,
+      recordId: expect.stringMatching(/.+/),
+    })
+    expect(sent.params.key).toBe(roomSurfaceKey('room-floor', sent.params.room?.recordId ?? ''))
   })
 
   it.each([
