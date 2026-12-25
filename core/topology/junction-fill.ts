@@ -6,9 +6,10 @@ import { dot, leftNormal, leftPerp, negate, subtract, unit } from '../geometry/v
 import type { Point } from '../model/types'
 import { signedArea } from '../scene/winding'
 
+import { type FanGraph, type FanMember, standingFan } from './buried-wall-ends'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
 import { type FanOptions, junctionFans } from './junction-fans'
-import { type WallFootprint, wallFootprints } from './wall-footprint'
+import { isPointFootprint, type WallFootprint, wallFootprints } from './wall-footprint'
 
 /** Optional input of `junctionFills`: fans and footprints a caller has already derived. */
 interface FillOptions extends FanOptions {
@@ -19,7 +20,7 @@ interface FillOptions extends FanOptions {
  * The plan-space core a junction leaves uncovered, ready to be filled. Its `polygon`
  * is the closed ring of resolved wall-footprint corners around the junction vertex,
  * read off the same corners the walls stop at, and `edgeIndexes` lists the graph
- * edges incident to that vertex (its source walls).
+ * edges incident to that vertex (its source walls), an edge that is buried there included.
  */
 export interface JunctionFill {
   /** The closed ring of footprint corners enclosing the junction vertex. */
@@ -34,7 +35,7 @@ export interface JunctionFill {
 
 /**
  * One incident edge as seen from a junction vertex: its outgoing unit direction from
- * the vertex, whether the vertex is the edge's `a` end, the edge's global `+normal`,
+ * the vertex, whether the edge meets the fan with its `a` end, the edge's global `+normal`,
  * and the edge's index into the footprint result.
  */
 interface Spoke {
@@ -59,6 +60,7 @@ const MAX_CROSSING_SPANS = 4
  * The plan-view fill polygon for every junction where three or more walls meet whose
  * uncovered core has area, read from the resolved corners the walls stop at. A free
  * end and a two-way corner yield no fill (the wall prisms already join those solid).
+ * An edge that is buried in the other walls does not count as a wall there.
  * `thicknessByEdge[i]` is the thickness of the wall on edge `i`. The polygon's points
  * are read from `wallFootprints`, so the fill abuts each wall along its near edge.
  * With `options.fans`, each junction's order comes from the map; without it the fans
@@ -73,12 +75,16 @@ export function junctionFills(
   const fans = options?.fans ?? junctionFans(graph)
   const context: FillContext = {
     graph,
+    fans,
     footprints: options?.footprints ?? wallFootprints(graph, thicknessByEdge, { fans }),
   }
   const fills: JunctionFill[] = []
+  const isBuried = (edgeIndex: number): boolean =>
+    isPointFootprint(context.footprints[edgeIndex] as WallFootprint)
   for (const [vertexIndex, edgeIndexes] of fans) {
-    if (edgeIndexes.length < MIN_FILL_INCIDENCE) continue
-    const polygon = corePolygon(context, vertexIndex, edgeIndexes)
+    const standing = standingFan(context, vertexIndex, isBuried)
+    if (standing.length < MIN_FILL_INCIDENCE) continue
+    const polygon = corePolygon(context, vertexIndex, standing)
     if (!isDegenerateFace(Math.abs(signedArea(polygon)), polygonPerimeter(polygon))) {
       fills.push({ polygon, edgeIndexes: [...edgeIndexes].sort((left, right) => left - right) })
     }
@@ -87,8 +93,7 @@ export function junctionFills(
 }
 
 /** Per-call lookups shared while reading every junction's core polygon. */
-interface FillContext {
-  graph: PlanarGraph
+interface FillContext extends FanGraph {
   footprints: readonly WallFootprint[]
 }
 
@@ -102,9 +107,9 @@ interface FillContext {
 function corePolygon(
   context: FillContext,
   vertexIndex: number,
-  edgeIndexes: readonly number[],
+  members: readonly FanMember[],
 ): Point[] {
-  const spokes = edgeIndexes.map((edgeIndex) => spokeAt(context.graph, edgeIndex, vertexIndex))
+  const spokes = members.map((member) => spokeAt(context.graph, member, vertexIndex))
   const caps = spokes.map((spoke) =>
     wallCap(context.footprints[spoke.edgeIndex] as WallFootprint, spoke),
   )
@@ -160,9 +165,9 @@ function capCrossing(a: WallCap, b: WallCap): Point {
 }
 
 /** Build one spoke: the edge's outgoing direction from the vertex and its global normal. */
-function spokeAt(graph: PlanarGraph, edgeIndex: number, vertexIndex: number): Spoke {
+function spokeAt(graph: PlanarGraph, { edgeIndex, end }: FanMember, vertexIndex: number): Spoke {
   const edge = graph.edges[edgeIndex] as GraphEdge
-  const atA = edge.a === vertexIndex
+  const atA = edge.a === end
   const vertex = graph.vertices[vertexIndex] as Point
   const far = graph.vertices[atA ? edge.b : edge.a] as Point
   // `a` and `b` are the edge's canonical endpoints, fixing the global `leftNormal(a, b)`.

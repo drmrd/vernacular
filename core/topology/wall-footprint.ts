@@ -1,9 +1,17 @@
 import { distance } from '../geometry/point'
 import { lineIntersection, pointOnSegment } from '../geometry/segment'
-import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 
+import {
+  buriedEdges,
+  type FanGraph,
+  type FanMember,
+  farEnd,
+  isFreeEnd,
+  standingFan,
+} from './buried-wall-ends'
 import { type FanOptions, isSelfLoop, junctionFans } from './junction-fans'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
 
@@ -15,7 +23,8 @@ export { incidentEdgesWithoutLoops, vertexIncidence } from './junction-fans'
  * `aMinus` and `bMinus` on its `-normal` (exterior) side, where the normal is the
  * left-hand normal of the edge direction `a -> b`. A square end's corners are the
  * endpoint offset by half the wall thickness to each side; a mitered end's corners
- * are where this edge's face lines cross its neighbor's in the junction fan.
+ * are where this edge's face lines cross its neighbor's in the junction fan. All four
+ * corners of an edge that is buried in other walls sit at the junction where it is buried.
  */
 export interface WallFootprint {
   /** `+normal` side corner at endpoint `a`. */
@@ -30,8 +39,9 @@ export interface WallFootprint {
 
 /**
  * One edge as seen from a junction vertex: its outgoing unit direction from the
- * vertex, its far end, its half-thickness, whether the vertex is the edge's `a` end, the
- * edge's global `+normal`, and the edge's index into the footprint result.
+ * vertex, its far end, its half-thickness, whether the edge meets the fan with its `a` end, the
+ * edge's global `+normal`, and the edge's index into the footprint result. `endsFree` marks a
+ * piece at a junction of three or more whose far end meets no other wall.
  */
 interface Spoke {
   edgeIndex: number
@@ -40,6 +50,7 @@ interface Spoke {
   far: Point
   half: number
   normal: Point
+  endsFree: boolean
 }
 
 /**
@@ -54,9 +65,8 @@ interface Wedge {
 }
 
 /** Per-call lookups shared while resolving every junction fan into footprints. */
-interface FanContext {
-  graph: PlanarGraph
-  thicknessByEdge: number[]
+interface FanContext extends FanGraph {
+  halves: readonly number[]
   result: WallFootprint[]
 }
 
@@ -67,6 +77,9 @@ interface FanContext {
  * (ADR-0320, rule 8).
  */
 export const MITER_LIMIT = 4
+
+/** From this many pieces on, one can stick out of the corner of the others. */
+const MIN_PIECES_PAST_A_CORNER = 3
 
 const EIGHTH_TURN_DIVISOR = 4
 
@@ -79,8 +92,10 @@ const SLIGHT_BEND_RAD = Math.PI / EIGHTH_TURN_DIVISOR
  * junction vertex is resolved as a fan of its incident edges, sharing one miter
  * point per wedge between angular neighbors so the walls tile the joint at any
  * incidence; a free end, a collinear continuation, and an over-limit acute wedge
- * fall back to each wall's own square face-offset point. With `options.fans`, each
- * junction's order comes from the map; without it the fans are computed here.
+ * fall back to each wall's own square face-offset point. An end that is buried in the
+ * other walls at a junction draws nothing and cuts nothing (ADR-0320, rule 9). With
+ * `options.fans`, each junction's order comes from the map; without it the fans are
+ * computed here.
  */
 export function wallFootprints(
   graph: PlanarGraph,
@@ -90,11 +105,30 @@ export function wallFootprints(
   const result = graph.edges.map((edge, index) =>
     squareFootprint(graph, edge, thicknessByEdge[index] ?? 0),
   )
-  const context: FanContext = { graph, thicknessByEdge, result }
-  for (const [vertexIndex, edgeIndexes] of options?.fans ?? junctionFans(graph)) {
-    resolveVertex(context, vertexIndex, edgeIndexes)
+  const halves = graph.edges.map((_, index) => (thicknessByEdge[index] ?? 0) / 2)
+  const context: FanContext = { graph, fans: options?.fans ?? junctionFans(graph), halves, result }
+  const buriedAt = buriedEdges({
+    ...context,
+    reaches: halves.map((half) => half * MITER_LIMIT),
+    bodiesAt: (junction, edgeIndexes) => bodiesAt(context, junction, edgeIndexes),
+  })
+  for (const junction of context.fans.keys()) {
+    const isBuried = (edgeIndex: number): boolean => buriedAt.has(edgeIndex)
+    resolveVertex(context, junction, standingFan(context, junction, isBuried))
+  }
+  for (const [edgeIndex, junction] of buriedAt) {
+    result[edgeIndex] = pointFootprint(graph.vertices[junction] as Point)
   }
   return result
+}
+
+/** True when the four corners are one point: the edge is buried or runs from a junction to itself. */
+export function isPointFootprint({ aPlus, aMinus, bPlus, bMinus }: WallFootprint): boolean {
+  return [aMinus, bPlus, bMinus].every((corner) => pointsCoincide(aPlus, corner))
+}
+
+function pointFootprint(point: Point): WallFootprint {
+  return { aPlus: point, aMinus: point, bPlus: point, bMinus: point }
 }
 
 /**
@@ -104,7 +138,7 @@ export function wallFootprints(
 function squareFootprint(graph: PlanarGraph, edge: GraphEdge, thickness: number): WallFootprint {
   const a = graph.vertices[edge.a] as Point
   const b = graph.vertices[edge.b] as Point
-  if (isSelfLoop(edge)) return { aPlus: a, aMinus: a, bPlus: a, bMinus: a }
+  if (isSelfLoop(edge)) return pointFootprint(a)
   const normal = leftNormal(a, b)
   const half = thickness / 2
   return {
@@ -117,47 +151,97 @@ function squareFootprint(graph: PlanarGraph, edge: GraphEdge, thickness: number)
 
 /**
  * Resolve one vertex's fan, writing each incident edge's corners at the vertex into
- * `context.result`. A vertex with fewer than two incident edges keeps its square
- * default. The fan arrives counterclockwise, so each spoke pairs with its neighbor.
+ * `context.result`. A vertex with fewer than two standing edges keeps its square default.
  */
 function resolveVertex(
   context: FanContext,
   vertexIndex: number,
-  edgeIndexes: readonly number[],
+  members: readonly FanMember[],
 ): void {
-  if (edgeIndexes.length < 2) return
-  const vertex = context.graph.vertices[vertexIndex] as Point
-  const spokes = buildSpokes(context, vertexIndex, edgeIndexes)
-  for (const [index, spoke] of spokes.entries()) {
-    const neighbor = spokes[(index + 1) % spokes.length] as Spoke
-    resolveWedge(context.result, { vertex, fan: spokes, spoke, neighbor })
+  if (members.length < 2) return
+  for (const wedge of wedgesAt(context, vertexIndex, members)) {
+    const { spokeCorner, neighborCorner } = wedgeCorners(wedge)
+    const { spoke, neighbor } = wedge
+    assignCorner(context.result, spoke, { sideDir: leftPerp(spoke.out), point: spokeCorner })
+    assignCorner(context.result, neighbor, {
+      sideDir: negate(leftPerp(neighbor.out)),
+      point: neighborCorner,
+    })
   }
+}
+
+/**
+ * The rings that the pieces at a junction cover: the core between their near corners, and each
+ * piece from its near corners to a square far end.
+ */
+function bodiesAt(
+  context: FanContext,
+  vertexIndex: number,
+  edgeIndexes: readonly number[],
+): Point[][] {
+  const members = edgeIndexes.map((edgeIndex) => ({ edgeIndex, end: vertexIndex }))
+  const wedges = wedgesAt(context, vertexIndex, members).map((wedge) => ({
+    ...wedge,
+    ...wedgeCorners(wedge),
+  }))
+  const pieces = wedges.map(({ spoke, spokeCorner }, index) => {
+    const { neighborCorner } = wedges.at(index - 1) as (typeof wedges)[number]
+    const side = leftPerp(spoke.out)
+    const farCorners = [-spoke.half, spoke.half].map((offset) => shift(spoke.far, side, offset))
+    return [spokeCorner, neighborCorner, ...farCorners]
+  })
+  return [
+    wedges.flatMap(({ spokeCorner, neighborCorner }) => [spokeCorner, neighborCorner]),
+    ...pieces,
+  ]
+}
+
+/** The fan arrives counterclockwise, so each spoke pairs with its neighbor. */
+function wedgesAt(
+  context: FanContext,
+  vertexIndex: number,
+  members: readonly FanMember[],
+): Wedge[] {
+  const vertex = context.graph.vertices[vertexIndex] as Point
+  const fan = buildSpokes(context, vertexIndex, members)
+  return fan.map((spoke, index) => {
+    const neighbor = fan[(index + 1) % fan.length] as Spoke
+    return { vertex, fan, spoke, neighbor }
+  })
 }
 
 /** The spokes of a vertex: one per incident edge, leaving the vertex outward. */
 function buildSpokes(
   context: FanContext,
   vertexIndex: number,
-  edgeIndexes: readonly number[],
+  members: readonly FanMember[],
 ): Spoke[] {
   const vertex = context.graph.vertices[vertexIndex] as Point
-  return edgeIndexes.map((edgeIndex) => {
+  return members.map((member) => {
+    const { edgeIndex, end } = member
     const edge = context.graph.edges[edgeIndex] as GraphEdge
-    const atA = edge.a === vertexIndex
-    const far = context.graph.vertices[atA ? edge.b : edge.a] as Point
+    const farVertex = farEnd(context, member)
+    const far = context.graph.vertices[farVertex] as Point
     // `a` and `b` are the edge's canonical endpoints, fixing the global `leftNormal(a, b)`
     // direction; `vertex`/`far` are the same two points ordered from this junction outward.
     const a = context.graph.vertices[edge.a] as Point
     const b = context.graph.vertices[edge.b] as Point
     return {
       edgeIndex,
-      atA,
+      atA: edge.a === end,
       out: unit(subtract(far, vertex)),
       far,
-      half: (context.thicknessByEdge[edgeIndex] ?? 0) / 2,
+      half: context.halves[edgeIndex] as number,
       normal: leftNormal(a, b),
+      endsFree: members.length >= MIN_PIECES_PAST_A_CORNER && isFreeEnd(context, farVertex),
     }
   })
+}
+
+/** The corner of each of a wedge's two walls on the side of the wedge. */
+interface WedgeCorners {
+  spokeCorner: Point
+  neighborCorner: Point
 }
 
 /**
@@ -166,21 +250,13 @@ function buildSpokes(
  * runs past the limit. The miter is the crossing of the counter-clockwise spoke's
  * `+leftPerp` face and the clockwise neighbor's `-leftPerp` face.
  */
-function resolveWedge(result: WallFootprint[], wedge: Wedge): void {
-  const spokeSide = leftPerp(wedge.spoke.out)
-  const neighborSide = leftPerp(wedge.neighbor.out)
-  const spokeFace = shift(wedge.vertex, spokeSide, wedge.spoke.half)
-  const neighborFace = shift(wedge.vertex, neighborSide, -wedge.neighbor.half)
-  const miter = lineIntersection(spokeFace, wedge.spoke.out, neighborFace, wedge.neighbor.out)
+function wedgeCorners(wedge: Wedge): WedgeCorners {
+  const { vertex, spoke, neighbor } = wedge
+  const spokeFace = shift(vertex, leftPerp(spoke.out), spoke.half)
+  const neighborFace = shift(vertex, leftPerp(neighbor.out), -neighbor.half)
+  const miter = lineIntersection(spokeFace, spoke.out, neighborFace, neighbor.out)
   const shared = sharedMiterPoint(wedge, miter)
-  assignCorner(result, wedge.spoke, {
-    sideDir: spokeSide,
-    point: shared ?? spokeFace,
-  })
-  assignCorner(result, wedge.neighbor, {
-    sideDir: negate(neighborSide),
-    point: shared ?? neighborFace,
-  })
+  return { spokeCorner: shared ?? spokeFace, neighborCorner: shared ?? neighborFace }
 }
 
 /**
@@ -195,7 +271,21 @@ function sharedMiterPoint(wedge: Wedge, miter: Point | null): Point | null {
   const keepsStep = isSlightBend(wedge) && !goesOn(wedge, spoke) && !goesOn(wedge, neighbor)
   const half = keepsStep ? Math.min(spoke.half, neighbor.half) : Math.max(spoke.half, neighbor.half)
   if (distance(wedge.vertex, miter) > MITER_LIMIT * half) return null
-  return miter
+  return cornerWithinFreeEnds(wedge, miter)
+}
+
+/**
+ * The miter, or, where it lies past the free end of one of the two walls, the point where the
+ * cap of that end meets the face of the other wall. The miter stays where the cap misses that face.
+ */
+function cornerWithinFreeEnds({ spoke, neighbor }: Wedge, miter: Point): Point {
+  const passes = ({ endsFree, far, out }: Spoke): boolean =>
+    endsFree && dot(subtract(miter, far), out) > LENGTH_TOLERANCE_MM
+  const passed = [spoke, neighbor].find(passes)
+  if (passed === undefined) return miter
+  const face = passed === spoke ? neighbor : spoke
+  const onCap = lineIntersection(passed.far, leftPerp(passed.out), miter, face.out)
+  return onCap !== null && distance(onCap, passed.far) <= passed.half ? onCap : miter
 }
 
 /** Whether the wedge's two walls turn by less than the slight bend; a turn of exactly that joins. */

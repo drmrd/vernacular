@@ -6,6 +6,7 @@ import {
   distance,
   dot,
   effectiveWallThickness,
+  isPointFootprint,
   junctionFills,
   linePath,
   pathEnd,
@@ -58,7 +59,9 @@ export interface WallBuildInput {
  * a wall segment: a split wall (one {@link WallSceneNode} spanning several edges)
  * yields one mesh per edge, all carrying the wall node's entity id. An edge with
  * no openings takes the solid prism path; an edge that hosts one or more openings
- * takes the profile path, cutting each opening's void out of the long faces.
+ * takes the profile path, cutting each opening's void out of the long faces. An edge
+ * that is buried in other walls has a footprint of one point and takes the solid path,
+ * because the profile path would draw it at the full thickness of its wall.
  */
 export function buildWalls(input: WallBuildInput): THREE.Group {
   const group = new THREE.Group()
@@ -76,7 +79,7 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     const openings = cuts.get(edge) ?? []
     const footprint = footprints[index] as WallFootprint
     const mesh =
-      openings.length === 0
+      openings.length === 0 || isPointFootprint(footprint)
         ? buildWallPrism(node, footprint, input.materials)
         : buildOpeningWallMesh({ edge, wall: node, openings, footprint }, input)
     const edgePath = node.path
