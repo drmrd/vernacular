@@ -159,6 +159,30 @@ describe('the newest step that stands', () => {
     expect(new Dispatcher(shelf(), shelfRegistry()).standingStep()).toBeUndefined()
   })
 
+  it('is none once every step was taken back, so the first one is not taken back twice', () => {
+    const { dispatcher } = threeSteps()
+    const first = dispatcher.history()[0]!
+    revertNewest(dispatcher)
+    revertNewest(dispatcher)
+    revertNewest(dispatcher)
+
+    expect(dispatcher.standingStep()).toBeUndefined()
+    expect(dispatcher.revert(first)).toEqual({ status: 'unchanged' })
+    expect(dispatcher.history()).toHaveLength(6)
+  })
+
+  it('is none when the history keeps a step that takes back a step it no longer holds', () => {
+    const dispatcher = new Dispatcher(shelf(), shelfRegistry(), { maxHistory: 3 })
+    dispatcher.dispatch(set(1))
+    dispatcher.dispatch(set(2))
+    revertNewest(dispatcher)
+    dispatcher.dispatch(set(3))
+    revertNewest(dispatcher)
+
+    expect(dispatcher.history()).toHaveLength(3)
+    expect(dispatcher.standingStep()).toBeUndefined()
+  })
+
   it('is none when the step that was taken back has left the history', () => {
     const { state, dispatcher, snapshots } = threeSteps({ maxHistory: 1 })
 
