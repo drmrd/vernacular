@@ -177,11 +177,14 @@ function belongsElsewhere(event: KeyboardEvent): boolean {
   return metaKey || ctrlKey || altKey || takesLetters(target)
 }
 
-// Builds the keydown and keyup handlers. Keydown routes the interact key to the
-// opening under the walker's gaze and every other code to its movement flag;
-// keyup clears the movement flag. The interact key takes no movement flag, so it
-// never leaves a key stuck down. Both keys that change what stands open report the
-// resulting open parts, so a session that ends after them can be resumed.
+// Builds the keydown and keyup handlers. Keydown ignores a key typed in a field
+// that takes letters or pressed with Command, Control or Alt; otherwise it routes
+// the interact key to the opening under the walker's gaze and every other code to
+// its movement flag. Keyup always clears the movement flag, wherever the focus is,
+// so a key let go in a field does not stay down. The interact key takes no
+// movement flag, so it never leaves a key stuck down. Both keys that change what
+// stands open report the resulting open parts, so a session that ends after them
+// can be resumed.
 export function walkKeyHandlers(session: WalkSession): {
   onKeyDown: (event: KeyboardEvent) => void
   onKeyUp: (event: KeyboardEvent) => void

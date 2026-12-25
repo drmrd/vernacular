@@ -190,8 +190,9 @@ function useWalkSession(
 }
 
 /**
- * Hand-rolled first-person walk: WASD movement (active whenever walk mode is on,
- * independent of pointer capture), pointer-lock mouse-look, and the E "use" key
+ * Hand-rolled first-person walk: WASD movement (active in walk mode, independent of
+ * pointer capture, except while a field that takes letters has the focus or Command,
+ * Control or Alt is held (ADR-0322)), pointer-lock mouse-look, and the E "use" key
  * that opens or closes the opening the walker faces within reach. It reads the
  * pure walk and interaction math from core and applies the result to the live
  * camera and the scene each frame; the only Three.js touches are handing the scene
