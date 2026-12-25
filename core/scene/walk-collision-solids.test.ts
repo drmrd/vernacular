@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import type { ChimneySceneNode } from './chimney-scene-node'
+import type { FurnitureSceneNode } from './scene-graph'
+import { sceneNode } from './scene-node-test-support'
+import {
+  WALK_STEP_HEIGHT_MM,
+  chimneySegmentsForWalk,
+  furnitureSegmentsForWalk,
+} from './walk-collision'
+
+// A piece or a stack segment, from its underside to its top, in millimeters above the floor.
+interface Heights {
+  bottom: number
+  top: number
+}
+
+function piece({ bottom, top }: Heights): FurnitureSceneNode {
+  return sceneNode<FurnitureSceneNode>({
+    id: 'furniture:flat',
+    kind: 'furniture',
+    floorId: 'f1',
+    footprintCorners: [
+      { x: 0, y: 1000 },
+      { x: 3000, y: 1000 },
+      { x: 3000, y: 3000 },
+      { x: 0, y: 3000 },
+    ],
+    elevationZ: bottom,
+    height: top - bottom,
+    assetRef: { scope: 'project', contentHash: 'abc123' },
+  })
+}
+
+function stack({ bottom, top }: Heights): ChimneySceneNode {
+  return sceneNode<ChimneySceneNode>({
+    id: 'chimney:stack:f1',
+    kind: 'chimney',
+    chimneyId: 'stack',
+    floorId: 'f1',
+    corners: [
+      { x: 1000, y: 2000 },
+      { x: 1610, y: 2000 },
+      { x: 1610, y: 2610 },
+      { x: 1000, y: 2610 },
+    ],
+    bottom,
+    top,
+    surface: { kind: 'chimney', chimneyId: 'stack' },
+    roofOver: false,
+  })
+}
+
+describe('what a walker steps over', () => {
+  it('is a piece whose top is at most 200 mm above the floor', () => {
+    expect(furnitureSegmentsForWalk([piece({ bottom: 0, top: 10 })])).toEqual([])
+    expect(furnitureSegmentsForWalk([piece({ bottom: 0, top: 200 })])).toEqual([])
+    expect(furnitureSegmentsForWalk([piece({ bottom: 100, top: 200 })])).toEqual([])
+    expect(WALK_STEP_HEIGHT_MM).toBe(200)
+  })
+
+  it('is not a piece whose top is higher than that, however thin the piece is', () => {
+    expect(furnitureSegmentsForWalk([piece({ bottom: 0, top: 201 })])).toHaveLength(4)
+    expect(furnitureSegmentsForWalk([piece({ bottom: 150, top: 250 })])).toHaveLength(4)
+    expect(furnitureSegmentsForWalk([piece({ bottom: 500, top: 520 })])).toHaveLength(4)
+  })
+
+  it('still passes under a piece whose underside is at the headroom', () => {
+    expect(furnitureSegmentsForWalk([piece({ bottom: 2000, top: 2300 })])).toEqual([])
+  })
+})
+
+describe('chimneySegmentsForWalk', () => {
+  it('gives the four sides of a stack, with plan north as world -Z', () => {
+    expect(chimneySegmentsForWalk([stack({ bottom: 0, top: 2700 })])).toEqual([
+      { start: { x: 1000, z: -2000 }, end: { x: 1610, z: -2000 } },
+      { start: { x: 1610, z: -2000 }, end: { x: 1610, z: -2610 } },
+      { start: { x: 1610, z: -2610 }, end: { x: 1000, z: -2610 } },
+      { start: { x: 1000, z: -2610 }, end: { x: 1000, z: -2000 } },
+    ])
+  })
+
+  it('blocks with a stack that comes up through the floor', () => {
+    expect(chimneySegmentsForWalk([stack({ bottom: -450, top: 2700 })])).toHaveLength(4)
+  })
+
+  it('gives nothing for a stack that ends no more than a step above the floor', () => {
+    expect(chimneySegmentsForWalk([stack({ bottom: -450, top: 200 })])).toEqual([])
+  })
+
+  it('gives nothing for a stack that begins at the headroom', () => {
+    expect(chimneySegmentsForWalk([stack({ bottom: 2000, top: 2700 })])).toEqual([])
+  })
+})

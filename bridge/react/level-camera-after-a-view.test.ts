@@ -118,7 +118,7 @@ function walkFrom(camera: PerspectiveCamera): WalkFrameContext {
     collisionInputs: {
       walls: [],
       openings: [],
-      furnitureSegments: [],
+      solidSegments: [],
       radius: WALK_RADIUS_MM,
       floorElevationMm: 0,
     },
