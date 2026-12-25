@@ -25,6 +25,7 @@ sourceFiles:
     editor/plan/furniture-inspector.tsx,
     editor/plan/opening-inspector.tsx,
     editor/plan/plan-view.tsx,
+    editor/plan/use-opening-resizing.ts,
     editor/plan/room-name-editor.tsx,
     editor/elements/pitch-entry.ts,
     editor/elements/use-following-text.ts,
@@ -84,9 +85,10 @@ few habits of the editor.
 
 4. **Picking a unit keeps an entry that is not applied yet.** The number is written again in the new
    unit and still waits for Enter or blur. If the user changes nothing more, the exact length that
-   was typed is applied, not the rounded text. An unreadable text goes back to the stored value, as
-   before. A press on or beside the unit buttons leaves the focus in the field. A live field keeps
-   the rule of ADR-0294: the press ends its edit.
+   was typed is applied, not the rounded text. That also holds after several units in a row, and
+   when the rounded text looks the same as the stored value. An unreadable text goes back to the
+   stored value, as before. A press on or beside the unit buttons leaves the focus in the field. A
+   live field keeps the rule of ADR-0294: the press ends its edit.
 
 5. **The degree fields of the site hold text.** Latitude and longitude are read when they are applied,
    and a text that is no number stays, marked, with a sentence that says what to type. North bearing
@@ -94,8 +96,10 @@ few habits of the editor.
 
 6. **A press on the plan ends the edit of the focused field first.** The value goes to the element it
    was typed for, and the undo step comes before the step of the press. This holds for each tool and
-   each kind of element, because the plan does it once, before any tool sees the press. The 3D view
-   selects and places when the pointer goes up, after the blur, so it needs nothing.
+   each kind of element, because the plan does it once, before any tool sees the press. A drag that
+   begins with this press starts from the element with its new value, so a drag of one side of a
+   window leaves the other side where the typed width put it. The 3D view selects and places when
+   the pointer goes up, after the blur, so it needs nothing.
 
 7. **Escape gives back the stored value.** ADR-0294 has this for live fields. The other text fields of
    the inspector and the site ignored Escape, and after decision 6 a user needs a way to drop an
@@ -108,8 +112,9 @@ few habits of the editor.
 9. **A stored record that holds only an empty name gives way.** Such records are in files that exist.
    They bind after every other record, and a reader shows the room as one without a name. No file is
    changed when it is opened, and there is no schema step: a new version would lock older builds out
-   of the file for a value that a reader can simply skip. The empty name is the mark. A record with no
-   field at all does not give way, because it may be kept for a reason of its own.
+   of the file for a value that a reader can simply skip. The mark is a stored name with no text in
+   it. A record with no field at all, or one whose name was cleared, does not give way, because it
+   may be kept for a reason of its own.
 
 10. **A key with the value undefined counts as an absent key** when a dispatch compares the document
     before and after. Clearing a field that is already empty then changes nothing, adds no undo step,

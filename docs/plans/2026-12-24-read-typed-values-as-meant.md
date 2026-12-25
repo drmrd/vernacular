@@ -34,18 +34,18 @@
 
 ## Work in other lanes
 
-- `feat/finish-one-room` and `feat/give-a-room-its-own-finish` change `updateRoomRecord` and `holdsAnyField` in `room-commands.ts`, add `empty-room-record.ts`, and edit ADR-0203 and the format specification near the lines of this branch. Keep the edits of cycles 9 and 10 small. The empty records that lane keeps have no `name` key, so cycle 9 does not touch them.
+- `feat/finish-one-room` and `feat/give-a-room-its-own-finish` change `updateRoomRecord` and `holdsAnyField` in `room-commands.ts`, add `empty-room-record.ts`, and edit ADR-0203 and the format specification near the lines of this branch. Keep the edits of cycles 9 and 10 small. That lane keeps an empty record while a finish names it, or while its room would bind to another record without it. Once cycle 9 has landed, such a record holds `name: undefined` after its name is cleared, until the file is saved and opened again. It must not give way: only a string with no text marks a record that does.
 - The same lane adds `use-inspector-key.ts`, which keeps the inspector of a room mounted when its first field gives it another id. Do not build that here. The tests of cycle 3 use a room that has a record.
 - `fix/keep-user-data-safe` owns `room-sub-purpose-editor.tsx` and its key. Do not touch them.
 - The stone sill lane adds length fields to `editor/elements/opening/opening-inspector.tsx`, and the building period lane edits `tool-rail.tsx` and `room-inspector.tsx`. Merge by hand; the rule for a new field is decision 3.
 
 ## Review Focus
 
-1. Cycle 4: the exact length is applied only while the text is the one the unit change wrote. One typed character ends that.
+1. Cycle 4: the exact length is applied only while the text is the one the unit change wrote. One typed character ends that. A second unit change starts from the exact length too, and not from the rounded text.
 2. Cycle 4: `preventDefault` must not stop a unit button from being pressed when the focus is somewhere else, or with the keyboard.
 3. Cycle 5: neither coordinate is ever sent with a number that is not in the fields. An empty partner is not 0.
-4. Cycle 8: the press that ends the edit may also start a drag of the same element. The drag must use the element as it is after the commit.
-5. Cycle 9: a record with no fields at all keeps its place in the binding order.
+4. Cycle 8: the press that ends the edit may also start a drag of the same element. The drag must use the element as it is after the commit. The jamb drag of an opening does not do so today.
+5. Cycle 9: a record with no fields at all, or with `name: undefined`, keeps its place in the binding order.
 6. Cycle 10: `[undefined]` and `[]` are different lists.
 
 ---
@@ -138,8 +138,8 @@
   9. A fraction chip that a rule refuses shows its sentence; after the opening changes (another width through the session, or another type) the sentence is gone.
   10. `NameField`: Tab through an unedited field calls nothing; an edited one calls once for Enter followed by blur; a new `name` replaces an unedited text and leaves an edited one.
 - **Sweeps and fixtures in the same step:** `editor/elements/furniture/furniture-inspector.test.tsx`: "mounts the fields again when the name of the piece changes" becomes "shows the new name when the name of the piece changes" with the same input element. Delete `editor/plan/furniture-inspector-key.test.ts`; case 6 and that test cover what it held. `Current`: `room-name-editor.test.tsx` with its composing test, `furniture-inspector-composing.test.tsx`, `opening-inspector-fraction-chips.test.tsx`, `widest-opening-width.test.tsx`.
-- **Implementer may touch:** new `editor/plan/name-field.tsx`; `editor/plan/furniture-inspector.tsx`, `editor/plan/room-name-editor.tsx`, `editor/plan/opening-inspector.tsx`, `editor/plan/furniture-inspector-key.ts` (delete); `editor/elements/{opening/opening-inspector,wall/wall-inspector,room/room-inspector,furniture/furniture-inspector}.tsx`.
-- **GREEN approach:** key the opening, wall, and furniture fields by the element id alone. The name and ceiling editors of a room get no key: the id of a room can change under an edit, and `Inspector` mounts another room anew. `NameField` is the present furniture `NameField` over `useFollowingText`, with `isComposingKey`; `RoomNameEditor` renders it. `DimensionField` keeps a chip refusal with the `Opening` it was refused on and shows it only while that object is current, as `use-press-refusal.ts` does. Rewrite the comments that explain the remount.
+- **Implementer may touch:** new `editor/plan/name-field.tsx` with its story `editor/plan/name-field.stories.tsx`; `editor/plan/furniture-inspector.tsx`, `editor/plan/room-name-editor.tsx`, `editor/plan/opening-inspector.tsx`, `editor/plan/furniture-inspector-key.ts` (delete); `editor/elements/{opening/opening-inspector,wall/wall-inspector,room/room-inspector,furniture/furniture-inspector}.tsx`.
+- **GREEN approach:** key the opening, wall, and furniture fields by the element id alone. The name and ceiling editors of a room get no key: the id of a room can change under an edit, and `Inspector` mounts another room anew. `NameField` is the present furniture `NameField` over `useFollowingText`, with `isComposingKey`; `RoomNameEditor` renders it. `DimensionField` keeps a chip refusal with the `Opening` it was refused on and shows it only while that object is current, as `use-press-refusal.ts` does. Rewrite the comments that explain the remount. The story lands in the same commit as `NameField`: `scripts/story-coverage/story-coverage.test.ts` fails for a component module with no story beside it, so run that test in this cycle.
 - **Commits:** `test: keep the focus and the unit of a field after its value is applied`, `fix: keep the unit and the focus of a field when its value is applied`.
 - [ ] RED, GREEN, BLUE
 
@@ -162,9 +162,11 @@
   10. No edit: press `cm`, Tab: nothing is sent, and the text is the stored value in cm.
   11. After a press on a unit button the input still has the focus if it had it. A press with the focus in another field picks the unit too, and so does Space on a focused unit button.
   12. An edit is pending after a unit change and `valueMm` changes from elsewhere: the text stays.
-- **Sweeps and fixtures in the same step:** `length-field-units-change.test.tsx`, "records no commit when focus leaves the field after a unit was picked over an edit", pins the defect: rename it and expect one commit of 2000. `Current`: "re-expresses a freshly typed value on a unit change without committing", "shows the new value when it changes after the unit was switched following a rejected entry", and all `length-field-*.test.tsx`, the live ones above all.
+  13. Imperial, `in` picked: type `8 1/16`, press `ft` (shows "0.672"), press `in`, Tab: one commit of 204.7875.
+  14. 1524 stored, `cm` picked: type 152.44, press `mm` (shows "1524", as the stored value would), Tab: one commit of 1524.4.
+- **Sweeps and fixtures in the same step:** `length-field-units-change.test.tsx`, "records no commit when focus leaves the field after a unit was picked over an edit", pins the defect: rename it and expect one commit of 2000. `Current`: "re-expresses a freshly typed value on a unit change without committing", "shows the new value when it changes after the unit was switched following a rejected entry", "shows the stored length, not the rounded one, in another unit" in `length-field-shown-text.test.tsx`, and all `length-field-*.test.tsx`, the live ones above all.
 - **Implementer may touch:** `editor/plan/use-length-entry.ts`, `editor/plan/length-field.tsx`, one new module beside them for the pending length.
-- **GREEN approach:** remove the flag. In a field that is not live, the mouse press on the unit area calls `preventDefault` when the input of this field has the focus. `changeUnit` writes the length again in the new unit and keeps `edited`; it holds the exact millimeters together with the text it wrote, and a commit uses them while the text is still that one. Unreadable text falls back to the stored value and ends the edit; an emptied field with `onClear` stays empty and edited. A live field calls `live.leave()` and does not prevent the press.
+- **GREEN approach:** remove the flag. In a field that is not live, the mouse press on the unit area calls `preventDefault` when the input of this field has the focus. `changeUnit` writes the length again in the new unit and keeps `edited`; it holds the exact millimeters together with the text it wrote. While the text is still that one, both the next `changeUnit` and a commit take those millimeters, and a commit does so before it asks `showsValue`. When they equal `valueMm`, nothing is sent and the stored text is shown: a user who typed the shown text again and picked another unit changed nothing. Typing, a settled commit, a change of the unit system, and anything else that shows the stored value clear them; a refused commit keeps them with the text. Unreadable text falls back to the stored value and ends the edit; an emptied field with `onClear` stays empty and edited. A live field calls `live.leave()` and does not prevent the press.
 - **Commits:** `test: keep a typed length through a unit change and a press beside the units`, `fix: store a typed length after the unit is changed or the unit area is pressed`.
 - [ ] RED, GREEN, BLUE
 
@@ -197,8 +199,8 @@
   8. In the tool rail with a live session: Enter in "Latitude", "Longitude", "North bearing (degrees)", and "Timezone" keeps the focus and the input element; undo shows the value from before in each.
   9. Tab through all fields with no edit sends nothing, and Enter over an unedited latitude of a site with no location sends nothing.
 - **Sweeps and fixtures in the same step:** `site-editor.test.tsx` lines 24 to 38: `toHaveValue('42.36')`, `'-71.06'`, `'90'` as text. `site-editor.stories.tsx`: the same two in the play function. The composing test keeps its cases; check that its Enter follows an edit. `e2e/tests/environment-panel.spec.ts` uses `fill`, which works on a text input.
-- **Implementer may touch:** `editor/metadata/site-editor.tsx`, new `editor/metadata/coordinate-entry.ts` and one new module for the text field of the site; new `editor/plan/plain-decimal.ts`; `editor/plan/angle-field.tsx` (import only); `editor/shell/tool-rail.tsx`.
-- **GREEN approach:** each field holds text through `useFollowingText`, shown with the design system's `Field` as "Ground level" beside it is. A location commit reads both texts, sends once when both are numbers and `isSiteLocation` allows them, and then settles both; otherwise the edits stay pending. North bearing is `AngleField` with its own label. Share the signed decimal pattern of `angle-field.tsx` through `plain-decimal.ts`. Remove `siteEditorKey` and its comment. `LabeledNumberInput` goes away.
+- **Implementer may touch:** `editor/metadata/site-editor.tsx`, new `editor/metadata/coordinate-entry.ts`, new `editor/metadata/site-text-field.tsx` with its story `editor/metadata/site-text-field.stories.tsx`; new `editor/plan/plain-decimal.ts`; `editor/plan/angle-field.tsx` (import only); `editor/shell/tool-rail.tsx`.
+- **GREEN approach:** `SiteTextField` holds the text of latitude, longitude, and timezone through `useFollowingText`, shown with the design system's `Field` as "Ground level" beside it is. A location commit reads both texts, sends once when both are numbers and `isSiteLocation` allows them, and then settles both; otherwise the edits stay pending. North bearing is `AngleField` with its own label. Share the signed decimal pattern of `angle-field.tsx` through `plain-decimal.ts`. Remove `siteEditorKey` and its comment. `LabeledNumberInput` and `LabeledTextInput` go away. The story of `SiteTextField` shows a plain and a refused text and lands in the same commit; run `scripts/story-coverage/story-coverage.test.ts` in this cycle too.
 - **Commits:** `test: type the coordinates and the north bearing of a site as text`, `fix: take a minus sign in the site coordinates and show the north bearing as typed`.
 - [ ] RED, GREEN, BLUE
 
@@ -232,8 +234,8 @@
   4. `LengthField`: type a value, press another unit, press Escape: the stored value in the new unit.
   5. An Escape with no edit sends nothing and changes nothing.
   6. A live length field still discards its edit.
-- **Sweeps and fixtures in the same step:** none.
-- **Implementer may touch:** `editor/plan/use-length-entry.ts`, `editor/plan/angle-field.tsx`, `editor/plan/name-field.tsx`, the text field module of cycle 5.
+- **Sweeps and fixtures in the same step:** `editor/plan/length-field-without-live-edit.test.tsx` and `editor/plan/angle-field-without-live-edit.test.tsx`, the first test of each, pin the opposite. Take the Escape step and "and keeps its text on Escape" out of them: the pause still sends nothing and keeps the text, and Enter still sends once. Cases 1 to 5 replace what they said about Escape. `Current`: `editor/elements/pitch-field-without-live-edit.test.tsx`, because the product uses only `LivePitchField` and this cycle does not touch `PitchField`.
+- **Implementer may touch:** `editor/plan/use-length-entry.ts`, `editor/plan/angle-field.tsx`, `editor/plan/name-field.tsx`, `editor/metadata/site-text-field.tsx`.
 - **GREEN approach:** each field has a function that shows the stored text and ends the edit (`showStored`, `settleOn(shown)`); call it on Escape after the `isComposingKey` check. Live handlers come last in the spread and stay as they are.
 - **Commits:** `test: give back the stored value on Escape in an inspector field`, `fix: drop an entry that is not applied on Escape`.
 - [ ] RED, GREEN, BLUE
@@ -254,9 +256,13 @@
   7. Type a name, press Escape, place the next piece: the first keeps its old name.
   8. A refused width (0) and a press: the press still places the next piece, and the first keeps its width.
   9. The focus on a button of the page stays there through a press with `fireEvent`: only a text entry is ended.
-- **Sweeps and fixtures in the same step:** none expected. Tests that press the plan with a focused field are in `editor/shell/`; run `editor/shell` and `editor/plan` once after the change.
-- **Implementer may touch:** `editor/plan/plan-view.tsx` (one import, one call), new `editor/plan/end-focused-entry.ts`.
-- **GREEN approach:** a function that blurs `document.activeElement` when `isTextEntry` says it is one. Call it first in the canvas `onPointerDown` (in `useReportedPointer`), before `oneDragAtATime` sees the press. The blur reaches the field's own handler, so nothing new commits. If case 6 shows that a drag still reads the element from the last render, make the drag read it from the session, as `resolveMoveTarget` does, and do not add a delay.
+  10. Under Select with a window selected: type a wider "Width" with no Enter, press on one of its jamb handles where the plan still draws it, and drag. The other jamb stays where the typed width put it. Do it for each jamb. Undo gives the typed width, and undo again the width from before.
+
+  Case 10 is the one that catches a drag of the element as it was drawn last. Case 6 cannot: the move of a piece sends only a position, which a typed width does not change.
+
+- **Sweeps and fixtures in the same step:** none expected. Tests that press the plan with a focused field are in `editor/shell/`; run `editor/shell` and `editor/plan` once after the change. `Current`: `use-opening-resizing-live.test.tsx` and `drag-and-resize-opening-beside-a-bay.test.tsx`.
+- **Implementer may touch:** `editor/plan/plan-view.tsx` (one import, one call), new `editor/plan/end-focused-entry.ts`, `editor/plan/use-opening-resizing.ts`.
+- **GREEN approach:** a function that blurs `document.activeElement` when `isTextEntry` says it is one. Call it first in the canvas `onPointerDown` (in `useReportedPointer`), before `oneDragAtATime` sees the press. The blur reaches the field's own handler, so nothing new commits. In `use-opening-resizing.ts`, `grabJamb` takes the width and the position from the opening in `session.getProject()`, which it already reads as `model`, after `keptOnHostWall` with the walls of its floor, as `resolveMoveTarget` does for a move. `resolveResize` then works from those and not from `opening.width` and `opening.center` of the scene node, which only finds the handle and names the opening. A press on an opening that is gone from the project takes nothing. The other drags need no change: they send positions only, or read the session at the press. Do not add a delay.
 - **Commits:** `test: apply a typed entry before a press on the plan acts`, `fix: store the entry of the focused field before a press on the plan`.
 - [ ] RED, GREEN, BLUE
 
@@ -281,17 +287,17 @@
 - **RED cases:**
   1. A room with no record, `setRoomName(target, '')`: the outcome is `unchanged` and there is no record. The same with `'   '`.
   2. A record with only a name, cleared: the record is gone; undo brings it back.
-  3. A record with a name and a purpose, name cleared: it has no `name` key.
+  3. A record with a name and a purpose, name cleared: its `name` is undefined, and the purpose is kept.
   4. A stored record `{ name: '', purpose: 'kitchen' }`, purpose cleared: the record is gone.
   5. A room divided by a partition; the west part gets and loses a name, the east part is "Kitchen". Remove the partition: the room is "Kitchen". Do it with the west part larger, and with the west record first.
   6. A document that already holds an empty record for the west part (`name: ''`, nothing else) and "Kitchen" for the east part: after the partition is removed the room is "Kitchen", and the empty record is still in the list, unbound.
   7. `bindRoomRecords`: a record that holds only an empty name loses to one with a name that matches fewer faces, and to one that matches by its anchor only. It still binds when no other record wants the room.
-  8. `bindRoomRecords`: a record with no field at all, and one with `{ name: '', ceilingHeight: 2700 }`, keep their place in the order.
+  8. `bindRoomRecords`: a record with no field at all, one with `name: undefined` and nothing else, and one with `{ name: '', ceilingHeight: 2700 }` keep their place in the order.
   9. A room whose record holds `name: ''` has no name in the scene graph, and the SVG export writes its area alone.
   10. `roomNameOf(' Pantry ')` is `' Pantry '`: a name is stored as typed.
 - **Sweeps and fixtures in the same step:** none expected; grep `name: ''` in the room fixtures. `Current`: `room-records.test.ts`, "prefers the earlier record when two records tie", and `tests/format/room-records-*.test.ts`.
 - **Implementer may touch:** new `core/model/room-name.ts`, `core/index.ts` if it is needed outside, `core/commands/handlers/room-commands.ts`, `core/topology/room-records.ts`, `core/topology/rooms.ts`.
-- **GREEN approach:** the handler patches `roomNameOf(params.name)`, and `holdsAnyField` reads the name through it. `bindRoomRecords` runs its present steps over the other records first, then over the records that hold only an empty name, on the rooms that are left; `unbound` stays in input order. `mergeOverride` sets a name only when `roomNameOf` gives one, which corrects the plan label and the export at once.
+- **GREEN approach:** the handler patches `roomNameOf(params.name)`, and `holdsAnyField` reads the name through it. `bindRoomRecords` runs its present steps over the other records first, then over the records that hold only an empty name, on the rooms that are left. Such a record has a string with no text as its `name` and no other field with a value; the key alone is no sign of it. `unbound` stays in input order. `mergeOverride` sets a name only when `roomNameOf` gives one, which corrects the plan label and the export at once.
 - **Commits:** `test: read an empty room name as no name`, `fix: keep an empty room name from taking the room of a named record`.
 - [ ] RED, GREEN, BLUE
 
@@ -300,12 +306,13 @@
 - **Behavior:** decision 10. No undo step appears, and redo stays.
 - **Kind:** red-green-blue.
 - **Test files:** `core/commands/clear-empty-field.test.ts` (new, over `dispatcherFor`), `core/commands/dispatch-unchanged.test.ts`.
-- **Public signatures:** `dispatcher.dispatch(command)` gives `{ status: 'unchanged' }`; `history()`, `canUndo()`, `canRedo()`; `setRoomPurpose`, `setRoomSubPurpose`, `setRoomPeriod`, `setRoomStyle`, `setRoomCeilingHeight`, each `(target, value | undefined)`.
+- **Public signatures:** `dispatcher.dispatch(command)` gives `{ status: 'unchanged' }`; `history()`, `canUndo()`, `canRedo()`; `setRoomPurpose`, `setRoomSubPurpose`, `setRoomPeriod`, `setRoomStyle`, `setRoomCeilingHeight`, each `(target, value | undefined)`; `setRoomName(target, name: string)`.
 - **RED cases:**
   1. A record that holds only a name; clear each of the five fields: `unchanged`, no history entry, and the record has no new key.
   2. Rename the room, undo, clear its purpose: `canRedo()` is true and redo gives the new name.
   3. Clearing a field that has a value is still one step.
   4. On the shelf of `dispatch-unchanged.test.ts`: a handler that replaces a record by the same record plus a key with undefined is `unchanged`; one that turns `[]` into `[undefined]` is not; one that turns `{ a: 1 }` into `{ b: 1 }` is not; nor is one that turns `{ a: undefined }` into `{ a: 1 }`.
+  5. A record that holds only a purpose: `setRoomName(target, '')` and `setRoomName(target, '  ')` are `unchanged`, add no history entry, and keep redo. A user gets there by typing a letter into an empty "Name", deleting it, and pressing Enter.
 - **Sweeps and fixtures in the same step:** none expected; grep tests of `core/commands` for an applied outcome of a clear on an empty field.
 - **Implementer may touch:** `core/commands/same-content.ts`.
 - **GREEN approach:** compare records over the keys that have a value other than undefined on either side; compare lists by length and item. `sameFields` keeps its signature, since `floor-changes.ts` uses it for floors.
@@ -323,7 +330,7 @@ The coordinator does this part. `test(e2e):` commits are exempt from the commit-
   2. A new journey: place a library piece, type a name with no Enter, place the next one, select the first, and read the name. This is the only check of the real order of `pointerdown` and blur.
   3. Extend `e2e/tests/furniture-inspector-focus.spec.ts`: type a name, press Enter and Backspace, and the piece is still there. The same for "Width" of a window with `cm` picked.
   4. Press beside the unit buttons after typing a length, then click elsewhere: the length is stored. Run it in WebKit too, where a button takes no focus from a click.
-- **Story pictures expected to move** (linux, through the refresh workflow): `Editor/SiteEditor`, both stories, because the three number fields take the look of "Ground level"; stories of the tool rail or the whole shell that show the Site section. Furniture, opening, room, and wall inspector stories must not move. A picture outside this list needs an explanation before it is committed.
+- **Story pictures expected to move** (linux, through the refresh workflow): `Editor/SiteEditor`, both stories, because the three degree fields and "Timezone" take the look of "Ground level"; stories of the tool rail or the whole shell that show the Site section. The stories of `NameField` and `SiteTextField` are new and need their first pictures. Furniture, opening, room, and wall inspector stories must not move. A picture outside this list needs an explanation before it is committed.
 - **Issues:** check #1684 against cycle 5, and close it only if nothing of it is left. #1761 stays open.
 - **When `feat/give-a-room-its-own-finish` has landed:** a name typed for a room with no record must keep the focus after Enter. Add that case to `inspector-keeps-field.test.tsx` in the branch that lands second, and take the first known limit out of ADR-0319.
 
