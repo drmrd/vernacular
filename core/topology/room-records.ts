@@ -161,23 +161,25 @@ export function bindRoomRecords(
     boundRecords.add(recordIndex)
     recordByRoom.set(roomIndex, recordId)
   }
-  const givesWay = records.map(holdsOnlyAnEmptyName)
   const candidates = admittedCandidates(rooms, records, facetHosts).sort(byPriority)
-  for (const turnOfEmptyNames of [false, true]) {
+  const bindTurn = (takesPart: (recordIndex: number) => boolean): void => {
     for (const { recordIndex, recordId, roomIndex } of candidates) {
-      if (givesWay[recordIndex] !== turnOfEmptyNames) continue
+      if (!takesPart(recordIndex)) continue
       if (!boundRecords.has(recordIndex) && !recordByRoom.has(roomIndex)) {
         assign(recordIndex, recordId, roomIndex)
       }
     }
     records.forEach((record, recordIndex) => {
-      if (givesWay[recordIndex] !== turnOfEmptyNames || boundRecords.has(recordIndex)) return
+      if (!takesPart(recordIndex) || boundRecords.has(recordIndex)) return
       const roomIndex = rooms.findIndex(
         (room, index) => !recordByRoom.has(index) && holdsAnchor(room, record),
       )
       if (roomIndex >= 0) assign(recordIndex, record.id, roomIndex)
     })
   }
+  const givesWay = records.map(holdsOnlyAnEmptyName)
+  bindTurn((recordIndex) => !givesWay[recordIndex])
+  bindTurn((recordIndex) => givesWay[recordIndex] === true)
   const unbound = records.filter((_, index) => !boundRecords.has(index)).map((record) => record.id)
   return { recordByRoom, unbound }
 }
