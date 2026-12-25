@@ -2,6 +2,7 @@ import { useRef, type Dispatch, type SetStateAction } from 'react'
 import { type ElementKindRegistry, type PlanBounds, type Point, type SceneGraph } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { catchDistanceMm } from './catch-distance'
 import { useElementKinds } from './element-kinds-context'
 import { resolveMarqueeSelection } from './marquee-selection'
 import { planClickTarget } from './plan-click-target'
@@ -66,7 +67,8 @@ function applyClick(
   kinds: ElementKindRegistry,
   click: { world: Point; shift: boolean },
 ): void {
-  const hit = planClickTarget(selectablesOf(deps, kinds), click.world)
+  const catchMm = catchDistanceMm(deps.viewport)
+  const hit = planClickTarget(selectablesOf(deps, kinds), click.world, catchMm)
   if (hit === null) {
     if (!click.shift) {
       deps.selection.clear()

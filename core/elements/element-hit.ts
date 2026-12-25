@@ -24,6 +24,11 @@ export interface ElementHitFields<Node extends ElementSceneNode = ElementSceneNo
    * there: a kind's deriver gives no node for an element with nothing to place.
    */
   bounds(node: Node): PlanBounds
+  /**
+   * The box around everything `hitTest` hits with no tolerance, for a kind where that reaches past
+   * `bounds`.
+   */
+  hitBounds?(node: Node): PlanBounds
   /** Millimeters from the point to the element, 0 inside an area, `null` for a miss. */
   hitTest(node: Node, point: Point, tolerance: number): number | null
   /** True when the element shares any part with the rectangle. */

@@ -1,6 +1,11 @@
 import type { ElementRef, Point } from '../../core'
-import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { planHitTest, type PlanSelectables } from './plan-hit-test'
+
+/** Where a pointer is on the plan, and how far around it an element is caught, in millimeters. */
+export interface PlanPick {
+  readonly world: Point
+  readonly catchMm: number
+}
 
 /**
  * The element a bare click selects: the hit of the highest kind priority, so a piece of
@@ -8,6 +13,10 @@ import { planHitTest, type PlanSelectables } from './plan-hit-test'
  * selectables name the nodes that are not drawn, which a click falls through. Returns null
  * when the point lands on nothing selectable.
  */
-export function planClickTarget(selectables: PlanSelectables, world: Point): ElementRef | null {
-  return planHitTest(selectables, world, DEFAULT_HIT_TOLERANCE_MM)
+export function planClickTarget(
+  selectables: PlanSelectables,
+  world: Point,
+  catchMm: number,
+): ElementRef | null {
+  return planHitTest(selectables, world, catchMm)
 }

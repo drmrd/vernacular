@@ -1,6 +1,6 @@
-import { distanceToSegment, pathEnd, pathStart, type Point, type WallSceneNode } from '../../core'
+import { distanceToWallBody, type Point, type WallSceneNode } from '../../core'
 
-/** A click within this many millimeters of a wall centerline selects it. */
+/** The keyboard, which has no pointer, reaches a wall within this many millimeters of its centerline. */
 export const DEFAULT_HIT_TOLERANCE_MM = 150
 
 export function hitTestWalls(
@@ -11,10 +11,9 @@ export function hitTestWalls(
   let bestId: string | null = null
   let bestDistance = tolerance
   for (const wall of walls) {
-    const path = wall.path
-    const distance = distanceToSegment(point, pathStart(path), pathEnd(path))
+    const distance = distanceToWallBody(wall, point, tolerance)
     // <= so that on equal distance the later (more recently drawn) wall wins.
-    if (distance <= bestDistance) {
+    if (distance !== null && distance <= bestDistance) {
       bestDistance = distance
       bestId = wall.id
     }

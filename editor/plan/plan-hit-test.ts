@@ -58,7 +58,7 @@ export function planHitTest(
   const index = buildSpatialIndex(
     candidates.map(({ kind, node }, position) => ({
       id: String(position),
-      bounds: kind.bounds(node),
+      bounds: kind.hitBounds?.(node) ?? kind.bounds(node),
     })),
   )
   const nearIds = new Set(index.queryPoint(point, tolerance))

@@ -53,10 +53,10 @@ function projectOntoWall(point: Point, wall: WallSceneNode): FaceProjection {
 
 /**
  * The nearer face of the closest wall a plan pointer addresses, or null when the
- * pointer is past every wall. A pointer within `tolerance` of a face (measured from
- * the offset face line at the wall's effective assembly thickness, so ADR-0160's
- * poche does not count against the band) and between the wall's endpoints picks
- * that wall; ties resolve to the nearer face.
+ * pointer is past every wall. A pointer between the faces of a wall (at its
+ * effective assembly thickness) or up to `tolerance` beyond a face line, and between
+ * the wall's endpoints, picks that wall and the face on the pointer's side of the
+ * centerline.
  */
 export function hitTestWallFace(
   walls: readonly WallSceneNode[],
@@ -72,7 +72,7 @@ export function hitTestWallFace(
       continue
     }
     const side = signed >= 0 ? 'left' : 'right'
-    const faceDistance = Math.abs(Math.abs(signed) - effectiveWallThickness(wall) * HALF)
+    const faceDistance = Math.max(0, Math.abs(signed) - effectiveWallThickness(wall) * HALF)
     if (faceDistance <= bestDistance) {
       bestDistance = faceDistance
       best = { wallId: rawWallId(wall), side }

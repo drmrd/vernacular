@@ -9,6 +9,7 @@ import {
 import { useSelection, type EditorSession } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
+import { catchDistanceMm } from './catch-distance'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
@@ -82,7 +83,7 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 
 /** What a press on the selection takes: a ghost of it in place, or null off the selection. */
 function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionDrag | null {
-  const { graph, hiddenNodeIds, selectedIds, tool, preferences } = deps
+  const { graph, hiddenNodeIds, selectedIds, tool, viewport, preferences } = deps
   const kinds = useElementKinds()
   const editors = useElementEditors()
   return (press) => {
@@ -90,7 +91,10 @@ function useGrabSelection(deps: SelectionMoveDeps): (press: Point) => SelectionD
       return null
     }
     const scene = { graph, kinds, editors, hiddenNodeIds }
-    const ghost = selectionGrabGhost(scene, selectedIds, press)
+    const ghost = selectionGrabGhost(scene, selectedIds, {
+      world: press,
+      catchMm: catchDistanceMm(viewport),
+    })
     if (ghost === null) {
       return null
     }

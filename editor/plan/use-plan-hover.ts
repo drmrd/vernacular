@@ -1,6 +1,7 @@
 import { useState, type PointerEvent } from 'react'
 import { elementKey, type SceneGraph } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
+import { catchDistanceMm } from './catch-distance'
 import { useElementKinds } from './element-kinds-context'
 import { hoverTarget } from './hover-target'
 import { eventToWorld } from './plan-pointer'
@@ -41,7 +42,7 @@ export function usePlanHover(deps: PlanHoverDeps): PlanHover {
       // hoverTarget returns an element or null; its key is the id the renderer highlights.
       const hover = hoverTarget(
         { graph: deps.graph, kinds, hiddenNodeIds: deps.hiddenNodeIds },
-        world,
+        { world, catchMm: catchDistanceMm(deps.viewport) },
         deps.selectedIds,
       )
       setHoveredId(hover === null ? undefined : elementKey(hover))
