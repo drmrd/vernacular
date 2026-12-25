@@ -1,7 +1,7 @@
 import { readStoredFacts } from '../../core'
 import type { AssetCache } from '../asset-cache'
-import { secondDocumentFileVersion } from '../project-files/project-file-name'
-import { DOCUMENT_ENTRY_NAME, assetEntryName, isContentHash } from './archive-layout'
+import { isDocumentPath } from '../documents/stored-files'
+import { assetEntryName, isContentHash } from './archive-layout'
 import { isSidecarPath } from './sidecar-paths'
 import { zipFolder } from './zip-codec'
 import type { FolderEntries } from './zip-codec'
@@ -10,10 +10,6 @@ import type { FolderEntries } from './zip-codec'
 export interface UncheckedCopy {
   readonly bytes: Uint8Array
   readonly includedAssets: number
-}
-
-function isDocumentPath(path: string): boolean {
-  return path === DOCUMENT_ENTRY_NAME || secondDocumentFileVersion(path) !== undefined
 }
 
 function isCopiedPath(path: string): boolean {
