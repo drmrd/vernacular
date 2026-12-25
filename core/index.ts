@@ -1237,6 +1237,7 @@ export type { ProjectPalette } from './model/types'
 export type {
   BrickSize,
   PorchPart,
+  PorchSurfaceRef,
   RoomSurfaceKind,
   RoomSurfaceRef,
   SurfaceRef,
