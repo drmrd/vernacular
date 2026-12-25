@@ -1,6 +1,14 @@
 import { test, expect } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
-import { chooseDrafting } from './live-pane-frames'
+import {
+  closeControl,
+  drawRoomWithOpenings,
+  expectSameView,
+  openWithKey,
+  walkToDoor,
+} from './journeys/close-openings-support'
+import { inspectorOf } from './live-pane'
+import { chooseDrafting, waitForLiveCanvasReady } from './live-pane-frames'
 import { drawnSceneCanvas, stableFrame } from './scene-helpers'
 
 // Exercises the live three-dimensional pane's navigation (orbit drag and walk keys).
@@ -15,6 +23,10 @@ import { drawnSceneCanvas, stableFrame } from './scene-helpers'
 //
 // The cases are about navigation and not about a style. A project opens in daylight, which draws
 // slowly under a software renderer, so each case selects Drafting before the pane first mounts.
+
+const ROOM_NAME = 'Seaward dresser'
+// A held key moves the walker frame by frame, so each letter is down for a few frames.
+const TYPING_DELAY_MS = 60
 
 test.describe('Live three-dimensional navigation', () => {
   test('orbit drag changes the settled frame', async ({ page }) => {
@@ -65,5 +77,41 @@ test.describe('Live three-dimensional navigation', () => {
 
     const walked = await stableFrame(canvas)
     expect(walked.equals(standing)).toBe(false)
+  })
+
+  // The letters W, A, S, D, E, and R are the keys of the walk, and this name holds all of them.
+  test('a room name typed during a walk moves neither the walker nor a door', async ({ page }) => {
+    await page.goto('/')
+    await webFontsSettled(page)
+    const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
+    test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+    test.slow()
+    await chooseDrafting(page)
+    await drawRoomWithOpenings(page)
+    const canvas = await waitForLiveCanvasReady(page)
+    await page.getByRole('radio', { name: 'Select', exact: true }).click()
+    const room = page.getByRole('option', { name: /^Room \d+,/ })
+    await room.focus()
+    await page.keyboard.press('Enter')
+    const name = inspectorOf(page).getByRole('textbox', { name: 'Name', exact: true })
+    await expect(name).toBeVisible()
+    const atTheDoor = await walkToDoor(page, canvas)
+
+    await name.click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type(ROOM_NAME, { delay: TYPING_DELAY_MS })
+
+    await expect(name).toHaveValue(ROOM_NAME)
+    await expect(closeControl(page)).toBeDisabled()
+    const afterTyping = await stableFrame(canvas)
+    await expectSameView(page, 'the walker before and after a room name is typed', {
+      first: atTheDoor,
+      second: afterTyping,
+    })
+
+    // The door is within reach, so the same letter opens it once the focus has left the field.
+    await page.keyboard.press('Enter')
+    await name.blur()
+    await openWithKey(page, canvas, await stableFrame(canvas))
   })
 })
