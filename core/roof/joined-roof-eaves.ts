@@ -29,10 +29,14 @@ interface OtherBody extends PlacedRoofBody {
   boxFacesInCutFrame: () => BoxFaces
 }
 
-/** The convex regions where another body hides a level surface, and that body's place in the pass. */
+/**
+ * The convex regions where another body hides a level surface, the regions where it hides one at any
+ * other height above the elevation of the body being cut, and its place in the pass.
+ */
 interface HidingBody {
   order: number
   regions: Point[][]
+  regionsAt: (height: number) => Point[][]
   boxFacesInCutFrame: () => BoxFaces
 }
 
@@ -62,12 +66,18 @@ function hidingBodiesAtLevel(
   others: readonly OtherBody[],
   height: number,
 ): HidingBody[] {
-  const plane = { base: placed.elevation + height, gradient: { x: 0, y: 0 } }
-  return others.map((other) => ({
-    order: other.order,
-    regions: regionsHiddenFrom(placed, plane, other),
-    boxFacesInCutFrame: other.boxFacesInCutFrame,
-  }))
+  return others.map((other) => {
+    const regionsAt = (level: number): Point[][] => {
+      const plane = { base: placed.elevation + level, gradient: { x: 0, y: 0 } }
+      return regionsHiddenFrom(placed, plane, other)
+    }
+    return {
+      order: other.order,
+      regions: regionsAt(height),
+      regionsAt,
+      boxFacesInCutFrame: other.boxFacesInCutFrame,
+    }
+  })
 }
 
 /** Whether the body holds the plan just outside the fascia, to the right of it, at the span's middle. */
@@ -178,21 +188,57 @@ function footOf({ corners: [first, second, third, fourth] }: RoofEaveEnd): Segme
 }
 
 /**
- * Where the body has an eave end of its own on the foot's line. An end of the body that faces the
- * other way gives a reversed span.
+ * The spans of the foot where the body has an eave end of its own. An end of the body that faces the
+ * other way or lies past the foot on its line gives a reversed span.
  */
 function spansWithOwnEnd(foot: Segment, body: HidingBody): SegmentSpan[] {
   return body
     .boxFacesInCutFrame()
     .eaveEnds.flatMap((other) => fractionsAlong(foot, footOf(other)) ?? [])
+    .map((end) => ({ from: Math.max(0, end.from), to: Math.min(1, end.to) }))
 }
 
 /**
- * The spans of the eave end's foot that the body hides: those inside its regions and those on a
- * side of one. On a side, the body either closes the end from outside or has removed the box behind
- * it, except where it has an end of its own there at another height. The two ends then close one
- * opening together, so neither hides the other. An end that both bodies have closes one box under
- * both roofs, so the body with the lower order keeps it whole and the other gives it up.
+ * The point of the edge from `start` to `end` over or under the plan point between them. At an end
+ * it is that end exactly, so an end that nothing cuts does not change.
+ */
+function edgePointAt(start: RoofPoint, end: RoofPoint, point: Point): RoofPoint {
+  const fraction = distance(start, point) / distance(start, end)
+  return atHeight(point, start.height * (1 - fraction) + end.height * fraction)
+}
+
+/**
+ * Whether the body hides the eave end over its full height at the middle of the span: just above the
+ * bottom edge and just below the top edge.
+ */
+function holdsFullHeight(body: HidingBody, eaveEnd: RoofEaveEnd, span: SegmentSpan): boolean {
+  const [first, second, third, fourth] = eaveEnd.corners
+  const foot = footOf(eaveEnd)
+  const middle = (span.from + span.to) / 2
+  const point = pointBetween(foot.from, foot.to, middle)
+  const edgeHeights = [
+    edgePointAt(first, second, point).height,
+    edgePointAt(fourth, third, point).height,
+  ]
+  const holdsAt = (height: number): boolean =>
+    body
+      .regionsAt(height)
+      .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
+      .some((held) => held.from <= middle && middle <= held.to)
+  return (
+    holdsAt(Math.min(...edgeHeights) + ROOF_LINE_SAMPLE_MM) &&
+    holdsAt(Math.max(...edgeHeights) - ROOF_LINE_SAMPLE_MM)
+  )
+}
+
+/**
+ * The spans of the eave end's foot that the body hides: those inside its regions, and those on a
+ * side of one where it covers the full height of the end. There it closes the end from outside or
+ * has removed the box behind it. A body that covers only the lower part leaves the box open above
+ * it, so the end stays. The end also stays where the body has an end of its own at another height:
+ * the two close one opening together, so neither hides the other. An end that both bodies have
+ * closes one box under both roofs, so the body with the lower order keeps it whole and the other
+ * gives it up.
  */
 function footSpansHiddenBy(
   eaveEnd: RoofEaveEnd,
@@ -210,20 +256,13 @@ function footSpansHiddenBy(
       { from: span.to, to: 1 },
     ]
     // A reversed span takes nothing away here, so an end that faces the other way keeps nothing.
-    return spansOutside(foot, [...outsideSpan, ...spansWithOwnEnd(foot, body)])
+    return spansOutside(foot, [...outsideSpan, ...spansWithOwnEnd(foot, body)]).filter((part) =>
+      holdsFullHeight(body, eaveEnd, part),
+    )
   }
   return body.regions
     .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
     .flatMap(hiddenParts)
-}
-
-/**
- * The point of the edge from `start` to `end` over or under the plan point between them. At an end
- * it is that end exactly, so an end that nothing cuts does not change.
- */
-function edgePointAt(start: RoofPoint, end: RoofPoint, point: Point): RoofPoint {
-  const fraction = distance(start, point) / distance(start, end)
-  return atHeight(point, start.height * (1 - fraction) + end.height * fraction)
 }
 
 /** The parts of the eave end that no other body hides, each with its corners in the same order. */

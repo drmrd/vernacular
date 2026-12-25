@@ -459,11 +459,14 @@ Each body is treated as a solid:
 A point of one body's roof plane is hidden when it lies inside the solid of another body. The
 visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits,
 the fascias, and the eave ends. An eave end is cut along its bottom edge by the regions at the
-height halfway up its lower upright side. A part on the side of such a region goes too, because the
-other body either closes the box there from outside or has replaced it. The exception is where the
-other body has its own eave end on the same line, facing the same way, and the two share some height
-without being the same face, as when two roofs with slightly different plates stop on one rake line.
-Both ends stay there, because neither covers the whole opening alone. When two bodies have the same
+height halfway up its lower upright side. A part on the side of such a region goes too when the
+other body covers the full height of the end at the middle of that part, because that body then
+closes the box there from outside or has replaced it. Where it covers only the lower part of the
+end, as when a lower wing is flush with a gable wall, the end stays, because the box is open above
+the other body. The end also stays where the other body has its own eave end on the same line, facing
+the same way, and the two share some height without being the same face, as when two roofs with
+slightly different plates stop on one rake line. Both ends stay there, because neither covers the
+whole opening alone. When two bodies have the same
 eave end, as at an outer corner of an L-shaped porch, the one that comes first in the pass order
 keeps it (ADR-0323).
 The bodies of all floors and all porches go into the same pass, with their heights turned into
