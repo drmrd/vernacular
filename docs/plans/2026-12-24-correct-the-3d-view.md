@@ -41,7 +41,7 @@
 3. A porch on the lowest story, over a basement, or beside a split level derives exactly as today (Task 4).
 4. The depth range never moves the camera, and an empty model leaves it alone (Task 6).
 5. The baked model frees what it replaces, and a model with no skeleton passes through untouched (Task 7).
-6. No path asks for a broken model file on every edit (Task 10).
+6. No path asks for a broken model file on every edit or every floor switch (Task 10).
 
 ---
 
@@ -65,7 +65,7 @@
 
 - **Behavior:** decision 1. A gable wall node lists convex parts of its ground strip, each corner with its own bottom and top.
 - **Test file:** `core/scene/roof-gable-wall-parts.test.ts` (new).
-- **Implementer may touch:** new `core/roof/gable-wall-parts.ts`; `core/scene/roof-gable-walls.ts`; `core/scene/roof-scene-node.ts` (pass the bodies on); `core/roof/roof-hidden-regions.ts` only to reuse `eaveHeightPlane`; `core/index.ts` (type exports).
+- **Implementer may touch:** new `core/roof/gable-wall-parts.ts`; `core/scene/roof-gable-walls.ts`; `core/scene/roof-scene-node.ts` (pass the bodies on); `core/roof/roof-hidden-regions.ts` only to export `clipBelow` and its `HeightComparison` (`eaveHeightPlane` and `HeightPlane` are exported already); `core/roof/joined-gable-end-walls.ts` only to export `leavesWallTo` and `holds`; `core/index.ts` (type exports).
 - **Public signatures:**
 
   ```ts
@@ -97,11 +97,13 @@
   - Square gable roof: each piece gives one part of four corners. Both faces have the heights of the piece's ends, so the outside and inside corner at one distance along the edge are equal.
   - Skewed gable: outline (0,0), (10000,0), (10000,6000), (0,4000), eaves on the first and third side. Every corner of every part has as its top the lower of the two planes, each `2700 + 0.5 * distance` from its eave line. Some part has an outside and an inside top that differ.
   - Tiling, for each case above: the areas of the parts add up to the strip where the elevation has pieces, less the ground of the skewed case where the roof is not above the plate; no two parts overlap, and `outside` and `inside` sides lie on the two face lines and every other side is `end`.
-  - Gable that ends on another roof: main roof 10000 by 6000 with gables east and west; cross gable with x from 3000 to 7000, y from -1000 to 1000, gables on its short sides, both on one floor. The wall at y = 1000 has bottom 3171.5 at its inside face and 3228.5 at its outside face where the main roof forms the bottom. No corner has its top below its bottom.
+  - Gable that ends on another roof: main roof 10000 by 6000 with gables east and west; cross gable with x from 3000 to 7000, y from -1000 to 1000, gables on the sides y = -1000 and y = 1000, eaves on x = 3000 and x = 7000, both on one floor with plates at 2700. The wall at y = 1000 has bottom 3171.5 at its inside face and 3228.5 at its outside face where the main roof forms the bottom. No corner has its top below its bottom.
+  - The same pair with the plate of the cross gable at 3000: the bottoms at y = 1000 stay 3171.5 and 3228.5, and each top is `3000 + 0.5 * distance` from the eave line of the cross gable.
+  - The same pair with both plates at 2700, the main roof on a floor at elevation 0 and the cross gable on a floor at elevation 300: the bottoms are 2871.5 and 2928.5 above the floor of the cross gable.
   - A gable end with no piece in the elevation (hidden by the other roof, or left to the other body of a shared line) still gives no wall.
   - Porch with a gable roof: parts of 114 mm on the edge line.
 - **Sweeps and fixtures in the same RED step:** hand-built `GableWallNode` objects; grep `centerOffset:` and `gableWalls:` in `core`, `engine`, `bridge`, `editor`. Tests that spread a derived node need nothing.
-- **GREEN approach:** for each piece of the elevation, take the rectangle from `fromMm` to `toMm` over the strip. Collect the own planes, and the bodies whose outline holds the middle of the piece on the edge line, less those that leave the wall (the rule in `joined-gable-end-walls.ts`). The bottom surface is the plate or the lowest plane of such a body, whichever is highest; the planes run on past the other outline, so half of a wall never drops to the plate. Cut the rectangle by the lines where one surface passes another (`halfPlaneBelow`, `clipConvexPolygon`), cut away the ground where the top is below the bottom, drop a part that nowhere rises above its bottom by more than `LENGTH_TOLERANCE_MM`, and name the sides by their distance from the edge line. Restricting the parts to the pieces keeps the rule for where a wall stands in one place.
+- **GREEN approach:** for each piece of the elevation, take the rectangle from `fromMm` to `toMm` over the strip. Collect the own planes, and the bodies whose outline holds the middle of the piece on the edge line, less those that leave the wall (`holds` and `leavesWallTo` from `joined-gable-end-walls.ts`; do not copy the rule). The bottom surface is the plate or the lowest plane of such a body, whichever is highest; the planes run on past the other outline, so half of a wall never drops to the plate. Cut the rectangle by the lines where one surface passes another. Do this on world `HeightPlane`s with `clipBelow` from `roof-hidden-regions.ts`: each plane through `eaveHeightPlane`, the plate as a level plane at the floor elevation plus the plate height, and the host elevation taken off the finished corner heights. Do not use `halfPlaneBelow` between bodies: it knows neither plate height nor floor elevation. `clipBelow` also handles two parallel planes, which `clipConvexPolygon` alone cannot. Where two surfaces are the same plane, own planes included, the first one takes the ground (`sharedIsBelow` is true only for the earlier one), so no part is made twice. Cut away the ground where the top is below the bottom, drop a part that nowhere rises above its bottom by more than `LENGTH_TOLERANCE_MM`, and name the sides by their distance from the edge line. Restricting the parts to the pieces keeps the rule for where a wall stands in one place.
 - **Commits:** `test: expect a gable wall to follow the roof planes across its thickness` / `fix: derive the shape of a gable wall across its thickness from the roof planes over it`
 - [ ] RED, GREEN, BLUE
 
@@ -118,7 +120,7 @@
   - The outside and the inside face still give their surface when picked, the outside takes the finish of the wall under it, and the texture coordinates still come from the frame.
   - The top keeps the depth bias of its role. A wall with an empty `parts` list builds no mesh.
   - Each part is a closed solid: every edge of its triangles is used twice, compared by position and without the triangles that have no area.
-- **Sweeps and fixtures in the same RED step:** every reader of `pieces` on a node moves to `parts`: the override helper and the flat-piece test in `engine/scene/roof-gable-builder.test.ts` (an empty `parts` list replaces the flat piece), `middleOfGableWall` in `engine/scene/porch-cover-builder.test.ts`, `core/scene/roof-gable-walls.test.ts`, `heightAt` and `wallsHolding` in `core/scene/roof-node-gable-wall-on-shared-line.test.ts`, the five corner tops in `bridge/react/two-plane-roof-harness-fixtures.test.ts`. Grep `gableWalls` in tests for others. Tests of `GableEndWall.pieces` in `core/roof/` stay as they are.
+- **Sweeps and fixtures in the same RED step:** every reader of `pieces` on a node moves to `parts`: the override helper and the flat-piece test in `engine/scene/roof-gable-builder.test.ts` (an empty `parts` list replaces the flat piece), "puts the faces of a 230 mm wall under the edge 115 mm on each side of the edge line" and "moves the wall to the inside of the edge by its center offset" in the same file, `middleOfGableWall` in `engine/scene/porch-cover-builder.test.ts`, `core/scene/roof-gable-walls.test.ts`, `heightAt` and `wallsHolding` in `core/scene/roof-node-gable-wall-on-shared-line.test.ts`, the five corner tops in `bridge/react/two-plane-roof-harness-fixtures.test.ts`. The two named tests override only `thickness` and `centerOffset` on a derived node, which changes nothing once the mesh comes from `parts`. They derive the node instead from a floor with a 230 mm wall under the east edge, centered on the edge in the first and with its outer face on the edge in the second; the expected x ranges stay. Grep `gableWalls` in tests for others. Tests of `GableEndWall.pieces` in `core/roof/` stay as they are.
 - **GREEN approach:** replace the face lines by a walk over the corners and sides of a part: the cap is the polygon at the tops, `outside` and `inside` sides give the two faces, `end` sides and the polygon at the bottoms (facing down) give `junction`. Keep the corner order of the part, which starts at the outside of `from`. A part without an outside or inside side gives an empty section; check that an empty section keeps the group numbers.
 - **Commits:** `test: expect no part of a gable wall to stand above the roof` / `fix: cut the top of a gable wall to the roof slope across its thickness`
 - [ ] RED, GREEN, BLUE
@@ -237,9 +239,10 @@
   - The selection outline of a piece lies on its drawn box.
   - The normals turn with the pose: a face that points along world x after the turn has a normal along x.
   - The parsed model holds no skinned mesh, and its meshes keep names and materials. The mesh without a skin is the same object with the same geometry. Parsing a model with no skin gives the same tree as today.
+  - The same rigged box with its positions stored as normalized 16-bit integers (`KHR_mesh_quantization`) fills its footprint and height. Stored values run from -1 to 1 and a skinned mesh ignores the transform of its own node, so the scale back to meters goes into the inverse bind matrices. The pose moves the box past 1, where a value written back as an integer would wrap.
   - The replaced geometry and the skeleton are disposed. A model whose posed shape is flat still rejects with `UnusableFurnitureModelError`.
 - **Sweeps and fixtures in the same RED step:** none. A model with bare morph targets and no skin is outside this task.
-- **GREEN approach:** in `parseFurnitureModel`, before `hasUsableGeometry`: update the world matrices, and for each skinned mesh make a plain mesh with a cloned geometry whose positions come from `getVertexPosition` and whose normals and tangents take the blended bone matrix, normalized. Drop the skin and morph attributes, compute the box and sphere again, move over name, transform, children, `userData`, and material, put it in the place of the old one, and dispose the old geometry and the skeleton once all meshes are done, since meshes can share both. Bones stay as empty nodes.
+- **GREEN approach:** in `parseFurnitureModel`, before `hasUsableGeometry`: update the world matrices, and for each skinned mesh make a plain mesh with a cloned geometry whose positions come from `getVertexPosition` and whose normals and tangents take the blended bone matrix, normalized. Write the posed positions, normals, and tangents into new `Float32BufferAttribute`s. Do not write into the cloned attributes, which can be normalized integers or interleaved. Drop the skin and morph attributes, compute the box and sphere again, move over name, transform, children, `userData`, and material, put it in the place of the old one, and dispose the old geometry and the skeleton once all meshes are done, since meshes can share both. Bones stay as empty nodes.
 - **Commits:** `test: expect every copy of a rigged furniture model in its own place` / `fix: fix a rigged furniture model in its rest pose when it is read`
 - [ ] RED, GREEN, BLUE
 
@@ -249,14 +252,14 @@
 - **Test file:** `engine/scene/selection-outline-of-moving-parts.test.ts` (new).
 - **Implementer may touch:** `engine/scene/selection-outline.ts`.
 - **Public signatures (all exist):** `createSelectionOutlineGroup()`, `reconcileSelectionOutline(root, selectedIds, group)`, `applyOpeningPose(root, node, pose)`; support in `engine/scene/opening-motion-test-support.ts` (`singleSwingDoor`, `doubleHungWindow`, `rootWith`, `fillOf`, `worldBoxOf`, `expectSameBox`).
-- **RED cases:** put the root and the outline group in one scene, group first and then root first. After each step call `scene.updateMatrixWorld()` once, as the renderer does for a frame.
+- **RED cases:** put the root and the outline group in one scene, group first and then root first. After each step call `scene.updateMatrixWorld()` once, as the renderer does for a frame. Then read the outline from the `matrixWorld` that each line has at that moment, applied to its positions, as `outlineOf` in `selection-outline-band.test.ts` does, but without the `group.updateMatrixWorld(true)` of that helper. Do not use `worldBoxOf` or `Box3.setFromObject` on the outline: both update its matrices, so they would hide an outline that is one frame late. Read the outline before the box of the door; `worldBoxOf` is right for the door's meshes.
   - Select the shut door, then swing it open: the world box of the outline equals that of the door's meshes. Swing it shut: again.
   - Stop halfway through: equal. This is the last frame of a movement, so an outline one frame late fails.
   - Select a door that is already open: equal.
   - Double-hung window, one sash raised: equal, and the outline of the fixed parts has not moved.
   - Clearing the selection removes the lines and disposes their geometry. A selected wall has the outline of today.
 - **Sweeps and fixtures in the same RED step:** none.
-- **GREEN approach:** each line keeps its source mesh and takes its world matrix when its own is updated: bring the source up to date with `updateWorldMatrix(true, false)`, then copy `matrixWorld`. No frame callback in the bridge, so the order of the callbacks does not matter. The aim outline stays as it is.
+- **GREEN approach:** each line keeps its source mesh and takes its world matrix when its own is updated: bring the source up to date with `updateWorldMatrix(true, false)`, then copy `matrixWorld`. Override both `updateMatrixWorld` and `updateWorldMatrix` of the line: the renderer calls the first, and measuring code calls the second, which would otherwise write the line's own stale matrix over the copy. No frame callback in the bridge, so the order of the callbacks does not matter. The aim outline stays as it is.
 - **Commits:** `test: expect the selection outline to follow a door that opens` / `fix: move the selection outline with the part that it traces`
 - [ ] RED, GREEN, BLUE
 
@@ -271,19 +274,22 @@
   // bridge/react/text-entry.ts, moved from editor/plan/keyboard-guard.ts
   export function isTextEntry(target: EventTarget | null): boolean
   export function isToggleInput(target: EventTarget | null): target is HTMLInputElement
+  // new, for the walk keys
+  /** Whether the target is a field that takes letters: a text entry, and not a radio, checkbox, or range input. */
+  export function takesLetters(target: EventTarget | null): boolean
   ```
 
   `walkKeyHandlers(session): { onKeyDown, onKeyUp }` as today. `WalkCameraControls` is mounted as in `bridge/react/walk-frame-step.test.tsx`.
 
 - **RED cases:** walk mode on, a text field beside the view. The events are real `KeyboardEvent`s that bubble from the focused element.
   - W, A, S, D, E, and R typed in a text field, a text area, a list, and an editable region: the walker does not move over the next frames, no door toggles, none closes, and the event is not prevented. After focus returns to the page, W walks.
-  - With a checkbox, a radio button, or an ordinary button in focus, W walks.
+  - With a checkbox, a radio button, a range slider, or an ordinary button in focus, W walks. The Time of day and Cloud cover sliders keep the focus after a drag, and a user can change the light during a walk.
   - Command+S, Control+R, and Alt+D do nothing. Shift+W walks.
   - W held, then Command pressed: the walk stops. Browsers send no key release for W while Command is held, so the test sends none. The walk stays stopped after Command is released.
   - W held, then a click puts the focus in a field and W is released there: the walk stops.
   - Losing the window focus still stops the walk.
 - **Sweeps and fixtures in the same RED step:** `editor/plan/keyboard-guard.test.ts` keeps its cases and import path. The handler tests in `walk-camera-controls.test.ts` pass event objects; give them a `target` if they lack one.
-- **GREEN approach:** `onKeyDown` first clears the movement flags when the pressed key is Meta, Control, or Alt, then returns when a modifier is held or the target takes letters (`isTextEntry` and not `isToggleInput`). `onKeyUp` always clears its flag. The frame request in `startWalk` may stay. Do not copy the guard: the editor imports it from `bridge`.
+- **GREEN approach:** `onKeyDown` first clears the movement flags when the pressed key is Meta, Control, or Alt, then returns when a modifier is held or `takesLetters(target)` is true. `isTextEntry` and `isToggleInput` keep their answers for the editor, where a slider still owns its keys. `onKeyUp` always clears its flag. The frame request in `startWalk` may stay. Do not copy the guard: the editor imports it from `bridge`.
 - **Commits:** `test: expect walk keys to do nothing in text fields and with a modifier held` / `fix: keep walk keys away from text fields and browser shortcuts`
 - [ ] RED, GREEN, BLUE
 
@@ -314,12 +320,13 @@
   - Cache: a failed model that is retried goes to `loading`, then `ready`, with a notice each time the status settles. It can fail again and be retried again. `retry` of an unknown or ready hash does nothing. `retry` during a load that fails runs one more load; during a load that succeeds, none. `request` of a failed hash still loads nothing. `retryFailed` keeps the limit on loads at one time. Nothing happens after `dispose`.
   - Source: `put` calls the listeners after the file can be read and the item is listed, also when the same file is put again. An unsubscribed listener is not called. A `put` that fails calls nobody.
   - Hook, with a stand-in registry that first misses and then has the bytes: two pieces of one missing model fail; the library reports the hash; both get the model, with one load. A report of another hash loads nothing.
-  - Hook: a new piece with a failed model asks once more. Moving, renaming, or removing a piece, and a render with the same graph, ask nothing. The same after the first graph of a project.
+  - Hook: a new piece with a failed model asks once more; two new pieces of that model ask once together. A new piece whose model has no entry yet, or is still loading, causes one load and not two, also when that load fails. Moving, renaming, or removing a piece, and a render with the same graph, ask nothing. The same after the first graph of a project.
+  - Hook: showing another floor and coming back, or switching to the whole building and back, asks nothing for a model that failed before. In these cases the other floor has pieces of other models only. When a floor that was never shown has a piece of the failed model, its first showing asks once and later ones ask nothing.
   - Hook: the window event `online` asks again for the failed models in the project.
   - Hook: a file that cannot be parsed is read once for each such event, never in a loop.
   - Unmounting removes both subscriptions. Without a library provider the hook works as today.
 - **Sweeps and fixtures in the same RED step:** objects typed as `UserLibrary` (grep `UserLibrary` and `useUserAssetSource` in tests, stories, and `app/`). Most tests use the real `UserSource` and need nothing. `use-furniture-model-cache.test.tsx` renders without a provider and stays.
-- **GREEN approach:** a failed entry keeps its reference, so `retry` needs only the hash. A small set in the cache state holds the hashes to try again after the load in flight. The hook subscribes in the effect that makes the cache. In the graph effect it compares the ids of the pieces with those of the last graph and retries the model of each new piece; the first graph has nothing failed. `UserSource` calls the listeners as the last step of `put`.
+- **GREEN approach:** a failed entry keeps its reference, so `retry` needs only the hash. A small set in the cache state holds the hashes to try again after the load in flight. The hook subscribes in the effect that makes the cache. The graph it receives holds only the shown floor or the whole building (`use-framed-scene.ts`), so comparing with the last graph would ask again on every floor switch. Keep the set of every piece id seen since the cache was made, start it again with a new cache, and never take an id out. In the graph effect, first retry the model of each id that is not in the set, and only when its entry is `failed` at that moment, then add the ids, then `request` as today, which loads a model that has no entry. A model in flight gets no retry here, or a broken file would be read twice. `UserSource` calls the listeners as the last step of `put`.
 - **Commits:** `test: expect a failed furniture model to load after its file arrives` / `fix: load a failed furniture model again when its file or the connection comes back`
 - [ ] RED, GREEN, BLUE
 
@@ -329,11 +336,11 @@
 
 **Pictures.** Refresh for darwin and linux only what moves, after looking at each difference. Expected, not run: `scene-every-roof-building`, `scene-every-roof-building-rear`, and `scene-joined-roofs` (a gable that ends on another roof), and porch scenes with a gable end that ends on the house roof. No fixture has a porch on an upper story, a high shed gable, or a visible underside of a finished roof, so no baseline guards Tasks 1, 3, and 4. Add one scene for them: an invented two-story house with a finished shed roof seen from below the eave, one gable that is not square, and a porch on each story, `scene-shed-roof-upper-porch-webgl.png`, with its fixture in `bridge/react/` and its entry in `e2e/tests/scene-visual-regression.spec.ts`. Porch floors, story pictures, and the plan do not change.
 
-**Browser journeys.** `e2e/tests/scene-camera-presets.spec.ts`: Top down, then an orbit drag, then a walk, has a level horizon. `e2e/tests/scene-navigation.spec.ts`: in split view during a walk, type a room name with the letters w, a, s, d, e, r; the walker and the doors stay, and the name is complete. A second journey imports a missing model file and sees the red box replaced without a reload (a file made for the test). Run `scene-camera-fit`, `scene-camera-controls`, `scene-orbit-pivot-holds`, `scene-furniture-model-swap`, and `journeys/scene-view-switch-keeps-state` as they are.
+**Browser journeys.** `e2e/tests/scene-camera-presets.spec.ts`: Top down, then an orbit drag, then a walk, has a level horizon. `e2e/tests/scene-navigation.spec.ts`: in split view during a walk, type a room name with the letters w, a, s, d, e, r; the walker and the doors stay, and the name is complete. A second journey imports a missing model file and sees the gray box of the failed model replaced without a reload (a file made for the test). Run `scene-camera-fit`, `scene-camera-controls`, `scene-orbit-pivot-holds`, `scene-furniture-model-swap`, and `journeys/scene-view-switch-keeps-state` as they are.
 
 **Order of the lanes.**
 
-- `wall-tops-under-roofs` changes `core/scene/roof-scene-node.ts`, `core/scene/porch-kind.ts` (cache key), and `core/roof/joined-gable-end-walls.ts`. Land it first if it is close; the overlap is small. When both are in, correct the sentence of ADR-0297, decision 12, with a note that names ADR-0322. Its rule that no wall stands above the roof can then include gable walls.
+- `wall-tops-under-roofs` changes `core/scene/roof-scene-node.ts`, `core/scene/porch-kind.ts` (cache key), and `core/roof/joined-gable-end-walls.ts`, where this plan only exports two functions. Land it first if it is close; the overlap is small. When both are in, correct the sentence of ADR-0297, decision 12, with a note that names ADR-0322. Its rule that no wall stands above the roof can then include gable walls.
 - `cladding-faces` changes `outsideFallback` to `outsideFallbacks` in `core/scene/roof-gable-walls.ts` and one line of `engine/scene/roof-gable-builder.ts`. The later lane takes that line into the new section code.
 - `roof-corrections` changes which edges are gables and none of these files.
 - `porch-finishes` lists a part only when the porch draws it, so an upper porch with no piers offers no Piers row. It edits `bridge/react/scene-selection.tsx`, which this plan leaves alone.

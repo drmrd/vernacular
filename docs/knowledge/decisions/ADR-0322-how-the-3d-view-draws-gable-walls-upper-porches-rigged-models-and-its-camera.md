@@ -69,7 +69,7 @@ mistakes, but some could not be corrected without deciding what the right pictur
   walker.
 - A rigged furniture model was cloned with the skeleton of the original, so a second copy was drawn
   in the place of the first or not at all.
-- A furniture model that failed to load once stayed a red box until the page was loaded again, also
+- A furniture model that failed to load once stayed a gray box until the page was loaded again, also
   after the missing file had been imported.
 
 ## Decision
@@ -123,7 +123,8 @@ mistakes, but some could not be corrected without deciding what the right pictur
     focus, or while Control, Command, or Alt is held.
 13. A model that failed is asked for again when its file is added to the user's library, when a new
     piece with that model is placed, and when the browser is online again. No other edit asks again,
-    so a broken file does not cause repeated requests.
+    so a broken file does not cause repeated requests. A piece counts as new the first time the view
+    shows it, so the first look at another floor can ask once more; going back and forth does not.
 
 ## Alternatives
 
