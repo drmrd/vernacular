@@ -19,7 +19,7 @@ export interface FurnitureModelCache<TModel> {
   request(ref: AssetReference): void
   /** Loads a failed model once more; for one still loading, once more if that load fails. */
   retry(contentHash: string): void
-  /** Loads every model that has failed once more. */
+  /** Loads every failed model once more; for each one still loading, once more if that load fails. */
   retryFailed(): void
   get(contentHash: string): ModelEntry<TModel> | undefined
   onChange(listener: () => void): () => void
@@ -143,9 +143,7 @@ function retryLoad<TModel>(state: CacheState<TModel>, contentHash: string): void
 }
 
 function retryFailedLoads<TModel>(state: CacheState<TModel>): void {
-  for (const entry of state.entries.values()) {
-    if (entry.status === 'failed') startLoad(state, entry.ref)
-  }
+  for (const contentHash of state.entries.keys()) retryLoad(state, contentHash)
 }
 
 function countReady<TModel>(state: CacheState<TModel>): number {
