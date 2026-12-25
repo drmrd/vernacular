@@ -71,12 +71,11 @@ describe('a side length typed for both sides of a canted bay', () => {
     },
   )
 
-  it.each<[string, Bay]>([['a bow', sampleBowBay({ side: 'negative' })]])(
-    'leaves %s as it was at either face',
-    (_name, bay) => {
-      for (const face of FACES) {
-        expect(typeBothSides(bay, face), face).toEqual(bay)
-      }
-    },
-  )
+  it('leaves a bow as it was at either face', () => {
+    const bay = sampleBowBay({ side: 'negative' })
+
+    for (const face of FACES) {
+      expect(typeBothSides(bay, face), face).toEqual(bay)
+    }
+  })
 })

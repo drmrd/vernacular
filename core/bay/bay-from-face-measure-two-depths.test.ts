@@ -115,14 +115,17 @@ describe('a measure typed on a skewed box bay at its outer face', () => {
     expectTyped(SKEWED_BOX.bay, row)
   })
 
-  it('gives equal sides one depth when a length is typed for both sides', () => {
-    const result = bayFromFaceMeasure(SKEWED_BOX.bay, HOST, {
+  it.each([
+    { ...SKEWED_BOX, depth: 610 },
+    { ...THIN_SKEWED_BOX, depth: 635 },
+  ])('gives equal sides one depth for a length typed for both sides of $name', (row) => {
+    const result = bayFromFaceMeasure(row.bay, HOST, {
       face: 'outer',
       measure: 'sides',
       value: 610,
     })
 
-    expect(result.depth).toBeCloseTo(610, DIGITS)
+    expect(result.depth).toBeCloseTo(row.depth, DIGITS)
     expect(result).not.toHaveProperty('endDepth')
     expect(result).not.toHaveProperty('endSideAngle')
     const [start, , end] = bayFaceMeasures(result, HOST, 'outer').facetLengths
@@ -136,19 +139,32 @@ describe('a measure typed on a skewed canted bay at its outer face', () => {
     expectTyped(SKEWED_CANTED.bay, row)
   })
 
-  it('gives both sides one length and one angle at the greater depth', () => {
-    const result = bayFromFaceMeasure(SKEWED_CANTED.bay, HOST, {
+  it.each([SKEWED_CANTED, SHALLOWER_END_CANTED])(
+    'gives both sides one length and one angle at the greater depth of $name',
+    ({ bay }) => {
+      const result = bayFromFaceMeasure(bay, HOST, { face: 'outer', measure: 'sides', value: 900 })
+
+      expectStored(result, { sideAngle: 51.349, depth: 702.872 })
+      expect(result).not.toHaveProperty('endSideAngle')
+      expect(result).not.toHaveProperty('endDepth')
+      const [start, , end] = bayFaceMeasures(result, HOST, 'outer').facetLengths
+      expect(start).toBeCloseTo(900, DIGITS)
+      expect(end).toBeCloseTo(900, DIGITS)
+    },
+  )
+
+  it('solves both depths again for one angle typed for both sides', () => {
+    const result = bayFromFaceMeasure(UNEQUAL_ANGLE_CANTED.bay, HOST, {
       face: 'outer',
-      measure: 'sides',
-      value: 900,
+      measure: 'angles',
+      value: 50,
     })
 
-    expectStored(result, { sideAngle: 51.349, depth: 702.872 })
+    expectStored(result, { sideAngle: 50, depth: 600.432, endDepth: 700.446 })
     expect(result).not.toHaveProperty('endSideAngle')
-    expect(result).not.toHaveProperty('endDepth')
-    const [start, , end] = bayFaceMeasures(result, HOST, 'outer').facetLengths
-    expect(start).toBeCloseTo(900, DIGITS)
-    expect(end).toBeCloseTo(900, DIGITS)
+    const { sideDepths } = bayFaceMeasures(result, HOST, 'outer')
+    expect(sideDepths.start).toBeCloseTo(597.81, DIGITS)
+    expect(sideDepths.end).toBeCloseTo(703.164, DIGITS)
   })
 })
 
