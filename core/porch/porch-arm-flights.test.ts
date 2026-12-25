@@ -80,6 +80,18 @@ describe('porchArmPlacement of an entry bay on a porch with a flight', () => {
     expect(joined(addArm(porch, ENTRY_BAY)).steps).toEqual([])
   })
 
+  it('keeps a flight on a front that the joining moves by 0.6 mm', () => {
+    const porch = frontPorch([flight('steps', 4000)])
+    const arm = corners([8000, -2000.6], [10000, -2000.6], [10000, -600], [8000, -600])
+
+    const { outline, steps } = joined(addArm(porch, arm))
+
+    expect(outline.find((edge) => edge.id === 'south')?.start.y).toBe(-2000.6)
+    expect(steps).toEqual([
+      { ...flight('steps', 4000), position: expect.closeTo(4000) as unknown as number },
+    ])
+  })
+
   it('refuses a rectangle inside the porch, which adds nothing to it', () => {
     const inside = corners([2000, -1500], [4000, -1500], [4000, -500], [2000, -500])
 
