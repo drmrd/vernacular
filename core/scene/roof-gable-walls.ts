@@ -2,9 +2,10 @@ import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
 import type { Floor, Point } from '../model/types'
 import type { GableEndWall } from '../roof/gable-end-walls'
+import type { StandingGableWall } from '../roof/gable-wall-miter'
 import { gableWallParts, type GableWallBodies, type GableWallPart } from '../roof/gable-wall-parts'
 import { edgeLineFrameBase, type SurfaceFrame } from './surface-frame'
-import { wallUnderEdge } from './wall-under-edge'
+import { wallUnderEdge, type WallUnderEdge } from './wall-under-edge'
 
 export type { GableWallCorner, GableWallPart, GableWallSide } from '../roof/gable-wall-parts'
 
@@ -32,18 +33,31 @@ function gableFrame(wall: GableEndWall, floor: Floor): SurfaceFrame {
   }
 }
 
-function gableWallNode(wall: GableEndWall, floor: Floor, bodies: GableWallBodies): GableWallNode {
-  const { roofId, edgeId } = wall
+/** An elevation on the strip of the wall under its edge, or on the edge line where there is none. */
+interface GableWallOnFloor extends StandingGableWall {
+  under: WallUnderEdge | undefined
+}
+
+function standOnFloor(wall: GableEndWall, floor: Floor): GableWallOnFloor {
   const under = wallUnderEdge(floor.walls, wall.from, wall.to)
   const strip = {
     thickness: under?.thickness ?? DEFAULT_WALL_THICKNESS_MM,
     centerOffset: under?.centerOffset ?? 0,
   }
+  return { wall, strip, under }
+}
+
+function gableWallNode(
+  { wall, strip, under }: GableWallOnFloor,
+  floor: Floor,
+  parts: readonly GableWallPart[],
+): GableWallNode {
+  const { roofId, edgeId } = wall
   const node: GableWallNode = {
     edgeId,
     from: wall.from,
     to: wall.to,
-    parts: gableWallParts(wall, strip, bodies),
+    parts,
     ...strip,
     outside: { kind: 'gable-wall', roofId, edgeId, side: 'outside' },
     inside: { kind: 'gable-wall', roofId, edgeId, side: 'inside' },
@@ -60,5 +74,8 @@ export function gableWallNodesOf(
   floor: Floor,
   bodies: GableWallBodies,
 ): GableWallNode[] {
-  return gableEndWalls.map((wall) => gableWallNode(wall, floor, bodies))
+  const walls = gableEndWalls.map((wall) => standOnFloor(wall, floor))
+  return walls.map((standing) =>
+    gableWallNode(standing, floor, gableWallParts(standing, walls, bodies)),
+  )
 }

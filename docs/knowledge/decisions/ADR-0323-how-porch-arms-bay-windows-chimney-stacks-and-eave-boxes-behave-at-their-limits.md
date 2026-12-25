@@ -123,10 +123,10 @@ No correction changes the plan file.
     has no fascia, and is closed at its sides. This settles the design question of #1298.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
     with a gable on the next edge. When both walls have the same bottom and top at the corner, their
-    faces end where they cross. The top of the side wall slopes and the top of the high wall is level,
-    so on the miter each wall is a little higher than the other on one side of the corner. The higher
-    wall keeps that part of its end face, and the rest is left out. If the heights differ at the
-    corner itself, each wall keeps its square end.
+    faces end where they cross. The roof slope cuts the tops of both walls (ADR-0322), so the tops
+    meet on the miter at one height. Each wall stays a closed solid there, and the two end faces
+    touch where nobody sees them. If the heights differ at the corner itself, each wall keeps its
+    square end.
 13. **The back of a gutter lining stands 1 mm inside the trough.** The front and the ends already
     did. When the gutter is as wide as the overhang, the back lies in the plane of the house wall
     and the two faces fight. The rule is the same for every width.
