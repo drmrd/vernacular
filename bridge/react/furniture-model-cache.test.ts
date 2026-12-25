@@ -224,12 +224,19 @@ describe('furniture model cache retry of a settled model', () => {
   })
 })
 
-describe('furniture model cache retry during a load', () => {
-  it('loads once more when a load fails that was retried while it ran', async () => {
+type GatedCache = ReturnType<typeof gatedCache>['cache']
+
+const RETRIES = [
+  ['retry', (cache: GatedCache) => cache.retry('h1')],
+  ['retryFailed', (cache: GatedCache) => cache.retryFailed()],
+] as const
+
+describe.each(RETRIES)('furniture model cache %s during a load', (_name, retry) => {
+  it('loads once more when the running load fails, however often it was asked', async () => {
     const { cache, request, settle, waiting, status } = gatedCache()
     request('h1')
-    cache.retry('h1')
-    cache.retry('h1')
+    retry(cache)
+    retry(cache)
     await flushMicrotasks()
     expect(waiting()).toEqual(['h1'])
 
@@ -241,10 +248,10 @@ describe('furniture model cache retry during a load', () => {
     expect(status('h1')).toBe('failed')
   })
 
-  it('loads no second time when a load that was retried while it ran succeeds', async () => {
+  it('loads no second time when the running load succeeds', async () => {
     const { cache, request, settle, waiting, status } = gatedCache()
     request('h1')
-    cache.retry('h1')
+    retry(cache)
 
     await settle('file')
 

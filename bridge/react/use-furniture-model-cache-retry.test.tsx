@@ -102,6 +102,15 @@ function showGraph(graph: SceneGraph, { provided = true, strict = false } = {}) 
 
 const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 0)))
 
+/** Holds every read that begins from now on, until the returned function is called. */
+function closeGate() {
+  let open = () => {}
+  stand.gate.opened = new Promise<void>((done) => {
+    open = done
+  })
+  return () => open()
+}
+
 async function showEach(view: ReturnType<typeof showGraph>, ...graphs: SceneGraph[]) {
   for (const graph of graphs) {
     view.show(graph)
@@ -158,10 +167,7 @@ describe('useFurnitureModelCache when a new piece is placed', () => {
   })
 
   it('reads the file once when a piece arrives while its model loads and then fails', async () => {
-    let open = () => {}
-    stand.gate.opened = new Promise<void>((done) => {
-      open = done
-    })
+    const open = closeGate()
     const view = showGraph(sceneOf(LAMP))
     view.show(sceneOf(LAMP, SECOND_LAMP))
 
@@ -224,6 +230,22 @@ describe('useFurnitureModelCache when the browser is online again', () => {
 
     await view.reaches('lamp', 'ready')
     expect([...stand.reads].sort()).toEqual(['lamp', 'lamp', 'sofa', 'sofa'])
+  })
+
+  it('asks again for a model whose load was running then and fails afterward', async () => {
+    const failFirstRead = closeGate()
+    const view = showGraph(sceneOf(LAMP))
+    await settle()
+    goOnline()
+    const answerSecondRead = closeGate()
+
+    failFirstRead()
+    await settle()
+    expect(stand.reads).toEqual(['lamp', 'lamp'])
+    stand.files.set('lamp', CUBE)
+    answerSecondRead()
+
+    await view.reaches('lamp', 'ready')
   })
 
   it('asks again where there is no user library', async () => {
