@@ -64,6 +64,31 @@ describe('bindRoomRecords with a record that holds only an empty name', () => {
     expect([...binding.recordByRoom]).toEqual([[0, 'named']])
   })
 
+  it('binds a named record first also when both match by their anchor only', () => {
+    const empty = record('empty', ['gone'], { name: '', anchor: INSIDE_FIRST_ROOM })
+    const named = record('named', ['gone'], { name: 'Kitchen', anchor: INSIDE_FIRST_ROOM })
+
+    const binding = bindRoomRecords([ROOM], [empty, named])
+
+    expect([...binding.recordByRoom]).toEqual([[0, 'named']])
+    expect(binding.unbound).toEqual(['empty'])
+  })
+
+  it.each([
+    { held: 'a name', fields: { name: 'Kitchen' } },
+    { held: 'only an empty name', fields: { name: '' } },
+  ])(
+    'gives no second room by its anchor to a record with $held bound by its faces',
+    ({ fields }) => {
+      const rooms = [ROOM, squareRoom(1, ['e'])]
+      const bound = record('bound', ['a'], { ...fields, anchor: { x: 12000, y: 2000 } })
+
+      const binding = bindRoomRecords(rooms, [bound])
+
+      expect([...binding.recordByRoom]).toEqual([[0, 'bound']])
+    },
+  )
+
   it('lists the records that found no room in input order', () => {
     const empty = record('empty', ['a'], { name: '' })
     const named = record('named', ['a'], { name: 'Kitchen' })
