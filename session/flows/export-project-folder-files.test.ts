@@ -34,6 +34,14 @@ async function folderThatDoesNotOpen(
   return directory
 }
 
+/** Makes every read of one file of the folder reject with the given message. */
+function rejectReadOf(directory: InMemoryDirectory, failingPath: string, message: string): void {
+  const read = directory.readFile.bind(directory)
+  vi.spyOn(directory, 'readFile').mockImplementation((path) =>
+    path === failingPath ? Promise.reject(new Error(message)) : read(path),
+  )
+}
+
 /** The files of the rescue copy of the folder project, by path. */
 async function rescueCopyOf(ports: TestPorts): Promise<ReadonlyMap<string, Uint8Array>> {
   const result = await exportProject(ports, undefined, { id: FOLDER_ID })
@@ -61,14 +69,24 @@ describe('the rescue copy of a project in a folder', () => {
   it('is made although another file of the folder cannot be read', async () => {
     const ports = createTestPorts()
     const directory = await folderThatDoesNotOpen(ports)
-    const read = directory.readFile.bind(directory)
-    vi.spyOn(directory, 'readFile').mockImplementation((path) =>
-      path === SCAN_PATH ? Promise.reject(new Error('The scan could not be read')) : read(path),
-    )
+    rejectReadOf(directory, SCAN_PATH, 'The scan could not be read')
 
     const files = await rescueCopyOf(ports)
 
     expect(files.get(DOCUMENT_PATH)).toEqual(notJsonBytes())
+  })
+
+  it('is not made, and says why, when a backup of the project cannot be read', async () => {
+    const ports = createTestPorts()
+    const directory = await folderThatDoesNotOpen(ports)
+    rejectReadOf(directory, BACKUP_PATH, 'The backup could not be read')
+
+    const result = await exportProject(ports, undefined, { id: FOLDER_ID })
+
+    expect(result).toEqual({
+      ok: false,
+      failure: { kind: 'export-failed', message: 'The backup could not be read' },
+    })
   })
 
   it('holds a second document file', async () => {
