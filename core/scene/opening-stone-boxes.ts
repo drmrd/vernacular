@@ -89,22 +89,33 @@ function plainUp(
   return part === 'sill' ? { min: bottom - height, max: bottom } : { min: head, max: head + height }
 }
 
+/** Whether the void of `other` lies clear of this opening's along the wall. */
+function isBeside(other: OpeningSceneNode, node: OpeningSceneNode): boolean {
+  return !overlap(voidAlong(other, node), voidAlong(node, node))
+}
+
+/** Whether a neighbor lies above or below the opening within the band `up`. */
+function isBlockedByNeighbor(
+  node: OpeningSceneNode,
+  up: OpeningFillExtent,
+  neighbors: readonly OpeningSceneNode[],
+): boolean {
+  return neighbors.some((other) => !isBeside(other, node) && overlap(voidUp(other), up))
+}
+
 /**
- * The stretches along the wall that the neighbors leave to a stone in the band `up`, or undefined
- * when one of them lies above or below the opening within that band. A void beside the opening
- * counts from where it touches the band, because windows of one height only touch each other's
- * sill and lintel bands.
+ * The stretches along the wall that the neighbors beside the opening leave to a stone in the band
+ * `up`. A void counts from where it touches the band, because windows of one height only touch
+ * each other's sill and lintel bands.
  */
 function stretchesBesideNeighbors(
   node: OpeningSceneNode,
   up: OpeningFillExtent,
   neighbors: readonly OpeningSceneNode[],
-): OpeningFillExtent[] | undefined {
+): OpeningFillExtent[] {
   const own = voidAlong(node, node)
-  const isBeside = (other: OpeningSceneNode) => !overlap(voidAlong(other, node), own)
-  if (neighbors.some((other) => !isBeside(other) && overlap(voidUp(other), up))) return undefined
   return neighbors
-    .filter((other) => isBeside(other) && touchOrOverlap(voidUp(other), up))
+    .filter((other) => isBeside(other, node) && touchOrOverlap(voidUp(other), up))
     .map((other) => upToMiddleOfGap(own, voidAlong(other, node)))
 }
 
@@ -115,10 +126,10 @@ function stoneOfPart(
   site: OpeningStoneSite,
 ): OpeningStone[] {
   const plain = plainUp(node, part, size.height)
-  const stretches = stretchesBesideNeighbors(node, plain, site.neighbors)
-  if (stretches === undefined) return []
+  if (isBlockedByNeighbor(node, plain, site.neighbors)) return []
 
   const halfLength = node.width / 2 + size.extension
+  const stretches = stretchesBesideNeighbors(node, plain, site.neighbors)
   const along = [site.reach, ...stretches].reduce(sharedExtent, {
     min: -halfLength,
     max: halfLength,
