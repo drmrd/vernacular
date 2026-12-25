@@ -231,7 +231,7 @@ No draft is left out. Three are wrong in a detail, and the plan differs from the
 
 ### Cycle 6: A tracing image that could not be stored is reported at once
 
-- **Behavior:** the image is placed and the user can trace on it, and one notice says that it is not stored (decision 6). Loading the same image again stores its bytes and places no second copy. A second copy is still placed when the image is already stored, when the target floor has none, when no decoded bitmap is left from an earlier load, or when `assets.has` rejects.
+- **Behavior:** the image is placed and the user can trace on it, and one notice says that it is not stored (decision 6). Loading the same image again stores its bytes and places no second copy. A second copy is still placed when the image is already stored, when the target floor has none, when no decoded bitmap is left from an earlier load, or when the store cannot say whether it holds the bytes and the new write works.
 - **Public signatures:** `loadImageFile(file: File, deps: { session, cache, assets, activeFloorId, notify }): Promise<void>`, unchanged. Notice: `This image could not be stored, so it will be missing after a reload. Free some storage space, then load the image again.`
 - **Test file:** `editor/plan/use-load-underlay-image.test.ts` (helper `loadPickedImage`).
 - **RED cases:** `assets.put` rejects: the underlay is on the floor and `notify` was called once with the sentence. The same image is loaded again with a `put` that works: the bytes are stored and there is no notice. `put` rejects and the placement is refused: only the refusal shows. `put` works: no notice.

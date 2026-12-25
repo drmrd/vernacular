@@ -75,13 +75,13 @@ async function askStore(assets: AssetCache, contentHash: string): Promise<StoreA
 
 interface StoreOutcome {
   isStored: boolean
-  /** An earlier load decoded the image, and its bytes did not reach the store. */
+  /** An earlier load decoded the image, and this one does not find it already stored. */
   wasLeftUnstored: boolean
 }
 
 // An image that is already stored is not written again: on a full disk that write fails
-// although the stored file stays whole. When the store cannot answer, a failed put shows
-// that the bytes are not there.
+// although the stored file stays whole. An image counts as not stored when the store cannot
+// answer and the put fails.
 async function storeImageBytes(
   { cache, assets }: LoadImageDeps,
   contentHash: string,

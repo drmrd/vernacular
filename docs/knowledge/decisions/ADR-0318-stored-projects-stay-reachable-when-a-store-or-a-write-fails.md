@@ -120,7 +120,8 @@ Three facts shape the decisions:
    Loading the same image again then stores its bytes and places no second copy, since the user may
    have calibrated the first one and traced on it. A second copy is still placed when the image is
    already stored, when the target floor has none, when no decoded bitmap is left from an earlier
-   load (after a reload, say), or when the store cannot say whether it holds the bytes.
+   load (after a reload, say), or when the store cannot say whether it holds the bytes and the new
+   write works.
 
 7. **The Sub-purpose field stores its text when the focus leaves it,** like the Name field beside it.
 
