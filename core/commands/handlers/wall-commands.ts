@@ -1,9 +1,11 @@
+import { pathLength, wallPath } from '../../geometry/wall-path'
 import { createWall } from '../../model/factories'
 import type { Floor, Point, Project, Wall, WallEnd } from '../../model/types'
 import { requireWallLength, requireWallThickness } from '../../model/wall-rules'
 import { uncoveredParts } from '../../topology/uncovered-parts'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
+import { shiftHostedPositions } from './hosted-positions'
 import { mapTargetFloor } from './map-target-floor'
 
 export type { WallEnd } from '../../model/types'
@@ -113,13 +115,23 @@ function updateWall(
   )
 }
 
+// A position counts from the start of the wall. When the start moves, the positions change by the
+// change of the length, so that doors, windows, and bays keep their distance from the fixed end.
+function moveEndOnFloor(floor: Floor, { wallId, end, to }: MoveWallEndpointParams): Floor {
+  const wall = floor.walls.find((candidate) => candidate.id === wallId)
+  if (wall === undefined) return floor
+  const moved = { ...wall, [end]: to }
+  requireWallLength(moved)
+  const shift = end === 'start' ? pathLength(wallPath(moved)) - pathLength(wallPath(wall)) : 0
+  return {
+    ...shiftHostedPositions(floor, wallId, shift),
+    walls: floor.walls.map((candidate) => (candidate === wall ? moved : candidate)),
+  }
+}
+
 const moveWallEndpointHandler: CommandHandler<Project, MoveWallEndpointParams> = {
   apply(state, params) {
-    state.floors = updateWall(state.floors, params.floorId, params.wallId, (wall) => {
-      const moved = { ...wall, [params.end]: params.to }
-      requireWallLength(moved)
-      return moved
-    })
+    mapTargetFloor(state, params.floorId, (floor) => moveEndOnFloor(floor, params))
   },
 }
 
