@@ -74,12 +74,10 @@ function endFace(end: RoofGutterEnd, parts: RoofGutterParts): LiningFace {
  */
 export function buildRoofGutters(node: RoofSceneNode, materials: MaterialProvider): THREE.Group {
   const parts = insetGutterParts(node.gutters)
-  // A provider gives every face of a finished lining the material of the first role asked for. The
-  // sides go first, so an offset for the floor never lets a house wall show through the back.
   const faces = [
+    ...parts.floors.map((floor) => floorFace(floor, parts)),
     ...parts.sides.map((side) => sideFace(side, parts)),
     ...parts.ends.map((end) => endFace(end, parts)),
-    ...parts.floors.map((floor) => floorFace(floor, parts)),
   ]
   const group = new THREE.Group()
   for (const { edgeId, roleOf, positions, linePositions, uvsFor } of faces) {

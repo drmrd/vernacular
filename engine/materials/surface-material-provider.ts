@@ -34,14 +34,23 @@ function registeredPattern(treatment: Extract<SurfaceTreatment, { kind: 'pattern
 }
 
 /**
+ * The roles of one surface share a material only when their depth bias is the same. The floor of a
+ * gutter lining is pushed behind the line drawn in its plane, and its sides are not.
+ */
+function surfaceMaterialKey(role: SurfaceRole, key: string): string {
+  const { polygonOffsetFactor = 0, polygonOffsetUnits = 0 } = roleMaterialParameters(role)
+  return `${key}|${polygonOffsetFactor}|${polygonOffsetUnits}`
+}
+
+/**
  * The shared surface-material machinery for the paint providers. It resolves a
  * surface's SurfaceRef to its assigned treatment and uses that as the albedo; an
  * unpainted or reference-less surface keeps the neutral gray. The color temperature
  * lives in the light (ADR-0065), so a painted surface is shown under the illuminant
  * rather than tinted twice. A surface whose image is ready draws that image, which
  * wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
- * painted materials are cached by surface key and neutral ones by role; the subclass
- * supplies each painted material's construction. A registered pattern surface is placed
+ * painted materials are cached by surface key and depth bias, and neutral ones by role; the
+ * subclass supplies each painted material's construction. A registered pattern surface is placed
  * at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
  * with rotation 0.
  */
@@ -50,10 +59,9 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly images: SurfaceImages
   private readonly floorElevation: number
   private readonly neutralByRole = new HeldMaterialCache<SurfaceRole>()
-  // Keyed by surface alone. The first role's build serves every role of one surface (a gutter
-  // lining has one for each liner), so those roles may differ only in name and color: they have to
-  // agree in sides, depth bias, and blending. The floor of a gutter lining has a depth bias of its
-  // own, which a finished lining does not draw: its builder asks for the unbiased sides first.
+  // Keyed by surfaceMaterialKey. The first role's build serves every role of one surface with the
+  // same depth bias (a gutter lining has one for each liner), so those roles may differ only in name
+  // and color: they have to agree in sides and blending.
   private readonly surfaceByKey = new HeldMaterialCache<string>()
   private readonly patternTextures = new PatternTextureCache()
 
@@ -102,7 +110,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   }
 
   private imageMaterial(role: SurfaceRole, key: string, image: SurfaceImage): THREE.Material {
-    return this.surfaceByKey.get(key, () => {
+    return this.surfaceByKey.get(surfaceMaterialKey(role, key), () => {
       const material = this.createPaintedMaterial(role, IMAGE_BASE_TREATMENT)
       material.map = image.appearance.texture
       return material
@@ -114,7 +122,9 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     key: string,
     treatment: SurfaceTreatment,
   ): THREE.Material {
-    return this.surfaceByKey.get(key, () => this.createPaintedMaterial(role, treatment))
+    return this.surfaceByKey.get(surfaceMaterialKey(role, key), () =>
+      this.createPaintedMaterial(role, treatment),
+    )
   }
 
   private neutralMaterial(role: SurfaceRole): THREE.Material {
@@ -160,7 +170,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     })
   }
 
-  /** Build the material for a painted surface; the base caches the result under the surface key. */
+  /** Build the material for a painted surface; the base caches the result. */
   protected abstract createPaintedMaterial(
     role: SurfaceRole,
     treatment: SurfaceTreatment,
