@@ -77,10 +77,10 @@ function kindsByIndex(
 
 function kindsOfFreeEdges(
   outline: readonly RoofEdge[],
-  kindAt: (index: number) => RoofEdgeKind,
+  kindAt: (index: number, edge: RoofEdge) => RoofEdgeKind,
 ): Record<string, RoofEdgeKind> {
   return kindsByIndex(outline, (edge, index) =>
-    edge.kind === 'abutting' ? 'abutting' : kindAt(index),
+    edge.kind === 'abutting' ? 'abutting' : kindAt(index, edge),
   )
 }
 
@@ -122,8 +122,9 @@ function hasOneJoinedEnd(
 }
 
 /**
- * The pair of opposite edges that takes the eaves: the one across from the only pair with one
- * joined end, or else the one with the shorter span.
+ * The pair of opposite edges that takes the eaves, of the pairs with no abutting edge. When both
+ * pairs are free and only one has exactly one joined end, the other pair takes them; otherwise the
+ * pair with the shorter span does.
  */
 function gableEavePair(outline: readonly RoofEdge[], joinedEnds: ReadonlySet<string>): number {
   const pairs = freeOppositePairs(outline)
@@ -144,8 +145,9 @@ function gableKinds(
 ): Record<string, RoofEdgeKind> {
   if (outline.length !== FOUR_EDGES) throw new Error('A gable roof needs an outline of four edges')
   const eavePair = gableEavePair(outline, joinedEnds)
-  const isEave = outline.map((edge, index) => pairOf(index) === eavePair || joinedEnds.has(edge.id))
-  return kindsOfFreeEdges(outline, (index) => (isEave[index] ? 'eave' : 'gable'))
+  return kindsOfFreeEdges(outline, (index, edge) =>
+    pairOf(index) === eavePair || joinedEnds.has(edge.id) ? 'eave' : 'gable',
+  )
 }
 
 function sumOf(values: readonly number[]): number {
