@@ -13,15 +13,15 @@ import type { MaterialProvider } from '../materials/material-provider'
 
 import { reversedVertexOrder } from './geometry-utils'
 import { PORCH_BASE_ROLES, PORCH_MATERIAL_ROLES } from './porch-material-roles'
-import { singleSurfaceMesh, type SingleSurface } from './single-surface-mesh'
+import { singleSurfaceMesh, type SurfaceLook } from './single-surface-mesh'
 import { planSurfaceUvs } from './surface-uvs'
 import { levelFans, outlineSheets, sheetOf, sheetUvs, type Sheet } from './upright-sheets'
 
-/** How the base of the porch, the sides of the deck and the aprons, is drawn and picked. */
-type BaseLook = Pick<SingleSurface, 'role' | 'ref' | 'pickRef'>
-
-/** A node with no deck has no aprons, so the material it resolves to draws nothing. */
-function baseLookOf({ deck, surfaces }: PorchSceneNode, paint: Project['paint']): BaseLook {
+/**
+ * The look of the base of the porch: the sides of the deck and the aprons. A node with no deck has
+ * no aprons, so the material it resolves to draws nothing.
+ */
+function baseLookOf({ deck, surfaces }: PorchSceneNode, paint: Project['paint']): SurfaceLook {
   const material = porchMaterialFor(deck?.material)
   const fallbacks = material.baseTakesTrimFinish ? [surfaces.trim] : []
   return {
@@ -39,7 +39,7 @@ interface BaseParts {
 
 function baseMesh(
   { sheets, underside }: BaseParts,
-  look: BaseLook,
+  look: SurfaceLook,
   materials: MaterialProvider,
 ): THREE.Mesh {
   return singleSurfaceMesh(
@@ -68,14 +68,14 @@ function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider
   )
 }
 
-function sidesMesh(deck: PorchDeck, look: BaseLook, materials: MaterialProvider): THREE.Mesh {
+function sidesMesh(deck: PorchDeck, look: SurfaceLook, materials: MaterialProvider): THREE.Mesh {
   const { edge, parts, bottom, top } = deck
   const sheets = outlineSheets(edge, bottom, top)
   const underside = reversedVertexOrder(levelFans(parts, bottom))
   return baseMesh({ sheets, underside }, look, materials)
 }
 
-function apronMesh(apron: PorchApron, look: BaseLook, materials: MaterialProvider): THREE.Mesh {
+function apronMesh(apron: PorchApron, look: SurfaceLook, materials: MaterialProvider): THREE.Mesh {
   return baseMesh({ sheets: [sheetOf(apron)], underside: [] }, look, materials)
 }
 
