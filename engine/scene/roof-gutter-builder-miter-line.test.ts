@@ -96,4 +96,14 @@ describe.each(CASES)('the miter line on the trough floors of $house', ({ roof })
     })
     expect(tied.map(writtenLine)).toEqual([])
   })
+
+  it('leaves the sides and ends of the trough unbiased in depth', () => {
+    const meshes = meshesOf(buildRoofGutters(node, new NeutralMaterialProvider()))
+    const uprights = meshes.filter((mesh) => !isLevel(mesh))
+
+    expect(uprights.length).toBeGreaterThan(0)
+    for (const { material } of uprights) {
+      expect((material as THREE.Material).polygonOffset).toBe(false)
+    }
+  })
 })
