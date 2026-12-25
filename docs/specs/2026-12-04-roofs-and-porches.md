@@ -1249,8 +1249,7 @@ plan, and ADR-0267 records those rulings.
   each maximal rectangle, and the spec keeps this form in place of the main body with abutting lobes
   (section 7.1). A lower roof is drawn on the floor above with the `surfaceFill` ink. Only the
   gable-end notice of section 12.4 lands now, with its inspector row (#1557). Two other notices are already built: the plate height below the wall
-  height and the chimney with no roof over it. The roof edge that has left its wall (#1591) and the porch
-  whose deck is at or below grade while it has steps still wait.
+  height and the chimney with no roof over it. The roof edge that has left its wall (#1591) still waits.
 - **A porch roof above the eave.** The body of a porch roof whose surface stands above the eave of a roof
   of its floor runs its abutting edge on into that roof, and the joined pass cuts it along valleys
   (section 6.2, ADR-0279).
