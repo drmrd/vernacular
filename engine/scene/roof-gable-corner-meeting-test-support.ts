@@ -82,6 +82,45 @@ const isOnMiter = ({ inside, outside }: Meeting, point: Point): boolean =>
 const ofWall = (triangles: readonly Triangle[], { edgeId }: WallLine): Triangle[] =>
   triangles.filter((each) => each.edgeId === edgeId)
 
+const middleOf = ({ from, along, length }: WallLine): Point => ({
+  x: from.x + (along.x * length) / 2,
+  y: from.y + (along.y * length) / 2,
+})
+
+/** The triangles that lie on the miter. */
+export const onMiter = (triangles: readonly Triangle[], meeting: Meeting): Triangle[] =>
+  triangles.filter((each) => each.corners.every((spot) => isOnMiter(meeting, spot)))
+
+/** The triangles of each wall that stand upright over one end of its edge line. */
+export function squareEndsOf(triangles: readonly Triangle[], { walls }: Meeting): Triangle[] {
+  return walls.flatMap((wall) => {
+    const run = (spot: Spot): number => dot(minus(spot, wall.from), wall.along)
+    return ofWall(triangles, wall).filter(({ corners }) =>
+      [0, wall.length].some((end) =>
+        corners.every((spot) => Math.abs(run(spot) - end) < ON_LINE_MM),
+      ),
+    )
+  })
+}
+
+/** The wall of a triangle, and the way it looks in plan as a step of -1, 0, or 1 on each axis. */
+export function planFacing({ edgeId, corners }: Triangle): string {
+  const normal = normalOf(corners)
+  const length = Math.hypot(...normal)
+  return `${edgeId} ${Math.round(normal[0] / length)},${Math.round(normal[1] / length)}`
+}
+
+/** The triangles that do not look from the middle of their own wall toward where they stand. */
+export function facingTheirOwnWall(triangles: readonly Triangle[], { walls }: Meeting): string[] {
+  return triangles
+    .filter(({ edgeId, corners }) => {
+      const middle = middleOf(walls.find((wall) => wall.edgeId === edgeId)!)
+      const [east, north] = normalOf(corners)
+      return corners.some((spot) => dot({ x: east, y: north }, minus(spot, middle)) <= 0)
+    })
+    .map(({ edgeId, corners }) => `${edgeId} ${corners.map(spotName).join(' ')}`)
+}
+
 /** For each face of each wall, its vertices at the end toward the corner, and where they belong. */
 export function faceEnds(triangles: readonly Triangle[], meeting: Meeting) {
   const sides = ['outside', 'inside'] as const
@@ -107,11 +146,7 @@ export function faceEnds(triangles: readonly Triangle[], meeting: Meeting) {
 export function spotsPastTheMiter(triangles: readonly Triangle[], meeting: Meeting): string[] {
   const miter = minus(meeting.outside, meeting.inside)
   return meeting.walls.flatMap((wall) => {
-    const middle = {
-      x: wall.from.x + (wall.along.x * wall.length) / 2,
-      y: wall.from.y + (wall.along.y * wall.length) / 2,
-    }
-    const own = Math.sign(cross(miter, minus(middle, meeting.inside)))
+    const own = Math.sign(cross(miter, minus(middleOf(wall), meeting.inside)))
     return ofWall(triangles, wall)
       .flatMap((each) => each.corners)
       .filter((spot) => !isOnMiter(meeting, spot))
@@ -187,7 +222,7 @@ const NEAR_TOP_MM = 20
  */
 export function miterCover(triangles: readonly Triangle[], meeting: Meeting) {
   const miter = minus(meeting.outside, meeting.inside)
-  const onMiter = triangles.filter((each) => each.corners.every((s) => isOnMiter(meeting, s)))
+  const closing = onMiter(triangles, meeting)
   const both = meeting.walls.map(({ edgeId }) => edgeId).sort()
   const places = FRACTIONS.flatMap((fraction) => {
     const top = topOf({
@@ -203,7 +238,7 @@ export function miterCover(triangles: readonly Triangle[], meeting: Meeting) {
   })
   const ownersAt = (place: { run: number; h: number }): string[] =>
     [
-      ...new Set(onMiter.filter((each) => holds(each, meeting, place)).map((each) => each.edgeId)),
+      ...new Set(closing.filter((each) => holds(each, meeting, place)).map((each) => each.edgeId)),
     ].sort()
   return { found: places.map(ownersAt), expected: places.map(({ owners }) => owners) }
 }

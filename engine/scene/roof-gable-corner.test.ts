@@ -11,9 +11,13 @@ import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildGableWalls } from './roof-gable-builder'
 import {
   faceEnds,
+  facingTheirOwnWall,
   meetingOf,
   miterCover,
+  onMiter,
+  planFacing,
   spotsPastTheMiter,
+  squareEndsOf,
   unreachedEnds,
   uprightFacesAcross,
 } from './roof-gable-corner-meeting-test-support'
@@ -112,6 +116,27 @@ describe('two gable walls that meet at a corner', () => {
 
 const WHOLE_LENGTH_MM = 6000
 
+/** The square shed beside a gable roof over the rectangle, which raises the walls under it. */
+function shedBeside(southWest: Point, northEast: Point): RoofSceneNode {
+  const beside = rectangleRoof('beside', { southWest, northEast }, [
+    'eave',
+    'gable',
+    'eave',
+    'gable',
+  ])
+  const shed = squareShed()
+  const project = oneStory([shed, beside])
+  const placed = placedOf(project, shed.id)
+  const joined = { placed, others: othersOf(placedRoofBodies(project), placed) }
+  return roofSceneNode(shed, floorUnder(shed), joined)
+}
+
+/** At the north-east corner the east wall stands 1000 higher than the north wall. */
+const eastRaised = (): RoofSceneNode => shedBeside({ x: 10000, y: 4000 }, { x: 14000, y: 8000 })
+
+/** At the north-east corner the roof beside raises both walls to 3700. */
+const bothRaised = (): RoofSceneNode => shedBeside({ x: 8000, y: 4000 }, { x: 14000, y: 9000 })
+
 /** The distinct vertices of one face of a wall that satisfy the test, by name. */
 function faceSpots(
   triangles: readonly Triangle[],
@@ -138,18 +163,7 @@ describe('a gable wall end where no miter is called for', () => {
   })
 
   it('stays square where another roof raises the bottom of one of the two walls', () => {
-    const lowerGable = rectangleRoof(
-      'beside',
-      { southWest: { x: 10000, y: 4000 }, northEast: { x: 14000, y: 8000 } },
-      ['eave', 'gable', 'eave', 'gable'],
-    )
-    const shed = squareShed()
-    const project = oneStory([shed, lowerGable])
-    const placed = placedOf(project, shed.id)
-    const joined = { placed, others: othersOf(placedRoofBodies(project), placed) }
-    const node = roofSceneNode(shed, floorUnder(shed), joined)
-
-    const triangles = wallsOfNode(node)
+    const triangles = wallsOfNode(eastRaised())
 
     const northEnd = (point: Point): boolean => point.y > WHOLE_LENGTH_MM - WALL_MM
     const eastEnd = (point: Point): boolean => point.x > 10000 - WALL_MM
@@ -187,5 +201,58 @@ describe('a gable wall end where no miter is called for', () => {
       [-100, 100],
     ].flatMap((xs) => halves.map((ends) => prism(xs, ends)))
     expect(meshesOf(group).map(cornersOf).sort()).toEqual(expected.sort())
+  })
+})
+
+describe('the end faces of two gable walls at a corner', () => {
+  it('stand on the roof that raises both walls alike, along the whole miter', () => {
+    const node = bothRaised()
+
+    const closing = onMiter(wallsOfNode(node), meetingOf(node, NORTH_EAST))
+
+    const spotsOf = (edgeId: string): string[] =>
+      [
+        ...new Set(
+          closing.filter((each) => each.edgeId === edgeId).flatMap((e) => e.corners.map(spotName)),
+        ),
+      ].sort()
+    const expected = ['10100,6100,3750', '10100,6100,5750', '9900,5900,3650', '9900,5900,5650']
+    expect(spotsOf('east')).toEqual(expected)
+    expect(spotsOf('north')).toEqual(expected)
+  })
+
+  it.each(CORNERS)('face away from their own wall on the miter at %s', (_case, corner) => {
+    const { triangles, meeting } = cornerOn(corner)
+
+    const closing = onMiter(triangles, meeting)
+
+    expect(closing.length).toBeGreaterThan(0)
+    expect(facingTheirOwnWall(closing, meeting)).toEqual([])
+  })
+
+  it('face away from their own wall on the miter where another roof raises both walls', () => {
+    const node = bothRaised()
+    const meeting = meetingOf(node, NORTH_EAST)
+
+    const closing = onMiter(wallsOfNode(node), meeting)
+
+    expect(closing.length).toBeGreaterThan(0)
+    expect(facingTheirOwnWall(closing, meeting)).toEqual([])
+  })
+
+  it('look north-west from the east wall and south-east from the north wall of a shed', () => {
+    const { triangles, meeting } = cornerOn({ roof: squareShed, edgeIds: NORTH_EAST })
+
+    const facings = onMiter(triangles, meeting).map(planFacing)
+
+    expect([...new Set(facings)].sort()).toEqual(['east -1,1', 'north 1,-1'])
+  })
+
+  it('look past the end of their own wall where the end stays square', () => {
+    const node = eastRaised()
+
+    const ends = squareEndsOf(wallsOfNode(node), meetingOf(node, NORTH_EAST))
+
+    expect([...new Set(ends.map(planFacing))].sort()).toEqual(['east 0,1', 'north 1,0'])
   })
 })
