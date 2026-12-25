@@ -1,7 +1,9 @@
-import { act } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  addDimension,
   addWall,
+  createDimension,
   createFurnitureInstance,
   createUnderlay,
   placeFurniture,
@@ -10,6 +12,7 @@ import {
   type ProjectCommand,
 } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
+import { ViewToggles } from '../shell/view-toggles'
 import { DOOR_CENTER, GROUND, mountDragPlan, STAIR_CENTER } from './plan-drag-test-support'
 
 afterEach(() => vi.restoreAllMocks())
@@ -174,5 +177,38 @@ describe('a drag of a selected underlay with a room traced on it', () => {
     plan.drag({ x: 4500, y: -3000 }, draggedFrom({ x: 4500, y: -3000 }))
 
     expectAt(sketchOffset(plan), draggedFrom(SKETCH.placement.offset))
+  })
+})
+
+describe('a drag from a dimension line that crosses a selected stair', () => {
+  const ON_THE_LINE: Point = { x: 2000, y: 4200 }
+
+  function mountWithDimension() {
+    const plan = mountDragPlan('stair', { beside: <ViewToggles /> })
+    const across = createDimension({
+      id: 'across',
+      start: { x: 1000, y: ON_THE_LINE.y },
+      end: { x: 3000, y: ON_THE_LINE.y },
+    })
+    act(() => void plan.session.dispatch(addDimension(GROUND, across)))
+    return plan
+  }
+
+  it('moves nothing while the dimensions are shown', () => {
+    const plan = mountWithDimension()
+    const sentBefore = [...plan.dispatchedTypes()]
+
+    plan.drag(ON_THE_LINE, draggedFrom(ON_THE_LINE))
+
+    expect(plan.dispatchedTypes()).toEqual(sentBefore)
+  })
+
+  it('moves the stair once the dimensions are hidden', () => {
+    const plan = mountWithDimension()
+    fireEvent.click(screen.getByRole('button', { name: 'Dimensions' }))
+
+    plan.drag(ON_THE_LINE, draggedFrom(ON_THE_LINE))
+
+    expectAt(plan.stairPosition(), draggedFrom(STAIR_CENTER))
   })
 })

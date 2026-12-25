@@ -1,13 +1,17 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Point } from '../../core'
+import { useSurfaceSelection, type SurfaceSelectionStore } from '../../bridge'
+import { addWall, createFurnitureInstance, placeFurniture, type Point } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { EditLayerPanel } from '../tools/edit-layer-panel'
 import {
   CHAIR_CENTER,
   DOOR_CENTER,
   DOOR_WIDTH_MM,
+  GROUND,
   mountDragPlan,
+  STAIR_CENTER,
+  UPPER,
   WALL_END,
   WALL_START,
   type DraggableKind,
@@ -133,5 +137,83 @@ describe('a drag of a selected wall and chair under Walls', () => {
     expect(plan.wallEnd().x).toBeCloseTo(WALL_END.x)
     expect(plan.wallEnd().y).toBeCloseTo(-1000)
     expect(plan.chairPosition()).toEqual(CHAIR_CENTER)
+  })
+})
+
+describe('a drag from a stool that stands in the footprint of a selected stair', () => {
+  const STOOL: Point = { x: 2000, y: 3900 }
+
+  it('moves the stair and leaves the stool under Walls, where the stool cannot be hit', () => {
+    const plan = mountWithLayers('stair')
+    const stool = createFurnitureInstance({
+      id: 'stool',
+      assetRef: { scope: 'project', contentHash: 'deadbeef' },
+      position: STOOL,
+      footprint: { width: 600, depth: 600 },
+    })
+    act(() => void plan.session.dispatch(placeFurniture(GROUND, stool)))
+    plan.choose('Walls')
+
+    plan.drag(STOOL, { x: 2600, y: 3300 })
+
+    expect(plan.stairPosition().x).toBeCloseTo(STAIR_CENTER.x + 600)
+    expect(plan.stairPosition().y).toBeCloseTo(STAIR_CENTER.y - 600)
+    expect(plan.project().floors[0]!.furniture[1]!.position).toEqual(STOOL)
+  })
+})
+
+describe('a drag of a selected wall and a wall of the floor above under Walls', () => {
+  it('moves both walls by the same amount', () => {
+    const plan = mountWithLayers('wall')
+    act(() => void plan.session.dispatch(addWall(UPPER, { x: 0, y: 6000 }, { x: 3000, y: 6000 })))
+    const upperEnd = () => plan.project().floors[1]!.walls[0]!.end
+    const upperRef = elementRefOf(`wall:${plan.project().floors[1]!.walls[0]!.id}`)
+    act(() => plan.selection.setSelection([elementRefOf('wall:wall-a'), upperRef]))
+    plan.choose('Walls')
+
+    plan.drag({ x: 4500, y: 0 }, { x: 4500, y: -1000 })
+
+    expect(plan.wallEnd().y).toBeCloseTo(-1000)
+    expect(upperEnd().x).toBeCloseTo(3000)
+    expect(upperEnd().y).toBeCloseTo(5000)
+  })
+})
+
+describe('a pointer move over a face of the selected wall', () => {
+  const ON_A_FACE: Point = { x: 4500, y: 40 }
+
+  function mountWithHighlight() {
+    const probed: { surfaces?: SurfaceSelectionStore } = {}
+    function SurfaceProbe(): null {
+      probed.surfaces = useSurfaceSelection()
+      return null
+    }
+    const plan = mountDragPlan('wall', {
+      beside: (
+        <>
+          <EditLayerPanel />
+          <SurfaceProbe />
+        </>
+      ),
+    })
+    const highlighted = () => probed.surfaces!.getHighlightedSurface()
+    return { ...plan, highlighted }
+  }
+
+  it('highlights the face under All', () => {
+    const plan = mountWithHighlight()
+
+    plan.moveTo(ON_A_FACE)
+
+    expect(plan.highlighted()).toMatchObject({ kind: 'wall-face', wallId: 'wall-a' })
+  })
+
+  it('highlights nothing under Decor', () => {
+    const plan = mountWithHighlight()
+    fireEvent.click(screen.getByRole('radio', { name: 'Decor' }))
+
+    plan.moveTo(ON_A_FACE)
+
+    expect(plan.highlighted()).toBeNull()
   })
 })
