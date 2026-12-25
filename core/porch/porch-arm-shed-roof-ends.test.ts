@@ -141,3 +141,44 @@ describe('a longer front that moves an end of a shed porch outward', () => {
     expect(openKinds(outline)).toStrictEqual(expected)
   })
 })
+
+describe('an arm that splits an edge of a shed porch whose roof edge was set', () => {
+  it.each<[string, Point[], SetAndExpected]>([
+    [
+      'the east end, set to an eave',
+      rectangle([8100, -1500], [9600, -800]),
+      {
+        chosen: kindsOf([EAST_END, 'eave']),
+        expected: kindsOf(
+          [FRONT, 'eave'],
+          [EAST_END, 'eave'],
+          ['8100,-1500', 'eave'],
+          ['9600,-1500', 'eave'],
+          ['9600,-800', 'eave'],
+          ['8100,-800', 'eave'],
+          [WEST_END, 'gable'],
+        ),
+      },
+    ],
+    [
+      'the front, set to a gable',
+      rectangle([3000, -3600], [5000, -2100]),
+      {
+        chosen: kindsOf([FRONT, 'gable'], [EAST_END, 'eave']),
+        expected: kindsOf(
+          [FRONT, 'gable'],
+          ['3000,-2100', 'eave'],
+          ['3000,-3600', 'eave'],
+          ['5000,-3600', 'eave'],
+          ['5000,-2100', 'gable'],
+          [EAST_END, 'eave'],
+          [WEST_END, 'gable'],
+        ),
+      },
+    ],
+  ])('keeps that kind on both pieces of %s', (_edge, arm, { chosen, expected }) => {
+    const { outline } = addArmAfterSetting(arm, chosen)
+
+    expect(openKinds(outline)).toStrictEqual(expected)
+  })
+})
