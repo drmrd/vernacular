@@ -234,8 +234,10 @@ export const FRONT_DIRECTION_TIE = 1e-9
 export const SIDE_COSINE_TIE = 1e-9
 
 /**
- * A void edge whose two ends both lie within this of the wall outline's base, top, or an end
- * counts as on that outline and gets no reveal face (engine/scene/wall-builder.ts).
+ * A hole point within this of the wall outline's top or an end, or of a jamb of an earlier hole,
+ * is moved exactly onto it (engine/scene/wall-opening-outline.ts). A void edge whose two ends
+ * both lie within this of the outline's base, top, or an end counts as on that outline and gets
+ * no reveal face (engine/scene/wall-builder.ts).
  */
 export const WALL_BOUNDARY_MATCH_MM = 1e-6
 
