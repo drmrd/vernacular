@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactElement } from 'react'
+import type { ReactElement } from 'react'
 import {
   builtinPeriods,
   isDatedPeriod,
@@ -50,11 +50,7 @@ function PeriodSelect({
 
   return (
     <Field htmlFor={inputId} label={label} hint={hint}>
-      <select
-        id={inputId}
-        value={period}
-        onChange={(event: ChangeEvent<HTMLSelectElement>) => onPick(event.target.value)}
-      >
+      <select id={inputId} value={period} onChange={(event) => onPick(event.target.value)}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.text}
