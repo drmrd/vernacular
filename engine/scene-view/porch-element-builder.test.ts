@@ -59,6 +59,21 @@ describe('porchBuilder', () => {
     expect(meshesDrawnWith(deck, materialNameOf('trim', node.surfaces.trim))).toEqual(base)
   })
 
+  it('draws each flight with the finish of the steps that the paint holds', () => {
+    const node = samplePorchNode()
+    const context = {
+      ...floorContext(new RecordingProvider()),
+      paint: paintOf(node.surfaces.steps),
+    }
+
+    const object = onlyObject(porchBuilder.reconcile([node], context, undefined))
+
+    const steps = object.children[3] as THREE.Group
+    const flights = meshesOf(steps)
+    expect(flights.length).toBeGreaterThan(0)
+    expect(meshesDrawnWith(steps, materialNameOf('decking', node.surfaces.steps))).toEqual(flights)
+  })
+
   it('marks the object as the porch element and as the entity of that porch', () => {
     const context = floorContext(new NeutralMaterialProvider())
 
