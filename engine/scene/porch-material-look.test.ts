@@ -8,7 +8,12 @@ import {
 } from '../../core/porch/porch-samples-test-support'
 
 import { buildPorchDeck } from './porch-deck-builder'
-import { meshesDrawnWith, porchNodeOf, samplePorchNode } from './porch-node-test-support'
+import {
+  meshesDrawnWith,
+  porchNodeOf,
+  positionsOf,
+  samplePorchNode,
+} from './porch-node-test-support'
 import { buildPorchSteps } from './porch-steps-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { meshesOf } from './wall-test-support'
@@ -30,9 +35,6 @@ const flightMeshesOf = (node: PorchSceneNode): THREE.Mesh[] =>
 
 /** The role a mesh asked the recording provider for, whatever surface it asked with. */
 const roleOf = (mesh: THREE.Mesh): string => (mesh.material as THREE.Material).name.split('|')[0]!
-
-const positionsOf = (mesh: THREE.Mesh): number[] =>
-  Array.from(mesh.geometry.getAttribute('position').array)
 
 describe('porch deck top and flights in the look of their material', () => {
   it('draws the top of a masonry deck in the masonry role of the floor surface', () => {
