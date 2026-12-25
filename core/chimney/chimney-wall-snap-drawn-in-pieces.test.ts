@@ -110,8 +110,8 @@ describe('a chimney stack in a 60 degree corner of a second wall in two pieces o
     ),
   )
 
-  const bentBy = (degrees: number) => {
-    const joint = bySecondWall(JOINT_MM)
+  const bentBy = (degrees: number, jointMm = JOINT_MM) => {
+    const joint = bySecondWall(jointMm)
     const run = rotatePoint({ x: BRANCH_MM, y: 0 }, ORIGIN, radiansOf(SIXTY + degrees))
     const end = { x: joint.x + run.x, y: joint.y + run.y }
     return inTwoPieces(`bent ${Math.abs(degrees)} degrees ${sideOf(degrees)}`, joint, end)
@@ -119,6 +119,26 @@ describe('a chimney stack in a 60 degree corner of a second wall in two pieces o
 
   it.each(inEveryFaceOrder([...offTheLine, bentBy(-20), bentBy(20)]))(
     'moves out until it fits beside both pieces, $second, faces $order',
+    ({ x, ordered }) => {
+      const pose = chimneyPoseAgainstWall(POINTER, {
+        faces: ordered,
+        toleranceMm: SNAP_RADIUS_MM,
+      })
+
+      expectFlushAt(pose, x)
+    },
+  )
+
+  /** A joint of the second wall that lies farther out than the far side of the stack. */
+  const PAST_THE_STACK_MM = 1200
+
+  const bentPastTheStack = [20, 50].map((degrees) => ({
+    ...bentBy(degrees, PAST_THE_STACK_MM),
+    x: xTouching(ORIGIN, farEnd),
+  }))
+
+  it.each(inEveryFaceOrder(bentPastTheStack))(
+    'ignores a bend beyond the far side of the stack, $second, faces $order',
     ({ x, ordered }) => {
       const pose = chimneyPoseAgainstWall(POINTER, {
         faces: ordered,
