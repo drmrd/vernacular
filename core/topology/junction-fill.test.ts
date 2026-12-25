@@ -302,6 +302,16 @@ describe('junctionFills beside a partition as thick as the wall it leaves at an 
       ] as const,
       miter: { x: -362.13, y: 150 },
     },
+    {
+      walls: [
+        [450, 0],
+        [450, 40],
+        [450, 80],
+        [300, 180],
+        [300, 195],
+      ] as const,
+      miter: { x: 618.18, y: 225 },
+    },
   ])(
     'follows the face of that wall out to its miter at ($miter.x, $miter.y)',
     ({ walls, miter }) => {
