@@ -346,14 +346,23 @@ function isPastShortEnd({ vertex, spoke, neighbor }: Wedge, miter: Point): boole
 
 /**
  * The miter, or, where it lies past the free end of one of the two walls, the point where the
- * cap of that end meets the face of the other wall. The miter stays where the cap misses that face.
+ * cap of that end meets the face of the other wall. The miter stays where neither cap meets the
+ * face of the other wall.
  */
 function cornerWithinFreeEnds({ spoke, neighbor }: Wedge, miter: Point): Point {
-  const passed = [spoke, neighbor].find((wall) => isPastFreeEnd(wall, miter))
-  if (passed === undefined) return miter
-  const face = passed === spoke ? neighbor : spoke
-  const onCap = lineIntersection(passed.far, leftPerp(passed.out), miter, face.out)
-  return onCap !== null && distance(onCap, passed.far) <= passed.half ? onCap : miter
+  return capCorner(spoke, neighbor, miter) ?? capCorner(neighbor, spoke, miter) ?? miter
+}
+
+/**
+ * Where the cap of `wall` meets the face of `other` when the miter lies past the free end of
+ * `wall`. Null where the cap misses that face, also because `other` ends before it gets there: a
+ * corner past that end would cut a piece off `other`.
+ */
+function capCorner(wall: Spoke, other: Spoke, miter: Point): Point | null {
+  if (!isPastFreeEnd(wall, miter)) return null
+  const onCap = lineIntersection(wall.far, leftPerp(wall.out), miter, other.out)
+  if (onCap === null || distance(onCap, wall.far) > wall.half) return null
+  return isPastFreeEnd(other, onCap) ? null : onCap
 }
 
 /** Whether `point` lies farther out than the free end of `wall`. */

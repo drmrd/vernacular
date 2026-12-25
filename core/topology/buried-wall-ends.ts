@@ -44,7 +44,8 @@ const MIN_STANDING_PIECES = 2
 /**
  * Each buried edge with the junction where it is buried (ADR-0320, rule 9): its far end is free, or
  * one wall goes on from there in the same line, and the cap of that end lies inside or on the
- * bodies of the pieces that remain at the junction.
+ * bodies of the pieces that remain at the junction. Every piece that is longer or thicker remains
+ * for a shorter or thinner one, so the two halves of a short thick wall can bury an end.
  */
 export function buriedEdges(search: BuriedEndSearch): Map<number, number> {
   const buriedAt = new Map<number, number>()
@@ -57,16 +58,30 @@ export function buriedEdges(search: BuriedEndSearch): Map<number, number> {
     const candidates = fan.filter((edgeIndex) =>
       endsNear(siteOf(edgeIndex), { edgeIndex, end: junction }),
     )
-    const remaining = fan.filter((edgeIndex) => !candidates.includes(edgeIndex))
-    if (candidates.length === 0 || remaining.length < MIN_STANDING_PIECES) continue
-    const bodies = search.bodiesAt(junction, remaining)
     for (const candidate of candidates) {
+      const standing = fan.filter(
+        (edgeIndex) =>
+          !candidates.includes(edgeIndex) || outranks(siteOf(candidate), edgeIndex, candidate),
+      )
+      if (standing.length < MIN_STANDING_PIECES) continue
+      const bodies = search.bodiesAt(junction, standing)
       for (const edgeIndex of buriedRun(siteOf(candidate), candidate, bodies)) {
         buriedAt.set(edgeIndex, junction)
       }
     }
   }
   return buriedAt
+}
+
+/** Whether a piece at the junction is longer or thicker than `candidate`, so that it can bury it. */
+function outranks(site: EndSite, edgeIndex: number, candidate: number): boolean {
+  const { vertices } = site.graph
+  const lengthOf = (piece: number): number => {
+    const far = farEnd(site, { edgeIndex: piece, end: site.junction })
+    return distance(vertices[site.junction] as Point, vertices[far] as Point)
+  }
+  const isThicker = (site.halves[edgeIndex] as number) > (site.halves[candidate] as number)
+  return isThicker || lengthOf(edgeIndex) > lengthOf(candidate)
 }
 
 /** The buried pieces in line from the junction, up to the first one that comes out of the bodies. */
