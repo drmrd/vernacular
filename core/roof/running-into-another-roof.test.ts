@@ -3,6 +3,7 @@ import type { Roof } from '../model/roof'
 import {
   hip,
   joinedSidesOfEach,
+  raised,
   turned,
   withSides,
   type JoinedSides,
@@ -31,6 +32,28 @@ describe('the larger roof of two that run into each other', () => {
     expect(joinedSidesOfEach([legARoof(), wing])).toEqual([
       ['roof-leg-a', []],
       [wing.id, []],
+    ])
+  })
+})
+
+describe('a smaller roof that lies wholly within the larger one', () => {
+  it('does not run into it, so the larger roof keeps its joined end', () => {
+    const tower = raised(hip('tower', [0, 0, 4000, 6000]), 500)
+
+    expect(joinedSidesOfEach([mainRoof(), tower])).toEqual([
+      ['roof-sample', ['west']],
+      ['tower', []],
+    ])
+  })
+})
+
+describe('two roofs that overlap by a few millimeters', () => {
+  it('join, as a wing run 3 mm into the main roof', () => {
+    const wing = hip('wing', [3000, 5997, 7000, 10000])
+
+    expect(joinedSidesOfEach([mainRoof(), wing])).toEqual([
+      ['roof-sample', []],
+      ['wing', ['south']],
     ])
   })
 })
