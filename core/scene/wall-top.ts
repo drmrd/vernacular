@@ -8,6 +8,7 @@ import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { atHeight, type RoofPoint } from '../roof/roof-body'
 import { heightPlaneAt, type HeightPlane } from '../roof/roof-hidden-regions'
+import type { WallCover } from '../roof/wall-cover'
 
 /** A convex counterclockwise region of the ground where the wall ends at the plane. */
 interface Cut {
@@ -80,7 +81,7 @@ function withLowerKept(cuts: readonly Cut[], added: Cut): Cut[] {
   return [...kept, ...unclaimed.map((region) => ({ region, plane: added.plane }))]
 }
 
-function topOverConvex(ground: Point[], flatHeight: number, pieces: RoofPoint[][]): RoofPoint[][] {
+function topOverConvex(ground: Point[], flatHeight: number, pieces: WallCover): RoofPoint[][] {
   const flat = { base: flatHeight, gradient: { x: 0, y: 0 } }
   const cuts = pieces.flatMap((piece) => cutsUnder(piece, ground, flat))
   const flatRegions = subtractConvexPolygons(
@@ -109,7 +110,7 @@ function topOverConvex(ground: Point[], flatHeight: number, pieces: RoofPoint[][
 export function wallTopOver(
   polygon: Point[],
   flatHeight: number,
-  pieces: RoofPoint[][],
+  pieces: WallCover,
 ): RoofPoint[][] {
   return convexParts(polygon).flatMap((ground) => topOverConvex(ground, flatHeight, pieces))
 }

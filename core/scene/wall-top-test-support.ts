@@ -3,10 +3,10 @@ import type { Point } from '../model/types'
 import type { RoofPoint } from '../roof/roof-body'
 import { planArea } from '../roof/roof-samples-test-support'
 
-export type Parts = readonly (readonly RoofPoint[])[]
+type Parts = readonly (readonly RoofPoint[])[]
 
 export const FLAT = 2400
-export const EDGE_SLACK = 0.01
+const EDGE_SLACK = 0.01
 const DIGITS = 2
 
 /** A counterclockwise rectangle from `low` to `high`. */
@@ -22,7 +22,7 @@ export const WALL = rectangle({ x: 0, y: -HALF_THICKNESS }, { x: WALL_LENGTH, y:
 
 const SAMPLE_COLUMNS = [{ x: 137 }, { x: 463 }, { x: 713 }, { x: 911 }]
 
-export const WALL_SAMPLES: readonly Point[] = SAMPLE_COLUMNS.flatMap(({ x }) => [
+const WALL_SAMPLES: readonly Point[] = SAMPLE_COLUMNS.flatMap(({ x }) => [
   { x, y: -31 },
   { x, y: 19 },
 ])
