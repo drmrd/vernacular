@@ -9,13 +9,20 @@ import { prismFaces, sheetOf, sheetUvs, type Sheet } from './upright-sheets'
 
 /**
  * The face between the top step and the deck. A riser can be higher than the deck is thick, and
- * only an apron closes the rest, so a porch without one would show an open slit there.
+ * only an apron closes the rest, so a porch without one would show an open slit there. The steps
+ * material draws front faces only, so the slit needs one sheet toward the climber and one toward
+ * the porch: the ground below an upper porch looks up at it from behind.
  */
 function topRiserSheets(flight: PorchFlight, node: PorchSceneNode): Sheet[] {
   const { corners, top: bottom } = flight.treads[0]!
   const top = node.levels.deckBottom
   if (node.aprons.length > 0 || bottom >= top) return []
-  return [sheetOf({ from: corners[0]!, to: corners.at(-1)!, bottom, top })]
+  const near = corners[0]!
+  const far = corners.at(-1)!
+  return [
+    sheetOf({ from: near, to: far, bottom, top }),
+    sheetOf({ from: far, to: near, bottom, top }),
+  ]
 }
 
 function flightMesh(
