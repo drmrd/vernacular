@@ -1,5 +1,6 @@
-import type { Porch, PorchEdge } from '../model/porch'
+import type { Porch } from '../model/porch'
 import type { RoofEdge, RoofGutter } from '../model/roof'
+import { withoutGutter } from '../roof/stray-gutters'
 import { DEFAULT_PORCH_ROOF } from './porch-parameters'
 import { isOpenEave, porchRoofEdge } from './porch-roof'
 import { porchRoofSides, type PorchRoofSide } from './porch-roof-bodies'
@@ -24,13 +25,6 @@ export function porchGutterSides(porch: Porch): RoofEdge[] {
     .map(porchRoofEdge)
 }
 
-/** The edge with no gutter: it has no `gutter` key, as in a saved file. */
-export function withoutPorchGutter(edge: PorchEdge): PorchEdge {
-  const bare = { ...edge }
-  delete bare.gutter
-  return bare
-}
-
 /** The porch with the gutter of each named side on every edge of that side; `null` removes it. */
 export function porchWithGutters(
   porch: Porch,
@@ -42,7 +36,7 @@ export function porchWithGutters(
     const side = sides.find(({ edgeIds }) => edgeIds.includes(edge.id))
     const gutter = gutterBySideId.get(side?.edgeIds[0])
     if (gutter === undefined) return edge
-    return gutter === null ? withoutPorchGutter(edge) : { ...edge, gutter }
+    return gutter === null ? withoutGutter(edge) : { ...edge, gutter }
   })
   return { ...porch, outline }
 }
