@@ -300,6 +300,8 @@ outdoor?: OutdoorWalls
 
 **Commits:** `test: keep the whole side of a wall active after a click on its outdoor face` / `feat: keep the whole side of a wall active after a click on its outdoor face`
 
+**Review of the cycle:** it found nothing to correct in the product code, so this cycle has no correction step and no further `feat:` or `fix:` commit. The active surface and the color sample both take the mapped ref, the other wall regions and the roof refs pass through as before, and nothing is stored or dispatched. `commitSelectionAt` is the only product path that turns a pick into an active surface, so review focus 4 holds with this one helper. After the refactor commit the tests of the cycle were made tighter, in `test: keep the side of the wall on a click on either outdoor face`: the two click cases run for the right side as well as the left, so a mapping that always answers with the left side fails, and they ask for a whole side with no `region` key. That commit passes on the code of the cycle as it stands, so no code follows it. It comes after the refactor commit of this cycle and before the first test commit of cycle 9, which is the order the commit audit accepts.
+
 ## Cycle 9: a click on an outdoor face picks the outdoor face
 
 **Test files:** `engine/scene/outdoor-wall-faces.test.ts`, `engine/scene-view/story-band-pick.test.ts`.
