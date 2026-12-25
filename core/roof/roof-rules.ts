@@ -121,7 +121,7 @@ function checkSupportedExtent(roof: Roof): void {
     cornersOf(roof.outline).every(withinSupportedExtent) &&
       roofFootprint(roof, WIDER_SQUARE).every(withinSupportedExtent),
     'roof/supported-extent',
-    `Roof ${roof.id} leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
+    `The roof leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
   )
 }
 
@@ -130,7 +130,7 @@ function checkHasFace(roof: Roof): void {
   requireRule(
     roofFaces({ roof, plateHeight: roof.plateHeight ?? 0 }).length > 0,
     'roof/has-face',
-    `Roof ${roof.id} has no face: its outline is too thin to give a roof face`,
+    'The roof has no face: its outline is too thin to give a roof face',
   )
 }
 
