@@ -8,8 +8,11 @@ import {
   type EditorSession,
 } from '../../bridge'
 import { elementKey, selectionCenter, type Project, type SceneGraph } from '../../core'
+import type { ElementEditor } from '../elements/element-editor'
 import { useElementEditors } from '../elements/element-editors-context'
 import { useElementLabels } from '../elements/use-element-labels'
+import type { SelectedElement } from '../elements/selected-element'
+import { useInspectorKey } from '../elements/use-inspector-key'
 import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
@@ -86,6 +89,35 @@ function TransformPanel({ session, selectedIds }: TransformPanelProps) {
   )
 }
 
+interface SelectedElementInspectorProps {
+  session: EditorSession
+  graph: SceneGraph
+  selected: SelectedElement
+  entry: ElementEditor
+}
+
+function SelectedElementInspector({
+  session,
+  graph,
+  selected,
+  entry,
+}: SelectedElementInspectorProps) {
+  const activeFloorId = useActiveFloorId()
+  const inspectorKey = useInspectorKey(selected.element, graph)
+  const EntryInspector = entry.Inspector
+  return (
+    <EntryInspector
+      key={inspectorKey}
+      element={selected.element}
+      nodes={selected.nodes}
+      project={session.getProject()}
+      graph={graph}
+      activeFloorId={activeFloorId}
+      dispatch={session.dispatch}
+    />
+  )
+}
+
 function EntrySection({
   session,
   graph,
@@ -97,20 +129,10 @@ function EntrySection({
 }) {
   const selected = useSelectedElement(graph)
   const editors = useElementEditors()
-  const activeFloorId = useActiveFloorId()
   const entry = selected === null ? undefined : editors.editor(selected.kind.id)
   if (selected === null || entry === undefined) return <>{children}</>
-  const EntryInspector = entry.Inspector
   return (
-    <EntryInspector
-      key={elementKey(selected.element)}
-      element={selected.element}
-      nodes={selected.nodes}
-      project={session.getProject()}
-      graph={graph}
-      activeFloorId={activeFloorId}
-      dispatch={session.dispatch}
-    />
+    <SelectedElementInspector session={session} graph={graph} selected={selected} entry={entry} />
   )
 }
 
