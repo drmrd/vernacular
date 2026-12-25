@@ -67,10 +67,10 @@ function house(
 const turnedWall = (degrees: number, length: number, thickness: number): Wall =>
   createWall(START, stepFrom(START, degrees, length), { id: 'w', thickness })
 
-/** `wall` with a second wall as thick as it turning off the corner at its `end`. */
-function withCornerAt(end: string, wall: Wall, degrees: number): Wall[] {
+/** `wall` with a second wall as thick as it, running at `nextDegrees` off its `end`. */
+function withCornerAt(end: string, wall: Wall, nextDegrees: number): Wall[] {
   const corner = end === 'end' ? wall.end : wall.start
-  const next = createWall(corner, stepFrom(corner, degrees + 90, 2000), {
+  const next = createWall(corner, stepFrom(corner, nextDegrees, 2000), {
     id: 'next',
     thickness: wall.thickness,
   })
@@ -144,7 +144,7 @@ describe('a window kept at an end of a shortened wall that is not parallel to an
     const { end, stored, length, width } = row
     const degrees = 35
     const wall = turnedWall(degrees, length, CORNER_THICKNESS)
-    const walls = withCornerAt(end, wall, degrees)
+    const walls = withCornerAt(end, wall, degrees + 90)
 
     const areas = areasOfTurnedWall(house(walls, [stored], { ...SASH, width }), degrees)
 
@@ -170,28 +170,36 @@ describe('a window with a curved head kept at a mitered corner of its wall', () 
   // sill of its type. The lancet then has its tip at 2500, above the wall top: the
   // wall is cut up to its top only, so the 5,490 mm² of the tip above it do not count.
   const HEADS = [
-    { type: 'round-top-window', height: 1400, interiorArea: 4_735_440 },
-    { type: 'arched-window', height: 1500, interiorArea: 4_644_601 },
-    { type: 'lancet-window', height: 1800, interiorArea: 4_526_910 },
+    { type: 'round-top-window', height: 1400, cutBackArea: 4_735_440 },
+    { type: 'arched-window', height: 1500, cutBackArea: 4_644_601 },
+    { type: 'lancet-window', height: 1800, cutBackArea: 4_526_910 },
   ]
-  const CASES = HEADS.flatMap((head) => [
-    { ...head, end: 'start', stored: 0 },
-    { ...head, end: 'end', stored: 4000 },
-  ])
+  // The second wall turns to either side, so each long face is the one cut back in turn.
+  const TURNS = [
+    { turn: 90, face: 'interiorFace' },
+    { turn: -90, face: 'exteriorFace' },
+  ]
+  const CASES = HEADS.flatMap((head) =>
+    TURNS.flatMap((side) => [
+      { ...head, ...side, end: 'start', stored: 0 },
+      { ...head, ...side, end: 'end', stored: 4000 },
+    ]),
+  )
 
   it.each(CASES)(
-    'does not fold the inner face past the miter: $type at the $end',
-    ({ type, height, interiorArea, end, stored }) => {
-      const walls = withCornerAt(end, turnedWall(DEGREES, LENGTH, CORNER_THICKNESS), DEGREES)
+    'does not fold the face that the miter cuts back: $type at the $end, turn $turn',
+    ({ type, height, cutBackArea, turn, face: role, end, stored }) => {
+      const wall = turnedWall(DEGREES, LENGTH, CORNER_THICKNESS)
+      const walls = withCornerAt(end, wall, DEGREES + turn)
       const project = house(walls, [stored], { type, width: WINDOW_WIDTH, height })
 
       const { trianglesOf, distanceAlong } = builtTurnedWall(project, DEGREES)
-      const face = trianglesOf('interiorFace', true)
+      const face = trianglesOf(role, true)
       const along = face.flatMap(({ corners }) => corners.map(distanceAlong))
       const nearest = end === 'start' ? Math.min(...along) : LENGTH - Math.max(...along)
 
       expect({ area: areaOf(face), nearest }).toEqual({
-        area: closeTo(interiorArea),
+        area: closeTo(cutBackArea),
         nearest: expect.closeTo(MITER_REACH, 1) as number,
       })
     },
