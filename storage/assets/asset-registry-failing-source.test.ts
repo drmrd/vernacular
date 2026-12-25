@@ -236,4 +236,20 @@ describe('AssetRegistry with a source that fails to describe', () => {
 
     await expect(description).rejects.toBe(FETCH_FAILURE)
   })
+
+  it('rejects with the error of the first failed source when several fail to describe', async () => {
+    const registry = new AssetRegistry([
+      { kind: 'pack', source: offlinePackSource() },
+      {
+        kind: 'pack',
+        source: {
+          id: WORKING_SCOPE,
+          read: async () => undefined,
+          describe: () => Promise.reject(new Error('folder read failed')),
+        },
+      },
+    ])
+
+    await expect(registry.describe(UNINSTALLED_MODEL)).rejects.toBe(FETCH_FAILURE)
+  })
 })
