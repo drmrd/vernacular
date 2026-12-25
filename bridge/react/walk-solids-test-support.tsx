@@ -27,26 +27,39 @@ import { WalkCameraControls } from './walk-camera-controls'
 
 export const GROUND = { id: 'ground', elevation: 0 }
 export const UPPER = { id: 'upper', elevation: 3000 }
-export const ROOM_MM = 6000
-export const WALL_THICKNESS_MM = 200
+const ROOM_MM = 6000
+const WALL_THICKNESS_MM = 200
 export const STACK_MM = 610
 export const WALKER_RADIUS_MM = 250
 export const PIECE_WIDTH_MM = 900
 export const PIECE_DEPTH_MM = 2000
 const FRAMES_PER_SECOND = 60
-export const FRAME_S = 1 / FRAMES_PER_SECOND
+const FRAME_S = 1 / FRAMES_PER_SECOND
 
 // The room runs from x 0 to 6000 and, with plan north as world -Z, from z 0 to -6000.
 export const MIDDLE = ROOM_MM / 2
 export const WEST_WALL_FACE = WALL_THICKNESS_MM / 2
 // Where a walker's center stops, from the center of a stack to any side of it.
 export const STANDOFF = STACK_MM / 2 + WALKER_RADIUS_MM
+// Where a walker's center stops, out from the west wall.
+export const STANDS_OFF_WALL = WEST_WALL_FACE + WALKER_RADIUS_MM
 
 export const HEADING = { north: 0, east: Math.PI / 2, south: Math.PI, west: -Math.PI / 2 }
 
 export interface Spot {
   x: number
   z: number
+}
+
+interface Footprint {
+  westFace: number
+  width: number
+  depth: number
+}
+
+/** Whether a spot is inside the footprint of a solid that stands in the middle of the room's depth. */
+export function isInsideFootprint({ x, z }: Spot, { westFace, width, depth }: Footprint): boolean {
+  return x > westFace && x < westFace + width && Math.abs(z + MIDDLE) < depth / 2
 }
 
 export function stackAt(x: number, baseFloorId = GROUND.id): Chimney {
@@ -185,7 +198,7 @@ export function walkIntoGapThenSideways(
   solids: Pick<Entry, 'chimneys' | 'furniture'>,
   frameSeconds: number,
 ) {
-  const from = { x: WEST_WALL_FACE + WALKER_RADIUS_MM, z: SOUTH_OF_THE_GAP_Z }
+  const from = { x: STANDS_OFF_WALL, z: SOUTH_OF_THE_GAP_Z }
   enterWalk({ ...solids, floorId: GROUND.id, from, yaw: ASLANT_WEST })
   return [
     ...walk('KeyW', Math.round(INTO_THE_GAP_S / frameSeconds), frameSeconds),

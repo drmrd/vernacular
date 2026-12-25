@@ -7,11 +7,12 @@ import {
   MIDDLE,
   STACK_MM,
   STANDOFF,
+  STANDS_OFF_WALL,
   UPPER,
-  WALKER_RADIUS_MM,
   WEST_WALL_FACE,
   cameraPosition,
   enterWalk,
+  isInsideFootprint,
   leaveWalk,
   stackAt,
   walk,
@@ -25,10 +26,9 @@ vi.mock('@react-three/fiber', async () =>
 
 afterEach(leaveWalk)
 
-/** Whether a spot is inside the footprint of a stack whose west face stands at `westFaceX`. */
-function isInsideStack({ x, z }: Spot, westFaceX: number): boolean {
-  const halfDepth = STACK_MM / 2
-  return x > westFaceX && x < westFaceX + STACK_MM && Math.abs(z + MIDDLE) < halfDepth
+/** Whether a spot is inside the footprint of a stack whose west face stands at `westFace`. */
+function isInsideStack(spot: Spot, westFace: number): boolean {
+  return isInsideFootprint(spot, { westFace, width: STACK_MM, depth: STACK_MM })
 }
 
 const APPROACHES = [
@@ -93,8 +93,6 @@ describe('walking where a stack stands on another floor', () => {
 })
 
 describe('walking around a stack that stands by a wall', () => {
-  const STANDS_OFF_WALL = WEST_WALL_FACE + WALKER_RADIUS_MM
-
   it('stays clear of both in the inner corner of a flush stack, and can walk away', () => {
     const corner = { x: STANDS_OFF_WALL, z: -MIDDLE + STANDOFF }
     enterWalk({

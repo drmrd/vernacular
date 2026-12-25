@@ -6,10 +6,12 @@ import {
   MIDDLE,
   PIECE_DEPTH_MM,
   PIECE_WIDTH_MM,
+  STANDS_OFF_WALL,
   WALKER_RADIUS_MM,
   WEST_WALL_FACE,
   cameraPosition,
   enterWalk,
+  isInsideFootprint,
   leaveWalk,
   pieceAt,
   walk,
@@ -64,15 +66,10 @@ describe('walking into furniture that stands 300 mm from a wall', () => {
         1 / framesPerSecond,
       )
 
-      const inside = path.filter(
-        ({ x, z }) =>
-          x > westFace &&
-          x < westFace + PIECE_WIDTH_MM &&
-          Math.abs(z + MIDDLE) < PIECE_DEPTH_MM / 2,
-      )
-      const standsOffWall = WEST_WALL_FACE + WALKER_RADIUS_MM
+      const footprint = { westFace, width: PIECE_WIDTH_MM, depth: PIECE_DEPTH_MM }
+      const inside = path.filter((spot) => isInsideFootprint(spot, footprint))
       expect(Math.min(...path.map((spot) => spot.z))).toBeLessThan(nearFace + 500)
-      expect(Math.min(...path.map((spot) => spot.x))).toBeGreaterThanOrEqual(standsOffWall - 0.5)
+      expect(Math.min(...path.map((spot) => spot.x))).toBeGreaterThanOrEqual(STANDS_OFF_WALL - 0.5)
       expect(inside).toEqual([])
     },
   )
