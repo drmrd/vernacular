@@ -66,7 +66,7 @@ Both this branch and `feat/finish-interior-walls` changed `docs/specs/2026-06-29
 - The loader of a newer revision tolerates unknown keys. It does not tolerate an unknown value of a tag: a union member it does not know fails, and the file does not open (ADR-0178).
 - `scripts/schema/build-known-keys.mjs` refuses an inline object in an array or a field, and an array of arrays. Every nested object of a stored record has a named, exported type.
 - The keys Delete, Backspace, and Escape are bound on the window. `ownsKeystroke` (`editor/plan/keyboard-guard.ts`) leaves a button only the arrows, Home, and End, and leaves an SVG element nothing. Delete on a focused handle would delete the selected wall.
-- The reuse check of the wall builder (`isReusable`, `engine/scene-view/wall-element-builder.ts`) compares the walls, the openings, the materials, and the outdoor faces.
+- The reuse check of the wall builder (`isReusable`, `engine/scene-view/wall-element-builder.ts`) compares the walls, the openings, the materials, and the outdoor faces of a floor. The builder then reuses the wall group of the floor or builds all of it again: it has no reuse for one wall.
 - Ceilings are flat caps at the ceiling height, made by `regionCaps` in `engine/scene/room-builder.ts` with `withPlanUvs(..., 'down', placement)`. A room that is open to the sky has none.
 - `core/geometry/` has what the cutting needs and no more: `convex-clip.ts` (`HalfPlane`, `halfPlaneLeftOf`, `signedDistance`), `convex-parts.ts` (`convexParts`), `convex-subtract.ts`, `region-difference.ts` (`PlanRegion`, `subtractFootprints`, `regionsArea`), `polygon.ts` (`polygonArea`, `pointInPolygon`), and `tolerance.ts`. There is no clipping library, and none is added.
 - A `Wall` has no height of its own. A `Floor` has `elevation` and `defaultCeilingHeight`, and a room record can override `ceilingHeight`.
@@ -99,7 +99,7 @@ Both this branch and `feat/finish-interior-walls` changed `docs/specs/2026-06-29
 6. Every cut vertex lies on the edge it cuts, and both cells at an edge share it (cycles 4, 5). A band reaches the visible end of a face at every corner, with no strip left over (cycles 3, 6).
 7. A pattern draws on a region, and it does not shift when its face is cut (cycles 5, 14).
 8. "An area" is the last option, and the first two options behave as before (cycles 7, 8).
-9. The first region of a room makes its record and must not rebuild the walls of the room for that reason alone (cycles 2, 5).
+9. The first region of a room makes its record, and the faces of every other room draw what they drew before (cycles 2, 5b).
 10. A change of a region alone, and its undo, reach the 3D view and the plan (cycles 5b, 9).
 11. After an undo that takes a region away, no control and no library choice writes to it (cycles 2, 7).
 12. A region offers interior coverings in a room and claddings outdoors, with the second color and the size (cycles 7, 8).
@@ -134,7 +134,7 @@ After Part A a plan with regions loads, saves, and is tested without a view.
   1. `surfaceKey(finishRegionRef(region))` is `finish-region:<id>` for both scopes. `surfaceKeyOwnerId` of that key is the region id.
   2. `finishRegionsOfRoom` and `finishRegionsOfStoryExterior` give the regions of the scope in list order, and an empty list when the field is absent.
   3. The revision of this build is the next free one. Its published schema equals that of the revision before it in all but the revision number, the `$id`, the description of `paint`, and the new field `finishRegions` with its definitions.
-  4. A document with one region of each part kind, with each anchor (`start`, `end`, `center`, `bottom`, `top`, and the center of a height), and a paint entry under its key survives a save and a reload. A region whose room record is missing is kept. A region with no paint entry is kept.
+  4. A document with one region of each part kind, with each anchor (`start`, `end`, `center`, `bottom`, `top`, and the center of a height), and a paint entry under its key survives a save and a reload. So does an anchor with `mm` below zero, such as a span from the center minus 600: the schema sets no lowest value on a distance. A region whose room record is missing is kept. A region with no paint entry is kept.
   5. A document of the revision before opens with no repair and has no `finishRegions` field after a save.
   6. An unknown key beside the known ones of a region, a part, a span, a corner, a line, or a point: with a higher revision number the document loads and a save keeps the key. A part of an unknown kind fails validation at every revision, as every union of the format does. The `tiled-image` finish set the precedent (ADR-0178, note of 2026-12-06): a later part kind raises the revision, and a build without it does not open a file that uses it.
   7. A build of the revision before keeps the list and the paint entries: with `finishRegions` taken out of the schema and the table of known keys, a load and a save give both back.
@@ -150,7 +150,7 @@ After Part A a plan with regions loads, saves, and is tested without a view.
 
 - **Behavior:** the commands of decision 10, with the record rule of decision 2 and the removals of decision 5.
 - **Kind:** red-green-blue. Hard (record rules, storage).
-- **Test files:** `core/commands/handlers/finish-region-commands.test.ts` (new), `core/commands/handlers/empty-room-record.test.ts` (new), `core/commands/handlers/paint-commands.test.ts`, `core/paint/paintable-surfaces.test.ts`, `core/commands/project-command-map-finishes-and-site.test.ts`.
+- **Test files:** `core/commands/handlers/finish-region-commands.test.ts` (new), `core/commands/handlers/empty-room-record.test.ts` (new), `core/commands/handlers/paint-commands.test.ts`, `core/commands/project-command-map-finishes-and-site.test.ts`.
 - **Public signatures** (new, exported from `core/index.ts`):
 
   ```ts
@@ -187,11 +187,11 @@ After Part A a plan with regions loads, saves, and is tested without a view.
   8. Removing a story removes its exterior regions, the regions of its room records, and their paint entries, and undo brings all back. Adding a story copies no region.
   9. `paint/assign` on the key of a region that does not exist changes nothing and leaves no history entry: assign after the undo of an add, and assign after a removal. `paint/assign` on any other key works as before, also on a wall that does not exist.
   10. Deleting a wall that a span names changes no region and no entry.
-  11. `paintableSurfaces` lists the ref of every stored region and of no other id. `paint/assign` and `paint/clear` on the ref work as on any surface.
+  11. `paint/assign` and `paint/clear` on the ref of a stored region work as on any surface. `paintableSurfaces` stays as it is: it takes one `Floor`, so it cannot see the regions of the project, it lists whole-face refs by contract, and nothing outside its own tests reads it.
   12. Each of the four commands has a sample and a row in the command map.
   13. A command of today that has nothing to do with regions keeps the list the same object, so the views do not build again.
 - **Sweeps and fixtures in the same step:** the samples file; the list and the interface `Returned` in the command map test; `REMOVED_OBJECTS` in `core/commands/testing/command-removals.ts`, with the probed region and its nested objects for `finish-region/remove` and for the removal of the upper floor; tests of `removeFloorHandler` that list what a removed story takes with it.
-- **Implementer may touch:** `core/commands/handlers/finish-region-commands.ts` (new), `core/commands/handlers/empty-room-record.ts`, `core/commands/handlers/paint-commands.ts`, `core/commands/handlers/project-command-handlers.ts` (the handler that removes a floor), `core/commands/handlers/register-all-project-commands.ts`, `core/commands/project-command-map.ts`, `core/paint/paintable-surfaces.ts`, `core/index.ts`.
+- **Implementer may touch:** `core/commands/handlers/finish-region-commands.ts` (new), `core/commands/handlers/empty-room-record.ts`, `core/commands/handlers/paint-commands.ts`, `core/commands/handlers/project-command-handlers.ts` (the handler that removes a floor), `core/commands/handlers/register-all-project-commands.ts`, `core/commands/project-command-map.ts`, `core/index.ts`.
 - **GREEN approach:** `addFinishRegion` builds its target with `roomTarget`, and the handler calls `ensureRoomRecord` as the first finish of a room does, then stores the region with the scope `{ kind: 'room', roomRecordId }`. `mayRemoveEmptyRoomRecord` gets the whole project already: let it also ask `finishRegionsOfRoom`, and leave `roomRecordHasFinish(paint, recordId)` as it is. Keep one helper that removes a set of regions with their paint keys (`remove-paint-keys.ts` has the second half), and call it from the two places that remove regions, `finish-region/remove` and the removal of a story. `removeFloorHandler` leaves room records in the file today. Take the regions of those whose `floorId` is the story, and leave the records. The cladding work edits the same handler for the entry of the story, so keep both.
 - **Commits:** `test: add, change, reorder, and remove a finish region`, `feat: add commands for finish regions`.
 - [ ] RED, GREEN, BLUE
@@ -399,7 +399,7 @@ After Part B a file with a wainscot or a brick base draws it.
 
 ### Cycle 5b: The 3D view builds again when a region changes
 
-- **Behavior:** a change of a region reaches the view with no change of the paint, and rebuilds no more than it must.
+- **Behavior:** a change of a region reaches the view with no change of the paint, and builds again the walls of its story and nothing else.
 - **Kind:** red-green-blue. Hard (reuse and freshness).
 - **Test files:** `engine/scene-view/scene-view-finish-regions.test.ts` (new), `engine/scene-view/wall-element-builder.test.ts`, `engine/scene-view/floor-build-freshness.test.ts`, `engine/scene-view/floor-build.test.ts`, `bridge/react/use-framed-scene-finish-regions.test.tsx` (new), `app/harness-finish-regions.test.ts` (new).
 - **Public signatures:**
@@ -407,14 +407,11 @@ After Part B a file with a wainscot or a brick base draws it.
   ```ts
   // engine/scene-view/scene-view.ts: SceneViewInput gains
   finishRegions?: Project['finishRegions']
-  // engine/scene-view/framed-scene-reconciler.ts: one object in place of three parameters
-  reconcile(request: {
-    graph: ScopedSceneGraph
-    paint?: Project['paint']
-    finishRegions?: Project['finishRegions']
-    models?: FurnitureModelLookup
-  }): FramedScene
-  // engine/scene-view/element-builder.ts: the build context gains `finishRegions`, beside `paint`
+  // engine/scene-view/framed-scene-reconciler.ts: FramedSceneReconciler gains, beside setSurfaceImages
+  /** Sets the finish regions that later reconciles draw with. The reference counts. */
+  setFinishRegions(regions: Project['finishRegions']): void
+  // engine/scene-view/floor-build.ts: FloorRequest gains an optional `finishRegions`
+  // engine/scene-view/element-builder.ts: the build context gains an optional `finishRegions`, beside `paint`
 
   // bridge/react/use-project-finish-regions.ts (new)
   /** The regions of the project, and the same empty list each time while it has none. */
@@ -423,18 +420,18 @@ After Part B a file with a wainscot or a brick base draws it.
   // app/harness-finish-regions.ts (new): resolveHarnessFinishRegions(param) for `&regions=<name>`
   ```
 
-- **RED cases for the view,** on one `SceneView` with graphs from one `createSceneGraphDeriver`:
+- **RED cases for the view,** on one `SceneView` with graphs of a partitioned house of two stories from one `createSceneGraphDeriver`:
   1. An update with the same graph and the same paint object and a wainscot of 1000 in place of 900 moves the edge of the band.
-  2. That update rebuilds the walls that the region reaches. The walls of the other room and the furniture stay the same objects, and so does the material provider.
+  2. That update builds the wall group of the story again. The wall group of the other story, the rooms and the furniture of both stories, and the material providers stay the same objects.
   3. The covers are compared by value: a new list with equal regions keeps the wall group the same object. So does the name of a region.
-  4. Giving the left room its first region with a finish, which also makes its record, changes no wall that faces only the right room.
+  4. Giving the left room its first region with a finish, which also makes its record, draws the band on the faces toward the left room. The faces toward the right room have the sections that they had, by position and by ref.
   5. `floorImagesOf` keeps an image whose key is the region of a room of the floor, or of the outside of the floor, and drops the image of a region of another floor.
   6. An update with no `finishRegions` equals the scene of today.
 - **RED case for the bridge,** over a session: `finish-region/update` gives another `framed`, `undo()` gives the first picture back, and a command that touches no region keeps the list the same object.
 - **RED case for the harness:** each name gives regions for the invented building, with their paint, and an unknown name gives none.
-- **Sweeps and fixtures in the same step:** every call of `reconcile(graph, ...)`: the builder tests of `engine/scene-view`, `framed-scene-framing.test.ts`, `framed-scene-reconciler-reuse.test.ts`, `floor-build-freshness.test.ts`, and `tests/performance/timing`; the literals of the build context in tests. If that sweep is larger than the cycle, make the change of the parameters a `refactor:` commit of its own before the RED step.
+- **Sweeps and fixtures in the same step:** none. `reconcile(graph, paint, models)` keeps its parameters, so none of its callers in the tests changes, and the new fields are optional.
 - **Implementer may touch:** `engine/scene-view/scene-view.ts`, `engine/scene-view/framed-scene-reconciler.ts`, `engine/scene-view/floor-build.ts`, `engine/scene-view/element-builder.ts`, `engine/scene-view/wall-element-builder.ts`, `engine/testing/scene-once.ts`, `bridge/react/use-project-finish-regions.ts` (new), `bridge/react/use-framed-scene.ts`, `bridge/index.ts`, `app/harness-finish-regions.ts` (new) and the harness view that reads `paint`.
-- **GREEN approach:** the freshness check of a floor build compares `finishRegions` by reference, as it does the paint. A build that is stale for the regions alone keeps its materials and its earlier build, so the check of each wall decides what is built again: add the covers of the wall to `isReusable`, by value. Derive `wallFaceCovers` once for a floor build. The owner of a region's paint key is the region id, so `floorImagesOf` needs the ids of the regions whose story, or whose bound room, is on the floor.
+- **GREEN approach:** the regions reach the reconciler the way the images do. `setFinishRegions` keeps the list in the state of the reconciler, `updateScene` calls it beside `setSurfaceImages` and before `reconcile`, and the request of a floor build carries it. `isCachedBuildFresh` compares the list by reference, and `sharesMaterialLineage` does not look at it. So a build that is stale for the regions alone keeps its material provider and hands each builder its earlier build. The wall builder builds all walls of a floor as one group, and it reuses that group or builds it whole (`isReusable` in `wall-element-builder.ts`): add the covers of the floor to its record and compare them by value. A changed region then builds the wall group of its story again, as a moved wall does, and every other kind and every other story keeps its objects. A reuse for each wall alone would be a change of the wall builder that this plan does not need. Derive `wallFaceCovers` once for a floor build. The owner of a region's paint key is the region id, so `floorImagesOf` needs the ids of the regions whose story, or whose bound room, is on the floor.
 - **Commits:** `test: build the walls again when a finish region changes`, `feat: draw a changed finish region in the 3D view`.
 - [ ] RED, GREEN, BLUE
 
@@ -541,12 +538,19 @@ After Part C a user makes a wainscot, a frieze, a stripe, an accent panel, a wra
 - **Behavior:** decisions 12 and 13 for a selected wall, and the paint target.
 - **Kind:** red-green-blue. Hard (the paint target).
 - **Test files:** `editor/paint/finish-area-shapes-one-wall.test.ts` (new), `editor/elements/wall/wall-inspector-areas.test.tsx` (new), `editor/paint/entity-surface-areas.test.ts` (new), `bridge/react/scene-selection-areas.test.tsx` (new), `editor/library/use-texture-apply-areas.test.tsx` (new).
-- **RED cases for the shapes:**
+- **RED cases,** 1 to 3 for the shapes, 4 to 8 for the inspector, and 9 to 12 for the target:
   1. Accent panel on a face is one band with one span from the center minus 600 to the center plus 600, from the bottom 0 to the top 0.
   2. Wrap around the corners on a face is one band with the whole face and, for each neighbor in the room, a span of 600 measured from the end at which the neighbor meets the face. A face with no neighbor at an end, such as a free-standing wall, gets no span there. The neighbors come from `scopeFaces`, so the first wall and the last wall of the file are neighbors too, and a wall drawn the other way round is measured from the end that meets the face.
   3. Base, Upper band, and Band below the top are bands `all` from the bottom 0 to the bottom 900, from the bottom 900 to the top 0, and from the top 300 to the top 0. Turn the corner is the wrap of case 2 on the outdoor faces of the story.
-- **RED cases for the inspector:** 4. A wall clicked on a face toward a room: "Applies to" reads All walls of the room, This wall, An area. "An area" lists the areas of the room of the clicked stretch, and the shapes are Wainscot, Frieze, Stripe, Accent panel, Wrap around the corners. A shape of one wall starts on the clicked face. 5. A wall clicked on an outdoor face: "Applies to" reads This story, This wall, An area. The list holds the exterior areas of the story, the shapes are Base, Upper band, Band below the top, Turn the corner, and the pickers offer claddings with Mortar and the size. The words of the heights are "above the floor level" and "below the top of the wall". 6. A span of a chosen wall shows "From" and "To" along the wall, each "from the left", "from the right", or "from the middle", as seen by a person who faces the wall. A person who faces the `left` side of a wall has its end on the left and its start on the right. So on a `left` side "from the left" is stored as `end`, and on a `right` side as `start`. Test both sides, and "from the middle" too: a value toward the viewer's left is stored with the other sign on a `left` side. Those words are the visible label of the field and its name for a screen reader, with the name of the wall in front: "South wall, from". 7. With a room selected, a shape of one wall starts on the first face of the room, and a list "Wall" with the names of cycle 7 moves it to another wall. For the wraps the two neighbors move with it, each with its width. Editing the parts by hand breaks nothing: a wrap whose spans no longer fit that pattern shows the checklist of "Chosen walls" in place of "Wall". 8. A wall with nothing clicked, selected on the plan: "An area" lists the areas of the room along the first stretch of the shown side, as decision 7 of ADR-0314 rules for the walls of the room.
-- **RED cases for the target:** 9. `paintTargetFor` with a clicked `finish-region` surface gives that ref on the first click, and the inspector opens on "An area" with its row chosen. A click on the same wall above the wainscot gives the walls of the room, as cycle 9 of the interior plan rules. A second click on the same piece keeps the area. 10. `isSurfaceOfSelection` is true for a region of a room that the selected wall faces and for an exterior region of its story, when the selected wall has an outdoor face. `paintTargetForSelection` keeps such a region when the selection changes to the same wall again, and drops it for a wall of another room. 11. `useTextureApply` with a region active: `activeTexture` is the image of the region, and applying an image stores it under the region's key. After the undo of the add, `canApply` is false. 12. The perceived color of a click on an area is asked for with the region's ref, the surface that was hit.
+  4. A wall clicked on a face toward a room: "Applies to" reads All walls of the room, This wall, An area. "An area" lists the areas of the room of the clicked stretch, and the shapes are Wainscot, Frieze, Stripe, Accent panel, Wrap around the corners. A shape of one wall starts on the clicked face.
+  5. A wall clicked on an outdoor face: "Applies to" reads This story, This wall, An area. The list holds the exterior areas of the story, the shapes are Base, Upper band, Band below the top, Turn the corner, and the pickers offer claddings with Mortar and the size. The words of the heights are "above the floor level" and "below the top of the wall".
+  6. A span of a chosen wall shows "From" and "To" along the wall, each "from the left", "from the right", or "from the middle", as seen by a person who faces the wall. A person who faces the `left` side of a wall has its end on the left and its start on the right. So on a `left` side "from the left" is stored as `end`, and on a `right` side as `start`. Test both sides, and "from the middle" too: a value toward the viewer's left is stored with the other sign on a `left` side. Those words are the visible label of the field and its name for a screen reader, with the name of the wall in front: "South wall, from".
+  7. With a room selected, a shape of one wall starts on the first face of the room, and a list "Wall" with the names of cycle 7 moves it to another wall. For the wraps the two neighbors move with it, each with its width. Editing the parts by hand breaks nothing: a wrap whose spans no longer fit that pattern shows the checklist of "Chosen walls" in place of "Wall".
+  8. A wall with nothing clicked, selected on the plan: "An area" lists the areas of the room along the first stretch of the shown side, as decision 7 of ADR-0314 rules for the walls of the room.
+  9. `paintTargetFor` with a clicked `finish-region` surface gives that ref on the first click, and the inspector opens on "An area" with its row chosen. A click on the same wall above the wainscot gives the walls of the room, as cycle 9 of the interior plan rules. A second click on the same piece keeps the area.
+  10. `isSurfaceOfSelection` is true for a region of a room that the selected wall faces and for an exterior region of its story, when the selected wall has an outdoor face. `paintTargetForSelection` keeps such a region when the selection changes to the same wall again, and drops it for a wall of another room.
+  11. `useTextureApply` with a region active: `activeTexture` is the image of the region, and applying an image stores it under the region's key. After the undo of the add, `canApply` is false.
+  12. The perceived color of a click on an area is asked for with the region's ref, the surface that was hit.
 - **Sweeps and fixtures in the same step:** tests and stories that list the options of "Applies to" for a wall. New stories: `AreasOfTheRoomFromAWall`, `BaseUnderShingles`.
 - **Implementer may touch:** `editor/paint/finish-area-shapes.ts`, `editor/plan/face-side-words.ts` (new, the one place that turns left and right into `start` and `end`), `editor/plan/wall-finish-section.tsx` and the modules beside it, `editor/elements/wall/wall-inspector.tsx`, `editor/paint/entity-surface.ts`, `bridge/react/scene-selection.tsx`, `editor/library/use-texture-apply.ts`.
 - **GREEN approach:** pass `scopeFaces` of the room or of the story to the shapes. Add "An area" to the end of the option list that cycle 10 of the interior plan made, and mount `FinishAreasSection` of cycle 7 under it. In `paintTargetFor`, a clicked `finish-region` surface is returned before the rules for a whole wall are asked.
@@ -664,7 +668,7 @@ After Part D a user divides one wall along any straight lines, by typing or with
   7. No key that the diagram answers reaches the window: with the real delete command and the plan keys mounted and a wall selected, Delete on a corner keeps the wall, an arrow key does not move it, and Escape during a drag keeps the selection. Escape with no drag does what it does today.
   8. The edge handles of a band move a whole edge; a corner handle of an outline moves one corner.
 - **Implementer may touch:** `editor/plan/face-diagram.tsx` (new), `editor/plan/face-diagram-geometry.ts` (new), `editor/plan/face-diagram.css` (new).
-- **GREEN approach:** an SVG with a view box in millimeters, the y axis turned so that the floor is at the bottom. Handles are `button` elements placed over the drawing, or SVG elements with `tabindex` and a role; take whichever the plan canvas tests already use for focusable marks. Stop the propagation of each key that is answered: the shortcuts listen on the window, and `ownsKeystroke` leaves a button Delete and an SVG element every key. Pointer capture on press. The component knows nothing of regions or anchors: the fields of cycle 12 turn its millimeters back into anchors.
+- **GREEN approach:** an SVG with a view box in millimeters, the y axis turned so that the floor is at the bottom. Handles are `button` elements placed over the drawing, or SVG elements with `tabindex` and a role; take whichever the plan canvas tests already use for focusable marks. Stop the propagation of each key that is answered: the shortcuts listen on the window, and `ownsKeystroke` gives a button no Delete and an SVG element no key at all, so each of those would reach the shortcut. Pointer capture on press. The component knows nothing of regions or anchors: the fields of cycle 12 turn its millimeters back into anchors.
 - **Commits:** `test: move the edges and corners of a part in a diagram of the face`, `feat: add a diagram of a wall face with handles for pointer and keyboard`.
 - [ ] RED, GREEN, BLUE
 
@@ -742,7 +746,7 @@ After Part E a user puts two finishes on one ceiling and carries a wall color on
   5. The room build is reused when the covers are equal by value, and rebuilt when the depth of a border changes with no change of the paint.
   6. With no ceiling region the mesh has one material and `userData.surface`, as before. The edge overlay draws no line along a cut.
 - **Implementer may touch:** `engine/scene/room-builder.ts`, `engine/scene/region-ceiling-sections.ts` (new), `engine/scene/wall-surface-table.ts` (to share the table), `engine/scene-view/room-element-builder.ts`, `engine/scene-view/floor-build.ts` (the covers beside those of the walls).
-- **GREEN approach:** the caps are triangles in a horizontal plane. Take x and z as plan millimeters through `worldToPlan`, cut with `cutTrianglesByCovers`, and set the height back.
+- **GREEN approach:** the caps are triangles in a horizontal plane. Take x and z as plan millimeters through `worldToPlan`, cut with `cutTrianglesByCovers`, and set the height back. For case 5: the room builder is a `perNodeBuilder`, which compares the `stamp` of a room with `Object.is`. Make the stamp a text from the ceiling covers of the room, so that equal covers give an equal stamp.
 - **Commits:** `test: draw finish regions on a ceiling`, `feat: cut the ceiling of a room by its finish regions`.
 - [ ] RED, GREEN, BLUE
 
@@ -825,7 +829,7 @@ Look at each picture at full size for a line along a cut. Risk 1 says what to do
 - Open a plan with regions in the build of the last release and save it; open the result again in this build.
 - Go through every control of an area with the keyboard only, with a wall selected, and check that Delete in the diagram never takes the wall.
 
-**Cost:** `tests/performance/timing` gets one case, the reference house with a wainscot and a frieze in every room and a base outside: the time of the first build beside that of the same house without regions, and the time of one change of a height, which must build the walls of one room only. Run it on an idle machine. Each finish on a face is one more draw call for its wall. If the first build takes more than a tenth longer, look at the covers that are asked for each piece before anything else.
+**Cost:** `tests/performance/timing` gets one case, the reference house with a wainscot and a frieze in every room and a base outside: the time of the first build beside that of the same house without regions, and the time of one change of a height, which must build the walls of one story only. Run it on an idle machine. Each finish on a face is one more draw call for its wall. If the first build takes more than a tenth longer, look at the covers that are asked for each piece before anything else.
 
 **Documents:** the user guide gets a page "Several finishes on one wall or ceiling" with the worked examples of the spec. `docs/specs/2026-06-10-vernacular-floor-plan-format.md` gets the record in cycle 1. The knowledge graph gets ADR-0326 as it stands, with a dated note for anything that the build changed.
 
@@ -854,9 +858,9 @@ Look at each picture at full size for a line along a cut. Risk 1 says what to do
 Each has the default above, and the work goes on with it until a ruling differs.
 
 1. The word in the interface: "Area" (default), "Region", or "Zone".
-2. After a room has a wall finish, a click on one of its walls still starts on all walls of the room (default), and a wall or an area with a finish of its own starts on itself.
-3. Cycles 10 to 15 (the diagonal with its diagram, and ceilings) in 0.6.0 (default), or after it.
-4. The starting shapes and their sizes as in default 3, or others.
+2. The starting shapes and their sizes as in default 3, or others.
+
+Two earlier questions have a ruling of the owner of 2026-12-25, and both rulings are the defaults. A click on a wall of a room whose walls have a finish starts on all walls of the room, the next click goes to the one wall, and a wall or an area with a finish of its own starts on itself. Bands, diagonals, and ceilings all go into 0.6.0, so cycles 1 to 15 stay together.
 
 ## Left out
 

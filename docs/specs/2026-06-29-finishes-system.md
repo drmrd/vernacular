@@ -1739,11 +1739,11 @@ sorts the pieces into one section for each finish.
 5. Ceilings are cut the same way in plan coordinates.
 
 The scene view gets the regions of the project as an input beside the paint, because a height can
-change with no change of any finish. The check that decides whether a wall mesh can be reused
-compares the covers by value, so such a change builds the walls of one room again and leaves the
-rest of the story alone. A plan with no region takes the path of today and builds the same
-meshes. In a plan with regions, a wall has one more material group, and so one more draw call,
-for each finish on each of its faces.
+change with no change of any finish. The walls of a story are built as one group, and the check
+that decides whether the group can be reused compares the covers by value. So such a change builds
+the walls of one story again, as a moved wall does, and leaves the other stories alone. A plan
+with no region takes the path of today and builds the same meshes. In a plan with regions, a wall
+has one more material group, and so one more draw call, for each finish on each of its faces.
 
 ### The plan
 
@@ -1872,8 +1872,9 @@ Some examples, step by step:
 - The finish of a region is set with `paint/assign` and removed with `paint/clear` on its ref.
   Assigning to a region that does not exist changes nothing, so a choice made after an undo cannot
   leave an entry that belongs to nothing.
-  `paintableSurfaces` and `surfaceKeyOwnerId` learn the ref, and a selected wall or room owns
-  the regions of its scope, so the paint target survives a change of selection.
+  `surfaceKeyOwnerId` gives the id of the region for its key as it stands, and
+  `paintableSurfaces` does not change. A selected wall or room owns the regions of its scope, so
+  the paint target survives a change of selection.
 
 `finishRegions` is a new optional field at the top of the project, so the change is additive and
 raises the schema revision (ADR-0178). A later part kind or anchor raises it again, and a build
