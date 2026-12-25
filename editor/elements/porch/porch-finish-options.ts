@@ -1,5 +1,5 @@
 import type { Porch, PorchPart, PorchSurfaceRef, SurfaceRef } from '../../../core'
-import { surfaceKey, wholeSurfaceOf } from '../../../core'
+import { surfaceKey } from '../../../core'
 import { porchRoofPlaneNames } from './porch-roof-side-names'
 
 export interface FinishOption {
@@ -31,15 +31,6 @@ export function partOption(surface: PorchSurfaceRef): FinishOption {
   return { value: surfaceKey(surface), label: PART_LABELS[part], surface }
 }
 
-// The part the active surface belongs to, so a roof plane chooses the roof; else the first part.
-export function chosenPart(
-  options: readonly FinishOption[],
-  active: SurfaceRef | null,
-): FinishOption | undefined {
-  const key = active === null ? undefined : surfaceKey(wholeSurfaceOf(active))
-  return options.find((option) => option.value === key) ?? options[0]
-}
-
 // "South plane" on a plain roof; "South plane (lower)" or "South plane (upper)" on one with a profile.
 function planeLabel(porch: Porch, name: string, tier: number | undefined): string {
   if (porch.roof?.profile === undefined) return name
@@ -62,12 +53,12 @@ export function roofPlaneOptions(
   })
 }
 
-/** The option of the active surface itself; else the first one, the whole roof. */
-export function chosenPlane(
+/** The option of the surface itself; else the first one. */
+export function chosenOption(
   options: readonly FinishOption[],
-  active: SurfaceRef | null,
+  surface: SurfaceRef | null,
 ): FinishOption | undefined {
-  const key = active === null ? undefined : surfaceKey(active)
+  const key = surface === null ? undefined : surfaceKey(surface)
   return options.find((option) => option.value === key) ?? options[0]
 }
 

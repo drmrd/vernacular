@@ -54,22 +54,36 @@ export function renderSection({
   )
 }
 
-function partButtons(): HTMLElement[] {
-  return within(screen.getByRole('group', { name: 'Applies to' })).getAllByRole('button')
+type ChoiceGroup = 'Applies to' | 'Roof plane'
+
+function buttonsOf(group: ChoiceGroup): HTMLElement[] {
+  return within(screen.getByRole('group', { name: group })).getAllByRole('button')
 }
 
-export function partLabels(): (string | null)[] {
-  return partButtons().map((button) => button.textContent)
+function labelsOf(group: ChoiceGroup): (string | null)[] {
+  return buttonsOf(group).map((button) => button.textContent)
 }
 
-export function pressedParts(): (string | null)[] {
-  return partButtons()
+function pressedOf(group: ChoiceGroup): (string | null)[] {
+  return buttonsOf(group)
     .filter((button) => button.getAttribute('aria-pressed') === 'true')
     .map((button) => button.textContent)
 }
 
+function buttonOf(group: ChoiceGroup, name: string): HTMLElement {
+  return within(screen.getByRole('group', { name: group })).getByRole('button', { name })
+}
+
+export function partLabels(): (string | null)[] {
+  return labelsOf('Applies to')
+}
+
+export function pressedParts(): (string | null)[] {
+  return pressedOf('Applies to')
+}
+
 export function partButton(name: string): HTMLElement {
-  return within(screen.getByRole('group', { name: 'Applies to' })).getByRole('button', { name })
+  return buttonOf('Applies to', name)
 }
 
 export function expectOneCommand(dispatch: ReturnType<typeof vi.fn>, expected: ProjectCommand) {
@@ -79,20 +93,14 @@ export function expectOneCommand(dispatch: ReturnType<typeof vi.fn>, expected: P
   expect(sent.params).toEqual(expected.params)
 }
 
-function planeButtons(): HTMLElement[] {
-  return within(screen.getByRole('group', { name: 'Roof plane' })).getAllByRole('button')
-}
-
 export function planeLabels(): (string | null)[] {
-  return planeButtons().map((button) => button.textContent)
+  return labelsOf('Roof plane')
 }
 
 export function pressedPlanes(): (string | null)[] {
-  return planeButtons()
-    .filter((button) => button.getAttribute('aria-pressed') === 'true')
-    .map((button) => button.textContent)
+  return pressedOf('Roof plane')
 }
 
 export function planeButton(name: string): HTMLElement {
-  return within(screen.getByRole('group', { name: 'Roof plane' })).getByRole('button', { name })
+  return buttonOf('Roof plane', name)
 }
