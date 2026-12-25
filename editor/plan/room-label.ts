@@ -122,17 +122,23 @@ function lineOnFloor(text: string, center: Point, floor: readonly PlanRegion[]):
   )
 }
 
+/** The screen centers of the name and area rows of a block centered on `anchor`. */
+export function labelRowCenters(anchor: Point): { name: Point; area: Point } {
+  const halfLineHeight = LABEL_LINE_HEIGHT_PX / 2
+  return {
+    name: { x: anchor.x, y: anchor.y - halfLineHeight },
+    area: { x: anchor.x, y: anchor.y + halfLineHeight },
+  }
+}
+
 /** Whether the name and the area, centered as one block on `anchor`, both lie on the floor. */
 function blockOnFloor(
   lines: { name: string; area: string },
   anchor: Point,
   floor: readonly PlanRegion[],
 ): boolean {
-  const halfLineHeight = LABEL_LINE_HEIGHT_PX / 2
-  return (
-    lineOnFloor(lines.name, { x: anchor.x, y: anchor.y - halfLineHeight }, floor) &&
-    lineOnFloor(lines.area, { x: anchor.x, y: anchor.y + halfLineHeight }, floor)
-  )
+  const rows = labelRowCenters(anchor)
+  return lineOnFloor(lines.name, rows.name, floor) && lineOnFloor(lines.area, rows.area, floor)
 }
 
 /**

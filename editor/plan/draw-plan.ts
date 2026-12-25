@@ -29,7 +29,7 @@ import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawStair } from './draw-stair'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-underlay'
-import { LABEL_FONT_SIZE_PX, LABEL_LINE_HEIGHT_PX } from './label-constants'
+import { LABEL_FONT_SIZE_PX } from './label-constants'
 import { jambThicknessFor } from './opening-jamb-thickness'
 import { openingCorners, openingJambs } from './opening-geometry'
 import { inSelectedElement, selectedStretchFaces } from './selected-open-stretches'
@@ -42,7 +42,7 @@ import {
   type RoomLabelLayout,
 } from './label-layout'
 import { roomFillRings, roomHoverRings } from './room-fill-rings'
-import { roomLabelContent, type RoomLabelOptions } from './room-label'
+import { labelRowCenters, roomLabelContent, type RoomLabelOptions } from './room-label'
 import { drawRulers } from './ruler'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
 import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
@@ -801,8 +801,9 @@ export function drawRoomLabel(
     ctx.fillText(content.name, anchor.x, anchor.y)
     return
   }
-  ctx.fillText(content.name, anchor.x, anchor.y - LABEL_LINE_HEIGHT_PX / 2)
-  ctx.fillText(content.area, anchor.x, anchor.y + LABEL_LINE_HEIGHT_PX / 2)
+  const rows = labelRowCenters(anchor)
+  ctx.fillText(content.name, rows.name.x, rows.name.y)
+  ctx.fillText(content.area, rows.area.x, rows.area.y)
 }
 
 /** Paint a ring marker at the snapped point so the user sees where the next click lands. */
