@@ -4,7 +4,7 @@
 
 **Goal:** Eleven confirmed defects of the plan are gone. A press, a key, and an undo act on what the user points at, and on nothing else.
 
-**Architecture:** The plan keeps one pointer chain. One gate at its head lets only a primary press through. Each body drag asks the shared hit test, narrowed to the edit layer, whether its selected element is on top, and a press that does not become a drag goes to the click function of the selection. The wall run finds its live end from the walls on the floor and keeps a record of its own history entries. Rotate and the clipboard read the selection from the floor it stands on.
+**Architecture:** The plan keeps one pointer chain. One gate at its head lets only a primary press through. Each body drag asks the shared hit test, narrowed to the edit layer, whether its selected element is on top, and a press that does not become a drag goes to the click function of the selection. The history can take back its newest step as a new step, and the wall run uses that for Backspace. The run finds its live end from the walls on the floor and knows each of its steps by the history entry itself. Rotate and the clipboard read the selection from the floor it stands on.
 
 **Tech Stack:** TypeScript, React, Vitest, Testing Library, Playwright (journeys, by the coordinator).
 
@@ -12,11 +12,12 @@
 
 ## Global Constraints
 
+- This branch ships in version 0.5.1, before the work for 0.6.0. It is built on `main` as it is and uses no code of another open branch.
 - No schema change. Nothing stored in a project changes, and the clipboard envelope keeps its version.
-- `core/` imports no React and no Three.js. `session/` is not changed by any cycle: `subscribe`, `canRedo`, `undo`, and `getSceneGraph` give all that cycle 5 needs.
+- `core/` imports no React and no Three.js. `session/` changes only in cycle 5, which adds `standingStep` and `revert` to the editor session.
 - ESLint limits: 40-line functions, 300-line files, 3 parameters, no magic numbers. `editor/plan/plan-view.tsx` is over 300 lines with an existing exception, so it only passes values on; logic goes into the hooks.
 - Tests go through the whole plan (`PlanView`), the whole shell, or a command wherever a cycle says so. A test of a private helper is not a substitute for the user's steps.
-- The tool contract (`docs/specs/2026-12-18-tool-contract-and-keyboard-router.md`) replaces the wall tool, the authoring keys, and later the select tool. The tests of cycles 1 to 7 state behavior through the plan, so they must pass unchanged after each port. Do not assert on hook internals in them.
+- The tool contract (`docs/specs/2026-12-18-tool-contract-and-keyboard-router.md`) replaces the wall tool, the authoring keys, and later the select tool. The tests of cycles 1 to 4 and 6 to 8 that go through the plan state what the user sees, so they must pass unchanged after each port. Do not assert on hook internals in them.
 - `editor/plan/use-plan-interaction.ts`, the authoring handlers, and the porch and roof tools are not restructured here.
 - No em-dashes in new text; US spelling; no names of other planner products; invented test buildings only.
 - Conventional Commits, subject at most 100 characters, no milestone tags, no trailers. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`.
@@ -29,13 +30,14 @@
 2. Handles stay above element bodies. An opening's jamb handle is still taken when a table stands on it (cycle 2).
 3. `findHostWall` and the drawing of off-layer elements read the full graph, never the scoped one (cycle 2).
 4. A click on a selected element is resolved at the point of the press and with Shift as it is at the release, as for an unselected element (cycle 3).
-5. Backspace in a wall run never undoes an entry that the run did not make (cycle 5).
-6. A cut never removes an element that is not on the clipboard (cycle 10).
+5. Backspace in a wall run never takes back a step that the run did not make (cycle 6).
+6. After a step is taken back, one Undo gives the document from before that, room records included, and a refused `revert` leaves the history, the redo steps, and an open transaction alone (cycle 5).
+7. A cut never removes an element that is not on the clipboard (cycle 11).
 
 ## Shared test support
 
 - `mountDragPlan(kind, { beside })` in `editor/plan/plan-drag-test-support.tsx` mounts the whole plan under Select over one wall (0,0)-(6000,0), a door at (2000,0), a chair 800 x 800 at (4000,2000), and a stair 1000 x 2400 at (1500,3000), with one of them selected. It returns `session`, `selection`, `pressDown`, `dragTo`, `release`, `pressAt`, `tapAt`, `changeTool`, `holdSpace`, `releaseSpace`, `dispatchedTypes`, `chairPosition`, `stairPosition`, `door`, `wallEnd`, `project`.
-- `mountPlan(walls?)` in `editor/plan/plan-view-wall-test-support.tsx` mounts the plan for the wall tool: `clickAt(x)`, `doubleClickAt(x)`, `walls()`, `lastWallEnd()`, and `press(key)`. It does not return `session` today; cycle 5 adds that in its RED step.
+- `mountPlan(walls?)` in `editor/plan/plan-view-wall-test-support.tsx` mounts the plan for the wall tool: `clickAt(x)`, `doubleClickAt(x)`, `walls()`, `lastWallEnd()`, and `press(key)`. It does not return `session` today; cycle 6 adds that in its RED step.
 - `press(key, times, { repeat })` in `editor/plan/plan-keyboard-test-support.ts` sends a held key.
 - A RED step may extend these support files. It keeps every existing export.
 
@@ -129,41 +131,82 @@
 - **Commits:** `test: keep the plan as it is for an arrow key that moves the focus in a list` / `fix: move the selection only with an arrow key that no focused control has used`
 - [ ] RED, GREEN, BLUE
 
-### Task 5: A wall run follows undo and redo
+### Task 5: A step can be taken back as a step of its own
 
-- **Behavior:** decision 5.
-- **Public signatures:** `useWallRun({ session, tool, activeFloorId }: WallRunDeps): WallRun` with `state`, `placeCorner(point): WallCornerOutcome`, `finish()`, `stepBack()`, `cancel(): boolean`, all unchanged. The pure logic goes in a new module `editor/plan/wall-run-record.ts`; its shape is the implementer's choice, so the RED tests do not name it.
-- **Test files:** new `editor/plan/use-wall-run-undo.test.ts` (hook and real session) and new `editor/plan/wall-run-undo-in-the-plan.test.tsx` (whole plan).
-- **RED cases (A, B, C, D are points no wall covers unless stated):**
+- **Behavior:** the first half of decision 5. The history can take back its newest step that still stands and record that as a new step. Undo then puts the document back as it was before, object for object, and Redo takes the step back again. This cycle has no visible effect; cycle 6 uses it.
+- **Why not a command:** a wall leaves more in the document than itself. One `addWall` can store several walls (the parts of a line that no wall covers yet), and `withRoomRecordBinding` rewrites `roomRecords` when a wall splits a room. A command that removes the wall would bind the records a second time, from the other side, and need not arrive at the document from before the wall. The history entry holds every slice that the step replaced, before and after, so the reversed entry is exact for this step and for any other.
+- **Terms:** a step stands while it is in the history and was not taken back. Example, with `-BC` for the step that takes back `+BC`: after `+AB +BC -BC` the newest step that stands is `+AB`, and the document is, slice for slice, the one that `+AB` left. That is why several steps can be taken back one after another.
+- **Public signatures:**
+  - `core/commands/history-entry.ts`: `HistoryEntry` gains `readonly reverts?: HistoryEntry<Commands>`, the step that this one took back. Such an entry has `commands: []`, the patch of `reverts` with `before` and `after` exchanged, `reverseChangeSet` of its changes, and the description `Revert: <description of the step>`. `core/index.ts` exports the type `HistoryEntry`.
+  - `core/commands/dispatcher.ts`: `standingStep(): HistoryEntry<Commands> | undefined`, the newest step that stands, and `undefined` while the open transaction holds a step; `revert(step: HistoryEntry<Commands>): DispatchOutcome`, which is `applied` with the reversed change set, or `unchanged` when `step` is not `standingStep()`.
+  - `session/editor-session/editor-session.ts`: `EditorSession` gains `standingStep(): HistoryEntry | undefined` and `revert(step: HistoryEntry): DispatchOutcome`.
+- **Test files:** new `core/commands/dispatcher-revert.test.ts` (over a small state with two top-level keys, as `dispatcher-history.test.ts` builds its counter) and new `session/editor-session/editor-session-revert.test.ts` (a real project through `createEditorSession`).
+- **RED cases, dispatcher:**
+  - Three steps; revert the newest: the state is as it was after the second, `history()` has four entries, and the last one names the third in `reverts`. Undo gives the state after the third step, with the identical slice values. Redo takes it back again.
+  - `standingStep()` is the entry of the newest step after a dispatch, the entry beneath after a revert, the reverted entry again after an undo of the revert, and `undefined` with an empty history. After an undo and a redo of a plain step it is the same entry object as before.
+  - Revert the newest two one after the other, then undo four times: each undo changes one step, in the reverse order.
+  - Step 1, step 2, revert 2, step 3, revert 3: `standingStep()` is step 1.
+  - A revert after an undo is a new change: nothing is left to redo.
+  - `unchanged` for a step that is not the newest one standing, for one that was undone, for one that was taken back already, and for an entry that itself takes a step back. The state, the history, and the redo steps stay as they are.
+  - While an open transaction holds a step, `standingStep()` is `undefined` and `revert` is `unchanged` and leaves the transaction open. With a transaction open that holds no step, a revert ends it and is `applied`.
+  - With `maxHistory: 1`, a step and its revert, so that the step has left the history and its revert has not: `standingStep()` is `undefined`, and undo still puts the step back.
+  - A key that the step added is gone after the revert and back after the undo.
+  - The entry of a revert survives a structured clone.
+- **RED cases, session:**
+  - A named room with a stored record, and an `addWall` that splits it: after `revert` the project equals a clone from before the wall, `roomRecords` included. After `undo` it equals a clone from after the wall, and after `redo` the one from before.
+  - The same for an `addWall` over a line that an existing wall covers in the middle, which stores two walls.
+  - Subscribers are told once for a revert, with the reversed change set as `working` and as `committed`, and `getSceneGraph()` is a new graph. A refused revert tells nobody and does not end the open transaction.
+- **Fixtures to change in the RED step:** none. The new member of `HistoryEntry` is optional, and every partial session in the tests is cast. `createEditorSession` is the only full implementation of `EditorSession`; `room-selection-follower-test-support.ts` spreads it.
+- **Implementer may touch:** `core/commands/history-entry.ts`, `core/commands/history.ts`, `core/commands/dispatcher.ts`, `core/index.ts`, `session/editor-session/editor-session.ts`.
+- **GREEN approach:** in `History`, walk back from the newest entry. While the entry has a `reverts`, go on beneath the entry that it names; what lies between the two was taken back as well. The first entry without a `reverts` is the one that stands. If the named entry has left the history, none stands. `Dispatcher.revert` compares by identity before it does anything else, then ends the open transaction, assigns the `before` slices with `restoreBefore`, and adds the reversed entry with `History.add`, which clears the redo steps. The session makes the same comparison before `afterCommit`, so that a refused revert commits nothing, and then goes through `announced` as `undo` does. No handler runs, and nothing reads the document.
+- **Commits:** `test: take back the newest step as a step of its own that undo reverts` / `feat: take back the newest step as a step of its own that undo reverts`
+- [ ] RED, GREEN, BLUE
+
+### Task 6: A wall run follows undo and redo, and Backspace is a step of its own
+
+- **Behavior:** decision 5. Backspace takes back the last wall as a new step: one Undo brings the wall back and the run goes on from its end, and Redo takes the wall away again.
+- **Public signatures:** `useWallRun({ session, tool, activeFloorId }: WallRunDeps): WallRun` with `state`, `placeCorner(point): WallCornerOutcome`, `finish()`, `stepBack()`, `cancel(): boolean`, all unchanged. The pure logic goes in a new module `editor/plan/wall-run-record.ts`; its shape is the implementer's choice, so the RED tests do not name it. It takes no session and no React, and the step of a wall is an opaque, optional value to it, because the wall machine of the tool contract is to use it too and keeps no steps.
+- **Test files:** new `editor/plan/use-wall-run-undo.test.ts` and `editor/plan/use-wall-run-backspace.test.ts` (hook and real session) and new `editor/plan/wall-run-undo-in-the-plan.test.tsx` (whole plan).
+- **RED cases, undo and redo (A, B, C, D are points no wall covers unless stated):**
   - Click A, B, C; undo; click D: the walls are A-B and B-D, and the rubber band started at B before the click.
-  - Then Backspace twice: the first removes B-D, the second A-B, and the run stands at A. A third ends the run and leaves the document as it was before the run.
   - A, B, C; undo twice; click D: one wall, A-D.
   - A, B, C; undo; redo; click D: walls A-B, B-C, C-D. After a redo, Backspace removes B-C.
   - A, B, C; undo; click D; redo does nothing, and the run stays at D.
-  - A, B, C; Backspace; redo: B-C is back and the run stands at C, as after an undo. Click D then adds C-D.
-  - An unrelated wall exists before the run; A, B; undo; Backspace: the unrelated wall stays and the run ends. The same with Backspace pressed twice after A, B, C and one undo.
-  - An unrelated wall is added between B and C (dispatch); Backspace removes B-C, and a second Backspace changes nothing in the document.
-  - A corner that added no wall because one lay there (A, B, then C along an existing wall): undo removes A-B and the run stands at A. Without an undo, Backspace steps back over C and then removes A-B.
+  - A corner that added no wall because one lay there (A, B, then C along an existing wall): undo removes A-B and the run stands at A.
   - A wall of the run in the middle is removed by a command while the last one stands: the run goes on from its last corner.
+  - The last wall of the run is removed by a command: the run stands at the corner before, and Backspace changes nothing in the document. Undo brings the wall and its corner back.
   - A closed loop has ended the run; undo removes the closing wall and the run stays at rest.
   - Undo past the first wall, into work from before the run: the run stands at A.
   - The keyboard candidate stands on the live corner after an undo, so Enter there ends the run.
+- **RED cases, Backspace:**
+  - A, B, C; Backspace: A-B is left, the run stands at B, and redo does nothing. Undo: B-C is back and the run stands at C; a click on D adds C-D. The same with a redo after the undo: B-C is gone, the run stands at B, and a click on D adds B-D.
+  - A, B, C; Backspace twice: no wall, and the run stands at A. Undo gives A-B and corner B, a second undo gives B-C and corner C, and two redos go back to A.
+  - A, B, C; Backspace; click D: walls A-B and B-D. Undo removes B-D and the run stands at B. The next undo brings B-C back and the run stands at C. Two redos give A-B and B-D again, with the run at D.
+  - A, B, C; undo; Backspace: A-B is removed and the run stands at A. Redo does nothing, because Backspace is a new change. Undo brings A-B back, and the run stands at B.
+  - Backspace at the first corner ends the run, also after every wall was taken back or undone. It adds no step, leaves the redo steps alone, and leaves work from before the run as it was. An undo after it brings back the last wall that was taken back, and the run stays at rest.
+  - An unrelated wall exists before the run; A, B; undo; Backspace: the unrelated wall stays and the run ends. The same with Backspace pressed twice after A, B, C and one undo.
+  - An unrelated wall is added between B and C (dispatch): Backspace removes B-C, and a second Backspace changes nothing in the document or the history. After three undos (B-C back, B-C gone, the unrelated wall gone) Backspace removes A-B.
+  - A, B, then C along an existing wall: Backspace returns to B and adds no step; the next one removes A-B. Undo brings A-B back, and the run stands at B.
+  - A, B, C; Backspace; X along an existing wall from B; undo: the run stands at C, the end of the wall that came back. Redo: it stands at X again. After that undo and a click on D, Backspace twice leaves the run at B and not at X.
+  - Through the plan, a run that splits a named room: Backspace gives a project equal to the one before the wall, the room's name included, and undo gives one equal to the project after it.
+  - Through the plan, a held Backspace takes back one wall for each repeat, and the undo key brings them back one by one.
 - **Fixtures to change in the RED step:** `mountPlan` returns `session`. Every test in `use-wall-run.test.ts`, `use-plan-interaction-redrawn-wall.test.ts`, `wall-tool-mixed-input.test.tsx`, and `wall-press-drag.test.tsx` stays as it is. Three suites hand a partial session to `useWallRun`, and its fake `dispatch` adds no wall:
   - The wall cases of `use-plan-authoring.test.ts`, and all of `use-plan-authoring-run-scope.test.ts`, move to `createEditorSession` (`session/testing`) with a spy on `dispatch` that calls through, because the run now reads its walls from the document. With the fake, the live end after A, B would be A, and a second Enter at B would send a second wall. The assertions stay.
-  - The other cases of `use-plan-authoring.test.ts` keep `fakeSession`, which gains `subscribe: vi.fn(() => vi.fn())` and `canRedo: vi.fn(() => false)`, because the hook mounts the wall run under every tool.
-  - The session of `use-plan-authoring-placement-notice.test.ts` gains `getSceneGraph` (one stable graph), `subscribe`, and `canRedo`.
+  - The other cases of `use-plan-authoring.test.ts` keep `fakeSession`, which gains `subscribe: vi.fn(() => vi.fn())`, because the hook mounts the wall run under every tool.
+  - The session of `use-plan-authoring-placement-notice.test.ts` gains `getSceneGraph` (one stable graph) and `subscribe`.
   - `authoring-tool-handlers-test-fixtures.ts` does not change: no test that uses its session mounts `useWallRun`.
-- **Implementer may touch:** `editor/plan/use-wall-run.ts`, new `editor/plan/wall-run-record.ts`, `editor/plan/dispatch-wall-vertex.ts`, `editor/plan/wall-tool.ts` (only to keep the id of the added wall).
-- **GREEN approach:** keep the list of placed corners, each with the id of the wall it added, or none. The live state is worked out from that list and the walls of the floor, by the rule of decision 5, on each session change. For ownership keep one record for each own wall, with the scene graph from before and after its dispatch. The run owns the newest entry when the current scene graph is the "after" of its newest record.
-  - A change that removes the wall of the newest record, seen while the run owned the newest entry and with `session.canRedo()` true, is an undo (a delete is a dispatch, and a dispatch clears the redo steps). Move that record to an undone list. If its "before" is the "after" of the record beneath, give that record the current scene graph as its "after".
-  - A change that brings back the wall of the last undone record is a redo. Move the record back with the scene graphs from before and after this change.
-  - Any other change leaves the records alone, so their marks no longer match and Backspace does nothing.
-  - `stepBack` on a corner with a wall calls `session.undo()` when the run owns the newest entry; the change listener does the rest. Do not call `session.forgetUndone()`: the step stays there to redo (decision 5). On a corner without a wall it drops the corner and what lies beyond it, undone records included.
-  - Never claim the newest change without this proof. That is today's fault.
-- **Commits:** `test: take a wall run back with undo, forward with redo, and never past its own walls` / `fix: draw on from the last corner that still has its wall after an undo`
+- **Implementer may touch:** `editor/plan/use-wall-run.ts`, new `editor/plan/wall-run-record.ts`, `editor/plan/dispatch-wall-vertex.ts`, `editor/plan/wall-tool.ts` (only if the state type has to move).
+- **GREEN approach:**
+  - `dispatchWallVertex` also returns what the corner added: the wall id of its command (the first uncovered part keeps it) and the step, read with `session.standingStep()` right after an `applied` dispatch. Keep the step only if its `commands` hold the command that was sent.
+  - The record holds one entry for the first corner and one for each wall of the run: the id of the wall, its step, and the corners that the run had with it. A corner that adds no wall is appended to the corners of the live entry. Backspace on such a corner drops it there and does nothing else.
+  - The live entry is the last one whose wall is on the floor. With none, it is the entry of the first corner. Work the live state out again on each session change. An entry whose wall is gone stays in the record, because an undo or a redo can bring the wall back.
+  - A new wall starts its corners from the live ones. Drop from each earlier entry the corners without a wall that are not in the new list, so that such a corner from a line that the run has left does not come back. An entry always keeps the corner of its own wall.
+  - `stepBack` on a corner with a wall calls `session.revert(step)` with the step of that corner. The session refuses when something else is the newest step, and then nothing happens. Do not change the record: when the wall is gone from the document, the live entry is the one before.
+  - The scene graph marks of `useHistoryOwnership` go. No `session.undo()` is left in the wall run, and the run needs no list of its undone walls: the history hands back the same step after an undo and a redo.
+- **Commits:** `test: take a wall run back with undo and make Backspace a step that undo reverts` / `fix: draw on from the last standing wall after an undo and record Backspace as a step`
 - [ ] RED, GREEN, BLUE
 
-### Task 6: Enter acts once for each press
+### Task 7: Enter acts once for each press
 
 - **Behavior:** decision 6. The repeats of a held Enter do nothing in any drawing or placing tool.
 - **Public signatures:** `usePlanAuthoring(deps): PlanAuthoringResult`, `useChimneyToolKeys(actions)`, and `useBayToolKeys(actions)` are unchanged.
@@ -182,7 +225,7 @@
 - **Commits:** `test: place one element for a held Enter key in every drawing tool` / `fix: act once on a held Enter key in every drawing tool`
 - [ ] RED, GREEN, BLUE
 
-### Task 7: Space pans while it is held, also with the focus on the armed tool
+### Task 8: Space pans while it is held, also with the focus on the armed tool
 
 - **Behavior:** decision 7. It corrects two defects with one cause: the Space tracker has its own idea of focus and no end but the key release.
 - **Public signatures:** `useViewportControls(canvasRef, setViewport): ViewportControls` is unchanged. `holdSpace` and `releaseSpace` of the test support take an optional target element.
@@ -202,7 +245,7 @@
 - **Commits:** `test: pan with Space right after a tool is chosen and stop when the window loses the focus` / `fix: pan with Space while the armed tool has the focus and let go when the window loses it`
 - [ ] RED, GREEN, BLUE
 
-### Task 8: A floor rename belongs to the floor it was started for
+### Task 9: A floor rename belongs to the floor it was started for
 
 - **Behavior:** decision 8.
 - **Public signatures:** `FloorSwitcherProps` is unchanged. `onRenameFloor(id, name)` may now be called with a floor that is not the active one.
@@ -220,7 +263,7 @@
 - **Commits:** `test: save a floor name on the floor whose rename was started when the floor changes` / `fix: end a floor rename when the active floor changes and save it on its own floor`
 - [ ] RED, GREEN, BLUE
 
-### Task 9: Rotate turns every selected wall and dimension, on every floor
+### Task 10: Rotate turns every selected wall and dimension, on every floor
 
 - **Behavior:** decision 9, first half.
 - **Public signatures (`core/commands/handlers/transform-commands.ts`, exported from `core/index.ts`):**
@@ -240,7 +283,7 @@
 - **Commits:** `test: rotate the selected walls of every floor about one center in one undo step` / `fix: rotate a selection on whichever floors it stands`
 - [ ] RED, GREEN, BLUE
 
-### Task 10: Copy and cut take the selection from its own story or say what they leave out
+### Task 11: Copy and cut take the selection from its own story or say what they leave out
 
 - **Behavior:** decision 9, second half.
 - **Public signatures:**
@@ -278,10 +321,8 @@
   - Shift-click takes a selected wall out of a group (beside `marquee-multiselect.spec.ts`).
   - A click with the secondary button under the Wall tool draws nothing (beside `draw-wall.spec.ts`).
 - [ ] Baselines: none is expected to move. The transform panel, the floor switcher, and the plan at rest look the same. A changed picture is a finding, not a refresh.
-- [ ] Notes that point to ADR-0321, as one `docs:` commit when the code has landed: in the Status sections of ADR-0040, ADR-0060, and ADR-0120, and in ADR-0155 where it lists the separate focus check of Space as a known gap.
-- [ ] Tell the tool-contract lane that `use-wall-run.ts` changed. The wall machine takes over the cases of cycle 5, and the runner's history record takes over `wall-run-record.ts`. Two rules of `docs/plans/2026-12-24-run-tools-through-one-contract.md` (branch of that lane) conflict with decision 5 and have to change there:
-  - Backspace "leaves nothing to redo": the rule in its list for #1523, `undoNewest()` of the port with case 16 of its cycle 9, and case 4 of its cycle 10. Here the step stays there to redo, as it does in the code today.
-  - Case 15 of its cycle 8, where the run still stands on a corner whose wall was undone and steps back from it. Here the undo itself has taken the run back.
+- [ ] Notes that point to ADR-0321, as one `docs:` commit when the code has landed: in the Status sections of ADR-0040, ADR-0060, and ADR-0120; in ADR-0282, where decision 12 says that Backspace stays the guarded undo; and in ADR-0155, where it lists the separate focus check of Space as a known gap and where it says that Backspace steps back only a segment of the run.
+- [ ] Tell the tool-contract lane that `use-wall-run.ts` changed. The wall machine takes over the cases of cycle 6 and `wall-run-record.ts`, and the port of the tool runner uses `standingStep` and `revert` of the session. `docs/plans/2026-12-24-run-tools-through-one-contract.md` and ADR-0317 on the branch of that lane already say so.
 - [ ] The full check chain and the branch review.
 
 ## Not in this plan
@@ -295,7 +336,7 @@
 ## Open questions and their defaults
 
 1. **Moving a selected underlay from inside a room.** Default: no. The room is on top, so the press belongs to the room; the arrow keys move the image.
-2. **Redo during a wall run.** Default: the corner comes back with its wall and the run goes on from it, after Undo and after Backspace alike. If Backspace should leave nothing to redo, `stepBack` calls `session.forgetUndone()` after the undo, and the RED case of cycle 5 for a redo after Backspace is turned around; that has to be said before the RED step.
+2. **Undo and redo during a wall run.** Settled, and not open any more: Backspace is a step of its own. Undo after it brings the wall and its corner back, and Redo takes them away again. As with every new change, Backspace after an Undo leaves nothing to redo.
 3. **A change of floor during a rename.** Default: save the typed name on the floor it was typed for.
 4. **Copy across several stories.** Default: copy nothing and say so.
 5. **Control-click on a Mac.** Default: a secondary press, which places nothing.

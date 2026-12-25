@@ -2,7 +2,7 @@
 slug: decisions/ADR-0321-a-press-acts-on-what-a-click-there-would-hit-and-an-undo-takes-a-wall-run-back
 title: 'ADR-0321: A press acts on what a click there would hit, and an undo takes a wall run back'
 type: decision
-tags: [selection, tools, plan-view, keyboard, undo, clipboard, transforms, floors]
+tags: [selection, tools, plan-view, keyboard, undo, commands, clipboard, transforms, floors]
 related:
   [
     decisions/ADR-0032-broad-then-narrow-hit-test-and-multi-select,
@@ -13,6 +13,7 @@ related:
     decisions/ADR-0155-keyboard-and-command-model,
     decisions/ADR-0262-an-element-kind-carries-its-hit-test-its-marquee-test-and-its-label,
     decisions/ADR-0263-an-element-kind-carries-its-remove-and-its-translate-and-two-commands-apply-them,
+    decisions/ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing,
     decisions/ADR-0283-a-tool-is-a-state-machine-behind-one-host-and-one-keyboard-router-owns-every-key,
   ]
 sourceFiles:
@@ -34,6 +35,9 @@ sourceFiles:
     editor/shell/inspector.tsx,
     core/commands/handlers/transform-commands.ts,
     core/clipboard/clipboard.ts,
+    core/commands/history.ts,
+    core/commands/dispatcher.ts,
+    session/editor-session/editor-session.ts,
   ]
 status: current
 updated: 2026-12-24
@@ -43,8 +47,9 @@ updated: 2026-12-24
 
 ## Status
 
-Accepted on 24 December 2026. It amends ADR-0040 (rotate, copy, and cut), ADR-0060 (undo during a
-wall run), and ADR-0120 (what the edit layer holds in place). The hit order of ADR-0262 and the
+Accepted on 24 December 2026. It amends ADR-0040 (rotate, copy, and cut), ADR-0060 (undo and
+Backspace during a wall run), ADR-0120 (what the edit layer holds in place), and ADR-0282 (its
+decision 12 says that Backspace stays a guarded undo). The hit order of ADR-0262 and the
 one-owner rule for keys of ADR-0155 stand, and this record applies them where the code did not.
 
 ## Context
@@ -59,7 +64,8 @@ for itself what a press, a key, or a floor meant, and some parts decided differe
 - The secondary button opened the browser menu and also placed a wall corner or a chair.
 - An arrow key in the list of plan entities moved the focus and the selected wall together.
 - An undo during a wall run removed the wall, and the run went on from the corner of the removed
-  wall. Backspace could then undo work that the run had not done.
+  wall. Backspace could then undo work that the run had not done, and only Redo could bring back a
+  wall that Backspace had removed.
 - Rotate, copy, and cut looked at the active floor only, while Delete and the arrow keys act on
   the selection wherever it stands (ADR-0263).
 
@@ -105,20 +111,34 @@ press in a list would move the plan.
 ### 5. A wall run is as long as its walls
 
 The run remembers the corners it placed and the wall that each one added. Its live end is found from
-the document. Take the last corner whose wall is on the floor, or the first corner of the run when
-no wall is left. Then go on over corners that added no wall because one lay there already, and stop
-at the first corner whose wall is gone.
+the document. Take the wall that the run added last among those that are on the floor, or the first
+corner of the run when no wall is left. Then go on over the corners that were placed from there and
+added no wall because one lay there already.
 
-An undo therefore takes the run back one corner, and a redo brings the corner back. A new corner
-after an undo drops the corners beyond the live end. When every wall is undone, the run stands at
-its first corner. An undo does not reopen a run that has ended.
+An undo therefore takes the run back one corner, and a redo brings the corner back. When every wall
+is undone, the run stands at its first corner. An undo does not reopen a run that has ended.
 
-Backspace undoes the newest history entry only when the run can show that the entry is its own. It
-keeps the scene graph from before and after each of its walls. After its newest wall is taken back,
-the wall beneath counts as the newest entry only when nothing was recorded between the two. In any
-other case Backspace does nothing, and Undo remains available.
+Backspace takes the last wall back as a step of its own. The step goes into the history like any
+other change, so Undo brings the wall back and the run goes on from its end, and Redo takes the wall
+away again. Backspace pressed twice takes back two walls, in two steps. After an Undo, Backspace
+takes back the last wall that is left. That is a new change, so nothing is left to redo, as after
+any other edit.
 
-Backspace leaves its step to redo, as Undo does. Redo then brings back the wall and its corner.
+A corner that added no wall stored nothing, so Backspace only takes the run back over it. At the
+first corner Backspace ends the run. Neither one adds a step, and the redo steps stay.
+
+The editor session does the work for every kind of step, not only for a wall. It can take back the
+newest step that still stands, and it records that as a new step. A step stands while it is in the
+history and was not taken back. The new step holds the slices of the old one with before and after
+exchanged, so it is as exact as an undo: the walls, the parts of a wall that was drawn over another
+one, and the room records are what they were. It has no command, because no handler runs. By
+ADR-0282 an undo step is the record of the slices it replaced, and that holds for this step too.
+
+The session refuses to take back any step but the newest one that stands. The run keeps the step of
+each of its walls, so Backspace can only take back a wall of the run, and it does nothing when
+something else was changed since. Undo remains available then. The run has no record of its own to
+keep in line with the history, because the history hands back the same step after an undo and a
+redo.
 
 ### 6. Enter acts once for each press
 
@@ -156,9 +176,15 @@ furniture. A cut removes only what it copied and keeps the rest selected.
   the user may want on returning to the layer.
 - End the wall run on every undo. That is simple and safe, but undoing one wrong corner while
   tracing a long outline is common, and the user would have to find the last corner again.
-- Leave nothing to redo after Backspace, as a run of key turns does when it comes back to its start
-  (ADR-0282). That run ends with nothing changed. Backspace takes away a wall that the user drew,
-  and Redo is the way to put one press too many right.
+- Let Backspace call undo, as before. The wall then leaves the history, only Redo can bring it back,
+  and the next corner drops it for good. A user who presses Backspace once too often reaches for
+  Undo, and Undo would take away one more wall.
+- Send a command that removes the wall. Undo would work, but the wall is not all that its step
+  stored. A wall over an existing one is stored in parts, and a wall that splits a room rewrites the
+  room records. Removing it binds the records again from the other side, and they need not come back
+  as they were.
+- Drop each wall that Backspace took back from the run's memory. Undo would bring the wall back, and
+  the run would go on from another corner.
 - Cancel the rename when the floor changes. It loses typed text without a word. The name field of a
   room saves when the user leaves it, and this follows it.
 - Copy walls of several stories at once. The clipboard format has one list of walls and no story,
@@ -170,9 +196,12 @@ furniture. A cut removes only what it copied and keeps the rest selected.
 - An underlay that is covered by rooms can no longer be dragged from inside a room, because one
   rule holds for all kinds.
 - Rotate can now change floors that the plan does not show, as Delete and the arrow keys already do.
-- After an undo of a change that the run did not make, Backspace may refuse although the newest
-  entry is again a wall of the run. It errs toward leaving work alone. The tool runner of ADR-0283
-  is planned to keep the same record for every tool, and it can take this logic over.
+- A wall that was drawn and taken back leaves two steps in the history, and Undo goes through both.
+  A run with many corrections takes more undos than it has walls.
+- An undo step can now have no command. A reader of the history has to read the slices of a step and
+  not its commands, as undo and redo do.
+- The tool runner of ADR-0283 can use the same two calls of the session for every tool, and it needs
+  no history record of its own.
 - The command `floor/rotate-entities` keeps its type name, which no longer describes its scope. The
   history is not stored with a project, so no stored file is affected.
 - While the focus is in the list of plan entities, the arrow keys only move the focus. A keyboard
