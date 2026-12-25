@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import type { Point, SceneGraph } from '../../core'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { HistoryEntry, Point } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { dispatchWallVertex } from './dispatch-wall-vertex'
 import {
-  backspaceWallTool,
-  cancelWallTool,
-  finishWallTool,
-  IDLE_WALL_TOOL,
-  type WallToolState,
-} from './wall-tool'
+  liveLine,
+  withCorner,
+  withoutLastCorner,
+  type RunLine,
+  type WallRunRecord,
+} from './wall-run-record'
+import { IDLE_WALL_TOOL, type WallToolState } from './wall-tool'
 
 export interface WallCornerOutcome {
   // The corner drew a segment, whether or not it added a wall.
@@ -24,7 +25,7 @@ export interface WallRun {
   state: WallToolState
   placeCorner: (point: Point) => WallCornerOutcome
   finish: () => void
-  // Backspace; refuses when the run no longer owns the newest change.
+  // Backspace. Changes nothing when another change is newer than the last wall of the run.
   stepBack: () => void
   // True when a run was open.
   cancel: () => boolean
@@ -38,129 +39,118 @@ export interface WallRunDeps {
 
 const NO_CORNER: WallCornerOutcome = { placedSegment: false, ended: false, note: undefined }
 
-/** Whether the run still owns the newest recorded change, and a way to claim it. */
-interface HistoryOwnership {
-  markCommitted: () => void
-  ownsNewestChange: () => boolean
+type Line = RunLine<HistoryEntry>
+type RunRecord = WallRunRecord<HistoryEntry>
+
+const NO_RUN: RunRecord = []
+
+type RunPlace = Pick<WallRunDeps, 'session' | 'activeFloorId'>
+
+function runFloorId({ session, activeFloorId }: RunPlace): string | undefined {
+  return activeFloorId ?? session.getProject().floors[0]?.id
+}
+
+function liveLineIn(record: RunRecord, place: RunPlace): Line | undefined {
+  const floorId = runFloorId(place)
+  const floor = place.session.getProject().floors.find(({ id }) => id === floorId)
+  return liveLine(record, (wallId) => floor?.walls.some(({ id }) => id === wallId) ?? false)
+}
+
+function toolStateOf(live: Line | undefined): WallToolState {
+  return live === undefined
+    ? IDLE_WALL_TOOL
+    : { phase: 'drawing', vertices: live.map(({ point }) => point) }
+}
+
+/** The record of the run, and its live line as the document has it at the moment of the call. */
+interface LiveRun {
+  live: () => Line | undefined
+  record: () => RunRecord
+  keep: (record: RunRecord) => void
 }
 
 /**
- * Tracks whether the newest entry in history is still the segment this run
- * committed. A history entry carries no identity the editor can read, but the
- * session's scene graph is memoized by an internal version, so its reference
- * survives exactly as long as nothing new is recorded. The run keeps the graph it
- * saw right after committing a segment; any later change (a delete under the select
- * tool, an undo, another tool's command) replaces that reference. Backspace steps a
- * segment back only while the reference still matches, so a run can never undo, or
- * step off, somebody else's work.
+ * The run state for the render, and the run itself, readable synchronously so two
+ * corners placed before a re-render still form one run. Each change of the session can
+ * take a wall of the run away or bring one back, so the state is worked out again then.
+ * The run ends, keeping its walls, whenever the tool or the floor changes: a run that
+ * outlived either would continue, with a stale rubber band, as soon as the tool is armed
+ * again or on the other floor.
  */
-function useHistoryOwnership(session: EditorSession): HistoryOwnership {
-  const committedGraph = useRef<SceneGraph | null>(null)
-  // One object for the hook's lifetime: both methods read the ref, so callbacks
-  // that list it are never rebuilt.
-  const ownership = useRef<HistoryOwnership>({
-    markCommitted: () => {
-      committedGraph.current = session.getSceneGraph()
-    },
-    ownsNewestChange: () =>
-      committedGraph.current !== null && committedGraph.current === session.getSceneGraph(),
-  })
-  return ownership.current
-}
-
-/**
- * The run state, readable synchronously through a ref so two corners placed before
- * a re-render still form one run. The run ends, keeping its walls, whenever the
- * tool or the floor changes: a run that outlived either would continue, with a
- * stale rubber band, as soon as the tool is armed again or on the other floor.
- */
-function useRunState(tool: ToolId, activeFloorId: string | null) {
+function useLiveRun({ session, tool, activeFloorId }: WallRunDeps) {
   const [state, setState] = useState<WallToolState>(IDLE_WALL_TOOL)
-  const latestState = useRef<WallToolState>(state)
-  const setRun = useCallback((next: WallToolState) => {
-    latestState.current = next
-    setState(next)
-  }, [])
-  useEffect(() => {
-    setRun(IDLE_WALL_TOOL)
-  }, [tool, activeFloorId, setRun])
-  return { state, latestState, setRun }
+  const latestRecord = useRef<RunRecord>(NO_RUN)
+  const run = useMemo((): LiveRun => {
+    const live = () => liveLineIn(latestRecord.current, { session, activeFloorId })
+    return {
+      live,
+      record: () => latestRecord.current,
+      keep: (record) => {
+        latestRecord.current = record
+        setState(toolStateOf(live()))
+      },
+    }
+  }, [session, activeFloorId])
+  useEffect(() => session.subscribe(() => run.keep(run.record())), [session, run])
+  useEffect(() => run.keep(NO_RUN), [tool, run])
+  return { state, run }
 }
 
-/** What the corner and step-back hooks share: the run's state and its history record. */
-interface WallRunInternals {
-  session: EditorSession
-  activeFloorId: string | null
-  latestState: RefObject<WallToolState>
-  setRun: (next: WallToolState) => void
-  history: HistoryOwnership
-  // By corner position: whether the segment ending at that corner added a wall.
-  // Each placed segment overwrites its entry, so no earlier run's entry is read.
-  addedWallAt: RefObject<boolean[]>
-}
-
-function usePlaceCorner(internals: WallRunInternals): WallRun['placeCorner'] {
-  const { session, activeFloorId, latestState, setRun, history, addedWallAt } = internals
+function usePlaceCorner(
+  run: LiveRun,
+  { session, activeFloorId }: WallRunDeps,
+): WallRun['placeCorner'] {
   return useCallback(
     (point) => {
-      const floorId = activeFloorId ?? session.getProject().floors[0]?.id
+      const floorId = runFloorId({ session, activeFloorId })
       if (floorId === undefined) {
         return NO_CORNER
       }
-      const result = dispatchWallVertex({ session, toolState: latestState.current }, point, floorId)
-      if (result.dispatched) {
-        history.markCommitted()
-      }
-      const placedSegment = (result.commands?.length ?? 0) > 0
-      if (placedSegment && result.state.phase === 'drawing') {
-        addedWallAt.current[result.state.vertices.length - 1] = result.dispatched
-      }
-      setRun(result.state)
-      return { placedSegment, ended: result.state.phase === 'idle', note: result.note }
+      const live = run.live()
+      const result = dispatchWallVertex({ session, toolState: toolStateOf(live) }, point, floorId)
+      const ended = result.state.phase === 'idle'
+      run.keep(ended ? NO_RUN : withCorner(run.record(), live, { point, wall: result.added }))
+      return { placedSegment: (result.commands?.length ?? 0) > 0, ended, note: result.note }
     },
-    [session, activeFloorId, latestState, setRun, history, addedWallAt],
+    [session, activeFloorId, run],
   )
 }
 
-function useStepBack(internals: WallRunInternals): WallRun['stepBack'] {
-  const { session, latestState, setRun, history, addedWallAt } = internals
+/**
+ * Takes the wall of the last corner back as a step of its own. The session does that only while the
+ * step of the wall is the newest one that stands, so the run never takes back somebody else's work.
+ * The record stays as it is: without its wall, the line is no longer the live one.
+ */
+function useStepBack(run: LiveRun, session: EditorSession): WallRun['stepBack'] {
   return useCallback(() => {
-    const current = latestState.current
-    if (current.phase === 'drawing' && addedWallAt.current[current.vertices.length - 1]) {
-      if (!history.ownsNewestChange()) {
-        return
-      }
-      session.undo()
-      // Claims whatever change is newest after the undo, without checking this run made it.
-      history.markCommitted()
+    const live = run.live()
+    const wall = live?.at(-1)?.wall
+    if (wall?.step !== undefined) {
+      session.revert(wall.step)
+    } else if (live !== undefined && wall === undefined) {
+      run.keep(withoutLastCorner(run.record(), live))
     }
-    setRun(backspaceWallTool(current))
-  }, [session, latestState, setRun, history, addedWallAt])
+  }, [run, session])
 }
 
 /**
  * Owns one wall run for both inputs. A placed corner anchors the run or commits the
  * part of its segment that no wall covers yet; Backspace steps that segment back.
- * Keeping the commit and the step-back together is what lets the run know whether
- * it still owns the newest entry in history.
+ * The run is as long as its walls: its live end is found from the document, so an undo
+ * takes the run back one corner and a redo brings the corner back.
  */
-export function useWallRun({ session, tool, activeFloorId }: WallRunDeps): WallRun {
-  const { state, latestState, setRun } = useRunState(tool, activeFloorId)
-  const history = useHistoryOwnership(session)
-  const addedWallAt = useRef<boolean[]>([])
-  const internals = { session, activeFloorId, latestState, setRun, history, addedWallAt }
-  const placeCorner = usePlaceCorner(internals)
-  const stepBack = useStepBack(internals)
+export function useWallRun(deps: WallRunDeps): WallRun {
+  const { state, run } = useLiveRun(deps)
+  const placeCorner = usePlaceCorner(run, deps)
+  const stepBack = useStepBack(run, deps.session)
 
-  const finish = useCallback(() => {
-    setRun(finishWallTool(latestState.current).state)
-  }, [latestState, setRun])
+  const finish = useCallback(() => run.keep(NO_RUN), [run])
 
   const cancel = useCallback(() => {
-    const wasDrawing = latestState.current.phase === 'drawing'
-    setRun(cancelWallTool(latestState.current))
+    const wasDrawing = run.live() !== undefined
+    run.keep(NO_RUN)
     return wasDrawing
-  }, [latestState, setRun])
+  }, [run])
 
   // One object per run state, so the keydown listener that lists it is not
   // reinstalled on every render.
