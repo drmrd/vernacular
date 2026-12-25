@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Roof } from '../model/roof'
 import {
   exampleBuildingWalls,
+  teePorch,
   wrapAroundPorch,
 } from '../porch/porch-inside-corner-samples-test-support'
-import { roofOfCorners, sampleFloor } from '../roof/joined-roof-samples-test-support'
+import { mainRoof, roofOfCorners, sampleFloor } from '../roof/joined-roof-samples-test-support'
+import { straightPorch } from '../roof/porch-run-on-test-support'
 import { gutteredHipRoof } from '../roof/roof-gutter-samples-test-support'
-import { SAMPLE_OVERHANG_MM } from '../roof/roof-samples-test-support'
+import { HIP_KINDS, SAMPLE_OVERHANG_MM, sampleRoof } from '../roof/roof-samples-test-support'
 import { gambrelDeckRoof, gambrelRoof } from '../roof/two-plane-roof-samples-test-support'
 import {
   DEPTH_MM,
@@ -14,6 +16,7 @@ import {
   expectUncovered,
   leanTo,
   porchRoofBeside,
+  porchRoofOnHouse,
   reachOf,
   roofBeside,
   STORY_MM,
@@ -155,8 +158,54 @@ describe('the wall cover of a porch or bay roof at the house walls', () => {
       { x: 4000, y: -150 },
       { x: -150, y: 3000 },
       { x: -1200, y: -900 },
+      { x: -1203, y: -53 },
     ])
   })
+
+  it('covers the strip at one abutting line where another body of the porch roofs it', () => {
+    const walls = [
+      wall({ x: 0, y: 0 }, { x: 3000, y: 0 }),
+      wall({ x: 3000, y: 0 }, { x: 3000, y: 4000 }),
+    ]
+
+    const cover = porchRoofBeside(teePorch(8000), walls)
+
+    expectUncovered(cover, [
+      { x: 1503, y: -53 },
+      { x: 3053, y: 2003 },
+    ])
+    expectCovered(cover, [
+      { x: 4003, y: -53 },
+      { x: 3053, y: -1003 },
+    ])
+  })
+
+  it.each([
+    {
+      porch: 'of several bodies',
+      house: mainRoof(),
+      stored: wrapAroundPorch(),
+      walls: [wall({ x: 0, y: 0 }, { x: 10000, y: 0 }), wall({ x: 0, y: 6000 }, { x: 0, y: 0 })],
+      point: { x: 4003, y: -53 },
+      height: 2887,
+    },
+    {
+      porch: 'of one body that ends inside the wall',
+      house: sampleRoof(HIP_KINDS, { overhang: 300, plateHeight: 2885 }),
+      stored: straightPorch(1000, 9000),
+      walls: [wall({ x: 0, y: 0 }, { x: 10000, y: 0 })],
+      point: { x: 4003, y: -97 },
+      height: 2876,
+    },
+  ])(
+    'covers the wall that a porch roof $porch passes over on its way up the house roof',
+    ({ house, stored, walls, point, height }) => {
+      const roof = porchRoofOnHouse(house, stored, walls)
+
+      expect(heightsOver(drawnRoofing(roof), point)).toEqual([height])
+      expect(heightsOver(coverOf(roof), point)).toEqual([height])
+    },
+  )
 
   it('keeps a bay roof eave out of the house walls beside the bay', () => {
     const bay = roofOfCorners(

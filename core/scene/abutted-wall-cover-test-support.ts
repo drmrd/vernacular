@@ -1,12 +1,17 @@
 import { expect } from 'vitest'
 import { createFloor, createWall } from '../model/factories'
+import type { Porch } from '../model/porch'
 import type { Roof, RoofEdgeKind } from '../model/roof'
 import type { Floor, Point, Project, Wall } from '../model/types'
-import { SAMPLE_PORCH_CONTEXT, type samplePorch } from '../porch/porch-samples-test-support'
+import { SAMPLE_PORCH_CONTEXT } from '../porch/porch-samples-test-support'
 import { createRoof } from '../roof/create-roof'
+import { nodesOf } from './nodes-of'
+import { porchKind } from './porch-kind'
+import { porchNodeOfId, projectOf } from './porch-reuse-test-support'
 import { porchSceneNode } from './porch-scene-node'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
 import { coverOf, heightsOver, type Cover } from './roof-wall-cover-test-support'
+import { deriveSceneGraph } from './scene-graph'
 
 export const WIDTH_MM = 6000
 export const DEPTH_MM = 2000
@@ -51,13 +56,21 @@ export function roofBeside(roof: Roof, walls: Wall[]): RoofSceneNode {
   return roofSceneNode(roof, floorWith(walls))
 }
 
-export function porchRoofBeside(porch: ReturnType<typeof samplePorch>, walls: Wall[]): Cover {
+export function porchRoofBeside(porch: Porch, walls: Wall[]): Cover {
   const { gradeElevation } = SAMPLE_PORCH_CONTEXT
   return coverOf(porchSceneNode(porch, { floor: floorWith(walls), gradeElevation }).roof)
 }
 
 export function withWalls(project: Project, walls: Wall[]): Project {
   return { ...project, floors: project.floors.map((floor) => ({ ...floor, walls })) }
+}
+
+/** The roof node of a porch on a one-story house with that roof and those walls. */
+export function porchRoofOnHouse(house: Roof, porch: Porch, walls: Wall[]): RoofSceneNode {
+  const graph = deriveSceneGraph(withWalls(projectOf([house], [porch]), walls))
+  const { roof } = porchNodeOfId(nodesOf(graph, porchKind), porch.id)
+  if (roof === undefined) throw new Error(`the porch ${porch.id} has no roof node`)
+  return roof
 }
 
 /** The least and greatest y that any piece reaches. */
