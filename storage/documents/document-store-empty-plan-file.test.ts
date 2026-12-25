@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { decodeDocument } from '../../core'
+import { CURRENT_SCHEMA_REVISION, decodeDocument } from '../../core'
+import type { Project } from '../../core'
 import { currentBytes, soundProject } from '../../tests/storage/conformance/conformance-documents'
 import {
   DOCUMENT_PATH,
@@ -21,6 +22,11 @@ function failureOfDecoding(bytes: Uint8Array) {
   const decoded = decodeDocument(bytes)
   if (decoded.ok) throw new Error('Expected the codec to fail on these bytes')
   return decoded.failure
+}
+
+/** The project as a save stores it: every save writes the schema revision of this build. */
+function asThisBuildStoresIt(project: Project): Project {
+  return { ...project, meta: { ...project.meta, schemaRevision: CURRENT_SCHEMA_REVISION } }
 }
 
 /** Test support: rejects each read of a recovery copy and passes everything else through. */
@@ -85,7 +91,7 @@ describe('a save over a plan file with no bytes', () => {
 
     expect(report.graftDropped).toBeUndefined()
     expect(await backupsOf(root)).toEqual([])
-    expect(await readProject(store, 'a')).toEqual(soundProject())
+    expect(await readProject(store, 'a')).toEqual(asThisBuildStoresIt(soundProject()))
   })
 })
 
