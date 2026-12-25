@@ -19,6 +19,7 @@ const PROJECT_ID = 'drafthouse'
 const SCOPE = 'pack:sample-pack@1.0.0'
 const FLOOR_HASH = 'b0'.repeat(32)
 const MODEL_HASH = 'a1'.repeat(32)
+const OTHER_MODEL_HASH = 'c2'.repeat(32)
 const MODEL = Uint8Array.of(4, 5, 6)
 
 const handles: DocumentHandle[] = []
@@ -76,11 +77,11 @@ describe('AssetProviders', () => {
 })
 
 /** A project in a folder whose own pool holds a model that no library has. */
-async function openFolderWithModel(): Promise<DocumentHandle> {
+async function openFolderWithModel(modelHash: string): Promise<DocumentHandle> {
   const ports = createTestPorts()
   const bytes = encodeDocument(drafthouse(), undefined).bytes
   const directory = await rememberFolder(ports, PROJECT_ID, bytes)
-  await new DirectoryAssetCache(directory).put(MODEL_HASH, MODEL)
+  await new DirectoryAssetCache(directory).put(modelHash, MODEL)
   const handle = await openOrThrow(ports, { id: PROJECT_ID, location: IN_FOLDER })
   handles.push(handle)
   return handle
@@ -100,30 +101,34 @@ async function renderWithRegistry(handle: DocumentHandle) {
     given.push(useAssetRegistry())
     return null
   }
-  const page = (open: DocumentHandle) => (
-    <AssetProviders handle={open} library={library}>
+  const page = (open: DocumentHandle, from = library) => (
+    <AssetProviders handle={open} library={from}>
       <Consumer />
     </AssetProviders>
   )
   const { rerender } = render(page(handle))
   return {
     registry: () => given.at(-1)!,
-    show: (open: DocumentHandle) => rerender(page(open)),
+    show: (open: DocumentHandle, from = library) => rerender(page(open, from)),
   }
+}
+
+function userModel(contentHash: string) {
+  return { scope: 'user', contentHash } as const
 }
 
 describe('the asset registry of an open project', () => {
   it('resolves a model that only the folder of the project holds', async () => {
-    const page = await renderWithRegistry(await openFolderWithModel())
+    const page = await renderWithRegistry(await openFolderWithModel(MODEL_HASH))
 
-    const resolution = await page.registry().resolve({ scope: 'user', contentHash: MODEL_HASH })
+    const resolution = await page.registry().resolve(userModel(MODEL_HASH))
 
     expect(resolution).toMatchObject({ outcome: 'resolved', bytes: MODEL })
   })
 
   it('is the same object on a second render, and another one for another handle', async () => {
-    const handle = await openFolderWithModel()
-    const other = await openFolderWithModel()
+    const handle = await openFolderWithModel(MODEL_HASH)
+    const other = await openFolderWithModel(OTHER_MODEL_HASH)
     const page = await renderWithRegistry(handle)
     const first = page.registry()
 
@@ -131,6 +136,20 @@ describe('the asset registry of an open project', () => {
     expect(page.registry()).toBe(first)
 
     page.show(other)
+    expect(page.registry()).not.toBe(first)
+    const ofOther = await page.registry().resolve(userModel(OTHER_MODEL_HASH))
+    expect(ofOther).toMatchObject({ outcome: 'resolved', bytes: MODEL })
+    const ofFirst = await page.registry().resolve(userModel(MODEL_HASH))
+    expect(ofFirst).toMatchObject({ outcome: 'missing' })
+  })
+
+  it('is another object for another library', async () => {
+    const handle = await openFolderWithModel(MODEL_HASH)
+    const page = await renderWithRegistry(handle)
+    const first = page.registry()
+
+    page.show(handle, await emptyLibrary())
+
     expect(page.registry()).not.toBe(first)
   })
 })
