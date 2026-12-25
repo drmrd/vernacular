@@ -102,9 +102,10 @@ function addArm(project: Project, arm: readonly Point[]) {
 /** The arm added after the roof edges of the shed were set as the roof side buttons set them. */
 function addEastArmAfterSetting(kinds: OpenKinds) {
   const project = projectWithShed()
-  porchDispatcher(project).dispatch(
+  const { status } = porchDispatcher(project).dispatch(
     setPorchOutline(GROUND_FLOOR_ID, PORCH_ID, withOpenKinds(SHED, kinds)),
   )
+  if (status !== 'applied') throw new Error(`Expected the roof edges to be set, got ${status}`)
   return addArm(project, EAST_ARM)
 }
 
@@ -167,8 +168,9 @@ describe('porchArmPlacement on a shed porch', () => {
     expect(openKinds(outline)).toStrictEqual(openKinds(drawn.outline))
   })
 
-  it('keeps a gable that was set on the front', () => {
-    const { outline } = addEastArmAfterSetting(kindsOf([FRONT, 'gable']))
+  // A roof needs an eave, so the front can only be a gable when the eave is on another edge.
+  it('keeps a gable that was set on the front, with the eave set on the east end', () => {
+    const { outline } = addEastArmAfterSetting(kindsOf([FRONT, 'gable'], [EAST_END, 'eave']))
 
     expect(openKinds(outline)).toStrictEqual(new Map([...SHED_WITH_EAST_ARM, [FRONT, 'gable']]))
   })
