@@ -372,6 +372,8 @@ No draft is left out. Three are wrong in a detail, and the plan differs from the
 
 ## After the cycles (coordinator)
 
+Note of 2026-12-25: one cycle was added after this plan was written. The first save into the browser store asks the browser once to keep the storage (`storage/lasting-storage.ts`, `session/handle/handle-record.ts`), as section 5.8 of the design specification asks.
+
 - **Story and baselines:** a story for the card with the line "The storage of this project did not answer. Reload the page to try again." in `editor/projects/project-card.stories.tsx`, and that card in the full list of `editor/projects/projects-page.stories.tsx` if the list shows every line. Story baselines on CI. No other picture changes.
 - **New browser journeys:**
   1. `getDirectory` fails for one start between two good ones: the card stays in the middle start and says why; both projects open at the third.

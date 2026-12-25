@@ -35,7 +35,7 @@ sourceFiles:
     storage/zip/read-archive.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-25
 ---
 
 # ADR-0003: Provider pattern for storage with cloud-sync seam
@@ -227,6 +227,10 @@ the available and unavailable branches are unit-tested, unlike the e2e-only
 `IndexedDbProjectStore`. The full rationale, including the deliberately omitted
 private-browsing heuristic and the degraded-environment boot warning, lives in
 ADR-0022.
+
+> Note of 2026-12-25: the request for persistence now exists, as a function of its own in
+> `storage/lasting-storage.ts`, called at the first save into the browser store. The probe
+> stays read-only.
 
 ## Autosave path
 

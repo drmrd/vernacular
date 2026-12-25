@@ -166,6 +166,9 @@ Three facts shape the decisions:
 
 ## Consequences
 
+- Note of 2026-12-25: the first save into the browser store asks the browser to keep the storage.
+  When the browser refuses the request or has no `persist`, it may still delete the projects when
+  disk space is low.
 - The start on the file system also opens the IndexedDB database when one exists. An older tab that
   holds this database can delay the start by up to three seconds. A browser that does not even say
   which databases exist can add three more. The start then goes on with the file system alone and
