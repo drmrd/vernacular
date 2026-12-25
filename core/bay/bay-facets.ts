@@ -101,7 +101,7 @@ export function facetLengths(bay: Bay): number[] {
 }
 
 /** From the start corner of the front to its end corner. `along` is below 0 when the sides cross. */
-function frontRun(bay: Bay): { along: number; out: number } {
+export function frontRun(bay: Bay): { along: number; out: number } {
   const { start, end } = baySides(bay)
   return { along: bay.width - start.reach - end.reach, out: end.depth - start.depth }
 }

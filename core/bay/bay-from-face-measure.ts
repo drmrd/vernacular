@@ -1,4 +1,4 @@
-import { toDegrees, toRadians } from '../environment/angle-units'
+import { toDegrees } from '../environment/angle-units'
 import { withoutUnsetKeys } from '../elements/project-slices'
 import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Bay } from '../model/bay'
@@ -8,9 +8,8 @@ import {
   type BaySidePair,
   bayForm,
   centerlineDepths,
-  facetLengths,
   frontLength,
-  frontSkew,
+  frontRun,
   sideAngles,
 } from './bay-facets'
 
@@ -79,8 +78,8 @@ function bowFromFaceMeasure(bay: Bay, hostThickness: number, typed: TypedBayMeas
  */
 function widthMoveOfFront(atFace: Bay, length: number): number {
   if (atFace.endDepth === undefined) return length - frontLength(atFace)
-  const run = (facetLengths(atFace)[1] as number) * Math.cos(toRadians(frontSkew(atFace)))
-  return Math.sqrt(Math.max(0, length ** 2 - (atFace.endDepth - atFace.depth) ** 2)) - run
+  const { along, out } = frontRun(atFace)
+  return Math.sqrt(Math.max(0, length ** 2 - out ** 2)) - along
 }
 
 /** The bay with the width and the angles that the typed measure gives it, and its depths as stored. */
