@@ -40,6 +40,9 @@ function draggedCorner(porch: Porch, corner: Point, point: Point): Porch {
 
 const BAY_FRONT_WEST_CORNER: Point = { x: 3000, y: -4400 }
 const EAST_END_CORNER: Point = { x: 10000, y: -2400 }
+const EAST_FRONT_WEST_CORNER: Point = { x: 6000, y: -2400 }
+/** Folds the bay into the front and leaves 1.5 mm of the east front, at the end of the porch. */
+const JUST_SHORT_OF_THE_EAST_END: Point = { x: 9998.5, y: -4400 }
 /** Both fold the bay front away and leave only 1000 mm or 100 mm of it before the merge. */
 const CORNER_FOLDS: readonly Point[] = [
   { x: 5000, y: -2400 },
@@ -52,6 +55,12 @@ const FRONT_CENTERS: readonly [string, Point][] = [
   ['east-front-steps', { x: 8000, y: -2400 }],
   ['west-front-steps', { x: 1500, y: -2400 }],
 ]
+
+/** The same porch with its outline stored from the edge with the id on. */
+function storedFrom(porch: Porch, edgeId: string): Porch {
+  const index = porch.outline.findIndex((edge) => edge.id === edgeId)
+  return { ...porch, outline: [...porch.outline.slice(index), ...porch.outline.slice(0, index)] }
+}
 
 const ARM_END_ON_THE_FRONT_WALL: Point = { x: 11200, y: 0 }
 
@@ -208,6 +217,19 @@ describe('stepsAfterResize of a corner drag that folds an entry bay flat', () =>
       flightPlace('bay-front-steps', { x: 5000, y: -4400 }),
       flightPlace('east-front-steps', { x: 7400, y: -4400 }),
       flightPlace('east-front-steps-inner', { x: 6200, y: -4400 }),
+    ])
+  })
+
+  it('keeps a flight off the porch end when the fold leaves 1.5 mm of its edge there', () => {
+    const porch = storedFrom(foldedBayPorch(), 'east-end')
+
+    const after = draggedCorner(porch, EAST_FRONT_WEST_CORNER, JUST_SHORT_OF_THE_EAST_END)
+
+    expect(flightPlaces(after)).toEqual([
+      flightPlace('bay-front-steps', { x: 4500, y: -4400 }),
+      flightPlace('bay-west-steps', { x: 3000, y: -3400 }),
+      flightPlace('east-front-steps', { x: 8000, y: -4400 }),
+      flightPlace('west-front-steps', { x: 1500, y: -2400 }),
     ])
   })
 
