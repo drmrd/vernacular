@@ -20,7 +20,7 @@ const RECTANGLE_SIDES = 4
 const NOWHERE: Point = { x: 0, y: 0 }
 
 /** A side of this length or less is a collapsed side. */
-const COLLAPSED_SIDE_MM = 1
+export const COLLAPSED_SIDE_MM = 1
 
 function isRightAngle(before: Point, corner: Point, after: Point): boolean {
   const sideAfter = subtract(after, corner)

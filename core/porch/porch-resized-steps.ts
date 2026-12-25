@@ -1,10 +1,9 @@
 import { woundByArea } from '../geometry/convex-loop-rules'
 import { midpoint } from '../geometry/point'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
 import { edgeEnd, edgeLength, openEdgeThrough } from './porch-flight-span'
-import { movedOutline, type PorchHandle } from './porch-handles'
+import { COLLAPSED_SIDE_MM, movedOutline, type PorchHandle } from './porch-handles'
 import { positionCarriedTo, stepsFittedTo } from './porch-steps-fit'
 import { woundStoredPorch } from './porch-winding'
 
@@ -15,10 +14,10 @@ export interface PorchResize {
   readonly outline: readonly PorchEdge[]
 }
 
-/** The middle of the edge with the id, or none when there is no such edge or it has no length. */
+/** The middle of the edge with the id, or none when it is not there or is 1 mm long or less. */
 function middleOfEdge(outline: readonly PorchEdge[], edgeId: string): Point | undefined {
   const edge = outline.find(({ id }) => id === edgeId)
-  if (edge === undefined || edgeLength(outline, edge) <= LENGTH_TOLERANCE_MM) return undefined
+  if (edge === undefined || edgeLength(outline, edge) <= COLLAPSED_SIDE_MM) return undefined
   return midpoint(edge.start, edgeEnd(outline, edge))
 }
 
@@ -27,7 +26,7 @@ function middleOfEdge(outline: readonly PorchEdge[], edgeId: string): Point | un
  * the resize folds an arm away, the moved outline, in which each edge still has its own id, tells
  * which edge each old edge became. Each flight goes to that edge at its stored place in plan, and
  * only then are the flights fitted, so a side that the drag shortens does not narrow a flight that
- * the merged edge has room for. A flight on a side with no length left goes. Without a fold this is
+ * the merged edge has room for. A flight on a collapsed side goes. Without a fold this is
  * `stepsFittedTo`.
  */
 export function stepsAfterResize(
