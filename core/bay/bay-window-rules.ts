@@ -67,6 +67,15 @@ function slackOf({ window, clearWidth }: WindowOnFacet): number {
   return (clearWidth - (window.width ?? clearWidth)) / 2
 }
 
+/**
+ * How far a value that is too low falls short, so that a lower one is worse. The 1 keeps a refused 0
+ * above a shortfall of 0. A value that is not finite falls short without a measure.
+ */
+function shortfallOf(value: number, isAllowed: (value: number) => boolean): number {
+  if (isAllowed(value)) return 0
+  return Number.isFinite(value) ? 1 - value : Infinity
+}
+
 /** The rules on the window of a facet, in the order in which a window is told of them. */
 const FACET_WINDOW_RULES: readonly FacetWindowRule[] = [
   {
@@ -75,11 +84,11 @@ const FACET_WINDOW_RULES: readonly FacetWindowRule[] = [
   },
   {
     message: BAY_MESSAGES.windowHeightNotPositive,
-    shortfall: ({ window }) => keptOrBroken(isPositive(window.height)),
+    shortfall: ({ window }) => shortfallOf(window.height, isPositive),
   },
   {
     message: BAY_MESSAGES.sillBelowTheFloor,
-    shortfall: ({ window }) => keptOrBroken(isZeroOrMore(window.sillHeight)),
+    shortfall: ({ window }) => shortfallOf(window.sillHeight, isZeroOrMore),
   },
   {
     message: BAY_MESSAGES.windowTooNarrow,
