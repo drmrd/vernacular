@@ -33,6 +33,8 @@ const VALUES_OUT_OF_RANGE: [Partial<Bay>, RegExp][] = [
   [{ width: Infinity }, /wide|width|wall/i],
   [{ depth: NaN }, /deep|depth/i],
   [{ depth: Infinity }, /deep|depth/i],
+  [{ endDepth: NaN }, /deep|depth/i],
+  [{ endDepth: Infinity }, /deep|depth/i],
   [{ wallThickness: -50 }, /thick/i],
   [{ wallThickness: 0 }, /thick/i],
   [{ wallThickness: NaN }, /thick/i],
