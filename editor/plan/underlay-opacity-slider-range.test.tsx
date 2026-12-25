@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UNDERLAY_OPACITY_RANGE, createUnderlay } from '../../core'
 import { UnderlayRow } from './underlay-panel'
+import { renderWithSession } from './underlay-test-support'
 
 afterEach(cleanup)
 
@@ -12,7 +13,7 @@ describe('the opacity slider of an underlay', () => {
       width: 1024,
       height: 768,
     })
-    render(
+    renderWithSession(
       <UnderlayRow
         floorId="ground"
         underlay={underlay}

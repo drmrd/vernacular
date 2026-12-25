@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Underlay } from '../../core'
+import { renderWithSession } from './underlay-test-support'
 import { UnderlayMenu } from './underlay-menu'
 
 const FLOOR_ID = 'ground'
@@ -10,7 +11,7 @@ afterEach(cleanup)
 
 describe('UnderlayMenu launcher and flyout opening', () => {
   it('renders a closed Underlay launcher with no Load image item when there are no underlays', () => {
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[]}
@@ -27,7 +28,7 @@ describe('UnderlayMenu launcher and flyout opening', () => {
   })
 
   it('routes the trigger through the Button primitive while keeping its menu a11y attributes', () => {
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[]}
@@ -45,7 +46,7 @@ describe('UnderlayMenu launcher and flyout opening', () => {
 
   it('opens onto a design-system menu surface whose Load image row routes through the Button primitive', async () => {
     const user = userEvent.setup()
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[]}
@@ -63,7 +64,7 @@ describe('UnderlayMenu launcher and flyout opening', () => {
 
   it('opens the flyout to reveal a Load image item and reflects the expanded state', async () => {
     const user = userEvent.setup()
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[]}
@@ -84,7 +85,7 @@ describe('UnderlayMenu launcher and flyout opening', () => {
 describe('UnderlayMenu flyout dismissal and image loading', () => {
   it('closes the flyout when Escape is pressed', async () => {
     const user = userEvent.setup()
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[]}
@@ -106,7 +107,7 @@ describe('UnderlayMenu flyout dismissal and image loading', () => {
 
   it('closes the flyout on a pointer-down outside the menu', async () => {
     const user = userEvent.setup()
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[]}
@@ -129,7 +130,7 @@ describe('UnderlayMenu flyout dismissal and image loading', () => {
   it('keeps the flyout open on a pointer-down outside the menu while a calibration is armed', async () => {
     const user = userEvent.setup()
     const underlay = { id: 'u1', opacity: 0.5, visible: true } as Underlay
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[underlay]}
@@ -155,7 +156,7 @@ describe('UnderlayMenu flyout dismissal and image loading', () => {
   it('invokes onLoadImage once and closes the flyout when Load image is clicked', async () => {
     const user = userEvent.setup()
     const onLoadImage = vi.fn()
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[]}
@@ -179,7 +180,7 @@ describe('UnderlayMenu underlay rows and calibration', () => {
     const user = userEvent.setup()
     const underlay = { id: 'u1', opacity: 0.5, visible: true } as Underlay
     const onCalibrate = vi.fn()
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[underlay]}
@@ -205,7 +206,7 @@ describe('UnderlayMenu underlay rows and calibration', () => {
     const onChange = vi.fn()
     const u1 = { id: 'u1', opacity: 0.5, visible: true } as Underlay
     const u2 = { id: 'u2', opacity: 0.5, visible: true } as Underlay
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[u1, u2]}
@@ -232,7 +233,7 @@ describe('UnderlayMenu underlay rows and calibration', () => {
     const user = userEvent.setup()
     const u1 = { id: 'u1', opacity: 0.5, visible: true } as Underlay
     const u2 = { id: 'u2', opacity: 0.5, visible: true } as Underlay
-    render(
+    renderWithSession(
       <UnderlayMenu
         floorId={FLOOR_ID}
         underlays={[u1, u2]}
