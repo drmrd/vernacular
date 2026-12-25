@@ -257,6 +257,8 @@ outdoor?: OutdoorWalls
 
 **Commits:** `test: rebuild the walls of a story when its outdoor faces change` / `feat: rebuild the walls of a story when its outdoor faces change`
 
+**Review of the cycle:** it found nothing to correct in the product code, so this cycle has no correction step and no further `feat:` or `fix:` commit. It found one more fixture of the kind of fact 4, which the list above leaves out because its test still passed: `engine/scene-view/scene-view-bay-facet-image.test.ts` gave an image with no paint entry, and the room face of the facet still drew it. The fixture now gives the paint entry, and the test looks at the outdoor face of the facet (`test: check the image on the outdoor face of a bay facet`). The fixtures of `engine/scene-view/scene-view.test.ts`, `engine/scene-view/scene-view-resources.test.ts`, and `bridge/react/framed-scene-reconciler-images.test.ts` also give an image with no paint entry. They stay as they are: the first two and the one-wall graph of the third have no plan geometry, so they have no outdoor faces, and the derived graph of the third is used only to tell which floors are built again.
+
 ## Cycle 7: the strip between two stories draws the cladding of the wall above it
 
 **Test files:** `engine/scene-view/story-band-finish.test.ts`.
