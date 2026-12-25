@@ -1,6 +1,7 @@
 import { cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { A, B, C, D, P, Q, X, mountWallRun } from './wall-run-test-support'
+import { addWall } from '../../core'
+import { A, B, C, D, GROUND, P, Q, X, mountWallRun } from './wall-run-test-support'
 
 afterEach(cleanup)
 
@@ -219,6 +220,61 @@ describe('Backspace on a corner that added no wall', () => {
     run.backspace(2)
 
     expect(run.walls()).toEqual(['B-X', 'A-B'])
+    expect(run.standsAt()).toBe('B')
+  })
+
+  it('comes back to such a corner when the wall drawn on from it is taken back', () => {
+    const run = mountWallRun()
+    run.addWall(B, X)
+    run.click(A, B, X, D)
+
+    run.backspace()
+    expect(run.walls()).toEqual(['B-X', 'A-B'])
+    expect(run.standsAt()).toBe('X')
+    run.undo()
+    expect(run.standsAt()).toBe('D')
+    run.undo()
+    expect(run.standsAt()).toBe('X')
+    run.backspace()
+
+    expect(run.walls()).toEqual(['B-X', 'A-B'])
+    expect(run.standsAt()).toBe('B')
+  })
+})
+
+describe('Backspace on a wall that another change followed while it was placed', () => {
+  it('leaves both the other change and the wall of the run', () => {
+    const run = mountWallRun()
+    run.click(A)
+    const stopListening = run.session.subscribe(() => {
+      stopListening()
+      run.session.dispatch(addWall(GROUND, P, Q))
+    })
+    run.click(B)
+
+    run.backspace()
+
+    expect(run.walls()).toEqual(['A-B', 'P-Q'])
+    expect(run.standsAt()).toBe('B')
+  })
+})
+
+describe('Backspace on a segment stored in parts', () => {
+  it('takes every part back as one wall of the run, which one undo brings back', () => {
+    const run = mountWallRun()
+    run.addWall({ x: 1000, y: 0 }, { x: 2000, y: 0 })
+    const standing = run.walls()
+    run.click(A, B)
+    const withBothParts = [...standing, 'A-(1000, 0)', '(2000, 0)-B']
+    expect(run.walls()).toEqual(withBothParts)
+    expect(run.standsAt()).toBe('B')
+
+    run.backspace()
+    expect(run.walls()).toEqual(standing)
+    expect(run.standsAt()).toBe('A')
+    run.undo()
+
+    expect(run.walls()).toEqual(withBothParts)
     expect(run.standsAt()).toBe('B')
   })
 })
