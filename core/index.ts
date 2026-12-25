@@ -951,6 +951,8 @@ export {
 export { freePasteOffset } from './clipboard/paste-offset'
 export type { PreparedPaste } from './clipboard/prepare-paste'
 export { clipboardSourceOf, preparePaste } from './clipboard/prepare-paste'
+export type { ClipboardTake } from './clipboard/take-for-clipboard'
+export { clipboardElements, takeForClipboard } from './clipboard/take-for-clipboard'
 export type { ExportMediaType, ExportResult, Exporter } from './export/exporter'
 export type { SvgView, SvgViewOptions } from './export/svg/svg-view'
 export { createSvgView, planContentBounds } from './export/svg/svg-view'
