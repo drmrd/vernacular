@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
+import { at, partitionEndingAt } from '../topology/partition-end-test-support'
 import {
   closedRectangleWalls,
   expectPose,
@@ -222,4 +223,17 @@ describe('chimneyPoseAgainstWall ties', () => {
       expectPose(pose, { x: 0.5, y: HALF_DEPTH_MM }, 0)
     }
   })
+})
+
+describe('chimneyPoseAgainstWall where a partition ends inside a wall', () => {
+  it.each([0, 20, 100])(
+    'sets the stack flush on the far face when the partition ends %s mm past the center line',
+    (end) => {
+      const faces = wallFaceLines(floorOf(partitionEndingAt(at(0, end))))
+
+      const pose = chimneyPoseAgainstWall(at(0, 20), { faces, toleranceMm: SNAP_RADIUS_MM })
+
+      expectPose(pose, at(0, 150 + HALF_DEPTH_MM), 0)
+    },
+  )
 })

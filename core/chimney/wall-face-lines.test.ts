@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { pointInPolygon } from '../geometry/polygon'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
+import { at, partitionEndingAt } from '../topology/partition-end-test-support'
 import { wallNetworkFor } from '../topology/wall-network-memo'
 import {
   closedRectangleWalls,
@@ -101,4 +102,22 @@ describe('wallFaceLines', () => {
   it('gives no lines when there are no walls', () => {
     expect(wallFaceLines(floorOf([]))).toEqual([])
   })
+})
+
+/** Each line as text, sorted, so that the order of the edges does not count. */
+function lineKeys(lines: readonly WallFaceLine[]): string[] {
+  const key = ({ x, y }: Point) => `(${Math.round(x)}, ${Math.round(y)})`
+  return lines.map((line) => `${key(line.start)} ${key(line.end)} ${line.positiveSide}`).sort()
+}
+
+describe('wallFaceLines where a partition ends inside a wall', () => {
+  it.each([20, 100, 150])(
+    'lists the lines of a tee for a partition that ends %s mm past the center line',
+    (end) => {
+      const tee = lineKeys(wallFaceLines(floorOf(partitionEndingAt(at(0, 0)))))
+
+      expect(tee).toHaveLength(6)
+      expect(lineKeys(wallFaceLines(floorOf(partitionEndingAt(at(0, end)))))).toEqual(tee)
+    },
+  )
 })
