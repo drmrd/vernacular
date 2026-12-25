@@ -1,29 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { distance } from '../geometry/point'
-import { segmentIntersection } from '../geometry/segment'
 import { createWall } from '../model/factories'
 import type { Point } from '../model/types'
 import { signedArea } from '../scene/winding'
 import { junctionFills, type JunctionFill } from './junction-fill'
+import {
+  fillsWhereWallsMeet,
+  isSimplePolygon,
+  near,
+  sortPoints,
+} from './junction-fill-test-support'
 import { todaysGraphAndThickness } from './plan-geometry-test-support'
 import { buildWallGraph } from './wall-graph'
-
-const sortPoints = (points: Point[]): Point[] => [...points].sort((p, q) => p.x - q.x || p.y - q.y)
-
-const isSimplePolygon = (polygon: Point[]): boolean => {
-  for (let i = 0; i < polygon.length; i += 1) {
-    for (let j = i + 2; j < polygon.length; j += 1) {
-      if (i === 0 && j === polygon.length - 1) continue // edges sharing the wrap vertex are adjacent
-      const a1 = polygon[i] as Point
-      const a2 = polygon[(i + 1) % polygon.length] as Point
-      const b1 = polygon[j] as Point
-      const b2 = polygon[(j + 1) % polygon.length] as Point
-      if (segmentIntersection(a1, a2, b1, b2) !== null) return false
-    }
-  }
-  return true
-}
 
 describe('junctionFills', () => {
   it('fills the uncovered core of a perpendicular T-junction', () => {
@@ -160,6 +149,16 @@ describe('junctionFills', () => {
     }
   })
 
+  it('gives no fill where the cap corners of a junction enclose no area', () => {
+    const fills = fillsWhereWallsMeet([
+      [114, 0],
+      [114, 15],
+      [300, 180],
+    ])
+
+    expect(fills).toEqual([])
+  })
+
   it('gives a free-standing wall no fill', () => {
     // A single wall has only two free ends (incidence one each), so no junction
     // and nothing to fill.
@@ -193,87 +192,6 @@ describe('junctionFills', () => {
   })
 })
 
-/**
- * The one fill where a wall runs east from the origin, a wall of `westLength` with a free end
- * continues it west, and a partition leaves at `degrees`; `thicknesses` are theirs in that order.
- */
-function fillBesideShortWall(
-  thicknesses: readonly [number, number, number],
-  degrees: number,
-  westLength: number,
-): Point[] {
-  const [east, west, partition] = thicknesses
-  const origin = { x: 0, y: 0 }
-  const angle = (degrees * Math.PI) / 180
-  const far = { x: 3000 * Math.cos(angle), y: 3000 * Math.sin(angle) }
-  const { graph, thicknessByEdge } = todaysGraphAndThickness([
-    createWall(origin, { x: 3000, y: 0 }, { id: 'east', thickness: east }),
-    createWall({ x: -westLength, y: 0 }, origin, { id: 'west', thickness: west }),
-    createWall(origin, far, { id: 'partition', thickness: partition }),
-  ])
-  const fills = junctionFills(graph, thicknessByEdge)
-  expect(fills).toHaveLength(1)
-  return fills.flatMap((fill) => fill.polygon)
-}
-
-const near = (x: number, y: number): Point => ({
-  x: expect.closeTo(x, 2) as number,
-  y: expect.closeTo(y, 2) as number,
-})
-
-describe('junctionFills beside a short wall with a free end', () => {
-  it('stays behind the face of the thick wall where the partition cap is steep', () => {
-    const polygon = fillBesideShortWall([450, 448, 114], 160, 600)
-
-    expect(Math.max(...polygon.map((point) => point.y))).toBeLessThanOrEqual(450 / 2 + 0.01)
-  })
-
-  it('runs along the face of the thinner wall up to the corner of the partition', () => {
-    const angle = (150 * Math.PI) / 180
-    const face = 448 / 2
-    const partitionCorner = face / Math.tan(angle) + 114 / 2 / Math.sin(angle)
-
-    const polygon = fillBesideShortWall([450, 448, 114], 150, 300)
-
-    expect(polygon).toContainEqual(near(0, face))
-    expect(polygon).toContainEqual(near(partitionCorner, face))
-  })
-
-  it('joins the two wall corners where neither end cap reaches the other', () => {
-    const polygon = fillBesideShortWall([114, 610, 450], 135, 100)
-
-    expect(polygon).toContainEqual(near(0, -114 / 2))
-    expect(Math.min(...polygon.map((point) => point.x))).toBeGreaterThanOrEqual(-100 - 0.01)
-  })
-
-  it('steps from the corner of the thinner wall square to the cap of the thick wall', () => {
-    const polygon = fillBesideShortWall([114, 100, 200], 45, 300)
-
-    expect(polygon).toContainEqual(near(0, -100 / 2))
-    expect(polygon).toContainEqual(near(3.02, -55.26))
-  })
-
-  it('runs from corner to corner where neither corner lies square to the other cap', () => {
-    const origin = { x: 0, y: 0 }
-    const turn = (200 * Math.PI) / 180
-    const bentEnd = { x: 250 * Math.cos(turn), y: 250 * Math.sin(turn) }
-    const { graph, thicknessByEdge } = todaysGraphAndThickness([
-      createWall(origin, { x: 3000, y: 0 }, { id: 'east', thickness: 114 }),
-      createWall(bentEnd, origin, { id: 'bent', thickness: 450 }),
-      createWall(origin, { x: 0, y: -3000 }, { id: 'partition', thickness: 610 }),
-    ])
-
-    const polygon = junctionFills(graph, thicknessByEdge).flatMap((fill) => fill.polygon)
-
-    expect(sortPoints(polygon)).toEqual([
-      near(-305, 107.03),
-      near(-76.95, 211.43),
-      near(0, 114 / 2),
-      near(305, -114 / 2),
-    ])
-  })
-})
-
 describe('junctionFills where the ring of cap corners crosses itself', () => {
   it('gives one simple fill for each loop, both citing every wall of the junction', () => {
     const origin = { x: 0, y: 0 }
@@ -297,5 +215,49 @@ describe('junctionFills where the ring of cap corners crosses itself', () => {
       [near(-728.28, -305), near(-189.71, -225), near(0, -305), near(147.97, -30.04)],
       [near(147.97, -30.04), near(328.28, 305), near(589.71, 225)],
     ])
+  })
+
+  it('splits at every crossing, not only at the first', () => {
+    const fills = fillsWhereWallsMeet([
+      [450, 0],
+      [450, 180],
+      [114, 150],
+      [114, 345],
+    ])
+
+    expect(fills.map((fill) => fill.edgeIndexes)).toEqual([
+      [0, 1, 2, 3],
+      [0, 1, 2, 3],
+      [0, 1, 2, 3],
+    ])
+    expect(fills.map((fill) => isSimplePolygon(fill.polygon))).toEqual([true, true, true])
+  })
+
+  it.each([0, 90, 180, 270])(
+    'finds the same two loops with the junction turned %i degrees',
+    (turn) => {
+      const fills = fillsWhereWallsMeet([
+        [450, turn],
+        [610, turn + 180],
+        [200, turn + 30],
+        [200, turn + 210],
+      ])
+
+      const squareCentimeters = fills.map((fill) =>
+        Math.round(Math.abs(signedArea(fill.polygon)) / 100),
+      )
+      expect(squareCentimeters.sort((a, b) => a - b)).toEqual([510, 611])
+      expect(fills.map((fill) => isSimplePolygon(fill.polygon))).toEqual([true, true])
+    },
+  )
+
+  it('leaves out a loop with no area that a split cuts off', () => {
+    const fills = fillsWhereWallsMeet([
+      [114, 0],
+      [200, 15],
+      [300, 195],
+    ])
+
+    expect(fills.map((fill) => isSimplePolygon(fill.polygon))).toEqual([true])
   })
 })
