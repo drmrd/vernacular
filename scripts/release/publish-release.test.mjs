@@ -56,7 +56,7 @@ describe('publishing the release of a merged release pull request', () => {
       ['publishRelease', newRelease(mergedFiles, MERGE_COMMIT)],
       ['markReleased', 1900],
     ])
-    expect(lines).toContain('Published v0.6.0 from pull request #1900')
+    expect(lines).toEqual(['Published v0.6.0 from pull request #1900'])
   })
 
   it('marks the pull request as released only after the release is published', () => {
@@ -89,7 +89,7 @@ describe('publishing the release of a merged release pull request', () => {
 
     expect(github.calls).toEqual([])
     expect(writeNotes).not.toHaveBeenCalled()
-    expect(lines).toContain('No merged release pull request is waiting')
+    expect(lines).toEqual(['No merged release pull request is waiting'])
   })
 })
 
@@ -110,20 +110,19 @@ describe('publishing when several release pull requests are waiting', () => {
       ['publishRelease', newRelease(earlierVersionFiles, LATER_COMMIT)],
       ['markReleased', 1850],
     ])
-    expect(lines).toEqual(
-      expect.arrayContaining([
-        'Published v0.6.0 from pull request #1900',
-        'Published v0.5.1 from pull request #1850',
-      ]),
-    )
+    expect(lines).toEqual([
+      'Published v0.6.0 from pull request #1900',
+      'Published v0.5.1 from pull request #1850',
+    ])
   })
 
   it('stops at a release that cannot be published, and leaves its label and the rest', () => {
     const publishError = new Error('body is too long')
     const github = fakeGithub({ waiting, publishError })
-    const { run } = publish({ github, git })
+    const { run, lines } = publish({ github, git })
 
     expect(run).toThrow(publishError)
     expect(github.calls).toEqual([['publishRelease', newRelease(mergedFiles, MERGE_COMMIT)]])
+    expect(lines).toEqual([])
   })
 })
