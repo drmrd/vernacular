@@ -126,12 +126,14 @@ describe('loadImageFile when the image cannot be stored', () => {
   })
 
   it('places the underlay and tells the user once that it will be missing after a reload', async () => {
-    const put = vi.fn().mockRejectedValue(fullStorageError())
+    const error = fullStorageError()
+    const put = vi.fn().mockRejectedValue(error)
 
     const { dispatch, notify } = await loadPickedImage(FLOOR_ID, { put })
 
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(notify.mock.calls).toEqual([[NOT_STORED_NOTICE]])
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), error)
   })
 
   it('stores the bytes with no further notice when the same image is loaded again', async () => {
