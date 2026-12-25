@@ -43,7 +43,7 @@ sourceFiles:
     editor/paint/entity-surface.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0314: A room gives its walls one finish, and a gable wall and the roof trim are parts of the roof's finish
@@ -58,6 +58,11 @@ which left the gable walls and the trim of a roof out of the inspector. Two reco
 lands before it are extended: ADR-0298, which stores the floor and ceiling finish of one room under
 its room record, and ADR-0308, which gives the room inspector its "Applies to" and "Surface"
 switches.
+
+Revised on 2026-12-25, before any code was written. Decision 7 at first kept one face as the paint
+target of a click on a wall. The owner then set the order: all walls of the room are the default
+whenever a room or one of its walls is chosen, and one wall is one switch away. Decision 7 below is
+the revised text. Its first form is listed under the alternatives.
 
 ## Context
 
@@ -108,9 +113,17 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
    walls are clad. While faces of the room have a finish of their own, a line gives their number and
    a button "Reset them" removes those finishes in one undo step. Where such a finish also shows
    outdoors, the same step stores it as the wall's own cladding, so the outside keeps its look.
-7. The wall inspector keeps one face as the paint target of a click on a wall. A face with no finish
-   of its own shows the finish of its room and says so. A choice there gives the face its own entry,
-   and "Same as the room" removes it, under the same rule for the outdoors.
+7. A wall chosen in a room starts on all walls of that room. A click on a wall in the 3D view
+   targets the walls of the room along the clicked stretch, so the pick passes on the place of the
+   hit, because one side can run along two rooms. Under the letter of a side toward a room, the
+   wall inspector has "Applies to" with "All walls of the room" and "This wall", in that order, and
+   it starts on the first. "This wall" is one switch away: that option, or a second click on the
+   same wall, as a second click on a roof reaches one plane. It targets the whole side. A side with
+   a finish of its own starts on "This wall". Under "This wall", a face with no finish of its own
+   shows the finish of its room and says so. A choice there gives the side its own entry, and "Same
+   as the room" removes it, under the same rule for the outdoors. "Applies to" is a list of
+   options. A part of a wall with its own finish joins it later as a third option (ADR-0326, for
+   issue #1790).
 8. The Finish section of a roof lists its gable walls by compass side and its trim, after the planes
    and the gutter lining. A gable has a second switch, "Gable side", with Outside and Inside. The
    outside offers claddings and the inside offers the interior coverings. The trim takes a color and
@@ -126,7 +139,12 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
 ## Consequences
 
 - A room is papered in one choice, and a wall drawn later comes out papered. Two rooms along one
-  wall can differ.
+  wall can differ. The choice works the same from a selected room and from one of its walls.
+- A different paper on one wall takes one more step than the room does: "This wall", or a second
+  click. A click on a wall of a papered room still starts on the room. Outdoors it is the other
+  way, since a clad story sends the click to the wall (ADR-0296). The owner asked for the room as
+  the indoor default without that condition.
+- The pick of the 3D view returns the place of the hit together with the surface.
 - One wall side has one entry of its own, however many rooms it passes. An accent wall that runs on
   into the next room is an accent there too. The user draws it as two walls, or gives the other
   rooms a finish and leaves the side alone. "Reset them" has the same reach, and the control removes
@@ -153,9 +171,12 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
   it.
 - A region of the wall face for each room, `wall-face:<wall>:<side>:<record>`. It separates two
   rooms, but a room would need one entry for each wall, and new walls would be bare.
-- The first click on a wall face targets the walls of the room, as the first click on a clad story
-  targets the story. A click on a wall selects the wall, and the finish of the wall is what its
-  inspector edits. The room is one click away on its floor.
+- One face as the target of a click on a wall, with the room one click away on its floor. This was
+  decision 7 at first, on the ground that a click on a wall selects the wall and its inspector
+  should edit the wall. It made a whole room in one paper the longer path from a wall, and the
+  owner asked for the reverse order on 2026-12-25.
+- A third option of "Applies to" for every room of the story. The room inspector has it, and the
+  wall inspector stays at two options until the parts of a wall join.
 - The inside of a gable falls back to the walls of the story. An attic over a finished story is
   usually bare, and flat ceilings hide the gable from the rooms.
 - Gables as elements that can be selected apart from the roof. They have no life of their own: the

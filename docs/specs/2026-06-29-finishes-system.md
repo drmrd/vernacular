@@ -170,8 +170,12 @@ can differ.
 
 - The room inspector: "Surface" reads Floor, Walls, Ceiling, and "Applies to" chooses this room or
   every room of the story.
-- The wall inspector: the letter of a side toward a room shows what the face draws. A choice gives
-  the face its own entry, and "Same as the room" removes it.
+- The wall inspector: under the letter of a side toward a room, "Applies to" reads "All walls of the
+  room" and "This wall". It starts on the first, so a covering chosen from a wall goes to the whole
+  room. This is the order the owner set on 2026-12-25. "This wall" gives the side its own entry,
+  and "Same as the room" removes it. A side with an entry of its own starts on "This wall".
+- A click on a wall in the 3D view targets the walls of the room along the clicked stretch. A
+  second click on the same wall targets that wall alone.
 - "Same as the room", and "Reset them" in the room inspector, keep the outside of the house as it
   looks. When an outdoor part of the same side draws the entry that goes, the command stores the
   treatment under the exterior region of the side.
@@ -181,11 +185,13 @@ can differ.
 On the plan the band along a wall face takes the first color of whatever the stretch draws. The 3D
 view draws the pattern, anchored to the world, so courses are level around a room.
 
-A wall with a lower band and an upper band, such as a painted dado under a papered wall, is made
-with finish regions. See "Finish regions: several finishes on one wall or ceiling" (ADR-0326). An
-earlier version of this section used the `region` part of a `wall-face` ref for bands. That part
-names a fixed part of one wall side and holds no height, so it stays as it is and bands are regions.
-A covering reaches the full height of the wall until the views draw regions.
+A lower and an upper band on one face, such as a painted dado under a papered wall, a stripe, an
+accent, and every other part of a wall with a finish of its own are finish regions (ADR-0326, issue
+#1790). They join "Applies to" as a third option, "An area". See "Finish regions: several finishes
+on one wall or ceiling". An earlier version of this section used the `region` part of a `wall-face`
+ref for bands. That part names a fixed part of one wall side and holds no height, so it stays as it
+is and bands are regions. A covering reaches the full height of the wall until the views draw
+regions. The modeled wainscot with its paneling stays with #364.
 
 ### Open question 1: wall covering finish versus modeled paneling feature
 
