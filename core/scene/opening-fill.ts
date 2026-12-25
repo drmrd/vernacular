@@ -1,6 +1,7 @@
 import { builtinElementTypes, type ElementType } from '../registries/element-types'
 import { getEntry, type Registry } from '../registries/registry'
 import type { OpeningSceneNode } from './scene-graph'
+import { wallTopOf } from './wall-height'
 
 /** One of the two sashes of a hung window. */
 export type HungSash = 'lower' | 'upper'
@@ -84,7 +85,7 @@ export function openingFill(
   node: OpeningSceneNode,
   elementTypes: Registry<ElementType> = builtinElementTypes,
 ): OpeningFillPart[] {
-  return partsBelow(node.hostHeight ?? Infinity, uncutFill(node, elementTypes))
+  return partsBelow(wallTopOf(node), uncutFill(node, elementTypes))
 }
 
 /** The parts that start below `top` (mm above the floor), each cut there if it crosses it. */

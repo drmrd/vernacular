@@ -10,6 +10,7 @@ import { openingPlanEnds } from './opening-span-ends'
 import { planToWorld } from './plan-to-world'
 import type { OpeningSceneNode } from './scene-graph'
 import type { Vector3 } from './vector3'
+import { wallTopOf } from './wall-height'
 
 /**
  * The part of an opening's fill that a motion drives. 'primary' is the whole fill (a door
@@ -220,15 +221,9 @@ function alongWallSlide(opening: OpeningSceneNode, partCount: number): SlideMoti
  * at the sill.
  */
 function lowerSashRise(opening: OpeningSceneNode): SlideMotion {
-  const wallTopAboveSill = (opening.hostHeight ?? Infinity) - opening.sillHeight
+  const wallTopAboveSill = wallTopOf(opening) - opening.sillHeight
   const roomUnderWallTop = Math.max(0, wallTopAboveSill - meetingRailTopMm(opening.height))
-  return {
-    kind: 'slide',
-    axis: 'vertical',
-    travel: { x: 0, y: Math.min(sashTravelMm(opening.height), roomUnderWallTop), z: 0 },
-    partId: 'lower',
-    partCount: SINGLE_PART,
-  }
+  return verticalSlide('lower', Math.min(sashTravelMm(opening.height), roomUnderWallTop))
 }
 
 /** Millimeters up from a hung window's bottom to the top of its meeting rail, capped at the head. */
@@ -243,9 +238,16 @@ function sashTravelMm(heightMm: number): number {
 
 /** The upper sash slides down by its full travel, which the top of the wall does not limit. */
 function upperSashLowering(opening: OpeningSceneNode): SlideMotion {
+  return verticalSlide('upper', 0 - sashTravelMm(opening.height))
+}
+
+/** A slide of one sash up (positive travel) or down, in millimeters. */
+function verticalSlide(partId: HungSash, travelY: number): SlideMotion {
   return {
-    ...lowerSashRise(opening),
-    travel: { x: 0, y: 0 - sashTravelMm(opening.height), z: 0 },
-    partId: 'upper',
+    kind: 'slide',
+    axis: 'vertical',
+    travel: { x: 0, y: travelY, z: 0 },
+    partId,
+    partCount: SINGLE_PART,
   }
 }
