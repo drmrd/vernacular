@@ -4,6 +4,7 @@ import { countToCover, snapPointToDerivedGrid } from '../geometry/tolerance'
 import { leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
+import { porchMaterialFor, type PorchMaterialId } from '../registries/porch-materials'
 import { MAXIMUM_RISER_HEIGHT_MM } from './porch-dimensions'
 import type { PorchLevels } from './porch-levels'
 
@@ -27,6 +28,8 @@ export interface PorchFlight {
   /** The bottom of the solid block: the grade. */
   bottom: number
   treads: PorchTread[]
+  /** The material the flight resolves to. Always one this build knows. */
+  material: PorchMaterialId
 }
 
 interface FlightFrame {
@@ -98,6 +101,7 @@ function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevel
     riserHeight,
     bottom: levels.grade,
     treads,
+    material: porchMaterialFor(flight.material).id,
   }
 }
 
