@@ -1,6 +1,7 @@
 import { toRadians } from '../environment/angle-units'
 import type { Bay } from '../model/bay'
 import {
+  type BaySidePair,
   bayForm,
   centerlineDepths,
   facetLengths,
@@ -20,7 +21,7 @@ export interface BayFaceMeasures {
   /** From the face of the host wall to the face of the front, at the deeper side. */
   readonly depth: number
   /** The same at each side. Equal for a bay with one depth; a bow gives its depth twice. */
-  readonly sideDepths: { readonly start: number; readonly end: number }
+  readonly sideDepths: BaySidePair
   /** The length of each facet, from the one nearest the start of the host wall. */
   readonly facetLengths: number[]
 }
@@ -88,7 +89,7 @@ function hostCornerInset(sideAngle: number | undefined, hostHalf: number, facetH
  * The degrees that miter each front corner. The front of a bay with one depth runs along the host
  * wall, so each side turns by its own angle there, also while the sides cross.
  */
-function frontMiterTurns(bay: Bay): { readonly start: number; readonly end: number } {
+function frontMiterTurns(bay: Bay): BaySidePair {
   if (bay.endDepth !== undefined) return frontCornerTurns(bay)
   const angles = sideAngles(bay)
   return { start: angles?.start ?? SQUARE_DEGREES, end: angles?.end ?? SQUARE_DEGREES }
