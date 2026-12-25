@@ -7,6 +7,7 @@ import {
   keyOf,
   liveRegionText,
   mountArmed,
+  mountChimneyTool,
   moveCandidateTo,
   planNotice,
   press,
@@ -166,6 +167,26 @@ describe('Enter with the Chimney tool', () => {
     expect(chimneys()).toHaveLength(1)
     expect(Math.round(chimneys()[0]!.position.x)).toBe(FIRST.x)
     expect(Math.round(chimneys()[0]!.position.y)).toBe(FIRST.y)
+  })
+
+  it('held down on the chip that it arms places no stack until it is pressed again', () => {
+    const { chimneys } = mountChimneyTool()
+    const chip = screen.getByRole('radio', { name: 'Chimney' })
+    act(() => chip.focus())
+
+    // A browser clicks a focused button on Enter; jsdom does not.
+    fireEvent.keyDown(chip, { key: 'Enter' })
+    fireEvent.click(chip)
+    expect(toolIsChecked('Chimney')).toBe(true)
+    for (let count = 0; count < 3; count += 1) {
+      // `false` is a claimed key, so the browser does not click the chip again.
+      expect(fireEvent.keyDown(chip, { key: 'Enter', repeat: true })).toBe(false)
+    }
+    expect(chimneys()).toEqual([])
+
+    fireEvent.keyDown(chip, { key: 'Enter' })
+
+    expect(chimneys()).toHaveLength(1)
   })
 
   it('with no active floor places nothing and does not throw', async () => {

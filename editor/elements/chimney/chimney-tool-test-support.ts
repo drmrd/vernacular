@@ -55,7 +55,7 @@ function sendTap(
 }
 
 /** The tool rail and the plan over the invented story, with the Chimney tool not yet armed. */
-function mountChimneyTool(options: MountRoofToolOptions = {}) {
+export function mountChimneyTool(options: MountRoofToolOptions = {}) {
   const mounted = mountRoofTool(options)
   return {
     ...mounted,
