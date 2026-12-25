@@ -178,11 +178,15 @@ No correction changes the plan file.
 - A stack placed just past the snap radius of a sharp corner can still reach into the next wall, as
   ADR-0288 allows.
 - A stack finds a corner at the end of its straight wall, also where a wall on the far side splits
-  that wall close to the corner.
+  that wall close to the corner. Pieces within about 1 degree of the face behind the stack count as
+  one straight wall, so a joint that is a millimeter off the line is not a corner. The stack stays
+  flush with the piece it stands against.
 - The move out of a sharp corner follows the other wall through every piece that is joined to it,
   also where a piece lies a little off the line or the wall bends, until the wall is past the far
-  side of the stack. If the wall turns by more than about 50 degrees from its direction at the
-  corner, if it changes thickness, or if a third wall joins it on the side of the stack, the walk
-  ends there and the stack can still reach into what comes after. The limit on the turn keeps a
-  stack in the corner of a closet that is too shallow for it. Without the limit, a front wall drawn
-  slightly out of square would send the stack to the far end of the closet.
+  side of the stack. The walk ends earlier where the wall turns by more than about 50 degrees from
+  its direction at the corner, where it changes thickness, or where a third wall joins it on the
+  side of the stack. It also ends at a later piece that rises less than about 10 degrees from the
+  stack's own face, or that comes back toward it. The stack can still reach into what comes after.
+  Both limits on the angle keep a stack in the corner of a closet that is too shallow for it: the
+  turn limit where the side of the closet is steep, and the rise limit where the side slants by 50
+  degrees or less. Without them the stack would follow the front wall to the far end of the closet.
