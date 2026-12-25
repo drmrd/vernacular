@@ -495,6 +495,7 @@ export type {
   MoveOpeningParams,
   OpeningDimensions,
   OpeningOrientationAxis,
+  OpeningSillOrLintelChange,
   PlaceOpeningParams,
   RemoveOpeningParams,
   ResizeOpeningEdgeParams,
@@ -517,6 +518,7 @@ export {
   resizeOpening,
   resizeOpeningEdge,
   setOpeningProjection,
+  setOpeningSillOrLintel,
   setOpeningType,
 } from './commands/handlers/opening-commands'
 export type {

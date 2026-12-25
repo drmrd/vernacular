@@ -18,6 +18,11 @@ import {
   setOpeningProjectionHandler,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
+import {
+  SET_OPENING_SILL_OR_LINTEL,
+  setOpeningSillOrLintelHandler,
+  type SetOpeningSillOrLintelParams,
+} from './opening-sill-or-lintel-command'
 import { requireFloor } from './require-floor'
 
 export {
@@ -25,6 +30,12 @@ export {
   setOpeningProjection,
   type SetOpeningProjectionParams,
 } from './opening-projection-command'
+export {
+  SET_OPENING_SILL_OR_LINTEL,
+  setOpeningSillOrLintel,
+  type OpeningSillOrLintelChange,
+  type SetOpeningSillOrLintelParams,
+} from './opening-sill-or-lintel-command'
 
 export type OpeningOrientationAxis = 'hinge' | 'facing'
 
@@ -286,6 +297,7 @@ export interface OpeningCommands {
   [FLIP_OPENING]: FlipOpeningParams
   [SET_OPENING_TYPE]: SetOpeningTypeParams
   [SET_OPENING_PROJECTION]: SetOpeningProjectionParams
+  [SET_OPENING_SILL_OR_LINTEL]: SetOpeningSillOrLintelParams
   [REMOVE_OPENING]: RemoveOpeningParams
 }
 
@@ -299,5 +311,6 @@ export function registerOpeningCommands(
   registry.register(FLIP_OPENING, flipOpeningHandler)
   registry.register(SET_OPENING_TYPE, setOpeningTypeHandler)
   registry.register(SET_OPENING_PROJECTION, setOpeningProjectionHandler)
+  registry.register(SET_OPENING_SILL_OR_LINTEL, setOpeningSillOrLintelHandler)
   registry.register(REMOVE_OPENING, removeOpeningHandler)
 }
