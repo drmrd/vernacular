@@ -15,7 +15,7 @@ import {
   RIGHT_POINT,
   leftRoomSession,
   roomNodeAt,
-  twoRoomProject,
+  twoStoryRoomProject,
 } from '../../core/commands/testing/room-finish-fixtures'
 import {
   GROUND_FLOOR_ID,
@@ -28,7 +28,6 @@ import { meshesDrawing } from '../scene/room-cut-test-support'
 import { worldAt } from '../scene/wall-winding-test-support'
 import { findByEntityId, sceneOnce } from '../testing'
 
-const UPPER_ELEVATION_MM = 3000
 const CEILING_MM = 2438
 const EYE_MM = 1000
 const PLANE_REACH_MM = 1
@@ -42,18 +41,9 @@ const SURFACES = [
 
 const solid = (hex: string) => solidTreatment(colorFromHex(hex), 'matte')
 
-/** The two room project with the upper floor raised, so its slab base lies in the ceiling below. */
-function twoStories(): Project {
-  const project = twoRoomProject()
-  const floors = project.floors.map((floor) =>
-    floor.id === UPPER_FLOOR_ID ? { ...floor, elevation: UPPER_ELEVATION_MM } : floor,
-  )
-  return { ...project, floors }
-}
-
 /** A finish on the ground story, and another on its left room. */
 function leftRoomFinished({ surface, story, own }: (typeof SURFACES)[number]): Project {
-  const { project, dispatcher, finish } = leftRoomSession(twoStories())
+  const { project, dispatcher, finish } = leftRoomSession(twoStoryRoomProject())
   const ofStory = { kind: surface, floorId: GROUND_FLOOR_ID }
   dispatcher.dispatch(assignSurfaceTreatment(ofStory, solid(story)))
   finish(solid(own), `room-${surface}`)
@@ -115,7 +105,7 @@ function rolesInTheCeilingPlane(ray: THREE.Raycaster, root: THREE.Object3D): str
 }
 
 describe('a pick inside a room', () => {
-  const project = twoStories()
+  const project = twoStoryRoomProject()
   const room = roomNodeAt(project, LEFT_POINT)
 
   it('straight down gives the room and its floor', () => {

@@ -17,6 +17,7 @@ import {
   RIGHT_POINT,
   roomNodeAt,
   twoRoomProject,
+  twoStoryRoomProject,
 } from '../../core/commands/testing/room-finish-fixtures'
 import {
   GROUND_FLOOR_ID,
@@ -27,7 +28,6 @@ import type { SurfaceImage, SurfaceImages } from '../materials/surface-image'
 import { findByEntityId, sceneOnce } from '../testing'
 import { drawsTexture } from './scene-view-test-support'
 
-const UPPER_ELEVATION_MM = 3000
 const TILE_SIZE = { width: 600, height: 300 }
 const MIGRATED_RECORD_ID = 'a|b:c'
 
@@ -42,15 +42,6 @@ const readyImage = (): SurfaceImage => ({
   appearance: { texture: new THREE.Texture(), tileSize: TILE_SIZE },
   rotationDeg: 0,
 })
-
-/** The two room project with the upper floor raised clear of the ground story. */
-function twoStories(): Project {
-  const project = twoRoomProject()
-  const floors = project.floors.map((floor) =>
-    floor.id === UPPER_FLOOR_ID ? { ...floor, elevation: UPPER_ELEVATION_MM } : floor,
-  )
-  return { ...project, floors }
-}
 
 interface OwnImage {
   kind: RoomSurfaceKind
@@ -114,7 +105,7 @@ describe('an image finish of one room', () => {
  * `upperImages` is the image of the upper room, and `give` hands the view another set of images.
  */
 function drawnBeforeImages() {
-  const project = twoStories()
+  const project = twoStoryRoomProject()
   finishWithImage(project, { kind: 'room-floor' })
   const upperImages = finishWithImage(project, { kind: 'room-floor', floorId: UPPER_FLOOR_ID })
   const graph = deriveSceneGraph(project)

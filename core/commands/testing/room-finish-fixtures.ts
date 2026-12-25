@@ -15,14 +15,19 @@ import {
   PARTITION_END,
   PARTITION_START,
   twoLoopsWithoutRecords,
+  UPPER_FLOOR_ID,
 } from './room-record-fixtures'
 
 export const LEFT_POINT: Point = { x: 1000, y: 1500 }
 export const RIGHT_POINT: Point = { x: 3000, y: 1500 }
+const UPPER_ELEVATION_MM = 3000
 
 export function partitionWallId(floorId: string): string {
   return `${floorId}-partition`
 }
+
+/** The partition of the two room project when no other floor is divided. */
+export const PARTITION_WALL_ID = partitionWallId(GROUND_FLOOR_ID)
 
 /**
  * Two loop floors with no records, one of them divided into a left and a right room by a wall
@@ -34,6 +39,18 @@ export function twoRoomProject(dividedFloorId: string = GROUND_FLOOR_ID): Projec
   const partition = createWall(PARTITION_START, PARTITION_END, { id })
   const floors = project.floors.map((floor) =>
     floor.id === dividedFloorId ? { ...floor, walls: [...floor.walls, partition] } : floor,
+  )
+  return { ...project, floors }
+}
+
+/**
+ * The two room project with the upper floor raised, so that the stories do not overlap and the slab
+ * of the upper floor has its base in the plane of the ground ceiling.
+ */
+export function twoStoryRoomProject(): Project {
+  const project = twoRoomProject()
+  const floors = project.floors.map((floor) =>
+    floor.id === UPPER_FLOOR_ID ? { ...floor, elevation: UPPER_ELEVATION_MM } : floor,
   )
   return { ...project, floors }
 }
