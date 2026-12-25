@@ -5,11 +5,12 @@ import { SubdirectoryPort } from '../fs/subdirectory-port'
 import { AUTOSAVE_DIRECTORY, SnapshotStore } from '../snapshots/snapshot-store'
 import { isContentHash } from '../zip/archive-layout'
 import { assertProjectId } from './project-id-guard'
-import { listsDocumentFile } from './project-file-name'
+import { listsDocumentFile, PROJECT_FILE } from './project-file-name'
 import type { RecoverableProject, RemovableProjectFiles } from './project-files'
 
 const RECOVERY_LOOKUP_FAILED = 'Could not look up the recovery snapshots of never-saved project'
 const DIRECTORY_LISTING_FAILED = 'Could not list the files of project directory'
+const PLAN_FILE_SIZE_FAILED = 'Could not read the size of the plan file of project'
 
 /**
  * Many projects in one root: each project lives in a directory named by its id,
@@ -38,10 +39,10 @@ export class WorkspaceFiles implements RemovableProjectFiles {
     const { candidates, listings } = await this.projectListings((name) =>
       this.listProjectOrWarn(name),
     )
-    const withoutDocument = candidates.filter((_name, index) => {
-      const listing = listings[index] ?? []
-      return listing.includes(AUTOSAVE_DIRECTORY) && !listsDocumentFile(listing)
-    })
+    const neverSaved = await Promise.all(
+      candidates.map((name, index) => this.isNeverSaved(name, listings[index] ?? [])),
+    )
+    const withoutDocument = candidates.filter((_name, index) => neverSaved[index])
     const newestTimes = await Promise.all(
       withoutDocument.map((name) => this.newestTimeOrWarn(name)),
     )
@@ -57,6 +58,23 @@ export class WorkspaceFiles implements RemovableProjectFiles {
         (left, right) =>
           left.newestSnapshotAt - right.newestSnapshotAt || (left.id < right.id ? -1 : 1),
       )
+  }
+
+  /** An interrupted first save leaves an empty plan file, which holds no document. */
+  private async isNeverSaved(name: string, listing: readonly string[]): Promise<boolean> {
+    return (
+      listing.includes(AUTOSAVE_DIRECTORY) &&
+      (!listsDocumentFile(listing) || (await this.hasEmptyPlanFileOrWarn(name)))
+    )
+  }
+
+  private async hasEmptyPlanFileOrWarn(name: string): Promise<boolean> {
+    try {
+      return (await this.root.byteLengthOf(`${name}/${PROJECT_FILE}`)) === 0
+    } catch (error) {
+      console.warn(`${PLAN_FILE_SIZE_FAILED} "${name}"; it is left out of the recovery list`, error)
+      return false
+    }
   }
 
   private listProjectOrWarn(name: string): Promise<string[]> {

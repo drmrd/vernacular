@@ -1,5 +1,6 @@
 import { repairOfferFor, type DecodeFailure, type Project } from '../../core'
 import { InvalidProjectIdError, type DocumentStore, type SecondFileState } from '../../storage'
+import { callGuardedAsync } from '../guarded-call'
 import type { OpenRequest, ReadFailed } from './handle-types'
 import { storageUnavailable } from './thrown-failures'
 
@@ -48,6 +49,27 @@ function refusedDecode(decode: DecodeFailure): ReadForOpen {
   }
 }
 
+/** A project that the store does not hold yet. */
+function createdProject(create: () => Project): ReadForOpen {
+  return { ok: true, opened: openedProject(create()), stored: false, lastChangedAt: undefined }
+}
+
+/**
+ * The start of a project whose first save was interrupted: its plan file is empty and a copy of it
+ * restores. The empty file goes, so that a discarded recovery leaves no project that cannot open.
+ */
+async function createdOverEmptyFile(
+  store: DocumentStore,
+  request: OpenRequest,
+): Promise<ReadForOpen | undefined> {
+  const { id, create } = request
+  if (create === undefined || !(await store.snapshots(id).hasRestorableCopy())) {
+    return undefined
+  }
+  await callGuardedAsync(() => store.removeEmptyPlanFile(id))
+  return createdProject(create)
+}
+
 async function readStored(store: DocumentStore, request: OpenRequest): Promise<ReadForOpen> {
   const read = await store.read(request.id)
   if (read.ok) {
@@ -59,14 +81,12 @@ async function readStored(store: DocumentStore, request: OpenRequest): Promise<R
   if (read.failure.kind === 'not-found') {
     return request.create === undefined
       ? { ok: false, failure: { kind: 'not-found' } }
-      : {
-          ok: true,
-          opened: openedProject(request.create()),
-          stored: false,
-          lastChangedAt: undefined,
-        }
+      : createdProject(request.create)
   }
-  return refusedDecode(read.failure.decode)
+  const refused = refusedDecode(read.failure.decode)
+  return read.failure.emptyFile
+    ? ((await createdOverEmptyFile(store, request)) ?? refused)
+    : refused
 }
 
 /**

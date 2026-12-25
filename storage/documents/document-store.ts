@@ -1,7 +1,6 @@
 import { decodeDocument } from '../../core'
 import type {
   CodecOptions,
-  DecodedDocument,
   DecodeFailure,
   DecodeResult,
   FormatFault,
@@ -42,23 +41,10 @@ import type {
 } from './second-file'
 import { listRecoveryCopies, readRecoveryCopy } from './recovery-copies'
 import type { ChosenRecoveryCopy, RecoveryCopy, RecoveryCopyRead } from './recovery-copies'
+import { toStoreRead, type DecodedRead, type StoredRead, type StoreRead } from './store-read'
 import { listStoredFiles } from './stored-files'
 
-/** Why a read gave no document. */
-export type StoreReadFailure =
-  | { readonly kind: 'not-found' }
-  | { readonly kind: 'decode'; readonly decode: DecodeFailure }
-
-/** The outcome of reading one project: its decoded document, or why there is none. */
-export type StoreRead =
-  | {
-      readonly ok: true
-      readonly value: DecodedDocument
-      readonly lastChangedAt?: string
-      /** Absent when the project has no second file at or below the build's version. */
-      readonly secondFile?: SecondFileState
-    }
-  | { readonly ok: false; readonly failure: StoreReadFailure }
+export type { StoreRead, StoreReadFailure } from './store-read'
 
 /** What a save found, besides the write itself. */
 export interface SaveReport {
@@ -84,11 +70,6 @@ export interface ProjectSummary {
   readonly lastChangedAt: string | undefined
 }
 
-type DecodedRead = Extract<StoreRead, { readonly ok: true }>
-
-/** A stored document file with the outcome of decoding exactly those bytes. */
-type StoredRead = { readonly decoded: DecodedRead } | { readonly failure: DecodeFailure }
-
 /** Document bytes that a read decodes, the outcome of that decode, and the second files beside them. */
 interface FileToRead {
   readonly directory: DirectoryPort
@@ -96,15 +77,6 @@ interface FileToRead {
   readonly result: DecodeResult
   readonly secondFile: SecondFileState | undefined
   readonly listed: SecondFileEntry[]
-}
-
-function toStoreRead(stored: StoredRead | undefined): StoreRead {
-  if (stored === undefined) {
-    return { ok: false, failure: { kind: 'not-found' } }
-  }
-  return 'failure' in stored
-    ? { ok: false, failure: { kind: 'decode', decode: stored.failure } }
-    : stored.decoded
 }
 
 /**
@@ -225,7 +197,7 @@ export class DocumentStore {
     }
     return result.failure.kind === 'newer-version'
       ? this.readBesideNewer(id, directory, result.failure)
-      : { failure: result.failure }
+      : { failure: result.failure, ...(bytes.length === 0 ? { emptyFile: true } : {}) }
   }
 
   /** The decode of the newest second file that this build can read, or the newer-version failure. */
@@ -274,6 +246,14 @@ export class DocumentStore {
       ...(secondFile === undefined ? {} : { secondFile }),
     }
     return { decoded }
+  }
+
+  /** Removes the plan file when it has no bytes. Does nothing for any other file or none. */
+  async removeEmptyPlanFile(id: string): Promise<void> {
+    const directory = this.files.projectDirectory(id)
+    if ((await directory.byteLengthOf(PROJECT_FILE)) === 0) {
+      await directory.removeFile(PROJECT_FILE)
+    }
   }
 
   /**
@@ -403,9 +383,9 @@ export class WorkspaceDocumentStore extends DocumentStore {
   }
 
   /**
-   * The projects that hold a recovery snapshot and no document, each with the time of its newest
-   * snapshot, from the oldest to the newest, ties by id: a project that was never saved. `list`
-   * leaves them out.
+   * The projects that hold a recovery snapshot and no document, or an empty plan file in its place,
+   * each with the time of its newest snapshot, from the oldest to the newest, ties by id: a project
+   * that was never saved. `list` leaves out the ones with no plan file.
    */
   recoverableProjects(): Promise<RecoverableProject[]> {
     return this.removableFiles.recoverableProjects()
