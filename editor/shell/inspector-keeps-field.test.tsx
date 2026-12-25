@@ -253,11 +253,27 @@ describe('a name field after Enter applies its value', () => {
   })
 })
 
+describe('the sub-purpose of a room after Enter applies it', () => {
+  it('keeps the focus in the same field, also after an undo', async () => {
+    const { user, session } = showSelected(ROOM)
+    const field = screen.getByLabelText('Sub-purpose')
+
+    await user.type(field, 'Cold pantry{Enter}')
+    expect(session.getProject().roomRecords?.[0]?.subPurpose).toBe('Cold pantry')
+    act(() => session.undo())
+
+    expect(screen.getByLabelText('Sub-purpose')).toBe(field)
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('')
+  })
+})
+
 describe('another selected element', () => {
   it.each([
     { kind: 'window', label: 'Width', first: WINDOW, second: SECOND_WINDOW },
     { kind: 'wall', label: 'Thickness', first: WALL, second: SECOND_WALL },
     { kind: 'room', label: 'Name', first: ROOM, second: SECOND_ROOM },
+    { kind: 'room', label: 'Sub-purpose', first: ROOM, second: SECOND_ROOM },
     { kind: 'furniture piece', label: 'Name', first: PIECE, second: SECOND_PIECE },
   ])(
     'of the $kind kind shows its own $label, not the text half typed for the first one',

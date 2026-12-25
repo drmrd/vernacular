@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import { DEFAULT_METRIC_PREFERENCES, SITE_LOCATION_MESSAGE, type Site } from '../../core'
+import {
+  DEFAULT_METRIC_PREFERENCES,
+  roomTarget,
+  SITE_LOCATION_MESSAGE,
+  type Site,
+} from '../../core'
 import { COORDINATE_HINT } from '../metadata/coordinate-entry'
 import { SiteEditor } from '../metadata/site-editor'
 import { AngleField } from './angle-field'
@@ -16,6 +21,7 @@ import {
 } from './live-field-test-support'
 import { NameField } from './name-field'
 import { APPLIED_OUTCOME, rejectedOutcome } from './rejected-outcome-test-support'
+import { RoomSubPurposeEditor } from './room-sub-purpose-editor'
 import { LIVE_ENTRY_PAUSE_MS } from './use-live-entry'
 
 installFakeClock()
@@ -89,6 +95,18 @@ function mountName(): Mounted {
   return { input: textbox('Name'), sent: owner.send, changeStored, ...texts }
 }
 
+function mountSubPurpose(): Mounted {
+  const target = roomTarget({ id: 'room:record:pantry', recordId: 'pantry' })
+  const dispatch = vi.fn()
+  const view = (subPurpose: string) => (
+    <RoomSubPurposeEditor target={target} subPurpose={subPurpose} dispatch={dispatch} />
+  )
+  const { rerender } = render(view('Silver pantry'))
+  const changeStored = () => rerender(view('Dry store'))
+  const texts = { stored: 'Silver pantry', typed: 'Cold pantry', changed: 'Dry store' }
+  return { input: textbox('Sub-purpose'), sent: dispatch, changeStored, ...texts }
+}
+
 function mountSite(label: string, texts: Pick<Mounted, 'stored' | 'typed' | 'changed'>): Mounted {
   const dispatch = vi.fn()
   const view = (site: Site) => <SiteEditor units="metric" site={site} dispatch={dispatch} />
@@ -106,6 +124,7 @@ const FIELDS = [
   { field: 'a length field', mount: mountLength },
   { field: 'an angle field', mount: mountAngle },
   { field: 'a name field', mount: mountName },
+  { field: 'the sub-purpose of a room', mount: mountSubPurpose },
   { field: 'the latitude of the site', mount: LATITUDE },
   { field: 'the longitude of the site', mount: LONGITUDE },
   { field: 'the timezone of the site', mount: TIMEZONE },
