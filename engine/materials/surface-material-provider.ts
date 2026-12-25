@@ -52,7 +52,8 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly neutralByRole = new HeldMaterialCache<SurfaceRole>()
   // Keyed by surface alone. The first role's build serves every role of one surface (a gutter
   // lining has one for each liner), so those roles may differ only in name and color: they have to
-  // agree in sides, depth bias, and blending.
+  // agree in sides, depth bias, and blending. The floor of a gutter lining has a depth bias of its
+  // own, which a finished lining does not draw: its builder asks for the unbiased sides first.
   private readonly surfaceByKey = new HeldMaterialCache<string>()
   private readonly patternTextures = new PatternTextureCache()
 
