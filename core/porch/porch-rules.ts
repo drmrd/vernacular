@@ -14,7 +14,7 @@ import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { porchBeamBottom, porchPierTop } from './porch-dimensions'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
-import { porchRoofEdge } from './porch-roof'
+import { roofEdgeKindOf } from './porch-roof'
 import { porchRoofLayout, type PorchRoofSide } from './porch-roof-bodies'
 import { roofCoversEveryEdge } from './porch-roof-cover'
 import { porchOnWoundOutline, woundPorchOutline, woundStoredPorch } from './porch-winding'
@@ -181,7 +181,7 @@ function checkSupportedExtent(porch: Porch): void {
 }
 
 function checkRoofSides(porch: Porch, sides: readonly PorchRoofSide[]): void {
-  const kindsById = new Map(porch.outline.map((edge) => [edge.id, porchRoofEdge(edge).kind]))
+  const kindsById = new Map(porch.outline.map((edge) => [edge.id, roofEdgeKindOf(edge)]))
   requireRule(
     sides.every(({ edgeIds, kind }) => edgeIds.every((edgeId) => kindsById.get(edgeId) === kind)),
     'porch/roof-side-kind',
