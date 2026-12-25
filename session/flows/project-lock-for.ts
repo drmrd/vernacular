@@ -9,17 +9,25 @@ export type LockFailure =
   | { readonly kind: 'open-elsewhere' | 'flush-failed' }
   | { readonly kind: 'storage-unavailable'; readonly message: string }
 
+interface LockTaken {
+  readonly ok: true
+  readonly hold: ProjectLockHold
+  readonly currentClosed: boolean
+}
+
+interface LockRefused {
+  readonly ok: false
+  readonly failure: LockFailure
+  readonly currentClosed: boolean
+}
+
 /** The lock of the project, taken for a removal, or why it was not taken. */
-export type LockResult =
-  | { readonly ok: true; readonly hold: ProjectLockHold; readonly currentClosed: boolean }
-  | { readonly ok: false; readonly failure: LockFailure; readonly currentClosed: boolean }
+export type LockResult = LockTaken | LockRefused
 
 /** The lock taken for a delete, and whether the changes of the open project are stored. */
-export type DeleteLockResult =
-  | (Extract<LockResult, { readonly ok: true }> & { readonly currentSaved: boolean })
-  | Extract<LockResult, { readonly ok: false }>
+export type DeleteLockResult = (LockTaken & { readonly currentSaved: boolean }) | LockRefused
 
-function failed(failure: LockFailure, currentClosed = false): Extract<LockResult, { ok: false }> {
+function failed(failure: LockFailure, currentClosed = false): LockRefused {
   return { ok: false, failure, currentClosed }
 }
 
