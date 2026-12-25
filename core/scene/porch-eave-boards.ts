@@ -1,15 +1,9 @@
 import { convexHull } from '../geometry/convex-hull'
 import { polygonArea, polygonPerimeter } from '../geometry/polygon'
-import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { joinedInPairs } from '../roof/joined-in-pairs'
 import type { RoofFascia, RoofSoffit } from '../roof/roof-eaves'
-
-/** One fascia for two along one eave that meet end to end. */
-function joinedFascia(first: RoofFascia, second: RoofFascia): RoofFascia | undefined {
-  if (first.edgeId !== second.edgeId) return undefined
-  if (pointsCoincide(first.to, second.from)) return { ...first, to: second.to }
-  return pointsCoincide(second.to, first.from) ? { ...first, from: second.from } : undefined
-}
+import { joinedAlongEave } from './joined-along-eave'
 
 /**
  * One soffit for two that fill a convex outline together, under the eave of the larger one. The
@@ -26,7 +20,7 @@ function joinedSoffit(first: RoofSoffit, second: RoofSoffit): RoofSoffit | undef
 
 /** The fascias of the bodies of one porch, with one board along each straight eave. */
 export function porchFascias(fascias: readonly RoofFascia[]): RoofFascia[] {
-  return joinedInPairs(fascias, joinedFascia)
+  return joinedInPairs(fascias, joinedAlongEave)
 }
 
 /** The soffits of the bodies of one porch, all at one height, with one board along each straight eave. */
