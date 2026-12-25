@@ -43,6 +43,10 @@ export interface WallSegment {
    * omits it, keeping the plain `radius` standoff.
    */
   thickness?: number
+  /** The wall is cut flat at this end, at the jamb of a door or a bay. Absent at the rounded end of the wall itself. */
+  squareStart?: boolean
+  /** The same as `squareStart`, at the other end. */
+  squareEnd?: boolean
 }
 
 /** The walls a walker is blocked by and the walker's radius, passed to advanceWalk. */
@@ -65,11 +69,6 @@ function closestPointOnSegment(point: PlanarPoint, segment: WallSegment): Planar
   return { x: segment.start.x + clamped * spanX, z: segment.start.z + clamped * spanZ }
 }
 
-/** The distance from the segment's centerline that the walker keeps: its radius plus half the solid width. */
-function segmentClearance(segment: WallSegment, radius: number): number {
-  return radius + (segment.thickness ?? 0) / 2
-}
-
 /** The wall's unit normal in the horizontal plane, used when the walker is on it. */
 function segmentNormal(segment: WallSegment): PlanarPoint {
   const spanX = segment.end.x - segment.start.x
@@ -81,18 +80,55 @@ function segmentNormal(segment: WallSegment): PlanarPoint {
   return { x: -spanZ / length, z: spanX / length }
 }
 
+function halfThickness(segment: WallSegment): number {
+  return (segment.thickness ?? 0) / 2
+}
+
+/** Whether the point lies past an end at which the wall is cut flat. */
+function isPastSquareEnd(point: PlanarPoint, segment: WallSegment): boolean {
+  const along = wallParam(segment, point)
+  return (along < 0 && segment.squareStart === true) || (along > 1 && segment.squareEnd === true)
+}
+
+/** The point nearest the given one on the rectangle that the wall piece covers on the floor. */
+function closestPointOnPiece(point: PlanarPoint, segment: WallSegment): PlanarPoint {
+  const closest = closestPointOnSegment(point, segment)
+  const normal = segmentNormal(segment)
+  const half = halfThickness(segment)
+  const across = (point.x - closest.x) * normal.x + (point.z - closest.z) * normal.z
+  const clamped = Math.max(-half, Math.min(half, across))
+  return { x: closest.x + normal.x * clamped, z: closest.z + normal.z * clamped }
+}
+
+/** Where a point comes nearest to a wall piece, and how far the walker stays from there. */
+interface Standoff {
+  readonly closest: PlanarPoint
+  readonly clearance: number
+}
+
+/**
+ * The nearest point of a wall piece and the distance from it that the walker keeps. Past a flat end
+ * that is the rectangle of the piece and the radius alone, so half the wall does not stand in the
+ * doorway; elsewhere it is the centerline and the radius plus half the thickness.
+ */
+function standoffFrom(point: PlanarPoint, segment: WallSegment, radius: number): Standoff {
+  return isPastSquareEnd(point, segment)
+    ? { closest: closestPointOnPiece(point, segment), clearance: radius }
+    : { closest: closestPointOnSegment(point, segment), clearance: radius + halfThickness(segment) }
+}
+
 /**
  * Pushes a single point out of one wall segment. The effective clearance is
  * `radius + thickness / 2`, so the walker clears the wall face rather than its
  * centerline; a segment without `thickness` keeps the plain `radius` standoff.
+ * Past a flat end the clearance is that of `standoffFrom`.
  * If the point is within that clearance it is moved to exactly the clearance
  * distance along the outward direction; the along-wall component is left
  * untouched, so a glancing move slides instead of stopping. A point already
  * clear of the wall is returned unchanged.
  */
 function pushOutOfSegment(point: PlanarPoint, segment: WallSegment, radius: number): PlanarPoint {
-  const clearance = segmentClearance(segment, radius)
-  const closest = closestPointOnSegment(point, segment)
+  const { closest, clearance } = standoffFrom(point, segment, radius)
   const outX = point.x - closest.x
   const outZ = point.z - closest.z
   const distance = Math.hypot(outX, outZ)
@@ -127,10 +163,22 @@ export function resolveWalkCollision(
 /** How far the point is inside the clearance of the segment it overlaps most, in millimeters; 0 when it is clear. */
 function deepestOverlap(point: PlanarPoint, { segments, radius }: WalkCollisionWorld): number {
   return segments.reduce((deepest, segment) => {
-    const closest = closestPointOnSegment(point, segment)
+    const { closest, clearance } = standoffFrom(point, segment, radius)
     const distance = Math.hypot(point.x - closest.x, point.z - closest.z)
-    return Math.max(deepest, segmentClearance(segment, radius) - distance)
+    return Math.max(deepest, clearance - distance)
   }, 0)
+}
+
+/** Whether the walker stands nearer than its radius to a wall piece that ends at a doorway. */
+function crowdsDoorway(point: PlanarPoint, { segments, radius }: WalkCollisionWorld): boolean {
+  return segments.some((segment) => {
+    if (segment.squareStart !== true && segment.squareEnd !== true) {
+      return false
+    }
+    const closest = closestPointOnPiece(point, segment)
+    const distance = Math.hypot(point.x - closest.x, point.z - closest.z)
+    return distance < radius - WALK_CONTACT_MM
+  })
 }
 
 /**
@@ -139,15 +187,21 @@ function deepestOverlap(point: PlanarPoint, { segments, radius }: WalkCollisionW
  * overlapped can carry it over the face of a solid. There it takes the first position that is
  * no deeper in a segment than where it stands: the step before the push, so that a walker that
  * starts in such a gap can walk along it and out, and then the resolved position. With neither,
- * it stays in place.
+ * it stays in place. A step that ends too near a jamb is not taken either, or the push off one
+ * jamb of a narrow doorway would carry the walker past the other; only a walker that is too near
+ * already may take it, or it could never leave such a doorway.
  */
 function takeSubStep(from: PlanarPoint, to: PlanarPoint, world: WalkCollisionWorld): PlanarPoint {
+  const startedAtJamb = crowdsDoorway(from, world)
+  const nearsJamb = (point: PlanarPoint): boolean => !startedAtJamb && crowdsDoorway(point, world)
   const resolved = resolveWalkCollision(to, world.segments, world.radius)
-  if (deepestOverlap(resolved, world) <= WALK_OVERLAP_MM) {
+  if (deepestOverlap(resolved, world) <= WALK_OVERLAP_MM && !nearsJamb(resolved)) {
     return resolved
   }
   const allowedOverlap = deepestOverlap(from, world) + WALK_CONTACT_MM
-  return [to, resolved].find((point) => deepestOverlap(point, world) <= allowedOverlap) ?? from
+  const isTaken = (point: PlanarPoint): boolean =>
+    deepestOverlap(point, world) <= allowedOverlap && !nearsJamb(point)
+  return [to, resolved].find(isTaken) ?? from
 }
 
 /**
@@ -251,6 +305,17 @@ function openStretchSpans({ path, openStretches = [] }: WallSceneNode): SpanInte
   return openStretches.map(({ from, to }) => ({ start: from / length, end: to / length }))
 }
 
+/** The solid stretch of a wall over the given interval, flat at each end that is not an end of the wall. */
+function solidPiece(segment: WallSegment, { start, end }: SpanInterval): WallSegment {
+  return {
+    ...segment,
+    start: pointAtParam(segment, start),
+    end: pointAtParam(segment, end),
+    ...(start > 0 && { squareStart: true }),
+    ...(end < 1 && { squareEnd: true }),
+  }
+}
+
 /** The solid stretches of a wall once the given gap spans are cut out of it. */
 function solidSubsegments(segment: WallSegment, gaps: readonly SpanInterval[]): WallSegment[] {
   const ordered = [...gaps].sort((first, second) => first.start - second.start)
@@ -259,16 +324,12 @@ function solidSubsegments(segment: WallSegment, gaps: readonly SpanInterval[]): 
   for (const gap of ordered) {
     const gapStart = clampUnit(gap.start)
     if (gapStart > cursor) {
-      result.push({
-        ...segment,
-        start: pointAtParam(segment, cursor),
-        end: pointAtParam(segment, gapStart),
-      })
+      result.push(solidPiece(segment, { start: cursor, end: gapStart }))
     }
     cursor = Math.max(cursor, clampUnit(gap.end))
   }
   if (cursor < 1) {
-    result.push({ ...segment, start: pointAtParam(segment, cursor), end: pointAtParam(segment, 1) })
+    result.push(solidPiece(segment, { start: cursor, end: 1 }))
   }
   return result
 }
