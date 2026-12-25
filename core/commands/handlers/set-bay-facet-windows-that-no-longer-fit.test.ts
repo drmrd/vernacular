@@ -187,6 +187,29 @@ describe('a stored facet window narrower than the smallest opening', () => {
   })
 })
 
+describe('a stored sill below the floor or a stored height of 0 or less', () => {
+  const frontWith = (window: BayFacetWindow) => {
+    const facets = [{ window: SAMPLE_WINDOW }, { window }, { window: SAMPLE_WINDOW }]
+    return facetOf(sampleBay({ facets }), FRONT)
+  }
+
+  it.each([-200, Infinity])('is refused the sill %d in place of -100', (sillHeight) => {
+    const sunk = { ...SAMPLE_WINDOW, sillHeight: -100 }
+    const front = frontWith(sunk)
+
+    front.refuse({ ...sunk, sillHeight }, BAY_MESSAGES.sillBelowTheFloor)
+    front.accept({ ...sunk, height: 1400 })
+  })
+
+  it.each([-50, Infinity])('is refused the height %d in place of 0', (height) => {
+    const flat = { ...SAMPLE_WINDOW, height: 0 }
+    const front = frontWith(flat)
+
+    front.refuse({ ...flat, height }, BAY_MESSAGES.windowHeightNotPositive)
+    front.accept({ ...flat, sillHeight: 500 })
+  })
+})
+
 describe('a window that no longer fits a side of a box bay or a facet of a bow', () => {
   it('can be edited and narrowed on the side of a box bay that was made shallower', () => {
     // A side 600 mm deep has 300 mm between its jambs, and one 450 mm deep has 150 mm.
