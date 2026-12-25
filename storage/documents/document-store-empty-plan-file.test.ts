@@ -95,6 +95,28 @@ describe('a save over a plan file with no bytes', () => {
   })
 })
 
+describe('a save over a plan file that has bytes', () => {
+  it('carries the data that this build does not know into the new file', async () => {
+    const stored = JSON.parse(new TextDecoder().decode(currentBytes())) as object
+    const root = await rootHolding(
+      new TextEncoder().encode(JSON.stringify({ ...stored, fromAnotherBuild: 'kept' })),
+    )
+
+    await storeOver(root).save('a', soundProject())
+
+    const written = new TextDecoder().decode(await root.readFile(DOCUMENT_PATH))
+    expect(JSON.parse(written)).toMatchObject({ fromAnotherBuild: 'kept' })
+  })
+
+  it('keeps a copy of a file that it cannot read', async () => {
+    const root = await rootHolding(NOT_JSON)
+
+    await storeOver(root).save('a', soundProject())
+
+    expect(await backupsOf(root)).toHaveLength(1)
+  })
+})
+
 describe('whether a project has a copy to restore', () => {
   it.each([
     ['a rolling snapshot that decodes', ROLLING_SNAPSHOT],

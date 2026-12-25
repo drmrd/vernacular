@@ -103,17 +103,49 @@ describe('the open that the start asks for after an interrupted first save', () 
 
   it('still offers the recovery, and saves as usual, when the empty plan file cannot be removed', async () => {
     const ports = await portsAfterAnInterruptedSave()
+    const refusal = new Error('the file cannot be removed')
     let removals = 0
     onPlanRemoval(ports, () => {
       removals += 1
-      return Promise.reject(new Error('the file cannot be removed'))
+      return Promise.reject(refusal)
     })
 
     const handle = await openOrThrow(ports, startRequest)
 
     expect(removals).toBe(1)
+    expect(vi.mocked(console.error).mock.calls.flat()).toContain(refusal)
     expect(await handle.snapshots.restorableCopyTime()).toBe(SNAPSHOT_TIME)
     await expectAnOrdinaryFirstSave(ports, handle)
+  })
+
+  it('gives no notice about the project that it starts anew', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+    const notices: HandleNotice[] = []
+
+    const handle = await openOrThrow(ports, startRequest)
+    handle.onNotice((notice) => notices.push(notice))
+    await settle()
+
+    expect(notices).toEqual([])
+  })
+
+  it('reports unavailable storage, and removes nothing, when the snapshot cannot be read', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+    const read = ports.root.readFile.bind(ports.root)
+    ports.root.readFile = (path) =>
+      path === `${INTERRUPTED_ID}/${SNAPSHOT_PATH}`
+        ? Promise.reject(new Error('the snapshot cannot be read'))
+        : read(path)
+    let removals = 0
+    onPlanRemoval(ports, (remove) => {
+      removals += 1
+      return remove()
+    })
+
+    expect(await failureOf(ports, startRequest)).toMatchObject({ kind: 'storage-unavailable' })
+
+    expect(removals).toBe(0)
+    expect(await ports.root.readFile(PLAN_PATH)).toEqual(new Uint8Array())
   })
 })
 
