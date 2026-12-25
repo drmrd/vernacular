@@ -35,6 +35,12 @@ export interface EyeClearance {
   viewport: CameraViewport
 }
 
+/** Where the camera stands, and in a walk how close it can come to a surface. */
+interface SceneEye {
+  position: Vector3
+  clearance?: EyeClearance | undefined
+}
+
 /** Distance from a sphere of `radius` so it fits the perspective frustum, limited
  *  by the narrower of the vertical and horizontal half-angles. */
 function fitDistance(radius: number, viewport: CameraViewport): number {
@@ -115,18 +121,25 @@ export function cameraDepthRange(diagonal: number): { near: number; far: number 
   return { near: diagonal * NEAR_FRACTION, far: diagonal * FAR_MULTIPLE }
 }
 
-/** The planes for a scene box; null for no box or one with no size. With a clearance, the near
- *  plane also stays closer to the eye than the clearance distance, out to its corners. */
+/** The planes for a scene box; null for no box or one with no size. With an eye, the far plane
+ *  also reaches past the box from where the eye stands. With a clearance, the near plane also
+ *  stays closer to the eye than the clearance distance, out to its corners. */
 export function sceneDepthRange(
   bounds: Bounds3 | null,
-  clearance?: EyeClearance,
+  eye?: SceneEye,
 ): { near: number; far: number } | null {
   if (bounds === null) return null
-  const { diagonal } = centerAndDiagonal(bounds)
+  const { center, diagonal } = centerAndDiagonal(bounds)
   if (diagonal === 0) return null
   const range = cameraDepthRange(diagonal)
-  if (clearance === undefined) return range
-  return { ...range, near: Math.min(range.near, nearPlaneWithin(clearance)) }
+  if (eye === undefined) return range
+  const far = Math.max(range.far, distanceBetween(eye.position, center) + diagonal / 2)
+  if (eye.clearance === undefined) return { ...range, far }
+  return { near: Math.min(range.near, nearPlaneWithin(eye.clearance)), far }
+}
+
+function distanceBetween(from: Vector3, to: Vector3): number {
+  return Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)
 }
 
 /** The near distance that puts the corner of the near plane, its point farthest from the eye,
@@ -137,11 +150,11 @@ function nearPlaneWithin({ distance, viewport }: EyeClearance): number {
   return (NEAR_CLEARANCE_FRACTION * distance) / cornerPerNear
 }
 
-/** The pose with its near and far planes taken from the diagonal of `depthBounds`,
+/** The pose with its near and far planes taken from `depthBounds` and the place of the pose,
  *  for a view that frames one box but must still reach everything in another.
  *  Null or zero-size `depthBounds` leave the pose unchanged. */
 export function withDepthRangeOf(pose: CameraPose, depthBounds: Bounds3 | null): CameraPose {
-  return { ...pose, ...sceneDepthRange(depthBounds) }
+  return { ...pose, ...sceneDepthRange(depthBounds, { position: pose.position }) }
 }
 
 /** The per-axis distance from the target along the (1, 1, 1) view direction.

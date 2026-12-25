@@ -106,7 +106,8 @@ mistakes, but some could not be corrected without deciding what the right pictur
    world up again. The view keeps its direction, so plan north stays at the top after "Top down",
    and the first drag no longer turns the picture.
 7. The near and far planes follow the box of everything drawn, whoever steers. They change with the
-   model and never move the camera.
+   model and never move the camera. The far plane also reaches past the model from where the camera
+   stands, so a model that shrinks far from a steered camera stays in the picture.
 8. In a walk the near plane also stays closer than the walker's stop distance, measured to the
    corner of the picture and with a tenth to spare. It is not a fixed small number: a near plane of
    a few centimeters in front of a large lot would make distant faces flicker.
