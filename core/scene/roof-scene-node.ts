@@ -14,6 +14,7 @@ import type { RoofGutterParts } from '../roof/roof-gutters'
 import type { RoofLine } from '../roof/roof-lines'
 import { gableEdgesAboveAnotherRoof } from '../roof/roof-notices'
 import { acceptedRoof } from '../roof/roof-rules'
+import { wallCoverOf, type WallCover } from '../roof/wall-cover'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
 import { roofPlanesOf, snappedRoofPoint } from './roof-planes'
@@ -55,6 +56,8 @@ export interface RoofSceneNode extends ElementSceneNode {
   gutterLiners: Readonly<Record<string, GutterLiner>>
   /** The `roof-gutter` reference: the lining of every gutter of the roof. */
   gutterSurface: SurfaceRef
+  /** The surface that walls under the roof are cut to; a node built by hand can leave it out. */
+  wallCover?: WallCover
   lines: readonly RoofLine[]
   /**
    * The corners of the eave outline in plan millimeters: the stored outline moved out by each
@@ -145,6 +148,7 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     others: [],
   }
   const planes = roofPlanesOf(roof, geometry)
+  const gutters = snappedGutters(geometry.gutters)
   const heights = planes.flatMap((plane) => plane.pieces.flat().map((point) => point.height))
   return {
     id: `${ROOF_NODE_PREFIX}${roof.id}`,
@@ -159,9 +163,10 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     fascias: geometry.fascias.map(snappedUprightFace),
     eaveEnds: geometry.eaveEnds.map(snappedEnd),
     trimSurface: { kind: 'roof-trim', roofId: roof.id },
-    gutters: snappedGutters(geometry.gutters),
+    gutters,
     gutterLiners: linersOfGutters(roof, geometry.gutters),
     gutterSurface: { kind: 'roof-gutter', roofId: roof.id },
+    wallCover: wallCoverOf({ planes, gutters }),
     lines: geometry.lines,
     footprint: geometry.footprint,
     edgesAboveAnotherRoof: gableEdgesAboveAnotherRoof(geometry),
