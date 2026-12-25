@@ -1674,7 +1674,7 @@ export {
   porchWithGutters,
   withoutStrayPorchGutters,
 } from './porch/porch-gutters'
-export { porchRoof } from './porch/porch-roof'
+export { porchRoof, porchRoofEdge } from './porch/porch-roof'
 export type { PorchRoofSide } from './porch/porch-roof-bodies'
 export { porchRoofBodies, porchRoofSides } from './porch/porch-roof-bodies'
 export type { PorchRoofFormChange, PorchRoofShape } from './porch/porch-roof-form'
