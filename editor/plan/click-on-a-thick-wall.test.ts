@@ -41,6 +41,10 @@ function wall(
 const alongX = (extra?: Partial<WallSceneNode>): WallSceneNode =>
   wall('a', [at(0, 0), at(4000, 0)], extra)
 
+/** A partition that its construction profile draws wider than its stored thickness. */
+const masonry = alongX({ thickness: PARTITION_MM, constructionProfile: 'solid-masonry-stone' })
+const MASONRY_HALF_MM = effectiveWallThickness(masonry) / 2
+
 /** A room that reaches to both sides of the wall along the x axis. */
 const room = sceneNode<RoomSceneNode>({
   id: 'room:r',
@@ -90,16 +94,11 @@ describe('a click on a wall in a room', () => {
   })
 
   it('takes the outer band that a construction profile gives the wall', () => {
-    const masonry = alongX({
-      thickness: PARTITION_MM,
-      constructionProfile: 'solid-masonry-stone',
-    })
-    const half = effectiveWallThickness(masonry) / 2
     const graph = sceneGraph({ walls: [masonry], rooms: [room] })
 
-    expect(half).toBeGreaterThan(DEFAULT_HIT_TOLERANCE_MM)
-    expect(clickedOn(graph, at(2000, half - 1))).toEqual(WALL_A)
-    expect(clickedOn(graph, at(2000, half + 1))).toEqual(ROOM)
+    expect(MASONRY_HALF_MM).toBeGreaterThan(DEFAULT_HIT_TOLERANCE_MM)
+    expect(clickedOn(graph, at(2000, MASONRY_HALF_MM - 1))).toEqual(WALL_A)
+    expect(clickedOn(graph, at(2000, MASONRY_HALF_MM + 1))).toEqual(ROOM)
   })
 
   it('takes a partition within the same distance of its centerline as a thin line', () => {
@@ -163,6 +162,11 @@ describe('a crossing selection rectangle and a thick wall', () => {
   it.each<[string, WallSceneNode, [Point, Point]]>([
     ['the outer band', alongX(), [at(1000, 200), at(1500, 280)]],
     ['the outer band of a slanted wall', slanted, [at(1815, 2165), at(1835, 2185)]],
+    [
+      'the band that a construction profile adds to a partition',
+      masonry,
+      [at(1000, MASONRY_HALF_MM - 20), at(1500, MASONRY_HALF_MM - 1)],
+    ],
   ])('takes the wall over %s alone', (_name, target, corners) => {
     expect(crossed(target, corners)).toEqual([WALL_A])
   })
@@ -171,6 +175,11 @@ describe('a crossing selection rectangle and a thick wall', () => {
     ['beside the body', alongX(), [at(1000, 310), at(1500, 380)]],
     ['beside a free end', alongX(), [at(4050, -50), at(4250, 50)]],
     ['in the box of a slanted wall only', slanted, [at(3000, 0), at(3500, 1000)]],
+    [
+      'just past the face that a construction profile gives the wall',
+      masonry,
+      [at(1000, MASONRY_HALF_MM + 1), at(1500, MASONRY_HALF_MM + 50)],
+    ],
   ])('leaves the wall when it lies %s', (_name, target, corners) => {
     expect(crossed(target, corners)).toEqual([])
   })
