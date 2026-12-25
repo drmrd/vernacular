@@ -19,49 +19,55 @@ function panCanvas(overrides: Partial<HTMLCanvasElement> = {}) {
 }
 
 /** A pointer event of the middle button, held unless `buttons` says otherwise. */
-function panEvent({ pointerId = PAN_POINTER, buttons = 4, x = 100, canvas = panCanvas() } = {}) {
+function panEvent(
+  canvas: ReturnType<typeof panCanvas>,
+  { pointerId = PAN_POINTER, buttons = 4, x = 100 } = {},
+) {
   const at = { clientX: x, clientY: 100 }
   const held = { pointerId, button: 1, buttons, ...at }
   return { ...held, currentTarget: canvas, preventDefault: vi.fn() } as never
 }
 
-function mountControls() {
+/** The controls with a pan already pressed, and the one canvas that all its events come from. */
+function mountControls(overrides: Partial<HTMLCanvasElement> = {}) {
+  const canvas = panCanvas(overrides)
+  const event = (of?: Parameters<typeof panEvent>[1]) => panEvent(canvas, of)
   const setViewport = vi.fn()
   const { result } = renderHook(() => useViewportControls({ current: null }, setViewport))
-  act(() => void result.current.onPanPointerDown(panEvent()))
-  return { controls: () => result.current, setViewport }
+  act(() => void result.current.onPanPointerDown(event()))
+  return { controls: () => result.current, setViewport, canvas, event }
 }
 
 describe('a pan of useViewportControls', () => {
   it('is held from its press to the release of its own pointer', () => {
-    const { controls } = mountControls()
+    const { controls, event } = mountControls()
     expect(controls().isPanHeld()).toBe(true)
 
-    act(() => controls().onPanPointerUp(panEvent({ pointerId: OTHER_POINTER, buttons: 0 })))
+    act(() => controls().onPanPointerUp(event({ pointerId: OTHER_POINTER, buttons: 0 })))
     expect(controls().isPanHeld()).toBe(true)
 
-    act(() => controls().onPanPointerUp(panEvent({ buttons: 0 })))
+    act(() => controls().onPanPointerUp(event({ buttons: 0 })))
     expect(controls().isPanHeld()).toBe(false)
   })
 
   it.each(['onPanPointerCancel', 'onPanLostPointerCapture'] as const)(
     'ends on %s of its own pointer only, and does not move the view afterwards',
     (interruption) => {
-      const { controls, setViewport } = mountControls()
+      const { controls, setViewport, event } = mountControls()
 
-      act(() => controls()[interruption](panEvent({ pointerId: OTHER_POINTER })))
+      act(() => controls()[interruption](event({ pointerId: OTHER_POINTER })))
       expect(controls().isPanHeld()).toBe(true)
 
-      act(() => controls()[interruption](panEvent()))
+      act(() => controls()[interruption](event()))
       expect(controls().isPanHeld()).toBe(false)
-      expect(controls().onPanPointerMove(panEvent({ x: 200 }))).toBe(false)
+      expect(controls().onPanPointerMove(event({ x: 200 }))).toBe(false)
       expect(setViewport).not.toHaveBeenCalled()
     },
   )
 
   it('consumes every move while it runs, and follows its own pointer only', () => {
-    const { controls, setViewport } = mountControls()
-    const move = (pointerId: number) => controls().onPanPointerMove(panEvent({ pointerId, x: 200 }))
+    const { controls, setViewport, event } = mountControls()
+    const move = (pointerId: number) => controls().onPanPointerMove(event({ pointerId, x: 200 }))
 
     act(() => expect(move(OTHER_POINTER)).toBe(true))
     expect(setViewport).not.toHaveBeenCalled()
@@ -71,25 +77,52 @@ describe('a pan of useViewportControls', () => {
   })
 
   it('ends on a move with no button held, and leaves that move to the rest of the plan', () => {
-    const { controls, setViewport } = mountControls()
+    const { controls, setViewport, event } = mountControls()
 
-    act(() => expect(controls().onPanPointerMove(panEvent({ buttons: 0, x: 200 }))).toBe(false))
+    act(() => expect(controls().onPanPointerMove(event({ buttons: 0, x: 200 }))).toBe(false))
 
     expect(controls().isPanHeld()).toBe(false)
     expect(setViewport).not.toHaveBeenCalled()
   })
 
+  it('captures the pointer of its press', () => {
+    const { canvas } = mountControls()
+
+    expect(canvas.setPointerCapture).toHaveBeenCalledExactlyOnceWith(PAN_POINTER)
+  })
+
+  it.each([
+    ['its release', 'onPanPointerUp'],
+    ['a move with no button held', 'onPanPointerMove'],
+  ] as const)('releases the capture on %s, of its own pointer only', (_, handler) => {
+    const { controls, canvas, event } = mountControls()
+
+    act(() => void controls()[handler](event({ pointerId: OTHER_POINTER, buttons: 0 })))
+    expect(canvas.releasePointerCapture).not.toHaveBeenCalled()
+
+    act(() => void controls()[handler](event({ buttons: 0 })))
+    expect(canvas.releasePointerCapture).toHaveBeenCalledExactlyOnceWith(PAN_POINTER)
+  })
+
+  it('leaves the capture alone when its own pointer is canceled', () => {
+    const { controls, canvas, event } = mountControls()
+
+    act(() => controls().onPanPointerCancel(event()))
+
+    expect(controls().isPanHeld()).toBe(false)
+    // A new press of the same pointer ends the old pan through this path, and a release
+    // there would send a lost capture into the drag that the press starts.
+    expect(canvas.releasePointerCapture).not.toHaveBeenCalled()
+  })
+
   it('releases a pointer whose capture is already gone without an error', () => {
-    const { controls } = mountControls()
-    const canvas = panCanvas({
+    const { controls, event } = mountControls({
       hasPointerCapture: () => false,
       releasePointerCapture: () => {
         throw new DOMException('no active pointer', 'NotFoundError')
       },
     })
 
-    expect(() =>
-      act(() => controls().onPanPointerUp(panEvent({ buttons: 0, canvas: canvas as never }))),
-    ).not.toThrow()
+    expect(() => act(() => controls().onPanPointerUp(event({ buttons: 0 })))).not.toThrow()
   })
 })
