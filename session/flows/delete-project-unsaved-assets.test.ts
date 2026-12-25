@@ -51,6 +51,16 @@ async function openProjectThatDiffersFromItsFile() {
   const storedOnly = await putInPool(ports, 'that only the stored file names')
   const liveOnly = await putInPool(ports, 'that only the live document names')
   await storeUsing(ports, FIRST_ID, [onlyFirst, storedOnly, liveOnly])
+  const open = await openSecondApartFromItsFile(ports, storedOnly, liveOnly)
+  return { ports, open, onlyFirst, storedOnly, liveOnly }
+}
+
+/** Opens the second project, stores it with `storedOnly`, then has it use `liveOnly` instead, unsaved. */
+async function openSecondApartFromItsFile(
+  ports: TestPorts,
+  storedOnly: string,
+  liveOnly: string,
+): Promise<DocumentHandle> {
   await storeUsing(ports, SECOND_ID, [])
   const open = await openOrThrow(ports, workspaceRequest(SECOND_ID))
   placeFurnitureUsing(open, storedOnly)
@@ -59,7 +69,7 @@ async function openProjectThatDiffersFromItsFile() {
   open.session.undo()
   placeFurnitureUsing(open, liveOnly)
   failSaves(ports.workspace)
-  return { ports, open, onlyFirst, storedOnly, liveOnly }
+  return open
 }
 
 describe('the assets of a delete while the open project cannot be saved', () => {
@@ -82,6 +92,23 @@ describe('the assets of a delete while the open project cannot be saved', () => 
 
     expect(result).toEqual({ ok: true, currentClosed: false, removedAssets: [] })
     expect(await poolHashes(ports)).toEqual(before)
+  })
+
+  it('removes what the stored file and the live document name when the open project is deleted', async () => {
+    const ports = createTestPorts({ durable: true })
+    const storedOnly = await putInPool(ports, 'that only the stored file names')
+    const liveOnly = await putInPool(ports, 'that only the live document names')
+    const open = await openSecondApartFromItsFile(ports, storedOnly, liveOnly)
+
+    const result = await deleteProject(ports, open, {
+      id: SECOND_ID,
+      libraryHashes: EMPTY_LIBRARY,
+    })
+
+    if (!result.ok) throw new Error(`Expected the delete to succeed: ${JSON.stringify(result)}`)
+    expect(result.currentClosed).toBe(true)
+    expect(inOrder(result.removedAssets)).toEqual(inOrder([storedOnly, liveOnly]))
+    expect(await poolHashes(ports)).toEqual([])
   })
 })
 

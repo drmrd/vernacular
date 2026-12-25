@@ -10,6 +10,7 @@ import {
   workspaceRequest,
 } from '../handle/handle-test-kit'
 import type { TestPorts } from '../handle/handle-test-kit'
+import type { HandleNotice } from '../handle/handle-types'
 import { listProjectCards } from '../projects/project-cards'
 import { FIRST_ID, SECOND_ID, storedBytesOf } from './card-flows-test-kit'
 import { deleteProject } from './delete-project'
@@ -97,6 +98,18 @@ describe('a delete when the open project cannot be saved', () => {
     expect([...ports.lockRegistry]).toEqual([])
   })
 
+  it('refuses an edit of the deleted project afterwards, as a closed handle does', async () => {
+    const { ports, handle } = await openFirstWithUnsavableChange()
+    const notices: HandleNotice[] = []
+    handle.onNotice((notice) => notices.push(notice))
+
+    await deleteProject(ports, handle, request(FIRST_ID))
+    rename(handle, 'Edited after the delete')
+
+    expect(handle.session.getProject().meta.name).toBe(UNSAVED_NAME)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+
   it('waits for a save of the open project that runs, and nothing appears under its id', async () => {
     const { ports } = await sharedScenario()
     const handle = await openOrThrow(ports, workspaceRequest(FIRST_ID))
@@ -119,6 +132,34 @@ describe('a delete when the open project cannot be saved', () => {
     await saving
     await letTheTimersRun()
     await expectNothingLeftOfTheFirstProject(ports)
+  })
+
+  it('waits for a save that starts while the delete hands over, so that it brings nothing back', async () => {
+    const { ports } = await sharedScenario()
+    const handle = await openOrThrow(ports, workspaceRequest(FIRST_ID))
+    const gate = gateSaves(ports.workspace)
+    rename(handle, UNSAVED_NAME)
+    const saving = handle.save()
+    await settle()
+    const removal = vi.spyOn(ports.workspace, 'delete')
+
+    const deleting = deleteProject(ports, handle, request(FIRST_ID))
+    const settlement = settlementOf(deleting)
+    rename(handle, `${UNSAVED_NAME} again`)
+    const savingAgain = handle.save()
+    await settle()
+    gate.endOldestSave(new Error('disk full'))
+    await settle()
+
+    expect(gate.started()).toBe(2)
+    expect(settlement().status).toBe('pending')
+    expect(removal).not.toHaveBeenCalled()
+    gate.endOldestSave()
+    expect(await deleting).toMatchObject({ ok: true, currentClosed: true })
+    await Promise.all([saving, savingAgain])
+    await letTheTimersRun()
+    await expectNothingLeftOfTheFirstProject(ports)
+    expect([...ports.lockRegistry]).toEqual([])
   })
 
   it('says that the storage is unavailable when the removal fails, and changes no stored file', async () => {
