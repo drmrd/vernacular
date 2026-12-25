@@ -123,9 +123,9 @@ function listenToWrites(parts: WriteListenerParts): WriteListeners {
   return {
     onReport(report) {
       lastReport = report
-      records.stored()
       status.noteFileWritten(report.secondFile !== undefined)
       reportNotices(report)
+      records.askToKeepStorage()
     },
     onStatusChange(next) {
       // The mark is taken before the status listeners run, so an edit that one of them makes
