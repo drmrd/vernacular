@@ -10,6 +10,7 @@ import {
 import { DEFAULT_ENTRY_UNIT } from '../../plan/default-entry-unit'
 import type { PressOptions } from '../use-press-refusal'
 import { leftSideEnd, type BaySideEnd } from './bay-facet-names'
+import { useMessageOfOneChange } from './use-message-of-one-change'
 
 const FOLLOWS_LEFT_SIDE = 'Follows the left side while both sides are kept equal'
 
@@ -30,18 +31,6 @@ export interface BaySideLock {
   /** What the last press changed, until the bay or the face changes. Empty for nothing. */
   status: string
   toggle: () => void
-}
-
-// A message stands for one change of the bay, the one that the press makes. The next change, undo
-// and redo included, ends it, and so does another face, because the message gives a length at one.
-function useMessageOfOneChange(bay: Bay, face: BayFace) {
-  const [seen, setSeen] = useState({ bay, face, changes: 0 })
-  if (seen.bay !== bay || seen.face !== face) setSeen({ bay, face, changes: seen.changes + 1 })
-  const [said, setSaid] = useState({ message: '', changes: 0 })
-  return {
-    message: said.changes === seen.changes ? said.message : '',
-    say: (message: string) => setSaid({ message, changes: seen.changes + 1 }),
-  }
 }
 
 /** The left side as it is before a press, whose length the right side takes from the press. */
@@ -68,7 +57,7 @@ export function useBaySideLock(
   const [released, setReleased] = useState(false)
   if (released && sideAngles(bay) === undefined) setReleased(false)
   const locked = !released && bay.endSideAngle === undefined
-  const { message, say } = useMessageOfOneChange(bay, leftSide.face)
+  const { message, say } = useMessageOfOneChange([bay, leftSide.face])
   const toggle = () => {
     say('')
     if (locked) return setReleased(true)
