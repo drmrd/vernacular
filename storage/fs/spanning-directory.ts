@@ -48,7 +48,10 @@ class SpanningDirectory implements DirectoryPort {
   ) {}
 
   async readFile(path: string): Promise<Uint8Array | undefined> {
-    const place = await this.placeToRead(path)
+    if (isAssetPath(path)) {
+      return this.readAsset(path)
+    }
+    const place = this.placeOf(path)
     return place.store.readFile(place.path)
   }
 
@@ -127,6 +130,15 @@ class SpanningDirectory implements DirectoryPort {
     return name === undefined
       ? { store: this.primary, path }
       : { store: this.other, path: name + path.slice(listed.length) }
+  }
+
+  /** Reads by the rule of {@link placeToRead}, and loads the bytes of the primary only once. */
+  private async readAsset(path: string): Promise<Uint8Array | undefined> {
+    const own = await this.primary.readFile(path)
+    if (own?.byteLength) {
+      return own
+    }
+    return (await this.other.readFile(path)) ?? own
   }
 
   /** An asset comes from the other store when the primary has no file of it or an empty one. */
