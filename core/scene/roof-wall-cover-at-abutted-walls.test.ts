@@ -158,6 +158,22 @@ describe('the wall cover of a porch roof that reaches past its attached edge', (
     },
   )
 
+  it.each([
+    { porch: 'short of the corners', stored: inset, x: 1353, height: 2488 },
+    { porch: 'short of the corners', stored: inset, x: 8653, height: 2487 },
+    { porch: 'with a bay', stored: entryBayPorch(), x: 353, height: 2488 },
+  ])(
+    'covers the wall at x = $x, where a porch roof $porch lies above the eave overhang of the house',
+    ({ stored, x, height }) => {
+      const house = sampleRoof(HIP_KINDS, { overhang: 300, plateHeight: 2500 })
+
+      const roof = porchRoofOnHouse(house, stored, [southWall])
+
+      expect(heightsOver(drawnRoofing(roof), { x, y: -53 })).toEqual([height])
+      expect(heightsOver(coverOf(roof), { x, y: -53 })).toEqual([height])
+    },
+  )
+
   it('ends the cover at the wall just past where a porch roof stops passing over it', () => {
     const crossGable = roofOfCorners(
       'roof-cross-gable',
