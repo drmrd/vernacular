@@ -158,6 +158,10 @@ describe('a chimney stack in the inside corner of a straight wall that is in two
   const ALONG_FACE_MM = 657.2
   const SPLIT_MM = 500
   const BRANCH_MM = 2000
+  /** Two joints that both lie nearer the corner than the far side of the stack. */
+  const [NEAR_JOINT_MM, FAR_JOINT_MM] = [400, 600]
+  /** Half the stack, and the run of the second wall's face as far as the bend. */
+  const ALONG_FACE_TO_THE_BEND_MM = 497.3
   const SIXTY = 60
 
   /** A point given by how far it lies along the second wall, and out from its outer side. */
@@ -184,6 +188,15 @@ describe('a chimney stack in the inside corner of a straight wall that is in two
         wall('wall-2', bySecondWall(SPLIT_MM), bySecondWall(LONG_WALL_MM)),
       ],
     },
+    {
+      secondWall: 'drawn as three collinear walls',
+      walls: [
+        first,
+        wall('wall-1', ORIGIN, bySecondWall(NEAR_JOINT_MM)),
+        wall('wall-2', bySecondWall(NEAR_JOINT_MM), bySecondWall(FAR_JOINT_MM)),
+        wall('wall-3', bySecondWall(FAR_JOINT_MM), bySecondWall(LONG_WALL_MM)),
+      ],
+    },
   ]
 
   it.each(
@@ -207,6 +220,25 @@ describe('a chimney stack in the inside corner of a straight wall that is in two
       }
     },
   )
+
+  it('moves no farther than the bend of a second wall that turns away before the stack ends', () => {
+    const bend = bySecondWall(SPLIT_MM)
+    const beyondTheBend = rotatePoint({ x: BRANCH_MM, y: 0 }, ORIGIN, radiansOf(2 * SIXTY))
+    const walls = [
+      first,
+      wall('wall-1', ORIGIN, bend),
+      wall('wall-2', bend, { x: bend.x + beyondTheBend.x, y: bend.y + beyondTheBend.y }),
+    ]
+    const face = facesAt(SIXTY, 1)[0]
+
+    const pose = chimneyPoseAgainstWall(pointFrom(face, POINTER_ALONG_MM, POINTER_OUT_MM), {
+      faces: wallFaceLines(floorOf(walls)),
+      toleranceMm: SNAP_RADIUS_MM,
+    })
+
+    const position = pointFrom(face, ALONG_FACE_TO_THE_BEND_MM, HALF_DEPTH_MM)
+    expectStack(pose!, { degrees: SIXTY }, { position, degrees: 0 })
+  })
 })
 
 describe('a chimney stack in the inside corner of walls that meet at other angles', () => {
