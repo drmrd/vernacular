@@ -87,13 +87,13 @@ ref" of [[ADR-0130-finishes-system-architecture]], and it does not replace that 
 treatment seam, the registry for each surface family, and the split between structure and finish
 all stand. ADR-0130, ADR-0056, ADR-0237, and ADR-0270 carry dated notes that point here.
 
-Five choices in it were left open. One is settled, and decision 5 follows it:
-the first cladding chosen on a story applies to the story, and a later one applies to one wall.
-The other four stand as working defaults, and the record is revised if a ruling differs:
+Five choices in it were left open. Two are settled. The first cladding chosen on a story applies
+to the story, and a later one applies to one wall (decision 5). The first version offers the older
+brick sizes and not the modular one alone, as ruled on 25 December 2026 (decision 7). The other
+three stand as working defaults, and the record is revised if a ruling differs:
 
 - selecting a wall on the plan starts on its outside when it has one (decision 5);
 - a color pick keeps the pattern of a surface, on floors and roofs as well as walls (decision 8);
-- the starting bricks are one size, the modular brick of the United States (decision 7);
 - a wall face toward a courtyard counts as outdoors (decision 1).
 
 The record was revised on the day it was written, after a review against the code and before
@@ -314,11 +314,22 @@ the entry.
 `plain` has no line. `laps` has one horizontal line for each exposure. `battens` has a thin
 vertical line along each edge of a batten, so that board and batten keeps one color with two
 shadow lines. `bond` lists the courses of one repeat, each a list of stretchers and headers with
-a shift in quarters of a stretcher. The five brick bonds are five values of `bond`, on one
-brick: 203.2 mm along the wall and 67.7 mm up it with a 9.5 mm joint, which is the modular brick
-of the United States. That is a 20th-century size and a drawing convenience on an older house;
-the course height field scales it. The cell and the line test of `bond` are the "layout of one
-repeat" that #1410 asks for.
+a shift in halves of those bricks. The five brick bonds are five values of `bond`. The cell and
+the line test of `bond` are the "layout of one repeat" that #1410 asks for.
+
+A bond is laid in a brick that the user chooses. A second registry, `core/registries/brick-sizes.ts`,
+lists twelve sizes, each with a source and a note on its period. Six are made today: modular, the
+standard of 1920, engineer modular, Norman, Roman, and the metric brick of the United Kingdom. Six
+are older: the common brick of 1889, those of New England and of the Western States in the 1890s,
+pressed face brick, the Roman brick of 1889, and a handmade brick of the 1700s. The length, the
+course height, and the joint can also be typed. A new bond starts in the modular brick.
+
+The surface stores the size as lengths, in an optional `brick` (length, width, and joint) on its
+`pattern` treatment. `scale` stays the course height. The name is not stored; the control finds it
+by comparing the lengths with the list. For a bond the course height field therefore sets the
+course alone, where on stone it scales the whole pattern. Two or three headers fill a stretcher,
+as the width of the brick asks. Choosing another size keeps the bond and the colors, and choosing
+another bond keeps the size and the colors. `brick` needs a schema revision.
 
 ### 8. A color pick keeps the pattern
 
@@ -461,6 +472,13 @@ replace it without touching a saved plan.
   course. English, common, and Flemish bond need courses that differ, and Flemish needs two
   brick lengths within a course. A list of courses says this directly and leaves room for a
   bond with another count of stretcher courses.
+- **A registry entry for each bond in each brick size.** It needs no new field in the file. It
+  would list sixty radio buttons, and a typed size would have no home.
+- **The name of the brick size in the file.** A reader that does not know the name could not draw
+  the wall, a corrected size would change saved houses, and a typed size would need the lengths
+  anyway.
+- **One brick size, scaled by the course height.** This was the first draft. Roman and Norman brick
+  are long for their height, so no scale of a modular brick gives them.
 - **A hatch on the plan for the cladding.** A hatch in a plan stands for the material a wall is
   built of. That is the construction profile, where brick veneer is a layer. Two hatches for one
   wall would disagree.
@@ -498,8 +516,14 @@ replace it without touching a saved plan.
 - `patternFamilyFor` changes its parameter, so its callers and `surface-patterns.test.ts` change.
 - Deleting a wall leaves its own cladding in the store, as it leaves its whole-side paint today.
   #1323 tracks the cleanup of leftover paint.
-- Two sizes rest on weak sources: the exposure of shingle siding and the block size of coursed
-  stone. Each is one line of the registry.
+- Three sizes rest on weak sources: the exposure of shingle siding, the block size of coursed
+  stone, and the handmade brick of the 1700s. Each is one line of a registry.
+- The older brick sizes are averages and trade standards. They get a wall closer than the modular
+  brick does, and the user still has to measure the house.
+- The 3D view draws one texture for each brick size in use, where it drew one for each bond and
+  pair of colors.
+- A build that does not know `brick` keeps it when it saves, unless the user gives the surface
+  another kind of finish there.
 - A brick is cut wherever a corner falls. Brickwork that turns a corner with closers is a later
   issue.
 
@@ -575,6 +599,11 @@ Read on 24 December 2026. The quotes are in the "Sources" list of the spec secti
   bond. The article does not cover stack bond.
 - Wikipedia, "Brick": the modular brick of the United States and its nominal sizes with a 3/8
   inch joint. The article lists it as a modern standard and gives no date for it.
+- For the other brick sizes, read on 25 December 2026: Technical Note 10 of the Brick Industry
+  Association, the brickwork dimensions guide of the Brick Development Association, F. E. Kidder's
+  "Building Construction and Superintendence" (1898), Hool and Johnson's "Handbook of Building
+  Construction" (1920), Circular 109 of the Bureau of Standards (1921), and Preservation Brief 2 of
+  the National Park Service. The spec section says which size comes from which.
 - Western Red Cedar Lumber Association, the pages on bevel siding and on board and batten: the
   exposed face of bevel siding by nominal width, and the usual batten and board widths.
 - Wikipedia, "Ashlar": a block height of about 35 centimeters, marked there as needing a
