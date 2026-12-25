@@ -1,7 +1,6 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
-import { useSyncExternalStore } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { useEditorSession } from '../../bridge'
+import { useEditorSession, useSceneGraph } from '../../bridge'
 import { createUnderlay, type Project } from '../../core'
 import { UnderlayRow } from './underlay-panel'
 import { renderWithSession, sessionWithUnderlays } from './underlay-test-support'
@@ -11,13 +10,15 @@ const OPACITY_BEFORE = 1
 
 afterEach(cleanup)
 
-/** The row on the underlay as the project holds it now, so the slider follows each value. */
+/**
+ * The row on the underlay as the project holds it now, so the slider follows each value. The
+ * project changes in place, so the scene graph is what tells the row to draw again, as it does for
+ * the underlay menu of the editor.
+ */
 function StoredRow() {
   const session = useEditorSession()
-  const project = useSyncExternalStore(
-    (onChange) => session.subscribe(onChange),
-    () => session.getProject(),
-  )
+  useSceneGraph()
+  const project = session.getProject()
   return (
     <UnderlayRow
       floorId={FLOOR_ID}
