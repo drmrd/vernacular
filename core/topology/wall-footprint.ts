@@ -41,7 +41,7 @@ export interface WallFootprint {
  * One edge as seen from a junction vertex: its outgoing unit direction from the
  * vertex, its far end, its half-thickness, whether the edge meets the fan with its `a` end, the
  * edge's global `+normal`, and the edge's index into the footprint result. `endsFree` marks a
- * piece at a junction of three or more whose far end meets no other wall.
+ * piece whose far end meets no other wall.
  */
 interface Spoke {
   edgeIndex: number
@@ -233,7 +233,7 @@ function buildSpokes(
       far,
       half: context.halves[edgeIndex] as number,
       normal: leftNormal(a, b),
-      endsFree: members.length >= MIN_PIECES_PAST_A_CORNER && isFreeEnd(context, farVertex),
+      endsFree: isFreeEnd(context, farVertex),
     }
   })
 }
@@ -262,16 +262,34 @@ function wedgeCorners(wedge: Wedge): WedgeCorners {
 /**
  * The wedge's shared miter point when it is non-null and within the miter limit, else null.
  * The larger half-thickness sets the limit, so a thin wall reaches the corner of a thick one.
- * At a slight bend that no wall goes on from, the smaller one does: a shared corner there
- * would draw the step between the two faces as a long diagonal.
+ * At a slight bend that no wall goes on from at its own thickness or more, the smaller one does:
+ * a shared corner there would draw the step between the two faces as a long diagonal. Where only
+ * two walls meet, a corner past the smaller limit is also dropped when it lies past a free end:
+ * it would cut the end of the thick wall on a slant beside a thin wall too short to cover it.
  */
 function sharedMiterPoint(wedge: Wedge, miter: Point | null): Point | null {
   if (miter === null) return null
-  const { spoke, neighbor } = wedge
+  const { vertex, fan, spoke, neighbor } = wedge
+  const smallerLimit = MITER_LIMIT * Math.min(spoke.half, neighbor.half)
+  const largerLimit = MITER_LIMIT * Math.max(spoke.half, neighbor.half)
   const keepsStep = isSlightBend(wedge) && !goesOn(wedge, spoke) && !goesOn(wedge, neighbor)
-  const half = keepsStep ? Math.min(spoke.half, neighbor.half) : Math.max(spoke.half, neighbor.half)
-  if (distance(wedge.vertex, miter) > MITER_LIMIT * half) return null
-  return cornerWithinFreeEnds(wedge, miter)
+  const reach = distance(vertex, miter)
+  if (reach > (keepsStep ? smallerLimit : largerLimit)) return null
+  if (fan.length >= MIN_PIECES_PAST_A_CORNER) return cornerWithinFreeEnds(wedge, miter)
+  return reach > smallerLimit && isPastShortEnd(wedge, miter) ? null : miter
+}
+
+/**
+ * Whether the miter lies farther along the line of a wall with a free end than that wall is long.
+ * The two miters of a two-wall junction lie opposite each other, so the distance counts in both
+ * directions and both sides of the junction get the same answer.
+ */
+function isPastShortEnd({ vertex, spoke, neighbor }: Wedge, miter: Point): boolean {
+  return [spoke, neighbor].some(
+    ({ endsFree, far, out }) =>
+      endsFree &&
+      Math.abs(dot(subtract(miter, vertex), out)) > distance(vertex, far) + LENGTH_TOLERANCE_MM,
+  )
 }
 
 /**
@@ -295,11 +313,15 @@ function isSlightBend({ spoke, neighbor }: Wedge): boolean {
 }
 
 /**
- * Whether `spoke` goes on in a straight line past the junction. A junction on a wall can lie off
- * its line by the length tolerance, so the same tolerance decides here.
+ * Whether `spoke` goes on in a straight line past the junction, at its own thickness or more. A
+ * junction on a wall can lie off its line by the length tolerance, so the same tolerance decides
+ * here.
  */
 function goesOn({ vertex, fan }: Wedge, spoke: Spoke): boolean {
-  return fan.some((other) => pointOnSegment(vertex, spoke.far, other.far, LENGTH_TOLERANCE_MM))
+  return fan.some(
+    (other) =>
+      other.half >= spoke.half && pointOnSegment(vertex, spoke.far, other.far, LENGTH_TOLERANCE_MM),
+  )
 }
 
 /** A corner to write: the side direction that selects `+normal`/`-normal`, and its point. */

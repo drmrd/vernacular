@@ -101,11 +101,14 @@ centerline of an outside wall cut a hole in the outer face.
 
 8. **The miter limit follows the thicker wall.** Two walls share a corner point when it lies within
    four times the larger half thickness of the two. The smaller half thickness still counts where the
-   walls turn by less than 45 degrees and neither goes on in a straight line past the junction. A
-   thick and a thin wall meet with a plain step at such a bend. For walls of 610 and 114 mm that bend
-   by 15 degrees, a shared corner would make a diagonal 1.9 m long out of the step. Where one wall
-   does go on, as at a slanted T, the other wall needs its corners on the near face, whatever the
-   angle.
+   walls turn by less than 45 degrees and neither goes on in a straight line past the junction at its
+   own thickness or more. A thick and a thin wall meet with a plain step at such a bend. For walls of
+   610 and 114 mm that bend by 15 degrees, a shared corner would make a diagonal 1.9 m long out of
+   the step. Where one wall does go on, as at a slanted T, the other wall needs its corners on the
+   near face, whatever the angle. Where only two walls meet and one has a free end, that wall can be
+   too short to reach the shared corner. If the corner also lies beyond four times the smaller half
+   thickness, both walls keep square ends. A stub 114 mm thick and 100 mm long on the end of a 610 mm
+   wall would otherwise cut that end on a slant.
 9. **A wall end that is buried in other walls leaves their faces whole.** The end piece past a
    junction is buried when its end cap lies inside or on the bodies of at least two other wall pieces
    at that junction. It then draws nothing and cuts nothing. If another wall goes on in the same line
