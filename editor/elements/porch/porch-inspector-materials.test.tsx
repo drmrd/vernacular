@@ -1,0 +1,256 @@
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { EditorSession } from '../../../bridge'
+import type { Porch } from '../../../core'
+import {
+  porchWithAMasonryAndAPlainFlight,
+  porchWithFlightsOnTwoSides,
+  samplePorch,
+} from '../../../core/porch/porch-samples-test-support'
+import {
+  GRADE_WITH_RISERS_MM,
+  enterLength,
+  renderPorch,
+  storedPorch,
+} from './porch-inspector-test-support'
+
+afterEach(cleanup)
+
+const WOOD_AND_MASONRY = [
+  ['wood', 'Wood'],
+  ['masonry', 'Masonry'],
+]
+const UNKNOWN_STONE = 'Unknown material (stone), drawn as wood'
+const STONE_AND_THE_REGISTRY = [['stone', UNKNOWN_STONE], ...WOOD_AND_MASONRY]
+const NEW_DECK_DROP_MM = 600
+
+function deckSelect(): HTMLElement {
+  return screen.getByRole('combobox', { name: 'Deck material' })
+}
+
+function flightGroup(name: string): HTMLElement {
+  return within(screen.getByRole('group', { name: 'Steps' })).getByRole('group', { name })
+}
+
+function flightSelect(name: string): HTMLElement {
+  return within(flightGroup(name)).getByRole('combobox', { name: 'Material' })
+}
+
+/** The value and the text of each option of the select, in the order listed. */
+function optionsOf(select: HTMLElement) {
+  return within(select)
+    .getAllByRole<HTMLOptionElement>('option')
+    .map((option) => [option.value, option.textContent])
+}
+
+async function choose(select: HTMLElement, name: string) {
+  await userEvent.setup().selectOptions(select, name)
+}
+
+/** What a browser sends when the arrow keys move a focused select to another option. */
+function chooseWithTheKeyboard(select: HTMLElement, id: string) {
+  act(() => select.focus())
+  fireEvent.change(select, { target: { value: id } })
+}
+
+function renderWithDispatchSpy(porch: Porch) {
+  const dispatch = vi.fn<EditorSession['dispatch']>()
+  renderPorch(porch, { gradeElevation: GRADE_WITH_RISERS_MM }, dispatch)
+  return dispatch
+}
+
+function withEastFlightOf(porch: Porch, material: string): Porch {
+  return {
+    ...porch,
+    steps: porch.steps.map((flight) =>
+      flight.edgeId === 'east' ? { ...flight, material } : flight,
+    ),
+  }
+}
+
+/** The sample porch with flights on two sides, the east one of a material the registry lacks. */
+const porchWithAStoneEastFlight = () => withEastFlightOf(porchWithFlightsOnTwoSides(), 'stone')
+
+describe('Porch inspector "Deck material"', () => {
+  it.each<[string, Partial<Porch>, string]>([
+    ['with no deck material', {}, 'Wood'],
+    ['that stores wood', { deckMaterial: 'wood' }, 'Wood'],
+    ['that stores masonry', { deckMaterial: 'masonry' }, 'Masonry'],
+  ])('lists Wood and Masonry and shows the material of a porch %s', (_case, stored, shown) => {
+    renderPorch(samplePorch(stored))
+
+    expect(deckSelect()).toHaveDisplayValue(shown)
+    expect(optionsOf(deckSelect())).toStrictEqual(WOOD_AND_MASONRY)
+  })
+
+  it('stores a chosen "Masonry" beside every other parameter, in one undo step', async () => {
+    const { session } = renderPorch(samplePorch())
+
+    await choose(deckSelect(), 'Masonry')
+
+    expect(storedPorch(session)).toStrictEqual(samplePorch({ deckMaterial: 'masonry' }))
+    act(() => session.undo())
+    expect(storedPorch(session)).toStrictEqual(samplePorch())
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('stores wood when "Wood" is chosen on a masonry deck', async () => {
+    const { session } = renderPorch(samplePorch({ deckMaterial: 'masonry' }))
+
+    await choose(deckSelect(), 'Wood')
+
+    expect(storedPorch(session)?.deckMaterial).toBe('wood')
+  })
+
+  it('names an unknown stored material in a selected first option and writes nothing', () => {
+    const dispatch = renderWithDispatchSpy(samplePorch({ deckMaterial: 'stone' }))
+
+    expect(optionsOf(deckSelect())).toStrictEqual(STONE_AND_THE_REGISTRY)
+    expect(deckSelect()).toHaveDisplayValue(UNKNOWN_STONE)
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Wood', 'wood'],
+    ['Masonry', 'masonry'],
+  ])('replaces an unknown material with a chosen "%s" and drops its option', async (name, id) => {
+    const { session } = renderPorch(samplePorch({ deckMaterial: 'stone' }))
+
+    await choose(deckSelect(), name)
+
+    expect(storedPorch(session)?.deckMaterial).toBe(id)
+    expect(deckSelect()).toHaveDisplayValue(name)
+    expect(optionsOf(deckSelect())).toStrictEqual(WOOD_AND_MASONRY)
+  })
+
+  it('is the next stop in the tab order after the wall tie', async () => {
+    renderPorch(samplePorch())
+
+    act(() => screen.getByRole('button', { name: 'Ledger' }).focus())
+    await userEvent.tab()
+
+    expect(deckSelect()).toHaveFocus()
+  })
+
+  it('stores a choice made with the keyboard and keeps the focus on the select', () => {
+    const { session } = renderPorch(samplePorch())
+
+    chooseWithTheKeyboard(deckSelect(), 'masonry')
+
+    expect(storedPorch(session)?.deckMaterial).toBe('masonry')
+    expect(deckSelect()).toHaveFocus()
+  })
+})
+
+describe('Porch inspector other deck edits on a masonry deck', () => {
+  const masonryDeck = () => samplePorch({ deckMaterial: 'masonry' })
+
+  it('keep the material through a change of the wall tie', async () => {
+    const { session } = renderPorch(masonryDeck())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ledger' }))
+
+    expect(storedPorch(session)).toMatchObject({ wallTie: 'ledger', deckMaterial: 'masonry' })
+  })
+
+  it('keep the material through a change of the deck drop', async () => {
+    const { session } = renderPorch(masonryDeck())
+
+    await enterLength('Deck drop', NEW_DECK_DROP_MM)
+
+    expect(storedPorch(session)).toMatchObject({
+      deckDrop: NEW_DECK_DROP_MM,
+      deckMaterial: 'masonry',
+    })
+  })
+
+  it('keep the material through turning the railing off and on', async () => {
+    const { session } = renderPorch(masonryDeck())
+    const railing = () => screen.getByRole('checkbox', { name: 'Railing' })
+
+    await userEvent.click(railing())
+    expect(storedPorch(session)?.railing).toBeUndefined()
+    expect(storedPorch(session)?.deckMaterial).toBe('masonry')
+    await userEvent.click(railing())
+
+    expect(storedPorch(session)?.railing).toBeDefined()
+    expect(storedPorch(session)?.deckMaterial).toBe('masonry')
+  })
+})
+
+describe('Porch inspector flight "Material"', () => {
+  it('comes after "Tread depth" and before "Remove" in the group of a flight', () => {
+    renderPorch(samplePorch())
+    const group = within(flightGroup('South steps'))
+    const material = group.getByRole('combobox', { name: 'Material' })
+
+    expect(group.getByLabelText('Tread depth').compareDocumentPosition(material)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+    expect(
+      material.compareDocumentPosition(group.getByRole('button', { name: 'Remove south steps' })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('lists Wood and Masonry and shows the material of each flight', () => {
+    renderPorch(porchWithAMasonryAndAPlainFlight())
+
+    expect(flightSelect('South steps 1')).toHaveDisplayValue('Masonry')
+    expect(flightSelect('South steps 2')).toHaveDisplayValue('Wood')
+    expect(optionsOf(flightSelect('South steps 1'))).toStrictEqual(WOOD_AND_MASONRY)
+    expect(optionsOf(flightSelect('South steps 2'))).toStrictEqual(WOOD_AND_MASONRY)
+  })
+
+  it('stores a chosen "Masonry" on that flight only, in one undo step', async () => {
+    const porch = porchWithFlightsOnTwoSides()
+    const { session } = renderPorch(porch)
+
+    await choose(flightSelect('East steps'), 'Masonry')
+
+    expect(storedPorch(session)).toStrictEqual(withEastFlightOf(porch, 'masonry'))
+    act(() => session.undo())
+    expect(storedPorch(session)).toStrictEqual(porch)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('names the unknown material of one flight in that flight only and writes nothing', () => {
+    const dispatch = renderWithDispatchSpy(porchWithAStoneEastFlight())
+
+    expect(optionsOf(flightSelect('East steps'))).toStrictEqual(STONE_AND_THE_REGISTRY)
+    expect(flightSelect('East steps')).toHaveDisplayValue(UNKNOWN_STONE)
+    expect(optionsOf(flightSelect('South steps'))).toStrictEqual(WOOD_AND_MASONRY)
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('stores a chosen "Wood" on the flight of an unknown material only', async () => {
+    const porch = porchWithAStoneEastFlight()
+    const { session } = renderPorch(porch)
+
+    await choose(flightSelect('East steps'), 'Wood')
+
+    expect(storedPorch(session)).toStrictEqual(withEastFlightOf(porch, 'wood'))
+    expect(optionsOf(flightSelect('East steps'))).toStrictEqual(WOOD_AND_MASONRY)
+  })
+
+  it('stands in the tab order between the fields of the flight and "Remove"', async () => {
+    renderPorch(samplePorch())
+    const remove = screen.getByRole('button', { name: 'Remove south steps' })
+
+    act(() => remove.focus())
+    await userEvent.tab({ shift: true })
+    expect(flightSelect('South steps')).toHaveFocus()
+    await userEvent.tab()
+
+    expect(remove).toHaveFocus()
+  })
+
+  it('stores a choice made with the keyboard and keeps the focus on the select', () => {
+    const { session } = renderPorch(samplePorch())
+
+    chooseWithTheKeyboard(flightSelect('South steps'), 'masonry')
+
+    expect(storedPorch(session)?.steps[0]?.material).toBe('masonry')
+    expect(flightSelect('South steps')).toHaveFocus()
+  })
+})

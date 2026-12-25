@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-import { startingFlightPlace, type Porch } from '../../../core'
+import { setPorchSteps, startingFlightPlace, type Porch } from '../../../core'
 import {
   porchWithNoRoomForAFlight,
   porchWithFlightsOnTwoSides,
 } from '../../../core/porch/porch-samples-test-support'
-import { projectWithPorches } from './porch-inspector-test-support'
+import { PORCH_FLOOR_ID, projectWithPorches } from './porch-inspector-test-support'
 import { porchStepsListProps } from './porch-steps-props'
 
 function propsFor(porch: Porch) {
@@ -43,5 +43,17 @@ describe('porchStepsListProps with no placement to place steps on', () => {
     expect(props.onArmPlacement).toBeUndefined()
     expect(props.onArmFromKeyboard).toBeUndefined()
     expect(press).not.toHaveBeenCalled()
+  })
+})
+
+describe('porchStepsListProps given a choice in a flight', () => {
+  it('presses one "set porch steps" command with the whole list', () => {
+    const porch = porchWithFlightsOnTwoSides()
+    const { props, press } = propsFor(porch)
+    const chosen = porch.steps.map((flight) => ({ ...flight, material: 'masonry' }))
+
+    props.onPressSteps(chosen)
+
+    expect(press).toHaveBeenCalledExactlyOnceWith(setPorchSteps(PORCH_FLOOR_ID, porch.id, chosen))
   })
 })
