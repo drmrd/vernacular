@@ -579,7 +579,8 @@ as the default wall otherwise. It has an outside face and an inside face. The tw
 where along the edge the wall stands. Across its thickness the top follows the roof planes and the
 bottom follows the plate or the other body, so on the high side of a shed roof the inside face is
 lower than the outside face (ADR-0322). At a corner of two gable edges, both walls run to the
-miter (ADR-0323).
+miter (ADR-0323). Where the faces cross farther out than the miter limit of the walls below, both
+walls end square at the corner instead.
 
 ### 6.5 The height query
 
