@@ -132,6 +132,28 @@ describe('a delete while projects are locked', () => {
     await handle.close()
   })
 
+  it('keeps the model that another tab saves and closes while the delete reads', async () => {
+    const { ports, model } = await scenario({ secondUsesModel: false })
+    const { root, lockRegistry, index } = ports
+    const secondTab = createTestPorts({ root, lockRegistry, index })
+    const handle = await openOrThrow(secondTab, workspaceRequest(SECOND_ID))
+    placeFurnitureUsing(handle, model)
+    const readIndex = index.all.bind(index)
+    let saved = false
+    vi.spyOn(index, 'all').mockImplementationOnce(async () => {
+      const records = await readIndex()
+      saved = (await handle.save()).ok
+      await handle.close()
+      return records
+    })
+
+    const result = await deleteFirst(ports)
+
+    expect(saved).toBe(true)
+    expect(result.ok).toBe(true)
+    expect(await poolHashes(ports)).toContain(model)
+  })
+
   it('removes the unused assets while only the deleted and the open project are locked', async () => {
     const { ports, own, model } = await scenario({ secondUsesModel: false })
     const handle = await openOrThrow(ports, workspaceRequest(SECOND_ID))
