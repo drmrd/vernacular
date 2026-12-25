@@ -114,6 +114,17 @@ describe('nudging a selection through the element move command', () => {
     expect(event.defaultPrevented).toBe(false)
   })
 
+  it('moves nothing for an arrow key that a control has already used', () => {
+    const editor = buildEditorWithSelectedWall()
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+    const event = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true })
+    event.preventDefault()
+
+    handleSelectionKey(event, keyContextOf(editor))
+
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
   it('dispatches one move command for each press', () => {
     const editor = buildEditorWithSelectedWall()
     const wall = elementRefOf(`${WALL_NODE_PREFIX}${firstWall(editor).id}`)
