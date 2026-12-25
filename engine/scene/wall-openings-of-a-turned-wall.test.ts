@@ -112,24 +112,32 @@ describe('a window kept at an end of a shortened wall that is not parallel to an
       thickness: CORNER_THICKNESS,
     })
 
-    const { interior } = areasOfTurnedWall(house([wall, next], [STORED_PAST_THE_END]), 35)
+    const { interior, exterior } = areasOfTurnedWall(house([wall, next], [STORED_PAST_THE_END]), 35)
 
-    // The inner face ends half a wall short of the corner, and so does its hole.
-    const innerLength = LENGTH - CORNER_THICKNESS / 2
-    const hole = (WINDOW_WIDTH - CORNER_THICKNESS / 2) * WINDOW_HEIGHT
-    expect(interior).toBeCloseTo(innerLength * STORY - hole, AREA_DIGITS)
+    // Each face ends where the miter puts it, half a wall short of the corner inside
+    // and past it outside, and so does its hole.
+    const faceUpToMiter = (reach: number) =>
+      closeTo((LENGTH + reach) * STORY - (WINDOW_WIDTH + reach) * WINDOW_HEIGHT)
+    expect({ interior, exterior }).toEqual({
+      interior: faceUpToMiter(-CORNER_THICKNESS / 2),
+      exterior: faceUpToMiter(CORNER_THICKNESS / 2),
+    })
   })
 })
 
-describe('two windows that share a jamb on a wall that is not parallel to an axis', () => {
-  it('are cut as one hole, with no reveal between them', () => {
+describe('windows that share a jamb on a wall that is not parallel to an axis', () => {
+  it.each([
+    ['two windows', [1000, 1900]],
+    ['three windows, the middle one stored last,', [1000, 2800, 1900]],
+  ])('%s are cut as one hole, with no reveal between them', (_, positions) => {
     const LENGTH = 4000
-    const project = house([turnedWall(70, LENGTH, THICKNESS)], [1000, 1900])
+    const project = house([turnedWall(70, LENGTH, THICKNESS)], positions)
 
     const areas = areasOfTurnedWall(project, 70)
 
-    const face = closeTo(LENGTH * STORY - 2 * WINDOW_AREA)
-    const lined = (4 * WINDOW_WIDTH + 2 * WINDOW_HEIGHT) * THICKNESS
+    const face = closeTo(LENGTH * STORY - positions.length * WINDOW_AREA)
+    const holeWidth = positions.length * WINDOW_WIDTH
+    const lined = 2 * (holeWidth + WINDOW_HEIGHT) * THICKNESS
     expect(areas).toEqual({ interior: face, exterior: face, reveal: closeTo(lined) })
   })
 })
