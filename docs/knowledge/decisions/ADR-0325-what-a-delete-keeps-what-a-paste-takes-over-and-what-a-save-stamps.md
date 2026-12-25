@@ -62,7 +62,8 @@ name. The first registry migration would have skipped every project made before 
 1. A delete removes an asset from the shared pool only when none of these names it:
    - the document of another project in the workspace, by its index record
    - a recovery copy or a backup of another project in the workspace
-   - a recovery copy of a project that was never saved
+   - a recovery copy or a backup of a project that has no document, whether or not this build can
+     open it (a second document file without a main one counts as such a copy)
    - a step that the open project can undo or redo
    - the user's library
 2. The copies are read at the time of the delete, and only while some asset is still a candidate for
@@ -72,18 +73,23 @@ name. The first registry migration would have skipped every project made before 
    version, where the references are in other places. Counting one too many keeps a file, and
    counting one too few loses it.
 4. When it is not known what a project needs, the delete removes no asset. A copy that cannot be read
-   or is not a JSON object puts its project in that state. A project that is open in another tab does
-   too, because its undo steps cannot be read from here. An empty file is not a copy.
+   or listed, or that is not a JSON object, puts its project in that state. A project that is open in
+   another tab does too, because its undo steps cannot be read from here. An empty file is not a
+   copy.
 5. The deleted project's own copies go with it. An asset that only those copies named stays in the
    pool until the sweep of orphaned assets exists (issue #716).
 
 ### What a paste takes over
 
-6. A copy records the schema version and revision of the project it came from. A clipboard text
-   without them counts as one whose revision is not known.
-7. A paste keeps fields that this build does not know only when the revision of the source is known,
-   and the project that receives them is at the same revision or a higher one. ADR-0178 allows them
-   there. Copying within one newer project therefore loses nothing.
+6. A copy records the schema version of the project it came from and the revision that a save of
+   that project would write: the project's own or this build's, whichever is higher. The open
+   project can hold a lower one or none, because a save stamps only the bytes it writes. A
+   clipboard text without them counts as one whose revision is not known.
+7. A paste keeps fields that this build does not know only when three things hold: the revision of
+   the source is known, the project that receives them is at that revision or a higher one, and it is
+   above this build's own revision. The revision of the receiving project is also the one that a save
+   would write. ADR-0178 allows unknown fields only above the build's revision; at or below it, the
+   next open refuses them. Copying within one newer project therefore loses nothing.
 8. Otherwise the paste leaves those fields out and says so in one sentence (default). Refusing the
    paste would cost the user the whole wall for a field that this build cannot show. Data under
    `extensions` is always kept.

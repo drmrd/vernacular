@@ -14,7 +14,7 @@
 
 - `core/` imports no React and no Three.js. `session/` imports no React and no Three.js and uses no DOM global. All mutations go through `dispatch(command)` or a transaction.
 - `app/` reaches a store only through session flows (`tests/architecture/app-reaches-stores-through-flows.test.ts`).
-- ESLint limits: 40-line functions, 300-line files (blank lines and comments do not count), 3 parameters, complexity 10, no magic numbers. `storage/documents/document-store.ts` is at 300 counted lines and `session/handle/handle-test-kit.ts` at 299: neither may grow.
+- ESLint limits: 40-line functions, 300-line files (blank lines and comments do not count), 3 parameters, complexity 10, no magic numbers. `storage/documents/document-store.ts` is at 300 counted lines, so Task 1 frees lines there before it adds a method. `session/handle/handle-test-kit.ts` is at 299 and may not grow.
 - No schema revision and no change to a published schema folder.
 - No em-dashes in new text; US spelling; no names of other planner products; invented test buildings only.
 - Conventional Commits, subject at most 100 characters, no trailer of any kind. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`.
@@ -33,12 +33,12 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
 
 ## Review Focus
 
-1. Every path that is unsure keeps the asset: a rejected read, a copy that is not JSON, a held lock (Tasks 1 and 2).
+1. Every path that is unsure keeps the asset: a rejected read or listing, a copy that is not JSON, a never-saved project that this build cannot restore, a held lock (Tasks 1 and 2).
 2. A copy at an older schema version still names its images (Task 1).
-3. A paste inside one project of a newer revision still keeps its unknown fields (Task 3).
+3. A paste inside one project of a newer revision still keeps its unknown fields. A project at this build's own revision never takes one, whatever the source says (Task 3).
 4. The registry that `AssetProviders` gives keeps its identity across renders, or every model loads again (Task 4).
 5. An undo that does not touch the active floor leaves it active, and gives no message (Task 6).
-6. No write path is left that does not stamp the build (Task 7).
+6. No write path is left that does not stamp the build, the handle that a restore gives included (Task 7).
 7. The zip export still carries its assets after the rescue copy stops reading them (Task 8).
 
 ---
@@ -47,25 +47,30 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
 
 ### Task 1: A delete keeps the assets that the copies of another project name
 
-- **Defect:** issue #1045. `session/flows/asset-users.ts` reads the index record only, and a record lists the assets of the saved document. Sibling fault with the same cause: `workspace.list()` leaves out a never-saved project, so its images are not protected at all.
-- **Behavior:** decisions 1 to 5. An asset stays in the pool while a file in `.house-autosave` or `.house-backups` of another workspace project, or of a project from `workspace.recoverableProjects()`, holds its hash.
+- **Defect:** issue #1045. `session/flows/asset-users.ts` reads the index record only, and a record lists the assets of the saved document. Sibling fault with the same cause: `workspace.list()` leaves out a never-saved project, so its images are not protected at all. `workspace.recoverableProjects()` is no answer to that: it leaves out a project whose time lookup fails and one whose copies do not decode here, such as snapshots at a newer schema version that the newer build can still restore.
+- **Behavior:** decisions 1 to 5. An asset stays in the pool while a file in `.house-autosave` or `.house-backups` of another workspace project holds its hash, and also while any stored file of a project directory without a document file does.
 - **Public signatures:**
   - `deleteProject(ports, current, { id, libraryHashes })` is unchanged; the tests drive this.
+  - New on `RemovableProjectFiles`, `WorkspaceFiles`, and `WorkspaceDocumentStore`: `idsWithoutDocument(): Promise<string[]>`, every project directory that lists no `vernacular.json`, sorted. It decodes nothing, catches no error, and leaves out `assets`. `recoverableProjects` stays as it is for the start.
   - New in `core`: `contentHashesIn(value: unknown): ReadonlySet<string>` gives every text value under a key `contentHash` at any depth, and visits a shared or cyclic object once.
   - New in `core`: `storedContentHashes(bytes: Uint8Array): ReadonlySet<string> | undefined` gives the same for stored bytes, and `undefined` when they are not a JSON object.
-- **Test files:** `session/flows/delete-project-copies.test.ts`, `core/assets/content-hashes-in.test.ts`.
+- **Test files:** `session/flows/delete-project-copies.test.ts`, `core/assets/content-hashes-in.test.ts`, `storage/project-files/workspace-files-without-document.test.ts`.
 - **RED cases** (use `putInPool`, `storeUsing`, `poolHashes` of `delete-project-test-kit.ts`):
   1. The second project used an image, a snapshot was written, then the image was removed and the project saved. Deleting the first project keeps the image. Read the snapshot afterwards and find the bytes of the image it names in the pool.
   2. The same with the image named only by a backup.
   3. The same with a never-saved project that has only a snapshot.
   4. A backup at an older schema version, with the image directly on the underlay (the shape before `core/migrations/schema/add-underlay-kind.ts`).
   5. A copy that is not JSON removes nothing. An empty file does not count as a copy.
-  6. A copy whose read rejects, and a rejected `recoverableProjects()`, remove nothing, and the delete still succeeds.
+  6. A copy whose read rejects, and a rejected `idsWithoutDocument()`, remove no asset, and the delete still succeeds.
   7. Only the deleted project's own copies name the image: other assets of it are removed as today.
   8. With no candidate for removal, no copy is read (spy on `storedFiles`).
+  9. A never-saved project whose only snapshot is at a newer schema version keeps its image.
+  10. A never-saved project whose `.house-autosave` folder rejects its listing: no asset is removed, and the delete still succeeds. When the listing of the project folder itself rejects each time, `workspace.list()` rejects first, so the delete fails before it removes anything, as today; pin that too.
+  11. A directory with a second document file and no main one keeps the image that this file names.
+  12. `idsWithoutDocument()` gives a directory with a snapshot that does not decode, leaves out `assets` and a project with a document, and rejects when one listing rejects.
 - **Fixtures to update:** none expected.
-- **Implementer may touch:** new `core/assets/content-hashes-in.ts`, `core/format/best-effort-read.ts`, `core/index.ts`; new `session/flows/copied-assets.ts`; `session/flows/asset-users.ts`, `session/flows/delete-project.ts`; `storage/index.ts` (export `isSidecarPath`).
-- **GREEN approach:** keep `removableAssets` as the first filter. If it leaves candidates, read `ports.workspace.storedFiles(otherId)` for each other project, keep the paths for which `isSidecarPath` is true, and drop each named hash from the candidates. `undefined` from any file, or a rejection, leaves no candidates. Do not add a method to `DocumentStore` (see the line limit). Read all copies before the first removal.
+- **Implementer may touch:** new `core/assets/content-hashes-in.ts`, `core/format/best-effort-read.ts`, `core/index.ts`; new `session/flows/copied-assets.ts`; `session/flows/asset-users.ts`, `session/flows/delete-project.ts`; `storage/project-files/project-files.ts`, `storage/project-files/workspace-files.ts`, `storage/documents/document-store.ts` (the pass-through on `WorkspaceDocumentStore` and the import statements); `storage/index.ts` (export `isSidecarPath`).
+- **GREEN approach:** keep `removableAssets` as the first filter. If it leaves candidates, read `ports.workspace.storedFiles(otherId)` for each other project of the users and for each id of `idsWithoutDocument()` except the one being deleted. Of a project with a document, only the paths for which `isSidecarPath` is true count; of an id without one, every file counts. Drop each named hash from the candidates. `undefined` from any file that is not empty, or a rejection, leaves no candidates. Read all copies before the first removal. The base class `DocumentStore` gets no method. To make room for the one on `WorkspaceDocumentStore`, merge the paired value and type imports of `./project-snapshots`, `./save-target`, and `./second-file` in `document-store.ts`: with that and the new method the file counts 299 lines (checked with eslint and prettier). The class stays in the file, so no test changes an import.
 - **Commits:** `test: keep the assets that recovery copies and backups of another project name` / `fix: keep the assets that recovery copies and backups of another project name`
 - [ ] RED, GREEN, BLUE
 
@@ -103,12 +108,15 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
     readonly schemaRevision: number
   }
   // ClipboardSnapshot gains: source?: ClipboardSource
+  // schemaRevision: max(readRevision(project), CURRENT_SCHEMA_REVISION), the revision a save would write
   export function clipboardSourceOf(project: Project): ClipboardSource
   export type PreparedPaste =
     | { readonly ok: true; readonly snapshot: ClipboardSnapshot; readonly droppedFields: number }
     | { readonly ok: false; readonly reason: 'other-version' | 'not-valid' }
   export function preparePaste(snapshot: ClipboardSnapshot, target: Project): PreparedPaste
   ```
+
+  `project.meta.schemaRevision` is not the revision that a save writes: `createEmptyProject` sets none, and `encodeDocument` stamps a copy, so the open project never gets it. `preparePaste` therefore takes the same maximum for the target. Unknown fields stay only when all three hold: the source is known, the target's value is at least the source's, and the target's value is above `CURRENT_SCHEMA_REVISION`. In every other case they are left out and the check is strict, because the next open is strict too.
 
   The sentences, shown through `showRefusal` of the key context:
   - fields left out: "Some details of the copied elements come from a newer version of Vernacular and were left out."
@@ -124,9 +132,12 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
   5. Data under `extensions` stays in each case.
   6. A source at another schema version, and a wall without `end`, are refused. The project has no new step and the selection is as it was.
   7. A `source` that is not two integers counts as absent.
+  8. A copy from a project with no `schemaRevision`, or with a lower one, names `CURRENT_SCHEMA_REVISION`.
+  9. A snapshot whose source is at or below this build's revision but holds an unknown field, pasted into an ordinary project (once without a stored revision, once at this build's): the field is left out, the sentence is shown, and the saved project opens.
+  10. A source at a higher revision than the newer target loses its unknown field.
 - **Fixtures to update in the RED step:** the copy now carries `source`, so these exact comparisons expect it: `editor/plan/selection-key-actions-clipboard.test.ts:47`, `editor/plan/selection-key-actions-cut.test.ts:56`, `editor/plan/use-selection-keyboard-clipboard.test.ts:44` (three key cases) and `:87` (the cut). `buildClipboardSnapshot` itself stays as it is, so the tests in `core/clipboard/` do not change.
-- **Implementer may touch:** `core/clipboard/clipboard.ts` (the type and the read of `source`), new `core/clipboard/prepare-paste.ts`, `core/repairs/undefined-fields.ts` (export the key rule), `core/index.ts`, `editor/plan/selection-key-actions.ts`.
-- **GREEN approach:** put the entities on the one floor of an otherwise empty project, run `removeFromKnownObjects` with the rule of the `undefined-fields` repair, and check the result with `checkCurrentSchema`. The check is strict, or tolerant when unknown fields were kept. The probe project holds nothing of the target, so a fault of the target does not refuse a paste.
+- **Implementer may touch:** `core/clipboard/clipboard.ts` (the type and the read of `source`), new `core/clipboard/prepare-paste.ts`, `core/repairs/undefined-fields.ts` (export the key rule), `core/format/codec/revision.ts` and `core/format/codec/encode-document.ts` (one shared function for the maximum), `core/index.ts`, `editor/plan/selection-key-actions.ts`.
+- **GREEN approach:** put the entities on the one floor of an otherwise empty project, run `removeFromKnownObjects` with the rule of the `undefined-fields` repair, and check the result with `checkCurrentSchema`. The check is tolerant when the rule above keeps unknown fields, and strict otherwise. The probe project holds nothing of the target, so a fault of the target does not refuse a paste.
 - **Commits:** `test: leave out the fields of a newer build when pasting into an ordinary project` / `fix: leave out the fields of a newer build when pasting into an ordinary project`
 - [ ] RED, GREEN, BLUE
 
@@ -134,19 +145,21 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
 
 ### Task 4: The models of the open folder and the textures of the packs are found
 
-- **Defect:** two faults of one class. The registry has no source for the open project, so a model that only the folder holds shows as a box. `packSuppliesFrom` reads `catalog()`, which lists models only, so export and import report the bundled grass texture as missing (issue #1310).
+- **Defect:** two faults of one class. The registry has no source for the open project, so a model that only the folder holds shows as a box. `packSuppliesFrom` reads `catalog()`, which lists models only, so export and import report the grass texture of the installed starter pack as missing (issue #1310). This task meets the first two acceptance criteria of #1310, and the first half of the third: the bytes of a bundled texture reach the pool. It does not make such a texture draw when its pack is not installed (see "Left out").
 - **Public signatures:**
   - `AssetRegistry.withSource(scoped: ScopedAssetSource): AssetRegistry` gives a registry with one more source and the same options.
   - `AssetRegistry.catalogTextures(): Promise<TextureItem[]>` lists the textures of every source, unlisted ones included, and rejects when a source fails, as `catalog` does.
   - `PackCatalog` gains `catalogTextures(): Promise<readonly TextureItem[]>`.
   - `packSuppliesFrom(items: readonly { readonly reference: AssetReference }[]): PackSupplies`.
-- **Test files:** `app/asset-providers.test.tsx`, `storage/assets/asset-registry-catalog.test.ts`, `app/pack-supplies.test.ts`, `app/use-open-file-action-asset-report.test.ts`, `app/use-export-actions.test.tsx`.
-- **RED cases:**
+- **Test files:** `app/asset-providers.test.tsx`, `storage/assets/asset-registry-catalog.test.ts`, `app/pack-supplies.test.ts`, `app/use-open-file-action-asset-report.test.ts`, `app/use-export-actions.test.tsx`, `session/flows/import-file-assets.test.ts`.
+- **RED cases** (6 and 7 are expected to pass already; no import test names a texture today, so they go into the same `test:` commit as pins):
   1. Open a folder project whose folder pool holds a model, with an empty user library. The registry from `useAssetRegistry()` resolves a reference with the scope `user` and that hash.
   2. A second render with the same handle and library gives the same registry object. Another handle gives another one.
   3. An import and an export of a project with a finish from an installed pack report nothing. The same with the pack unlisted.
   4. A finish that no pack has is still reported.
   5. A failing texture listing accepts every reference, as a failing catalog does.
+  6. An import of a file that bundles the bytes of a texture no installed pack has puts the bytes into the pool and reports nothing.
+  7. An import of a file whose texture is neither bundled nor installed names it in the report, and the surface draws the tint. The import test reads the report and finds the finish with its tint and its texture reference in the opened project. That such a finish draws its tint is pinned by "a texture that no source holds leaves the tint" in `bridge/react/use-framed-scene-tiled-image.test.tsx`.
 - **Fixtures to update in the RED step:** the fakes with only `catalog`: `app/action-test-support.tsx:221`, `app/pack-supplies.test.ts:46` and `:56`, `app/use-export-actions.test.tsx:200`, `app/use-open-file-action-asset-report.test.ts:60`. The type in `app/use-card-actions.ts:25` is the library of the cards; a card export loads pack supplies too, so it takes the new member, with the fakes of its tests. `AssetService` in `session/assets/asset-service.ts` does not change.
 - **Implementer may touch:** `storage/assets/asset-registry.ts`, `storage/zip/needed-assets.ts`, `app/pack-supplies.ts`, `app/asset-providers.tsx`, `app/use-card-actions.ts`.
 - **GREEN approach:** `library.registry.withSource({ kind: 'project', source: new CacheAssetSource('project', assetsOf(handle)) })` in a `useMemo` on the handle and the library. The delete flow goes on reading `library.registry` without the project source.
@@ -179,7 +192,7 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
 - **Public signature (bridge):** `followActiveFloor(session: EditorSession, store: ActiveFloorStore, onMoved?: (floor: Floor) => void): () => void`, which returns the unsubscribe function.
 - **Test files:** `bridge/active-floor/active-floor-follower.test.ts`, `editor/shell/editor-shell-active-floor-removed.test.tsx`.
 - **RED cases:**
-  1. In the shell: add a floor, which makes it active, and undo. The ground floor is active, its tab is marked, and the message shows. The floor heights in the inspector and a paste act on the floor that is shown.
+  1. In the shell: add a floor, select its tab, and undo. Check before the undo that the new tab is marked: "Add floor" alone leaves the ground floor active, and then every assertion but the message passes without the fix. The ground floor is active, its tab is marked, and the message shows. The floor heights in the inspector and a paste act on the floor that is shown.
   2. Undo the adding of a wall on the upper floor: the upper floor stays active, and no message shows.
   3. Three floors, with the middle one removed by `removeFloor`: the lower one is active.
   4. The lowest floor removed: the one above it is active.
@@ -206,11 +219,11 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
   1. Encode a project of an older build with `appVersion`: the bytes name the new one. The project object does not change.
   2. With registry steps `finishes` 0 and 1 in the options, the bytes hold `finishes: 2`. A stored 5 stays 5. A registry without steps is not added. With the default steps, the map is written as it was.
   3. A file that names no registry, and one without `registryVersions`, run the step from 0. `isMigrationPending` is true for both.
-  4. Open and save a stored project through a handle: in the workspace, in a folder, in a recovery copy, and in both exports (the open project, and a closed one from its card), `meta.appVersion` is the build of the ports.
+  4. Open and save a stored project through a handle: in the workspace, in a folder, in a recovery copy, and in both exports (the open project, and a closed one from its card), `meta.appVersion` is the build of the ports. The same for the handle that a restore of a snapshot gives, its export included.
   5. The workspaces of `createSessionPorts` and of `createTemporarySessionPorts` stamp the version of `package.json`.
 - **Fixtures to update in the RED step:** `core/migrations/migrate.test.ts:351` pins the opposite of decision 12 ("is false at the target version when the document records no version for the registry") and becomes true. The comment over `isMigrationPending` states the old rule. The mock in `app/create-session-ports.test.ts:11` passes its options to the store. The probe found no session test that breaks when `findDocumentStore` passes `ports.build`.
-- **Implementer may touch:** `core/format/codec/codec-types.ts`, `core/format/codec/encode-document.ts`, `core/migrations/migrate.ts`, the store and storage modules named above, `storage/zip/export-project-bundle.ts`, `session/handle/find-document-store.ts`, `session/handle/handle-internals.ts` and the place that registers a handle (a `build` member, so that `exportArchive` needs no new argument), `session/flows/export-archive.ts`, `session/flows/export-project.ts`, `app/resolve-project-store.ts`, `app/create-session-ports.ts`.
-- **GREEN approach:** stamp after the graft has its input and before the check, so that the fresh value wins over the previous file. The current version of a registry is its highest `from` plus 1. `DocumentStore` and its snapshots already pass their options to the codec, so `document-store.ts` does not change. After the change, search for `new .*Store(` and `encodeDocument(` outside tests and confirm that each write in the app has the option.
+- **Implementer may touch:** `core/format/codec/codec-types.ts`, `core/format/codec/encode-document.ts`, `core/migrations/migrate.ts`, the store and storage modules named above, `storage/zip/export-project-bundle.ts`, `session/handle/find-document-store.ts`, `session/handle/handle-internals.ts` (a `build` member, so that `exportArchive` needs no new argument), `session/handle/document-handle.ts` (`DocumentHandleParts` gains a required `build`), `session/handle/open-document-handle.ts` (from `ports.build`), `session/flows/restore-snapshot.ts` (from the internals of the handle before it), `session/flows/export-archive.ts`, `session/flows/export-project.ts`, `app/resolve-project-store.ts`, `app/create-session-ports.ts`.
+- **GREEN approach:** `createDocumentHandle` gets no ports, so the build comes in through its parts from both callers. The function has 39 lines of a limit of 40: only one line fits, the member in the `registerHandle` call. Stamp after the graft has its input and before the check, so that the fresh value wins over the previous file. The current version of a registry is its highest `from` plus 1. `DocumentStore` and its snapshots already pass their options to the codec, so `document-store.ts` does not change. After the change, search for `new .*Store(` and `encodeDocument(` outside tests and confirm that each write in the app has the option.
 - **Commits:** `test: name the running build and its registry versions in every written file` / `fix: name the running build and its registry versions in every written file`
 - [ ] RED, GREEN, BLUE
 
@@ -281,11 +294,11 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
 - [ ] Story baselines: `editor-underlayrow--*` should not move, since only its provider changes. Explain any move before it is committed.
 - [ ] Browser journeys, as `test(e2e):` commits, each with a fresh build and its own port:
   1. Open a folder project with an imported model in a browser profile with empty storage, and see the model and not a box.
-  2. Add a floor, undo, and paste: the wall lands on the floor that is shown.
+  2. Copy a wall, add a floor, select it, undo, and paste: the wall lands on the floor that is shown.
   3. Drag the opacity slider with the mouse and undo once. The native `change` event is the part that a unit test can only imitate.
   4. Walk over a flat piece and against a stack.
 - [ ] Export with the starter pack and a grass finish on the site: no missing asset is reported.
-- [ ] Issues after the merge: #1045, #1310, and #1711 are done. #1195 and #1761 stay open with what is left below.
+- [ ] Issues after the merge: #1045 and #1711 are done. #1310 stays open for drawing a bundled texture whose pack is not installed, or that part gets an issue of its own first. #1195 and #1761 stay open with what is left below.
 
 ## Open questions and their defaults
 
@@ -302,7 +315,7 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
 
 - **#1195, the rest:** overlap that comes from a move, an endpoint drag, or a paste that covers only part of a wall. It needs a rule for what an overlap is and what the editor offers.
 - **#1761, the rest:** live values in the other inspector fields (bays, stairs, openings, walls, rooms, furniture, site). It is a larger piece for each inspector.
-- **A pack texture whose pack is not installed:** its bytes may be in the file, but only a pack says how large a tile is and in which color space, so it cannot be drawn. That needs stored texture facts. The report stays right: it is raised.
+- **A pack texture whose pack is not installed (second half of the third criterion of #1310):** its bytes may be in the file, but only a pack says how large a tile is and in which color space, so the surface draws its tint. That needs stored texture facts. The report is raised only when the bytes are missing, so a bundled texture shows its tint without a message.
 - **A model that failed to load is never tried again:** other work covers it.
 - **A walker who starts inside a stack or a piece, and collision with stairs and porch posts:** each needs its own rule.
 - **Assets that only the deleted project's own copies named:** the sweep of #716.
