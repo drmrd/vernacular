@@ -32,4 +32,6 @@ export interface DirectoryPort {
    * when no file is there.
    */
   modifiedAt(path: string): Promise<string | undefined>
+  /** The number of bytes of the file at `path`, or undefined when no file is there. */
+  byteLengthOf(path: string): Promise<number | undefined>
 }

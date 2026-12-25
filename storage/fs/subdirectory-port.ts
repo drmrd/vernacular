@@ -39,4 +39,8 @@ export class SubdirectoryPort implements DirectoryPort {
   modifiedAt(path: string): Promise<string | undefined> {
     return this.root.modifiedAt(this.prefixed(path))
   }
+
+  byteLengthOf(path: string): Promise<number | undefined> {
+    return this.root.byteLengthOf(this.prefixed(path))
+  }
 }

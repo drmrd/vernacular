@@ -18,7 +18,7 @@ function isAbsentEntry(error: unknown): boolean {
  * and any user-granted folder handle. Paths are forward-slash with no leading
  * slash, matching the DirectoryPort contract. removeTree removes a directory with everything
  * under it and leaves a file at its path alone. removeFile removes a file and leaves a directory at
- * its path alone, empty or not.
+ * its path alone, empty or not. A failed write leaves no empty file at its path.
  */
 export class FileSystemDirectory implements DirectoryPort {
   constructor(private readonly root: FileSystemDirectoryHandle) {}
@@ -73,12 +73,27 @@ export class FileSystemDirectory implements DirectoryPort {
     const dir = await this.resolveDir(dirs, { create: true })
     // resolveDir with create:true always returns a handle.
     const handle = await dir!.getFileHandle(name, { create: true })
-    const writable = await handle.createWritable()
-    // The DOM write chunk type wants an ArrayBuffer-backed view, while the
-    // DirectoryPort contract's Uint8Array is the wider ArrayBufferLike variant.
-    // These bytes are always ArrayBuffer-backed, so narrow the view for the API.
-    await writable.write(bytes as Uint8Array<ArrayBuffer>)
-    await writable.close()
+    let writable: FileSystemWritableFileStream | undefined
+    try {
+      writable = await handle.createWritable()
+      // The DOM write chunk type wants an ArrayBuffer-backed view, while the
+      // DirectoryPort contract's Uint8Array is the wider ArrayBufferLike variant.
+      // These bytes are always ArrayBuffer-backed, so narrow the view for the API.
+      await writable.write(bytes as Uint8Array<ArrayBuffer>)
+      await writable.close()
+    } catch (error) {
+      // The caller gets the error of the write, whatever happens during the cleanup.
+      await writable?.abort().catch(() => undefined)
+      await this.removeEmptyFile(path).catch(() => undefined)
+      throw error
+    }
+  }
+
+  /** A new file exists with no bytes until its first write closes; a file with content stays. */
+  private async removeEmptyFile(path: string): Promise<void> {
+    if ((await this.byteLengthOf(path)) === 0) {
+      await this.removeFile(path)
+    }
   }
 
   async removeFile(path: string): Promise<void> {
@@ -121,14 +136,22 @@ export class FileSystemDirectory implements DirectoryPort {
   }
 
   async modifiedAt(path: string): Promise<string | undefined> {
+    const file = await this.fileAt(path)
+    return file === undefined ? undefined : new Date(file.lastModified).toISOString()
+  }
+
+  async byteLengthOf(path: string): Promise<number | undefined> {
+    return (await this.fileAt(path))?.size
+  }
+
+  private async fileAt(path: string): Promise<File | undefined> {
     const { dirs, name } = this.split(path)
     const dir = await this.resolveDir(dirs, { create: false })
     if (dir === undefined) {
       return undefined
     }
     try {
-      const file = await (await dir.getFileHandle(name)).getFile()
-      return new Date(file.lastModified).toISOString()
+      return await (await dir.getFileHandle(name)).getFile()
     } catch (error) {
       // A missing entry, or a directory at the path, is no file.
       if (isAbsentEntry(error)) {

@@ -136,6 +136,10 @@ export class IndexedDbDirectory implements DirectoryPort {
     return (await hasLegacyFile(database, path)) ? LEGACY_MODIFIED_AT : undefined
   }
 
+  async byteLengthOf(path: string): Promise<number | undefined> {
+    return (await this.readFile(path))?.byteLength
+  }
+
   async list(prefix: string): Promise<string[]> {
     const directoryPath = prefix === '' ? '' : `${prefix}/`
     const database = await this.open()
