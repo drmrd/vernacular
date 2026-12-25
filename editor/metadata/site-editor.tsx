@@ -61,7 +61,8 @@ function LocationRefusal({ message }: { message: string }) {
  * Latitude and longitude are one value of the site, so they are sent together, once both can be
  * read. Until then the edits stay pending, and leaving either field judges its text again. Typing
  * both back to their stored text ends the edits. Escape gives its own field the stored text back
- * and clears the refusal of the pair; the edit of the other field stays pending.
+ * and clears the refusal of the pair. An edit of the other field stays pending, but a field that
+ * shows its stored text has none, so its hint goes too.
  */
 function useLocationEntry({ site, dispatch }: SiteFieldProps) {
   const latitude = useCoordinateDraft(site.latLong?.latitude)
@@ -87,18 +88,23 @@ function useLocationEntry({ site, dispatch }: SiteFieldProps) {
     longitude.settleOn(String(location.longitude))
     dispatch(setSiteLocation(location))
   }
-  const fieldProps = (field: CoordinateDraft) => ({
+  const fieldProps = (field: CoordinateDraft, other: CoordinateDraft) => ({
     text: field.text,
     error: field.error,
     onType: field.typeText,
     onCommit: () => commit(field),
     onEscape: () => {
       field.endEdit()
+      if (other.showsStored) other.endEdit()
       setRefusal(null)
     },
   })
 
-  return { latitude: fieldProps(latitude), longitude: fieldProps(longitude), refusal }
+  return {
+    latitude: fieldProps(latitude, longitude),
+    longitude: fieldProps(longitude, latitude),
+    refusal,
+  }
 }
 
 function LocationFields(props: SiteFieldProps) {
