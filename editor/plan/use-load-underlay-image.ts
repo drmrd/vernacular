@@ -79,9 +79,9 @@ interface StoreOutcome {
   wasLeftUnstored: boolean
 }
 
-// An image that is already stored is not written again: on a full disk that write fails
-// although the stored file stays whole. An image counts as not stored when the store cannot
-// answer and the put fails.
+// The put runs also when the store already has the image: the store does not check the bytes it
+// holds, so loading a damaged image again is how the user repairs it. A put that fails, on a
+// full disk for example, leaves the stored file in place, so that image still counts as stored.
 async function storeImageBytes(
   { cache, assets }: LoadImageDeps,
   contentHash: string,
@@ -89,7 +89,7 @@ async function storeImageBytes(
 ): Promise<StoreOutcome> {
   const wasDecoded = cache.has(contentHash)
   const answer = await askStore(assets, contentHash)
-  const isStored = answer === 'stored' || (await persistUnderlayBytes(assets, contentHash, bytes))
+  const isStored = (await persistUnderlayBytes(assets, contentHash, bytes)) || answer === 'stored'
   return { isStored, wasLeftUnstored: wasDecoded && (answer === 'missing' || !isStored) }
 }
 
