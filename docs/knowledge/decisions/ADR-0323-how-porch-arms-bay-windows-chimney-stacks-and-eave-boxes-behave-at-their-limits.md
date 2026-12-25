@@ -22,6 +22,7 @@ sourceFiles:
     docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md,
     core/porch/porch-arm.ts,
     core/porch/starting-porch.ts,
+    core/porch/starting-roof-edges.ts,
     core/bay/bay-default-glazing.ts,
     core/bay/bay-from-face-measure.ts,
     core/bay/bay-window-rules.ts,
@@ -68,9 +69,12 @@ No correction changes the plan file.
 2. **An arm that misses the porch says so at any angle.** Core refuses such a rectangle with "An arm
    must touch the porch", whatever its direction.
 3. **An arm on a shed porch gives the roof edges that drawing the same outline gives.** A porch
-   reads as a shed when an open edge that meets the house has a gable. An edge keeps its kind if it
-   stays on its line and the user had changed that kind from the starting one. Every other open edge
-   takes the kind that a new shed porch with this outline would have. Hip porches and porches with a
+   reads as a shed when an open edge that meets the house has a gable. If the user had changed the
+   kind of an edge from the starting one, that edge keeps it when it stays on its line, and also
+   when the arm moves it outward. Every other open edge takes the kind that a new shed porch with
+   this outline would have. In such an outline all open edges under one roof slope get
+   the same kind: where one of them ends against the house, all of them are gables. A bay on the
+   middle of a porch end therefore leaves a gable on each side of it. Hip porches and porches with a
    front gable keep the rule they have: an edge that survives keeps its kind.
 
 ### Bays

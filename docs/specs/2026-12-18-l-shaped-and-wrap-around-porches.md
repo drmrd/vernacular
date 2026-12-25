@@ -440,8 +440,8 @@ roof edge kind and takes the default of its new state, so no eave is left agains
 
 A shed porch is the exception to the kept roof edge kinds. When an open edge that meets the house has
 a gable, the open edges take the kinds that section 8.4 gives a new shed porch with the joined
-outline. An edge that stays on its line keeps a kind that differs from its starting one, because the
-user chose it (ADR-0323).
+outline. An edge that stays on its line, or that the arm moves outward, keeps a kind that differs
+from its starting one, because the user chose it (ADR-0323).
 
 A flight keeps its place in plan, on the edge that is there after the arm joins. A flight whose
 middle is under the new arm is dropped.
@@ -477,8 +477,9 @@ shares no corner with an attached edge. The owner ruled that a porch must not st
 The preset's roof form sets the starting edge kinds. For `hip`, every open edge is an eave, so
 the arm ends are hipped and the corner gets its hip. For `shed`, the open edges that touch an
 attached edge (the arm ends) are gables and the others are eaves, so each arm is a shed against
-its wall and the corner still gets its hip. When every open edge touches an attached edge, all of
-them are eaves, because a roof needs one.
+its wall and the corner still gets its hip. Open edges under one roof slope get one kind, so when
+one of them is an arm end, all of them are gables (ADR-0323). When every open edge touches an
+attached edge, all of them are eaves, because a roof needs one.
 
 ## 9. Resizing and moving
 

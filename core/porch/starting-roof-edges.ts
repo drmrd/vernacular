@@ -5,6 +5,8 @@ import type { PorchEdge } from '../model/porch'
 import { edgeKindsForForm, type RoofForm } from '../roof/roof-form'
 import { edgeEnd } from './porch-flight-span'
 import { defaultRoofEdgeKind, porchRoofEdge } from './porch-roof'
+import { openEdgesByRoofSide } from './porch-roof-bodies'
+import { porchRoofPieces } from './porch-roof-pieces'
 
 function meetsAttachedEdge(outline: readonly PorchEdge[], edge: PorchEdge): boolean {
   const index = outline.indexOf(edge)
@@ -18,13 +20,22 @@ function openEdgesClearOfTheHouse(outline: readonly PorchEdge[]): PorchEdge[] {
   return clear.length > 0 ? clear : open
 }
 
-/** An eave on every open edge, but for a shed a gable where an arm ends against the house. */
+/** The ids of the open edges on each roof side where an arm ends against the house. */
+function edgeIdsOfArmEnds(edges: readonly PorchEdge[]): string[] {
+  const clear = openEdgesClearOfTheHouse(edges).map(({ id }) => id)
+  return openEdgesByRoofSide(porchRoofPieces(edges))
+    .map((side) => side.map(({ id }) => id))
+    .filter((side) => side.some((id) => !clear.includes(id)))
+    .flat()
+}
+
+/** An eave on every open edge, but for a shed a gable along a roof side where an arm ends. */
 function withRoofEdgeKindsOfArms(edges: readonly PorchEdge[], form: RoofForm): PorchEdge[] {
-  const clear = openEdgesClearOfTheHouse(edges)
-  return edges.map((edge) => {
-    const endsArm = form === 'shed' && edge.kind === 'open' && !clear.includes(edge)
-    return { ...edge, roofEdge: endsArm ? 'gable' : defaultRoofEdgeKind(edge) }
-  })
+  const armEnds = form === 'shed' ? edgeIdsOfArmEnds(edges) : []
+  return edges.map((edge) => ({
+    ...edge,
+    roofEdge: armEnds.includes(edge.id) ? 'gable' : defaultRoofEdgeKind(edge),
+  }))
 }
 
 /** The edges with the roof edge kinds that a new porch of this outline and form starts with. */
@@ -48,30 +59,30 @@ function stretchOf(outline: readonly PorchEdge[], edge: PorchEdge): Stretch {
   return { start: edge.start, end: edgeEnd(outline, edge) }
 }
 
-/** Where the edges lie whose roof edge kind is not the one that a new shed porch starts with. */
-function stretchesWithAChosenKind(outline: readonly PorchEdge[]): Stretch[] {
+/** The edges whose roof edge kind is not the one that a new shed porch starts with. */
+function edgesWithAChosenKind(outline: readonly PorchEdge[]): PorchEdge[] {
   const starting = withStartingRoofEdgeKinds(outline, 'shed')
-  return outline
-    .filter((edge, index) => porchRoofEdge(edge).kind !== starting[index]?.roofEdge)
-    .map((edge) => stretchOf(outline, edge))
+  return outline.filter((edge, index) => porchRoofEdge(edge).kind !== starting[index]?.roofEdge)
 }
 
 /**
  * The joined outline of a porch and an arm. When the porch had a shed roof, each open edge takes
- * the kind that a new shed porch starts with, but for an edge on the line of an old one whose kind
- * the user had changed (ADR-0323). The edges of any other porch, and a joined outline with no open
- * edge to give an eave to, stay as they are.
+ * the kind that a new shed porch starts with, but for an edge that lies on the line of an old one
+ * whose kind the user had changed, or that is that old one moved with its id (ADR-0323). The edges
+ * of any other porch, and a joined outline with no open edge to give an eave to, stay as they are.
  */
 export function withShedRoofEdgeKindsKept(
   previous: readonly PorchEdge[],
   joined: PorchEdge[],
 ): PorchEdge[] {
   if (!readsAsShed(previous) || joined.every(({ kind }) => kind === 'attached')) return joined
-  const chosen = stretchesWithAChosenKind(previous)
+  const chosen = edgesWithAChosenKind(previous)
   const starting = withStartingRoofEdgeKinds(joined, 'shed')
   return joined.map((edge, index) => {
     const side = stretchOf(joined, edge)
-    const isKept = edge.kind === 'attached' || chosen.some((stretch) => liesAlong(side, stretch))
+    const isKept =
+      edge.kind === 'attached' ||
+      chosen.some((old) => old.id === edge.id || liesAlong(side, stretchOf(previous, old)))
     return isKept ? edge : (starting[index] ?? edge)
   })
 }
