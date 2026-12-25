@@ -1336,7 +1336,7 @@ export type { CompassPoint } from './geometry/outline-edge-facing'
 export { outlineCornerFacing, outlineEdgeFacing } from './geometry/outline-edge-facing'
 export { roofEdgeFacing } from './roof/roof-edge-facing'
 export { sidesAgainstWalls, withSidesAgainstWalls } from './roof/sides-against-walls'
-export type { GableEndWall, GableWallPiece } from './roof/gable-end-walls'
+export type { GableEndWall } from './roof/gable-end-walls'
 export { gableEndWalls } from './roof/gable-end-walls'
 export { DEFAULT_ROOF_THICKNESS_MM, roofThickness } from './roof/roof-thickness'
 export type {

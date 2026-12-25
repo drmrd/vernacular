@@ -1,7 +1,7 @@
 import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
 import type { Floor, Point } from '../model/types'
-import type { GableEndWall, GableWallPiece } from '../roof/gable-end-walls'
+import type { GableEndWall } from '../roof/gable-end-walls'
 import { gableWallParts, type GableWallBodies, type GableWallPart } from '../roof/gable-wall-parts'
 import { edgeLineFrameBase, type SurfaceFrame } from './surface-frame'
 import { wallUnderEdge } from './wall-under-edge'
@@ -12,7 +12,6 @@ export interface GableWallNode {
   edgeId: string
   from: Point
   to: Point
-  pieces: readonly GableWallPiece[]
   /** The shape of the wall across its thickness; the parts tile its ground strip. */
   parts: readonly GableWallPart[]
   thickness: number
@@ -44,7 +43,6 @@ function gableWallNode(wall: GableEndWall, floor: Floor, bodies: GableWallBodies
     edgeId,
     from: wall.from,
     to: wall.to,
-    pieces: wall.pieces,
     parts: gableWallParts(wall, strip, bodies),
     ...strip,
     outside: { kind: 'gable-wall', roofId, edgeId, side: 'outside' },
