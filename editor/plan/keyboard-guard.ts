@@ -98,9 +98,9 @@ function buttonOwnsActivation(event: KeyboardEvent): boolean {
 const claimedKeystrokes = new WeakSet<KeyboardEvent>()
 
 /**
- * Record that a tool has answered this keystroke, so the later rungs of the Escape
- * ladder stand down. A tool claims only when it actually did something: cancelling
- * an open run claims, pressing Escape at rest does not.
+ * Record that a tool has taken this keystroke, which keeps the editor's shortcuts and the
+ * later rungs of the Escape ladder off the key. The shortcuts listen before the tools do, so
+ * a tool that must win over one claims in the capture phase.
  */
 export function claimKeystroke(event: KeyboardEvent): void {
   claimedKeystrokes.add(event)

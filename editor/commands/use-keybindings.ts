@@ -7,13 +7,15 @@ import { isMacPlatform } from './keybinding'
 
 /**
  * Run the matching enabled command on keydown, ignoring keystrokes a focused
- * control owns or an armed tool has already claimed. The browser default of a matched keystroke is prevented in the
- * capture phase on the window, so a chord the editor binds never reaches the
- * browser even when an open dialog holds the keystroke back; the command itself
- * runs in the bubble phase, where such a dialog can stop it. A keystroke the
- * focused control owns, or one that no enabled command binds, keeps its default.
- * The set is also published to the palette, so the palette lists the same
- * commands the keys run rather than assembling a second list of its own.
+ * control owns or an armed tool has already claimed. The browser default of a
+ * matched keystroke is prevented in the capture phase on the window, so a chord
+ * the editor binds never reaches the browser even when an open dialog holds the
+ * keystroke back; the command itself runs in the bubble phase, where such a
+ * dialog can stop it. A claimed keystroke that a command binds has its default
+ * prevented too, since only the run checks the claim. A keystroke the focused
+ * control owns, or one that no enabled command binds, keeps its default. The set
+ * is also published to the palette, so the palette lists the same commands the
+ * keys run rather than assembling a second list of its own.
  *
  * The listeners attach in a layout effect, in the commit that puts the editor on the
  * page. A passive effect runs only after the browser paints, and on a busy machine
