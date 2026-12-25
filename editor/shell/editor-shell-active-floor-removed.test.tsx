@@ -71,6 +71,20 @@ describe('EditorShell when the active floor is removed', () => {
     await waitFor(() => expect(toldToTheUser()).toContain(REMOVED_MESSAGE))
   })
 
+  it('stops saying that a floor is shown once another undo removes that floor too', async () => {
+    const { session } = await renderOnTheLastAddedFloor('Upper', 'Attic')
+
+    act(() => {
+      session.undo()
+    })
+    act(() => {
+      session.undo()
+    })
+
+    await waitFor(() => expect(toldToTheUser()).toContain(REMOVED_MESSAGE))
+    expect(toldToTheUser()).not.toContain('Now showing Upper')
+  })
+
   it('edits and pastes on the floor that is shown, not on the first floor', async () => {
     const { user, session } = await renderOnTheLastAddedFloor('Upper', 'Attic')
     act(() => {
