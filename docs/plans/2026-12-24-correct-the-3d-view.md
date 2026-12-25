@@ -22,7 +22,21 @@
 - ADR number: only ADR-0322. If a second record seems needed, stop and report.
 - The test author works from the signatures, the cases, and the facts in this plan, and does not read the implementation.
 
-## Facts this plan relies on (from reading the code on this branch, 2026-12-24; nothing was run)
+## Order and base
+
+This plan is built on `main` at 3ccbd79c9 and ships in version 0.5.1, before the 0.6.0 work. No cycle waits for another branch, and nothing named here exists only on a 0.6.0 branch. What those branches have to do later is in "For the 0.6.0 branches" near the end.
+
+Task 3 follows Task 2. The other tasks do not depend on each other; build them in their order.
+
+`docs/plans/2026-12-24-correct-walls-and-openings.md` is built at the same time in another worktree, and both end in one pull request.
+
+- The only source file that both change is `core/index.ts`. Here it is Tasks 2, 3, 4, and 6; there it is Tasks 3, 4, 7, and 8. Put each new export beside the other exports of its module, so the lines stay apart.
+- Both change what the scene pictures show. Take the pictures in `e2e/tests/scene-visual-regression.spec.ts-snapshots/` once, after both are in the joint branch.
+- Task 9 there (the walker at a door in a thick wall) goes into the joint branch before Task 6 here. Task 6 puts the near plane inside the 250 mm that the walker keeps, and only that task makes 250 mm certain at every jamb. No other cycle of one plan waits for the other. If in doubt, merge the plan of walls and openings first.
+
+One more file meets another correction of 0.5.1: `editor/plan/keyboard-guard.ts`, Task 9 here and the Space key that pans (`2026-12-24-correct-selection-and-drawing-tools.md`). Here the two guards move to `bridge/react/text-entry.ts`; the later one merges by hand.
+
+## Facts this plan relies on (from reading `main` at 3ccbd79c9; nothing was run)
 
 - All ten drafts are right about the code. None is left out.
 - `basePaintedParameters` (`engine/materials/surface-material-provider.ts`) takes the depth bias of the `top` role from the role table and nothing else, so a finished roof is one-sided. Both material providers use it.
@@ -57,7 +71,7 @@
   - A finished surface of role `reveal`, `slabBase`, and `top` has the depth bias of its role (`polygonOffset`, factor, and units equal to the unfinished material).
   - The color and `name` of the finished material are as today: the finish color, and the role as the name.
 - **Sweeps and fixtures in the same RED step:** none expected. Grep `polygonOffset` and `side` in `engine/materials/*.test.ts` for an assertion that a painted material lacks them.
-- **GREEN approach:** `basePaintedParameters` starts from `roleMaterialParameters(role)` and puts the finish color and the name over it. Remove the special case for `top`. The finish parameters are spread after it, so roughness and sheen still win. If the slab depth helper has no other caller in the file, drop its import.
+- **GREEN approach:** `basePaintedParameters` starts from `roleMaterialParameters(role)` and puts the finish color and the name over it. Remove the special case for `top`. The finish parameters are spread after it, so roughness and sheen still win. If the slab depth helper has no other caller in the file, drop its import. Finished materials are cached by surface and not by role, and the comment on `imageMaterial` says that the roles of one surface differ only in name. That stays true on `main`: the roles that share a surface (the linings of a gutter; the trim of a porch with its beams and gable walls) set neither sides nor a bias. Correct the comment: they also have to agree in sides, bias, and blending.
 - **Commits:** `test: expect a finished roof to show and to be picked from below` / `fix: draw a finished surface on the sides and at the depth its role asks for`
 - [ ] RED, GREEN, BLUE
 
@@ -65,7 +79,7 @@
 
 - **Behavior:** decision 1. A gable wall node lists convex parts of its ground strip, each corner with its own bottom and top.
 - **Test file:** `core/scene/roof-gable-wall-parts.test.ts` (new).
-- **Implementer may touch:** new `core/roof/gable-wall-parts.ts`; `core/scene/roof-gable-walls.ts`; `core/scene/roof-scene-node.ts` (pass the bodies on); `core/roof/roof-hidden-regions.ts` only to export `clipBelow` and its `HeightComparison` (`eaveHeightPlane` and `HeightPlane` are exported already); `core/roof/joined-gable-end-walls.ts` only to export `leavesWallTo` and `holds`; `core/index.ts` (type exports).
+- **Implementer may touch:** new `core/roof/gable-wall-parts.ts`; `core/scene/roof-gable-walls.ts`; `core/scene/roof-scene-node.ts` (pass the bodies on); `core/roof/roof-hidden-regions.ts` only to export `clipBelow` and its `HeightComparison`, and to add `heightPlaneAt` (`eaveHeightPlane` and `HeightPlane` are exported already); `core/roof/joined-gable-end-walls.ts` only to export `leavesWallTo` and `holds`; `core/index.ts` (type exports).
 - **Public signatures:**
 
   ```ts
@@ -89,7 +103,7 @@
   }
   ```
 
-  The node comes from `roofSceneNode(roof, floor, joined?)`, from `createSceneGraphDeriver()(project)`, and for a porch from `porchRoofNode(porch, floor)`. Samples: `sampleRoof(kinds, overrides)`, `SHED_KINDS`, `GABLE_KINDS` in `core/roof/roof-samples-test-support.ts` (10000 by 6000 mm, plate 2700, pitch 0.5).
+  `outsideFallback?: SurfaceRef` stays as it is on `main`. The node comes from `roofSceneNode(roof, floor, joined?)`, from `createSceneGraphDeriver()(project)`, and for a porch from `porchRoofNode(porch, floor)`. Samples: `sampleRoof(kinds, overrides)`, `SHED_KINDS`, `GABLE_KINDS` in `core/roof/roof-samples-test-support.ts` (10000 by 6000 mm, plate 2700, pitch 0.5).
 
 - **RED cases:**
   - Shed roof, no wall under it (114 mm, centered). The wall on the high side `north` has one part. Its outside corners (y = 6057) have top 5728.5, its inside corners (y = 5943) top 5671.5, every bottom is 2700. The parts under the sloping sides `east` and `west` have equal tops across the thickness.
@@ -103,7 +117,7 @@
   - A gable end with no piece in the elevation (hidden by the other roof, or left to the other body of a shared line) still gives no wall.
   - Porch with a gable roof: parts of 114 mm on the edge line.
 - **Sweeps and fixtures in the same RED step:** hand-built `GableWallNode` objects; grep `centerOffset:` and `gableWalls:` in `core`, `engine`, `bridge`, `editor`. Tests that spread a derived node need nothing.
-- **GREEN approach:** for each piece of the elevation, take the rectangle from `fromMm` to `toMm` over the strip. Collect the own planes, and the bodies whose outline holds the middle of the piece on the edge line, less those that leave the wall (`holds` and `leavesWallTo` from `joined-gable-end-walls.ts`; do not copy the rule). The bottom surface is the plate or the lowest plane of such a body, whichever is highest; the planes run on past the other outline, so half of a wall never drops to the plate. Cut the rectangle by the lines where one surface passes another. Do this on world `HeightPlane`s with `clipBelow` from `roof-hidden-regions.ts`: each plane through `eaveHeightPlane`, the plate as a level plane at the floor elevation plus the plate height, and the host elevation taken off the finished corner heights. Do not use `halfPlaneBelow` between bodies: it knows neither plate height nor floor elevation. `clipBelow` also handles two parallel planes, which `clipConvexPolygon` alone cannot. Where two surfaces are the same plane, own planes included, the first one takes the ground (`sharedIsBelow` is true only for the earlier one), so no part is made twice. Cut away the ground where the top is below the bottom, drop a part that nowhere rises above its bottom by more than `LENGTH_TOLERANCE_MM`, and name the sides by their distance from the edge line. Restricting the parts to the pieces keeps the rule for where a wall stands in one place.
+- **GREEN approach:** for each piece of the elevation, take the rectangle from `fromMm` to `toMm` over the strip. Collect the own planes, and the bodies whose outline holds the middle of the piece on the edge line, less those that leave the wall (`holds` and `leavesWallTo` from `joined-gable-end-walls.ts`; do not copy the rule). The bottom surface is the plate or the lowest plane of such a body, whichever is highest; the planes run on past the other outline, so half of a wall never drops to the plate. Cut the rectangle by the lines where one surface passes another. Do this on world `HeightPlane`s with `clipBelow` from `roof-hidden-regions.ts`: each plane through `eaveHeightPlane`, the plate as a level plane at the floor elevation plus the plate height, and the host elevation taken off the finished corner heights. `heightPlaneAt(plane: HeightPlane, point: Point): number` gives the height of a plane at a point, `plane.base + dot(point, plane.gradient)`; put it right below `HeightPlane`. `roofSceneNode` hands `joined` on to `gableWallNodesOf`. Without it a roof has only its own planes and the plate, which come from `roofBody(roof, floor)`. Do not use `halfPlaneBelow` between bodies: it knows neither plate height nor floor elevation. `clipBelow` also handles two parallel planes, which `clipConvexPolygon` alone cannot. Where two surfaces are the same plane, own planes included, the first one takes the ground (`sharedIsBelow` is true only for the earlier one), so no part is made twice. Cut away the ground where the top is below the bottom, drop a part that nowhere rises above its bottom by more than `LENGTH_TOLERANCE_MM`, and name the sides by their distance from the edge line. Restricting the parts to the pieces keeps the rule for where a wall stands in one place.
 - **Commits:** `test: expect a gable wall to follow the roof planes across its thickness` / `fix: derive the shape of a gable wall across its thickness from the roof planes over it`
 - [ ] RED, GREEN, BLUE
 
@@ -338,13 +352,21 @@
 
 **Browser journeys.** `e2e/tests/scene-camera-presets.spec.ts`: Top down, then an orbit drag, then a walk, has a level horizon. `e2e/tests/scene-navigation.spec.ts`: in split view during a walk, type a room name with the letters w, a, s, d, e, r; the walker and the doors stay, and the name is complete. A second journey imports a missing model file and sees the gray box of the failed model replaced without a reload (a file made for the test). Run `scene-camera-fit`, `scene-camera-controls`, `scene-orbit-pivot-holds`, `scene-furniture-model-swap`, and `journeys/scene-view-switch-keeps-state` as they are.
 
-**Order of the lanes.**
+## For the 0.6.0 branches
 
-- `wall-tops-under-roofs` changes `core/scene/roof-scene-node.ts`, `core/scene/porch-kind.ts` (cache key), and `core/roof/joined-gable-end-walls.ts`, where this plan only exports two functions. Land it first if it is close; the overlap is small. When both are in, correct the sentence of ADR-0297, decision 12, with a note that names ADR-0322. Its rule that no wall stands above the roof can then include gable walls.
-- `cladding-faces` changes `outsideFallback` to `outsideFallbacks` in `core/scene/roof-gable-walls.ts` and one line of `engine/scene/roof-gable-builder.ts`. The later lane takes that line into the new section code.
-- `roof-corrections` changes which edges are gables and none of these files.
-- `porch-finishes` lists a part only when the porch draws it, so an upper porch with no piers offers no Piers row. It edits `bridge/react/scene-selection.tsx`, which this plan leaves alone.
-- `porch-materials`, `porch-gutters`, and `stone-steps` change the porch model and its steps. The overlap is `core/scene/porch-kind.ts` at most.
+They are rebased onto this work later. Read from their commits of 2026-12-25. Each rebase takes these files with care and then runs the new tests of this plan.
+
+- `core/scene/roof-gable-walls.ts`, branch `feat/draw-the-outdoor-faces-of-a-wall`. It replaces `outsideFallback` with the required list `outsideFallbacks` and builds the node in one `return`. Keep that, add `parts`, and leave `pieces` out.
+- `engine/scene/roof-gable-builder.ts`, same branch. Its one changed line, `surfaceDrawnAs(context.paint, [wall.outside, ...wall.outsideFallbacks])`, goes into the new section code. In the tests, `eastWallOnly`, `groupOfRole`, `nameOfGroup`, and `pickFrom` moved to `engine/scene/roof-node-test-support.ts` and two cases to `roof-gable-cladding.test.ts`; carry the changes that Task 3 made to them over there.
+- `core/scene/roof-scene-node.ts`, branches `fix/cut-wall-tops-to-the-roof` (adds `wallCover`) and `feat/add-box-gutters-to-porch-roofs` (a comment). Keep both, and keep `joined` in the call of `gableWallNodesOf`.
+- `core/roof/roof-hidden-regions.ts` and `core/roof/joined-gable-end-walls.ts`, branch `fix/cut-wall-tops-to-the-roof`. It adds the same `heightPlaneAt` in the same place, so one copy goes, and uses it in `otherAlongEdge`. The exports of `clipBelow`, `leavesWallTo`, and `holds` stay.
+- `core/scene/porch-kind.ts`, same branch. It adds `roofLimits` to the cache entry, the context, `isCurrent`, and the call in the deriver. `overStory` goes into the same four places. Keep both.
+- The record of that branch (ADR-0297) says in decision 12 that gable walls do not change because their top lies in the roof plane. That is not so on the high side of a shed and under a gable that is not square. Correct the sentence there and name ADR-0322. After the rebase the top of a gable wall is right, so the planned test that no wall stands above the roof can include gable walls.
+- `core/porch/porch-deck.ts` and `core/porch/porch-deck.test.ts`, branch `feat/choose-porch-materials`. It adds `material` to `PorchDeck`; Task 4 changes the setback of the edge in the same function and the levels in the same test file. The plan for stone steps works on the steps, which keep `grade` and not `base`.
+- `core/scene/porch-scene-node.ts`, branch `feat/finish-a-porch-from-the-inspector`. It changes the types of the surfaces only; `overStory` stays in `PorchNodeContext`. That branch lists a part only when the porch draws it, so an upper porch without piers offers no Piers row.
+- `engine/materials/surface-material-provider.ts`, branch `feat/give-a-room-its-own-finish`. It looks finishes up with `shownSurfaceKey` and rewrites the comments that Task 1 corrects; `basePaintedParameters` is not touched there. Any branch that draws one surface in two roles has to check that they agree in sides, bias, and blending, or put the role into the cache key. The branch of the outdoor faces draws the finish of a story on `exteriorFace` and `interiorFace`, which agree.
+- `fix/correct-gable-ends-and-roof-plan-fill` changes which edges are gables and shares only `core/index.ts` with this plan.
+- Pictures of a 0.6.0 branch are taken again after the rebase. None from before it can be kept for a scene that this plan moves.
 
 ## Open questions and their defaults
 

@@ -80,8 +80,7 @@ mistakes, but some could not be corrected without deciding what the right pictur
    one for each roof plane that is the lowest there, and every corner of a part has its own bottom
    and top height. The bottom is the plate, or the surface of another roof body under the wall where
    that is higher. The derived elevation on the edge line still says where along the edge a wall
-   stands. This corrects a statement in the record for wall tops under a roof (ADR-0297, decision
-   12), which says that the top of a gable wall already lies in the roof plane.
+   stands.
 2. The part list belongs to the scene node, because the thickness comes from the wall under the
    edge. It replaces the row of pieces on the node. The notices keep reading the elevation.
 
@@ -130,8 +129,8 @@ mistakes, but some could not be corrected without deciding what the right pictur
 
 - Lower the whole top of a gable wall to its lowest edge. This hides the fault and leaves a gap
   under the high side.
-- Let the roofing cover the wall by raising the roof. ADR-0297 rejects moving the roof, and the
-  eaves and trim would move with it.
+- Let the roofing cover the wall by raising the roof. The eaves and the trim would move with it, and
+  the plate height would no longer say where the roof stands.
 - Run posts of an upper porch to the ground without a skirt. The posts would stand in front of the
   windows below, in places the user never chose, and would double those of a porch below.
 - Give the porch a field for what carries it. It could be added later. A field now would need a
