@@ -11,12 +11,14 @@ import { mapTargetFloor } from './map-target-floor'
 
 // Moves the start/end of every wall and dimension whose id is in `idSet` through `move`,
 // leaving openings and every unselected entity reference-equal so dirty tracking stays
-// entity-keyed. Always returns a new floor object; only the moved entities are new.
+// entity-keyed. A floor that holds none of them is returned as it is.
 function transformFloorEntities(
   floor: Floor,
   idSet: ReadonlySet<string>,
   move: (point: Point) => Point,
 ): Floor {
+  const isSelected = ({ id }: Wall | Dimension): boolean => idSet.has(id)
+  if (!floor.walls.some(isSelected) && !floor.dimensions.some(isSelected)) return floor
   return {
     ...floor,
     walls: floor.walls.map((wall) => {
@@ -36,7 +38,6 @@ export const ROTATE_ENTITIES = 'floor/rotate-entities'
 export const PASTE_ENTITIES = 'floor/paste-entities'
 
 export interface RotateEntitiesParams {
-  floorId: string
   entityIds: string[]
   pivot: Point
   radians: number
@@ -50,16 +51,14 @@ export interface PasteEntitiesParams {
   bays?: Bay[]
 }
 
-// eslint-disable-next-line max-params -- floor, the entity ids, the pivot, and the angle is the natural signature for rotating a selection
 export function rotateEntities(
-  floorId: string,
   entityIds: string[],
   pivot: Point,
   radians: number,
 ): CommandOf<TransformCommands, typeof ROTATE_ENTITIES> {
   return {
     type: ROTATE_ENTITIES,
-    params: { floorId, entityIds, pivot, radians },
+    params: { entityIds, pivot, radians },
     description: 'Rotate',
   }
 }
@@ -67,7 +66,7 @@ export function rotateEntities(
 const rotateEntitiesHandler: CommandHandler<Project, RotateEntitiesParams> = {
   apply(state, params) {
     const idSet = new Set(params.entityIds)
-    mapTargetFloor(state, params.floorId, (floor) =>
+    state.floors = state.floors.map((floor) =>
       transformFloorEntities(floor, idSet, (point) =>
         rotatePoint(point, params.pivot, params.radians),
       ),
@@ -134,10 +133,12 @@ function midpoint(min: number, max: number): number {
 
 /**
  * Midpoint of the axis-aligned bounding box of every selected wall and dimension
- * endpoint. Returns the origin when the selection has no measurable geometry.
+ * endpoint, on whichever floors they stand. Returns the origin when the selection
+ * has no measurable geometry.
  */
-export function selectionCenter(floor: Floor, entityIds: Iterable<string>): Point {
-  const endpoints = collectSelectedEndpoints(floor, new Set(entityIds))
+export function selectionCenter(floors: readonly Floor[], entityIds: Iterable<string>): Point {
+  const idSet = new Set(entityIds)
+  const endpoints = floors.flatMap((floor) => collectSelectedEndpoints(floor, idSet))
   if (endpoints.length === 0) return { x: 0, y: 0 }
   const xs = endpoints.map((point) => point.x)
   const ys = endpoints.map((point) => point.y)

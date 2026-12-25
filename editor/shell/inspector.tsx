@@ -65,23 +65,21 @@ interface TransformPanelProps {
 }
 
 // The rotate controls for any non-empty selection of transformable entities
-// (walls and dimensions), about the selection center. Openings ride their
-// host wall and rooms are derived, so neither is moved by the transform
-// commands (ADR-0040); an opening-only or room-only selection renders nothing.
+// (walls and dimensions), about the selection center, on whichever floors they
+// stand. Openings ride their host wall and rooms are derived, so neither is moved
+// by the transform commands (ADR-0040); an opening-only or room-only selection
+// renders nothing.
 function TransformPanel({ session, selectedIds }: TransformPanelProps) {
-  const activeFloorId = useActiveFloorId()
-  const floor = activeFloor(session.getProject(), activeFloorId)
   const entityIds = transformableEntityIds(selectedIds)
-  if (floor === undefined || entityIds.length === 0) {
+  if (entityIds.length === 0) {
     return null
   }
   return (
     <section className="inspector__transform">
       <SectionLabel>Transform</SectionLabel>
       <SelectionTransformPanel
-        floorId={floor.id}
         entityIds={entityIds}
-        center={selectionCenter(floor, entityIds)}
+        center={selectionCenter(session.getProject().floors, entityIds)}
         dispatch={session.dispatch}
       />
     </section>
