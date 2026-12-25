@@ -9,3 +9,9 @@ describe('the house with a joint between its stories', () => {
     },
   )
 })
+
+describe('the house with a shed roof over an upper porch', () => {
+  it('resolves shed-roof-upper-porch to itself', () => {
+    expect(resolveHarnessScene('shed-roof-upper-porch')).toBe('shed-roof-upper-porch')
+  })
+})
