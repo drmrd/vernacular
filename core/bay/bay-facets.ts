@@ -3,9 +3,9 @@ import { shift } from '../geometry/vector'
 import { normalAlong, pointAlong, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Point, Wall } from '../model/types'
-import { builtinBayTypes, type BayForm } from '../registries/bay-types'
-import { getEntry } from '../registries/registry'
+import type { BayForm } from '../registries/bay-types'
 import { facetWallId } from '../scene/bay-node-id'
+import { bayTypeOf } from './bay-type-named'
 import { bowCorners } from './bow-arc'
 
 /** One facet of a bay as a stretch of wall centerline. */
@@ -34,9 +34,9 @@ interface BaySideAngles {
   readonly end: number | undefined
 }
 
-/** The form that lays out the facets. A type that the registry does not hold is laid out canted. */
+/** The form that lays out the facets. */
 export function bayForm(bay: Bay): BayForm {
-  return getEntry(builtinBayTypes, bay.type)?.form ?? 'canted'
+  return bayTypeOf(bay).form
 }
 
 /**

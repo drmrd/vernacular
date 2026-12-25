@@ -4,6 +4,7 @@ import {
   BAY_KIND_ID,
   builtinBayTypes,
   facetLengths,
+  getEntry,
   preferencesForUnits,
   setBay,
   setBayFacetWindows,
@@ -39,9 +40,9 @@ function BayTypeField({ bay, onChoose }: BayTypeFieldProps): ReactElement {
             {bayType.label}
           </option>
         ))}
-        {Object.hasOwn(builtinBayTypes.entries, bay.type) ? null : (
+        {getEntry(builtinBayTypes, bay.type) === undefined ? (
           <option value={bay.type}>{bay.type}</option>
-        )}
+        ) : null}
       </select>
     </Field>
   )
