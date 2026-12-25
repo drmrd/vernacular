@@ -14,7 +14,12 @@ import {
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildFloorWalls } from './wall-builder'
 import { meshesOf } from './wall-test-support'
-import { roleTriangles, worldAt, worldDirection } from './wall-winding-test-support'
+import {
+  roleTriangles,
+  worldAt,
+  worldDirection,
+  type WorldTriangle,
+} from './wall-winding-test-support'
 
 const START = { x: 137.3, y: -55.1 }
 const THICKNESS = 114
@@ -38,8 +43,14 @@ const stepFrom = (from: Point, degrees: number, distance: number): Point => ({
   y: from.y + heading(degrees).y * distance,
 })
 
+const SASH = { type: 'double-hung-window', width: WINDOW_WIDTH }
+
 /** Wall `w` leaves {@link START} at `degrees`; windows stand at the stored `positions`. */
-function house(walls: Wall[], positions: readonly number[], width = WINDOW_WIDTH): Project {
+function house(
+  walls: Wall[],
+  positions: readonly number[],
+  window: { type: string; width: number; height?: number } = SASH,
+): Project {
   const project = createEmptyProject({
     name: 'House',
     units: 'metric',
@@ -47,7 +58,7 @@ function house(walls: Wall[], positions: readonly number[], width = WINDOW_WIDTH
     appVersion: '0.0.0',
   })
   const openings = positions.map((position) =>
-    createOpening({ type: 'double-hung-window', hostWallId: 'w', position, width }),
+    createOpening({ ...window, hostWallId: 'w', position }),
   )
   project.floors = [{ ...createFloor('Ground', { id: 'g', walls }), openings }]
   return project
@@ -56,11 +67,21 @@ function house(walls: Wall[], positions: readonly number[], width = WINDOW_WIDTH
 const turnedWall = (degrees: number, length: number, thickness: number): Wall =>
   createWall(START, stepFrom(START, degrees, length), { id: 'w', thickness })
 
+/** `wall` with a second wall as thick as it turning off the corner at its `end`. */
+function withCornerAt(end: string, wall: Wall, degrees: number): Wall[] {
+  const corner = end === 'end' ? wall.end : wall.start
+  const next = createWall(corner, stepFrom(corner, degrees + 90, 2000), {
+    id: 'next',
+    thickness: wall.thickness,
+  })
+  return [wall, next]
+}
+
 /**
- * What wall `w` of the built house draws: the area of each long face, and of all
- * reveals. The end caps draw with a face role too, so a face is read off its plane.
+ * The triangles wall `w` of the built house draws, and how far along the wall a
+ * point lies. The end caps draw with a face role too, so a face is read off its plane.
  */
-function areasOfTurnedWall(project: Project, degrees: number) {
+function builtTurnedWall(project: Project, degrees: number) {
   const { walls, openings } = deriveSceneGraph(project)
   const group = buildFloorWalls({ walls, openings, materials: new NeutralMaterialProvider() })
   group.updateMatrixWorld(true)
@@ -70,7 +91,7 @@ function areasOfTurnedWall(project: Project, degrees: number) {
   const origin = worldAt(START, 0)
   const halfThickness = walls.find((wall) => wall.id === 'wall:w')!.thickness / 2
   const offset = (corner: THREE.Vector3) => corner.clone().sub(origin).dot(across)
-  const areaOf = (role: string, onFaceOnly: boolean) =>
+  const trianglesOf = (role: string, onFaceOnly: boolean) =>
     meshes
       .flatMap((mesh) => roleTriangles(mesh, role))
       .filter(({ corners }) => {
@@ -79,11 +100,21 @@ function areasOfTurnedWall(project: Project, degrees: number) {
         if (Math.abs(Math.abs(first) - halfThickness) > ON_PLANE_MM) return false
         return corners.every((corner) => Math.abs(offset(corner) - first) < ON_PLANE_MM)
       })
-      .reduce((sum, { corners: [a, b, c] }) => sum + new THREE.Triangle(a, b, c).getArea(), 0)
+  const distanceAlong = (corner: THREE.Vector3) =>
+    corner.clone().sub(origin).dot(worldDirection(along))
+  return { trianglesOf, distanceAlong }
+}
+
+const areaOf = (triangles: readonly WorldTriangle[]) =>
+  triangles.reduce((sum, { corners: [a, b, c] }) => sum + new THREE.Triangle(a, b, c).getArea(), 0)
+
+/** The area of each long face of wall `w`, and of all its reveals. */
+function areasOfTurnedWall(project: Project, degrees: number) {
+  const { trianglesOf } = builtTurnedWall(project, degrees)
   return {
-    interior: areaOf('interiorFace', true),
-    exterior: areaOf('exteriorFace', true),
-    reveal: areaOf('reveal', false),
+    interior: areaOf(trianglesOf('interiorFace', true)),
+    exterior: areaOf(trianglesOf('exteriorFace', true)),
+    reveal: areaOf(trianglesOf('reveal', false)),
   }
 }
 
@@ -113,13 +144,9 @@ describe('a window kept at an end of a shortened wall that is not parallel to an
     const { end, stored, length, width } = row
     const degrees = 35
     const wall = turnedWall(degrees, length, CORNER_THICKNESS)
-    const corner = end === 'end' ? wall.end : wall.start
-    const next = createWall(corner, stepFrom(corner, degrees + 90, 2000), {
-      id: 'next',
-      thickness: CORNER_THICKNESS,
-    })
+    const walls = withCornerAt(end, wall, degrees)
 
-    const areas = areasOfTurnedWall(house([wall, next], [stored], width), degrees)
+    const areas = areasOfTurnedWall(house(walls, [stored], { ...SASH, width }), degrees)
 
     // Each face ends where the miter puts it, half a wall short of the corner inside
     // and past it outside, and so does its hole.
@@ -132,6 +159,41 @@ describe('a window kept at an end of a shortened wall that is not parallel to an
       reveal: closeTo(lined),
     })
   })
+})
+
+describe('a window with a curved head kept at a mitered corner of its wall', () => {
+  const LENGTH = 2500
+  const DEGREES = 35
+  const MITER_REACH = CORNER_THICKNESS / 2
+  // Each area is the face up to the miter, 2350 by 2438 mm, less the window outline
+  // with every point past the miter brought onto it.
+  const HEADS = [
+    { type: 'round-top-window', height: 1400, interiorArea: 4_735_440 },
+    { type: 'arched-window', height: 1500, interiorArea: 4_644_601 },
+    { type: 'lancet-window', height: 1800, interiorArea: 4_521_421 },
+  ]
+  const CASES = HEADS.flatMap((head) => [
+    { ...head, end: 'start', stored: 0 },
+    { ...head, end: 'end', stored: 4000 },
+  ])
+
+  it.each(CASES)(
+    'does not fold the inner face past the miter: $type at the $end',
+    ({ type, height, interiorArea, end, stored }) => {
+      const walls = withCornerAt(end, turnedWall(DEGREES, LENGTH, CORNER_THICKNESS), DEGREES)
+      const project = house(walls, [stored], { type, width: WINDOW_WIDTH, height })
+
+      const { trianglesOf, distanceAlong } = builtTurnedWall(project, DEGREES)
+      const face = trianglesOf('interiorFace', true)
+      const along = face.flatMap(({ corners }) => corners.map(distanceAlong))
+      const nearest = end === 'start' ? Math.min(...along) : LENGTH - Math.max(...along)
+
+      expect({ area: areaOf(face), nearest }).toEqual({
+        area: closeTo(interiorArea),
+        nearest: expect.closeTo(MITER_REACH, 1) as number,
+      })
+    },
+  )
 })
 
 describe('windows that share a jamb on a wall that is not parallel to an axis', () => {
