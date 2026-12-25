@@ -16,6 +16,7 @@ import { openingDragPosition } from './opening-drag'
 import { isClickTarget, type ClickTargetAt } from './plan-click-target'
 import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
@@ -27,6 +28,8 @@ interface OpeningEditingDeps {
   selectedOpening: OpeningSceneNode | null
   /** The element that a click at a point selects. */
   clickTargetAt: ClickTargetAt
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt?: PlanSelection['clickAt']
   viewport: Viewport
   /** A change of the tool or of the active floor discards a drag in progress. */
   scope: DragScope
@@ -82,6 +85,7 @@ export function useOpeningEditing({
   session,
   selectedOpening,
   clickTargetAt,
+  clickAt,
   viewport,
   scope,
 }: OpeningEditingDeps): PlanDragHandlers {
@@ -96,6 +100,7 @@ export function useOpeningEditing({
         ? resolveMoveTarget(session.getProject(), selectedOpening)
         : null,
     step: moveStep,
+    click: clickAt,
     ...useDragRefusal(),
   }).handlers
 }

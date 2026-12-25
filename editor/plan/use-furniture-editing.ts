@@ -3,6 +3,7 @@ import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { isClickTarget, type ClickTargetAt } from './plan-click-target'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
@@ -14,6 +15,8 @@ interface FurnitureEditingDeps {
   selectedFurniture: FurnitureInstance | null
   /** The element that a click at a point selects. */
   clickTargetAt: ClickTargetAt
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt?: PlanSelection['clickAt']
   // The floor the move targets (the active floor); null before any floor is selected.
   activeFloorId: string | null
   /** A change of the tool, or of the active floor, discards a drag in progress. */
@@ -64,5 +67,6 @@ export function useFurnitureEditing(deps: FurnitureEditingDeps): PlanDragHandler
         ? { instance: selectedFurniture, grab: press }
         : null,
     step,
+    click: deps.clickAt,
   }).handlers
 }

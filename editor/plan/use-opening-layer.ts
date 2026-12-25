@@ -10,6 +10,7 @@ import { useOpeningEditing } from './use-opening-editing'
 import { useOpeningPlacement, type OpeningPlacement } from './use-opening-placement'
 import { useOpeningResizing, type OpeningResizing } from './use-opening-resizing'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import type { Viewport } from './viewport'
 
 export interface OpeningLayerDeps {
@@ -19,6 +20,8 @@ export interface OpeningLayerDeps {
   selectableGraph: SceneGraph
   /** The element that a click at a point selects. */
   clickTargetAt: ClickTargetAt
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt: PlanSelection['clickAt']
   tool: ToolId
   viewport: Viewport
   selectedIds: ReadonlySet<string>
@@ -44,22 +47,12 @@ export interface OpeningLayer {
  * from the shared opening-tool context. Keeps the controller within the
  * function-length budget; glue like the layer it parallels.
  */
-export function useOpeningLayer({
-  session,
-  graph,
-  selectableGraph,
-  clickTargetAt,
-  tool,
-  viewport,
-  selectedIds,
-  preferences,
-  selection,
-  activeFloorId,
-}: OpeningLayerDeps): OpeningLayer {
+export function useOpeningLayer(deps: OpeningLayerDeps): OpeningLayer {
+  const { session, graph, tool, viewport, selectedIds, preferences, selection } = deps
   const { placementType } = useOpeningTool()
-  const selectedOpening = singleSelectedOpening(tool, selectedIds, selectableGraph)
-  const scope = { tool, activeFloorId }
-  const editing = useOpeningEditing({ session, selectedOpening, clickTargetAt, viewport, scope })
+  const selectedOpening = singleSelectedOpening(tool, selectedIds, deps.selectableGraph)
+  const scope = { tool, activeFloorId: deps.activeFloorId }
+  const editing = useOpeningEditing({ ...deps, selectedOpening, scope })
   const resizing = useOpeningResizing({
     session,
     selectedOpening,

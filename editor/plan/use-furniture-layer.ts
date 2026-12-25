@@ -12,6 +12,7 @@ import { toDrawableFurniture } from './drawable-furniture'
 import { armedUnderTool, useFurniturePlacement } from './furniture-placement-context'
 import { useFurnitureEditing } from './use-furniture-editing'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useFurnitureKeyboard } from './use-furniture-keyboard'
 import { usePlaceFurniture } from './use-furniture-placement'
 import { furnitureGhostAt } from './place-furniture'
@@ -33,6 +34,8 @@ export interface FurnitureLayerDeps {
   selectable: readonly FurnitureInstance[]
   /** The element that a click at a point selects. */
   clickTargetAt: ClickTargetAt
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt: PlanSelection['clickAt']
   selectedIds: ReadonlySet<string>
   selection: SelectionStore
 }

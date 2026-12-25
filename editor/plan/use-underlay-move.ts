@@ -4,6 +4,7 @@ import type { ToolId } from '../tools/active-tool-context'
 import type { ClickTargetAt } from './plan-click-target'
 import { underlayMoveCommand, type UnderlayMoveDrag } from './underlay-move-drag'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
@@ -12,6 +13,8 @@ interface UnderlayMoveDeps {
   graph: SceneGraph
   /** The element that a click at a point selects. */
   clickTargetAt: ClickTargetAt
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt?: PlanSelection['clickAt']
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
@@ -58,5 +61,6 @@ export function useUnderlayMove(deps: UnderlayMoveDeps): UnderlayMove {
       return underlayId === null ? null : { origin: press, underlayId }
     },
     step,
+    click: deps.clickAt,
   }).handlers
 }

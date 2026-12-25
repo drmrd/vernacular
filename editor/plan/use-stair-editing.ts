@@ -3,6 +3,7 @@ import type { EditorSession } from '../../bridge'
 import { stairMoveCommand } from './move-stair'
 import { isClickTarget, type ClickTargetAt } from './plan-click-target'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
@@ -14,6 +15,8 @@ interface StairEditingDeps {
   selectedStair: StairSceneNode | null
   /** The element that a click at a point selects. */
   clickTargetAt: ClickTargetAt
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt?: PlanSelection['clickAt']
   viewport: Viewport
   /** A change of the tool or of the active floor discards a drag in progress. */
   scope: DragScope
@@ -37,7 +40,7 @@ function stairStep(drag: StairDrag, at: Point): DragStep<StairDrag> {
  * from the grab point, and the release commits the move as one undo step.
  */
 export function useStairEditing(deps: StairEditingDeps): PlanDragHandlers {
-  const { session, selectedStair, clickTargetAt, viewport, scope } = deps
+  const { session, selectedStair, clickTargetAt, clickAt, viewport, scope } = deps
   return useTransactionDrag<StairDrag>({
     session,
     description: DESCRIPTION,
@@ -48,5 +51,6 @@ export function useStairEditing(deps: StairEditingDeps): PlanDragHandlers {
         ? { stair: selectedStair, grab: press }
         : null,
     step: stairStep,
+    click: clickAt,
   }).handlers
 }

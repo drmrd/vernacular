@@ -27,6 +27,7 @@ import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
 import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
+import type { PlanSelection } from './use-plan-selection'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
 
@@ -43,6 +44,8 @@ interface SelectionMoveDeps {
   preferences: UnitPreferences
   /** A change of the active floor discards a move in progress. */
   activeFloorId: string | null
+  /** Acts on a press that is released before it becomes a drag. */
+  clickAt?: PlanSelection['clickAt']
 }
 
 export interface SelectionMove extends PlanDragHandlers {
@@ -150,6 +153,7 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
     scope: { tool: deps.tool, activeFloorId: deps.activeFloorId },
     grab: useGrabSelection(deps),
     step,
+    click: deps.clickAt,
     ...useDragRefusal(),
   })
   return { ghost: held?.ghost ?? NO_GHOST, readout: held?.readout, ...handlers }

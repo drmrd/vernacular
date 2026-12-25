@@ -302,11 +302,13 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     hiddenNodeIds,
     preferences,
     activeFloorId,
+    clickAt: planSelection.clickAt,
   })
   const underlayMove = useUnderlayMove({
     session,
     graph: selectableGraph,
     clickTargetAt,
+    clickAt: planSelection.clickAt,
     selectedIds,
     tool,
     viewport,
@@ -370,6 +372,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     graph,
     selectableGraph,
     clickTargetAt,
+    clickAt: planSelection.clickAt,
     tool,
     viewport,
     selectedIds,
@@ -385,6 +388,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     furniture,
     selectable: isOnLayer(FURNITURE_KIND_ID, layer) ? furniture : [],
     clickTargetAt,
+    clickAt: planSelection.clickAt,
     selectedIds,
     selection,
   })
@@ -393,6 +397,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     session,
     selectedStair: singleSelectedStair(tool, selectedIds, selectableGraph.stairs),
     clickTargetAt,
+    clickAt: planSelection.clickAt,
     viewport,
     scope: { tool, activeFloorId },
   })
