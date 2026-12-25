@@ -1,0 +1,166 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyProject } from '../../core'
+import { treeOf } from '../../storage/documents/document-store-test-kit'
+import { soundProject } from '../../tests/storage/conformance/conformance-documents'
+import { settle } from '../autosave/save-gate-test-kit'
+import { listRecoveryCopies } from '../flows/recovery-copies'
+import { restoreSnapshot } from '../flows/restore-snapshot'
+import { listProjectCards } from '../projects/project-cards'
+import {
+  failureOf,
+  handleOf,
+  openOrThrow,
+  storedProject,
+  workspaceRequest,
+} from './handle-test-kit'
+import type { TestPorts } from './handle-test-kit'
+import type { DocumentHandle, HandleNotice, OpenRequest } from './handle-types'
+import {
+  INTERRUPTED_ID,
+  PLAN_PATH,
+  SNAPSHOT_PATH,
+  SNAPSHOT_TIME,
+  portsAfterAnInterruptedSave,
+} from './interrupted-first-save-test-kit'
+
+const NOT_JSON = new TextEncoder().encode('{ not json')
+
+const create = () =>
+  createEmptyProject({ name: 'New', units: 'metric', period: 'modern', appVersion: '0.0.0' })
+
+/** The request of the start for the interrupted project. */
+const startRequest: OpenRequest = { ...workspaceRequest(INTERRUPTED_ID), create }
+
+/** The request of a click on its card. */
+const cardRequest = workspaceRequest(INTERRUPTED_ID)
+
+beforeEach(() => {
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+/** Saves the open project and expects an ordinary first save: no trace of the empty file. */
+async function expectAnOrdinaryFirstSave(ports: TestPorts, handle: DocumentHandle): Promise<void> {
+  const notices: HandleNotice[] = []
+  handle.onNotice((notice) => notices.push(notice))
+
+  expect(await handle.save()).toEqual({ ok: true })
+  await settle()
+
+  expect((await storedProject(ports.workspace, INTERRUPTED_ID)).meta.name).toBe('New')
+  expect(await ports.root.list(`${INTERRUPTED_ID}/.house-backups`)).toEqual([])
+  expect(notices).not.toContain('unreadable-file-replaced')
+  const [card] = await listProjectCards(ports, INTERRUPTED_ID)
+  expect(card?.preview).not.toBe('did-not-open')
+  expect((await ports.index.get(INTERRUPTED_ID))?.lastOpen.opened).toBe(true)
+}
+
+/** Passes each removal of the plan file to `onRemoval`, and every other removal through. */
+function onPlanRemoval(ports: TestPorts, onRemoval: (remove: () => Promise<void>) => unknown) {
+  const remove = ports.root.removeFile.bind(ports.root)
+  ports.root.removeFile = async (path) => {
+    if (path !== PLAN_PATH) return remove(path)
+    await onRemoval(() => remove(path))
+  }
+}
+
+describe('the open that the start asks for after an interrupted first save', () => {
+  it('offers the snapshot, and a restore gives its floors', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+
+    const handle = await openOrThrow(ports, startRequest)
+
+    expect(await handle.snapshots.isRecoverable()).toBe(true)
+    expect(await handle.snapshots.restorableCopyTime()).toBe(SNAPSHOT_TIME)
+    const restored = handleOf(await restoreSnapshot(handle))
+    expect(restored.session.getProject().floors).toEqual(soundProject().floors)
+  })
+
+  it('saves for the first time like a project that was never saved', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+
+    const handle = await openOrThrow(ports, startRequest)
+
+    await expectAnOrdinaryFirstSave(ports, handle)
+  })
+
+  it('removes the empty plan file while it holds the lock of the project', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+    const lockHeldAtRemoval: boolean[] = []
+    onPlanRemoval(ports, async (remove) => {
+      lockHeldAtRemoval.push((await ports.locks.heldIds()).has(INTERRUPTED_ID))
+      await remove()
+    })
+
+    await openOrThrow(ports, startRequest)
+
+    expect(lockHeldAtRemoval).toEqual([true])
+    expect(await ports.root.readFile(PLAN_PATH)).toBeUndefined()
+  })
+
+  it('still offers the recovery, and saves as usual, when the empty plan file cannot be removed', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+    let removals = 0
+    onPlanRemoval(ports, () => {
+      removals += 1
+      return Promise.reject(new Error('the file cannot be removed'))
+    })
+
+    const handle = await openOrThrow(ports, startRequest)
+
+    expect(removals).toBe(1)
+    expect(await handle.snapshots.restorableCopyTime()).toBe(SNAPSHOT_TIME)
+    await expectAnOrdinaryFirstSave(ports, handle)
+  })
+})
+
+describe('a click on the card of a project whose first save was interrupted', () => {
+  it('does not open, lists the snapshot as a recovery copy, and removes nothing', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+    const before = await treeOf(ports.root)
+
+    expect(await failureOf(ports, cardRequest)).toMatchObject({ kind: 'did-not-open' })
+
+    const listed = await listRecoveryCopies(ports, INTERRUPTED_ID)
+    expect(listed).toMatchObject({ ok: true, copies: [{ path: SNAPSHOT_PATH }] })
+    expect(await treeOf(ports.root)).toEqual(before)
+  })
+})
+
+describe.each([
+  ['no snapshot', undefined],
+  ['only an empty snapshot', new Uint8Array()],
+  ['only a snapshot that does not decode', NOT_JSON],
+])('an empty plan file with %s', (_label, snapshot) => {
+  it.each([
+    ['the start', startRequest],
+    ['a click on the card', cardRequest],
+  ])('does not open for %s, and no file changes', async (_from, request) => {
+    const ports = await portsAfterAnInterruptedSave()
+    await ports.root.removeFile(`${INTERRUPTED_ID}/${SNAPSHOT_PATH}`)
+    if (snapshot !== undefined) {
+      await ports.root.writeFile(`${INTERRUPTED_ID}/${SNAPSHOT_PATH}`, snapshot)
+    }
+    const before = await treeOf(ports.root)
+
+    expect(await failureOf(ports, request)).toMatchObject({ kind: 'did-not-open' })
+
+    expect(await treeOf(ports.root)).toEqual(before)
+    expect(await ports.root.readFile(PLAN_PATH)).toEqual(new Uint8Array())
+  })
+})
+
+describe('a plan file that has bytes and is not JSON, beside a snapshot', () => {
+  it('does not open for the start, and no file changes', async () => {
+    const ports = await portsAfterAnInterruptedSave()
+    await ports.root.writeFile(PLAN_PATH, NOT_JSON)
+    const before = await treeOf(ports.root)
+
+    expect(await failureOf(ports, startRequest)).toMatchObject({ kind: 'did-not-open' })
+
+    expect(await treeOf(ports.root)).toEqual(before)
+  })
+})

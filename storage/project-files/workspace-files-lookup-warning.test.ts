@@ -36,7 +36,11 @@ async function rootWithTwoNeverSavedProjects(): Promise<InMemoryDirectory> {
 /** Test support: passes every call through, but rejects each member whose path the predicate picks. */
 function failingUnder(
   inner: DirectoryPort,
-  fails: { reads?: (path: string) => boolean; lists?: (prefix: string) => boolean },
+  fails: {
+    reads?: (path: string) => boolean
+    lists?: (prefix: string) => boolean
+    sizes?: (path: string) => boolean
+  },
 ): DirectoryPort {
   return {
     readFile: (path) =>
@@ -46,7 +50,8 @@ function failingUnder(
     list: (prefix) => (fails.lists?.(prefix) ? Promise.reject(LOOKUP_FAILURE) : inner.list(prefix)),
     modifiedAt: (path) => inner.modifiedAt(path),
     removeTree: (prefix) => inner.removeTree(prefix),
-    byteLengthOf: (path) => inner.byteLengthOf(path),
+    byteLengthOf: (path) =>
+      fails.sizes?.(path) ? Promise.reject(LOOKUP_FAILURE) : inner.byteLengthOf(path),
   }
 }
 
@@ -118,6 +123,21 @@ describe('recoverableProjects when the lookup of a never-saved project fails', (
       Uint8Array.of(1),
     )
     const failing = failingUnder(root, { reads: (path) => path.includes('/recovered-') })
+
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
+
+    expect(projects.map((project) => project.id)).toEqual([HEALTHY_ID])
+    expectOneWarningNamingTheBrokenProject()
+  })
+
+  it('warns once and leaves out only the project whose plan file size cannot be read', async () => {
+    silenceWarnings()
+    const root = await rootWithTwoNeverSavedProjects()
+    await root.writeFile(`${BROKEN_ID}/vernacular.json`, new Uint8Array())
+    await root.writeFile(`${HEALTHY_ID}/vernacular.json`, new Uint8Array())
+    const failing = failingUnder(root, {
+      sizes: (path) => path === `${BROKEN_ID}/vernacular.json`,
+    })
 
     const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
