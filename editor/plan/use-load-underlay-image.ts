@@ -63,17 +63,34 @@ async function persistUnderlayBytes(
   }
 }
 
-// A store that cannot answer does not count as missing the bytes, so the load goes on as a
-// first load does and the put that follows shows whether the store works.
-async function isDecodedButUnstored(
+type StoreAnswer = 'stored' | 'missing' | 'unknown'
+
+async function askStore(assets: AssetCache, contentHash: string): Promise<StoreAnswer> {
+  try {
+    return (await assets.has(contentHash)) ? 'stored' : 'missing'
+  } catch {
+    return 'unknown'
+  }
+}
+
+interface StoreOutcome {
+  isStored: boolean
+  /** An earlier load decoded the image, and its bytes did not reach the store. */
+  wasLeftUnstored: boolean
+}
+
+// An image that is already stored is not written again: on a full disk that write fails
+// although the stored file stays whole. When the store cannot answer, a failed put shows
+// that the bytes are not there.
+async function storeImageBytes(
   { cache, assets }: LoadImageDeps,
   contentHash: string,
-): Promise<boolean> {
-  try {
-    return cache.has(contentHash) && !(await assets.has(contentHash))
-  } catch {
-    return false
-  }
+  bytes: ArrayBuffer,
+): Promise<StoreOutcome> {
+  const wasDecoded = cache.has(contentHash)
+  const answer = await askStore(assets, contentHash)
+  const isStored = answer === 'stored' || (await persistUnderlayBytes(assets, contentHash, bytes))
+  return { isStored, wasLeftUnstored: wasDecoded && (answer === 'missing' || !isStored) }
 }
 
 function floorShowsImage(session: EditorSession, floorId: string, contentHash: string): boolean {
@@ -109,9 +126,8 @@ export async function loadImageFile(file: File, deps: LoadImageDeps): Promise<vo
     const bytes = await file.arrayBuffer()
     const contentHash = await sha256Hex(bytes)
     const bitmap = await createImageBitmap(new Blob([bytes], { type: file.type }))
-    const wasLeftUnstored = await isDecodedButUnstored(deps, contentHash)
+    const { isStored, wasLeftUnstored } = await storeImageBytes(deps, contentHash, bytes)
     deps.cache.set(contentHash, bitmap)
-    const isStored = await persistUnderlayBytes(deps.assets, contentHash, bytes)
     if (wasLeftUnstored && floorShowsImage(deps.session, floorId, contentHash)) {
       if (!isStored) deps.notify(UNSTORED_IMAGE_MESSAGE)
       return
