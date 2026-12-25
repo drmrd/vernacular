@@ -491,7 +491,7 @@ Gaps found on the way that are not in this inventory, because nothing in the edi
 
 **Decision (owner item 6).** Opening a plan that breaks a rule succeeds. It lists what breaks which rule and changes nothing.
 
-`ruleBreaksOf(project)` in `core/model/` calls the functions that the handlers refuse by and returns a list of `{ rule, message, elements }`, with element references. `createDocumentHandle` calls it once for each new handle, after the migrations. It keeps the list as `DocumentHandle.ruleBreaks` and raises one handle notice, `breaks-rules`, when the list is not empty. The list describes the project when it opens, and an edit does not change it. A restored copy gets a new handle, with its own list and notice.
+`ruleBreaksOf(project)` in `core/model/` calls the functions that the handlers refuse by and returns a list of `{ rule, message, elements }`, with element references. One rule, `opening/head-below-wall-top`, is reported and never refused (ADR-0320). `createDocumentHandle` calls it once for each new handle, after the migrations. It keeps the list as `DocumentHandle.ruleBreaks` and raises one handle notice, `breaks-rules`, when the list is not empty. The list describes the project when it opens, and an edit does not change it. A restored copy gets a new handle, with its own list and notice.
 
 What one break stands for:
 
