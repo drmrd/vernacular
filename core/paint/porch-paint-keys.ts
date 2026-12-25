@@ -7,6 +7,7 @@ const PORCH_KEY_KINDS: ReadonlySet<string> = new Set(
     'porch-ceiling': true,
     'porch-roof': true,
     'porch-roof-deck': true,
+    'porch-gutter': true,
     'porch-part': true,
   } satisfies Record<PorchSurfaceRef['kind'], true>),
 )
