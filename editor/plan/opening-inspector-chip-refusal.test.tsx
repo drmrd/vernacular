@@ -7,6 +7,7 @@ import {
   createFloor,
   createOpening,
   createWall,
+  moveOpening,
   resizeOpening,
   setOpeningType,
   type Opening,
@@ -59,23 +60,24 @@ async function showRefusedChip() {
   return { session }
 }
 
+function narrowDoor(session: Awaited<ReturnType<typeof showRefusedChip>>['session']): void {
+  const door = session.getProject().floors[0]!.openings[0]!
+  const size = { width: NARROWER_WIDTH_MM, height: door.height, sillHeight: door.sillHeight }
+  act(() => session.dispatch(resizeOpening('ground', DOOR_ID, size)))
+}
+
+function expectNoRefusal(): void {
+  expect(screen.getByLabelText('Width')).not.toHaveAccessibleDescription()
+  expect(screen.getByLabelText('Width')).not.toHaveAttribute('aria-invalid', 'true')
+}
+
 describe('the sentence of a refused fraction chip', () => {
   it('goes when the opening gets another width', async () => {
     const { session } = await showRefusedChip()
-    const door = session.getProject().floors[0]!.openings[0]!
 
-    act(() =>
-      session.dispatch(
-        resizeOpening('ground', DOOR_ID, {
-          width: NARROWER_WIDTH_MM,
-          height: door.height,
-          sillHeight: door.sillHeight,
-        }),
-      ),
-    )
+    narrowDoor(session)
 
-    expect(screen.getByLabelText('Width')).not.toHaveAccessibleDescription()
-    expect(screen.getByLabelText('Width')).not.toHaveAttribute('aria-invalid', 'true')
+    expectNoRefusal()
   })
 
   it('goes when the opening gets another type', async () => {
@@ -83,7 +85,23 @@ describe('the sentence of a refused fraction chip', () => {
 
     act(() => session.dispatch(setOpeningType('ground', DOOR_ID, 'pocket-door')))
 
-    expect(screen.getByLabelText('Width')).not.toHaveAccessibleDescription()
-    expect(screen.getByLabelText('Width')).not.toHaveAttribute('aria-invalid', 'true')
+    expectNoRefusal()
+  })
+
+  it('does not come back when the change is undone', async () => {
+    const { session } = await showRefusedChip()
+    narrowDoor(session)
+
+    act(() => session.undo())
+
+    expectNoRefusal()
+  })
+
+  it('goes when the opening moves along its wall', async () => {
+    const { session } = await showRefusedChip()
+
+    act(() => session.dispatch(moveOpening('ground', DOOR_ID, 1001)))
+
+    expectNoRefusal()
   })
 })
