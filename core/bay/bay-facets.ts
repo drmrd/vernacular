@@ -95,11 +95,13 @@ function frontRun(bay: Bay): { along: number; out: number } {
   return { along: bay.width - start.reach - end.reach, out: end.depth - start.depth }
 }
 
-/** The distance between the two front corners, negative when the sides cross before the front. */
+/**
+ * The distance between the two front corners. When the sides cross before the front, minus the
+ * length by which they overlap along the wall.
+ */
 export function frontLength(bay: Bay): number {
   const { along, out } = frontRun(bay)
-  const distance = Math.hypot(along, out)
-  return along < 0 ? -distance : distance
+  return along < 0 ? along : Math.hypot(along, out)
 }
 
 /**
