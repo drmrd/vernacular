@@ -64,12 +64,25 @@ export function buildWallPrism(
   footprint: WallFootprint,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const sections = withWallFaceUvs(
-    prismSections(footprint, wallHeight(node), node.id.slice(WALL_NODE_PREFIX.length)),
-    opposingFaceNormals(leftNormal(pathStart(node.path), pathEnd(node.path))),
-    materials,
-  )
-  return buildSectionMesh(sections, materials, node.id)
+  return buildWallSectionMesh(node, wallPrismSections(node, footprint), materials)
+}
+
+/** The sections of the solid prism of `node`, for {@link buildWallSectionMesh}. */
+export function wallPrismSections(
+  node: WallSceneNode,
+  footprint: WallFootprint,
+): GeometrySection[] {
+  return prismSections(footprint, wallHeight(node), node.id.slice(WALL_NODE_PREFIX.length))
+}
+
+/** The mesh of the sections of one piece of wall, with the entity id of `node`. */
+export function buildWallSectionMesh(
+  node: WallSceneNode,
+  sections: GeometrySection[],
+  materials: MaterialProvider,
+): THREE.Mesh {
+  const normals = opposingFaceNormals(leftNormal(pathStart(node.path), pathEnd(node.path)))
+  return buildSectionMesh(withWallFaceUvs(sections, normals, materials), materials, node.id)
 }
 
 /** The square footprint of a free-standing wall: its centerline offset half the

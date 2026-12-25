@@ -24,6 +24,27 @@ export interface OutdoorFace {
   toMm: number
 }
 
+/** A place on one side of a wall, measured along the wall from its start. */
+interface WallSidePlace {
+  wallId: string
+  side: 'left' | 'right'
+  alongMm: number
+}
+
+/** The outdoor face that holds a place on a side of a wall; both ends of a face count as on it. */
+export function outdoorFaceAt(
+  faces: readonly OutdoorFace[],
+  { wallId, side, alongMm }: WallSidePlace,
+): OutdoorFace | undefined {
+  return faces.find(
+    (face) =>
+      face.wallId === wallId &&
+      face.side === side &&
+      face.fromMm <= alongMm &&
+      alongMm <= face.toMm,
+  )
+}
+
 /** A part of a wall between two junctions, with the room on each side of it. */
 interface WallPiece {
   fromJunction: number
