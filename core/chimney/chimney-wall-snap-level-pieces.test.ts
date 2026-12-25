@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
 import { chimneyPoseAgainstWall } from './chimney-wall-snap'
@@ -134,4 +135,28 @@ describe('a chimney stack beside a second wall that comes back after it passes t
       expectFlushAt({ x: 360, y: 130 }, ordered, PAST_THE_FIRST_PIECE_MM)
     },
   )
+})
+
+describe('a chimney stack beside a second wall that flattens out below its far side', () => {
+  const BEND = rotatePoint({ x: 500, y: 0 }, ORIGIN, Math.PI / 3)
+
+  /** The second wall leaves the corner at 60 degrees and goes on rising less after the bend. */
+  const goingOnAt = (degrees: number, verdict: string, x: number) => {
+    const end = rotatePoint({ x: BEND.x + 2500, y: BEND.y }, BEND, (degrees * Math.PI) / 180)
+    return {
+      degrees,
+      verdict,
+      x,
+      walls: [
+        ...wallsThrough('first', [ORIGIN, { x: 4000, y: 0 }]),
+        ...wallsThrough('second', [ORIGIN, BEND, end]),
+      ],
+    }
+  }
+
+  it.each(
+    inEveryFaceOrder([goingOnAt(8, 'does not follow', 617.2), goingOnAt(15, 'follows', 1975.1)]),
+  )('$verdict a piece that rises $degrees degrees, faces $order', ({ x, ordered }) => {
+    expectFlushAt({ x: 273, y: 130 }, ordered, x)
+  })
 })

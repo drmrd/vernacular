@@ -94,3 +94,54 @@ describe('a chimney stack by a joint of a slightly crooked wall, far from any co
     expectFlushOnFartherPiece(pose!, joint)
   })
 })
+
+const radians = (degrees: number): number => (degrees * Math.PI) / 180
+
+describe('a chimney stack by a joint where its own wall bends by more than a degree', () => {
+  const BEND: Point = { x: 1000, y: 20 }
+
+  it.each(inEveryFaceOrder([{ walls: ownWall(BEND) }]))(
+    'treats the joint as a corner and moves past it, faces $order',
+    ({ ordered }) => {
+      const pose = chimneyPoseAgainstWall(
+        { x: 1100, y: 150 },
+        { faces: ordered, toleranceMm: SNAP_RADIUS_MM },
+      )
+
+      expect(pose).toBeDefined()
+      expect(pose!.position.x).toBeCloseTo(1306.4, 0)
+      expect(pose!.position.y).toBeCloseTo(423, 0)
+      expectFlushOnFartherPiece(pose!, BEND)
+    },
+  )
+})
+
+describe('a chimney stack by a wall that curves in steps of less than a degree', () => {
+  const FIRST_JOINT: Point = { x: 1000, y: 0 }
+  const LAST_JOINT = rotatePoint({ x: 1100, y: 0 }, FIRST_JOINT, radians(0.8))
+  const CURVED_END = rotatePoint(
+    { x: LAST_JOINT.x + 3000, y: LAST_JOINT.y },
+    LAST_JOINT,
+    radians(1.6),
+  )
+  const walls = [
+    wall('own-first', ORIGIN, FIRST_JOINT),
+    wall('own-step', FIRST_JOINT, LAST_JOINT),
+    wall('own-last', LAST_JOINT, CURVED_END),
+  ]
+
+  it.each(inEveryFaceOrder([{ walls }]))(
+    'finds the corner where the wall leaves the line of its first piece, faces $order',
+    ({ ordered }) => {
+      const pose = chimneyPoseAgainstWall(
+        { x: LAST_JOINT.x + 20, y: LAST_JOINT.y + 130 },
+        { faces: ordered, toleranceMm: SNAP_RADIUS_MM },
+      )
+
+      expect(pose).toBeDefined()
+      expect(pose!.position.x).toBeCloseTo(1295.7, 0)
+      expect(pose!.position.y).toBeCloseTo(412, 0)
+      expect(pose!.rotation).toBeCloseTo(radians(1.6), 6)
+    },
+  )
+})
