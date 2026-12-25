@@ -2,6 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
+import { DEFAULT_PORCH_MATERIAL_ID } from '../registries/porch-materials'
 import { edgeEnd, edgeLength, endOf, startOf } from './porch-flight-span'
 import { woundStoredPorch } from './porch-winding'
 
@@ -28,6 +29,13 @@ function newFlightOn(edge: PorchEdge, placement: Placement, id: string): PorchSt
     width: placement.width,
     treadDepth: NEW_PORCH_STEPS_TREAD_DEPTH_MM,
   }
+}
+
+/** The material a new flight takes from the deck: the stored id, unless it is the default. */
+function materialFromDeck({ deckMaterial }: Porch): Pick<PorchSteps, 'material'> {
+  return deckMaterial === undefined || deckMaterial === DEFAULT_PORCH_MATERIAL_ID
+    ? {}
+    : { material: deckMaterial }
 }
 
 /** A stretch of an edge that no flight covers. */
@@ -110,9 +118,9 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
         : best,
     undefined,
   )
-  return nearest === undefined
-    ? undefined
-    : [...wound.steps, newFlightOn(edge, nearest, globalThis.crypto.randomUUID())]
+  if (nearest === undefined) return undefined
+  const flight = newFlightOn(edge, nearest, globalThis.crypto.randomUUID())
+  return [...wound.steps, { ...flight, ...materialFromDeck(wound) }]
 }
 
 /**
