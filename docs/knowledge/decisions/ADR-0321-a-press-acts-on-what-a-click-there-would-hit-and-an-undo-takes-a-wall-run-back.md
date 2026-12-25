@@ -118,6 +118,8 @@ keeps the scene graph from before and after each of its walls. After its newest 
 the wall beneath counts as the newest entry only when nothing was recorded between the two. In any
 other case Backspace does nothing, and Undo remains available.
 
+Backspace leaves its step to redo, as Undo does. Redo then brings back the wall and its corner.
+
 ### 6. Enter acts once for each press
 
 A held Enter key repeats. Every tool on the plan ignores the repeats, so one press gives one corner,
@@ -154,6 +156,9 @@ furniture. A cut removes only what it copied and keeps the rest selected.
   the user may want on returning to the layer.
 - End the wall run on every undo. That is simple and safe, but undoing one wrong corner while
   tracing a long outline is common, and the user would have to find the last corner again.
+- Leave nothing to redo after Backspace, as a run of key turns does when it comes back to its start
+  (ADR-0282). That run ends with nothing changed. Backspace takes away a wall that the user drew,
+  and Redo is the way to put one press too many right.
 - Cancel the rename when the floor changes. It loses typed text without a word. The name field of a
   room saves when the user leaves it, and this follows it.
 - Copy walls of several stories at once. The clipboard format has one list of walls and no story,

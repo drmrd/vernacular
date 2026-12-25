@@ -47,13 +47,16 @@
 - **Public signatures:** `composePointerHandlers(sources: PointerSources): ComposedPointerHandlers` is unchanged. New in `editor/plan/plan-pointer.ts`: `isPrimaryPress(event: { button: number; ctrlKey: boolean }): boolean`.
 - **Test files:** new `editor/plan/plan-press-with-another-button.test.tsx` (whole plan); one case added to `editor/plan/compose-pointer-handlers.test.ts`.
 - **RED cases:**
-  - For each of the tools Wall, Dimension, Opening, Stairs, Furniture, and calibration, for button 2 (secondary) and buttons 3 and 4 (side): a press and release on the plan leaves the document as it was. Arm the furniture and the underlay first, as `use-furniture-placement.test.ts` and `use-calibration-arming.test.ts` do.
-  - In the Wall tool: a primary press at A, a secondary press at B, a primary press at C gives one wall from A to C.
+  - Run each case below for button 2 (secondary) and buttons 3 and 4 (side). One press in the Wall, Dimension, or calibration tool only sets its first point, so those three need a primary press before the other one; a single press there would pass today.
+  - Opening, Stairs (with a floor above), and Furniture (with a piece armed, as `use-furniture-placement.test.ts` does): a press and release leaves the document as it was.
+  - Wall: a primary press at A, another-button press at B, a primary press at C gives one wall, from A to C.
+  - Dimension: a primary press at A, another-button press at B, a primary press at C gives one dimension, from A to C.
+  - Calibration, with an underlay armed and a known distance typed (through `useUnderlay` in a probe component inside the shell providers): a primary press at A and another-button press at B leaves the scale as it was, and a primary press at C then calibrates from A to C.
   - The middle button still pans under the Wall tool and adds no wall.
   - A secondary press on a mark-free point under Select keeps the selection.
   - Control with the primary button places nothing when `navigator.platform` is `MacIntel`, and places a corner on `Win32`. Stub it as `editor/commands/use-keybindings.test.tsx` does.
   - Chain case: with `button: 2`, neither the registered tool nor any built-in member sees `onPointerDown`, and `onPanPointerDown` does.
-- **Fixtures to change in the RED step:** `const event = {}` in `compose-pointer-handlers.test.ts` becomes `{ button: 0, ctrlKey: false }`. Grep `onPointerDown(` in `editor/plan/*.test.ts*` for other hand-made events that go through `composePointerHandlers` or `oneDragAtATime`.
+- **Fixtures to change in the RED step:** `const event = {}` in `compose-pointer-handlers.test.ts` becomes `{ button: 0, ctrlKey: false }`. Also change every bare `fireEvent.pointerDown(<plan canvas>)`: `editor/plan/plan-view-active-tool.test.tsx` (3), `editor/tools/registered-tool-acceptance.test.tsx`, `editor/tools/registered-tool-feedback.test.tsx`, and `editor/tools/registered-tool-escape.test.tsx` (1 each). jsdom has no `PointerEvent`, so these events carry no `button`, and the gate would stop them. The tests behind four of the six presses would go red. The other two (the inactive tool, and the Escape test) would stay green with a press that reaches no tool. Send `fireEvent(canvas, new MouseEvent('pointerdown', { bubbles: true, button: 0 }))` instead; it passes before the fix too. Grep `fireEvent.pointerDown(` in `editor`, `app`, and `tests` for others. The presses on `document.body` in the menu tests and the one in `app/app.stories.tsx`, which runs in a browser, stay. Do not make `isPrimaryPress` accept a missing button.
 - **Implementer may touch:** `editor/plan/compose-pointer-handlers.ts`, `editor/plan/plan-pointer.ts`.
 - **GREEN approach:** in `composedPointerDown`, after `controls.onPanPointerDown(event)`, return when the press is not primary. `isPrimaryPress` is `button === PRIMARY_BUTTON` and not Control on a Mac (`isMacPlatform` from `editor/commands/keybinding.ts`). Do not add a check to each tool. `clearAuthoringAnnouncement` still runs first. The browser menu is not suppressed.
 - **Commits:** `test: place nothing for a press with another button than the primary one` / `fix: ignore a press with another button than the primary one in every tool of the plan`
@@ -80,7 +83,7 @@
   - The end of a selected wall under Furniture does not move, and its end handles are not painted.
   - A wall and a chair selected under Walls: a drag from the wall moves the wall and leaves the chair.
   - The arrow keys still move a selected chair under Walls (ADR-0120).
-- **Fixtures to change in the RED step:** the hook mounts in `use-underlay-move.test.ts` and `use-underlay-move-live.test.ts`, the deps object in `selection-move-test-support.ts` (`layer: 'all'`), and any other direct mount of the changed hooks (grep `useUnderlayMove(`, `useOpeningLayer(`, `useFurnitureLayer(`, `useFurnitureEditing(`, `useStairEditing(`, `useOpeningEditing(`, `useSelectionMove(`). Keep every existing assertion.
+- **Fixtures to change in the RED step:** the direct mounts of the changed hooks, which break when `clickTargetAt` and `layer` become required. They are the mount in `use-underlay-move.test.ts`; the deps object in `selection-move-test-support.ts` (`layer: 'all'`); the two mounts of `useOpeningEditing` in `drag-and-resize-opening-beside-a-bay.test.tsx`; the call `drag.hook({...})` in `opening-beside-a-bay-drawn-elsewhere.test.tsx`, which gets the hook as a value; and the mount in `tests/cross-layer/no-overlapping-openings.test.tsx`, outside `editor/`. Grep the seven hook names without the parenthesis (`useUnderlayMove`, `useOpeningLayer`, `useFurnitureLayer`, `useFurnitureEditing`, `useStairEditing`, `useOpeningEditing`, `useSelectionMove`) in `editor` and in `tests` for others. Give each mount a real `clickTargetAt`, built with `planClickTarget` over the scene graph of the test and `BUILTIN_ELEMENT_KINDS`, not a stub that always names the selected element. Keep every existing assertion.
 - **Implementer may touch:** `use-furniture-editing.ts`, `use-stair-editing.ts`, `use-opening-editing.ts`, `use-underlay-move.ts`, `use-selection-move.ts`, `use-opening-layer.ts`, `use-furniture-layer.ts`, `edit-layer-scope.ts`, `plan-click-target.ts`, `plan-view.tsx` (all in `editor/plan/`).
 - **GREEN approach:** build one `clickTargetAt` in `usePlanLayers` from `selectableGraph`, the kinds, and `hiddenNodeIds`, and pass it on. Each `grab` compares the element key of the target with the selected element; the footprint tests (`pointInPolygon`, `hitTestUnderlay`) are then not needed there. Take `selectedWall`, `selectedOpening`, and the furniture and stair to edit from the scoped scene. `findHostWall`, `walls` of `useWallEditing`, the drawables, and placement keep the full graph. In the step of `useSelectionMove`, keep the selected elements for which `isOnLayer` holds. Do not filter by presence in the graph: a member on another floor or a hidden dimension must still move with the group. `isOnLayer` and `scopeSceneToLayer` must read one table, so that they cannot differ.
 - **Commits:** `test: drag only the element on top of the plan and on the active edit layer` / `fix: let a press take hold only of the element on top and on the active edit layer`
@@ -137,6 +140,7 @@
   - A, B, C; undo twice; click D: one wall, A-D.
   - A, B, C; undo; redo; click D: walls A-B, B-C, C-D. After a redo, Backspace removes B-C.
   - A, B, C; undo; click D; redo does nothing, and the run stays at D.
+  - A, B, C; Backspace; redo: B-C is back and the run stands at C, as after an undo. Click D then adds C-D.
   - An unrelated wall exists before the run; A, B; undo; Backspace: the unrelated wall stays and the run ends. The same with Backspace pressed twice after A, B, C and one undo.
   - An unrelated wall is added between B and C (dispatch); Backspace removes B-C, and a second Backspace changes nothing in the document.
   - A corner that added no wall because one lay there (A, B, then C along an existing wall): undo removes A-B and the run stands at A. Without an undo, Backspace steps back over C and then removes A-B.
@@ -144,13 +148,17 @@
   - A closed loop has ended the run; undo removes the closing wall and the run stays at rest.
   - Undo past the first wall, into work from before the run: the run stands at A.
   - The keyboard candidate stands on the live corner after an undo, so Enter there ends the run.
-- **Fixtures to change in the RED step:** `mountPlan` returns `session`. Every test in `use-wall-run.test.ts`, `use-plan-interaction-redrawn-wall.test.ts`, `wall-tool-mixed-input.test.tsx`, and `wall-press-drag.test.tsx` stays as it is. The suites that hand a partial session to `useWallRun` (`use-plan-authoring.test.ts`, `use-plan-authoring-run-scope.test.ts`, `use-plan-authoring-placement-notice.test.ts`, `authoring-tool-handlers-test-fixtures.ts`) gain `subscribe: vi.fn(() => vi.fn())` and `canRedo: vi.fn(() => false)` where they lack them.
+- **Fixtures to change in the RED step:** `mountPlan` returns `session`. Every test in `use-wall-run.test.ts`, `use-plan-interaction-redrawn-wall.test.ts`, `wall-tool-mixed-input.test.tsx`, and `wall-press-drag.test.tsx` stays as it is. Three suites hand a partial session to `useWallRun`, and its fake `dispatch` adds no wall:
+  - The wall cases of `use-plan-authoring.test.ts`, and all of `use-plan-authoring-run-scope.test.ts`, move to `createEditorSession` (`session/testing`) with a spy on `dispatch` that calls through, because the run now reads its walls from the document. With the fake, the live end after A, B would be A, and a second Enter at B would send a second wall. The assertions stay.
+  - The other cases of `use-plan-authoring.test.ts` keep `fakeSession`, which gains `subscribe: vi.fn(() => vi.fn())` and `canRedo: vi.fn(() => false)`, because the hook mounts the wall run under every tool.
+  - The session of `use-plan-authoring-placement-notice.test.ts` gains `getSceneGraph` (one stable graph), `subscribe`, and `canRedo`.
+  - `authoring-tool-handlers-test-fixtures.ts` does not change: no test that uses its session mounts `useWallRun`.
 - **Implementer may touch:** `editor/plan/use-wall-run.ts`, new `editor/plan/wall-run-record.ts`, `editor/plan/dispatch-wall-vertex.ts`, `editor/plan/wall-tool.ts` (only to keep the id of the added wall).
 - **GREEN approach:** keep the list of placed corners, each with the id of the wall it added, or none. The live state is worked out from that list and the walls of the floor, by the rule of decision 5, on each session change. For ownership keep one record for each own wall, with the scene graph from before and after its dispatch. The run owns the newest entry when the current scene graph is the "after" of its newest record.
   - A change that removes the wall of the newest record, seen while the run owned the newest entry and with `session.canRedo()` true, is an undo (a delete is a dispatch, and a dispatch clears the redo steps). Move that record to an undone list. If its "before" is the "after" of the record beneath, give that record the current scene graph as its "after".
   - A change that brings back the wall of the last undone record is a redo. Move the record back with the scene graphs from before and after this change.
   - Any other change leaves the records alone, so their marks no longer match and Backspace does nothing.
-  - `stepBack` on a corner with a wall calls `session.undo()` when the run owns the newest entry; the change listener does the rest. On a corner without a wall it drops the corner and what lies beyond it.
+  - `stepBack` on a corner with a wall calls `session.undo()` when the run owns the newest entry; the change listener does the rest. Do not call `session.forgetUndone()`: the step stays there to redo (decision 5). On a corner without a wall it drops the corner and what lies beyond it, undone records included.
   - Never claim the newest change without this proof. That is today's fault.
 - **Commits:** `test: take a wall run back with undo, forward with redo, and never past its own walls` / `fix: draw on from the last corner that still has its wall after an undo`
 - [ ] RED, GREEN, BLUE
@@ -180,7 +188,8 @@
 - **Public signatures:** `useViewportControls(canvasRef, setViewport): ViewportControls` is unchanged. `holdSpace` and `releaseSpace` of the test support take an optional target element.
 - **Test file:** new `editor/plan/plan-space-pan.test.tsx` (the shell, so that the real tool chips are there; `renderEditorShell`, or `mountDragPlan` with the tools panel as `beside`).
 - **RED cases:**
-  - Choose the Wall tool with a click on its chip, which has the focus. Hold Space, drag on the plan, release: the view pans by the drag and no wall is added. The same for Dimension, Opening, and Select.
+  - Choose the Wall tool with a click on its chip, which has the focus. Hold Space, drag on the plan, release: the view pans by the drag and no wall is added. The same for Dimension and Opening.
+  - For Select, whose plain drag pans already, start the drag on the body of a selected chair: the view pans, the chair stays, and no command is sent.
   - The release of Space does not press the chip: the `keyup` is claimed, and the tool stays armed.
   - Space with the focus on an ordinary button (Undo, or a chip that is not armed) does not start a pan and is not claimed.
   - Space in a text field does not start a pan.
@@ -244,18 +253,19 @@
   - copy with something left out: "1 selected element cannot be copied." or "3 selected elements cannot be copied."
   - cut with something left out: "1 selected element cannot be cut and stays in place." or "3 selected elements cannot be cut and stay in place."
   - nothing that can be copied in a selection that is not empty: "Only walls and dimensions can be copied, with the openings and bays of the walls."
-- **Test files:** new `core/clipboard/take-for-clipboard.test.ts`; `editor/plan/selection-key-actions-clipboard.test.ts`; `editor/plan/selection-key-actions-cut.test.ts`; one case through the plan that reads the notice, in the form of `editor/plan/refused-paste.test.tsx`.
+- **Test files:** new `core/clipboard/take-for-clipboard.test.ts`; `editor/plan/selection-key-actions-clipboard.test.ts`; `editor/plan/selection-key-actions-cut.test.ts`; new `editor/plan/clipboard-notice.test.tsx` for the cases through the plan, which read the notice in the form of `refused-paste.test.tsx`.
 - **RED cases:**
   - A wall with a door on the upper floor, Ground active: copy puts both on the clipboard, and paste adds them to Ground. Cut removes both from the upper floor in one undo step, and one undo brings them back.
   - A ground wall and an upper wall: copy and cut leave both clipboards, the document, and the selection as they were, and show the notice about stories.
   - A wall, a chair, and a stair: copy takes the wall and says that two elements cannot be copied. Cut removes the wall, says that two stay, and the chair and the stair remain selected.
+  - Through the plan: a cut of a wall and a chair shows its notice. With the notice of an earlier copy of the two still standing, the cut shows its own notice, and that one stands after the cut.
   - A wall and an opening of another wall: the opening counts as left out. An opening or a bay on a selected wall does not count, whether it is selected or not.
   - A selected room is not counted, because it follows from its walls. A room alone gives the last notice.
   - An empty selection shows no notice and writes nothing.
   - An element with the same raw id as a wall but of another kind is not copied in its place.
 - **Tests that state the old behavior and change in the RED step:** `selection-key-actions-cut.test.ts`: "dispatches nothing for a wall that is not on the active floor" and "leaves the earlier copy on both clipboards when the wall is not on the active floor"; `selection-key-actions-clipboard.test.ts`: the case with the second of these names. Each becomes its opposite. `selection-key-actions-clipboard-bay.test.ts`, `use-selection-keyboard-clipboard.test.ts`, and `tests/cross-layer/bay-in-the-plan-and-the-scene.test.ts` stay as they are.
 - **Implementer may touch:** the new core module, `core/index.ts`, `editor/plan/selection-key-actions.ts` (move the clipboard keys to a new `editor/plan/selection-clipboard-keys.ts` if the file passes 300 lines), `editor/plan/selection-entities.ts` (remove `selectedEntityIds`, which nothing else reads; the RED step deletes its cases from `selection-entities.test.ts`).
-- **GREEN approach:** find the floors that hold a selected wall or dimension. None gives `nothing`, more than one gives `several-stories`, and one gives the snapshot of that floor. `leftOut` holds the selected elements whose kind has a `remove` and which are not in the snapshot. A cut dispatches `removeElements` for what the snapshot holds and sets the selection to `leftOut`. The paste target stays the active floor.
+- **GREEN approach:** find the floors that hold a selected wall or dimension. None gives `nothing`, more than one gives `several-stories`, and one gives the snapshot of that floor. `leftOut` holds the selected elements whose kind has a `remove` and which are not in the snapshot. A cut dispatches `removeElements` for what the snapshot holds, sets the selection to `leftOut`, and calls `showRefusal` last. That order matters: `useEndOfToolSentence` clears a standing sentence on each change of the session or the selection, so a notice shown earlier is lost whenever another one stood before the cut. The paste target stays the active floor.
 - **Commits:** `test: copy and cut a selection from the story it stands on and name what stays` / `fix: copy and cut from the story of the selection and say what is left out`
 - [ ] RED, GREEN, BLUE
 
@@ -269,7 +279,9 @@
   - A click with the secondary button under the Wall tool draws nothing (beside `draw-wall.spec.ts`).
 - [ ] Baselines: none is expected to move. The transform panel, the floor switcher, and the plan at rest look the same. A changed picture is a finding, not a refresh.
 - [ ] Notes that point to ADR-0321, as one `docs:` commit when the code has landed: in the Status sections of ADR-0040, ADR-0060, and ADR-0120, and in ADR-0155 where it lists the separate focus check of Space as a known gap.
-- [ ] Tell the tool-contract lane that `use-wall-run.ts` changed. The wall machine takes over the cases of cycle 5, and the runner's history record takes over `wall-run-record.ts`.
+- [ ] Tell the tool-contract lane that `use-wall-run.ts` changed. The wall machine takes over the cases of cycle 5, and the runner's history record takes over `wall-run-record.ts`. Two rules of `docs/plans/2026-12-24-run-tools-through-one-contract.md` (branch of that lane) conflict with decision 5 and have to change there:
+  - Backspace "leaves nothing to redo": the rule in its list for #1523, `undoNewest()` of the port with case 16 of its cycle 9, and case 4 of its cycle 10. Here the step stays there to redo, as it does in the code today.
+  - Case 15 of its cycle 8, where the run still stands on a corner whose wall was undone and steps back from it. Here the undo itself has taken the run back.
 - [ ] The full check chain and the branch review.
 
 ## Not in this plan
@@ -283,7 +295,7 @@
 ## Open questions and their defaults
 
 1. **Moving a selected underlay from inside a room.** Default: no. The room is on top, so the press belongs to the room; the arrow keys move the image.
-2. **Redo during a wall run.** Default: the corner comes back with its wall and the run goes on from it.
+2. **Redo during a wall run.** Default: the corner comes back with its wall and the run goes on from it, after Undo and after Backspace alike. If Backspace should leave nothing to redo, `stepBack` calls `session.forgetUndone()` after the undo, and the RED case of cycle 5 for a redo after Backspace is turned around; that has to be said before the RED step.
 3. **A change of floor during a rename.** Default: save the typed name on the floor it was typed for.
 4. **Copy across several stories.** Default: copy nothing and say so.
 5. **Control-click on a Mac.** Default: a secondary press, which places nothing.
