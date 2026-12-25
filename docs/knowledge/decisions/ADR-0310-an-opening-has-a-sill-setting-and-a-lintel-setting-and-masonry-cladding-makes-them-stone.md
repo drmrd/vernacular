@@ -35,7 +35,7 @@ sourceFiles:
     editor/plan/drawable-openings.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0310: An opening has a sill setting and a lintel setting, and masonry cladding makes them stone
@@ -171,7 +171,9 @@ The box is then cut to what the wall allows:
   wall that a neighbor room covers.
 - Beside another opening of the same wall whose void is level with the stone, it stops halfway
   across the gap between the two. Two windows that stand close together therefore get stones
-  that meet and read as one.
+  that meet and read as one. The neighbor also counts when a stone of the same height on it
+  would be level: a lintel above its head, or a sill below its bottom. Without this, the lintels
+  of a door and a window with slightly different heads would run into each other.
 - A part is left out when the void of another opening lies directly above or below within the
   band of the stone, as with a transom over a door.
 - A lintel stops at the top of the wall above it, the cut top of ADR-0297 included. It is left
