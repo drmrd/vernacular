@@ -14,7 +14,7 @@ function largestRegion(regions: readonly PlanRegion[]): PlanRegion | undefined {
 }
 
 /** The pieces of floor inside the wall faces, outside voids and what cuts the room. */
-function floorOf(room: RoomSceneNode): readonly PlanRegion[] {
+export function roomFloor(room: RoomSceneNode): readonly PlanRegion[] {
   return room.cut?.clear ?? [{ outline: room.clearPolygon, holes: room.holes ?? [] }]
 }
 
@@ -25,7 +25,7 @@ function floorOf(room: RoomSceneNode): readonly PlanRegion[] {
  */
 export function roomLabelAnchor(room: RoomSceneNode): Point {
   const centroid = polygonCentroid(room.polygon)
-  const floor = floorOf(room)
+  const floor = roomFloor(room)
   if (floor.some((region) => pointInRegion(centroid, region))) return centroid
   const largest = largestRegion(floor)
   return (largest && interiorPoint(largest.outline, largest.holes)) ?? centroid
