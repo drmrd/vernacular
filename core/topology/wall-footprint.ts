@@ -1,5 +1,6 @@
 import { distance } from '../geometry/point'
-import { lineIntersection } from '../geometry/segment'
+import { lineIntersection, pointOnSegment } from '../geometry/segment'
+import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 
@@ -29,20 +30,25 @@ export interface WallFootprint {
 
 /**
  * One edge as seen from a junction vertex: its outgoing unit direction from the
- * vertex, its half-thickness, whether the vertex is the edge's `a` end, the edge's
- * global `+normal`, and the edge's index into the footprint result.
+ * vertex, its far end, its half-thickness, whether the vertex is the edge's `a` end, the
+ * edge's global `+normal`, and the edge's index into the footprint result.
  */
 interface Spoke {
   edgeIndex: number
   atA: boolean
   out: Point
+  far: Point
   half: number
   normal: Point
 }
 
-/** The open ground between a spoke and its counter-clockwise neighbor at a vertex. */
+/**
+ * The open ground between a spoke and its counter-clockwise neighbor at a vertex, with the
+ * `fan` of all spokes there.
+ */
 interface Wedge {
   vertex: Point
+  fan: readonly Spoke[]
   spoke: Spoke
   neighbor: Spoke
 }
@@ -55,11 +61,17 @@ interface FanContext {
 }
 
 /**
- * A miter that would reach past this multiple of the wall's half-thickness comes
- * from a corner too acute to cut cleanly, so the end falls back to a square cap
- * rather than draw a long spike.
+ * A miter that would reach past this multiple of the larger half-thickness of its two
+ * walls comes from a corner too acute to cut cleanly, so both ends fall back to a square
+ * cap rather than draw a long spike. At a slight bend the smaller half-thickness counts
+ * (ADR-0320, rule 8).
  */
 export const MITER_LIMIT = 4
+
+const EIGHTH_TURN_DIVISOR = 4
+
+/** Two walls that turn by less than this meet at a slight bend. */
+const SLIGHT_BEND_RAD = Math.PI / EIGHTH_TURN_DIVISOR
 
 /**
  * The plan-space footprint of every edge in a floor's wall graph, in the graph's
@@ -118,7 +130,7 @@ function resolveVertex(
   const spokes = buildSpokes(context, vertexIndex, edgeIndexes)
   for (const [index, spoke] of spokes.entries()) {
     const neighbor = spokes[(index + 1) % spokes.length] as Spoke
-    resolveWedge(context.result, { vertex, spoke, neighbor })
+    resolveWedge(context.result, { vertex, fan: spokes, spoke, neighbor })
   }
 }
 
@@ -141,6 +153,7 @@ function buildSpokes(
       edgeIndex,
       atA,
       out: unit(subtract(far, vertex)),
+      far,
       half: (context.thicknessByEdge[edgeIndex] ?? 0) / 2,
       normal: leftNormal(a, b),
     }
@@ -170,12 +183,33 @@ function resolveWedge(result: WallFootprint[], wedge: Wedge): void {
   })
 }
 
-/** The wedge's shared miter point when it is non-null and within the miter limit, else null. */
+/**
+ * The wedge's shared miter point when it is non-null and within the miter limit, else null.
+ * The larger half-thickness sets the limit, so a thin wall reaches the corner of a thick one.
+ * At a slight bend that no wall goes on from, the smaller one does: a shared corner there
+ * would draw the step between the two faces as a long diagonal.
+ */
 function sharedMiterPoint(wedge: Wedge, miter: Point | null): Point | null {
   if (miter === null) return null
-  const limit = MITER_LIMIT * Math.min(wedge.spoke.half, wedge.neighbor.half)
-  if (distance(wedge.vertex, miter) > limit) return null
+  const { spoke, neighbor } = wedge
+  const keepsStep = isSlightBend(wedge) && !goesOn(wedge, spoke) && !goesOn(wedge, neighbor)
+  const half = keepsStep ? Math.min(spoke.half, neighbor.half) : Math.max(spoke.half, neighbor.half)
+  if (distance(wedge.vertex, miter) > MITER_LIMIT * half) return null
   return miter
+}
+
+/** Whether the wedge's two walls turn by less than the slight bend; a turn of exactly that joins. */
+function isSlightBend({ spoke, neighbor }: Wedge): boolean {
+  const turnCosine = -dot(spoke.out, neighbor.out)
+  return turnCosine > Math.cos(SLIGHT_BEND_RAD - ANGLE_TOLERANCE_RAD)
+}
+
+/**
+ * Whether `spoke` goes on in a straight line past the junction. A junction on a wall can lie off
+ * its line by the length tolerance, so the same tolerance decides here.
+ */
+function goesOn({ vertex, fan }: Wedge, spoke: Spoke): boolean {
+  return fan.some((other) => pointOnSegment(vertex, spoke.far, other.far, LENGTH_TOLERANCE_MM))
 }
 
 /** A corner to write: the side direction that selects `+normal`/`-normal`, and its point. */
