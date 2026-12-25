@@ -18,7 +18,9 @@ import {
 
 afterEach(cleanup)
 
-const NO_RISERS_NOTICE = 'The deck is at or below the ground, so these steps have no risers'
+const HIDDEN_DECK_NOTICE =
+  'The deck is at or below the ground, so the ground hides it. Lower the ground level in the Site settings.'
+const HIDDEN_DECK_WITH_STEPS_NOTICE = `${HIDDEN_DECK_NOTICE} The steps have no risers.`
 const HALF_TURN_RADIANS = Math.PI
 const NEW_POSITION_MM = 1000
 const SECOND_NEW_POSITION_MM = 2500
@@ -169,11 +171,11 @@ describe('Porch inspector list of flights', () => {
   })
 })
 
-describe('Porch inspector no-riser notice', () => {
+describe('Porch inspector hidden-deck notice', () => {
   it('shows the notice with a status role when the deck is at or below the ground', () => {
     renderPorch(samplePorch(), {})
 
-    expect(screen.getByRole('status')).toHaveTextContent(NO_RISERS_NOTICE)
+    expect(screen.getByRole('status')).toHaveTextContent(HIDDEN_DECK_WITH_STEPS_NOTICE)
   })
 
   it('shows no notice when every flight has a riser', () => {
@@ -181,15 +183,14 @@ describe('Porch inspector no-riser notice', () => {
 
     expect(flightGroup('South steps')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByText(NO_RISERS_NOTICE)).not.toBeInTheDocument()
+    expect(screen.queryByText(HIDDEN_DECK_WITH_STEPS_NOTICE)).not.toBeInTheDocument()
   })
 
-  it('shows no notice for a porch with no steps', () => {
+  it('shows the notice without the sentence on risers for a porch with no steps', () => {
     renderPorch(samplePorch({ steps: [] }), {})
 
     expect(stepsGroup()).toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByText(NO_RISERS_NOTICE)).not.toBeInTheDocument()
+    expect(screen.getByRole('status').textContent).toBe(HIDDEN_DECK_NOTICE)
   })
 })
 

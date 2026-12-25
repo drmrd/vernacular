@@ -34,3 +34,14 @@ export const Default: Story = {
     )
   },
 }
+
+const HIDDEN_DECK_NOTICE =
+  'The deck is at or below the ground, so the ground hides it. Lower the ground level in the Site settings. The steps have no risers.'
+
+export const HiddenDeck: Story = {
+  args: { hiddenDeckNotice: HIDDEN_DECK_NOTICE },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('status')).toHaveTextContent(HIDDEN_DECK_NOTICE)
+  },
+}
