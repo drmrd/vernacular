@@ -128,6 +128,10 @@ export const expectMeshOnCorners = (mesh: THREE.Mesh, corners: PlanVertex[]): vo
 /** The texture coordinates of a mesh, two numbers for each vertex. */
 export const uvsOf = (mesh: THREE.Mesh): ArrayLike<number> => mesh.geometry.getAttribute('uv').array
 
+/** The vertex positions of a mesh, three numbers for each vertex. */
+export const positionsOf = (mesh: THREE.Mesh): number[] =>
+  Array.from(mesh.geometry.getAttribute('position').array)
+
 /** The plan direction a vertical face with this world normal looks toward. */
 export const planFacing = (normal: THREE.Vector3): Point => ({ x: normal.x, y: 0 - normal.z })
 

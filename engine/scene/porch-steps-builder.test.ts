@@ -45,7 +45,7 @@ const STEPS_TILE: SurfaceImagePlacement = {
   floorElevation: UV_FLOOR_ELEVATION,
 }
 
-/** A provider that lays a tile on the role of the steps and on no other role. */
+/** A provider that lays a tile on the role of wood and on no other role. */
 const tiledProvider = (): RecordingProvider =>
   new RecordingProvider((role: SurfaceRole) =>
     role === PORCH_MATERIAL_ROLES.wood ? STEPS_TILE : undefined,
@@ -120,7 +120,7 @@ describe('buildPorchSteps', () => {
     expect(highest).toBeCloseTo(Math.max(...flight.treads.map(({ top }) => top)), PORCH_PRECISION)
   })
 
-  it('draws the flight with the role of the steps and the steps surface and carries that surface', () => {
+  it('draws a wood flight with the role of wood and the steps surface and carries that surface', () => {
     const node = samplePorchNode()
 
     const mesh = onlyMeshOf(build(node))

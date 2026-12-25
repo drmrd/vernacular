@@ -10,6 +10,7 @@ import {
   expectWallFaceUvs,
   meshesDrawnWith,
   planFacing,
+  positionsOf,
   samplePorchNode,
   triangleCenters,
   triangleNormals,
@@ -41,15 +42,12 @@ const TRIM_TILE: SurfaceImagePlacement = {
   floorElevation: UV_FLOOR_ELEVATION,
 }
 
-/** A provider that lays a different tile on the deck role than on trim. */
+/** A provider that lays a different tile on the role of wood than on trim. */
 const tiledProvider = (): RecordingProvider =>
   new RecordingProvider((role: SurfaceRole) => {
     if (role === PORCH_MATERIAL_ROLES.wood) return DECKING_TILE
     return role === 'trim' ? TRIM_TILE : undefined
   })
-
-const positionsOf = (mesh: THREE.Mesh): number[] =>
-  Array.from(mesh.geometry.getAttribute('position').array)
 
 const keysOf = (points: Point[], height: number): string[] =>
   points.map(({ x, y }) => `${x},${y},${height}`).sort()
@@ -146,7 +144,7 @@ describe('buildPorchDeck', () => {
     })
   })
 
-  it('draws the top face with the deck role of the floor surface and carries that surface', () => {
+  it('draws the top face of a wood deck with the wood role of the floor surface and carries that surface', () => {
     const node = samplePorchNode()
 
     const group = buildPorchDeck(node, new RecordingProvider())
