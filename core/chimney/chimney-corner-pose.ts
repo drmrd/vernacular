@@ -182,9 +182,9 @@ function isSharp(corner: FaceCorner): boolean {
   return corner.clearanceMm > LENGTH_TOLERANCE_MM
 }
 
-/** Whether a stack moved clear of a sharp corner still has its center on the straight wall. */
-function leavesStackOnWall(corner: FaceCorner): boolean {
-  return !isSharp(corner) || centerRunMm(corner) <= corner.wallLengthMm
+/** Whether a stack moved clear of a sharp corner would have its center past the end of the straight wall. */
+function isWallTooShortToStandClear(corner: FaceCorner): boolean {
+  return isSharp(corner) && centerRunMm(corner) > corner.wallLengthMm
 }
 
 /** Whether a stack centered opposite `foot` would reach into the other wall at a sharp corner. */
@@ -206,7 +206,7 @@ function cornerForStack(
   const foot = nearestPointOnSegment(raw, face.start, face.end)
   const reachMm = ({ corner }: FaceCorner): number => distance(raw, corner)
   return faceCorners(face, query.faces)
-    .filter(leavesStackOnWall)
+    .filter((corner) => !isWallTooShortToStandClear(corner))
     .filter(
       (corner) => reachMm(corner) <= query.toleranceMm || reachesIntoLeaningWall(foot, corner),
     )

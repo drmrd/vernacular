@@ -91,8 +91,9 @@ export function preferredWallFace(
  * The pose of a stack flush against the wall face nearest `raw`, on that face's open side, set into
  * a corner at an end of that straight wall when the corner lies within the tolerance, and clear of
  * the other wall where that corner is sharp, however far `raw` lies from it; undefined when no face
- * lies within the tolerance. The rotation is the face direction folded into at least zero and less
- * than a half turn.
+ * lies within the tolerance. A sharp corner is left out when the straight wall is too short to hold
+ * the center of the moved stack; the stack then stays opposite `raw`. The rotation is the face
+ * direction folded into at least zero and less than a half turn.
  */
 export function chimneyPoseAgainstWall(
   raw: Point,
