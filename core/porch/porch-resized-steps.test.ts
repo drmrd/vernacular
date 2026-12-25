@@ -39,6 +39,7 @@ function draggedCorner(porch: Porch, corner: Point, point: Point): Porch {
 }
 
 const BAY_FRONT_WEST_CORNER: Point = { x: 3000, y: -4400 }
+const EAST_END_CORNER: Point = { x: 10000, y: -2400 }
 /** Both fold the bay front away and leave only 1000 mm or 100 mm of it before the merge. */
 const CORNER_FOLDS: readonly Point[] = [
   { x: 5000, y: -2400 },
@@ -179,6 +180,34 @@ describe('stepsAfterResize of a corner drag that folds an entry bay flat', () =>
     expect(flightPlaces(after)).toEqual([
       flightPlace('bay-front-steps', { x: 3700, y: -2400 }),
       flightPlace('bay-front-steps-second', { x: 5100, y: -2400 }),
+    ])
+  })
+
+  it('moves a flight back onto the merged edge when the drag also shortens it', () => {
+    const after = draggedCorner(foldedBayPorch(), EAST_END_CORNER, EAST_FRONT_LEVEL_WITH_BAY)
+
+    expect(flightPlaces(after)).toEqual([
+      flightPlace('bay-front-steps', { x: 4500, y: -4400 }),
+      flightPlace('bay-west-steps', { x: 3000, y: -3400 }),
+      flightPlace('east-front-steps', { x: 7400, y: -4400 }),
+      flightPlace('west-front-steps', { x: 1500, y: -2400 }),
+    ])
+  })
+
+  it('slides the flights of a shortened merged edge apart and drops none', () => {
+    const inner = { ...bayFlight('east-front', 700), id: 'east-front-steps-inner' }
+    const porch = foldedBayPorch([
+      bayFlight('bay-front', 2400),
+      inner,
+      bayFlight('east-front', 2000),
+    ])
+
+    const after = draggedCorner(porch, EAST_END_CORNER, EAST_FRONT_LEVEL_WITH_BAY)
+
+    expect(flightPlaces(after)).toEqual([
+      flightPlace('bay-front-steps', { x: 5000, y: -4400 }),
+      flightPlace('east-front-steps', { x: 7400, y: -4400 }),
+      flightPlace('east-front-steps-inner', { x: 6200, y: -4400 }),
     ])
   })
 
