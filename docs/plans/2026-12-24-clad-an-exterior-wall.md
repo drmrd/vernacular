@@ -35,7 +35,7 @@ This branch is built on a branch that holds all of these. Check each one before 
 Three more branches touch the same files:
 
 - `feat/finish-a-porch-from-the-inspector` adds porch kinds to `patternFamilyFor` and `PATTERN_LEGENDS`, and a porch row to `paintTargetForSelection`. Whichever lands second keeps both sets of rows and passes the ref, not the kind. Its lists of radio values in `pattern-picker.test.tsx` gain `plain-color` at the head. It also rewrites `paintTargetFor` in `bridge/react/scene-selection.tsx` for porches and roofs (commit 835db710c): the function takes the deps object, and on a selected element it keeps the picked surface only when there is no active surface or the active one belongs to the same whole. Put the wall rule of cycles 6 and 10 in a function of its own that runs first for an exterior region, and leave the rule for every other ref as it is. After the merge run `scene-selection-roof.test.ts` and `scene-selection-porch.test.ts` too.
-- `feat/add-brick-bonds` (#1410) adds the `bond` motif and five entries after cycle 2. The Mortar control and the size field of cycle 4 serve them with no edit.
+- `feat/add-brick-bonds` (#1410) adds the `bond` motif and five entries after cycle 2. The Mortar control of cycle 4 serves them with no edit. That plan adds a list of brick sizes and two more length fields beside the size field, with the start units of cycle 4.
 - `feat/finish-interior-walls` (#378) gives the whole side of a wall a family of its own. It fills the row that cycle 2 leaves empty.
 
 **The band on the plan (#1409) must merge in the same pull request.** Until it does, a cladding shows in 3D only: the plan asks for whole-side entries and marks nothing for an active story ref.
@@ -170,9 +170,9 @@ Read from the code on 2026-12-24.
 
 ### Cycle 4: the mortar color and the size of a cladding
 
-- **Behavior:** a component shows a Mortar color control for brick and stone, and one size field named after the material. Both write the whole treatment back with one value changed.
+- **Behavior:** a component shows a Mortar color control for brick and stone, and one size field named after the material. Both write the whole treatment back with one value changed. The size field starts in inches, or in millimeters in a metric project.
 - **Kind:** red-green-blue.
-- **Test files:** `editor/paint/cladding-values.test.tsx` (new), `core/commands/handlers/paint-pattern-size.test.ts` (new), `editor/paint/cladding-values.stories.tsx` (new, title `Editor/CladdingValues`, stories `CoursedStone` and `Clapboard`).
+- **Test files:** `editor/paint/cladding-values.test.tsx` (new), `editor/plan/length-field-start-unit.test.tsx` (new), `core/commands/handlers/paint-pattern-size.test.ts` (new), `editor/paint/cladding-values.stories.tsx` (new, title `Editor/CladdingValues`, stories `CoursedStone` and `Clapboard`).
 - **Public signatures:**
 
   ```tsx
@@ -186,18 +186,25 @@ Read from the code on 2026-12-24.
     dispatch: (command: ProjectCommand) => void
   }
   export function CladdingValues(props: CladdingValuesProps): ReactElement | null
+  // editor/paint/cladding-field-units.ts
+  /** Inches and millimeters: a joint or an exposure cannot be read in feet or meters. */
+  export const CLADDING_FIELD_UNITS: Record<UnitSystem, AssumedUnit>
+  // editor/plan/length-field.tsx, one more optional prop of LengthField and LiveLengthField
+  /** The unit the field starts in for each system. Absent means feet and meters. */
+  startUnits?: Record<UnitSystem, AssumedUnit>
   ```
 
 - **RED cases:**
   1. Coursed stone: a group named "Mortar" with color chips and a search field labeled "Search mortar colors". The chip of the stored second color is pressed. A click dispatches one `paint/assign` that changes `colors[1]` alone.
-  2. The size field shows `scale` in the units of the project. Its label is "Course height" for coursed stone, "Exposure" for clapboard and shingle siding, and "Board spacing" for board and batten.
+  2. The size field shows `scale`. In an imperial project it starts with `in` pressed and shows 13.78 for coursed stone and 4.49 for clapboard; in a metric project it starts with `mm` pressed and shows 350 and 114. Leaving it with no change dispatches nothing. Its label is "Course height" for coursed stone, "Exposure" for clapboard and shingle siding, and "Board spacing" for board and batten.
   3. Over a live session, a typed value is stored after the pause, changes `scale` alone, and one undo brings the old value back.
   4. Wood has no Mortar group. Stucco, a solid color, an image, no treatment, a floor pattern, and an unknown id render nothing.
   5. A refused size does not stay in the field when `surface` changes to another one with the same scale: type 0, leave the field, and render the component again for the other surface. The field shows the stored size and no error.
   6. The command: `assignSurfaceTreatment` with a pattern whose `scale` is 0, negative, not finite, or above 100 m is rejected with the rule `length/positive` and the label "Size", and changes nothing. The same scale passes when the entry under that key already holds it, so a color change on an old file still works.
+  7. `LengthField` with no `startUnits` starts in feet or in meters, as today. With `startUnits`, a bare number is read in the start unit, and the user can still pick each unit of the system. A change of the unit system takes the start unit of the new system, also after the user picked another one.
 - **Sweeps and fixtures in the same step:** `LENGTH_RULE_SITES` in `core/commands/testing/rule-breaking-samples.ts` gains the site "size of a pattern". Tests that dispatch a pattern with a made-up scale below 1 get 1 or more.
-- **Implementer may touch:** new `editor/paint/cladding-values.tsx`; `editor/paint/color-picker.tsx` (take the search field and the two chip rows out into a component that both use, with the label of the search field as a prop); new `editor/paint/color-choices.tsx` for that component, `ColorChoices`; `scripts/story-coverage/uncovered-components.ts` (one entry for the new component, with the story that shows it: `Editor/ColorPicker`); `core/commands/handlers/paint-commands.ts`.
-- **GREEN approach:** `getEntry(builtinCladdingPatterns, patternId)?.material` decides; a table by material gives the label, with `battens` as its one exception by motif. The field is `LiveLengthField` with `inputId` from `surfaceKey(surface)` and `key={surfaceKey(surface)}`, because a live field keeps a refused text until the stored value changes, and the group is a `fieldset` with a `legend`, as in `PatternPicker` and `FinishPicker`. The handler calls `assertPositiveLength`.
+- **Implementer may touch:** new `editor/paint/cladding-values.tsx`; `editor/paint/color-picker.tsx` (take the search field and the two chip rows out into a component that both use, with the label of the search field as a prop); new `editor/paint/color-choices.tsx` for that component, `ColorChoices`; new `editor/paint/cladding-field-units.ts`; `editor/plan/length-field.tsx` and `editor/plan/use-length-entry.ts` (the start units); `scripts/story-coverage/uncovered-components.ts` (one entry for the new component, with the story that shows it: `Editor/ColorPicker`); `core/commands/handlers/paint-commands.ts`.
+- **GREEN approach:** `getEntry(builtinCladdingPatterns, patternId)?.material` decides; a table by material gives the label, with `battens` as its one exception by motif. The field is `LiveLengthField` with `inputId` from `surfaceKey(surface)` and `key={surfaceKey(surface)}`, because a live field keeps a refused text until the stored value changes, and the group is a `fieldset` with a `legend`, as in `PatternPicker` and `FinishPicker`. The handler calls `assertPositiveLength`. In `useUnitChoice` the start units take the place of `DEFAULT_ENTRY_UNIT` wherever it stands; that constant stays the default, and its other readers do not change. The constant of the cladding stands in a file of its own, because a component file exports components only. `fix/read-typed-values-as-meant` rewrote much of `use-length-entry.ts`: work on the version that the branch holds after the merge of 0.5.1.
 - **Commits:** `test: set the mortar color and the size of a cladding` / `feat: set the mortar color and the size of a cladding`
 - [ ] RED, GREEN, BLUE
 
@@ -528,7 +535,7 @@ The coordinator does these.
 
 ## Defaults taken
 
-1. **The mortar control comes with cycle 4 and not with the brick bonds (#1410).** The spec gives it to that step, but coursed stone is in the registry from cycle 2 and has mortar. #1410 then has no control left to build.
+1. **The mortar control comes with cycle 4 and not with the brick bonds (#1410).** The spec gives it to that step, but coursed stone is in the registry from cycle 2 and has mortar. #1410 then adds only the size of the brick.
 2. **The size field is built here.** The spec describes it and no issue names it. Without it a narrow clapboard of an old house cannot be drawn, which is the main reason to have the field.
 3. **A pattern size obeys the rule of every other length: 1 mm to 100 m.** Today `paint/assign` takes any number. An entry that already has a bad size keeps it, so an old file can still be edited.
 4. **The option Outside stands before the letters,** because a person who selects an outside wall mostly comes for the outside.
@@ -538,14 +545,15 @@ The coordinator does these.
 8. **A new story copies its nearest neighbor even when that one is bare.** The spec says the nearest story, not the nearest clad one. A story that sits on a bare one should not appear in brick.
 9. **`paint/set-entries` refuses the surfaces of one room,** because a room finish needs its room record and no action here writes one.
 10. **An active surface whose option goes away moves to the option that its side has now** (cycle 7, case 4). The design said that undo never sets the target. It meant the undo of a cladding, and the spec and ADR-0296 now name this one exception.
+11. **The size fields start in inches or in millimeters** (cycle 4), where every other length field starts in feet or meters. An exposure of 4 1/2 inches reads 0.375 in feet. In metric, `formatAdaptiveLength` already writes a length under 100 mm in millimeters, and a mortar joint would read 1 in centimeters. Both units are one press away. The plan of the brick bonds follows the same rule.
 
 There is no open question for the owner.
 
 ## Left out
 
 - The band on the plan and the mark for an active story: #1409. The highlight of a face on the plan stays the whole side until then.
-- The brick bonds: #1410. Pictures of a clad building: #1411. Claddings on chimney stacks: #1697. The gable wall in the inspector: #1616.
+- The brick bonds and the brick sizes: #1410. Pictures of a clad building: #1411. Claddings on chimney stacks: #1697. The gable wall in the inspector: #1616.
 - The Finish section of a bay: #1789. Until then a bay shows its story's cladding, and only "apply texture" gives a facet one of its own.
 - Finishes for the room side of a wall: #378 and #1616.
 - Leftover entries of deleted walls: #1323.
-- Several claddings on one side of a wall, corner boards, period brick sizes, and one entry for a whole building, as in "Left for later" of the spec.
+- Several claddings on one side of a wall, corner boards, and one entry for a whole building, as in "Left for later" of the spec.
