@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
+import { createPorch } from './create-porch'
 import {
   bayFlight,
   flightPlace,
@@ -9,6 +10,7 @@ import {
   foldedBayPorch,
 } from './porch-folded-bay-test-support'
 import { porchResized } from './porch-handles'
+import { SAMPLE_SUPPORTS } from './porch-inside-corner-samples-test-support'
 import { turned } from './porch-outline-carried-over-test-support'
 import { stepsAfterResize } from './porch-resized-steps'
 import { clockwiseForm } from './porch-samples-test-support'
@@ -33,6 +35,28 @@ const FRONT_CENTERS: readonly [string, Point][] = [
   ['east-front-steps', { x: 8000, y: -2400 }],
   ['west-front-steps', { x: 1500, y: -2400 }],
 ]
+
+const ARM_END_ON_THE_FRONT_WALL: Point = { x: 11200, y: 0 }
+
+/** A porch that wraps the south and east faces of a building whose corner is at (10000, 0). */
+function wrappingPorch(): Porch {
+  return createPorch({
+    id: 'porch-wrapping',
+    edges: [
+      { id: 'front', start: { x: 0, y: -2400 } },
+      { id: 'east', start: { x: 12400, y: -2400 } },
+      { id: 'arm-end', start: { x: 12400, y: 4000 } },
+      { id: 'east-wall', start: { x: 10000, y: 4000 }, kind: 'attached' },
+      { id: 'front-wall', start: { x: 10000, y: 0 }, kind: 'attached' },
+      { id: 'west', start: { x: 0, y: 0 } },
+    ],
+    deckDrop: 450,
+    plateHeight: 2400,
+    supports: SAMPLE_SUPPORTS,
+    roof: { pitch: 0.25, overhang: 300 },
+    steps: [bayFlight('front', 1500), bayFlight('arm-end', 1200)],
+  })
+}
 
 interface Variant {
   readonly map: (point: Point) => Point
@@ -101,6 +125,13 @@ describe('stepsAfterResize of a drag that folds an entry bay flat', () => {
       flightPlace('bay-front-steps', { x: 3600, y: -2400 }),
       flightPlace('west-front-steps', { x: 2400, y: -2400 }),
     ])
+  })
+
+  it('drops a flight whose place is on an attached side after the fold', () => {
+    const after = dragged(wrappingPorch(), 'arm-end', ARM_END_ON_THE_FRONT_WALL)
+
+    expect(after.outline.find((edge) => edge.id === 'arm-end')?.kind).toBe('attached')
+    expect(flightPlaces(after)).toEqual([flightPlace('front-steps', { x: 1500, y: -2400 })])
   })
 
   it.each(VARIANTS)('keeps the same places on a porch $form', ({ map, reversed }) => {
