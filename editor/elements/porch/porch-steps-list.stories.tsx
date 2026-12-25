@@ -21,6 +21,7 @@ const meta: Meta<typeof PorchStepsList> = {
     canAdd: true,
     onCommitSteps: fn(),
     onRemove: fn(),
+    onPressSteps: fn(),
   },
 }
 

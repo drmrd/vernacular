@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorSessionProvider } from '../../../bridge'
 import { porchWithFlightOnEveryOpenSide } from '../../../core/porch/porch-samples-test-support'
@@ -20,6 +20,7 @@ function renderList(canAdd: boolean, placement: Partial<PorchStepsListProps> = {
     canAdd,
     onCommitSteps: vi.fn(),
     onRemove: vi.fn(),
+    onPressSteps: vi.fn(),
     ...placement,
   }
   render(
@@ -65,5 +66,22 @@ describe('PorchStepsList add button', () => {
     expect(onCommitSteps).not.toHaveBeenCalled()
     expect(onRemove).not.toHaveBeenCalled()
     expect(addSteps()).not.toHaveAttribute('aria-pressed')
+  })
+})
+
+describe('PorchStepsList flight material', () => {
+  it('presses the whole list, with the material chosen on that flight only', async () => {
+    const { porch, onPressSteps, onCommitSteps, onRemove } = renderList(true)
+    const east = within(screen.getByRole('group', { name: 'East steps' }))
+
+    await userEvent.selectOptions(east.getByRole('combobox', { name: 'Material' }), 'Masonry')
+
+    expect(onPressSteps).toHaveBeenCalledExactlyOnceWith(
+      porch.steps.map((flight) =>
+        flight.edgeId === 'east' ? { ...flight, material: 'masonry' } : flight,
+      ),
+    )
+    expect(onCommitSteps).not.toHaveBeenCalled()
+    expect(onRemove).not.toHaveBeenCalled()
   })
 })
