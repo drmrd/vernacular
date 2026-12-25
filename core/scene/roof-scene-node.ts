@@ -11,6 +11,7 @@ import { deriveRoofGeometry, type RoofGeometry } from '../roof/roof-geometry'
 import type { RoofGutterParts } from '../roof/roof-gutters'
 import type { RoofLine } from '../roof/roof-lines'
 import { gableEdgesAboveAnotherRoof } from '../roof/roof-notices'
+import { acceptedRoof } from '../roof/roof-rules'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
 import { roofPlanesOf, snappedRoofPoint } from './roof-planes'
@@ -138,7 +139,7 @@ function geometryAmong(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): Roo
 export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): RoofSceneNode {
   const geometry = geometryAmong(roof, floor, joined)
   const bodies = joined ?? {
-    placed: placedRoofBodyOf({ source: roof, roof }, floor, 0),
+    placed: placedRoofBodyOf({ source: roof, roof: acceptedRoof(roof) ?? roof }, floor, 0),
     others: [],
   }
   const planes = roofPlanesOf(roof, geometry)

@@ -65,7 +65,7 @@ function lowestAt(lines: readonly AlongEdge[], fraction: number): AlongEdge {
 }
 
 /** Whether the outline holds the point: inside it, or within the length tolerance of its edge. */
-export function holds(outline: readonly Point[], point: Point): boolean {
+function holds(outline: readonly Point[], point: Point): boolean {
   return hitNearPolygon(point, outline, LENGTH_TOLERANCE_MM) !== null
 }
 

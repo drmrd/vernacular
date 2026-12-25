@@ -1,13 +1,21 @@
+import {
+  clipConvexPolygon,
+  clipToHalfPlanes,
+  reversed,
+  type HalfPlane,
+} from '../geometry/convex-clip'
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
+import { pointBetween } from '../geometry/point'
+import { spanInside } from '../geometry/segment-convex-span'
 import {
   LENGTH_TOLERANCE_MM,
   snapPointToDerivedGrid,
   snapToDerivedGrid,
 } from '../geometry/tolerance'
-import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
+import { dot, leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { GableEndWall, GableWallPiece } from './gable-end-walls'
-import { holds, leavesWallTo } from './joined-gable-end-walls'
+import { leavesWallTo } from './joined-gable-end-walls'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofBodyPlanes } from './roof-body'
 import { clipBelow, eaveHeightPlane, heightPlaneAt, type HeightPlane } from './roof-hidden-regions'
@@ -48,6 +56,13 @@ interface WallGround {
   region: Point[]
   top: HeightPlane
   bottom: HeightPlane
+}
+
+/** The roof of another body under the wall, and the stretch of the wall that its outline holds. */
+interface RoofUnderWall {
+  planes: HeightPlane[]
+  /** The wall's ground past the start of the stretch, and before its end. */
+  stretch: HalfPlane[]
 }
 
 /** The distances of the two faces from the edge line, positive toward the roof's inside. */
@@ -106,6 +121,28 @@ function raisedToSurface(ground: WallGround, planes: readonly HeightPlane[]): Wa
   return [...kept, ...onSurface]
 }
 
+function risesAbove(
+  region: readonly Point[],
+  { upper, lower }: { upper: HeightPlane; lower: HeightPlane },
+): boolean {
+  return region.some(
+    (point) => heightPlaneAt(upper, point) - heightPlaneAt(lower, point) > LENGTH_TOLERANCE_MM,
+  )
+}
+
+/** The ground raised to the roof along its stretch only, or left whole where the roof stays below it. */
+function raisedAlongStretch(ground: WallGround, { planes, stretch }: RoofUnderWall): WallGround[] {
+  const region = clipToHalfPlanes(ground.region, stretch)
+  const raised = raisedToSurface({ ...ground, region }, planes)
+  if (!raised.some((part) => risesAbove(part.region, { upper: part.bottom, lower: ground.bottom })))
+    return [ground]
+  const beyond = stretch.map((side) => ({
+    ...ground,
+    region: clipConvexPolygon(ground.region, reversed(side)),
+  }))
+  return [...beyond, ...raised]
+}
+
 function cutToRoof({ region, top, bottom }: WallGround): WallGround {
   return {
     region: clipBelow(region, { surface: bottom, ceiling: top, sharedIsBelow: true }),
@@ -114,42 +151,38 @@ function cutToRoof({ region, top, bottom }: WallGround): WallGround {
   }
 }
 
-function risesAboveBottom({ region, top, bottom }: WallGround): boolean {
-  return region.some(
-    (point) => heightPlaneAt(top, point) - heightPlaneAt(bottom, point) > LENGTH_TOLERANCE_MM,
-  )
-}
-
-/** The bodies whose roof can form the bottom of the piece: those that hold its middle. */
-function bodiesUnderPiece(
-  wall: GableEndWall,
-  { fromMm, toMm }: GableWallPiece,
-  { placed, others }: GableWallBodies,
-): PlacedRoofBody[] {
-  const middle = shift(wall.from, unit(subtract(wall.to, wall.from)), (fromMm + toMm) / 2)
-  return others.filter(
-    (other) =>
-      !leavesWallTo(placed, other, wall) && holds(cornersOf(other.body.roof.outline), middle),
-  )
+/** The roofs that can form the bottom of the wall: those whose outline holds a stretch of it. */
+function roofsUnderWall(wall: GableEndWall, { placed, others }: GableWallBodies): RoofUnderWall[] {
+  const { from, to } = wall
+  const along = unit(subtract(to, from))
+  const back = negate(along)
+  return others.flatMap((other) => {
+    const span = spanInside(from, to, cornersOf(other.body.roof.outline))
+    if (span === undefined || leavesWallTo(placed, other, wall)) return []
+    const stretch = [
+      { normal: along, offset: dot(pointBetween(from, to, span.from), along) },
+      { normal: back, offset: dot(pointBetween(from, to, span.to), back) },
+    ]
+    return [{ planes: worldPlanes(other), stretch }]
+  })
 }
 
 function groundsUnderRoof(
   strip: Point[],
   placed: PlacedRoofBody,
-  under: readonly PlacedRoofBody[],
+  under: readonly RoofUnderWall[],
 ): WallGround[] {
   const plate = { base: placed.elevation + placed.body.plateHeight, gradient: { x: 0, y: 0 } }
   const onPlate = regionsByLowest(strip, worldPlanes(placed)).map(
     ({ region, plane }): WallGround => ({ region, top: plane, bottom: plate }),
   )
   return under
-    .map(worldPlanes)
     .reduce(
-      (grounds, planes) => grounds.flatMap((ground) => raisedToSurface(ground, planes)),
+      (grounds, roof) => grounds.flatMap((ground) => raisedAlongStretch(ground, roof)),
       onPlate,
     )
     .map(cutToRoof)
-    .filter(risesAboveBottom)
+    .filter(({ region, top, bottom }) => risesAbove(region, { upper: top, lower: bottom }))
 }
 
 function sidesOf(
@@ -172,7 +205,8 @@ function sidesOf(
 /**
  * The parts of a gable wall: the ground of each piece of its elevation, divided where another roof
  * plane becomes the lowest one over it or another surface the highest one under it. The planes of
- * a body under the wall run on past its outline, so the wall never steps down to the plate there.
+ * a body under the wall run on across the wall past its outline, so the wall never steps down to the
+ * plate between its faces. Along the wall they end with the outline.
  */
 export function gableWallParts(
   wall: GableEndWall,
@@ -180,20 +214,19 @@ export function gableWallParts(
   bodies: GableWallBodies,
 ): GableWallPart[] {
   const { placed } = bodies
+  const under = roofsUnderWall(wall, bodies)
   const heightAt = (plane: HeightPlane, point: Point): number =>
     snapToDerivedGrid(heightPlaneAt(plane, point) - placed.elevation)
   return wall.pieces.flatMap((piece) =>
-    groundsUnderRoof(
-      groundOfPiece(wall, strip, piece),
-      placed,
-      bodiesUnderPiece(wall, piece, bodies),
-    ).map(({ region, top, bottom }) => ({
-      corners: region.map((point) => ({
-        point: snapPointToDerivedGrid(point),
-        bottom: heightAt(bottom, point),
-        top: heightAt(top, point),
-      })),
-      sides: sidesOf(region, wall, strip),
-    })),
+    groundsUnderRoof(groundOfPiece(wall, strip, piece), placed, under).map(
+      ({ region, top, bottom }) => ({
+        corners: region.map((point) => ({
+          point: snapPointToDerivedGrid(point),
+          bottom: heightAt(bottom, point),
+          top: heightAt(top, point),
+        })),
+        sides: sidesOf(region, wall, strip),
+      }),
+    ),
   )
 }
