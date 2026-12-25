@@ -1,4 +1,11 @@
 import { describe, it, expect } from 'vitest'
+import {
+  builtinFloorPatterns,
+  getEntry,
+  motifUnitSize,
+  patternTiling,
+  type CameraPose,
+} from '../core'
 import { harnessEnvironmentState, resolveHarnessScene } from './harness-environment'
 import { HARNESS_FIXTURES } from '../bridge/react/harness-fixtures'
 
@@ -88,5 +95,67 @@ describe('harnessEnvironmentState image-textures-exterior-close', () => {
     const distance = position.z - interior.z[1]
     const frameSpanMm = 2 * distance * Math.tan((VERTICAL_FOV_DEGREES * Math.PI) / 360)
     expect((BRICK_COURSE_MM / frameSpanMm) * FRAME_HEIGHT_PX).toBeGreaterThanOrEqual(MIN_COURSE_PX)
+  })
+})
+
+const MAX_FLOOR_VIEW_HEIGHT_MM = 200
+const MAX_SIDEWAYS_SHARE = 0.25
+
+function floorPatternClosePose(): CameraPose {
+  const pose = harnessEnvironmentState('floor-pattern-close')?.cameraPose
+  expect(pose).toBeDefined()
+  return pose as CameraPose
+}
+
+function woodStripCourses() {
+  const motif = getEntry(builtinFloorPatterns, 'wood-strip')?.motif
+  if (motif?.kind !== 'courses') throw new Error('the wood strip floor is not laid in courses')
+  return motif
+}
+
+describe('harnessEnvironmentState floor-pattern-close', () => {
+  it('pairs floor-pattern-close with the image-textures fixture at the interior state site and instant', () => {
+    const interior = harnessEnvironmentState('image-textures-interior')
+    const close = harnessEnvironmentState('floor-pattern-close')
+
+    expect(close?.scene).toBe('image-textures')
+    expect(close?.site).toEqual(interior?.site)
+    expect(close?.observedAt).toEqual(interior?.observedAt)
+    expect(close?.realistic).toBe(true)
+    expect(resolveHarnessScene('floor-pattern-close')).toBe('image-textures')
+  })
+
+  it('stands inside the room at most 200 mm above the floor, looking at a point of the floor there', () => {
+    const { position, target } = floorPatternClosePose()
+    const room = imageTexturesClearInteriorWorld()
+
+    expectInsideClearInterior(position)
+    expect(position.y).toBeLessThanOrEqual(MAX_FLOOR_VIEW_HEIGHT_MM)
+    expect(target.y).toBe(room.y[0])
+    expect(target.x).toBeGreaterThan(room.x[0])
+    expect(target.x).toBeLessThan(room.x[1])
+    expect(target.z).toBeGreaterThan(room.z[0])
+    expect(target.z).toBeLessThan(room.z[1])
+  })
+
+  it('looks steeply down at the floor without looking exactly vertically', () => {
+    const { position, target } = floorPatternClosePose()
+    const sideways = Math.hypot(target.x - position.x, target.z - position.z)
+
+    expect(sideways).toBeGreaterThan(0)
+    expect(sideways).toBeLessThanOrEqual((position.y - target.y) * MAX_SIDEWAYS_SHARE)
+  })
+
+  it('frames an end joint of the wood strip floor and at least one repeat of its courses', () => {
+    const { position, target, near, far } = floorPatternClosePose()
+    const motif = woodStripCourses()
+    const distance = Math.hypot(target.x - position.x, target.y - position.y, target.z - position.z)
+    const frameHeightMm = 2 * distance * Math.tan((VERTICAL_FOV_DEGREES * Math.PI) / 360)
+
+    // The floor texture starts at the plan origin, so a course has end joints every unit width.
+    expect(target.x % motif.unitWidth).toBe(0)
+    expect(frameHeightMm).toBeGreaterThanOrEqual(patternTiling(motif, motifUnitSize(motif)).height)
+    expect(near).toBeLessThan(distance)
+    expect(far).toBeGreaterThan(distance)
   })
 })
