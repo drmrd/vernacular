@@ -25,6 +25,7 @@ import {
   WALL_MM,
   coplanarOverlaps,
   floorUnder,
+  hipBesideCorner,
   nodeOnWalls,
   slantedShed,
   spotName,
@@ -82,14 +83,42 @@ function cornerOn({ roof, layout, edgeIds }: CornerCase) {
   return { triangles: wallsOfNode(node), meeting: meetingOf(node, edgeIds) }
 }
 
+const WHOLE_LENGTH_MM = 6000
+
+/** The square shed beside a gable roof over the rectangle, which raises the walls under it. */
+function shedBeside(southWest: Point, northEast: Point): RoofSceneNode {
+  const beside = rectangleRoof('beside', { southWest, northEast }, [
+    'eave',
+    'gable',
+    'eave',
+    'gable',
+  ])
+  const shed = squareShed()
+  const project = oneStory([shed, beside])
+  const placed = placedOf(project, shed.id)
+  const joined = { placed, others: othersOf(placedRoofBodies(project), placed) }
+  return roofSceneNode(shed, floorUnder(shed), joined)
+}
+
+/** At the north-east corner the east wall stands 1000 higher than the north wall. */
+const eastRaised = (): RoofSceneNode => shedBeside({ x: 10000, y: 4000 }, { x: 14000, y: 8000 })
+
+/** At the north-east corner the roof beside raises both walls to 3700. */
+const bothRaised = (): RoofSceneNode => shedBeside({ x: 8000, y: 4000 }, { x: 14000, y: 9000 })
+
 describe('two gable walls that meet at a corner', () => {
-  it.each<[string, () => Roof, WallLayout]>([
-    ['a square shed, walls centered on the outline', squareShed, {}],
-    ['a square shed, walls inside the outline', squareShed, { inside: true }],
-    ['a shed with corners of 60 and 120 degrees', slantedShed, {}],
-    ['a shed with a thinner high wall', squareShed, { thickness: { north: THIN_WALL_MM } }],
-  ])('draw no plane twice on %s', (_case, roof, layout) => {
-    const triangles = wallsOfNode(nodeOnWalls(roof(), layout))
+  it.each<[string, () => RoofSceneNode]>([
+    ['a square shed, walls centered on the outline', () => nodeOnWalls(squareShed())],
+    ['a square shed, walls inside the outline', () => nodeOnWalls(squareShed(), { inside: true })],
+    ['a shed with corners of 60 and 120 degrees', () => nodeOnWalls(slantedShed())],
+    [
+      'a shed with a thinner high wall',
+      () => nodeOnWalls(squareShed(), { thickness: { north: THIN_WALL_MM } }),
+    ],
+    ['a shed whose corner another roof raises', bothRaised],
+    ['a wall that a hip line divides 100 mm from the corner', () => nodeOnWalls(hipBesideCorner())],
+  ])('draw no plane twice on %s', (_case, node) => {
+    const triangles = wallsOfNode(node())
 
     expect(coplanarOverlaps(triangles)).toEqual([])
   })
@@ -113,29 +142,6 @@ describe('two gable walls that meet at a corner', () => {
     expect(cover.found).toEqual(cover.expected)
   })
 })
-
-const WHOLE_LENGTH_MM = 6000
-
-/** The square shed beside a gable roof over the rectangle, which raises the walls under it. */
-function shedBeside(southWest: Point, northEast: Point): RoofSceneNode {
-  const beside = rectangleRoof('beside', { southWest, northEast }, [
-    'eave',
-    'gable',
-    'eave',
-    'gable',
-  ])
-  const shed = squareShed()
-  const project = oneStory([shed, beside])
-  const placed = placedOf(project, shed.id)
-  const joined = { placed, others: othersOf(placedRoofBodies(project), placed) }
-  return roofSceneNode(shed, floorUnder(shed), joined)
-}
-
-/** At the north-east corner the east wall stands 1000 higher than the north wall. */
-const eastRaised = (): RoofSceneNode => shedBeside({ x: 10000, y: 4000 }, { x: 14000, y: 8000 })
-
-/** At the north-east corner the roof beside raises both walls to 3700. */
-const bothRaised = (): RoofSceneNode => shedBeside({ x: 8000, y: 4000 }, { x: 14000, y: 9000 })
 
 /** The distinct vertices of one face of a wall that satisfy the test, by name. */
 function faceSpots(

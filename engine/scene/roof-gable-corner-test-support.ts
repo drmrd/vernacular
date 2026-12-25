@@ -43,6 +43,7 @@ const SHED_LENGTH_MM = 10000
 const SHED_DEPTH_MM = 6000
 /** How far the north side of the slanted shed stands east of the south side: 30 degrees of lean. */
 const LEAN_MM = 3464
+const HIP_OFFSET_MM = 100
 
 type Vector = [number, number, number]
 
@@ -119,7 +120,10 @@ const nameOf = ({ edgeId, side, corners }: Triangle): string =>
 export const spotName = ({ x, y, h }: Spot): string =>
   [x, y, h].map((value) => String(Math.round(value))).join(',')
 
-/** Whether two closing faces look at each other, which nobody sees between two solids that touch. */
+/**
+ * Whether two triangles that are not wall faces have opposite normals. The gable walls are closed
+ * solids wound outward, so two such triangles in one plane are where two solids touch.
+ */
 function isShutBetweenSolids(first: Triangle, second: Triangle): boolean {
   const areEnds = first.side === null && second.side === null
   return areEnds && dot(normalOf(first.corners), normalOf(second.corners)) < 0
@@ -171,6 +175,23 @@ export function slantedShed(): Roof {
   ] as const
   return sampleRoof(SHED_KINDS, {
     outline: corners.map(([id, x, y]) => ({ id, start: { x, y }, kind: SHED_KINDS[id] })),
+  })
+}
+
+/**
+ * Gables to the east and north, eaves to the south and west, 100 mm wider than it is deep. The hip
+ * line between the two slopes crosses the north wall 100 mm from the north-east corner.
+ */
+export function hipBesideCorner(): Roof {
+  const kinds = { south: 'eave', east: 'gable', north: 'gable', west: 'eave' } as const
+  const corners = [
+    ['south', 0, 0],
+    ['east', SHED_DEPTH_MM + HIP_OFFSET_MM, 0],
+    ['north', SHED_DEPTH_MM + HIP_OFFSET_MM, SHED_DEPTH_MM],
+    ['west', 0, SHED_DEPTH_MM],
+  ] as const
+  return sampleRoof(kinds, {
+    outline: corners.map(([id, x, y]) => ({ id, start: { x, y }, kind: kinds[id] })),
   })
 }
 
