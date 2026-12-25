@@ -74,6 +74,7 @@ export { formatAssetReference, parseAssetReference } from './model/asset-referen
 export type { Rejection } from './model/rejection'
 export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
 export { floorAbove, floorAboveOf, floorBelowOf } from './model/floor-above'
+export { standsOverStory } from './model/story-below'
 export { storyHeightUpTo } from './model/story-height'
 export { isBlankName } from './model/name-rules'
 export { UNDERLAY_OPACITY_RANGE } from './model/underlay-rules'

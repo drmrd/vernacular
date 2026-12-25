@@ -6,6 +6,8 @@ export interface PorchContext {
   floor: Pick<Floor, 'elevation' | 'defaultCeilingHeight'>
   /** World grade elevation, from `resolveGradeElevation(project.site)`. */
   gradeElevation: number
+  /** Whether the host floor stands over another story. Left out means no. */
+  overStory?: boolean
 }
 
 /** Heights above the finished floor of the host floor. */
@@ -13,15 +15,19 @@ export interface PorchLevels {
   deckTop: number
   deckBottom: number
   grade: number
+  /** Where the piers start and the apron ends: grade, or the deck top over another story. */
+  base: number
   plateHeight: number
 }
 
 export function porchLevels(porch: Porch, context: PorchContext): PorchLevels {
   const deckTop = -porch.deckDrop
+  const grade = context.gradeElevation - context.floor.elevation
   return {
     deckTop,
     deckBottom: deckTop - PORCH_DECK_THICKNESS_MM,
-    grade: context.gradeElevation - context.floor.elevation,
+    grade,
+    base: context.overStory ? deckTop : grade,
     plateHeight: porchPlateHeight(porch, context.floor),
   }
 }

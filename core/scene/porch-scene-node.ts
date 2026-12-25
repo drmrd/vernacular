@@ -40,6 +40,8 @@ export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
 export interface PorchNodeContext {
   floor: Floor
   gradeElevation: number
+  /** Whether the host floor stands over another story. Left out means no. */
+  overStory?: boolean
   /** The floor next above the host floor, which draws the porch roof seen from above. */
   floorAboveId?: string
   /**
