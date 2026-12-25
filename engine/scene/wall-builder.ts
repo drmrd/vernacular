@@ -8,14 +8,12 @@ import {
   effectiveWallThickness,
   junctionFills,
   linePath,
-  openingVoidContour,
   pathEnd,
   pathStart,
   planToWorld,
   subtract,
   wallFootprints,
   wallHeight,
-  type Contour,
   type GraphEdge,
   type JunctionFill,
   type OpeningSceneNode,
@@ -29,21 +27,19 @@ import type { MaterialProvider } from '../materials/material-provider'
 import {
   reverseTriangleWinding,
   thicknessSpanningQuad,
-  type Triangle,
   type GeometrySection,
 } from './geometry-utils'
-import { tessellateContourLoop } from './contour-tessellation'
 import { buildJunctionFill } from './junction-fill-builder'
 import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
 import { buildWallPrism, wallFaceSection } from './wall-prism'
 import { buildSectionMesh } from './wall-surface-table'
+import type { ElevationSegment } from './wall-aperture-union'
+import { standingEndSegments } from './wall-opening-clip'
 import {
-  aperturesIntersect,
-  contourSegments,
-  wallOutsideApertures,
-  type ElevationSegment,
-} from './wall-aperture-union'
-import { clipAtRunEnd, standingEndSegments } from './wall-opening-clip'
+  outlineRectangle,
+  triangulatedWallOutline,
+  type TriangulatedOutline,
+} from './wall-opening-outline'
 import { openingsByEdge, type EdgeOpening } from './wall-opening-runs'
 import { addHeadBands } from './wall-head-band'
 import { markWallSpan } from './wall-span'
@@ -245,43 +241,6 @@ function edgeLocalToWorld(frame: EdgeFrame, uv: THREE.Vector2, side: number): TH
 }
 
 /**
- * The void hole loop in the edge-local `(u, v)` frame: the contour flattened to a
- * point loop (arc heads sampled into short chords by {@link tessellateContourLoop}),
- * with the contour-local `x` shifted to the opening's distance along the edge. A
- * straight (all-line) contour yields its four corners unchanged.
- */
-function voidHoleLoop(contour: Contour, positionAlongEdge: number): THREE.Vector2[] {
-  return tessellateContourLoop(contour).map(
-    (point) => new THREE.Vector2(positionAlongEdge + point.x, point.y),
-  )
-}
-
-/** The outer elevation rectangle's corners, `[base, baseEnd, topEnd, top]`. */
-type ElevationCorners = [THREE.Vector2, THREE.Vector2, THREE.Vector2, THREE.Vector2]
-
-/** The outer elevation rectangle `[0, length] x [0, height]` in edge-local space. */
-function outlineRectangle(frame: EdgeFrame): ElevationCorners {
-  return [
-    new THREE.Vector2(0, 0),
-    new THREE.Vector2(frame.length, 0),
-    new THREE.Vector2(frame.length, frame.height),
-    new THREE.Vector2(0, frame.height),
-  ]
-}
-
-/**
- * A triangulated elevation outline: the concatenated point list (outline followed
- * by each hole loop) and the triangle index triples into it. `holeLoops` keeps the
- * void corner loops so the reveal builder lines the cut without recomputing them.
- */
-interface TriangulatedOutline {
-  points: THREE.Vector2[]
-  triangles: Triangle[]
-  reveals: ElevationSegment[]
-  clippedEnds: Set<number>
-}
-
-/**
  * World positions for one long face: the triangulated outline-minus-voids placed
  * on `side`. Triangles index into the outline's point list (outline followed by
  * each hole loop).
@@ -359,7 +318,10 @@ function openingWallSections(
   const sections: GeometrySection[] = [
     wallFaceSection(wallId, 'left', longFacePositions(frame, reversed, SIDE_INTERIOR)),
     wallFaceSection(wallId, 'right', longFacePositions(frame, outline, SIDE_EXTERIOR)),
-    { role: 'top', positions: outerCapPositions(frame, topEnd, top) },
+    {
+      role: 'top',
+      positions: outline.topSegments.flatMap(([from, to]) => outerCapPositions(frame, from, to)),
+    },
     { role: 'base', positions: outerCapPositions(frame, base, baseEnd) },
     // The two vertical end caps (u = 0 and u = length) share the exterior-face
     // material but are a section of their own, separate from the exterior long
@@ -387,37 +349,12 @@ interface OpeningWall {
   footprint: WallFootprint
 }
 
-/** Triangulates the wall's elevation outline with each opening's void cut as a hole. */
-function triangulatedWallOutline(frame: EdgeFrame, openings: EdgeOpening[]): TriangulatedOutline {
-  const outline = outlineRectangle(frame)
-  const clippedEnds = new Set(openings.flatMap((entry) => entry.clippedEnds))
-  const holeLoops = openings.map((entry) => {
-    const loop = voidHoleLoop(openingVoidContour(entry.opening), entry.positionAlongEdge)
-    return entry.clippedEnds.reduce(clipAtRunEnd, loop)
-  })
-  const sharedAperture = holeLoops.some((loop, index) =>
-    holeLoops.some(
-      (other, next) =>
-        next > index &&
-        openings[next]!.opening.hostWallId !== openings[index]!.opening.hostWallId &&
-        aperturesIntersect(loop, other),
-    ),
-  )
-  if (sharedAperture) return { ...wallOutsideApertures(outline, holeLoops), clippedEnds }
-  return {
-    points: [...outline, ...holeLoops.flat()],
-    triangles: THREE.ShapeUtils.triangulateShape(outline, holeLoops) as Triangle[],
-    reveals: holeLoops.flatMap(contourSegments),
-    clippedEnds,
-  }
-}
-
 /**
  * Builds the mesh for an edge that hosts openings: the wall's elevation outline
- * with each opening's void (from {@link openingVoidContour}) cut from it as a
- * hole, triangulated through `THREE.ShapeUtils` into two long faces at plus and
- * minus half the thickness, closed by the outer top, base, and end caps and lined
- * with reveal faces along the cut. Carries the wall node's entity id.
+ * with each opening's void cut from it ({@link triangulatedWallOutline}), drawn as
+ * two long faces at plus and minus half the thickness, closed by the outer top,
+ * base, and end caps and lined with reveal faces along the cut. Carries the wall
+ * node's entity id.
  */
 function buildOpeningWallMesh(target: OpeningWall, input: WallBuildInput): THREE.Mesh {
   // buildWalls reaches this only after edgeWallNode validated both endpoints for
