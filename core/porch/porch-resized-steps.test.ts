@@ -64,6 +64,15 @@ function storedFrom(porch: Porch, edgeId: string): Porch {
 
 const ARM_END_ON_THE_FRONT_WALL: Point = { x: 11200, y: 0 }
 
+/** A turn at which the merge leaves the old bay front a little over 0.001 mm off the new front. */
+const TURN_THAT_BENDS_THE_MERGE_DEGREES = (0.7749561846325901 * 180) / Math.PI
+const toThousandth = (value: number): number => Math.round(value * 1000) / 1000
+const bentTurn = (point: Point): Point => turned([point], TURN_THAT_BENDS_THE_MERGE_DEGREES)[0]!
+const bentTurnAsAFileHoldsIt = (point: Point): Point => {
+  const { x, y } = bentTurn(point)
+  return { x: toThousandth(x), y: toThousandth(y) }
+}
+
 /** A porch that wraps the south and east faces of a building whose corner is at (10000, 0). */
 function wrappingPorch(): Porch {
   return createPorch({
@@ -158,6 +167,16 @@ describe('stepsAfterResize of a drag that folds an entry bay flat', () => {
 
     expect(after.outline.find((edge) => edge.id === 'arm-end')?.kind).toBe('attached')
     expect(flightPlaces(after)).toEqual([flightPlace('front-steps', { x: 1500, y: -2400 })])
+  })
+
+  it('keeps each flight of the front on a turned porch stored to 0.001 mm', () => {
+    const porch = variantOf(foldedBayPorch(), { map: bentTurnAsAFileHoldsIt, reversed: false })
+
+    const after = dragged(porch, 'bay-front', bentTurn(BAY_FRONT_FLAT))
+
+    expect(flightPlaces(after)).toEqual(
+      FRONT_CENTERS.map(([id, center]) => flightPlace(id, bentTurn(center))),
+    )
   })
 
   it.each(VARIANTS)('keeps the same places on a porch $form', ({ map, reversed }) => {
