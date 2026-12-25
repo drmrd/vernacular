@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import type { Porch } from '../model/porch'
+import type { Point } from '../model/types'
+import {
+  bayFlight,
+  flightPlace,
+  flightPlaces,
+  FOUR_FLIGHTS,
+  foldedBayPorch,
+} from './porch-folded-bay-test-support'
+import { porchResized } from './porch-handles'
+import { turned } from './porch-outline-carried-over-test-support'
+import { stepsAfterResize } from './porch-resized-steps'
+import { clockwiseForm } from './porch-samples-test-support'
+import { stepsFittedTo } from './porch-steps-fit'
+
+const BAY_FRONT_FLAT: Point = { x: 4500, y: -2400 }
+const EAST_FRONT_LEVEL_WITH_BAY: Point = { x: 8000, y: -4400 }
+const BAY_FRONT_SHALLOWER: Point = { x: 4500, y: -3900 }
+const BAY_FRONT_DEEPER: Point = { x: 4500, y: -4900 }
+
+/** The porch with the outline and the flights that a drag of one edge handle gives it. */
+function dragged(porch: Porch, edgeId: string, point: Point): Porch {
+  const handle = { kind: 'edge', edgeId } as const
+  const outline = porchResized(porch, handle, point)
+  if (outline === undefined) throw new Error(`The drag of ${edgeId} was refused`)
+  return { ...porch, outline, steps: stepsAfterResize(porch, { handle, point, outline }) }
+}
+
+/** Where the flights of the front lie along the line the folded bay front leaves them on. */
+const FRONT_CENTERS: readonly [string, Point][] = [
+  ['bay-front-steps', { x: 4500, y: -2400 }],
+  ['east-front-steps', { x: 8000, y: -2400 }],
+  ['west-front-steps', { x: 1500, y: -2400 }],
+]
+
+interface Variant {
+  readonly map: (point: Point) => Point
+  /** Stores the edges the other way round, each flight measured from the other end of its edge. */
+  readonly reversed: boolean
+}
+
+function lengthOfEdge(porch: Porch, edgeId: string): number {
+  const index = porch.outline.findIndex((edge) => edge.id === edgeId)
+  const from = porch.outline[index]!.start
+  const to = porch.outline[(index + 1) % porch.outline.length]!.start
+  return Math.hypot(to.x - from.x, to.y - from.y)
+}
+
+function variantOf(porch: Porch, { map, reversed }: Variant): Porch {
+  const mapped = {
+    ...porch,
+    outline: porch.outline.map((edge) => ({ ...edge, start: map(edge.start) })),
+  }
+  if (!reversed) return mapped
+  const steps = porch.steps.map((flight) => ({
+    ...flight,
+    position: lengthOfEdge(porch, flight.edgeId) - flight.position,
+  }))
+  return { ...clockwiseForm(mapped), steps }
+}
+
+const VARIANTS: readonly (Variant & { form: string })[] = [
+  {
+    form: 'mirrored, with its bay on the west side',
+    map: ({ x, y }) => ({ x: y, y: x }),
+    reversed: true,
+  },
+  { form: 'stored clockwise', map: (point) => point, reversed: true },
+  { form: 'turned by 30 degrees', map: (point) => turned([point])[0]!, reversed: false },
+]
+
+describe('stepsAfterResize of a drag that folds an entry bay flat', () => {
+  it('keeps each flight of the front in place and drops the one on a side with no length', () => {
+    const after = dragged(foldedBayPorch(), 'bay-front', BAY_FRONT_FLAT)
+
+    expect(flightPlaces(after)).toEqual(
+      FRONT_CENTERS.map(([id, center]) => flightPlace(id, center)),
+    )
+  })
+
+  it('keeps each flight when a bay side loses its length, but the one on that side', () => {
+    const porch = foldedBayPorch([...FOUR_FLIGHTS, bayFlight('bay-east', 1000)])
+
+    const after = dragged(porch, 'east-front', EAST_FRONT_LEVEL_WITH_BAY)
+
+    expect(flightPlaces(after)).toEqual([
+      flightPlace('bay-front-steps', { x: 4500, y: -4400 }),
+      flightPlace('bay-west-steps', { x: 3000, y: -3400 }),
+      flightPlace('east-front-steps', { x: 8000, y: -4400 }),
+      flightPlace('west-front-steps', { x: 1500, y: -2400 }),
+    ])
+  })
+
+  it('leaves two flights that meet at the old corner of the bay where they are', () => {
+    const porch = foldedBayPorch([bayFlight('west-front', 2400), bayFlight('bay-front', 600)])
+
+    const after = dragged(porch, 'bay-front', BAY_FRONT_FLAT)
+
+    expect(flightPlaces(after)).toEqual([
+      flightPlace('bay-front-steps', { x: 3600, y: -2400 }),
+      flightPlace('west-front-steps', { x: 2400, y: -2400 }),
+    ])
+  })
+
+  it.each(VARIANTS)('keeps the same places on a porch $form', ({ map, reversed }) => {
+    const porch = variantOf(foldedBayPorch(), { map, reversed })
+
+    const after = dragged(porch, 'bay-front', map(BAY_FRONT_FLAT))
+
+    expect(flightPlaces(after)).toEqual(
+      FRONT_CENTERS.map(([id, center]) => flightPlace(id, map(center))),
+    )
+  })
+})
+
+describe('stepsAfterResize of a drag that folds no side away', () => {
+  it('fits the flights to the new outline as stepsFittedTo does', () => {
+    const porch = foldedBayPorch()
+
+    const after = dragged(porch, 'bay-front', BAY_FRONT_SHALLOWER)
+
+    expect(after.steps).not.toEqual(FOUR_FLIGHTS)
+    expect(after.steps).toEqual(stepsFittedTo(porch, after.outline))
+  })
+
+  it('gives the stored array itself when no flight changes', () => {
+    const porch = foldedBayPorch()
+
+    const after = dragged(porch, 'bay-front', BAY_FRONT_DEEPER)
+
+    expect(after.steps).toBe(porch.steps)
+  })
+})

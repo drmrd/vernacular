@@ -6,6 +6,7 @@ import {
   type Point,
   type Porch,
   type Project,
+  type Wall,
 } from '../../../core'
 import { GROUND_FLOOR_ID, lShapedWalls } from '../roof/roof-tool-test-support'
 import { withOneFlight } from './porch-one-flight-test-support'
@@ -108,14 +109,17 @@ export function notchPorchOnTheWingWall(): Porch {
 
 /** An invented project whose ground floor has the walls of the L-shaped story and the porch given. */
 export function notchProjectWith(porch: Porch): Project {
+  return projectWithPorchAt(porch, lShapedWalls())
+}
+
+/** An invented project whose ground floor has these walls and the porch given. */
+export function projectWithPorchAt(porch: Porch, walls: Wall[]): Project {
   const project = createEmptyProject({
     name: 'House',
     period: 'victorian',
     units: 'metric',
     appVersion: '0.0.0',
   })
-  project.floors = [
-    { ...createFloor('Ground', { id: GROUND_FLOOR_ID, walls: lShapedWalls() }), porches: [porch] },
-  ]
+  project.floors = [{ ...createFloor('Ground', { id: GROUND_FLOOR_ID, walls }), porches: [porch] }]
   return project
 }
