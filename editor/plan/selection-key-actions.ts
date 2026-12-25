@@ -1,10 +1,12 @@
 import {
   BAY_KIND_ID,
   buildClipboardSnapshot,
+  clipboardSourceOf,
   DIMENSION_KIND_ID,
   instantiateClipboard,
   OPENING_KIND_ID,
   pasteEntities,
+  preparePaste,
   removeElements,
   translatableElements,
   translateElements,
@@ -14,6 +16,7 @@ import {
   type ElementRef,
   type Floor,
   type Point,
+  type PreparedPaste,
 } from '../../core'
 import {
   readSystemClipboard,
@@ -33,6 +36,19 @@ const NUDGE_SHIFT_STEP_MM = 1000
 // paste-at-pointer is a documented follow-up.
 const PASTE_OFFSET: Point = { x: 300, y: 300 }
 
+const FIELDS_LEFT_OUT_MESSAGE =
+  'Some details of the copied elements come from a newer version of Vernacular and were left out.'
+
+const OTHER_FORMAT_MESSAGE =
+  'These elements come from a version of Vernacular that uses another file format, so nothing was pasted.'
+const NOT_VALID_MESSAGE = 'The copied elements do not fit the file format, so nothing was pasted.'
+
+type PasteRefusalReason = Extract<PreparedPaste, { ok: false }>['reason']
+
+function pasteRefusalMessage(reason: PasteRefusalReason): string {
+  return reason === 'other-version' ? OTHER_FORMAT_MESSAGE : NOT_VALID_MESSAGE
+}
+
 export interface SelectionKeyContext {
   session: EditorSession
   selection: SelectionStore
@@ -41,7 +57,7 @@ export interface SelectionKeyContext {
   kinds: ElementKindRegistry
   /** The floor the clipboard keys read and write; null before any floor is selected. */
   activeFloorId: string | null
-  /** Shows the sentence of the rule that refused a paste or a nudge. */
+  /** Shows why a paste or a nudge was refused, or what a paste left out. */
   showRefusal?: (message: string) => void
 }
 
@@ -94,7 +110,8 @@ function copyElementsToClipboard(
   floor: Floor,
   ids: string[],
 ): ElementRef[] {
-  const snapshot = buildClipboardSnapshot(floor, ids)
+  const source = clipboardSourceOf(ctx.session.getProject())
+  const snapshot = { ...buildClipboardSnapshot(floor, ids), source }
   const copied = elementRefsOf(snapshot)
   if (copied.length > 0) {
     ctx.clipboard.write(snapshot)
@@ -125,13 +142,21 @@ async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promis
   if (snapshot === undefined) {
     return
   }
-  const entities = instantiateClipboard(snapshot, PASTE_OFFSET)
+  const prepared = preparePaste(snapshot, ctx.session.getProject())
+  if (!prepared.ok) {
+    ctx.showRefusal?.(pasteRefusalMessage(prepared.reason))
+    return
+  }
+  const entities = instantiateClipboard(prepared.snapshot, PASTE_OFFSET)
   const refusal = rejectionMessage(ctx.session.dispatch(pasteEntities(floorId, entities)))
   if (refusal !== null) {
     ctx.showRefusal?.(refusal)
     return
   }
   ctx.selection.setSelection(elementRefsOf(entities))
+  if (prepared.droppedFields > 0) {
+    ctx.showRefusal?.(FIELDS_LEFT_OUT_MESSAGE)
+  }
 }
 
 // One clipboard keystroke against a resolved floor and selection.

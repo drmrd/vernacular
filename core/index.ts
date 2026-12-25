@@ -934,13 +934,19 @@ export { wallNetworkBuildCount, wallNetworkFor } from './topology/wall-network-m
 export { joinPointerPoint } from './topology/join'
 export { junctionFanBuildCount } from './topology/junction-fans'
 export { stairWellPolygon } from './topology/stair-well'
-export type { ClipboardSnapshot, InstantiatedEntities } from './clipboard/clipboard'
+export type {
+  ClipboardSnapshot,
+  ClipboardSource,
+  InstantiatedEntities,
+} from './clipboard/clipboard'
 export {
   buildClipboardSnapshot,
   deserializeClipboard,
   instantiateClipboard,
   serializeClipboard,
 } from './clipboard/clipboard'
+export type { PreparedPaste } from './clipboard/prepare-paste'
+export { clipboardSourceOf, preparePaste } from './clipboard/prepare-paste'
 export type { ExportMediaType, ExportResult, Exporter } from './export/exporter'
 export type { SvgView, SvgViewOptions } from './export/svg/svg-view'
 export { createSvgView, planContentBounds } from './export/svg/svg-view'

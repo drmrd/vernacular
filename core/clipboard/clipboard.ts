@@ -1,7 +1,15 @@
+import { asRecord, isInteger } from '../format/codec/json-values'
 import { translatePoint } from '../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Dimension, Floor, Opening, Point, Wall } from '../model/types'
+
+/** The format of the project that a copy comes from. */
+export interface ClipboardSource {
+  readonly schemaVersion: number
+  /** The revision that a save of that project would write. */
+  readonly schemaRevision: number
+}
 
 export interface ClipboardSnapshot {
   walls: Wall[]
@@ -9,6 +17,8 @@ export interface ClipboardSnapshot {
   dimensions: Dimension[]
   /** Absent when no bay was copied. */
   bays?: Bay[]
+  /** Absent when it is not known where the copy comes from. */
+  source?: ClipboardSource
 }
 
 /** The `bays` field, or none of it for no bays, as on a floor. */
@@ -67,6 +77,16 @@ function isClipboardEnvelope(value: unknown): value is ClipboardEnvelope {
   )
 }
 
+function isClipboardSource(value: unknown): value is ClipboardSource {
+  const source = asRecord(value)
+  return isInteger(source?.schemaVersion) && isInteger(source?.schemaRevision)
+}
+
+/** The snapshot without a `source` that does not name a version and a revision. */
+function withReadableSource({ source, ...entities }: ClipboardSnapshot): ClipboardSnapshot {
+  return isClipboardSource(source) ? { ...entities, source } : entities
+}
+
 /** Serializes a clipboard snapshot into a versioned, kind-tagged JSON envelope. */
 export function serializeClipboard(snapshot: ClipboardSnapshot): string {
   return JSON.stringify({ kind: CLIPBOARD_KIND, version: CLIPBOARD_VERSION, snapshot })
@@ -83,7 +103,7 @@ export function deserializeClipboard(text: string): ClipboardSnapshot | undefine
   if (!isClipboardEnvelope(parsed)) {
     return undefined
   }
-  return parsed.snapshot
+  return withReadableSource(parsed.snapshot)
 }
 
 export interface InstantiatedEntities {

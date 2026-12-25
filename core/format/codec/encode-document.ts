@@ -1,11 +1,10 @@
-import { CURRENT_SCHEMA_REVISION } from '../../model/factories'
 import type { Floor, Project } from '../../model/types'
 import { checkCurrentSchema } from '../current-schema'
 import type { CodecOptions, EncodedDocument, GraftDropped } from './codec-types'
 import { serializeDocumentJson } from './document-json'
 import { preserveUnknown } from './graft'
 import { readStoredDocument } from './read-stored-document'
-import { checkModeFor, readRevision } from './revision'
+import { checkModeFor, readRevision, revisionOfSave } from './revision'
 
 /** What the previous stored bytes give to the graft: a document, or the reason for none. */
 interface PreviousDocument {
@@ -32,7 +31,7 @@ function readPrevious(previous: Uint8Array | undefined, options: CodecOptions): 
  */
 function revisionToWrite(project: Project, previous: unknown): number {
   const previousRevision = previous === undefined ? 0 : readRevision(previous as Project)
-  return Math.max(readRevision(project), previousRevision, CURRENT_SCHEMA_REVISION)
+  return Math.max(revisionOfSave(project), previousRevision)
 }
 
 function withoutEmptyFloorLists(floor: Floor): Floor {
