@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { edgeKindsForForm, roofFormOf, roofFormsFor } from '../index'
+import { edgeKindsForForm, edgeKindsWithRidgeTurned, roofFormOf, roofFormsFor } from '../index'
 import type { RoofEdgeKind, RoofForm } from '../index'
 import { kindsRecord, pentagon, withKinds } from './roof-form-test-support'
-import { GABLE_KINDS, HIP_KINDS, sampleRoof, type SampleSide } from './roof-samples-test-support'
+import {
+  GABLE_KINDS,
+  HIP_KINDS,
+  SHED_KINDS,
+  sampleRoof,
+  type SampleSide,
+} from './roof-samples-test-support'
 
 const HIP = kindsRecord('eave', 'eave', 'eave', 'eave')
 const EAST_GABLE = kindsRecord('eave', 'gable', 'eave', 'eave')
 const NORTH_GABLE = kindsRecord('eave', 'eave', 'gable', 'eave')
+const SIDE_GABLES = kindsRecord('gable', 'eave', 'gable', 'eave')
 
 function joined(...sides: SampleSide[]): ReadonlySet<string> {
   return new Set(sides)
@@ -141,5 +148,52 @@ describe('roofFormsFor an outline with joined ends', () => {
     },
   ])('offers the forms that read back with $name', ({ sides, stored, forms }) => {
     expect(roofFormsFor(sampleRoof(stored).outline, joined(...sides))).toEqual(forms)
+  })
+})
+
+/** The kinds 'Turn ridge' gives the 10 m by 6 m sample with these kinds and joined ends. */
+function turnedWith(
+  stored: Partial<Record<SampleSide, RoofEdgeKind>>,
+  joinedSides: SampleSide[],
+): Record<string, RoofEdgeKind> {
+  return edgeKindsWithRidgeTurned(sampleRoof(stored).outline, joined(...joinedSides))
+}
+
+describe('turning the ridge of a roof with a joined end', () => {
+  it.each<[SampleSide, Record<string, RoofEdgeKind>]>([
+    ['west', EAST_GABLE],
+    ['east', kindsRecord('eave', 'eave', 'eave', 'gable')],
+  ])(
+    'gables both former eaves, then only the free end again, with the %s end joined',
+    (side, freeEndGable) => {
+      expect(turnedWith(freeEndGable, [side])).toEqual(SIDE_GABLES)
+      expect(turnedWith(SIDE_GABLES, [side])).toEqual(freeEndGable)
+    },
+  )
+
+  it('keeps a former eave on a joined end an eave', () => {
+    expect(turnedWith(GABLE_KINDS, ['north'])).toEqual(kindsRecord('gable', 'eave', 'eave', 'eave'))
+  })
+
+  it('keeps every kind when both former eaves are joined, so that a gable is left', () => {
+    expect(turnedWith(GABLE_KINDS, ['south', 'north'])).toEqual(GABLE_KINDS)
+  })
+})
+
+describe('turning the ridge where a joined end changes nothing', () => {
+  const gableWithAbutting = kindsRecord('gable', 'eave', 'abutting', 'eave')
+
+  it.each<{
+    name: string
+    stored: Partial<Record<SampleSide, RoofEdgeKind>>
+    turned: Record<string, RoofEdgeKind>
+  }>([
+    { name: 'a shed', stored: SHED_KINDS, turned: kindsRecord('gable', 'eave', 'gable', 'gable') },
+    { name: 'a hip', stored: HIP_KINDS, turned: HIP },
+    { name: 'an abutting gable roof', stored: gableWithAbutting, turned: gableWithAbutting },
+    { name: 'a plain gable roof', stored: GABLE_KINDS, turned: SIDE_GABLES },
+  ])('turns $name the same with the west end joined and without', ({ stored, turned }) => {
+    expect(turnedWith(stored, [])).toEqual(turned)
+    expect(turnedWith(stored, ['west'])).toEqual(turned)
   })
 })
