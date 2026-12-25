@@ -38,11 +38,11 @@ export interface ScopedAssetSource {
  * unlisted sources. A source that fails to list is skipped with a warning.
  * `catalog` concatenates every source, listed or not, in the same order, and
  * rejects when any source fails, so a caller can tell a partial catalog from a
- * full one. `catalogTextures` does the same for textures. A caller that must keep every asset the library holds, such as a
+ * full one. A caller that must keep every asset the library holds, such as a
  * project delete, reads `catalog`: `list` would hide a failed read and an
- * unlisted source. `textures` concatenates the textures of the listed sources
- * in scope precedence order, with no de-duplication, and skips a failing source
- * with a warning like `list`. `thumbnail` asks the source named by the reference scope
+ * unlisted source. `catalogTextures` does the same for textures. `textures` concatenates the textures of the listed sources in scope
+ * precedence order, with no de-duplication, and skips a failing source with a
+ * warning like `list`. `thumbnail` asks the source named by the reference scope
  * first, then the others by precedence, treats a failing read as no thumbnail
  * from that source, and never rejects.
  */

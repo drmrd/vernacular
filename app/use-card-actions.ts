@@ -9,22 +9,13 @@ import {
   type ProjectCardModel,
   type SessionPorts,
 } from '../session'
-import type { AssetCache, LibraryItem, TextureItem } from '../storage'
+import type { AssetCache } from '../storage'
 import { useCardExport } from './card-export'
 import { deleteFailureText, removeFromListFailureText, renameFailureText } from './card-action-text'
 import { createAssetLibrary } from './create-asset-library-registry'
 import { libraryHashesOf } from './library-hashes'
+import type { PackCatalog } from './pack-supplies'
 import type { HistoryNavigation } from './use-history-navigation'
-
-/**
- * A library read through its catalog. A delete keeps the assets of every source, so it needs the
- * catalog, which includes unlisted sources and rejects when a source cannot be read; the list
- * skips both and would let a delete remove an asset that a library source still holds.
- */
-interface LibraryCatalog {
-  catalog(): Promise<readonly LibraryItem[]>
-  catalogTextures(): Promise<readonly TextureItem[]>
-}
 
 export interface CardActionsParts {
   readonly navigation: HistoryNavigation
@@ -110,8 +101,13 @@ function useListChange<Failure>(
   )
 }
 
-/** The library's hashes are read inside the change, at the click, so they are never stale. */
-function useDelete(runner: ActionRunner, library: LibraryCatalog | undefined) {
+/**
+ * The library's hashes are read inside the change, at the click, so they are never stale. A delete
+ * keeps the assets of every source, so it needs the catalog, which includes unlisted sources and
+ * rejects when a source cannot be read; the list skips both and would let a delete remove an asset
+ * that a library source still holds.
+ */
+function useDelete(runner: ActionRunner, library: Pick<PackCatalog, 'catalog'> | undefined) {
   const deleteWithLibrary = useCallback<ListChange<DeleteFailure>>(
     async (ports, current, id) => {
       const libraryHashes = library ? await libraryHashesOf(() => library.catalog()) : undefined
