@@ -74,7 +74,7 @@ describe('the roof node of a porch', () => {
     expect(node.top).toBe(plain.top)
   })
 
-  it('paints both faces of a gable wall as the trim with no wall fallback', () => {
+  it('paints both faces of a gable wall as the trim, with no wall or story cladding to fall back to', () => {
     const node = roofNodeOf(gabled(), floor)
 
     expect(node.gableWalls).toHaveLength(GABLE_WALL_COUNT)
