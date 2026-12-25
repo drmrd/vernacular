@@ -13,6 +13,9 @@ export const PORCH_GUTTER: RoofGutter = {
   liner: 'terne',
 }
 
+/** A set-porch-roof-gutters record for the south side of the schema fixture's main porch. */
+export const FIXTURE_PORCH_GUTTERS = { ['porch-edge-south']: PORCH_GUTTER }
+
 function requireEdges(porch: Porch, edgeIds: readonly string[]): void {
   const unknown = edgeIds.find((id) => !porch.outline.some((edge) => edge.id === id))
   if (unknown !== undefined) throw new Error(`The porch has no edge ${unknown}`)

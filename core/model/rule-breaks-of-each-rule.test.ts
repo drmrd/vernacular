@@ -66,6 +66,8 @@ const CANNOT_BE_STORED = new Map<RuleName, string>([
   ['loop/finite-corners', 'the schema requires finite numbers'],
   ['porch/not-on-floor', 'judges the porch that a command names'],
   ['porch/no-such-steps', 'judges the steps that a command names'],
+  ['porch/roof-gutters-empty', 'judges the gutters that a command sets'],
+  ['porch/no-such-roof-side', 'judges the roof side that a command names'],
   ['porch/steps-id-taken', 'judges an added flight; a stored pair breaks porch/steps-unique-ids'],
   ['porch/steps-position', 'only a position that is no number breaks it, which the schema refuses'],
   ['bay/not-on-floor', 'judges the bay that a command names'],

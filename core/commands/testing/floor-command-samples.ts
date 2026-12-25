@@ -9,6 +9,7 @@ import {
   createWall,
 } from '../../model/factories'
 import type { Porch, PorchEdge, PorchSteps } from '../../model/porch'
+import { FIXTURE_PORCH_GUTTERS } from '../../porch/porch-gutter-samples-test-support'
 import type { PorchRoofFormChange } from '../../porch/porch-roof-form'
 import type { FurnitureFootprint, Point, Project } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
@@ -258,6 +259,8 @@ const PORCH_SAMPLES: CommandSamples<porches.PorchCommands> = {
     porches.addPorchSteps(floor, ids.mainPorch, flightOnMainPorch(project)).params,
   [porches.REMOVE_PORCH_STEPS]: () =>
     porches.removePorchSteps(floor, ids.mainPorch, ids.mainPorchSteps).params,
+  [porches.SET_PORCH_ROOF_GUTTERS]: () =>
+    porches.setPorchRoofGutters(floor, ids.mainPorch, FIXTURE_PORCH_GUTTERS).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
