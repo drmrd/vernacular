@@ -87,6 +87,21 @@ Three facts shape the decisions:
    `.kept-for-other-store` in its directory, so that the name stays taken and the project in
    IndexedDB keeps its `-other-store` address at later starts.
 
+   A start on IndexedDB alone uses the same names. For that, a start that reads both stores
+   notes in the browser which second name stands for which id of IndexedDB, in a key of its own
+   beside the mark of decision 4. It writes the note also when no project has a second name, adds a
+   name that it assigns later in the page at once, and leaves the note as it was when it cannot
+   read IndexedDB. A start on IndexedDB alone lists, opens, saves, and deletes each noted project
+   under its second name. The plain id then means the project in the file system, which this start
+   cannot reach: its card keeps its name and says so, and neither an open nor a delete under that
+   id acts on IndexedDB. Tabs of both kinds take the same lock for one project.
+
+   A profile from before the note has none, and a browser can refuse to give it or give text that
+   is not a note. While projects may be missing, such a start cannot tell whether both stores hold
+   an id. The one id that both can hold is `current`, which older builds used for every project,
+   since every other id is random. So until a start reads both stores, a delete of `current` is
+   refused as one whose storage did not answer.
+
 4. **While a store does not answer, nothing about its projects is forgotten.** The workspace says
    that projects may be missing. Until a start on which every store answers, the index keeps the
    records of projects that are not listed, and their cards say "The storage of this project did
@@ -170,9 +185,20 @@ Three facts shape the decisions:
   after the other project is deleted. It is not listed as a project and is not offered for recovery.
 - When the file that keeps the name cannot be written, the delete still succeeds. The other project
   can then be listed under the plain id at the next start.
+- A browser profile without the note of the second names cannot delete the project `current` while
+  projects may be missing, and if its file system never opens again, it cannot delete it at all.
+  Its other projects can be deleted.
+- An older profile can have `current` in both stores, no other project in the file system, and no
+  start that ever listed the two stores together. Its index then names nothing that IndexedDB
+  lacks, and no mark is there, so a start without the file system expects no missing project
+  (decision 4). It shows the project of IndexedDB under `current` and deletes it on request.
+  The project in the file system stays.
 
 ## Alternatives considered
 
+- **Take the second names from the project index.** A record says what a project was called, not
+  which store holds it, and a second name that had to be counted on looks like the id of a third
+  project.
 - **Move the projects of IndexedDB into the file system at a good start.** One store would be
   simpler afterward. The move needs room for a second copy, which a full disk does not have, and a
   lock on every project. It could also end halfway.
