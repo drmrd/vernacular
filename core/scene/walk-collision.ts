@@ -134,16 +134,20 @@ function deepestOverlap(point: PlanarPoint, { segments, radius }: WalkCollisionW
 }
 
 /**
- * Moves the walker one sub-step, or leaves it in place when the resolved position overlaps
- * a segment more than before. In a gap too narrow for the walker the segments push it back
- * and forth, and a step that stays overlapped can carry it over the face of a solid. A
- * walker that starts overlapped can still take each step that does not go deeper.
+ * Moves the walker one sub-step. It takes the resolved position when that is clear. In a gap
+ * too narrow for the walker the segments push it back and forth, and a step that stays
+ * overlapped can carry it over the face of a solid. There it takes the first position that is
+ * no deeper in a segment than where it stands: the step before the push, so that a walker that
+ * starts in such a gap can walk along it and out, and then the resolved position. With neither,
+ * it stays in place.
  */
 function takeSubStep(from: PlanarPoint, to: PlanarPoint, world: WalkCollisionWorld): PlanarPoint {
   const resolved = resolveWalkCollision(to, world.segments, world.radius)
-  const overlap = deepestOverlap(resolved, world)
-  const isRefused = overlap > WALK_OVERLAP_MM && overlap > deepestOverlap(from, world)
-  return isRefused ? from : resolved
+  if (deepestOverlap(resolved, world) <= WALK_OVERLAP_MM) {
+    return resolved
+  }
+  const allowedOverlap = deepestOverlap(from, world) + WALK_CONTACT_MM
+  return [to, resolved].find((point) => deepestOverlap(point, world) <= allowedOverlap) ?? from
 }
 
 /**
@@ -152,8 +156,8 @@ function takeSubStep(from: PlanarPoint, to: PlanarPoint, world: WalkCollisionWor
  * is sub-stepped into increments no larger than the walker radius, and each
  * increment is resolved with resolveWalkCollision against the running position,
  * so a wall lying between the two endpoints always stops the walker on the near
- * side at the radius standoff. An increment that the segments cannot clear is
- * refused, see takeSubStep. Returns the final resolved position; never mutates its
+ * side at the radius standoff. For an increment that the segments cannot clear,
+ * see takeSubStep. Returns the final resolved position; never mutates its
  * inputs. See ADR-0135 for why the sweep sub-steps rather than solving the contact
  * analytically.
  */

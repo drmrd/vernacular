@@ -206,8 +206,9 @@ export const FILL_CORNER_MATCH_MM = 1e-6
 export const VOID_SAME_POINT_MM = 1e-9
 
 /**
- * At or below this distance from a wall, the walker is pushed out along the wall's normal
- * (core/scene/walk-collision.ts).
+ * At or below this distance from a wall, the walker is pushed out along the wall's normal. A
+ * walk step may also end this much deeper than it began, so that rounding beside a slanted wall
+ * does not refuse it (core/scene/walk-collision.ts).
  */
 export const WALK_CONTACT_MM = 1e-6
 
