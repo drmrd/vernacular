@@ -108,6 +108,11 @@ const AT_THE_ENDS_OF_THE_FACE: readonly Case[] = [
     site: { reach: { min: -3000, max: 500 } },
     ...between([-550, 500], [-600, 500]),
   },
+  {
+    name: 'a face that ends before the sill begins',
+    site: { reach: { min: -3000, max: -570 } },
+    lintel: { ...LINTEL, along: [-600, -570] },
+  },
 ]
 
 const BESIDE_ANOTHER_OPENING: readonly Case[] = [
@@ -138,6 +143,11 @@ const BESIDE_ANOTHER_OPENING: readonly Case[] = [
     ...between([-550, 550], [-600, 530]),
   },
   {
+    name: 'a neighbor level with the sill only',
+    site: beside(neighbor(1060, { sillHeight: 700, height: 150 })),
+    ...between([-550, 530], [-600, 600]),
+  },
+  {
     name: 'a neighbor level with neither stone',
     site: beside(neighbor(1060, { sillHeight: 0, height: 700 })),
     ...PLAIN,
@@ -155,6 +165,11 @@ const UNDER_OR_OVER_ANOTHER_OPENING: readonly Case[] = [
   {
     name: 'a transom in the band of the lintel',
     site: beside(neighbor(0, { sillHeight: 2150, height: 250 })),
+    sill: SILL,
+  },
+  {
+    name: 'an opening above that covers only part of the width',
+    site: beside(neighbor(700, { sillHeight: 2150, height: 250 })),
     sill: SILL,
   },
   {
