@@ -30,11 +30,11 @@ export function useProxyRovingFocus(count: number): ProxyRovingFocus {
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       if (count === 0) return
-      // An arrow key belongs to a list with entries, also where the focus cannot move further.
-      if (event.key.startsWith('Arrow')) event.preventDefault()
       const next = nextIndex(event.key, focusIndex, count)
-      if (next === focusIndex) return
-      event.preventDefault()
+      const moves = next !== focusIndex
+      // An arrow key belongs to a list with entries, also where the focus cannot move further.
+      if (moves || event.key.startsWith('Arrow')) event.preventDefault()
+      if (!moves) return
       setFocusIndex(next)
       containerRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR)[next]?.focus()
     },
