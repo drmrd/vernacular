@@ -101,7 +101,9 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
           ...(floorAboveId === undefined ? {} : { floorAboveId }),
           joined,
           overlapping,
-          roofLimits: JSON.stringify(joined.map((body) => porchCoverLimits(body, floor.walls))),
+          roofLimits: JSON.stringify(
+            joined.map((body) => porchCoverLimits(body, porch, floor.walls)),
+          ),
         })
         if (entry === undefined) return []
         seen.set(porch.id, entry)

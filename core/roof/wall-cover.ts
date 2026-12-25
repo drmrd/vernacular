@@ -1,8 +1,9 @@
 import { clipToHalfPlanes, type HalfPlane } from '../geometry/convex-clip'
 import { nextOf } from '../geometry/convex-loop-rules'
+import { subtractConvexPolygon, subtractConvexPolygons } from '../geometry/convex-subtract'
+import type { Stretch } from '../geometry/stretch'
 import { onOneLine, snapToDerivedGrid } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
-import type { Roof } from '../model/roof'
 import type { Point, Wall } from '../model/types'
 import type { SurfaceFrame } from '../scene/surface-frame'
 import { wallUnderEdge } from '../scene/wall-under-edge'
@@ -29,21 +30,17 @@ function groundBeforeWalls(from: Point, to: Point, walls: readonly Wall[]): Half
 
 /**
  * Where the cover of a roof ends (ADR-0297, decision 6): one half-plane for each side of its eave
- * footprint along an abutting edge, at the nearest face of the walls the roof ends against there.
- * The footprint runs counterclockwise; the outline can have either winding.
+ * footprint along an abutting side, at the nearest face of the walls the roof ends against there.
+ * The footprint runs counterclockwise; the abutting sides can run either way.
  */
 export function wallCoverLimits(
-  { outline }: Roof,
+  abutting: readonly Stretch[],
   footprint: readonly Point[],
   walls: readonly Wall[],
 ): HalfPlane[] {
   return footprint.flatMap((from, index) => {
     const to = nextOf(footprint, index, from)
-    const isAbutting = outline.some(
-      (edge, edgeIndex) =>
-        edge.kind === 'abutting' &&
-        onOneLine(edge.start, nextOf(outline, edgeIndex, edge).start, from, to),
-    )
+    const isAbutting = abutting.some(({ start, end }) => onOneLine(start, end, from, to))
     return isAbutting ? [groundBeforeWalls(from, to, walls)] : []
   })
 }
@@ -53,13 +50,27 @@ function heightOnFrame({ origin, vAxis }: SurfaceFrame, point: Point): number {
   return snapToDerivedGrid(origin.height + run * vAxis.height)
 }
 
-/** The piece within the limits; a corner that stays keeps the height that the roof draws it at. */
-function pieceWithin(
+/**
+ * The convex parts of the piece within the limits or on one of the other grounds. They do not
+ * overlap, and each corner of the piece that stays comes back as the same object.
+ */
+function partsOnGround(
+  piece: readonly Point[],
+  limits: readonly HalfPlane[],
+  otherGrounds: readonly (readonly Point[])[],
+): Point[][] {
+  const beyondLimits = subtractConvexPolygon(piece, clipToHalfPlanes(piece, limits))
+  const offGround = beyondLimits.flatMap((part) => subtractConvexPolygons(part, otherGrounds))
+  return subtractConvexPolygons(piece, offGround)
+}
+
+/** The part of the piece with heights; a corner that stays keeps the height the roof draws it at. */
+function atDrawnHeights(
+  part: readonly Point[],
   piece: readonly RoofPoint[],
   frame: SurfaceFrame,
-  limits: readonly HalfPlane[],
 ): RoofPoint[] {
-  return clipToHalfPlanes(piece, limits).map(
+  return part.map(
     (point) =>
       piece.find((corner) => corner === point) ?? atHeight(point, heightOnFrame(frame, point)),
   )
@@ -67,19 +78,27 @@ function pieceWithin(
 
 /**
  * The surface a roof puts over walls (ADR-0297): what it draws facing up, which is its roofing and
- * the floors of its box gutters, within the limits. Two pieces can lie over one point, and the
+ * the floors of its box gutters, within the limits. Beyond them it stays only on the other grounds,
+ * where another body of the same roof carries it on. Two pieces can lie over one point, and the
  * lower one counts there.
  */
 export function wallCoverOf(
   { planes, gutters }: DrawnRoof,
   limits: readonly HalfPlane[],
+  otherGrounds: readonly (readonly Point[])[] = [],
 ): WallCover {
   return [
     ...planes.flatMap(({ frame, pieces }) =>
-      pieces.map((piece) => pieceWithin(piece, frame, limits)),
+      pieces.flatMap((piece) =>
+        partsOnGround(piece, limits, otherGrounds).map((part) =>
+          atDrawnHeights(part, piece, frame),
+        ),
+      ),
     ),
-    ...gutters.floors.map(({ corners, height }) =>
-      clipToHalfPlanes(corners, limits).map((corner) => atHeight(corner, height)),
+    ...gutters.floors.flatMap(({ corners, height }) =>
+      partsOnGround(corners, limits, otherGrounds).map((part) =>
+        part.map((corner) => atHeight(corner, height)),
+      ),
     ),
-  ].filter((piece) => piece.length > 0)
+  ]
 }

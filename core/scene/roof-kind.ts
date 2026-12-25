@@ -1,6 +1,7 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
+import { abuttingSides } from '../roof/abutting-sides'
 import { nextEdge, roofFootprint } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
 import { wallCoverLimits } from '../roof/wall-cover'
@@ -52,7 +53,7 @@ function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined):
     floor.id,
     floor.elevation,
     floor.defaultCeilingHeight,
-    wallCoverLimits(roof, roofFootprint(roof), floor.walls),
+    wallCoverLimits(abuttingSides(roof), roofFootprint(roof), floor.walls),
     floorAboveId ?? null,
   ])
 }

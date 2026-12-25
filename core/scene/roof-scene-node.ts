@@ -2,6 +2,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
 import type { GutterLiner, Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
+import { abuttingSides } from '../roof/abutting-sides'
 import { gableEndWalls, type GableEndWall } from '../roof/gable-end-walls'
 import type { JoinedBodySet } from '../roof/joined-body-set'
 import { joinedGableEndWalls } from '../roof/joined-gable-end-walls'
@@ -168,7 +169,7 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     gutterSurface: { kind: 'roof-gutter', roofId: roof.id },
     wallCover: wallCoverOf(
       { planes, gutters },
-      wallCoverLimits(roof, geometry.footprint, floor.walls),
+      wallCoverLimits(abuttingSides(roof), geometry.footprint, floor.walls),
     ),
     lines: geometry.lines,
     footprint: geometry.footprint,

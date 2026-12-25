@@ -1,14 +1,15 @@
-import type { HalfPlane } from '../geometry/convex-clip'
+import { clipToHalfPlanes, type HalfPlane } from '../geometry/convex-clip'
 import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
-import type { Floor, Wall } from '../model/types'
+import type { Floor, Point, Wall } from '../model/types'
 import { porchRoof } from '../porch/porch-roof'
 import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { acceptedPorch } from '../porch/porch-rules'
+import { abuttingSides, liesAlongWall } from '../roof/abutting-sides'
 import { placedRoofBodyOf } from '../roof/placed-roof-bodies'
 import { roofFootprint } from '../roof/roof-body'
 import { wallCoverLimits, wallCoverOf } from '../roof/wall-cover'
-import { mergedPorchRoof } from './merged-porch-roof'
+import { mergedPorchRoof, type PorchBodyNode } from './merged-porch-roof'
 import { joinedBodiesOfEach, placedBodiesOfPass } from './overlapping-roof-bodies'
 import { porchElementRef, porchNodeId, porchPartSurface } from './porch-node-id'
 import type { GableWallNode } from './roof-gable-walls'
@@ -48,13 +49,54 @@ function joinedAlone(porch: Porch, floor: Floor): JoinedRoofBodies[] {
   return joinedBodiesOfEach(placedBodiesOfPass(placed), porch)
 }
 
-/** Where the walls end the surface that one body of a porch roof puts over walls. */
+/**
+ * Where the walls end the surface that one body of a porch roof puts over walls. A side that runs
+ * on over the house lies along no attached edge, and the surface does not end there.
+ */
 export function porchCoverLimits(
   { placed }: JoinedRoofBodies,
+  porch: Porch,
   walls: readonly Wall[],
 ): HalfPlane[] {
   const { roof } = placed.body
-  return wallCoverLimits(roof, roofFootprint(roof), walls)
+  const againstWalls = abuttingSides(roof).filter((side) => liesAlongWall(side, porch))
+  return wallCoverLimits(againstWalls, roofFootprint(roof), walls)
+}
+
+interface PorchBodyGround {
+  body: JoinedRoofBodies
+  limits: HalfPlane[]
+  /** The footprint of the body up to the walls that it ends against. */
+  ground: Point[]
+}
+
+function porchBodyGround(body: JoinedRoofBodies, porch: Porch, floor: Floor): PorchBodyGround {
+  const limits = porchCoverLimits(body, porch, floor.walls)
+  return {
+    body,
+    limits,
+    ground: clipToHalfPlanes(roofFootprint(body.placed.body.roof), limits),
+  }
+}
+
+/**
+ * The roof node of each body of a porch. Only one of the bodies that share a surface draws it, so
+ * what a body draws stays in the surface over walls wherever any body of the porch has its ground.
+ */
+function porchBodyNodes(
+  porch: Porch,
+  floor: Floor,
+  joined: readonly JoinedRoofBodies[],
+): PorchBodyNode[] {
+  const storedRoof = porchRoof(porch)
+  const grounds = joined.map((body) => porchBodyGround(body, porch, floor))
+  return grounds.map((own) => {
+    const { placed } = own.body
+    const roof = storedRoof ?? placed.runOnOf ?? placed.body.roof
+    const node = roofSceneNode(roof, { ...floor, walls: [] }, own.body)
+    const otherGrounds = grounds.filter((other) => other !== own).map(({ ground }) => ground)
+    return { placed, node: { ...node, wallCover: wallCoverOf(node, own.limits, otherGrounds) } }
+  })
 }
 
 /**
@@ -68,16 +110,7 @@ export function acceptedPorchRoofNode(
   floor: Floor,
   joined: readonly JoinedRoofBodies[] = joinedAlone(porch, floor),
 ): RoofSceneNode | undefined {
-  const storedRoof = porchRoof(porch)
-  const node = mergedPorchRoof(
-    joined.map((body) => {
-      const { placed } = body
-      const roof = storedRoof ?? placed.runOnOf ?? placed.body.roof
-      const node = roofSceneNode(roof, { ...floor, walls: [] }, body)
-      const limits = porchCoverLimits(body, floor.walls)
-      return { placed, node: { ...node, wallCover: wallCoverOf(node, limits) } }
-    }),
-  )
+  const node = mergedPorchRoof(porchBodyNodes(porch, floor, joined))
   if (node === undefined) return undefined
   const trim = porchPartSurface(porch.id, 'trim')
   return {
