@@ -4,18 +4,16 @@ import type { SessionPorts } from '../ports'
 import type { AssetUsers } from './asset-users'
 
 /**
- * The bytes of every stored copy of the project. Of a project with a document, these are its
- * recovery copies and backups. Of a project without one, every file counts. An empty file is no
- * copy.
+ * The bytes of every stored file of the project that counts as a copy. An empty file is no copy.
  */
 async function copiesOf(
   ports: SessionPorts,
   id: string,
-  hasDocument: boolean,
+  countsAsCopy: (path: string) => boolean,
 ): Promise<Uint8Array[]> {
   const files = [...(await ports.workspace.storedFiles(id))]
   return files
-    .filter(([path, bytes]) => bytes.length > 0 && (!hasDocument || isSidecarPath(path)))
+    .filter(([path, bytes]) => bytes.length > 0 && countsAsCopy(path))
     .map(([, bytes]) => bytes)
 }
 
@@ -29,7 +27,9 @@ async function readHashesInCopies(
   otherIds.delete(deletedId)
   const named = new Set<string>()
   for (const id of otherIds) {
-    for (const copy of await copiesOf(ports, id, !withoutDocument.has(id))) {
+    // Without a document, a second document file is a copy too, so every file counts.
+    const countsAsCopy = withoutDocument.has(id) ? () => true : isSidecarPath
+    for (const copy of await copiesOf(ports, id, countsAsCopy)) {
       const hashes = storedContentHashes(copy)
       if (hashes === undefined) {
         return undefined
