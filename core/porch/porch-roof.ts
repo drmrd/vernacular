@@ -6,7 +6,7 @@ export function defaultRoofEdgeKind(edge: PorchEdge): RoofEdgeKind {
   return edge.kind === 'attached' ? 'abutting' : 'eave'
 }
 
-function roofEdgeKindOf(edge: PorchEdge): RoofEdgeKind {
+export function roofEdgeKindOf(edge: PorchEdge): RoofEdgeKind {
   return edge.roofEdge ?? defaultRoofEdgeKind(edge)
 }
 

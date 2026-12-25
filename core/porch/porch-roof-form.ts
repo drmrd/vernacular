@@ -3,7 +3,7 @@ import type { RoofEdge, RoofEdgeKind } from '../model/roof'
 import type { PeriodId } from '../model/types'
 import { edgeKindsForForm, roofFormOf, roofFormsFor, type RoofForm } from '../roof/roof-form'
 import { porchMansardRoof, porchPlainRoof } from './porch-mansard-roof'
-import { defaultRoofEdgeKind, porchRoof, porchRoofEdge } from './porch-roof'
+import { defaultRoofEdgeKind, isOpenEave, porchRoof } from './porch-roof'
 import type { PorchRoofSide } from './porch-roof-bodies'
 import { woundStoredPorch } from './porch-winding'
 
@@ -34,7 +34,7 @@ export function porchRoofFormOf(porch: Porch): RoofForm | 'mixed' {
   const edges = edgesOfOneBody(porch)
   if (edges !== undefined) return roofFormOf(edges)
   const openEdges = porch.outline.filter((edge) => edge.kind === 'open')
-  return openEdges.every((edge) => porchRoofEdge(edge).kind === 'eave') ? 'hip' : 'mixed'
+  return openEdges.every(isOpenEave) ? 'hip' : 'mixed'
 }
 
 /**
