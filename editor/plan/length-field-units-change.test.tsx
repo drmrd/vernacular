@@ -147,4 +147,23 @@ describe('LengthField after the entry unit is picked', () => {
 
     expect(onCommitMm.mock.calls).toEqual([[2000]])
   })
+
+  it('forgets the typed length when the units change after a unit was picked over it', async () => {
+    const onCommitMm = vi.fn()
+    const user = userEvent.setup()
+    const { changeUnitsTo } = renderFollowingUnits(DEFAULT_METRIC_PREFERENCES, onCommitMm)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, '2')
+    await user.click(unitButton('cm'))
+    expect(input).toHaveValue('200')
+    changeUnitsTo(DEFAULT_IMPERIAL_PREFERENCES)
+    expect(input).toHaveValue('5')
+    expect(input).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await user.tab()
+
+    expect(onCommitMm).not.toHaveBeenCalled()
+  })
 })
