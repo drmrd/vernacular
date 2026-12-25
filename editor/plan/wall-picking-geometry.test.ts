@@ -18,7 +18,8 @@ import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const TOLERANCE_MM = 50
 const WITHIN_TOLERANCE_OFFSET_MM = 40
-const BEYOND_TOLERANCE_OFFSET_MM = 110
+// Past the face of a wall 200 mm thick, and past the tolerance.
+const BEYOND_BODY_OFFSET_MM = 110
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
   return sceneNode<WallSceneNode>({
@@ -153,7 +154,7 @@ describe('snapping to a zero-length wall', () => {
 describe('hit testing slanted and zero-length walls', () => {
   it('measures the distance to a slanted wall at right angles to it', () => {
     const within = besideSlanted(WITHIN_TOLERANCE_OFFSET_MM)
-    const beyond = besideSlanted(BEYOND_TOLERANCE_OFFSET_MM)
+    const beyond = besideSlanted(BEYOND_BODY_OFFSET_MM)
 
     expect(hitTestWalls([slanted], within, TOLERANCE_MM)).toBe(slanted.id)
     expect(hitTestWalls([slanted], beyond, TOLERANCE_MM)).toBeNull()
