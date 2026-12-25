@@ -28,6 +28,7 @@
 
 - On the branch, exported from `core/index.ts`: `roomSurfaceRef(kind, room)`, `roomSurfaceKey(kind, recordId)`, `isRoomSurface(ref)`, `storySurfaceOf(ref)`, `shownSurfaceKey(paint, ref)`, `resolveSurfacePaint(project, ref)` (the entry a surface shows), `ownSurfacePaint(project, ref)` (its own entry alone), `type PaintMap`, and `assignSurfaceTreatment`, `assignSurfacePaint`, `clearSurfacePaint`, which take a room reference.
 - A room's id is `room:faces:<faces>` without a record and `room:record:<record id>` with one. `SelectionProvider` moves the selection to the new id on a dispatch, an undo, and a redo (`followSelectedRooms`). The active surface does not move by itself.
+- A command for a room without a record carries a new record id, and `roomTarget` makes another one on each call. Two commands built from the same reference to such a room are never equal. A test of a dispatched command for such a room checks the parts: `params.room` has the `roomId` of the room and some `recordId`, and `params.key` is `roomSurfaceKey(kind, params.room.recordId)`. It does not compare the params with those of a second command. `core/commands/handlers/room-finish-command-params.test.ts` shows the form.
 - `patternFamilyFor` and the legend table of the pattern picker are keyed by surface kind, so a room's floor would lose the picker without a type error.
 - `floorImagesOf` in `engine/scene-view/floor-build.ts` keeps only images whose owner is the floor, an element, or a wall of the floor. A room's image would not be drawn. Neither the old sketch nor a type error names the scene keys list in `app/harness-environment.ts`, which a new harness scene also needs.
 - `surfaceRefsByRole` has no user in the product since the `surfaceTextures` parameter was removed (`df37d06b8`). Its one user is `app/harness-paint.test.ts`, which compares its keys with the paint store of the harness. The issue asks for one reference for each room there. Decision 7 keeps it as it is, and no cycle touches it.
@@ -229,7 +230,7 @@
 - **Public signatures:** `patternFamilyFor(surfaceKind: SurfaceRef['kind']): Registry<SurfacePattern> | undefined`; `<PatternPicker surface patternId dispatch />`.
 - **RED cases:**
   1. `patternFamilyFor('room-floor')` is `builtinFloorPatterns`, and `patternFamilyFor('room-ceiling')` is `undefined` (add it to the `otherKinds` list there).
-  2. For a room's floor the picker is a group named "Floor pattern" with every floor pattern, and a click dispatches `paint/assign` with the pattern and `params.room`. For a room's ceiling it renders nothing.
+  2. For a room's floor the picker is a group named "Floor pattern" with every floor pattern, and a click dispatches `paint/assign` with the pattern and `params.room`. The room of the fixture has no record, so the test checks the treatment, the `roomId`, and that the key names the record id of `params.room`; it does not compare with a second command (see the facts above). For a room's ceiling it renders nothing.
 - **Sweeps and fixtures in the same step:** none.
 - **Implementer may touch:** `core/registries/surface-patterns.ts` (`patternFamilyFor` and its comment), `editor/paint/pattern-picker.tsx` (one row of `PATTERN_LEGENDS`).
 - **GREEN approach:** two table entries.
