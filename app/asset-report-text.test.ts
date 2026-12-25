@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  exportMissingAssetsText,
-  importMissingAssetsText,
-  importUnstoredAssetsText,
-} from './asset-report-text'
+import { exportMissingAssetsText, importMissingAssetsText } from './asset-report-text'
+import { unstoredAssetsText as importUnstoredAssetsText } from './asset-report-text'
 
 describe('importMissingAssetsText', () => {
   it('says that the one asset the file lacked shows as missing', () => {

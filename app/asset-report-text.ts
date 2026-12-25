@@ -12,7 +12,7 @@ export function importMissingAssetsText(count: number): string {
 }
 
 /** The sentence for assets that the browser did not store, true for each cause of the refusal. */
-export function importUnstoredAssetsText(count: number): string {
+export function unstoredAssetsText(count: number): string {
   const refused = `This browser could not store ${groupedNumber(count)} of the assets this project uses.`
   return `${refused} Its storage may be full. ${shownAsMissingText(count)}`
 }

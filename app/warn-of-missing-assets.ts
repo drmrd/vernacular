@@ -1,12 +1,6 @@
 import type { NotificationApi } from '../editor/design-system'
-import { importUnstoredAssetsText } from './asset-report-text'
-
-/** The assets that a project opened as a new one lacks. */
-export interface LackingAssets {
-  readonly missingAssets: readonly string[]
-  /** Those of the missing assets that the source supplied and the storage did not take. */
-  readonly unstoredAssets: readonly string[]
-}
+import type { LackingAssets } from '../session'
+import { unstoredAssetsText } from './asset-report-text'
 
 /**
  * Warns apart of the assets that the source lacked, in the sentence of `lackedText`, and of those
@@ -22,6 +16,6 @@ export function warnOfMissingAssets(
     notifications.warning(lackedText(lackedBySource))
   }
   if (unstoredAssets.length > 0) {
-    notifications.warning(importUnstoredAssetsText(unstoredAssets.length))
+    notifications.warning(unstoredAssetsText(unstoredAssets.length))
   }
 }

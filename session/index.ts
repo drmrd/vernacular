@@ -26,6 +26,7 @@ export type { ImportedFile, ImportFailure, ImportResult } from './flows/import-f
 export type { FolderRefusal } from './flows/open-folder'
 export type { ExportArchiveOptions, ExportArchiveResult } from './flows/export-archive'
 export type { RestoreRefusal } from './flows/restore-snapshot'
+export type { LackingAssets } from './flows/new-project-copy'
 export { createNewProject } from './flows/create-new-project'
 export { importFile } from './flows/import-file'
 export { openFolder } from './flows/open-folder'

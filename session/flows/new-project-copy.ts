@@ -17,17 +17,21 @@ export interface NewProjectCopy {
   readonly supplied: (needed: readonly string[]) => Promise<ReadonlyMap<string, Uint8Array>>
 }
 
+/** The assets that a project opened as a new one lacks. */
+export interface LackingAssets {
+  readonly missingAssets: readonly string[]
+  /** Those of the missing assets that the source supplied and the pool did not take. */
+  readonly unstoredAssets: readonly string[]
+}
+
 /** The new project now open with the needed assets that its pool lacks, or why nothing changed. */
 export type NewProjectResult =
-  | {
+  | (LackingAssets & {
       readonly ok: true
       readonly handle: DocumentHandle
-      readonly missingAssets: readonly string[]
-      /** Those of the missing assets that the source supplied and the pool did not take. */
-      readonly unstoredAssets: readonly string[]
       /** True when the first save of the new project was stored. */
       readonly stored: boolean
-    }
+    })
   | { readonly ok: false; readonly failure: SwitchFailure }
 
 /**

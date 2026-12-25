@@ -12,7 +12,7 @@ import type {
 import type { DocumentHandle } from '../handle/handle-types'
 import type { SessionPorts } from '../ports'
 import type { SwitchFailure } from './flow-result'
-import { openAsNewProject } from './new-project-copy'
+import { openAsNewProject, type LackingAssets } from './new-project-copy'
 import { repairedCopyOf } from './repaired-copy'
 
 /** A file that the user chose to open, with its name and its bytes. */
@@ -44,13 +44,7 @@ export type ImportFailure =
 
 /** The project now open with the needed assets that its pool lacks, or why nothing changed. */
 export type ImportResult =
-  | {
-      readonly ok: true
-      readonly handle: DocumentHandle
-      readonly missingAssets: readonly string[]
-      /** Those of the missing assets that the file supplied and the pool did not take. */
-      readonly unstoredAssets: readonly string[]
-    }
+  | (LackingAssets & { readonly ok: true; readonly handle: DocumentHandle })
   | { readonly ok: false; readonly failure: SwitchFailure | ImportFailure }
 
 /**

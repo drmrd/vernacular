@@ -11,7 +11,7 @@ import type { DocumentHandle } from '../handle/handle-types'
 import { storageUnavailable } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import type { FlowResult, SwitchFailure } from './flow-result'
-import { assetsOfFolder, openAsNewProject } from './new-project-copy'
+import { assetsOfFolder, openAsNewProject, type LackingAssets } from './new-project-copy'
 import { locate, type Located } from './locate-store'
 import { recordOf } from './open-recent'
 import { freeLock, lockFor } from './project-lock-for'
@@ -45,15 +45,12 @@ export type KeptFileResult =
     }
 
 export type SecondFileAsNewResult =
-  | {
+  | (LackingAssets & {
       readonly ok: true
       readonly handle: DocumentHandle
-      readonly missingAssets: readonly string[]
-      /** Those of the missing assets that the project supplied and the pool did not take. */
-      readonly unstoredAssets: readonly string[]
       /** False in temporary storage, or when the new project's first save was not stored. */
       readonly secondFileMoved: boolean
-    }
+    })
   | Extract<KeptFileResult, { readonly ok: false }>
 
 type Stopped = Extract<KeptFileResult, { readonly ok: false }>
