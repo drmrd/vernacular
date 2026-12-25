@@ -27,6 +27,7 @@ import {
 import { buildRoomShell } from '../scene/room-builder'
 import { materialNameOf, RecordingProvider } from '../scene/recording-provider-test-support'
 import type { SurfaceImages } from '../materials/surface-image'
+import { withPaintEntries } from './scene-view-test-support'
 
 // The band between two stories is the foot of the wall above it: it shows the finish of that wall
 // face, and the pattern runs on across the joint.
@@ -101,7 +102,7 @@ const imageOn = (refs: readonly SurfaceRef[], texture: THREE.Texture): SurfaceIm
 describe('the pattern on the band', () => {
   it.each([FIRST, BACKWARD])('runs on from the wall face above, at x $x', ({ x, face }) => {
     const images = imageOn([face], new THREE.Texture())
-    const { root } = sceneOfHouse(houseUnder(TWO_WALLS_IN_LINE), { images })
+    const { root } = sceneOfHouse(houseUnder(TWO_WALLS_IN_LINE), withPaintEntries(images))
 
     expectTheSamePattern(root, fromMinusY(x), {
       band: IN_THE_BAND_MM,
@@ -115,7 +116,7 @@ describe('the pattern on the band', () => {
       walls.flatMap((wall) => [faceOf(wall, 'left'), faceOf(wall, 'right')]),
       new THREE.Texture(),
     )
-    const { root } = sceneOfHouse(houseWithOriel(), { images })
+    const { root } = sceneOfHouse(houseWithOriel(), withPaintEntries(images))
 
     expectTheSamePattern(root, sight, {
       band: IN_THE_ORIEL_BAND_MM,
@@ -130,7 +131,7 @@ describe('the band in a view that is up to date', () => {
 
   it.each([
     ['paint', { paint: painted([[FIRST.face, BLUE]]) }],
-    ['image', { images: imageOn([FIRST.face], new THREE.Texture()) }],
+    ['image', withPaintEntries(imageOn([FIRST.face], new THREE.Texture()))],
   ])('follows the wall above when only its %s changes, and back', (_name, finish) => {
     const { view } = sceneOfHouse(houseUnder(ONE_ROOM))
     const show = (changes: object) => {
