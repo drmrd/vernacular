@@ -19,10 +19,8 @@ class FakeRequest extends Reporter {
 class FakeKeyRange {
   constructor(readonly includes: (key: string) => boolean) {}
 
-  static bound(lower: string, upper: string, ...[lowerOpen, upperOpen]: boolean[]): FakeKeyRange {
-    return new FakeKeyRange(
-      (key) => (lowerOpen ? key > lower : key >= lower) && (upperOpen ? key < upper : key <= upper),
-    )
+  static bound(lower: string, upper: string): FakeKeyRange {
+    return new FakeKeyRange((key) => key >= lower && key <= upper)
   }
 }
 
@@ -99,8 +97,6 @@ export class FakeConnection extends Reporter {
     }
     return new FakeTransaction(this.database)
   }
-
-  createObjectStore(): void {}
 
   close(): void {
     this.dead = true

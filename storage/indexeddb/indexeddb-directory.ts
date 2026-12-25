@@ -181,7 +181,9 @@ export class IndexedDbDirectory implements DirectoryPort {
    * Runs the operation on the open database, and once more on a new connection
    * when the browser had closed the kept one. That error comes only from a
    * transaction that could not start; any other failure, such as a full storage,
-   * reaches the caller and nothing is repeated.
+   * reaches the caller and nothing is repeated. An operation that changes data
+   * must use exactly one transaction, so that a change that has started is never
+   * repeated.
    */
   private async onOpenDatabase<T>(operation: (database: IDBDatabase) => Promise<T>): Promise<T> {
     const connection = this.open()
