@@ -30,6 +30,7 @@ related:
     decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
     decisions/ADR-0178-schema-version-and-revision,
     decisions/ADR-0006-registry-pattern,
+    decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
   ]
 sourceFiles:
   [
@@ -518,6 +519,13 @@ a color pick does to a surface that has a pattern. ADR-0270 carries a dated note
 
 [[ADR-0218-exterior-walls-follow-the-rooms-along-the-wall]] is not changed. Outdoor faces are
 read from the face records of the kernel and not from the stretches of that record.
+
+## Update (2026-12-24): the plan draws a strip and not the old band
+
+Decision 11 relied on the band that the plan has. The ink of the face line covers that band, so
+[[ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line]] replaces it
+with a strip beside the line. What the strip shows, and that there is no hatch, is as decision 11
+says. The same record names the button of the bay inspector "Apply finish to all facets".
 
 ## Sources
 

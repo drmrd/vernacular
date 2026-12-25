@@ -917,8 +917,10 @@ section today. Until it has one, a facet draws the story cladding like any wall,
 control that can give it a cladding of its own is "apply texture" in the library. A bay in wood
 on a brick house is common enough that the section is built in the first release, after #1412, as
 an issue of its own. It holds the Outside controls above, with "This facet" in place of "This
-wall", and a button "Apply to all facets" that writes the own cladding of every facet of the bay
-with `paint/set-entries`. The story ref names no facet, so the section keeps the facet in its own
+wall", and a button "Apply finish to all facets" (ADR-0315). The button gives every facet of the
+bay the state of the one shown, a copy of its own cladding or no own cladding, with one
+`paint/set-entries`. Its name differs from "Apply to all facets", which the same inspector uses
+for windows. The story ref names no facet, so the section keeps the facet in its own
 state, as the wall section keeps the side. It starts on the first facet with an outdoor face and
 moves to a facet that is clicked in 3D while the bay is selected. It shows the name of the facet
 that the window fields of the inspector use (`facetsFromTheLeft`). A bay with no outdoor face has
@@ -1011,22 +1013,25 @@ along the face. Up the face it is the elevation of the story plus the height on 
 
 ### The plan
 
-The plan already draws a thin band along each painted wall face in the color of the finish, cut
-at openings (`editor/plan/draw-surface-paint.ts`). Cladding uses that band (#1409). Along an
-outdoor face the band is drawn on the outdoor side in the first color of whatever the face draws
-by the list in "Where a cladding is stored". It ends where the outdoor face ends and breaks at
-openings. The band layer reads `outdoorFaces`, so one side can show a cladding band along one
-part and a room color along another. Today the layer asks for the whole-side key
-(`treatmentForFace`, `editor/plan/use-surface-paint-layer.ts`); along an outdoor face it asks
-`surfaceDrawnAs` with `outdoorFaceDrawList`.
+The plan draws the finish of a wall face as a strip of color beside the face line, on the side the
+face looks to: outdoors for a cladding, in the room for the paint of a room (ADR-0315). The strip
+shows 3 px of color at any zoom. It is mitered at corners and tees like the wall itself, and it
+breaks at the jambs of an opening and at a bay. (Before #1409 the plan drew a 3 px stroke
+centered on the face line, and the 2.5 px ink of that line covered it.)
 
-The plan marks the active paint surface, and today it knows only a `wall-face`
-(`useActiveWallFace` in the same file). With the exterior region of a side active it marks the
-outdoor faces of that side. With a `story-exterior` ref active it marks every outdoor face of
-the story, so the user sees how far a choice for the story reaches before making it.
+Along an outdoor face the strip has the first color of whatever the face draws by the list in
+"Where a cladding is stored", so it asks `surfaceDrawnAs` with `outdoorFaceDrawList`. Elsewhere it
+asks for the whole-side key. The layer reads `outdoorFaces`, so one side can show a cladding
+along one part and a room color along another.
 
-The band is a stroke of a fixed width on the screen, so it stays legible at any zoom and there
-is nothing to simplify at small scales. No hatch is drawn. A material hatch in a plan stands for
+The plan marks the active paint surface. An active whole side has a brass line on the center of
+its wall. With the exterior region of a side active, a brass strip runs outside the finish along
+the outdoor faces of that side. With a `story-exterior` ref active it runs along every outdoor
+face of the story, so the user sees how far a choice for the story reaches before making it. The
+face that the pointer or the inspector points at has a heavier brass strip in the same place, and
+the finish beside it stays in view.
+
+No hatch is drawn. A material hatch in a plan stands for
 what the wall is built of, and that belongs to the wall's construction (ADR-0237), where a brick
 veneer is a layer. A second hatch for the finish would draw one wall two ways.
 
@@ -1138,7 +1143,7 @@ Walls stay bare geometry with an optional construction-profile reference. A thir
 | 5    | #1410 | The `bond` motif, the five brick entries, and the mortar color.                                                                                                                                                                                                                                                                                                                                                                               |
 | 6    | #1409 | The band on the plan and the mark of the active outdoor faces.                                                                                                                                                                                                                                                                                                                                                                                |
 | 7    | #1412 | The rows of the paint target table for a story with no cladding, the target that stays while a wall or bay stays selected, "Applies to" with the story, the controls of a wall that shows the cladding of its story, "Use the story's cladding", "Remove the story's cladding", `paint/set-entries` with "Apply to every story" and "Reset them", the copy when a story is added, and the removal of the story entry when a story is deleted. |
-| 8    | new   | The Finish section of the bay inspector, with "Apply to all facets".                                                                                                                                                                                                                                                                                                                                                                          |
+| 8    | new   | The Finish section of the bay inspector, with "Apply finish to all facets".                                                                                                                                                                                                                                                                                                                                                                   |
 | 9    | #1411 | Baselines of a clad building: a corner, a tee, two stories, a gable, a bay, a courtyard, and each motif kind.                                                                                                                                                                                                                                                                                                                                 |
 | 10   | #1651 | Sills and lintels that follow the cladding.                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 11   | #1697 | The masonry claddings on a chimney stack.                                                                                                                                                                                                                                                                                                                                                                                                     |

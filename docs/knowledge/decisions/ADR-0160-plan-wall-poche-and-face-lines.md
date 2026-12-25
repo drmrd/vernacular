@@ -11,6 +11,7 @@ related:
     decisions/ADR-0137-wall-construction-profiles,
     decisions/ADR-0018-scene-graph-derivation,
     decisions/ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending,
+    decisions/ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line,
   ]
 sourceFiles:
   [
@@ -367,6 +368,15 @@ A wall scene node now carries a `path` and no `start` or `end`
 that the graph reads each wall's `id`, `start` and `end`, `planWallGeometry` in
 `editor/plan/plan-wall-graph.ts` takes the two ends from the path with `pathStart` and `pathEnd`.
 It passes the wall's `thickness` to the graph builder as well.
+
+## Update (2026-12-24): the paint band becomes a strip beside the face line
+
+The decision above puts the paint band between the poche and the face lines so that it stays
+visible. It does not: the band is 3 px wide and the ink over it 2.5 px, on the same center.
+[[ADR-0315-the-plan-draws-the-finish-of-a-wall-face-as-a-strip-beside-its-face-line]] replaces the
+band with a filled strip that reaches 3 px past the ink. The strip takes its ends from the mitered
+footprints, which also closes the gap at corners that this record left open. The order of drawing
+stays: poche, finish, face lines.
 
 ## References
 
