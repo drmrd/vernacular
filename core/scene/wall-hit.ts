@@ -33,23 +33,24 @@ function bodyOutline(node: WallSceneNode, pastEnds: number): Point[] {
   return [pathStart(left), pathEnd(left), pathEnd(right), pathStart(right)]
 }
 
-/** Millimeters from the point to the body of a wall that has a length, 0 inside the body. */
-function distanceOutsideBody(node: WallSceneNode, point: Point): number {
+/** Millimeters from the point past the nearer end and the nearer face, negative within them. */
+function distancesPastBody(node: WallSceneNode, point: Point): { end: number; face: number } {
   const { path } = node
-  const half = halfThickness(node)
   const fromStart = subtract(point, pathStart(path))
   const along = dot(fromStart, tangentAlong(path, 0))
   const across = dot(fromStart, normalAlong(path, 0))
-  const pastEnd = Math.max(-along, along - pathLength(path)) - half
-  const pastFace = Math.abs(across) - half
-  return Math.hypot(Math.max(0, pastEnd), Math.max(0, pastFace))
+  return {
+    end: Math.max(-along, along - pathLength(path)),
+    face: Math.abs(across) - halfThickness(node),
+  }
 }
 
 /**
- * Millimeters from the point to the body of the wall: 0 between its faces and up to half its
- * thickness past each end. Outside the body only a point within `tolerance` of the centerline
- * hits, so a thin wall stays easy to pick; any other point gives `null`. A wall of no length has
- * no body and is measured from its point.
+ * Millimeters from the point to the body of the wall, 0 between its faces and its two ends. A point
+ * between the lines of the faces also hits up to half the thickness past each end, at its distance
+ * past that end, so the wall under a point wins over the next one in line. Elsewhere only a point
+ * within `tolerance` of the centerline hits, so a thin wall stays easy to pick; any other point
+ * gives `null`. A wall of no length has no body and is measured from its point.
  */
 export function distanceToWallBody(
   node: WallSceneNode,
@@ -59,8 +60,10 @@ export function distanceToWallBody(
   const { path } = node
   const toCenterline = hitNearSegments(point, [[pathStart(path), pathEnd(path)]], tolerance)
   if (pathLength(path) === 0) return toCenterline
-  const toBody = distanceOutsideBody(node, point)
-  return toBody === 0 || toCenterline !== null ? toBody : null
+  const past = distancesPastBody(node, point)
+  const inLengthenedBody = past.end <= halfThickness(node) && past.face <= 0
+  if (!inLengthenedBody && toCenterline === null) return null
+  return Math.hypot(Math.max(0, past.end), Math.max(0, past.face))
 }
 
 export const wallHit: ElementHitFields<WallSceneNode> = {

@@ -39,7 +39,7 @@ sourceFiles:
   - core/scene/walk-collision.ts
   - engine/scene/wall-builder.ts
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0320: An opening keeps its place when its wall changes, and a wall is solid where it is drawn
@@ -122,8 +122,10 @@ centerline of an outside wall cut a hole in the outer face.
    far face still cuts it.
 10. **A click on the body of a wall hits the wall.** The distance is 0 between the two faces. Outside
     the body, the band of 150 mm around the centerline stays, so a thin partition is as easy to pick
-    as before. The body reaches half a thickness past each end, which covers corners. The Door and
-    Window tools, the face picker of the plan, and the selection rectangle use the same body.
+    as before. The body reaches half a thickness past each end, which covers corners. A click there
+    counts its distance past the end, so a wall whose own body holds the click wins over the added
+    end of another wall. The Door and Window tools, the face picker of the plan, and the selection
+    rectangle use the same body.
 11. **A wall is square at a doorway for the walker.** The collision body ends flat at each jamb, and
     the walker keeps its own radius from it. The wall's own two ends keep the round cap of today. A
     doorway narrower than the walker, which is 500 mm wide, stays shut to it in a wall of any
