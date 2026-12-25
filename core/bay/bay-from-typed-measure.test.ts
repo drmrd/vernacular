@@ -72,16 +72,35 @@ function wronglyAnswered(entries: readonly Entry[]): string[] {
     .map(({ bow, typed }) => `${bow.segments ?? 0} facets at ${typed.value}`)
 }
 
-describe('a length typed for a bow that no bow on the wall can have', () => {
-  it('is refused with the rule and the message of the size of a bow', () => {
-    const outcome = bayFromTypedMeasure(sampleBowBay(), THICK_WALL_MM, {
-      face: 'outer',
-      measure: 'width',
-      value: 750,
-    })
+const HOST_WALL_MM = 400
+const UNREACHABLE = [
+  {
+    name: 'an outer width far narrower than the bow',
+    bow: sampleBowBay(),
+    wall: THICK_WALL_MM,
+    typed: { face: 'outer', measure: 'width', value: 750 },
+  },
+  {
+    name: 'an inner depth that the solved bow misses by 9 mm',
+    bow: sampleBowBay({ width: 2000, depth: 300, segments: 4, wallThickness: 100 }),
+    wall: HOST_WALL_MM,
+    typed: { face: 'inner', measure: 'depth', value: 250 },
+  },
+  {
+    name: 'an inner depth whose solved bow reads no number',
+    bow: sampleBowBay({ wallThickness: 100 }),
+    wall: HOST_WALL_MM,
+    typed: { face: 'inner', measure: 'depth', value: 150 },
+  },
+] as const
 
-    expect(outcome).toEqual({ rejection: NO_BOW_OF_THAT_SIZE })
-  })
+describe('a length typed for a bow that no bow on the wall can have', () => {
+  it.each(UNREACHABLE)(
+    'is refused with the rule and the message of the size of a bow: $name',
+    ({ bow, wall, typed }) => {
+      expect(bayFromTypedMeasure(bow, wall, typed)).toEqual({ rejection: NO_BOW_OF_THAT_SIZE })
+    },
+  )
 })
 
 const SWEEPS = (['width', 'depth'] as const).flatMap((measure) =>
@@ -125,6 +144,23 @@ describe('a length typed for a bay with straight facets', () => {
         expect(bayFromTypedMeasure(bay, THICK_WALL_MM, typed)).toEqual({
           bay: bayFromFaceMeasure(bay, THICK_WALL_MM, typed),
         })
+      }
+    },
+  )
+})
+
+const STRAIGHT_FACET_MEASURES = ['front', 'startSide', 'endSide', 'sides'] as const
+
+describe('a measure of a straight facet typed for a bow', () => {
+  it.each(STRAIGHT_FACET_MEASURES)(
+    'gives the bow back unchanged and refuses nothing: %s',
+    (measure) => {
+      const bow = sampleBowBay()
+
+      for (const face of FACES) {
+        const typed = { face, measure, value: 900 }
+
+        expect(bayFromTypedMeasure(bow, THICK_WALL_MM, typed)).toEqual({ bay: bow })
       }
     },
   )
