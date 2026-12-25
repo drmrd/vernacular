@@ -1,5 +1,4 @@
-import type { ElementSceneNode } from '../elements/element-scene-node'
-import type { PorchSurfaceRef, SurfaceRef } from '../model/paint'
+import { isPorchSurface, type PorchSurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import { woundStoredPorch } from '../porch/porch-winding'
 import type { PorchSceneNode } from './porch-scene-node'
@@ -16,12 +15,7 @@ export interface PorchFinishSurfaces {
   roofParts: readonly PorchSurfaceRef[]
 }
 
-/** A porch node types its surfaces as any surface, though each one is a surface of the porch. */
-function isPorchSurface(ref: SurfaceRef): ref is PorchSurfaceRef {
-  return 'porchId' in ref
-}
-
-function drawnParts(node: PorchSceneNode): SurfaceRef[] {
+function drawnParts(node: PorchSceneNode): PorchSurfaceRef[] {
   const { surfaces } = node
   const hasDeck = node.deck !== undefined
   const hasTreads = node.flights.some((flight) => flight.treads.length > 0)
@@ -49,7 +43,7 @@ function planesInOutlineOrder(planes: readonly RoofPlaneNode[], porch: Porch): R
 
 /** The surfaces that `node`, the scene node of `porch`, draws. */
 export function porchFinishSurfaces(porch: Porch, node: PorchSceneNode): PorchFinishSurfaces {
-  const parts = drawnParts(node).filter(isPorchSurface)
+  const parts = drawnParts(node)
   if (node.roof === undefined) return { parts, roofParts: [] }
   const wholeRoof: PorchSurfaceRef = { kind: 'porch-roof', porchId: porch.id }
   const planes = planesInOutlineOrder(node.roof.planes, porch).map((plane) => plane.surface)
@@ -57,8 +51,4 @@ export function porchFinishSurfaces(porch: Porch, node: PorchSceneNode): PorchFi
     parts: [...parts, wholeRoof],
     roofParts: [wholeRoof, ...planes.filter(isPorchSurface)],
   }
-}
-
-export function isPorchSceneNode(node: ElementSceneNode): node is PorchSceneNode {
-  return node.kind === 'porch'
 }

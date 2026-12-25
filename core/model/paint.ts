@@ -267,7 +267,7 @@ function roofSurfaceKeyParts(ref: RoofSurfaceRef): string[] {
 export type PorchSurfaceRef = Extract<SurfaceRef, { porchId: string }>
 
 /** The porch family is every ref that carries a `porchId`, so a new porch kind needs no edit here. */
-function isPorchSurface(ref: SurfaceRef): ref is PorchSurfaceRef {
+export function isPorchSurface(ref: SurfaceRef): ref is PorchSurfaceRef {
   return 'porchId' in ref
 }
 

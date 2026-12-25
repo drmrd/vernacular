@@ -1,7 +1,7 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { subtract, unit } from '../geometry/vector'
 import type { ElementSceneNode } from '../elements/element-scene-node'
-import type { SurfaceRef } from '../model/paint'
+import type { PorchSurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor, Point } from '../model/types'
 import { derivePorchParts, type PorchPartsGeometry } from '../porch/porch-geometry'
@@ -13,14 +13,14 @@ import { withFloorAbove, type JoinedRoofBodies, type RoofSceneNode } from './roo
 export { PORCH_NODE_PREFIX } from './porch-node-id'
 
 export interface PorchSurfaces {
-  floor: SurfaceRef
-  ceiling: SurfaceRef
-  columns: SurfaceRef
-  piers: SurfaceRef
-  steps: SurfaceRef
-  railing: SurfaceRef
-  trim: SurfaceRef
-  base: SurfaceRef
+  floor: PorchSurfaceRef
+  ceiling: PorchSurfaceRef
+  columns: PorchSurfaceRef
+  piers: PorchSurfaceRef
+  steps: PorchSurfaceRef
+  railing: PorchSurfaceRef
+  trim: PorchSurfaceRef
+  base: PorchSurfaceRef
 }
 
 export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
@@ -36,6 +36,10 @@ export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
   top: number
   /** Highest point of the deck, railing, and beams, with the roof left out, in millimeters. */
   partsTop: number
+}
+
+export function isPorchSceneNode(node: ElementSceneNode): node is PorchSceneNode {
+  return node.kind === 'porch'
 }
 
 export interface PorchNodeContext {
