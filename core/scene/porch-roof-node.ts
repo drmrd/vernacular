@@ -177,6 +177,7 @@ export function acceptedPorchRoofNode(
     planes: node.planes.map((plane) => porchRoofPlane(plane, porch.id)),
     gableWalls: node.gableWalls.map((wall) => porchGableWall(wall, trim)),
     trimSurface: trim,
+    gutterSurface: { kind: 'porch-gutter', porchId: porch.id },
   }
 }
 

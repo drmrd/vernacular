@@ -55,7 +55,7 @@ export interface RoofSceneNode extends ElementSceneNode {
   gutters: RoofGutterParts
   /** The liner of each edge that has gutter parts, by edge id. */
   gutterLiners: Readonly<Record<string, GutterLiner>>
-  /** The `roof-gutter` reference: the lining of every gutter of the roof. */
+  /** The lining of every gutter of the roof: a `roof-gutter` reference, `porch-gutter` on a porch. */
   gutterSurface: SurfaceRef
   /** The surface that walls under the roof are cut to; a node built by hand can leave it out. */
   wallCover?: WallCover
