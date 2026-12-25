@@ -192,7 +192,13 @@ export {
   builtinConstructionProfiles,
 } from './registries/construction-profiles'
 export type { Period } from './registries/periods'
-export { PERIOD_REGISTRY_VERSION, builtinPeriods } from './registries/periods'
+export {
+  PERIOD_REGISTRY_VERSION,
+  UNSET_PERIOD,
+  builtinPeriods,
+  periodLabel,
+  periodName,
+} from './registries/periods'
 export type { Style, StyleCategory } from './registries/styles'
 export { STYLE_REGISTRY_VERSION, builtinStyles } from './registries/styles'
 export type { RoomPurpose } from './registries/room-purposes'
