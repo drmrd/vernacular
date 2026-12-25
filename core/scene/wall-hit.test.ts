@@ -28,6 +28,8 @@ function wall(start: Point, end: Point, extra: Partial<WallSceneNode> = {}): Wal
 const slanted = wall({ x: 1000, y: 1000 }, { x: 4000, y: 5000 })
 const reversed = wall({ x: 4000, y: 5000 }, { x: 1000, y: 1000 })
 const level = wall({ x: 0, y: 0 }, { x: 4000, y: 0 })
+// So thick that its face lines lie more than 150 mm from the centerline.
+const thick = wall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { thickness: 600 })
 const diagonal = wall({ x: 0, y: 0 }, { x: 4000, y: 4000 })
 const speck = wall({ x: 500, y: 500 }, { x: 500, y: 500 })
 // A body narrower than twice the tolerance, so that a band stays beside it.
@@ -77,6 +79,11 @@ describe('wallHit', () => {
     expect(wallHit.hitTest(level, at, WIDE_TOLERANCE)).toBe(50)
   })
 
+  it('hits at distance 0 on a face line, farther than the tolerance from the centerline', () => {
+    expect(wallHit.hitTest(thick, { x: 2000, y: 300 }, 150)).toBe(0)
+    expect(wallHit.hitTest(thick, { x: 2000, y: -300 }, 150)).toBe(0)
+  })
+
   it('misses past the face of a wall thicker than twice the tolerance', () => {
     expect(wallHit.hitTest(slanted, besideSlanted(110), TOLERANCE)).toBeNull()
     expect(wallHit.hitTest(level, { x: 2000, y: 101 }, TOLERANCE)).toBeNull()
@@ -102,6 +109,8 @@ describe('wallHit', () => {
   it('reaches half a thickness past either end, at the distance past that end', () => {
     expect(wallHit.hitTest(level, { x: 4100, y: 0 }, TOLERANCE)).toBeCloseTo(100, 6)
     expect(wallHit.hitTest(level, { x: -100, y: 0 }, TOLERANCE)).toBeCloseTo(100, 6)
+    // Off the centerline, the distance is to the flat end of the body, not to the centerline end.
+    expect(wallHit.hitTest(level, { x: 4080, y: 90 }, TOLERANCE)).toBeCloseTo(80, 6)
     expect(wallHit.hitTest(level, { x: 4110, y: 0 }, TOLERANCE)).toBeNull()
     expect(wallHit.hitTest(slanted, { x: 400, y: 200 }, TOLERANCE)).toBeNull()
   })
