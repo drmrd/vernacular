@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { InMemoryAssetCache } from '../in-memory-asset-cache'
 import { AssetRegistry } from './asset-registry'
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
+import { CacheAssetSource } from './cache-asset-source'
 import { createFetchPackReader } from './fetch-pack-reader'
 import { PackSource } from './pack-source'
 
@@ -57,14 +59,34 @@ const FETCH_FAILURE = new TypeError('Failed to fetch')
 
 // Built as production builds a pack: a reader over a base URL. The pack has not
 // loaded a manifest, so it does not yet know its own pack id.
-function registryWithAnOfflinePackSource(): AssetRegistry {
-  const offline = new PackSource(
+function offlinePackSource(): PackSource {
+  return new PackSource(
     createFetchPackReader(OFFLINE_PACK_URL, () => Promise.reject(FETCH_FAILURE)),
   )
+}
+
+function registryWithAnOfflinePackSource(): AssetRegistry {
   return new AssetRegistry([
-    { kind: 'pack', source: offline },
+    { kind: 'pack', source: offlinePackSource() },
     { kind: 'pack', source: workingPack },
   ])
+}
+
+const MODEL_HASH = 'c'.repeat(64)
+const MODEL = Uint8Array.of(4, 5, 6)
+const UNINSTALLED_MODEL = { scope: 'pack:garden-models@2.0.0', contentHash: MODEL_HASH } as const
+
+function registryWithAnOfflinePackAndAProject(project: AssetSource): AssetRegistry {
+  return new AssetRegistry([
+    { kind: 'pack', source: offlinePackSource() },
+    { kind: 'project', source: project },
+  ])
+}
+
+async function projectHolding(contentHash: string): Promise<AssetSource> {
+  const cache = new InMemoryAssetCache()
+  await cache.put(contentHash, MODEL)
+  return new CacheAssetSource('project', cache)
 }
 
 function warningsNaming(warn: { mock: { calls: unknown[][] } }, sourceId: string): unknown[][] {
@@ -130,5 +152,30 @@ describe('AssetRegistry with a source that fails to list', () => {
     expect(warningsNaming(warn, OFFLINE_PACK_URL)).toEqual([
       expect.arrayContaining([FETCH_FAILURE]),
     ])
+  })
+})
+
+describe('AssetRegistry with a source that fails to read', () => {
+  it('resolves a pack reference with the bytes of the project when a pack fails to load', async () => {
+    const registry = registryWithAnOfflinePackAndAProject(await projectHolding(MODEL_HASH))
+
+    const resolution = await registry.resolve(UNINSTALLED_MODEL)
+
+    expect(resolution).toEqual({ outcome: 'resolved', bytes: MODEL, resolvedScope: 'project' })
+  })
+
+  it('rejects when no source has the bytes and one read failed, so nothing counts as missing', async () => {
+    const registry = registryWithAnOfflinePackAndAProject(await projectHolding('d'.repeat(64)))
+
+    await expect(registry.resolve(UNINSTALLED_MODEL)).rejects.toBe(FETCH_FAILURE)
+  })
+
+  it('rejects with the error of the first failed read when several reads fail', async () => {
+    const registry = registryWithAnOfflinePackAndAProject({
+      id: 'project',
+      read: () => Promise.reject(new Error('folder read failed')),
+    })
+
+    await expect(registry.resolve(UNINSTALLED_MODEL)).rejects.toBe(FETCH_FAILURE)
   })
 })
