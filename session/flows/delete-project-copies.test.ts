@@ -190,6 +190,17 @@ describe('a delete when it is not known what a project needs', () => {
     expect(await poolHashes(ports)).toEqual([])
   })
 
+  it('does not count a file beside the document of a saved project as a copy', async () => {
+    const { ports } = await projectToDelete()
+    await storeUsing(ports, SECOND_ID, [])
+    await ports.root.writeFile(`${SECOND_ID}/notes.txt`, NOT_JSON)
+
+    const result = await deleteFirst(ports)
+
+    expect(result).toMatchObject({ ok: true })
+    expect(await poolHashes(ports)).toEqual([])
+  })
+
   it('removes no asset, and still deletes, when the read of a copy rejects', async () => {
     const { ports } = await projectToDelete()
     await storeUsing(ports, SECOND_ID, [])
