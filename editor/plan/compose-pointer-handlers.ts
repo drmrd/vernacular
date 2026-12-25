@@ -111,10 +111,10 @@ function entityPointerMove(
   )
 }
 
-// The pointer-down chain: a pan consumes the press, and no other member sees a press
-// that is not primary. An endpoint/opening/move grab consumes it next; otherwise calibration, the wall/dimension tools, the place-opening and
-// place-furniture tools, and the selection each see it, every one inert under the
-// others' tool.
+// The pointer-down chain. A pan consumes the press first, and a press that is not primary goes
+// no further. Then an endpoint, opening, or move grab consumes it; otherwise calibration, the wall
+// and dimension tools, the place-opening and place-furniture tools, and the selection each see it,
+// every one inert under the others' tool.
 function composedPointerDown(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
@@ -202,18 +202,16 @@ function composedPointerLeave(sources: PointerSources): void {
 }
 
 /**
- * A pan gesture takes top priority. Next, an endpoint-drag grab, a grab of a handle
- * of the selected element, an opening jamb resize grab, an opening footprint grab, a
- * furniture grab, a stair grab, or a press on the already-selected entities (all only
- * possible under the select tool) consumes the pointer so it does not also start a
- * marquee or click selection; the resize grab sits above the footprint grab so a press
- * on a jamb handle resizes rather than moves, and the selection move-drag sits beneath
- * them and above the marquee. The calibration
- * interaction runs next but is inert unless the calibrate tool is active. Otherwise
- * the wall tool, the place-opening tool, the place-furniture tool, and the
- * select-tool selection all see the pointer, each inert under the others' tool. The
- * registered active tool runs last and is skipped when an earlier member claims the
- * event.
+ * A pan gesture takes top priority. A press that is not primary goes no further. Next, an
+ * endpoint-drag grab, a grab of a handle of the selected element, an opening jamb resize grab, an
+ * opening footprint grab, a furniture grab, a stair grab, or a press on the already-selected
+ * entities (all only possible under the select tool) consumes the pointer so it does not also start
+ * a marquee or click selection; the resize grab sits above the footprint grab so a press on a jamb
+ * handle resizes rather than moves, and the selection move-drag sits beneath them and above the
+ * marquee. The calibration interaction runs next but is inert unless the calibrate tool is active.
+ * Otherwise the wall tool, the place-opening tool, the place-furniture tool, and the select-tool
+ * selection all see the pointer, each inert under the others' tool. The registered active tool runs
+ * last and is skipped when an earlier member claims the event.
  */
 export function composePointerHandlers(sources: PointerSources): ComposedPointerHandlers {
   return {
