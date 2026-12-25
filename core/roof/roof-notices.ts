@@ -13,7 +13,8 @@ function risesAbovePlate(wall: GableEndWall, plateHeight: number): boolean {
 
 /**
  * The gable edges whose wall rises out of another roof (section 12.4), by edge id. A wall above the
- * gable of another body on the same line is one wall with it, so it does not count.
+ * gable of another body of the same floor, on the same line and facing the same way, is one wall
+ * with it, so it does not count.
  */
 export function gableEdgesAboveAnotherRoof(geometry: RoofGeometry): string[] {
   const edgeIds = geometry.gableEndWalls
