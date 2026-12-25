@@ -166,11 +166,13 @@ describe('a window with a curved head kept at a mitered corner of its wall', () 
   const DEGREES = 35
   const MITER_REACH = CORNER_THICKNESS / 2
   // Each area is the face up to the miter, 2350 by 2438 mm, less the window outline
-  // with every point past the miter brought onto it.
+  // with every point past the miter brought onto it. Each head has the height and the
+  // sill of its type. The lancet then has its tip at 2500, above the wall top: the
+  // wall is cut up to its top only, so the 5,490 mm² of the tip above it do not count.
   const HEADS = [
     { type: 'round-top-window', height: 1400, interiorArea: 4_735_440 },
     { type: 'arched-window', height: 1500, interiorArea: 4_644_601 },
-    { type: 'lancet-window', height: 1800, interiorArea: 4_521_421 },
+    { type: 'lancet-window', height: 1800, interiorArea: 4_526_910 },
   ]
   const CASES = HEADS.flatMap((head) => [
     { ...head, end: 'start', stored: 0 },
