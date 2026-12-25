@@ -902,9 +902,9 @@ goes after the room fills, and the roof lines go above furniture and below dimen
 - New surface roles in `engine/materials/role-appearance.ts` for roofing, trim, masonry, and
   wood, each with a neutral default.
 - A box gutter has one role for each liner, `gutterLining-<liner>`, in the liner's color from
-  `core/registries/gutter-liners.ts`. The front side and the end faces of a lining stand 1 mm
-  inside the trough, so they do not fight with the fascia or a wall, and the edge overlay draws no
-  line on the front side, which would show through the fascia.
+  `core/registries/gutter-liners.ts`. The front and back sides and the end faces of a lining
+  stand 1 mm inside the trough, so they do not fight with the fascia or a wall, and the edge
+  overlay draws no line on the front side, which would show through the fascia.
 - Roofs, porches, and chimneys cast and receive shadows through `markShadowCasters`. The eave
   then shades the windows in the rendered view.
 - `buildingTopWorld` takes the ridges and chimney tops into account, so the camera framing and
