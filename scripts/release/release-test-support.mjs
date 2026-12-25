@@ -70,9 +70,10 @@ const UNRELEASED = { published: false, tagCommit: undefined }
  * A GitHub that holds the given pull requests and keeps each writing call, in order, in `calls`.
  * A publish that is told to fail is kept too, so a test can see how far a run came.
  *
- * @param {{ waiting?: { number: number, title: string, mergeCommit: string }[],
- *   findRelease?: (tag: string) => { published: boolean, tagCommit: string | undefined },
+ * @param {{ waiting?: import('./publish-release.mjs').MergedPullRequest[],
+ *   findRelease?: (tag: string) => import('./publish-release.mjs').ReleaseState,
  *   publishError?: Error }} [options]
+ * @returns {import('./publish-release.mjs').ReleaseGithub & { calls: unknown[][] }}
  */
 export function fakeGithub({ waiting = [], findRelease = () => UNRELEASED, publishError } = {}) {
   const calls = []
@@ -95,6 +96,7 @@ export function fakeGithub({ waiting = [], findRelease = () => UNRELEASED, publi
  * A git that knows only the given commits. It throws for any other, a branch name included.
  *
  * @param {Record<string, import('./prepare-release.mjs').ReadReleaseFile>} filesByCommit
+ * @returns {import('./publish-release.mjs').ReleaseGit}
  */
 export function fakeGit(filesByCommit) {
   return {
