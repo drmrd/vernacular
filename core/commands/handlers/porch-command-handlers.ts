@@ -3,7 +3,8 @@ import { requireRule } from '../../model/require-rule'
 import { requireNoPorchIdTaken } from '../../model/taken-ids'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
-import { porchWithGutters, roofSidesOfOutline, withoutPorchGutter } from '../../porch/porch-gutters'
+import { porchWithGutters, roofSidesOfOutline } from '../../porch/porch-gutters'
+import { withoutGutter } from '../../roof/stray-gutters'
 import { isOpenEave } from '../../porch/porch-roof'
 import { woundStoredPorch } from '../../porch/porch-winding'
 import {
@@ -145,7 +146,7 @@ function checkGuttersOfSides(porch: Porch, gutters: SetPorchRoofGuttersParams['g
 function withoutStrayGutters(porch: Porch): Porch {
   return {
     ...porch,
-    outline: porch.outline.map((edge) => (isOpenEave(edge) ? edge : withoutPorchGutter(edge))),
+    outline: porch.outline.map((edge) => (isOpenEave(edge) ? edge : withoutGutter(edge))),
   }
 }
 
