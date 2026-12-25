@@ -18,6 +18,8 @@ const WING_ID = wingRoof().id
 const GABLE_SOUTH_RAKE_CORNER_Y_MM = -1300
 const GABLE_NORTH_RAKE_CORNER_Y_MM = 3300
 const WING_NORTH_RAKE_CORNER_Y_MM = 10300
+const HOUSE_NORTH_WALL_Y_MM = 6000
+const WING_SIDE_EAVES = 2
 const EAVES_PER_RAKE_CORNER_PAIR = 4
 
 /** The `end` and `return` at both the east and west rake corners on the south line of the gable. */
@@ -177,12 +179,21 @@ describe('joinedRoofEaves eave ends of a cross gable on a hip roof', () => {
 describe('joinedRoofEaves eave ends of a wing under the main roof', () => {
   const project = twoStory()
 
-  it('keeps the ends and returns at both north rake corners of the wing', () => {
+  it('gives the wing alone a back on the line of the house wall for each of its side eaves', () => {
+    const alone = eavesAlone(project, WING_ID)
+
+    const backs = partsAt(alone, HOUSE_NORTH_WALL_Y_MM)
+    expect(backs.map(([name]) => name)).toEqual(['east-end', 'west-end'])
+    expect(alone.eaveEnds).toHaveLength(EAVES_PER_RAKE_CORNER_PAIR + WING_SIDE_EAVES)
+  })
+
+  it('keeps the ends at the north rake corners of the wing and drops the backs that the house wall closes', () => {
     const joined = joinedEavesOf(project, WING_ID)
 
     expect(partsAt(joined, WING_NORTH_RAKE_CORNER_Y_MM)).toEqual(
       expectedParts(WING_NORTH_RAKE_CORNER_PARTS),
     )
-    expect(joined.eaveEnds).toEqual(eavesAlone(project, WING_ID).eaveEnds)
+    expect(partsAt(joined, HOUSE_NORTH_WALL_Y_MM)).toEqual([])
+    expect(joined.eaveEnds).toHaveLength(EAVES_PER_RAKE_CORNER_PAIR)
   })
 })

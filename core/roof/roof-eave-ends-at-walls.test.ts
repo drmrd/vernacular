@@ -11,11 +11,19 @@ const SOFFIT_MM = 2300
 const PLATE_LINE_SURFACE_MM = 2700
 const EAVE_LINE_SURFACE_MM = 2500
 
+/** Where the back of an eave box is: on the line `y`, at the end of the plate line at `plateX`. */
+interface BackOfBox {
+  plateX: number
+  y: number
+  /** The side of the line `y` that the box lies on. The back faces the other way. */
+  boxLies: 'south' | 'north'
+}
+
 /**
- * The open back of an eave box that runs north into a wall on the line `y`, 400 mm out from the
- * plate line at `plateX`: east of it for `outward` 1 and west of it for -1.
+ * The open back of an eave box that stops on the line `y`, 400 mm out from the plate line at
+ * `plateX`: east of it for the edge `east` and west of it for `west`.
  */
-function backAtWall(edgeId: string, { plateX, y }: { plateX: number; y: number }): ExpectedEnd {
+function backAtWall(edgeId: string, { plateX, y, boxLies }: BackOfBox): ExpectedEnd {
   const outward = edgeId === 'east' ? 1 : -1
   const eaveX = plateX + outward * 400
   const under = [
@@ -26,8 +34,16 @@ function backAtWall(edgeId: string, { plateX, y }: { plateX: number; y: number }
     { x: plateX, y, height: PLATE_LINE_SURFACE_MM },
     { x: eaveX, y, height: EAVE_LINE_SURFACE_MM },
   ]
-  const corners = [...under, ...over]
-  return { edgeId, kind: 'end', corners: outward === 1 ? corners : [...corners].reverse() }
+  // Wound from the eave line along the soffit, the face of an east eave looks north and that of a
+  // west eave south. The back looks away from the box.
+  const fromEaveLine = [...under, ...over]
+  const looksNorthFromEaveLine = outward === 1
+  const looksNorth = boxLies === 'south'
+  return {
+    edgeId,
+    kind: 'end',
+    corners: looksNorthFromEaveLine === looksNorth ? fromEaveLine : [...fromEaveLine].reverse(),
+  }
 }
 
 describe('the ends of a boxed eave at a wall', () => {
@@ -37,13 +53,14 @@ describe('the ends of a boxed eave at a wall', () => {
     const { eaveEnds } = roofEaves(roofBody(leanTo, FLOOR))
 
     expectEaveEnds(eaveEnds, [
-      backAtWall('east', { plateX: 10000, y: 6000 }),
-      backAtWall('west', { plateX: 0, y: 6000 }),
+      backAtWall('east', { plateX: 10000, y: 6000, boxLies: 'south' }),
+      backAtWall('west', { plateX: 0, y: 6000, boxLies: 'south' }),
     ])
   })
 
   it('closes the overhang past the house corner at the back of a wing that is flush with it', () => {
     // The house roof is 10 m by 6 m and a story higher; the wing's east wall is in line with its.
+    // The wing lies north of the house, so the back of its east eave faces south, past the corner.
     const wing = roofOfCorners('roof-wing', [
       { point: { x: 6000, y: 6000 }, kind: 'abutting' },
       { point: { x: 10000, y: 6000 }, kind: 'eave' },
@@ -56,7 +73,9 @@ describe('the ends of a boxed eave at a wall', () => {
     const pastTheCorner = joined.eaveEnds.filter(
       (end) => end.edgeId === 'east' && end.corners.every((corner) => corner.y === 6000),
     )
-    expectEaveEnds(pastTheCorner, [backAtWall('east', { plateX: 10000, y: 6000 })])
+    expectEaveEnds(pastTheCorner, [
+      backAtWall('east', { plateX: 10000, y: 6000, boxLies: 'north' }),
+    ])
   })
 })
 
