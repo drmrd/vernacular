@@ -15,12 +15,12 @@ export interface SceneCameraRigProps {
 }
 
 // The camera behaviors of the live canvas, grouped because they all steer the one default
-// camera: the automatic model framing, the preset applier, the depth range, and the orbit and
-// walk controls. The depth range comes after the framing and the presets, whose poses carry
-// planes of their own, so that its planes hold. The framing and the presets frame from the
-// project front and the entry side. The navigation state decides which control is active and
-// whether the user has taken over from the automatic framing. The orbit pivot follows the
-// framing until the user steers; after that only an applied preset moves it, so a rebuild of
+// camera: the automatic model framing, the preset applier, the orbit and walk controls, and the
+// depth range. The depth range comes last: its planes replace those that the poses of the framing
+// and the presets carry, and it sees the walk step of the same frame. The framing and the presets
+// frame from the project front and the entry side. The navigation state decides which control is
+// active and whether the user has taken over from the automatic framing. The orbit pivot follows
+// the framing until the user steers; after that only an applied preset moves it, so a rebuild of
 // the scene leaves a panned pivot alone.
 export function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
   const { root, pose } = framed
@@ -37,7 +37,6 @@ export function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
         side={side}
         onApplied={nav.notePresetApplied}
       />
-      <SceneDepthRange bounds={framed.bounds} walking={nav.mode === 'walk'} />
       <OrbitCameraControls
         enabled={nav.mode === 'orbit'}
         initialTarget={nav.savedCamera?.orbitTarget ?? pose.target}
@@ -59,6 +58,7 @@ export function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
         onOpenDoors={nav.noteOpenDoors}
         aimGuide={nav.aimGuide}
       />
+      <SceneDepthRange bounds={framed.bounds} walking={nav.mode === 'walk'} />
     </>
   )
 }
