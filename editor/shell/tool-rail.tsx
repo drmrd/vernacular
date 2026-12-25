@@ -9,8 +9,11 @@ import {
 import {
   builtinPeriods,
   formatAdaptiveLength,
+  getEntry,
+  periodLabel,
   preferencesForUnits,
   sceneGraphForFloor,
+  UNSET_PERIOD,
   type ProjectCommand,
   type Project,
 } from '../../core'
@@ -47,15 +50,13 @@ function ToolsNav() {
   )
 }
 
-// The italic period subtitle for the rail project block: the era's display name
-// and its approximate range, drawn from the period registry.
+// The italic period subtitle for the rail project block. A period that is not
+// set, or not in the registry, gets none.
 function railPeriodLabel(period: string): string | undefined {
-  const entry = builtinPeriods.entries[period]
-  if (entry === undefined) {
+  if (period === UNSET_PERIOD || getEntry(builtinPeriods, period) === undefined) {
     return undefined
   }
-  const name = entry.displayName?.['en-US'] ?? period
-  return entry.approximateRange ? `${name}, ${entry.approximateRange}` : name
+  return periodLabel(period)
 }
 
 interface SiteRailSectionProps {

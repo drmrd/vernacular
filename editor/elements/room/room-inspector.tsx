@@ -6,6 +6,7 @@ import {
   preferencesForUnits,
   resolveSurfacePaint,
   roomTarget,
+  UNSET_PERIOD,
   type ProjectCommand,
   type Project,
   type RoomOverride,
@@ -103,7 +104,10 @@ export function RoomInspector({ nodes, project, activeFloorId, dispatch }: Eleme
   if (roomNode === undefined) return null
   const target = roomTarget(roomNode)
   const fields = roomFieldsOf(project, roomNode)
-  const periodName = resolveDisplayName(builtinPeriods.entries, fields?.periodOverride)
+  const periodName =
+    fields?.periodOverride === UNSET_PERIOD
+      ? undefined
+      : resolveDisplayName(builtinPeriods.entries, fields?.periodOverride)
   const styleName = resolveDisplayName(builtinStyles.entries, fields?.styleOverride?.styleId)
   return (
     <>
