@@ -18,6 +18,10 @@ export function openingHeadIsAboveWall(
   return sillHeight + height - wallHeightMm > LENGTH_TOLERANCE_MM
 }
 
+/**
+ * Only the project check asks this. No command refuses it, because lowering a ceiling would then be
+ * refused as well (ADR-0320, rule 5).
+ */
 export function requireOpeningHeadWithinWall(opening: Opening, wallHeightMm: number): void {
   requireRule(
     !openingHeadIsAboveWall(opening, wallHeightMm),

@@ -106,8 +106,9 @@ function buildingBreaks(project: Project): RuleBreak[] {
 
 /**
  * What in the stored project breaks which rule, found with the functions that the command handlers
- * refuse by. An element whose values break several parts of one rule function is listed with the
- * first, as a refused command names it. It changes nothing and never throws for a broken rule.
+ * refuse by, except that a head above the wall top is only reported. An element whose values break
+ * several parts of one rule function is listed with the first, as a refused command names it. It
+ * changes nothing and never throws for a broken rule.
  */
 export function ruleBreaksOf(project: Project): readonly RuleBreak[] {
   return [
