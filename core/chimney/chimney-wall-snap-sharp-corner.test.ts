@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
-import { placedChimneyFootprint } from './chimney-placement'
-import type { ChimneyPose } from './chimney-pose'
+import {
+  BEHIND_A_FACE_TOLERANCE_MM,
+  depthBehind,
+  expectStack,
+  FACE_OFFSET_MM,
+  facesAt,
+  LONG_WALL_MM,
+  ORIGIN,
+  pointFrom,
+  poseFor,
+  radiansOf,
+} from './chimney-sharp-corner-test-support'
 import { chimneyPoseAgainstWall } from './chimney-wall-snap'
 import {
   faceOrders,
@@ -14,100 +24,9 @@ import {
 } from './chimney-wall-test-support'
 import { wallFaceLines } from './wall-face-lines'
 
-const ORIGIN: Point = { x: 0, y: 0 }
-const LONG_WALL_MM = 4000
-const FACE_OFFSET_MM = WALL_THICKNESS_MM / 2
-const BEHIND_A_FACE_TOLERANCE_MM = 0.01
 /** How far from the corner the pointer lies along a face, and out from it: in reach of the corner. */
 const POINTER_ALONG_MM = 100
 const POINTER_OUT_MM = 30
-
-const radiansOf = (degrees: number): number => (degrees * Math.PI) / 180
-
-/** A wall face that leaves a corner: its direction from there, and the direction out of the wall. */
-interface CornerFace {
-  readonly corner: Point
-  readonly along: Point
-  readonly out: Point
-}
-
-function pointFrom({ corner, along, out }: CornerFace, alongMm: number, outMm: number): Point {
-  return {
-    x: corner.x + along.x * alongMm + out.x * outMm,
-    y: corner.y + along.y * alongMm + out.y * outMm,
-  }
-}
-
-/**
- * The faces of two walls that leave the origin, the first along the x axis and the second at
- * `degrees` from it. `side` 1 gives the two faces of the corner of `degrees`, and -1 the two faces
- * on the other side of both walls.
- */
-function facesAt(degrees: number, side: 1 | -1): [CornerFace, CornerFace] {
-  const angle = radiansOf(degrees)
-  const along = { x: Math.cos(angle), y: Math.sin(angle) }
-  const corner = {
-    x: (side * FACE_OFFSET_MM) / Math.tan(angle / 2),
-    y: side * FACE_OFFSET_MM,
-  }
-  return [
-    { corner, along: { x: 1, y: 0 }, out: { x: 0, y: side } },
-    { corner, along, out: { x: side * along.y, y: -side * along.x } },
-  ]
-}
-
-interface Figure {
-  readonly degrees: number
-  readonly secondLengthMm?: number
-  readonly turnDegrees?: number
-}
-
-function wallsOf({ degrees, secondLengthMm = LONG_WALL_MM, turnDegrees = 0 }: Figure): Wall[] {
-  const ends = [
-    { x: LONG_WALL_MM, y: 0 },
-    rotatePoint({ x: secondLengthMm, y: 0 }, ORIGIN, radiansOf(degrees)),
-  ]
-  return ends.map((end, index) =>
-    createWall(ORIGIN, rotatePoint(end, ORIGIN, radiansOf(turnDegrees)), {
-      id: `wall-${index}`,
-      thickness: WALL_THICKNESS_MM,
-    }),
-  )
-}
-
-/** The pose for a pointer given in the unturned figure, in the plan of the turned one. */
-function poseFor(pointer: Point, figure: Figure): ChimneyPose {
-  const pose = chimneyPoseAgainstWall(
-    rotatePoint(pointer, ORIGIN, radiansOf(figure.turnDegrees ?? 0)),
-    { faces: wallFaceLines(floorOf(wallsOf(figure))), toleranceMm: SNAP_RADIUS_MM },
-  )
-  expect(pose).toBeDefined()
-  return pose as ChimneyPose
-}
-
-/** A stack's center and rotation in the unturned figure. */
-interface Placed {
-  readonly position: Point
-  readonly degrees: number
-}
-
-/** Within half a millimeter of the place, turned with the figure. */
-function expectStack(pose: ChimneyPose, figure: Figure, { position, degrees }: Placed): void {
-  const turnDegrees = figure.turnDegrees ?? 0
-  const expected = rotatePoint(position, ORIGIN, radiansOf(turnDegrees))
-  expect(pose.position.x).toBeCloseTo(expected.x, 0)
-  expect(pose.position.y).toBeCloseTo(expected.y, 0)
-  expect(pose.rotation).toBeCloseTo(radiansOf(degrees + turnDegrees), 6)
-}
-
-/** How far the stack reaches behind the face, in millimeters; 0 or less when it stands clear. */
-function depthBehind({ corner, out }: CornerFace, pose: ChimneyPose, turnDegrees: number): number {
-  const clearances = placedChimneyFootprint(pose).map((footprintCorner) => {
-    const local = rotatePoint(footprintCorner, ORIGIN, -radiansOf(turnDegrees))
-    return (local.x - corner.x) * out.x + (local.y - corner.y) * out.y
-  })
-  return -Math.min(...clearances)
-}
 
 describe('a chimney stack in the inside corner of walls that meet at 60 degrees', () => {
   const ALONG_FACE_MM = 657.2
