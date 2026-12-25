@@ -180,22 +180,23 @@ describe('buildPorchSteps on a porch over another story', () => {
   const topTreadOf = (flight: Flight): Flight['treads'][number] =>
     flight.treads.reduce((highest, tread) => (tread.top > highest.top ? tread : highest))
 
-  /** The area of the triangles that reach above `height`, each checked to face out from the porch. */
-  const outwardAreaAbove = (mesh: THREE.Mesh, height: number): number => {
+  /** The area of the triangles that reach above `height`, summed by the plan y they face. */
+  const areaByFacingAbove = (mesh: THREE.Mesh, height: number) => {
     const normals = triangleNormals(mesh)
-    return triangleIndicesOf(mesh).reduce((area, corners, triangle) => {
+    const areas = { towardClimber: 0, towardPorch: 0 }
+    triangleIndicesOf(mesh).forEach((corners, triangle) => {
       const points = corners.map((vertex) => positionOfVertex(mesh, vertex))
-      if (points.every(({ y }) => y <= height + FLAT_TOLERANCE)) return area
+      if (points.every(({ y }) => y <= height + FLAT_TOLERANCE)) return
       const facing = planFacing(normals[triangle]!)
-      expect([facing.x, facing.y]).toEqual([
-        expect.closeTo(0, PORCH_PRECISION),
-        expect.closeTo(-1, PORCH_PRECISION),
-      ])
-      return area + new THREE.Triangle(...points).getArea()
-    }, 0)
+      expect(facing.x).toBeCloseTo(0, PORCH_PRECISION)
+      expect(Math.abs(facing.y)).toBeCloseTo(1, PORCH_PRECISION)
+      const side = facing.y < 0 ? 'towardClimber' : 'towardPorch'
+      areas[side] += new THREE.Triangle(...points).getArea()
+    })
+    return areas
   }
 
-  it('closes the gap between the top step and the deck with an upright face toward the climber', () => {
+  it('closes the gap between the top step and the deck for a view from either side of it', () => {
     const node = porchNodeOf(samplePorch(), UPPER_FLOOR_ELEVATION, { overStory: true })
     const flight = onlyFlightOf(node)
     const { top, corners } = topTreadOf(flight)
@@ -212,7 +213,11 @@ describe('buildPorchSteps on a porch over another story', () => {
       ...innerCorners.map(({ x, y }) => ({ x, y, height: deckBottom })),
     ])
     const width = Math.abs(innerCorners[1]!.x - innerCorners[0]!.x)
-    expect(outwardAreaAbove(mesh, top)).toBeCloseTo(width * (deckBottom - top), 0)
+    const gapArea = width * (deckBottom - top)
+    expect(areaByFacingAbove(mesh, top)).toEqual({
+      towardClimber: expect.closeTo(gapArea, 0),
+      towardPorch: expect.closeTo(gapArea, 0),
+    })
     expect(expectWallFaceUvs(mesh, STEPS_TILE, PORCH_PRECISION)).toBeGreaterThan(0)
   })
 
