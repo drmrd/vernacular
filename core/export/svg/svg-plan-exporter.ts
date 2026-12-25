@@ -81,20 +81,19 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
     )
     const graph = narrowGraph(wholeGraph, options)
     const preferences = options?.preferences ?? preferencesForUnits(project.meta.units)
-    const labels = options?.annotations === false ? [] : svgPlanLabels(graph, preferences)
+    const labels = showsAnnotations(options) ? svgPlanLabels(graph, preferences) : []
     const view = createSvgView(planContentBounds(graph, drawn, labels), options)
     const context: SvgPlanContext = { view, preferences }
     const primitiveLayer = (layer: PlanLayer): string[] =>
       renderPlanPrimitiveLayer(drawn, layer, view)
-    const annotationLayers =
-      options?.annotations === false
-        ? []
-        : [
-            renderRoomLabels(graph, context),
-            // Dimensions are annotation overlays painted above the plan.
-            renderDimensions(graph, context),
-            ...primitiveLayer('annotation'),
-          ]
+    const annotationLayers = showsAnnotations(options)
+      ? [
+          renderRoomLabels(graph, context),
+          // Dimensions are annotation overlays painted above the plan.
+          renderDimensions(graph, context),
+          ...primitiveLayer('annotation'),
+        ]
+      : []
     const body = svgGroup(
       [
         renderRooms(graph, context),
@@ -118,7 +117,7 @@ function withoutSwitchedOffLayers(
   options: SvgPlanExportOptions | undefined,
 ): readonly PlacedPlanPrimitive[] {
   const shown = options?.roofLines === false ? planPrimitivesWithoutRoofLines(placed) : placed
-  return options?.annotations === false ? planPrimitivesWithoutLayer(shown, 'annotation') : shown
+  return showsAnnotations(options) ? shown : planPrimitivesWithoutLayer(shown, 'annotation')
 }
 
 /** The ids of the floors the plan draws, in project order. */
@@ -132,6 +131,11 @@ function isDrawnFloor(floorId: string, options: SvgPlanExportOptions | undefined
   return floorIds === undefined || floorIds.includes(floorId)
 }
 
+/** Whether the plan draws the room labels, dimensions, and annotation: yes unless switched off. */
+function showsAnnotations(options: SvgPlanExportOptions | undefined): boolean {
+  return options?.annotations !== false
+}
+
 /**
  * The graph the plan draws: only the nodes of the listed floors, and no dimensions
  * when annotations are off, so neither widens the view.
@@ -140,7 +144,7 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
   const scoped = scopeSceneGraph(graph, (floorId) => isDrawnFloor(floorId, options))
   return sceneGraphOf({
     ...scoped,
-    dimensions: options?.annotations === false ? [] : scoped.dimensions,
+    dimensions: showsAnnotations(options) ? scoped.dimensions : [],
   })
 }
 
