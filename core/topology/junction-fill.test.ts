@@ -260,4 +260,54 @@ describe('junctionFills where the ring of cap corners crosses itself', () => {
 
     expect(fills.map((fill) => isSimplePolygon(fill.polygon))).toEqual([true])
   })
+
+  it('runs every ring counterclockwise', () => {
+    const fills = fillsWhereWallsMeet([
+      [450, 0],
+      [610, 180],
+      [200, 30],
+      [200, 210],
+    ])
+
+    expect(fills.map((fill) => signedArea(fill.polygon) > 0)).toEqual([true, true])
+  })
+})
+
+describe('junctionFills beside a partition as thick as the wall it leaves at an acute angle', () => {
+  it.each([
+    {
+      walls: [
+        [114, 0],
+        [300, 180],
+        [300, 150],
+        [450, 112],
+      ] as const,
+      miter: { x: -559.81, y: 150 },
+    },
+    {
+      walls: [
+        [114, 0],
+        [450, 180],
+        [450, 150],
+        [610, 120],
+      ] as const,
+      miter: { x: -839.71, y: 225 },
+    },
+    {
+      walls: [
+        [114, 0],
+        [300, 180],
+        [300, 135],
+        [300, 90],
+      ] as const,
+      miter: { x: -362.13, y: 150 },
+    },
+  ])(
+    'follows the face of that wall out to its miter at ($miter.x, $miter.y)',
+    ({ walls, miter }) => {
+      const corners = fillsWhereWallsMeet(walls).flatMap((fill) => fill.polygon)
+
+      expect(corners).toContainEqual(near(miter.x, miter.y))
+    },
+  )
 })
