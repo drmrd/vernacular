@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
-import { createActiveFloorStore, type ActiveFloorStore, type EditorSession } from '../../bridge'
+import {
+  createActiveFloorStore,
+  createSelectionStore,
+  type ActiveFloorStore,
+  type EditorSession,
+  type SelectionStore,
+} from '../../bridge'
 import {
   createEmptyProject,
   createFloor,
@@ -57,9 +63,10 @@ function placeViewport(view: ViewportValue | undefined): ViewportValue {
   return view
 }
 
-function wallQueries(session: EditorSession) {
+function planQueries(session: EditorSession, selection: SelectionStore) {
   return {
     session,
+    selection,
     walls(): readonly Wall[] {
       return session.getProject().floors[0]?.walls ?? []
     },
@@ -90,12 +97,14 @@ function floorControls(session: EditorSession, activeFloor: ActiveFloorStore) {
 export function mountPlan(walls: Wall[] = [hostWall()]) {
   const session = createEditorSession(projectWith(walls))
   const activeFloor = createActiveFloorStore(GROUND)
+  const selection = createSelectionStore()
   let view: ViewportValue | undefined
   let tools: ActiveToolValue | undefined
   const { unmount } = render(
     <PlanHarness
       session={session}
       activeFloor={activeFloor}
+      selection={selection}
       report={(value) => (view = value)}
       reportTool={(value) => (tools = value)}
     />,
@@ -117,7 +126,7 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
     doubleClickAt(x: number) {
       fireEvent.doubleClick(canvas, clientPoint(x))
     },
-    ...wallQueries(session),
+    ...planQueries(session, selection),
     changeTool(tool: ToolId = 'select') {
       act(() => tools?.setTool(tool))
     },
