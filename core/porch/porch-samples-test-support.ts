@@ -161,6 +161,20 @@ export function porchWithNoRoomForAFlight(): Porch {
   })
 }
 
+/**
+ * The sample porch on a masonry deck with two flights on its south side: a masonry one, then one
+ * with no material stored.
+ */
+export function porchWithAMasonryAndAPlainFlight(): Porch {
+  return samplePorch({
+    deckMaterial: 'masonry',
+    steps: [
+      { ...sampleFlight('masonry-steps', 'south', NEAR_STEPS_POSITION_MM), material: 'masonry' },
+      sampleFlight('plain-steps', 'south', FAR_STEPS_POSITION_MM),
+    ],
+  })
+}
+
 /** The same porch stored clockwise: edges in reverse order, each starting where it used to end. */
 export function clockwiseForm(porch: Porch): Porch {
   const outline = porch.outline
