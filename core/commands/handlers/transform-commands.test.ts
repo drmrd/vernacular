@@ -20,6 +20,7 @@ import {
 } from '../../model/factories'
 import type { Floor, Opening, Project, Wall } from '../../model/types'
 import type { Bay } from '../../model/bay'
+import { expandBays } from '../../bay/bay-expansion'
 import { sampleBay } from '../../bay/bay-test-support'
 import { rejectionOfOutcome } from '../testing/outcome-of'
 
@@ -216,13 +217,6 @@ describe('a paste that would leave two openings sharing a stretch of one wall', 
       'a pasted opening over one that stands on the floor',
       pasteOf({ walls: [], openings: [doorOn('w1', 'o-added', 500)] }),
     ],
-    [
-      'a pasted opening inside a pasted bay',
-      pasteOf({
-        openings: [doorOn('w-pasted', 'o-added', BAY_POSITION_MM)],
-        bays: [sampleBay({ hostWallId: 'w-pasted', position: BAY_POSITION_MM })],
-      }),
-    ],
   ])('is refused for %s and keeps the project', (_which, command) => {
     const project = projectWithMixedEntities()
     const before = structuredClone(project)
@@ -242,6 +236,17 @@ describe('a paste that would leave two openings sharing a stretch of one wall', 
     const outcome = dispatcher.dispatch(pasteOf({ openings }))
 
     expect(outcome.status).toBe('applied')
+  })
+
+  it('is applied when a pasted opening stands inside a pasted bay, which is set aside', () => {
+    const openings = [doorOn('w-pasted', 'o-added', BAY_POSITION_MM)]
+    const bays = [sampleBay({ hostWallId: 'w-pasted', position: BAY_POSITION_MM })]
+    const project = projectWithMixedEntities()
+
+    const outcome = dispatcherFor(project).dispatch(pasteOf({ openings, bays }))
+
+    expect(outcome.status).toBe('applied')
+    expect(expandBays(floorOf(project)).setAsideBayIds).toEqual(['bay-1'])
   })
 })
 
