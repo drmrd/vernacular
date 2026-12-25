@@ -153,14 +153,20 @@ const resizedTo = (id: string, width: number) => {
 
 describe.each(WEST_AND_EAST)('narrowing the $id piled up with another', ({ id, other }) => {
   it.each([
-    ['by its width', resizedTo(id, 500)],
-    ['by its start jamb', resizeOpeningEdge(FLOOR, id, 500, 2250)],
-    ['by its end jamb', resizeOpeningEdge(FLOOR, id, 500, 1850)],
-  ])('is applied %s, within the stretch where it was drawn', (_how, command) => {
+    ['by its width', resizedTo(id, 500), 500],
+    ['by its start jamb', resizeOpeningEdge(FLOOR, id, 500, 2250), 500],
+    ['by its end jamb', resizeOpeningEdge(FLOOR, id, 500, 1850), 500],
+    // Rounding puts this shift of the center a hair past the room that the narrowing gives.
+    [
+      'by its start jamb to an uneven place',
+      resizeOpeningEdge(FLOOR, id, 2500 - 1610.1, (2500 + 1610.1) / 2),
+      889.9,
+    ],
+  ])('is applied %s, within the stretch where it was drawn', (_how, command, width) => {
     const { project, dispatcher } = piledUp()
 
     expect(dispatcher.dispatch(command).status).toBe('applied')
-    expect(openingsOf(project).find((opening) => opening.id === id)!.width).toBe(500)
+    expect(openingsOf(project).find((opening) => opening.id === id)!.width).toBeCloseTo(width)
   })
 
   it.each([
