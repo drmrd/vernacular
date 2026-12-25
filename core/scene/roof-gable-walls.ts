@@ -5,7 +5,7 @@ import type { GableEndWall } from '../roof/gable-end-walls'
 import type { StandingGableWall } from '../roof/gable-wall-miter'
 import { gableWallParts, type GableWallBodies, type GableWallPart } from '../roof/gable-wall-parts'
 import { edgeLineFrameBase, type SurfaceFrame } from './surface-frame'
-import { endsOfWallUnder, wallUnderEdge, type WallUnderEdge } from './wall-under-edge'
+import { endsOfWallsUnder, wallUnderEdge, type WallUnderEdge } from './wall-under-edge'
 
 export type { GableWallCorner, GableWallPart, GableWallSide } from '../roof/gable-wall-parts'
 
@@ -44,7 +44,8 @@ function standOnFloor(wall: GableEndWall, floor: Floor): GableWallOnFloor {
     thickness: under?.thickness ?? DEFAULT_WALL_THICKNESS_MM,
     centerOffset: under?.centerOffset ?? 0,
   }
-  return { wall, strip, under, endsBelow: endsOfWallUnder(floor.walls, under) }
+  const endsBelow = endsOfWallsUnder(floor.walls, wall.from, wall.to)
+  return { wall, strip, under, endsBelow }
 }
 
 function gableWallNode(

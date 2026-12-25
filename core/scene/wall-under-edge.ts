@@ -69,11 +69,18 @@ export function wallUnderEdge(
   }
 }
 
-/** The two ends of the center line of the wall under an edge; undefined where there is no wall. */
-export function endsOfWallUnder(
-  walls: readonly Wall[],
-  under: WallUnderEdge | undefined,
-): readonly Point[] | undefined {
-  const wall = walls.find(({ id }) => id === under?.wallId)
-  return wall && [wall.start, wall.end]
+/**
+ * The ends of the center lines of the walls under an edge: of the wall that `wallUnderEdge` gives,
+ * and of each wall in line with it, since one side can be drawn as several walls. Empty where there
+ * is no wall.
+ */
+export function endsOfWallsUnder(walls: readonly Wall[], from: Point, to: Point): readonly Point[] {
+  const under = wallUnderEdge(walls, from, to)
+  if (under === undefined) return []
+  return walls
+    .flatMap((wall) => candidateUnder(wall, from, to) ?? [])
+    .filter(
+      ({ centerOffset }) => Math.abs(centerOffset - under.centerOffset) <= LENGTH_TOLERANCE_MM,
+    )
+    .flatMap(({ wall }) => [wall.start, wall.end])
 }

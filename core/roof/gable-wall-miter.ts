@@ -18,7 +18,7 @@ export interface GableWallStrip {
 export interface StandingGableWall {
   wall: GableEndWall
   strip: GableWallStrip
-  /** The two ends of the center line of the wall below; absent where no wall stands there. */
+  /** The ends of the center lines of the walls below; empty or absent where no wall stands there. */
   endsBelow?: readonly Point[] | undefined
 }
 
