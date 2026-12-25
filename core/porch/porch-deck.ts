@@ -3,6 +3,7 @@ import { convexParts } from '../geometry/convex-parts'
 import { polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
+import { porchMaterialFor, type PorchMaterialId } from '../registries/porch-materials'
 import {
   PORCH_APRON_SETBACK_MM,
   PORCH_DECK_SETBACK_MM,
@@ -24,6 +25,8 @@ export interface PorchDeck {
   parts: Point[][]
   top: number
   bottom: number
+  /** The material the deck resolves to. Always one this build knows. */
+  material: PorchMaterialId
 }
 
 /** The wall below the deck on one open edge, behind the pier faces, from the deck bottom to the base. */
@@ -54,6 +57,7 @@ export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
     parts: convexParts(edge),
     top: levels.deckTop,
     bottom: levels.deckBottom,
+    material: porchMaterialFor(porch.deckMaterial).id,
   }
 }
 
