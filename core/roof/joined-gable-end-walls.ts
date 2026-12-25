@@ -20,7 +20,7 @@ interface OtherAlongEdge {
   sides: AlongEdge[]
 }
 
-/** A line that forms the bottom of a wall, and whether a body with a gable on that wall's line does. */
+/** A line that forms the bottom of a wall, and whether only bodies with a gable on that wall's line do. */
 interface BottomLine extends AlongEdge {
   ofSharedGable: boolean
 }
@@ -46,10 +46,16 @@ function crossing(first: AlongEdge, second: AlongEdge): number {
   return (second.start - first.start) / (first.rise - second.rise)
 }
 
-/** Whether the body has a gable side on the line of the wall, facing the same way. */
-function sharesGableLine(wall: GableEndWall, other: PlacedRoofBody): boolean {
+/** Whether the other body, on the same floor, has a gable side on the wall's line, facing its way. */
+function sharesGableLine(
+  wall: GableEndWall,
+  placed: PlacedRoofBody,
+  other: PlacedRoofBody,
+): boolean {
   const ownSide = { start: wall.from, end: wall.to }
-  return gableSides(other).some((side) => shareLine(ownSide, side))
+  return (
+    other.floorId === placed.floorId && gableSides(other).some((side) => shareLine(ownSide, side))
+  )
 }
 
 /** The other body along the wall, its heights relative to the host floor. */
@@ -67,7 +73,7 @@ function otherAlongEdge(
     const normal = leftNormal(corner, nextOf(outline, index, corner))
     return alongEdge(wall.from, wall.to, (point) => dot(subtract(point, corner), normal))
   })
-  return { sharesGableLine: sharesGableLine(wall, other), outline, planes, sides }
+  return { sharesGableLine: sharesGableLine(wall, host, other), outline, planes, sides }
 }
 
 function lowestAt(lines: readonly AlongEdge[], fraction: number): AlongEdge {
@@ -81,7 +87,10 @@ function holds(outline: readonly Point[], point: Point): boolean {
   return hitNearPolygon(point, outline, LENGTH_TOLERANCE_MM) !== null
 }
 
-/** The line that forms the bottom at the fraction: the plate, or the highest other surface there. */
+/**
+ * The line that forms the bottom at the fraction: the plate, or the highest other surface there.
+ * Of surfaces at one height, one without a shared gable decides, whatever the order of the bodies.
+ */
 function bottomLineAt(bottoms: WallBottoms, fraction: number): BottomLine {
   const point = pointBetween(bottoms.wall.from, bottoms.wall.to, fraction)
   const surfaces = bottoms.others
@@ -90,9 +99,15 @@ function bottomLineAt(bottoms: WallBottoms, fraction: number): BottomLine {
       ...lowestAt(other.planes, fraction),
       ofSharedGable: other.sharesGableLine,
     }))
-  return [bottoms.plate, ...surfaces].reduce((best, next) =>
+  const lines = [bottoms.plate, ...surfaces]
+  const highest = lines.reduce((best, next) =>
     valueAt(next, fraction) > valueAt(best, fraction) ? next : best,
   )
+  const lowestTie = valueAt(highest, fraction) - LENGTH_TOLERANCE_MM
+  const ofSharedGable = lines
+    .filter((line) => valueAt(line, fraction) >= lowestTie)
+    .every((line) => line.ofSharedGable)
+  return { ...highest, ofSharedGable }
 }
 
 /** Every distance where the top or the bottom can change its line or meet the other. */
@@ -152,9 +167,10 @@ function splitPiece(bottoms: WallBottoms, piece: GableWallPiece): RaisedPiece[] 
   })
 }
 
-/** Whether two bottom lines are one line: their values at both ends agree within the tolerance. */
-function sameLine(first: AlongEdge, second: AlongEdge): boolean {
+/** Whether two bottom lines are one: the same mark, and ends that agree within the tolerance. */
+function sameLine(first: BottomLine, second: BottomLine): boolean {
   return (
+    first.ofSharedGable === second.ofSharedGable &&
     Math.abs(first.start - second.start) <= LENGTH_TOLERANCE_MM &&
     Math.abs(valueAt(first, 1) - valueAt(second, 1)) <= LENGTH_TOLERANCE_MM
   )
@@ -204,11 +220,7 @@ export function leavesWallTo(
   other: PlacedRoofBody,
   wall: GableEndWall,
 ): boolean {
-  return (
-    other.floorId === placed.floorId &&
-    drawsSharedWall(placed, other) &&
-    sharesGableLine(wall, other)
-  )
+  return drawsSharedWall(placed, other) && sharesGableLine(wall, placed, other)
 }
 
 function wallBottoms(
