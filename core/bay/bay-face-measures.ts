@@ -1,6 +1,6 @@
 import { toRadians } from '../environment/angle-units'
 import type { Bay } from '../model/bay'
-import { bayForm, facetLengths, sideAngles } from './bay-facets'
+import { bayForm, facetLengths, sideAngles, SQUARE_DEGREES } from './bay-facets'
 import { bowArc, bowFacetLength, bowSegmentCount } from './bow-arc'
 
 /** The side of its walls that a bay is measured along: outside the house, or inside the room. */
@@ -15,8 +15,6 @@ export interface BayFaceMeasures {
   /** The length of each facet, from the one nearest the start of the host wall. */
   readonly facetLengths: number[]
 }
-
-const SQUARE_DEGREES = 90
 
 /**
  * How far past the centerlines, along the host wall, the outer face of a side meets the outer face
