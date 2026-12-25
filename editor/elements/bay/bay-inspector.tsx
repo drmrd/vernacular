@@ -39,6 +39,9 @@ function BayTypeField({ bay, onChoose }: BayTypeFieldProps): ReactElement {
             {bayType.label}
           </option>
         ))}
+        {Object.hasOwn(builtinBayTypes.entries, bay.type) ? null : (
+          <option value={bay.type}>{bay.type}</option>
+        )}
       </select>
     </Field>
   )

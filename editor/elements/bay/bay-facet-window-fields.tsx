@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react'
 import {
   defaultFacetWindow,
+  facetLengths,
   openingTypeProjects,
   type Bay,
   type BayFace,
@@ -143,14 +144,16 @@ function FacetWindowSettings(props: FacetWindowSettingsProps) {
 /** The window of one facet of a bay, picked by the name of the facet. */
 export function BayFacetWindowFields(props: BayFacetWindowFieldsProps): ReactElement {
   const { bay, hostThickness, face, preferences, onWindowChange, onWindowPress } = props
-  const [picked, setPicked] = useState(() => (facetsFromTheLeft(bay)[0] as { index: number }).index)
+  const [chosen, setChosen] = useState(() => (facetsFromTheLeft(bay)[0] as { index: number }).index)
+  // A change of the count or the type can take the chosen facet away.
+  const picked = Math.min(chosen, facetLengths(bay).length - 1)
   const window = bay.facets?.[picked]?.window
   const onWindow = (changed: BayFacetWindow) => onWindowChange({ facet: picked, window: changed })
   const onPressWindow = (changed: BayFacetWindow) =>
     onWindowPress({ facet: picked, window: changed })
   return (
     <>
-      <FacetPicker bay={bay} picked={picked} onPick={setPicked} />
+      <FacetPicker bay={bay} picked={picked} onPick={setChosen} />
       <label>
         <input
           type="checkbox"
