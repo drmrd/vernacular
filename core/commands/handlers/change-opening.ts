@@ -46,11 +46,13 @@ function reachToKeep(before: Opening, changed: Opening, walls: readonly Wall[]):
 }
 
 /**
- * Whether both jambs of a changed opening are drawn within the stretch where it was drawn before.
- * Such a change only gives up wall, so it can add no overlap, and an opening that a short wall draws
- * on top of another one can still become narrower.
+ * Whether a changed opening is narrower and both its jambs are drawn within the stretch where it was
+ * drawn before. Such a change can add no overlap, so an opening that a short wall draws on top of
+ * another one can still become narrower. The stored widths tell, because a wall shorter than the
+ * opening draws both at one width.
  */
-function staysInDrawnStretch(before: Opening, changed: Opening, walls: readonly Wall[]): boolean {
+function onlyGivesUpWall(before: Opening, changed: Opening, walls: readonly Wall[]): boolean {
+  if (changed.width >= before.width) return false
   const drawnBefore = keptOnHostWall(before, walls)
   const drawn = keptOnHostWall(changed, walls)
   const roomForShift = (drawnBefore.width - drawn.width) / 2
@@ -79,7 +81,7 @@ export function changeOpeningStretch(
       widthBefore: opening.width,
     })
     requireWithinWall(changed, walls, reachToKeep(opening, changed, walls))
-    if (!staysInDrawnStretch(opening, changed, walls)) requireClearWall(changed, floor)
+    if (!onlyGivesUpWall(opening, changed, walls)) requireClearWall(changed, floor)
     return changed
   })
 }
