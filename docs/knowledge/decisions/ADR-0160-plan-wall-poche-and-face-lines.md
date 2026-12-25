@@ -29,7 +29,7 @@ sourceFiles:
     editor/design-system/tokens.css,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-25
 ---
 
 # ADR-0160: Plan walls draw as poche between two face lines
@@ -389,3 +389,9 @@ It passes the wall's `thickness` to the graph builder as well.
   off the resolved assembly face the 3D view renders; ADR-0135 carries the record).
 - Issue #661 (retire the opening gap fill in the SVG plan export, closed by the 2026-09-07 export
   update above).
+
+## Update (2026-12-25): the wall ends and line widths of the SVG export
+
+A stretch of wall that an opening cuts gets a disc where it reaches an end of its own wall, so the
+corner of the house stays filled. The jamb stays square. Every line of the export states its width.
+See [[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 4.

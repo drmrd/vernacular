@@ -44,7 +44,7 @@ sourceFiles:
     editor/plan/room-name-editor.tsx,
   ]
 status: current
-updated: 2026-12-14
+updated: 2026-12-25
 ---
 
 # ADR-0036: Room metadata as a top-level overrides slice keyed by a stable room key, with Canvas labels
@@ -295,3 +295,9 @@ and a redrawn wall. A record that binds no room is kept, not deleted.
   into).
 - ADR-0035 (wall editing, whose effect on room identity makes the `roomKey` keying
   provisional).
+
+## Update (2026-12-25): where a room label stands
+
+The label stands at the centroid of the area of the room, not at the mean of its corners. When that
+point is not on the floor of the room, the label stands at a point inside the largest piece of the
+floor. See [[ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size]], rule 1.
