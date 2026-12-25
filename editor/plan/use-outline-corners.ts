@@ -20,13 +20,19 @@ export function useOuterOutlines(floorId: string | null): readonly (readonly Poi
   )
 }
 
-/** The corner a point sets, snapped to a wall face within the snap radius when snapping is on. */
-export function useCornerSnap(floorId: string | null): (raw: Point) => OutlineCorner {
+/**
+ * The corner a point sets, snapped to a wall face or to one of the tool's own outlines within the
+ * snap radius when snapping is on.
+ */
+export function useCornerSnap(
+  floorId: string | null,
+  ownOutlines: readonly (readonly Point[])[] = [],
+): (raw: Point) => OutlineCorner {
   const outlines = useOuterOutlines(floorId)
   const toleranceMm = useSnapToleranceMm()
   return (raw) => {
     if (toleranceMm === undefined) return { point: raw }
-    return snapToOutlines(raw, outlines, toleranceMm) ?? { point: raw }
+    return snapToOutlines(raw, [...outlines, ...ownOutlines], toleranceMm) ?? { point: raw }
   }
 }
 

@@ -1,7 +1,11 @@
+import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { cornersOf } from '../geometry/convex-loop-rules'
 import { midpoint } from '../geometry/point'
+import { outsetPolygon } from '../geometry/polygon'
+import { longestSideVector } from '../geometry/right-angle-grid'
 import { rightAngleRegionOutline } from '../geometry/right-angle-region'
 import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
+import { unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
 import { withAttachedEdges, withDefaultKindsWhereChanged } from './porch-attachment'
@@ -27,6 +31,20 @@ export function middleOfLongestOpenEdge(porch: Porch): Point | undefined {
   return longest && midpoint(longest.start, edgeEnd(outline, longest))
 }
 
+/** The unit vector along the longest side of the porch, the direction that an arm is drawn in. */
+export function porchArmDirection(porch: Porch): Point {
+  return unit(longestSideVector([cornersOf(porch.outline)], JOIN_DISTANCE_MM))
+}
+
+/** Whether the arm, a rectangle wound counterclockwise at any angle, comes within a join of the porch. */
+function touches(corners: readonly Point[], arm: readonly Point[]): boolean {
+  const grown = outsetPolygon(
+    [...arm],
+    arm.map(() => JOIN_DISTANCE_MM),
+  )
+  return clipToHalfPlanes(corners, insideHalfPlanes(grown)).length > 0
+}
+
 /** The corners of the porch and the arm together, less the part inside the house. */
 function cornersWithArm(
   porch: Porch,
@@ -36,6 +54,9 @@ function cornersWithArm(
   const corners = cornersOf(porch.outline)
   const joined = rightAngleRegionOutline([corners, arm], [], JOIN_DISTANCE_MM)
   if ('fault' in joined && joined.fault === 'several-pieces') return 'does-not-touch'
+  if ('fault' in joined && joined.fault === 'not-square' && !touches(corners, arm)) {
+    return 'does-not-touch'
+  }
   const region = rightAngleRegionOutline([corners, arm], house, JOIN_DISTANCE_MM)
   const addsNothing = 'fault' in region || isWithinAJoin(corners, region.outline)
   return addsNothing ? 'no-porch-fits' : region.outline

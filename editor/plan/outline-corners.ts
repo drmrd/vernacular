@@ -2,15 +2,22 @@ import type { Point, RoofRectangle } from '../../core'
 import type { ToolFeedback } from '../tools/tool-feedback-context'
 import type { ScreenPoint } from './viewport'
 
-/** A corner of the outline being drawn, with the direction of the wall face it snapped to, if any. */
+/** A corner of the outline being drawn, with the direction of the line it snapped to, if any. */
 export interface OutlineCorner {
   readonly point: Point
   readonly along?: Point
 }
 
-/** The rectangle follows the face the first corner snapped to, else the second's, else the axes. */
-export function rectangleFromCorners(first: OutlineCorner, second: OutlineCorner): RoofRectangle {
-  const along = first.along ?? second.along
+/**
+ * The rectangle follows the fixed direction of the tool, else the face the first corner snapped to,
+ * else the second's, else the axes.
+ */
+export function rectangleFromCorners(
+  first: OutlineCorner,
+  second: OutlineCorner,
+  fixedDirection?: Point,
+): RoofRectangle {
+  const along = fixedDirection ?? first.along ?? second.along
   return { first: first.point, second: second.point, ...(along ? { along } : {}) }
 }
 

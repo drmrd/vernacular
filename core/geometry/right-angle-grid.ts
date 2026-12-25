@@ -7,21 +7,29 @@ export function polygonSides(polygon: readonly Point[]): [Point, Point][] {
   return polygon.map((from, index) => [from, polygon[(index + 1) % polygon.length] ?? from])
 }
 
-/** The direction of the first side within the tolerance of the longest side's length. */
-export function longestSideAngle(
+/** The first side within the tolerance of the longest side's length, as a vector along it. */
+export function longestSideVector(
   polygons: readonly (readonly Point[])[],
   tolerance: number,
-): number {
+): Point {
   let longestLength = -Infinity
-  let angle = 0
+  let longest: Point = { x: 1, y: 0 }
   for (const [from, to] of polygons.flatMap(polygonSides)) {
     const length = distance(from, to)
     if (length > longestLength + tolerance) {
       longestLength = length
-      angle = directionAngle(subtract(to, from))
+      longest = subtract(to, from)
     }
   }
-  return angle
+  return longest
+}
+
+/** The angle of the first side within the tolerance of the longest side's length. */
+export function longestSideAngle(
+  polygons: readonly (readonly Point[])[],
+  tolerance: number,
+): number {
+  return directionAngle(longestSideVector(polygons, tolerance))
 }
 
 const QUARTER_TURN_RAD = Math.PI / 2
