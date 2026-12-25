@@ -56,6 +56,8 @@ describe('the imperial scale bar below one foot', () => {
     { scale: 4, targetPx: TARGET_PX, label: '1/2"', inches: 0.5 },
     { scale: 4, targetPx: 40, label: '1/4"', inches: 0.25 },
     { scale: 4, targetPx: 20, label: '1/8"', inches: 0.125 },
+    // No step fits 8 px, so the smallest one shows, 12.7 px wide.
+    { scale: 4, targetPx: 8, label: '1/8"', inches: 0.125 },
     // 101.6 px is exactly one inch here.
     { scale: 4, targetPx: 101.6, label: '1"', inches: 1 },
   ])(
