@@ -9,7 +9,9 @@ import {
   crossGableRoof,
   mainRoof,
   oneStory,
+  sampleFloor,
   twoStory,
+  UPPER_FLOOR_ELEVATION_MM,
   wingRoof,
 } from './joined-roof-samples-test-support'
 import { turned } from './joined-roof-gutter-runs-test-support'
@@ -198,6 +200,22 @@ describe('joinedRoofEaves eave ends of a wing under the main roof', () => {
     )
     expect(partsAt(joined, HOUSE_NORTH_WALL_Y_MM)).toEqual([])
     expect(joined.eaveEnds).toHaveLength(EAVES_PER_RAKE_CORNER_PAIR)
+  })
+})
+
+describe('joinedRoofEaves eave ends of two roofs one above the other', () => {
+  it('keeps every end and return of the upper roof when the same roof stands a floor below', () => {
+    const project = {
+      floors: [
+        sampleFloor('ground', 0, { roofs: [{ ...crossGableRoof(), id: 'roof-below' }] }),
+        sampleFloor('upper', UPPER_FLOOR_ELEVATION_MM, { roofs: [crossGableRoof()] }),
+      ],
+    }
+
+    const joined = joinedEavesOf(project, GABLE_ID)
+
+    expect(joined.eaveEnds).toHaveLength(2 * EAVES_PER_RAKE_CORNER_PAIR)
+    expect(joined.eaveEnds).toEqual(eavesAlone(project, GABLE_ID).eaveEnds)
   })
 })
 
