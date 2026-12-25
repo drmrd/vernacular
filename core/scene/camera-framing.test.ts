@@ -3,6 +3,8 @@ import type { Bounds3 } from './vector3'
 import {
   frameSceneCamera,
   withDepthRangeOf,
+  sceneDepthRange,
+  cameraDepthRange,
   DEFAULT_CAMERA_POSE,
   type CameraPose,
 } from './camera-framing'
@@ -172,4 +174,56 @@ describe('withDepthRangeOf', () => {
     withDepthRangeOf(pose, DRAWN)
     expect(pose.far).toBeCloseTo(UPPER_FAR, PRECISION)
   })
+})
+
+/** A box with no height or width in one axis, so its diagonal is exactly `diagonal`. */
+function boxWithDiagonal(diagonal: number): Bounds3 {
+  return { min: { x: 0, y: 0, z: 0 }, max: { x: diagonal * 0.6, y: 0, z: diagonal * 0.8 } }
+}
+
+describe('sceneDepthRange', () => {
+  const STOP_DISTANCE = 250
+  const EYE_FOV_RADIANS = (50 * Math.PI) / 180
+  const LARGE_DIAGONAL = 40000
+  const SMALL_DIAGONAL = 5000
+  const clearanceAt = (aspect: number) => ({
+    distance: STOP_DISTANCE,
+    viewport: { aspect, fovRadians: EYE_FOV_RADIANS },
+  })
+
+  it('gives the planes of the box diagonal when no clearance is asked for', () => {
+    expect(sceneDepthRange(boxWithDiagonal(LARGE_DIAGONAL))).toEqual(
+      cameraDepthRange(LARGE_DIAGONAL),
+    )
+  })
+
+  it('has no planes for no box or a box with no size', () => {
+    const point = { x: 1000, y: 1000, z: 1000 }
+    const empty = { min: point, max: point }
+    expect(sceneDepthRange(null)).toBeNull()
+    expect(sceneDepthRange(empty)).toBeNull()
+    expect(sceneDepthRange(null, clearanceAt(2))).toBeNull()
+    expect(sceneDepthRange(empty, clearanceAt(2))).toBeNull()
+  })
+
+  it('brings the near plane of a large model inside the clearance and keeps its far plane', () => {
+    const range = sceneDepthRange(boxWithDiagonal(LARGE_DIAGONAL), clearanceAt(2))
+    expect(range?.near).toBeCloseTo(155.7, 1)
+    expect(range?.far).toBe(160000)
+  })
+
+  it('keeps the near plane of a small model, which is already inside the clearance', () => {
+    const range = sceneDepthRange(boxWithDiagonal(SMALL_DIAGONAL), clearanceAt(2))
+    expect(range).toEqual(cameraDepthRange(SMALL_DIAGONAL))
+  })
+
+  it.each([0.5, 1, 2, 3])(
+    'keeps the corner of the near plane closer than the clearance at aspect %s',
+    (aspect) => {
+      const range = sceneDepthRange(boxWithDiagonal(LARGE_DIAGONAL), clearanceAt(aspect))
+      const halfHeight = Math.tan(EYE_FOV_RADIANS / 2)
+      const cornerPerNear = Math.hypot(1, halfHeight, halfHeight * aspect)
+      expect((range?.near ?? Number.NaN) * cornerPerNear).toBeLessThan(STOP_DISTANCE)
+    },
+  )
 })
