@@ -79,13 +79,14 @@ describe('Furniture editor inspector section', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Chair')
   })
 
-  it('mounts the fields again when the name of the piece changes', () => {
+  it('shows the new name when the name of the piece changes', () => {
     const { session } = renderPieceOnGround()
-    const staleField = screen.getByLabelText('Name')
+    const field = screen.getByLabelText('Name')
 
     act(() => session.dispatch(setFurnitureName('g', FURNITURE_ID, 'Stool')))
 
-    expect(screen.getByLabelText('Name')).not.toBe(staleField)
+    expect(screen.getByLabelText('Name')).toBe(field)
+    expect(field).toHaveValue('Stool')
   })
 
   it('keeps the focus in the angle field when Enter commits the angle', async () => {
