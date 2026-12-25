@@ -1,5 +1,5 @@
 import type { DirectoryPort } from '../fs/directory-port'
-import { PROJECT_FILE, secondDocumentFileVersion } from '../project-files/project-file-name'
+import { isDocumentPath } from '../project-files/project-file-name'
 import { SIDECAR_DIRECTORIES } from '../zip/sidecar-paths'
 
 async function collect(
@@ -15,11 +15,6 @@ async function collect(
   for (const name of await directory.list(path)) {
     await collect(directory, path === '' ? name : `${path}/${name}`, found)
   }
-}
-
-/** Whether the path relative to the project directory is that of a main or second document file. */
-export function isDocumentPath(path: string): boolean {
-  return path === PROJECT_FILE || secondDocumentFileVersion(path) !== undefined
 }
 
 /**

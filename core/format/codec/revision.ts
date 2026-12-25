@@ -1,6 +1,6 @@
 import { CURRENT_SCHEMA_REVISION } from '../../model/factories'
 import type { Project } from '../../model/types'
-import type { SchemaMode } from '../current-schema'
+import { checkCurrentSchema, type SchemaMode } from '../current-schema'
 import { isInteger } from './json-values'
 
 /** The revision of a document that stores none, or none that is an integer of zero or more. */
@@ -23,4 +23,9 @@ export function revisionOfSave(project: Project): number {
 /** A revision above this build's is read tolerantly (a newer build wrote it); any other strictly. */
 export function checkModeFor(revision: number): SchemaMode {
   return revision > CURRENT_SCHEMA_REVISION ? 'tolerant' : 'strict'
+}
+
+/** Whether the current schema allows the document in the given mode. */
+export function fitsFormat(document: unknown, mode: SchemaMode): boolean {
+  return checkCurrentSchema(document, mode).length === 0
 }

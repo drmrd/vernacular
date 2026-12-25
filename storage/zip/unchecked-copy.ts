@@ -1,6 +1,6 @@
 import { readStoredFacts } from '../../core'
 import type { AssetCache } from '../asset-cache'
-import { isDocumentPath } from '../documents/stored-files'
+import { isDocumentPath } from '../project-files/project-file-name'
 import { assetEntryName, isContentHash } from './archive-layout'
 import { isSidecarPath } from './sidecar-paths'
 import { zipFolder } from './zip-codec'
