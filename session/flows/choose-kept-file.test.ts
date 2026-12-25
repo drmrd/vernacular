@@ -22,7 +22,7 @@ import {
   readTwoFiles,
   removeSecondFile,
 } from './choose-kept-file'
-import { IMAGE } from './import-file-test-kit'
+import { failPoolWrites, IMAGE } from './import-file-test-kit'
 import {
   COPY_NAME,
   MAIN_NAME,
@@ -37,7 +37,14 @@ import {
   storeProject,
 } from './choose-kept-file-test-kit'
 import type { ProjectState } from './choose-kept-file-test-kit'
-import { PROJECT_ID, folderBackups, storedBytes, workspaceBackups } from './open-failed-test-kit'
+import {
+  PROJECT_ID,
+  folderBackups,
+  openAnotherProject,
+  storedBytes,
+  storedIds,
+  workspaceBackups,
+} from './open-failed-test-kit'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -184,6 +191,33 @@ describe('opening the second file as a new project', () => {
     expect(await ports.workspace.assets(handleOf(result).id).get(imageHash)).toEqual(IMAGE)
   })
 
+  it.each([
+    {
+      name: 'names an asset that the folder supplied and the pool did not take',
+      folderHoldsIt: true,
+    },
+    {
+      name: 'does not name an asset that the folder lacks as one that the pool did not take',
+      folderHoldsIt: false,
+    },
+  ])('$name', async ({ folderHoldsIt }) => {
+    const ports = createTestPorts({ durable: true })
+    const folder = await storeFolderProject(ports, 'newer-main')
+    const imageHash = await contentHashOf(IMAGE)
+    if (folderHoldsIt) await new DirectoryAssetCache(folder).put(imageHash, IMAGE)
+    await folder.writeFile(SECOND_FILE_NAME, documentReferring([imageHash]))
+    const choice = await choiceOf(ports)
+    failPoolWrites(ports)
+
+    const result = await openSecondFileAsNew(ports, undefined, choice)
+
+    expect(result).toMatchObject({
+      ok: true,
+      missingAssets: [imageHash],
+      unstoredAssets: folderHoldsIt ? [imageHash] : [],
+    })
+  })
+
   it('gives the new project, leaves the second file and its record, and does not reject when the move of the second file fails', async () => {
     const ports = createTestPorts({ durable: true })
     await storeProject(ports, 'newer-main')
@@ -214,6 +248,32 @@ describe('opening the second file as a new project', () => {
       handle: undefined,
     })
     expect(await treeOf(ports.root)).toEqual(before)
+  })
+})
+
+describe('opening the second file as a new project while another project is open', () => {
+  it('refuses, keeps the other project open, and leaves both plan files when an edit made during the choice cannot be stored', async () => {
+    const ports = createTestPorts({ durable: true })
+    await storeProject(ports, 'newer-main')
+    const current = await openAnotherProject(ports)
+    const choice = await choiceOf(ports)
+    const readSecondFile = ports.workspace.readSecondFile.bind(ports.workspace)
+    vi.spyOn(ports.workspace, 'readSecondFile').mockImplementationOnce((id) => {
+      rename(current, 'Edited, not yet stored')
+      failSaves(ports.workspace)
+      return readSecondFile(id)
+    })
+    const idsBefore = await storedIds(ports)
+
+    const result = await openSecondFileAsNew(ports, current, choice)
+
+    expect(result).toEqual({ ok: false, failure: { kind: 'flush-failed' }, handle: current })
+    expect(current.session.getProject().meta.name).toBe('Edited, not yet stored')
+    expect(await storedIds(ports)).toEqual(idsBefore)
+    expect(await storedBytes(ports)).toEqual(mainBytesOf('newer-main'))
+    expect(await ports.root.readFile(SECOND_PATH)).toEqual(secondBytes())
+    expect(await workspaceBackups(ports)).toEqual([])
+    expect(await recordedSecondFile(ports)).toBeDefined()
   })
 })
 

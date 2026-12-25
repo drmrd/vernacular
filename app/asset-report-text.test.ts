@@ -32,21 +32,21 @@ describe('importMissingAssetsText', () => {
 })
 
 describe('importUnstoredAssetsText', () => {
-  it('says that the storage had no room for one asset, which shows as missing', () => {
+  it('says that the browser could not store one asset, which shows as missing', () => {
     expect(importUnstoredAssetsText(1)).toBe(
-      'The storage of this browser had no room for 1 of the assets this project uses. It shows as missing.',
+      'This browser could not store 1 of the assets this project uses. Its storage may be full. It shows as missing.',
     )
   })
 
-  it('says that the storage had no room for 2 assets, which show as missing', () => {
+  it('says that the browser could not store 2 assets, which show as missing', () => {
     expect(importUnstoredAssetsText(2)).toBe(
-      'The storage of this browser had no room for 2 of the assets this project uses. They show as missing.',
+      'This browser could not store 2 of the assets this project uses. Its storage may be full. They show as missing.',
     )
   })
 
   it('writes a count of 1,200 with its thousands separator', () => {
     expect(importUnstoredAssetsText(1200)).toBe(
-      'The storage of this browser had no room for 1,200 of the assets this project uses. They show as missing.',
+      'This browser could not store 1,200 of the assets this project uses. Its storage may be full. They show as missing.',
     )
   })
 })

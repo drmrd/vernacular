@@ -45,6 +45,13 @@ export function importedOf(result: ImportResult): {
   return { handle, missingAssets, unstoredAssets }
 }
 
+/** From now on each write under the asset pool of `ports` rejects with `cause`; others work. */
+export function failPoolWrites(ports: TestPorts, cause: Error = new Error('disk full')): void {
+  const write = ports.root.writeFile.bind(ports.root)
+  ports.root.writeFile = (path, bytes) =>
+    path.startsWith(POOL_FOLDER) ? Promise.reject(cause) : write(path, bytes)
+}
+
 /** From now on each path written to the directory of `ports` goes into the returned log. */
 export function logWrites(ports: TestPorts): string[] {
   const log: string[] = []

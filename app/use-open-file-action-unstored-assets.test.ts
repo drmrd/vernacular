@@ -56,30 +56,49 @@ async function importInto(file: File, prepare: (ports: TestPorts) => void) {
 
 const roomForAll = () => undefined
 
-describe('the warning for an import into a storage with no room for its assets', () => {
+/** From now on `method` of each pool rejects with an error that says nothing about room. */
+function breakThePool(method: 'has' | 'put') {
+  return (ports: TestPorts) => {
+    const poolOf = ports.workspace.assets.bind(ports.workspace)
+    ports.workspace.assets = (id) =>
+      Object.assign(poolOf(id), {
+        [method]: () => Promise.reject(new Error('the storage did not answer')),
+      })
+  }
+}
+
+const TWO_NOT_STORED =
+  'This browser could not store 2 of the assets this project uses. Its storage may be full. They show as missing.'
+
+describe('the warning for an import whose assets the browser does not store', () => {
   it('shows no warning for the same file when the storage has room', async () => {
     const result = await importInto(await houseFile([MODEL, IMAGE]), roomForAll)
 
     expect(shownWarnings(result)).toEqual([])
   })
 
-  it('says that the storage had no room, not that the file lacks the assets', async () => {
+  it('says that a full storage could not take the assets, not that the file lacks them', async () => {
     const result = await importInto(await houseFile([MODEL, IMAGE]), fillTheStorageForAssets)
 
-    await waitFor(() =>
-      expect(shownWarnings(result)).toEqual([
-        'The storage of this browser had no room for 2 of the assets this project uses. They show as missing.',
-      ]),
-    )
+    await waitFor(() => expect(shownWarnings(result)).toEqual([TWO_NOT_STORED]))
   })
 
-  it('counts an asset that the file lacks apart from one that had no room', async () => {
+  it.each(['has', 'put'] as const)(
+    'does not say that there was no room when `%s` of the pool fails for another cause',
+    async (method) => {
+      const result = await importInto(await houseFile([MODEL, IMAGE]), breakThePool(method))
+
+      await waitFor(() => expect(shownWarnings(result)).toEqual([TWO_NOT_STORED]))
+    },
+  )
+
+  it('counts an asset that the file lacks apart from one that was not stored', async () => {
     const result = await importInto(await houseFile([MODEL]), fillTheStorageForAssets)
 
     await waitFor(() =>
       expect([...shownWarnings(result)].sort()).toEqual([
         'The file did not include 1 of the assets this project uses. It shows as missing.',
-        'The storage of this browser had no room for 1 of the assets this project uses. It shows as missing.',
+        'This browser could not store 1 of the assets this project uses. Its storage may be full. It shows as missing.',
       ]),
     )
   })

@@ -24,10 +24,10 @@ import {
   placeDocument,
   storedName,
 } from '../handle/handle-test-kit'
-import type { TestPorts } from '../handle/handle-test-kit'
 import { importFile } from './import-file'
 import {
   completeArchive,
+  failPoolWrites,
   house,
   IMAGE,
   importedOf,
@@ -45,13 +45,6 @@ const building = (bytes: Uint8Array) => ({ name: 'house.building', bytes })
 /** The hash of each asset that the project refers to, in the order of first reference. */
 function referencedHashes(project: Project): string[] {
   return [...new Set(collectReferencedAssets(project).map((reference) => reference.contentHash))]
-}
-
-/** From now on each write under the asset pool rejects; other writes work. */
-function failPoolWrites(ports: TestPorts): void {
-  const write = ports.root.writeFile.bind(ports.root)
-  ports.root.writeFile = (path, bytes) =>
-    path.startsWith(POOL_FOLDER) ? Promise.reject(new Error('disk full')) : write(path, bytes)
 }
 
 beforeEach(() => {
