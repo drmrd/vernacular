@@ -32,6 +32,7 @@ const SHORTCUTS = [
   ['Command+S', { code: 'KeyS', key: 's', metaKey: true }],
   ['Control+R', { code: 'KeyR', key: 'r', ctrlKey: true }],
   ['Alt+D', { code: 'KeyD', key: 'd', altKey: true }],
+  ['Control+E', { code: 'KeyE', key: 'e', ctrlKey: true }],
 ] as const
 
 const MODIFIERS = [
@@ -162,6 +163,18 @@ describe('walk keys with a modifier held', () => {
     expect(distanceOverNextFrames()).toBeGreaterThan(0)
 
     // No release of W follows: browsers send none while Command is held.
+    send('keydown', modifier)
+    expect(distanceOverNextFrames()).toBe(0)
+
+    send('keyup', { code: modifier.code, key: modifier.key })
+    expect(distanceOverNextFrames()).toBe(0)
+  })
+
+  it.each(MODIFIERS)('stop a walk when %s goes down in a focused field', (_name, modifier) => {
+    send('keydown', { code: 'KeyW', key: 'w' })
+    expect(distanceOverNextFrames()).toBeGreaterThan(0)
+
+    focusBesideTheView('<input type="text" />')
     send('keydown', modifier)
     expect(distanceOverNextFrames()).toBe(0)
 
