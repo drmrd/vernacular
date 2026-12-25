@@ -16,6 +16,16 @@ export const POSE_SHIFT_M = 3
 export const STORED_SIZE_M = { x: 1, y: 2, z: 1 }
 
 const PLAIN_SIZE_M = 0.2
+/** How much longer along its stored y the morph target makes the rigged box, in meters. */
+const MORPH_LENGTH_M = 1
+/** A node transform in the range of exported rigs, which a skinned mesh ignores. */
+const NODE_SCALE = 0.01
+const NODE_SHIFT = { x: 7, y: -2, z: 3 }
+const NODE_TRANSFORM = {
+  translation: Object.values(NODE_SHIFT),
+  rotation: [Math.SQRT1_2, 0, 0, Math.SQRT1_2],
+  scale: [NODE_SCALE, NODE_SCALE, NODE_SCALE],
+}
 const JOINT_X = 4
 const JOINT_Y = 0.5
 const JOINT_AT = [JOINT_X, JOINT_Y, 0]
@@ -176,6 +186,16 @@ function indices(buffer: ModelBuffer, geometry: THREE.BufferGeometry): number {
   return buffer.add({ data, componentType: UNSIGNED_SHORT, type: 'SCALAR', count: data.length })
 }
 
+/** The offsets of a morph target that moves the top of the stored box further along y. */
+function lengthening(buffer: ModelBuffer, geometry: THREE.BufferGeometry): number {
+  const offsets = geometry.clone()
+  const position = offsets.getAttribute('position')
+  for (let at = 0; at < position.count; at += 1) {
+    position.setXYZ(at, 0, position.getY(at) > 0 ? MORPH_LENGTH_M : 0, 0)
+  }
+  return positions(buffer, offsets)
+}
+
 /** Every vertex follows the second joint alone. */
 function skinAttributes(buffer: ModelBuffer, count: number) {
   const joints = new Uint8Array(count * INFLUENCES)
@@ -190,7 +210,7 @@ function skinAttributes(buffer: ModelBuffer, count: number) {
   }
 }
 
-function riggedPrimitive(buffer: ModelBuffer, quantized: boolean): object {
+function riggedPrimitive(buffer: ModelBuffer, { quantized, morphed }: RiggedModelOptions): object {
   const geometry = riggedBox()
   // The quantized model has no tangents, as most model files have none.
   const tangents = storedTangents().flatMap((tangent) => [...tangent.toArray(), 1])
@@ -203,7 +223,13 @@ function riggedPrimitive(buffer: ModelBuffer, quantized: boolean): object {
     },
     indices: indices(buffer, geometry),
     material: 0,
+    ...(morphed ? { targets: [{ ['POSITION']: lengthening(buffer, geometry) }] } : {}),
   }
+}
+
+function riggedMesh(buffer: ModelBuffer, options: RiggedModelOptions): object {
+  const weights = options.morphed ? { weights: [1] } : {}
+  return { primitives: [riggedPrimitive(buffer, options)], ...weights }
 }
 
 function plainPrimitive(buffer: ModelBuffer): object {
@@ -224,6 +250,10 @@ export interface RiggedModelOptions {
   quantized?: boolean
   /** Poses the second joint so that the posed box has no width, and leaves out the plain mesh. */
   flat?: boolean
+  /** Gives the node of the rigged mesh a translation, a turn, and a uniform scale. */
+  moved?: boolean
+  /** Adds one position morph target, at a mesh weight of 1, that lengthens the box by 1 m. */
+  morphed?: boolean
 }
 
 // Places in the node list.
@@ -233,25 +263,20 @@ const ROOT_JOINT_NODE = 2
 const POSE_JOINT_NODE = 3
 const JOINTS = [ROOT_JOINT_NODE, POSE_JOINT_NODE]
 
-function nodes(flat: boolean): object[] {
+function nodes({ flat, moved }: RiggedModelOptions): object[] {
   const pose = { translation: JOINT_AT, rotation: QUARTER_TURN_ABOUT_Z }
   return [
-    { name: RIGGED_MESH, mesh: 0, skin: 0 },
+    { name: RIGGED_MESH, mesh: 0, skin: 0, ...(moved ? NODE_TRANSFORM : {}) },
     { name: PLAIN_MESH, mesh: 1 },
     { name: 'root-joint' },
     { name: 'pose-joint', ...pose, ...(flat ? { scale: [1, 0, 1] } : {}) },
   ]
 }
 
-export function riggedModelBytes({
-  quantized = false,
-  flat = false,
-}: RiggedModelOptions = {}): Uint8Array {
+export function riggedModelBytes(options: RiggedModelOptions = {}): Uint8Array {
+  const { quantized = false, flat = false } = options
   const buffer = createBuffer()
-  const meshes = [
-    { primitives: [riggedPrimitive(buffer, quantized)] },
-    { primitives: [plainPrimitive(buffer)] },
-  ]
+  const meshes = [riggedMesh(buffer, options), { primitives: [plainPrimitive(buffer)] }]
   const scale = quantized ? QUANTIZED_SCALE : 1
   const bind = new THREE.Matrix4().makeScale(scale, scale, scale)
   const inverseBindMatrices = floats(buffer, [...bind.elements, ...bind.elements], 'MAT4')
@@ -261,7 +286,7 @@ export function riggedModelBytes({
     ...(quantized ? { extensionsUsed: extensions, extensionsRequired: extensions } : {}),
     scene: 0,
     scenes: [{ nodes: [RIGGED_NODE, ...(flat ? [] : [PLAIN_NODE]), ...JOINTS] }],
-    nodes: nodes(flat),
+    nodes: nodes(options),
     meshes,
     materials: [{ name: 'oak' }, { name: 'brass' }],
     skins: [{ joints: JOINTS, inverseBindMatrices }],

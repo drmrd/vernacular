@@ -107,6 +107,13 @@ async function twoPieces(options?: RiggedModelOptions) {
   return { scene, first, second }
 }
 
+/** The corners of the box around the drawn rigged mesh of a parsed model, in millimeters. */
+function riggedBoundsOf(model: THREE.Object3D): string[] {
+  model.updateMatrixWorld(true)
+  const { min, max } = new THREE.Box3().setFromPoints(drawnVertices({ group: model }))
+  return placesOf([min, max].map((corner) => corner.multiplyScalar(MM_PER_M)))
+}
+
 describe('a placed copy of a rigged model', () => {
   it.each([
     ['float positions', false],
@@ -220,6 +227,40 @@ describe('parsing a rigged model', () => {
     expect(meshesOf(model).filter((mesh) => mesh instanceof THREE.SkinnedMesh)).toEqual([])
     expect(namesAndMaterials(model).map(([name]) => name)).toEqual([RIGGED_MESH, PLAIN_MESH])
     namesAndMaterials(model).forEach(([, material], at) => expect(material).toBe(materials[at]))
+  })
+
+  it('draws a moved mesh node where an unmoved one is drawn, with its child', async () => {
+    const child = new THREE.Object3D()
+    child.position.set(1, 2, 3)
+    let childAsRead: number[] = []
+    loader.onLoad = (root) => {
+      meshNamed(root as THREE.Object3D, RIGGED_MESH).add(child)
+      ;(root as THREE.Object3D).updateMatrixWorld(true)
+      childAsRead = child.matrixWorld.toArray()
+    }
+
+    const model = await parseFurnitureModel(riggedModelBytes({ moved: true }))
+
+    expect(riggedBoundsOf(model)).toEqual(['2000,0,-500', '4000,1000,500'])
+    expect(child.parent).toBe(meshNamed(model, RIGGED_MESH))
+    expect(child.parent).not.toBeInstanceOf(THREE.SkinnedMesh)
+    expect(child.matrixWorld.toArray()).toEqual(childAsRead)
+  })
+
+  it('holds a morph of the file once, and no morph attributes', async () => {
+    const model = await parseFurnitureModel(riggedModelBytes({ morphed: true }))
+
+    expect(riggedBoundsOf(model)).toEqual(['1000,0,-500', '4000,1000,500'])
+    expect(meshNamed(model, RIGGED_MESH).geometry.morphAttributes).toEqual({})
+  })
+
+  it('gives normals of length 1 when the inverse bind matrices scale', async () => {
+    const model = await parseFurnitureModel(riggedModelBytes({ quantized: true }))
+
+    const normals = meshNamed(model, RIGGED_MESH).geometry.getAttribute('normal')
+    for (let at = 0; at < normals.count; at += 1) {
+      expect(new THREE.Vector3().fromBufferAttribute(normals, at).length()).toBeCloseTo(1)
+    }
   })
 
   it('frees the geometry and the skeleton that it replaces', async () => {
