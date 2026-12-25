@@ -1,6 +1,6 @@
 import { halfPlaneLeftOf, type HalfPlane } from '../geometry/convex-clip'
 import { lineIntersection } from '../geometry/segment'
-import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
+import { pointsCoincide } from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { GableEndWall } from './gable-end-walls'
@@ -29,12 +29,6 @@ export interface GableWallMiter {
 /** The start of an elevation along its edge, or its end. */
 type WallSide = 'from' | 'to'
 
-interface WallEnd {
-  point: Point
-  bottom: number
-  top: number
-}
-
 /** The distances of the two faces from the edge line, positive toward the roof's inside. */
 export function facesOf({ thickness, centerOffset }: GableWallStrip): {
   outside: number
@@ -47,23 +41,16 @@ function direction({ from, to }: GableEndWall): Point {
   return unit(subtract(to, from))
 }
 
-function endOf(wall: GableEndWall, side: WallSide): WallEnd | undefined {
+function endOf(wall: GableEndWall, side: WallSide): Point | undefined {
   const piece = wall.pieces.at(side === 'from' ? 0 : -1)
   if (piece === undefined) return undefined
-  const pointAt = (mm: number): Point => shift(wall.from, direction(wall), mm)
-  return side === 'from'
-    ? { point: pointAt(piece.fromMm), bottom: piece.bottomAtFrom, top: piece.topAtFrom }
-    : { point: pointAt(piece.toMm), bottom: piece.bottomAtTo, top: piece.topAtTo }
+  return shift(wall.from, direction(wall), side === 'from' ? piece.fromMm : piece.toMm)
 }
 
-/** Whether two ends stand at one point of the edge lines, with the same bottom and top there. */
-function endsMeet(one: WallEnd | undefined, other: WallEnd | undefined): boolean {
+/** Whether two ends stand at one point of the edge lines. */
+function endsMeet(one: Point | undefined, other: Point | undefined): boolean {
   if (one === undefined || other === undefined) return false
-  return (
-    pointsCoincide(one.point, other.point) &&
-    Math.abs(one.bottom - other.bottom) <= LENGTH_TOLERANCE_MM &&
-    Math.abs(one.top - other.top) <= LENGTH_TOLERANCE_MM
-  )
+  return pointsCoincide(one, other)
 }
 
 /** Where the lines of the same face of two walls cross; null for parallel walls. */
@@ -83,8 +70,8 @@ function faceCrossing(
 }
 
 /**
- * The miter at one end of a gable wall, where it meets the end of another one that has the same
- * bottom and top there. Undefined for an end that stays square.
+ * The miter at one end of a gable wall, where it meets the end of another one at a corner point.
+ * Undefined for an end that stays square.
  */
 export function gableWallMiter(
   standing: StandingGableWall,
