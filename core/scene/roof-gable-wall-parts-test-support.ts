@@ -160,6 +160,14 @@ export function expectBottomsOn(wall: GableWallNode, surface: Surface): void {
   }
 }
 
+/** The different bottom heights, lowest first, of the corners at the plan places that `keep` takes. */
+export function bottomsAt(wall: GableWallNode, keep: (point: Point) => boolean): number[] {
+  const bottoms = cornersOfWall(wall)
+    .filter((corner) => keep(corner.point))
+    .map((corner) => rounded(corner.bottom))
+  return [...new Set(bottoms)].sort((a, b) => a - b)
+}
+
 /** The different bottom heights of the corners on each face line. */
 export function bottomsByFace(wall: GableWallNode) {
   const { outside, inside } = faceLines(wall)

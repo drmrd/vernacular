@@ -8,10 +8,12 @@ import {
   mainRoof,
   oneStory,
   roofOfCorners,
+  sampleFloor,
 } from '../roof/joined-roof-samples-test-support'
 import { GABLE_KINDS, sampleRoof, SHED_KINDS } from '../roof/roof-samples-test-support'
 import { porchRoofNode } from './porch-roof-node'
 import {
+  bottomsAt,
   expectBottomsOn,
   expectParts,
   expectTiling,
@@ -142,6 +144,42 @@ describe('where a gable wall stands', () => {
 
     expectTiling(wallOf(nodeOf(oneStory(arms), 'arm-0'), 'west'), 2000 * 114)
     expectTiling(wallOf(nodeOf(oneStory(arms), 'arm-1'), 'west'), 6000 * 114)
+  })
+})
+
+describe('a gable wall that runs on past the outline of the roof under it', () => {
+  it('has no hole where a shed below would keep rising past its high side', () => {
+    const above = sampleRoof({ south: 'gable', north: 'gable', east: 'eave', west: 'eave' })
+    const shed = roofOfCorners('roof-shed', [
+      { point: { x: -3000, y: -2000 }, kind: 'gable' },
+      { point: { x: 3000, y: -2000 }, kind: 'gable' },
+      { point: { x: 3000, y: 1000 }, kind: 'gable' },
+      { point: { x: -3000, y: 1000 }, kind: 'eave' },
+    ])
+    const floors = [
+      sampleFloor('ground', 0, { roofs: [shed] }),
+      sampleFloor('upper', 3000, { roofs: [above] }),
+    ]
+
+    const wall = wallOf(nodeOf({ floors }, 'roof-sample'), 'south')
+
+    expectBottomsOn(wall, () => 2700)
+    expectTiling(wall, 10000 * 114)
+  })
+
+  it('stands on the plate beyond the end of the roof whose eave it follows', () => {
+    const wing = roofOfCorners('roof-wing', [
+      { point: { x: -1000, y: -2000 }, kind: 'gable' },
+      { point: { x: 3000, y: -2000 }, kind: 'eave' },
+      { point: { x: 3000, y: 0 }, kind: 'gable' },
+      { point: { x: -1000, y: 0 }, kind: 'eave' },
+    ])
+
+    const wall = wallOf(nodeOf(oneStory([GABLED_MAIN, wing]), 'roof-wing'), 'north')
+
+    expect(bottomsAt(wall, ({ x }) => x < 0)).toEqual([2700])
+    expect(bottomsAt(wall, ({ x, y }) => x > 0 && y > 0)).toEqual([2728.5])
+    expectTiling(wall, 4000 * 114 - (57 * 57) / 2)
   })
 })
 

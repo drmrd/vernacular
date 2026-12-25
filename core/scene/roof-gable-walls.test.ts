@@ -140,6 +140,8 @@ describe('a roof node with gable ends', () => {
     const expected = eastGableOf(walls)
     expect(found.from).toEqual(expected.from)
     expect(found.to).toEqual(expected.to)
+    expect(found.parts.length).toBeGreaterThan(0)
+    expect(found.parts).toEqual(expected.parts)
     expect(found.centerOffset).toBe(HALF_THICK_MM)
     expect(found.outsideFallback).toEqual(expected.outsideFallback)
     expect(found.outsideFallback).toEqual({ kind: 'wall-face', wallId: 'wall-east', side: 'right' })
