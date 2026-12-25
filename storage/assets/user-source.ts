@@ -31,6 +31,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 export class UserSource implements AssetSource {
   readonly id = 'user'
+  private readonly addedListeners = new Set<(contentHash: string) => void>()
 
   constructor(
     private readonly cache: AssetCache,
@@ -44,6 +45,13 @@ export class UserSource implements AssetSource {
   async list(): Promise<LibraryItem[]> {
     const items = await this.index.list()
     return items.map((item) => ({ ...item, height: item.height ?? DEFAULT_FURNITURE_HEIGHT_MM }))
+  }
+
+  onAdded(listener: (contentHash: string) => void): () => void {
+    this.addedListeners.add(listener)
+    return () => {
+      this.addedListeners.delete(listener)
+    }
   }
 
   async put(bytes: Uint8Array, meta: UserAssetMeta): Promise<LibraryItem> {
@@ -60,6 +68,7 @@ export class UserSource implements AssetSource {
       height: meta.height ?? DEFAULT_FURNITURE_HEIGHT_MM,
     }
     await this.index.add(item)
+    for (const listener of this.addedListeners) listener(contentHash)
     return item
   }
 }

@@ -17,6 +17,10 @@ export interface ModelCacheDeps<TModel> {
 
 export interface FurnitureModelCache<TModel> {
   request(ref: AssetReference): void
+  /** Loads a failed model once more; for one still loading, once more if that load fails. */
+  retry(contentHash: string): void
+  /** Loads every model that has failed once more. */
+  retryFailed(): void
   get(contentHash: string): ModelEntry<TModel> | undefined
   onChange(listener: () => void): () => void
   markLiveHashes(hashes: Iterable<string>): void
@@ -26,9 +30,24 @@ export interface FurnitureModelCache<TModel> {
 const DEFAULT_MAX_CONCURRENT = 4
 const DEFAULT_MAX_TEMPLATES = 128
 
+interface ReadyEntry<TModel> {
+  status: 'ready'
+  template: TModel
+  retryIfFailed?: undefined
+}
+
+interface UnreadyEntry {
+  status: 'loading' | 'failed'
+  ref: AssetReference
+  /** Set on a loading entry when a retry came during its load. */
+  retryIfFailed?: boolean
+}
+
+type CachedEntry<TModel> = ReadyEntry<TModel> | UnreadyEntry
+
 interface CacheState<TModel> {
   deps: ModelCacheDeps<TModel>
-  entries: Map<string, ModelEntry<TModel>>
+  entries: Map<string, CachedEntry<TModel>>
   listeners: Set<() => void>
   queue: AssetReference[]
   inFlight: number
@@ -63,9 +82,11 @@ function settleFailed<TModel>(
   ref: AssetReference,
   reason: unknown,
 ): void {
-  state.entries.set(ref.contentHash, { status: 'failed' })
+  const retryIfFailed = state.entries.get(ref.contentHash)?.retryIfFailed
+  state.entries.set(ref.contentHash, { status: 'failed', ref })
   console.warn(`Failed to load furniture model ${ref.contentHash}`, reason)
   notify(state)
+  if (retryIfFailed) startLoad(state, ref)
 }
 
 async function runLoad<TModel>(state: CacheState<TModel>, ref: AssetReference): Promise<void> {
@@ -99,6 +120,26 @@ function pump<TModel>(state: CacheState<TModel>): void {
     if (ref === undefined) break
     state.inFlight += 1
     void runLoad(state, ref)
+  }
+}
+
+function startLoad<TModel>(state: CacheState<TModel>, ref: AssetReference): void {
+  state.entries.set(ref.contentHash, { status: 'loading', ref })
+  state.queue.push(ref)
+  pump(state)
+}
+
+function retryLoad<TModel>(state: CacheState<TModel>, contentHash: string): void {
+  const entry = state.entries.get(contentHash)
+  if (entry?.status === 'failed') startLoad(state, entry.ref)
+  if (entry?.status === 'loading') {
+    state.entries.set(contentHash, { ...entry, retryIfFailed: true })
+  }
+}
+
+function retryFailedLoads<TModel>(state: CacheState<TModel>): void {
+  for (const entry of state.entries.values()) {
+    if (entry.status === 'failed') startLoad(state, entry.ref)
   }
 }
 
@@ -150,9 +191,13 @@ export function createFurnitureModelCache<TModel>(
     request(ref) {
       if (state.disposed) return
       if (state.entries.has(ref.contentHash)) return
-      state.entries.set(ref.contentHash, { status: 'loading' })
-      state.queue.push(ref)
-      pump(state)
+      startLoad(state, ref)
+    },
+    retry(contentHash) {
+      retryLoad(state, contentHash)
+    },
+    retryFailed() {
+      retryFailedLoads(state)
     },
     get(contentHash) {
       return state.entries.get(contentHash)
