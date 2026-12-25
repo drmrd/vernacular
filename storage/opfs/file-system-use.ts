@@ -51,6 +51,10 @@ export async function fileSystemMayHoldProjects(
     return use === 'used'
   }
   const namesUnlisted = await namesUnlistedProject(stored, index)
+  // Another tab can start on the file system during that wait, and its mark must stay.
+  if (readFileSystemUse() === 'used') {
+    return true
+  }
   if (namesUnlisted === false) {
     // A delete that fails halfway on a browser that never opens the file system leaves a record
     // like that of a project there. The mark keeps later starts from reading it so.
