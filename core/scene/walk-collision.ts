@@ -1,4 +1,4 @@
-import { WALK_CONTACT_MM } from '../geometry/tolerance'
+import { WALK_CONTACT_MM, WALK_OVERLAP_MM } from '../geometry/tolerance'
 import { pathEnd, pathLength, pathStart } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import { openingKindOfType, openingTypeHasFill } from '../registries/opening-kind'
@@ -65,6 +65,11 @@ function closestPointOnSegment(point: PlanarPoint, segment: WallSegment): Planar
   return { x: segment.start.x + clamped * spanX, z: segment.start.z + clamped * spanZ }
 }
 
+/** The distance from the segment's centerline that the walker keeps: its radius plus half the solid width. */
+function segmentClearance(segment: WallSegment, radius: number): number {
+  return radius + (segment.thickness ?? 0) / 2
+}
+
 /** The wall's unit normal in the horizontal plane, used when the walker is on it. */
 function segmentNormal(segment: WallSegment): PlanarPoint {
   const spanX = segment.end.x - segment.start.x
@@ -86,7 +91,7 @@ function segmentNormal(segment: WallSegment): PlanarPoint {
  * clear of the wall is returned unchanged.
  */
 function pushOutOfSegment(point: PlanarPoint, segment: WallSegment, radius: number): PlanarPoint {
-  const clearance = radius + (segment.thickness ?? 0) / 2
+  const clearance = segmentClearance(segment, radius)
   const closest = closestPointOnSegment(point, segment)
   const outX = point.x - closest.x
   const outZ = point.z - closest.z
@@ -119,23 +124,45 @@ export function resolveWalkCollision(
   return resolved
 }
 
+/** How far the point is inside the clearance of the segment it overlaps most, in millimeters; 0 when it is clear. */
+function deepestOverlap(point: PlanarPoint, { segments, radius }: WalkCollisionWorld): number {
+  return segments.reduce((deepest, segment) => {
+    const closest = closestPointOnSegment(point, segment)
+    const distance = Math.hypot(point.x - closest.x, point.z - closest.z)
+    return Math.max(deepest, segmentClearance(segment, radius) - distance)
+  }, 0)
+}
+
+/**
+ * Moves the walker one sub-step, or leaves it in place when the resolved position overlaps
+ * a segment more than before. In a gap too narrow for the walker the segments push it back
+ * and forth, and a step that stays overlapped can carry it over the face of a solid. A
+ * walker that starts overlapped can still take each step that does not go deeper.
+ */
+function takeSubStep(from: PlanarPoint, to: PlanarPoint, world: WalkCollisionWorld): PlanarPoint {
+  const resolved = resolveWalkCollision(to, world.segments, world.radius)
+  const overlap = deepestOverlap(resolved, world)
+  const isRefused = overlap > WALK_OVERLAP_MM && overlap > deepestOverlap(from, world)
+  return isRefused ? from : resolved
+}
+
 /**
  * Sweeps a walker from `from` to `to`, resolving collision along the whole path
  * so a large per-frame move can never tunnel through a wall. The straight move
  * is sub-stepped into increments no larger than the walker radius, and each
  * increment is resolved with resolveWalkCollision against the running position,
  * so a wall lying between the two endpoints always stops the walker on the near
- * side at the radius standoff. When the move is already within one radius it
- * reduces to a single resolveWalkCollision(to). Returns the final resolved
- * position; never mutates its inputs. See ADR-0135 for why the sweep
- * sub-steps rather than solving the contact analytically.
+ * side at the radius standoff. An increment that the segments cannot clear is
+ * refused, see takeSubStep. Returns the final resolved position; never mutates its
+ * inputs. See ADR-0135 for why the sweep sub-steps rather than solving the contact
+ * analytically.
  */
 export function sweepWalkCollision(
   from: PlanarPoint,
   to: PlanarPoint,
   world: WalkCollisionWorld,
 ): PlanarPoint {
-  const { segments, radius } = world
+  const { radius } = world
   const spanX = to.x - from.x
   const spanZ = to.z - from.z
   const distance = Math.hypot(spanX, spanZ)
@@ -145,7 +172,7 @@ export function sweepWalkCollision(
   let resolved = from
   for (let step = 1; step <= steps; step += 1) {
     const advanced = { x: resolved.x + incrementX, z: resolved.z + incrementZ }
-    resolved = resolveWalkCollision(advanced, segments, radius)
+    resolved = takeSubStep(resolved, advanced, world)
   }
   return resolved
 }

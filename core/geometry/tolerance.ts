@@ -212,6 +212,12 @@ export const VOID_SAME_POINT_MM = 1e-9
 export const WALK_CONTACT_MM = 1e-6
 
 /**
+ * A walk step may leave the walker this far inside the clearance of a wall or a solid; a step
+ * that ends deeper, and deeper than it began, is refused (core/scene/walk-collision.ts).
+ */
+export const WALK_OVERLAP_MM = 1
+
+/**
  * Two front-direction scores, or an outwardness and zero, within this of each other tie; owned
  * by the view-from-the-front work (core/scene/front-direction.ts). Outward normals are computed
  * from wall endpoints, so mirror-image walls can differ in the last bits; this is far below any
