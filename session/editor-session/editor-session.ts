@@ -99,9 +99,10 @@ export function createEditorSession(project: Project): EditorSession {
     committed: (changes) => notifier.notify({ working: NO_CHANGES, committed: changes }),
   })
   // Every write outside a transaction commits the open one through the keeper first: dispatch,
-  // transact, undo, redo, and revert do it here, and beginTransaction and commitChangeInProgress
-  // in the keeper. The dispatcher also commits an open transaction before a write, but silently: a
-  // path that skipped the keeper would leave subscribers, autosave, and the saved mark unaware of it.
+  // transact, undo, and redo do it here, and beginTransaction and commitChangeInProgress in the
+  // keeper. The dispatcher also commits an open transaction before a write, but silently: a path
+  // that skipped the keeper would leave subscribers, autosave, and the saved mark unaware of it.
+  // Revert is the exception, since it never has an uncommitted change to announce.
   const afterCommit = (write: () => DispatchOutcome): DispatchOutcome => {
     transactions.commitOpen()
     return announced(write())
@@ -115,10 +116,7 @@ export function createEditorSession(project: Project): EditorSession {
     commitChangeInProgress: transactions.commitOpen,
     undo: () => afterCommit(() => dispatcher.undo()),
     redo: () => afterCommit(() => dispatcher.redo()),
-    ...standingStepOf(dispatcher, afterCommit),
-    canUndo: () => dispatcher.canUndo(),
-    canRedo: () => dispatcher.canRedo(),
-    forgetUndone: () => dispatcher.forgetUndone(),
+    ...historyMethods(dispatcher, announced),
     getProject: () => project,
     getCommittedProject: () => dispatcher.committed(),
     heldAssetHashes: () => hashesHeldBy(project, dispatcher),
@@ -134,17 +132,19 @@ function hashesHeldBy(
   return contentHashesIn([project, dispatcher.committed(), ...dispatcher.recordedValues()])
 }
 
-/** Compares the step before the write, so that a refused revert commits no open transaction. */
-function standingStepOf(
+/**
+ * A revert needs no commit first: the dispatcher refuses it while the open transaction holds a step.
+ */
+function historyMethods(
   dispatcher: Dispatcher<Project, ProjectCommandMap>,
-  afterCommit: (write: () => DispatchOutcome) => DispatchOutcome,
-): Pick<EditorSession, 'standingStep' | 'revert'> {
+  announced: (outcome: DispatchOutcome) => DispatchOutcome,
+): Pick<EditorSession, 'standingStep' | 'revert' | 'canUndo' | 'canRedo' | 'forgetUndone'> {
   return {
     standingStep: () => dispatcher.standingStep(),
-    revert: (step) =>
-      step === dispatcher.standingStep()
-        ? afterCommit(() => dispatcher.revert(step))
-        : { status: 'unchanged' },
+    revert: (step) => announced(dispatcher.revert(step)),
+    canUndo: () => dispatcher.canUndo(),
+    canRedo: () => dispatcher.canRedo(),
+    forgetUndone: () => dispatcher.forgetUndone(),
   }
 }
 
