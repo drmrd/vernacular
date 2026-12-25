@@ -109,14 +109,14 @@ describe('paintTargetForSelection', () => {
   it.each([
     ['no surface', null],
     ['a wall face', leftOfW1],
-    ['the floor of its storey', floorOfG],
-    ['the floor of another storey', floorOfUpper],
+    ['the floor of its story', floorOfG],
+    ['the floor of another story', floorOfUpper],
   ])('selects the floor of the one selected room when the active surface is %s', (_, active) => {
     const change = paintTargetForSelection(new Set([room.id]), active, rooms)
     expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-floor', room) })
   })
 
-  it('selects the ceiling of the one selected room when the ceiling of its storey is active', () => {
+  it('selects the ceiling of the one selected room when the ceiling of its story is active', () => {
     const change = paintTargetForSelection(new Set([room.id]), ceilingOfG, rooms)
     expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-ceiling', room) })
   })

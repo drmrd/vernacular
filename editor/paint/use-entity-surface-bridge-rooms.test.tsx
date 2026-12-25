@@ -54,6 +54,7 @@ function mountBridge() {
     roomNodeAt(session.getProject(), point, floorId)
   return {
     session,
+    selection,
     roomAt,
     active: () => surfaces.getActiveSurface(),
     surfaceAt: (kind: RoomSurfaceKind, point: Point, floorId?: string) =>
@@ -67,6 +68,38 @@ function mountBridge() {
       }),
   }
 }
+
+type MountedBridge = ReturnType<typeof mountBridge>
+
+const clearSelection = ({ selection }: MountedBridge) => selection.clear()
+const selectBothRooms = ({ selection, roomAt }: MountedBridge) =>
+  selection.setSelection([LEFT_POINT, RIGHT_POINT].map((point) => elementRefOf(roomAt(point).id)))
+
+describe('useEntitySurfaceBridge when the selected room stays or returns', () => {
+  it('leaves the ceiling of the story the target on a second click on the selected room', () => {
+    const bridge = mountBridge()
+    bridge.selectRoom(LEFT_POINT)
+    bridge.choose(storyCeiling)
+
+    bridge.selectRoom(LEFT_POINT)
+
+    expect(bridge.active()).toEqual(storyCeiling)
+  })
+
+  it.each([
+    ['the selection was cleared', clearSelection],
+    ['both rooms were selected', selectBothRooms],
+  ])("makes the room's own ceiling the target when it is selected after %s", (_, leave) => {
+    const bridge = mountBridge()
+    bridge.selectRoom(LEFT_POINT)
+    bridge.choose(storyCeiling)
+    act(() => leave(bridge))
+
+    bridge.selectRoom(LEFT_POINT)
+
+    expect(bridge.active()).toEqual(bridge.surfaceAt('room-ceiling', LEFT_POINT))
+  })
+})
 
 describe('useEntitySurfaceBridge when the selected room gets another id', () => {
   it("moves the target with the room's own ceiling through its first name and the undo", () => {
