@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { distance } from '../geometry/point'
+import { distance, rotatePoint } from '../geometry/point'
 import { polygonArea } from '../geometry/polygon'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
@@ -71,9 +71,9 @@ function drawnArea(walls: readonly Wall[]): number {
   )
 }
 
-const near = ({ x, y }: Point) => ({
-  x: expect.closeTo(x, DIGITS) as number,
-  y: expect.closeTo(y, DIGITS) as number,
+const near = ({ x, y }: Point, digits = DIGITS) => ({
+  x: expect.closeTo(x, digits) as number,
+  y: expect.closeTo(y, digits) as number,
 })
 
 function expectPoints(actual: readonly Point[], expected: readonly Point[]): void {
@@ -187,6 +187,22 @@ describe('a thick and a thin wall that meet at a bend', () => {
       expectPoints(cornersAtOrigin(walls, 'second'), squareEnd(second, degrees))
     },
   )
+
+  it.each([1, 12, 19])(
+    'share their corners at 135 degrees with the whole figure turned by %s degrees',
+    (turn) => {
+      const radians = (turn * Math.PI) / 180
+      const walls = bend(THICK, THIN, 135).map((each) => ({
+        ...each,
+        end: rotatePoint(each.end, ORIGIN, radians),
+      }))
+
+      const corners = cornersAtOrigin(walls, 'first')
+
+      expectPoints(cornersAtOrigin(walls, 'second'), corners)
+      for (const square of squareEnd(THICK, turn)) expect(corners).not.toContainEqual(near(square))
+    },
+  )
 })
 
 const HALF_RUN = 3000
@@ -236,6 +252,8 @@ describe('a thick and a thin wall at a tee', () => {
     { through: THIN, partition: THICK, degrees: 90 },
     { through: THICK, partition: THIN, degrees: 30 },
     { through: THIN, partition: THICK, degrees: 30 },
+    { through: THICK, partition: THIN, degrees: 150 },
+    { through: THIN, partition: THICK, degrees: 150 },
   ])(
     'ends a $partition mm wall on the near face of a $through mm wall at $degrees degrees',
     (shape) => {
@@ -252,6 +270,17 @@ describe('a thick and a thin wall at a tee', () => {
       )
     },
   )
+
+  it('ends a partition that starts within the length tolerance of a wall on its near face', () => {
+    const shape = { through: THICK, partition: THIN, degrees: 30 }
+    const walls = tee(shape).map((each) =>
+      each.id === 'partition' ? { ...each, start: { x: 0, y: 0.0005 } } : each,
+    )
+
+    const corners = outlineOf(walls, 'partition')
+
+    for (const corner of faceCorners(shape)) expect(corners).toContainEqual(near(corner, 2))
+  })
 })
 
 const TURNS = [
