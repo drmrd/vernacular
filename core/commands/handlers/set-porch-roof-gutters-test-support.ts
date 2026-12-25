@@ -1,4 +1,4 @@
-import type { Porch } from '../../model/porch'
+import type { Porch, PorchEdge } from '../../model/porch'
 import type { RoofGutter } from '../../model/roof'
 import type { Project } from '../../model/types'
 import { samplePorch } from '../../porch/porch-samples-test-support'
@@ -21,13 +21,15 @@ export function storedPorch(project: Project): Porch {
   return porch
 }
 
-/** The gutter of each edge of the stored porch that has one, by edge id. */
-export function storedGutters(project: Project): Record<string, RoofGutter> {
+/** The gutter of each edge that has one, by edge id. */
+export function guttersOf(outline: readonly PorchEdge[]): Record<string, RoofGutter> {
   return Object.fromEntries(
-    storedPorch(project).outline.flatMap((edge) =>
-      'gutter' in edge ? [[edge.id, edge.gutter as RoofGutter]] : [],
-    ),
+    outline.flatMap((edge) => ('gutter' in edge ? [[edge.id, edge.gutter as RoofGutter]] : [])),
   )
+}
+
+export function storedGutters(project: Project): Record<string, RoofGutter> {
+  return guttersOf(storedPorch(project).outline)
 }
 
 export function setGutters(gutters: Record<string, RoofGutter | null>, porchId = 'porch-sample') {

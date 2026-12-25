@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as core from '../../index'
 import type { Porch, PorchEdge } from '../../model/porch'
-import type { RoofGutter } from '../../model/roof'
 import { withAttachedEdges } from '../../porch/porch-attachment'
 import {
   PORCH_GUTTER,
@@ -24,7 +23,12 @@ import {
   setPorchRoofForm,
 } from './porch-commands'
 import { GROUND_FLOOR_ID } from './porch-commands-test-support'
-import { houseWithPorch, storedGutters, storedPorch } from './set-porch-roof-gutters-test-support'
+import {
+  guttersOf,
+  houseWithPorch,
+  storedGutters,
+  storedPorch,
+} from './set-porch-roof-gutters-test-support'
 
 const PORCH_ID = 'porch-sample'
 const OPEN_SIDES = { south: PORCH_GUTTER, east: PORCH_GUTTER, west: PORCH_GUTTER }
@@ -32,12 +36,6 @@ const OPEN_SIDES = { south: PORCH_GUTTER, east: PORCH_GUTTER, west: PORCH_GUTTER
 /** The sample porch with a box gutter on each of its three eaves. */
 function gutteredPorch(overrides: Partial<Porch> = {}): Porch {
   return withPorchGutters(samplePorch(overrides), OPEN_SIDES)
-}
-
-function guttersOf(outline: readonly PorchEdge[]): Record<string, RoofGutter> {
-  return Object.fromEntries(
-    outline.flatMap((edge) => ('gutter' in edge ? [[edge.id, edge.gutter as RoofGutter]] : [])),
-  )
 }
 
 function troughEdgeIds(porch: Porch): string[] {
