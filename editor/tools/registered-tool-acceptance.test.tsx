@@ -38,7 +38,10 @@ describe('a tool registered only in a test', () => {
     renderEditorWithRegisteredTool(stampWithSpy(onPointerDown))
     await userEvent.click(screen.getByRole('radio', { name: 'Stamp' }))
 
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    fireEvent(
+      screen.getByLabelText('Floor plan'),
+      new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
+    )
 
     expect(onPointerDown).toHaveBeenCalledTimes(1)
   })

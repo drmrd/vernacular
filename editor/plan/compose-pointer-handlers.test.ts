@@ -31,7 +31,23 @@ function composedWith(handlers: ToolPointerHandlers, overrides: Record<string, u
   )
 }
 
-const event = {} as PointerEvent<HTMLCanvasElement>
+const event = { button: 0, ctrlKey: false } as PointerEvent<HTMLCanvasElement>
+
+// A handler group that notes its name when a press reaches it, and claims nothing.
+function pressNotingGroup(name: string, pressed: string[]): unknown {
+  const note = (method: string | symbol) => () => {
+    if (method === 'onPointerDown') pressed.push(name)
+  }
+  return new Proxy({}, { get: (_target, method) => note(method) })
+}
+
+function sourcesNotingPresses(pressed: string[], known: Record<string, unknown>): PointerSources {
+  const groups = new Proxy(known, {
+    get: (target, key) =>
+      key in target ? Reflect.get(target, key) : pressNotingGroup(String(key), pressed),
+  })
+  return groups as unknown as PointerSources
+}
 
 describe('composePointerHandlers', () => {
   it('clears the keyboard authoring announcement on a pointer move', () => {
@@ -44,6 +60,23 @@ describe('composePointerHandlers', () => {
     const clear = vi.fn()
     composePointerHandlers(sourcesWith({ clearAuthoringAnnouncement: clear })).onPointerDown(event)
     expect(clear).toHaveBeenCalledTimes(1)
+  })
+
+  it('hands a press with the secondary button to the pan and to no tool or drag', () => {
+    const pressed: string[] = []
+    const onPanPointerDown = vi.fn()
+    const secondary = { button: 2, ctrlKey: false } as PointerEvent<HTMLCanvasElement>
+
+    composePointerHandlers(
+      sourcesNotingPresses(pressed, {
+        controls: { onPanPointerDown },
+        activeTool: () => pressNotingGroup('active tool', pressed),
+        clearAuthoringAnnouncement: vi.fn(),
+      }),
+    ).onPointerDown(secondary)
+
+    expect(onPanPointerDown).toHaveBeenCalledWith(secondary)
+    expect(pressed).toEqual([])
   })
 
   it('forwards a pointer cancel to the underlay move so its drag ends', () => {

@@ -41,7 +41,10 @@ async function armStamp(feedback: ToolFeedback, moves?: { count: number }): Prom
 }
 
 function pressPlan(): void {
-  fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+  fireEvent(
+    screen.getByLabelText('Floor plan'),
+    new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
+  )
 }
 
 function liveRegion(): Element {

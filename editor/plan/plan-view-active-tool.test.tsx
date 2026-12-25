@@ -81,11 +81,19 @@ function renderPlanWithStampRegistered(initialTool: ToolId): {
   return { onPointerDown }
 }
 
+// jsdom has no PointerEvent, so only a MouseEvent carries the button of the press.
+function pressPlan(): void {
+  fireEvent(
+    screen.getByLabelText('Floor plan'),
+    new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
+  )
+}
+
 describe('PlanView active tool pointer handlers', () => {
   it('routes a canvas press to the pointer handlers of the active registered tool', () => {
     const { onPointerDown } = renderPlanWithStampRegistered('test-stamp')
 
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    pressPlan()
 
     expect(onPointerDown).toHaveBeenCalledTimes(1)
   })
@@ -93,7 +101,7 @@ describe('PlanView active tool pointer handlers', () => {
   it('does not route a canvas press to a registered tool that is not active', () => {
     const { onPointerDown } = renderPlanWithStampRegistered('select')
 
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    pressPlan()
 
     expect(onPointerDown).not.toHaveBeenCalled()
   })
@@ -124,7 +132,7 @@ describe('PlanView active tool pointer handlers', () => {
     renderPlanWithTools([useStateTool, useRefMemoTool], 'hooks-state')
 
     fireEvent.click(screen.getByRole('button', { name: 'Switch tool' }))
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    pressPlan()
 
     expect(secondDown).toHaveBeenCalledTimes(1)
     expect(firstDown).not.toHaveBeenCalled()

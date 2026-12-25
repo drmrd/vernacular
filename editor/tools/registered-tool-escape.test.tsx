@@ -110,7 +110,10 @@ describe('Escape at rest under a built-in tool', () => {
   it.each(BUILTIN_TOOLS_ESCAPE_LEAVES)('returns from %s to Select', async (id) => {
     renderEditorWithRegisteredTool(launcherOf(id))
     await userEvent.click(screen.getByRole('radio', { name: 'Launcher' }))
-    fireEvent.pointerDown(screen.getByLabelText('Floor plan'))
+    fireEvent(
+      screen.getByLabelText('Floor plan'),
+      new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
+    )
     expect(screen.getByRole('radio', { name: 'Select' })).not.toBeChecked()
 
     await pressEscape(document.body)
