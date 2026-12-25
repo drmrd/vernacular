@@ -203,5 +203,6 @@ change in room area.
 ## Update (2026-12-24): buried wall ends stay out of the junction
 
 An end piece whose cap lies inside or on the other walls at its junction takes no part in the fan. Its
-footprint is one point, and the fill of the junction is built from the walls that remain. The miter
-limit follows the thicker of the two walls. See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rules 8 and 9.
+footprint is one point, and the fill of the junction is built from the walls that remain. A wall that
+goes on in the same line from the buried end takes its place in the fan. The miter limit follows the
+thicker of the two walls, except at a slight bend. See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rules 8 and 9.

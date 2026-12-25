@@ -105,5 +105,7 @@ because there is nothing in it to open (issue #532).
 
 A wall piece that ends at a doorway or at the open stretch of a bay ends flat at the jamb, and the
 walker keeps its own radius from it. The round cap there had a radius of half the wall, so an open
-door in a thick wall was too narrow to pass. The two ends of the wall itself keep the round cap. See
+door in a thick wall was too narrow to pass. The two ends of the wall itself keep the round cap. The
+sweep also refuses a sub-step that would end too near a flat end, so a doorway narrower than the
+walker stays shut. See
 [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 11.

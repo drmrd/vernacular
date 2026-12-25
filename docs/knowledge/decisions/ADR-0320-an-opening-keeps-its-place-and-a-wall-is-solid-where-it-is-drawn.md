@@ -34,6 +34,7 @@ sourceFiles:
   - core/topology/wall-footprint.ts
   - core/topology/junction-fill.ts
   - core/scene/opening-head.ts
+  - core/scene/opening-fill.ts
   - core/scene/wall-hit.ts
   - core/scene/walk-collision.ts
   - engine/scene/wall-builder.ts
@@ -81,7 +82,8 @@ centerline of an outside wall cut a hole in the outer face.
    nearest place. No opening that still fits is pushed aside, and none is hidden. Where two of them
    overlap, the wall face is cut once around both.
 5. **An opening whose head is above the wall is cut off at the top of the wall and noted.** The wall
-   has a clean gap there, with no strip of wall top across it. The Height field and the project check
+   has a clean gap there, with no strip of wall top across it. The leaf, the frame, and the glass end
+   at the same height. The Height field and the project check
    say that the head is above the wall. No command refuses it, because a lower ceiling would then be
    refused as well.
 6. **A curved head never starts below the sill.** In an opening too low for its head shape, the head
@@ -97,17 +99,26 @@ centerline of an outside wall cut a hole in the outer face.
 ### The body of a wall
 
 8. **The miter limit follows the thicker wall.** Two walls share a corner point when it lies within
-   four times the larger half thickness of the junction. The room outline already used that value.
+   four times the larger half thickness of the two. The smaller half thickness still counts where the
+   walls turn by less than 45 degrees and neither goes on in a straight line past the junction. A
+   thick and a thin wall meet with a plain step at such a bend. For walls of 610 and 114 mm that bend
+   by 15 degrees, a shared corner would make a diagonal 1.9 m long out of the step. Where one wall
+   does go on, as at a slanted T, the other wall needs its corners on the near face, whatever the
+   angle.
 9. **A wall end that is buried in other walls leaves their faces whole.** The end piece past a
    junction is buried when its end cap lies inside or on the bodies of at least two other wall pieces
-   at that junction. It then draws nothing and cuts nothing. A wall that passes the far face still
-   cuts it.
+   at that junction. It then draws nothing and cuts nothing. If another wall goes on in the same line
+   from that end, it takes the place of the buried piece and stops at the face. Two partitions drawn
+   past each other inside an outside wall come out as a plain cross that way. A wall that passes the
+   far face still cuts it.
 10. **A click on the body of a wall hits the wall.** The distance is 0 between the two faces. Outside
     the body, the band of 150 mm around the centerline stays, so a thin partition is as easy to pick
     as before. The body reaches half a thickness past each end, which covers corners. The Door and
     Window tools, the face picker of the plan, and the selection rectangle use the same body.
 11. **A wall is square at a doorway for the walker.** The collision body ends flat at each jamb, and
-    the walker keeps its own radius from it. The wall's own two ends keep the round cap of today.
+    the walker keeps its own radius from it. The wall's own two ends keep the round cap of today. A
+    doorway narrower than the walker, which is 500 mm wide, stays shut to it in a wall of any
+    thickness. A step that would end too near a jamb is not taken.
 
 The rules store nothing new, so the file format and the schema revision do not change.
 
@@ -129,6 +140,8 @@ The rules store nothing new, so the file format and the schema revision do not c
   measured size and the second loses the choice of the user.
 - Bevel very acute corners instead of the square fallback. It is still possible later and none of the
   ten defects needs it.
+- Use the thicker wall for the miter limit at every angle. That is one rule for all corners, and it is
+  what the room outline does, but it draws the long diagonal at a slight bend.
 - Shrink the walker inside doors. The walker would then pass gaps that are too narrow.
 
 ## Consequences
@@ -140,5 +153,7 @@ The rules store nothing new, so the file format and the schema revision do not c
 - A free end of a thick wall catches a click up to half its thickness past the end.
 - A rounded cap on the end of a thick wall that stands beside a doorway of another wall can still
   narrow that doorway for the walker.
+- At a slight bend between a thick and a thin wall the room outline still runs diagonally from one face
+  to the other, as before, while the walls show a step.
 - The SVG export strokes wall centerlines, so it never showed the gap of rule 9. Its corners at walls
   of different thickness are a separate matter.

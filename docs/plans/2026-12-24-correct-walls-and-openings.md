@@ -22,7 +22,7 @@
 
 ## Order and rebase
 
-Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-the-roof` (worktree `wall-tops-under-roofs`, ADR-0297) and the outdoor faces lane (worktree `cladding-faces`, ADR-0296). Rebase on `main` after both have landed and before Tasks 2, 6, and 7. If one is late, do the other seven tasks first in their order; none of them touches a file of those lanes. After the rebase check these places:
+Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-the-roof` (worktree `wall-tops-under-roofs`, ADR-0297) and the outdoor faces lane (worktree `cladding-faces`, ADR-0296). Rebase on `main` after both have landed and before Tasks 2, 2b, 6, and 7 (2b changes `scene-graph.ts` and `scene-graph-deriver.ts`, as the wall tops lane does). If one is late, do the other seven tasks first in their order; none of them touches a file of those lanes. After the rebase check these places:
 
 - `engine/scene/wall-opening-cut-top.ts` (the opening path of a wall with a cut top) follows the rule of Task 2 too.
 - `wallTopCut` in `core/scene/wall-top-cut.ts` lengthens its region by `MITER_LIMIT` times half the wall's own thickness. Task 6 lets a thin wall reach further.
@@ -35,7 +35,8 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
 3. Walls whose openings lie apart and below the top keep today's triangles, vertex for vertex (Task 2). Walls of one thickness keep today's footprints (Tasks 6 and 7).
 4. A junction fill keeps the key of its fade group: `edgeIndexes` lists all incident edges, also the buried ones (Task 7).
 5. `bounds` of a wall does not change (Task 8). Fit, marquee containment, the overlay, and the move ghost read it.
-6. The walker cannot enter the wall beside a door, at any frame rate and from any angle (Task 9).
+6. The walker cannot enter the wall beside a door, and cannot pass a doorway narrower than 500 mm, at any frame rate and from any angle (Task 9).
+7. No face line, prism, or picker divides by the length of a footprint of one point (Task 7).
 
 ---
 
@@ -83,6 +84,27 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
 - **GREEN approach:** Use `wallOutsideApertures(outline, holes)` when any two holes intersect, whatever wall hosts them, or when a hole reaches `frame.height` within `WALL_BOUNDARY_MATCH_MM`; keep `triangulateShape` for all other walls. `wallOutsideApertures` works with winding numbers, so holes past the outline and holes that coincide are cut correctly. Build the top cap from the `u` intervals that no hole covers at the top line.
 - [ ] RED: `test: expect a wall face cut where its openings overlap or pass the wall top`
 - [ ] GREEN: `fix: cut the wall face where its openings overlap or pass the wall top`
+- [ ] BLUE
+
+### Task 2b: The leaf, the sash, and the glass end at the top of the wall
+
+- **Defect:** `opening-head-above-wall-top.md`, the part that Task 2 leaves: `openingFill` builds each part up to `sillHeight + height`, and the engine places it with no limit. A window with its head at 2700 in a wall of 2438 leaves 262 mm of frame and glass above the wall. Rule 5.
+- **Behavior:** No part of an opening stands above the top of its wall. A part that crosses the top is cut there, and a part that lies above it is not built. The parts below keep their places, so the head rail of a cut window is gone and no part gets smaller to fit. The lower sash of a hung window rises only as far as the top of the wall.
+- **Test files:** new `core/scene/opening-parts-below-the-wall-top.test.ts`; new `engine/scene/opening-parts-below-the-wall-top.test.ts`.
+- **Implementer may touch:** `core/scene/scene-graph.ts`, `core/scene/scene-graph-deriver.ts`, `core/scene/opening-fill.ts`, `core/scene/opening-motion.ts`.
+- **Public signatures:** new optional field `hostHeight?: number` of `OpeningSceneNode`, beside `hostThickness`: "height of the wall that hosts the opening, in millimeters above the floor; nodes from `deriveOpeningNode` always carry it, and a hand-built node without it has no limit". `deriveOpeningNode(floor: FloorFields<'id' | 'defaultCeilingHeight'>, opening, hostWall)`. Unchanged: `openingFill(node, elementTypes?)`, `openingPartMotion(type, opening, part)`, `buildOpeningFill(node, materials)`, `applyOpeningMotion(group, motion, openness)`.
+- **RED cases:**
+  1. a 2032 door on a floor of 2438, one warm `createSceneGraphDeriver`, then `setFloorCeilingHeight` to 2000 and derive again: `buildOpeningFill` of the new node has no vertex above 2000, and undo gives the full leaf again;
+  2. a window with its head at 2700 under 2438, of a whole-sash type and of a hung type: no vertex above 2438, no part with `up.min >= up.max`, and the parts below the top have the same extents as in a wall of 3000;
+  3. a window whose sill is at or above the wall top gives no part;
+  4. a head at the wall top, and one below it: the parts of today;
+  5. a hung window with its head above the top, `applyOpeningMotion` of the lower sash at openness 1: no vertex above the wall top; with its head below the top, the travel of today;
+  6. a window on a facet of a bay has the same limit;
+  7. a hand-built node with no `hostHeight` gives the parts of today.
+- **Sweeps and fixtures in the same RED step:** `core/scene/scene-graph-deriver-floor-fields.test.ts`: an opening node now reads the ceiling height, so `opening` moves from `KINDS_THAT_READ_ONLY_THE_ID` to `KINDS_THAT_READ_THE_CEILING_HEIGHT`. `core/scene/scene-graph-openings.test.ts`, "projects each opening into a node with the host-wall geometry and passthrough fields", compares a whole node: add `hostHeight`. Read `scene-graph-deriver.test.ts` near line 412, `scene-graph-deriver-parity.test.ts`, `bay-node-cache.test.ts`, `scene-graph-bays.test.ts`, `harness-fixtures.test.ts`, and the opening tests of `opening-fill`, `opening-motion`, and `opening-motion-sashes`.
+- **GREEN approach:** Set the field in `deriveOpeningNode` and add `defaultCeilingHeight` to `OPENING_FLOOR_FIELDS`, or the cached node keeps the old height. In `openingFill`, pass the finished list of parts through one function that drops a part with `up.min` at or above the limit and lowers `up.max` to it. In `lowerSashRise`, limit the travel to `hostHeight - sillHeight - meetingRailTopMm(height)`, not below 0. `upperSashLowering` keeps its travel, which goes down.
+- [ ] RED: `test: expect the parts of an opening to end at the top of its wall`
+- [ ] GREEN: `fix: end the leaf, sash, and glass of an opening at the top of its wall`
 - [ ] BLUE
 
 ### Task 3: An opening is refused where another one is drawn, and the project check reports the pair
@@ -150,7 +172,7 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
 ### Task 6: A thick and a thin wall join at a corner and at a T
 
 - **Defect:** `thick-and-thin-wall-corner.md`. Rule 8.
-- **Behavior:** Two neighbors at a junction share their corner point when it lies within `MITER_LIMIT` times the larger of their half thicknesses.
+- **Behavior:** Two neighbors at a junction share their corner point when it lies within `MITER_LIMIT` times the larger of their half thicknesses. The smaller one still counts where the two walls turn by less than 45 degrees and neither of them goes on in a straight line past the junction. There a thick and a thin wall keep the plain step of today.
 - **Test files:** new `core/topology/thick-and-thin-wall-junctions.test.ts`; after the rebase, a case in the test of `wallTopCut`.
 - **Implementer may touch:** `core/topology/wall-footprint.ts`; after the rebase `core/scene/wall-top-cut.ts` and its caller, for the length of the region only.
 - **Public signatures (unchanged):** `buildWallGraph([{ id, start, end, thickness }])`, `wallFootprints(graph, thicknessByEdge): WallFootprint[]`, `junctionFills(graph, thicknessByEdge)`, `deriveRooms` for `clearPolygon` and `outerPolygon`.
@@ -160,11 +182,13 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
   3. a 114 partition with a T on a 610 wall: the partition's corners lie on the near face of the thick wall, the fill closes the core, and the areas add up;
   4. a 610 wall with a T on a 114 wall: same;
   5. 45 degrees with 450 and 100: joined; 5 degrees with 450 and 100: square fallback, as today;
+     5b. a slight bend: 610 and 114 at 165 and at 160 degrees, and 450 and 100 at 165 degrees, have both ends square at the junction, as today; 610 and 114 at 135 degrees join; 200 and 150 at 165 degrees join, as today (that corner lies within the smaller limit);
+     5c. a slanted T: a 114 partition that leaves a straight 610 wall at 30 degrees has its two corners on the near face of the wall, 414 and 642 from the junction along the wall, and the footprints and the fill leave no gap between that face and the partition. The same for a 610 wall that leaves a straight 114 wall at 30 degrees;
   6. order of the walls and their direction do not change the outline;
   7. `buildFloorWalls` of case 1: the bounding box of the group reaches the outer corner of the L in both axes;
   8. after the rebase: `wallTopCut` of the 114 wall of case 1 covers its footprint up to the reach of 305 along the wall.
 - **Sweeps and fixtures:** `wall-footprint.test.ts`, `junction-fill.test.ts`, `derivation-properties.test.ts` with `wall-junction-arbitraries-test-support.ts`: tests with unequal thickness may name the old limit; correct only those.
-- **GREEN approach:** `Math.max` in place of `Math.min` in `sharedMiterPoint`, and its comment. For `wallTopCut`, lengthen the region by `MITER_LIMIT` times half the thickest wall of the floor, passed in by the caller; the region only has to contain the footprint.
+- **GREEN approach:** In `sharedMiterPoint` use the larger half thickness, except where the walls turn by less than 45 degrees and neither goes on; there keep the smaller one. A wall goes on when another spoke of the same fan leaves in the opposite direction, so `resolveWedge` needs the spokes of its junction. The turn alone is not enough: at a T of 30 degrees one side of the partition turns by 30, and a square end there leaves a gap of about 480 cm² beside the partition. Compare the 45 degrees with the angle tolerance, so that a turn of exactly 45 joins (the side of a canted bay turns by that much). Correct the comments on `MITER_LIMIT` and `sharedMiterPoint`. For `wallTopCut`, lengthen the region by `MITER_LIMIT` times half the thickest wall of the floor, passed in by the caller; the region only has to contain the footprint.
 - [ ] RED: `test: expect a thick and a thin wall to join at a corner and at a T`
 - [ ] GREEN: `fix: join a thick and a thin wall at a corner and at a T`
 - [ ] BLUE
@@ -172,9 +196,9 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
 ### Task 7: A partition that ends inside a wall leaves the far face of the wall whole
 
 - **Defect:** `partition-end-past-centerline.md`. Rule 9.
-- **Behavior:** An edge with a free end is buried at its other junction when the free end's cap lies inside or on the bodies of the other wall pieces there, and at least two of those remain. A buried edge gets a footprint of one point (as an edge from a junction to itself has), takes no part in the fan, and is not drawn in the plan or in 3D. The other walls and the fill are built as if it were not there.
-- **Test files:** new `core/topology/partition-ends-inside-a-wall.test.ts`; new `editor/plan/partition-end-in-plan.test.ts`; new `engine/scene/partition-end-inside-a-wall.test.ts`.
-- **Implementer may touch:** new `core/topology/buried-wall-ends.ts`; `core/topology/wall-footprint.ts`, `core/topology/junction-fill.ts`, `core/topology/wall-network.ts`; `editor/plan/draw-plan.ts` and `engine/scene/wall-builder.ts` only if they fail on a footprint of one point.
+- **Behavior:** An edge with a free end is buried at its other junction when the free end's cap lies inside or on the bodies of the other wall pieces there, and at least two of those remain. A buried edge gets a footprint of one point (as an edge from a junction to itself has), takes no part in the fan, and is not drawn in the plan or in 3D. A short edge whose far end is not free, but where one other edge goes on in the same line, is tested in the same way. If it is buried, the edge that goes on takes its place in the fan and gets its corners on the face of the wall. The other walls and the fill are built as if it were not there.
+- **Test files:** new `core/topology/partition-ends-inside-a-wall.test.ts`; new `editor/plan/partition-end-in-plan.test.ts`; new `engine/scene/partition-end-inside-a-wall.test.ts`; cases in `core/chimney/wall-face-lines.test.ts` and `core/chimney/chimney-wall-snap.test.ts`.
+- **Implementer may touch:** new `core/topology/buried-wall-ends.ts`; `core/topology/wall-footprint.ts`, `core/topology/junction-fill.ts`, `core/topology/wall-network.ts`; `core/chimney/wall-face-lines.ts` (leaves out a footprint of one point); `editor/plan/draw-plan.ts` and `engine/scene/wall-builder.ts` only if they fail on a footprint of one point.
 - **Public signatures:** `wallFootprints(graph, thicknessByEdge, options?)` and `junctionFills(graph, thicknessByEdge, options?)` keep their form; `JunctionFill.edgeIndexes` keeps all incident edges, in ascending order.
 - **RED cases** (300 wall from (-4000,0) to (4000,0), 114 partition from (0,-3000)):
   1. partition end at (0,0): footprints as today (a pin);
@@ -183,15 +207,18 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
   4. short of the centerline, at (0,-100): unchanged;
   5. a slanted partition at 45 degrees that ends 60 mm past the centerline: buried; one whose cap straddles the far face: no footprint edge crosses another, no gap in the far face outside the partition's own width, and no corner lies past the free end;
   6. a corner where both walls run 40 mm past each other, 114 thick: the outline is the plain corner, with neither end piece drawn;
-  7. two partitions, one from each side, both ending 50 mm past the centerline of the 300 wall: both faces whole except for the partitions;
+  7. two partitions at x = -1000 and x = 1000, one from each side, both ending 50 mm past the centerline of the 300 wall: both faces whole except for the partitions;
+     7b. two partitions in line at x = 0, from (0,-3000) to (0,50) and from (0,3000) to (0,-50): the outline of a plain cross. Each partition has its two corners on its own face of the wall, at y = -150 and y = 150; no footprint is turned inside out; no side line of a partition runs inside the wall; the fill is the rectangle from (-57,-150) to (57,150); the two pieces of 50 mm have no area;
+     7c. one partition drawn as two walls that meet inside the 300 wall, from (0,0) to (0,100) and from (0,100) to (0,3000): the same footprints and fill as one partition from (0,0) to (0,3000);
   8. a wall of two pieces with a bend and one free end: nothing is buried;
   9. a short free wall of 100 mm that alone meets a corner from the outside and reaches past the faces: not buried;
   10. plan: `drawPlan` onto the recording context strokes the far face without a gap and with no short ticks;
   11. 3D: `buildFloorWalls` gives no mesh with area for the end piece, the far face area is 8000 by the height, and the fill mesh carries the key that `junctionFadeGroups` gives for that junction;
   12. command: `moveWallEndpoint` of the partition from (0,0) to (0,100) leaves `outerPolygon` and `clearPolygon` of the rooms as they were;
-  13. a door in the 300 wall across the junction is cut as before.
-- **Sweeps and fixtures:** `derivation-properties.test.ts` (its shared-corner property has to leave out buried ends; the generator can make them), `wall-network.test.ts`, `floor-plan-geometry.test.ts`, `near-wall-transparency-conditional-fill.test.ts`. A fade group with no fill has to stay harmless: two walls that both run past each other form a junction of four edges with two left, so there is no fill.
-- **GREEN approach:** For each junction, take as candidates the edges whose far vertex has one incident edge and whose length is at most `MITER_LIMIT` times the largest half thickness of the others. If fewer than two other edges remain, stop. Resolve the fan of the rest, form their bodies (the footprint quads and the core ring), and test both cap corners and the middle of the cap of each candidate with the plan tolerance. Those that pass are buried; the rest go back into the fan. For a candidate that is not buried, a shared corner that lies past its free end is replaced by the point where the line of its end cap meets the neighbor's face. `junctionFills` counts and crosses the edges that are not buried, and reports all of them. `deriveWallNetwork` already derives footprints once and hands them on; keep it so.
+  13. a door in the 300 wall across the junction is cut as before;
+  14. `wallFaceLines` of the walls of case 2 has no line of zero length, and `chimneyPoseAgainstWall` with the pointer at (0,20) and a tolerance of 150 gives a finite pose, flush on the far face of the 300 wall. The junction lies 20 mm from that pointer and the nearest real face 130, so a line of one point would win and give NaN.
+- **Sweeps and fixtures:** `derivation-properties.test.ts` (its shared-corner property has to leave out buried ends; the generator can make them), `wall-network.test.ts`, `floor-plan-geometry.test.ts`, `near-wall-transparency-conditional-fill.test.ts`, `core/chimney/wall-face-lines.test.ts`. Read `core/roof/sides-against-walls.ts`: it leaves out loop edges but not buried ones. A buried edge gives it a stretch of no length, which adds nothing to the length that a wall covers, so it needs no change. A fade group with no fill has to stay harmless: two walls that both run past each other form a junction of four edges with two left, so there is no fill.
+- **GREEN approach:** For each junction, take as candidates the edges whose length is at most `MITER_LIMIT` times the largest half thickness of the others and whose far vertex has one incident edge, or has two of which the other goes on in the same line. If fewer than two other edges remain, stop. Resolve the fan of the rest, form their bodies (the footprint quads and the core ring), and test both cap corners and the middle of the cap of each candidate with the plan tolerance. Those that pass are buried; the rest go back into the fan. Where an edge goes on past a buried one, put that edge into the fan in its place, with its own half thickness and the same direction, and write the corners to the end of it that touches the buried edge; the fill reads the cap from there too. If the edge that goes on is itself a candidate, follow the line to the next one. `wallFaceLines` skips a footprint whose corners are all one point, which also covers an edge from a junction to itself. For a candidate that is not buried, a shared corner that lies past its free end is replaced by the point where the line of its end cap meets the neighbor's face. `junctionFills` counts and crosses the edges that are not buried, and reports all of them. `deriveWallNetwork` already derives footprints once and hands them on; keep it so.
 - [ ] RED: `test: expect a wall face to stay whole where a partition ends inside the wall`
 - [ ] GREEN: `fix: keep a wall face whole where a partition ends inside the wall`
 - [ ] BLUE
@@ -214,9 +241,9 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
   8. `hitTestWallFace` at (2000, 10) and (2000, -10) on the 600 wall gives `left` and `right`; beyond a face, the band of `tolerance` stays;
   9. a crossing selection rectangle over the outer band only, y from 200 to 280: the wall is selected; a rectangle beside the body is not; a slanted wall whose box alone overlaps is not;
   10. `bounds(node)` is unchanged, and `hitBounds(node)` contains every point that `hitTest` hits at tolerance 0;
-  11. a wall of no length still hits near its point.
-- **Sweeps and fixtures in the same RED step:** in `wall-hit.test.ts` the cases "hits at the distance to the centerline", "hits at the tolerance", "misses beyond the tolerance", and "measures from the path end past either end" use a wall 200 thick with a tolerance of 50: state the new distances. `core/elements/element-kind-test-support.ts` (`expectKindToCarry`) also compares `hitBounds`; `wallKind` spreads `wallHit`, so it carries the field. `wall-picking-geometry.test.ts`: "does not hit the wall line far before the start" and "finds no face beyond either end" stay true.
-- **GREEN approach:** Work in the frame of the wall: `along` past the ends and `across` from the centerline. The body is a rectangle of `length + thickness` by `thickness`. `planHitTest` builds its index from `kind.hitBounds?.(node) ?? kind.bounds(node)`. `crossesRect` uses `polygonCrossesBounds` with the body, without the added ends, so a rectangle beside a free end selects nothing. `hitTestWalls` calls `distanceToWallBody`.
+  11. a wall of no length has no body: it is hit within `tolerance` of its point, at the distance to that point, as today, and gives no NaN; `hitTestWallFace` finds no face on it, and a rectangle around its point still selects it.
+- **Sweeps and fixtures in the same RED step:** in `wall-hit.test.ts` the cases "hits at the distance to the centerline", "hits at the tolerance", "misses beyond the tolerance", and "measures from the path end past either end" use a wall 200 thick with a tolerance of 50: state the new distances. Its case "hits a wall of no length near its single point and not far from it" keeps its distance of 20. `core/elements/element-kind-test-support.ts` (`expectKindToCarry`) also compares `hitBounds`; `wallKind` spreads `wallHit`, so it carries the field. `wall-picking-geometry.test.ts`: in "measures the distance to a slanted wall at right angles to it" the miss at 60 mm from the centerline of a wall 200 thick now lies inside the body, so move the miss past the face, to 110 mm. "does not hit the wall line far before the start", "finds no face beyond either end", "finds no face on a zero-length wall", and the two zero-length marquee cases stay true.
+- **GREEN approach:** Work in the frame of the wall: `along` past the ends and `across` from the centerline. The body is a rectangle of `length + thickness` by `thickness`. A wall of no length has no direction: keep the path of today for it (the distance to the point, and the point against the rectangle). `planHitTest` builds its index from `kind.hitBounds?.(node) ?? kind.bounds(node)`. `crossesRect` uses `polygonCrossesBounds` with the body, without the added ends, so a rectangle beside a free end selects nothing. `hitTestWalls` calls `distanceToWallBody`.
 - [ ] RED: `test: expect a click anywhere on the body of a wall to hit it`
 - [ ] GREEN: `fix: hit a wall anywhere on its body`
 - [ ] BLUE
@@ -224,7 +251,7 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
 ### Task 9: The walker passes an open door in a thick wall
 
 - **Defect:** `walk-through-thick-wall-door.md`. Rule 11.
-- **Behavior:** A wall piece that ends at a passable door or at the open stretch of a bay ends flat at the jamb. The walker keeps its radius from the flat end and from the jamb corners. Both ends of the wall itself keep the round cap. Furniture is unchanged.
+- **Behavior:** A wall piece that ends at a passable door or at the open stretch of a bay ends flat at the jamb. The walker keeps its radius from the flat end and from the jamb corners. Both ends of the wall itself keep the round cap. A doorway narrower than the walker (500 mm) stops the walker, as it does in a thick wall today. Furniture is unchanged.
 - **Test files:** new `core/scene/walk-through-a-thick-wall-door.test.ts`; cases in `core/scene/walk-collision-bays.test.ts`.
 - **Implementer may touch:** `core/scene/walk-collision.ts`; new `core/scene/walk-solid-end.ts` if the file gets long.
 - **Public signatures:** `WallSegment` gains optional `squareStart?: boolean` and `squareEnd?: boolean` ("the wall is cut flat at this end"); `wallSegmentsForWalk(walls, openings, passableOpeningIds?)`, `resolveWalkCollision(position, segments, radius)`, `sweepWalkCollision(from, to, { segments, radius })`, and `advanceWalk(state, input, dtSeconds, collision?)` keep their form. Walker radius 250, speed 3000 mm/s.
@@ -239,9 +266,11 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
   8. a 200 mm partition: a 610 door passes there as well;
   9. the open stretch of a bay between 600 walls passes with the same clearance;
   10. two doors with a pier of 300 between them in a 600 wall: both pass and the pier blocks;
-  11. the free end of a wall with no door is rounded, as today.
-- **Sweeps and fixtures:** `walk-collision.test.ts` and `walk-collision-bays.test.ts` compare `start` and `end` of the segments only; if one uses `toEqual` on a whole segment, add the flags.
-- **GREEN approach:** `solidSubsegments` sets the flag at each cut end. In `pushOutOfSegment`, a point whose projection lies past a square end is measured to the rectangle of the piece (half the thickness across): the nearest point of the rectangle, with a clearance of `radius` alone. A point beside the piece, or past an end without the flag, takes today's path. A point inside the rectangle is pushed out across the wall. Check the change from one region to the other at the jamb line: both give `radius` from the face there.
+  11. the free end of a wall with no door is rounded, as today;
+  12. doors of 400, 457, and 480 in walls of 114, 450, and 600 stop the walker at 20, 30, 60, and 120 frames per second, aimed at the center and 50 mm beside it; a door of 500 lets the walker through;
+  13. a walker who already stands in the middle of a doorway of 480 (a door made narrower, or walk mode entered there) can walk out of it.
+- **Sweeps and fixtures:** `walk-collision.test.ts` and `walk-collision-bays.test.ts` compare `start` and `end` of the segments of a wall only and need no change. `core/scene/wall-end-reads-output.test.ts` compares whole segments with `toStrictEqual`: in the same RED step add the flags to the expected segments of "cuts the exact solid stretches around gaps" (at the start: `squareStart`; at the end: `squareEnd`; overlapping: `squareEnd` on the first and `squareStart` on the second). A flag that is not set must be absent, not `false` or `undefined`. A wall of no length keeps its one segment with no flag.
+- **GREEN approach:** `solidSubsegments` sets the flag at each cut end. In `pushOutOfSegment`, a point whose projection lies past a square end is measured to the rectangle of the piece (half the thickness across): the nearest point of the rectangle, with a clearance of `radius` alone. A point beside the piece, or past an end without the flag, takes today's path. A point inside the rectangle is pushed out across the wall. Check the change from one region to the other at the jamb line: both give `radius` from the face there. Pieces are resolved one after the other, so in a narrow doorway the last push can leave the walker too near the first piece, and the next steps then carry him through. So in `sweepWalkCollision`, after each sub-step: if the point is nearer than `radius` to the rectangle of a piece with a flat end, by more than `WALK_CONTACT_MM`, the walker keeps the point from before the sub-step, unless that point was too near as well. Without the last condition a walker who starts in a narrow doorway can never leave it.
 - [ ] RED: `test: expect the walker to pass an open door in a thick wall`
 - [ ] GREEN: `fix: let the walker pass an open door in a thick wall`
 - [ ] BLUE
@@ -274,7 +303,7 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
 
 **Scene baselines.** Run the scene-webgl project once and look at each difference before a refresh.
 
-- Expected to move: scenes with an opening whose head is at or above the wall top (the strip of wall top over it goes); scenes with two openings that share a jamb; scenes where walls of clearly different thickness meet; the bay and thick masonry scenes if a wall there ends inside another one.
+- Expected to move: scenes with an opening whose head is at or above the wall top (the strip of wall top over it goes, and any leaf, frame, or glass above the wall); scenes with two openings that share a jamb; scenes where walls of clearly different thickness meet; the bay and thick masonry scenes if a wall there ends inside another one.
 - Not expected to move: scenes with walls of one thickness and openings clear of each other and of the top. A difference there is a defect.
 - Refresh darwin with `pnpm build && pnpm e2e --project=scene-webgl --update-snapshots=all`, and linux through `refresh-scene-baselines.yml`.
 
@@ -298,7 +327,7 @@ Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-t
 All ten drafts are right about the code and about the wanted behavior; none is left out. Three points differ from their wording:
 
 - `partition-end-past-centerline.md` names the export. The SVG export strokes centerlines and shows no gap, so no export code changes.
-- `opening-head-above-wall-top.md` and `windows-clamped-onto-each-other.md` share one cause in 3D, so Task 2 corrects both; their messages are in Tasks 4 and 3.
+- `opening-head-above-wall-top.md` and `windows-clamped-onto-each-other.md` share one cause in the 3D wall face, so Task 2 corrects both; their messages are in Tasks 4 and 3. The parts of an opening that stand above the wall have a cause of their own, in Task 2b.
 - `thick-wall-click.md` names the click only. The placing tools, the face picker, and the crossing rectangle have the same fault and are part of Task 8.
 
 ## Open questions and their defaults
@@ -310,6 +339,8 @@ All ten drafts are right about the code and about the wanted behavior; none is l
 5. What becomes of a lancet that is too low? Default: a flatter pointed arch, and below half its width a segmental arch. The size stays.
 6. Which wall is selected where two bodies overlap at a corner or a T? Default: the one drawn later, as today for equal distances.
 7. How far past a free end does a wall catch a click? Default: half its thickness, so that outside corners work.
+8. How do a thick and a thin wall meet where they bend by less than 45 degrees? Default: with a plain step at the junction, as today. A shared corner would make a diagonal up to 1.9 m long out of the step.
+9. Can the walker pass a doorway narrower than 500 mm? Default: no, whatever the thickness of the wall.
 
 ## Left out
 
@@ -317,4 +348,6 @@ All ten drafts are right about the code and about the wanted behavior; none is l
 - The corner notch in the SVG export, and the round line cap there that can pass the far face of a wall by a few millimeters. Both belong to the export drafts.
 - The rounded end of a thick wall that stands beside a doorway of another wall and narrows it for the walker.
 - A bevel for very acute corners.
+- The room outline at a slight bend between a thick and a thin wall. `cornersAtVertex` in `core/geometry/polygon.ts` runs diagonally from one face to the other there, as today, while the walls show a step.
+- The parts of an opening under a roof that cuts its wall lower than the story's wall height (ADR-0297, decision 13). Task 2b limits them to the wall height only.
 - A typed length for a wall in the inspector.
