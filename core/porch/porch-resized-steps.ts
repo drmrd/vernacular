@@ -1,10 +1,9 @@
 import { woundByArea } from '../geometry/convex-loop-rules'
 import { midpoint } from '../geometry/point'
-import { pointOnSegment } from '../geometry/segment'
-import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
-import { edgeEnd, edgeLength } from './porch-flight-span'
+import { edgeEnd, edgeLength, openEdgeThrough } from './porch-flight-span'
 import { movedOutline, type PorchHandle } from './porch-handles'
 import { positionCarriedTo, stepsFittedTo } from './porch-steps-fit'
 import { woundStoredPorch } from './porch-winding'
@@ -21,15 +20,6 @@ function middleOfEdge(outline: readonly PorchEdge[], edgeId: string): Point | un
   const edge = outline.find(({ id }) => id === edgeId)
   if (edge === undefined || edgeLength(outline, edge) <= LENGTH_TOLERANCE_MM) return undefined
   return midpoint(edge.start, edgeEnd(outline, edge))
-}
-
-/** The open edge of the outline that runs through the point. */
-function openEdgeThrough(outline: readonly PorchEdge[], point: Point): PorchEdge | undefined {
-  return outline.find(
-    (edge) =>
-      edge.kind === 'open' &&
-      pointOnSegment(point, edge.start, edgeEnd(outline, edge), JOIN_DISTANCE_MM),
-  )
 }
 
 /**

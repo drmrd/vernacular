@@ -1,6 +1,7 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { pointOnSegment } from '../geometry/segment'
+import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
 
@@ -12,6 +13,18 @@ export function edgeEnd(outline: readonly PorchEdge[], edge: PorchEdge): Point {
 /** The length of an outline edge, from its start to the start of the next edge. */
 export function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): number {
   return distance(edge.start, edgeEnd(outline, edge))
+}
+
+/** The open edge of the outline that runs through the point, within the joining distance. */
+export function openEdgeThrough(
+  outline: readonly PorchEdge[],
+  point: Point,
+): PorchEdge | undefined {
+  return outline.find(
+    (edge) =>
+      edge.kind === 'open' &&
+      pointOnSegment(point, edge.start, edgeEnd(outline, edge), JOIN_DISTANCE_MM),
+  )
 }
 
 /** The longest of the candidate edges, the first of them on a tie in length; undefined when none. */
