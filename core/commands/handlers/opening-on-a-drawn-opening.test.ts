@@ -48,9 +48,10 @@ function shortened(openings: Opening[], lengthMm = SHORTENED_MM) {
 
 const openingsOf = (project: Project) => project.floors[0]!.openings
 
-function expectRefusedForTheWindow(
+function expectRefusedFor(
   { project, dispatcher }: ReturnType<typeof shortened>,
   command: Parameters<ReturnType<typeof projectDispatcher>['dispatch']>[0],
+  blockingId = 'window',
 ): void {
   const before = structuredClone(project)
   const steps = dispatcher.history().length
@@ -58,18 +59,18 @@ function expectRefusedForTheWindow(
   const rejection = rejectionOfOutcome(dispatcher.dispatch(command))
 
   expect(rejection.rule).toBe('opening/no-overlap')
-  expect(rejection.detail).toEqual({ openingIds: ['window'], bayIds: [] })
+  expect(rejection.detail).toEqual({ openingIds: [blockingId], bayIds: [] })
   expect(project).toEqual(before)
   expect(dispatcher.history()).toHaveLength(steps)
 }
 
 describe('an opening where a shortened wall draws another one', () => {
   it('cannot be placed', () => {
-    expectRefusedForTheWindow(shortened([WINDOW]), placeOpening(FLOOR, doorAt(2550)))
+    expectRefusedFor(shortened([WINDOW]), placeOpening(FLOOR, doorAt(2550)))
   })
 
   it('cannot be moved there', () => {
-    expectRefusedForTheWindow(shortened([WINDOW, doorAt(1000)]), moveOpening(FLOOR, 'door', 2400))
+    expectRefusedFor(shortened([WINDOW, doorAt(1000)]), moveOpening(FLOOR, 'door', 2400))
   })
 
   it('can be moved until its jamb is just short of the drawn one', () => {
@@ -90,7 +91,7 @@ describe('an opening where a shortened wall draws another one', () => {
     // The start jamb stays at 1093.5, so the end jamb goes to 2200.
     ['by its end jamb', resizeOpeningEdge(FLOOR, 'door', 1106.5, 1646.75)],
   ])('cannot be widened into it %s', (_how, command) => {
-    expectRefusedForTheWindow(shortened([WINDOW, doorAt(1500)]), command)
+    expectRefusedFor(shortened([WINDOW, doorAt(1500)]), command)
   })
 })
 
@@ -136,5 +137,37 @@ describe.each(['west-window', 'east-window'])('the %s of two piled up on a short
     )
 
     expect(outcome.status).toBe('applied')
+  })
+})
+
+/** The same two windows, and the one of them that a change to 'id' has to stay clear of. */
+const WEST_AND_EAST = [
+  { id: 'west-window', other: 'east-window' },
+  { id: 'east-window', other: 'west-window' },
+]
+
+const resizedTo = (id: string, width: number) => {
+  const { height, sillHeight } = windowAt(id, 0)
+  return resizeOpening(FLOOR, id, { width, height, sillHeight })
+}
+
+describe.each(WEST_AND_EAST)('narrowing the $id piled up with another', ({ id, other }) => {
+  it.each([
+    ['by its width', resizedTo(id, 500)],
+    ['by its start jamb', resizeOpeningEdge(FLOOR, id, 500, 2250)],
+    ['by its end jamb', resizeOpeningEdge(FLOOR, id, 500, 1850)],
+  ])('is applied %s, within the stretch where it was drawn', (_how, command) => {
+    const { project, dispatcher } = piledUp()
+
+    expect(dispatcher.dispatch(command).status).toBe('applied')
+    expect(openingsOf(project).find((opening) => opening.id === id)!.width).toBe(500)
+  })
+
+  it.each([
+    ['it is widened', resizeOpeningEdge(FLOOR, id, 1000, 2000)],
+    ['it is moved and still overlaps', moveOpening(FLOOR, id, 1800)],
+    ['it is narrowed outside where it was drawn', resizeOpeningEdge(FLOOR, id, 500, 1400)],
+  ])('is still refused when %s', (_how, command) => {
+    expectRefusedFor(piledUp(), command, other)
   })
 })

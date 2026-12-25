@@ -132,6 +132,14 @@ describe('two windows piled up on a short wall', () => {
 })
 
 describe.each(['west-window', 'east-window'])('the %s of two piled up on a short wall', (id) => {
+  it('takes a typed narrower width', async () => {
+    const plan = mountSelected(id, PILED_UP, 2500)
+
+    await typeInto('Width', '0.5')
+
+    expect(plan.stored().width).toBe(500)
+  })
+
   it('takes a typed height', async () => {
     const plan = mountSelected(id, PILED_UP, 2500)
 
