@@ -263,6 +263,7 @@ export type {
 } from './commands/project-command-map'
 export type { DispatcherOptions } from './commands/dispatcher'
 export { DEFAULT_MAX_HISTORY, Dispatcher } from './commands/dispatcher'
+export type { HistoryEntry } from './commands/history-entry'
 export type { OpenTransaction } from './commands/open-transaction'
 export type {
   AddFloorParams,

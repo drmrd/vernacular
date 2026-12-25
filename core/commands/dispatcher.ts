@@ -6,6 +6,7 @@ import type { DispatchOutcome } from './dispatch-outcome'
 import { restoreAfter, restoreBefore } from './document-patch'
 import type { DocumentPatch, SliceValue } from './document-patch'
 import { History } from './history'
+import { revertingEntry } from './history-entry'
 import type { HistoryEntry } from './history-entry'
 import { recordAssignments } from './inverse-capture'
 import { Transaction } from './open-transaction'
@@ -115,6 +116,24 @@ export class Dispatcher<S extends object, Commands> {
     const entry = this.steps.stepForward()
     if (entry === undefined) return { status: 'unchanged' }
     restoreAfter(this.state, entry.patch)
+    return { status: 'applied', changes: entry.changes }
+  }
+
+  /** The newest step that was not taken back, or none while the open transaction holds a step. */
+  standingStep(): HistoryEntry<Commands> | undefined {
+    return this.open?.hasSteps() === true ? undefined : this.steps.standing()
+  }
+
+  /**
+   * Takes the standing step back as a new step, which undo reverts. No handler runs. For any other
+   * step it is `unchanged` and leaves the history and the open transaction alone.
+   */
+  revert(step: HistoryEntry<Commands>): DispatchOutcome {
+    if (step !== this.standingStep()) return { status: 'unchanged' }
+    this.open?.commit()
+    const entry = revertingEntry(step)
+    restoreAfter(this.state, entry.patch)
+    this.steps.add(entry)
     return { status: 'applied', changes: entry.changes }
   }
 

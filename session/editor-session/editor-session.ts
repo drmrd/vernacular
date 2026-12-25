@@ -8,6 +8,7 @@ import {
   projectChangeReader,
   registerAllProjectCommands,
   type DispatchOutcome,
+  type HistoryEntry,
   type ProjectCommand,
   type ProjectCommandMap,
   type Project,
@@ -35,6 +36,13 @@ export interface EditorSession {
   undo(): DispatchOutcome
   /** Puts back the step that was undone last and returns what that changed. */
   redo(): DispatchOutcome
+  /** The newest step that was not taken back, or none while the open transaction holds a step. */
+  standingStep(): HistoryEntry | undefined
+  /**
+   * Takes the standing step back as a new step, which undo reverts, and returns what that changed.
+   * For any other step it is `unchanged` and leaves the open transaction alone.
+   */
+  revert(step: HistoryEntry): DispatchOutcome
   /** Reports whether there is a dispatched command available to undo. */
   canUndo(): boolean
   /** Reports whether there is an undone command available to redo. */
@@ -91,9 +99,9 @@ export function createEditorSession(project: Project): EditorSession {
     committed: (changes) => notifier.notify({ working: NO_CHANGES, committed: changes }),
   })
   // Every write outside a transaction commits the open one through the keeper first: dispatch,
-  // transact, undo, and redo do it here, and beginTransaction and commitChangeInProgress in the
-  // keeper. The dispatcher also commits an open transaction before a write, but silently: a path
-  // that skipped the keeper would leave subscribers, autosave, and the saved mark unaware of it.
+  // transact, undo, redo, and revert do it here, and beginTransaction and commitChangeInProgress
+  // in the keeper. The dispatcher also commits an open transaction before a write, but silently: a
+  // path that skipped the keeper would leave subscribers, autosave, and the saved mark unaware of it.
   const afterCommit = (write: () => DispatchOutcome): DispatchOutcome => {
     transactions.commitOpen()
     return announced(write())
@@ -107,6 +115,7 @@ export function createEditorSession(project: Project): EditorSession {
     commitChangeInProgress: transactions.commitOpen,
     undo: () => afterCommit(() => dispatcher.undo()),
     redo: () => afterCommit(() => dispatcher.redo()),
+    ...standingStepOf(dispatcher, afterCommit),
     canUndo: () => dispatcher.canUndo(),
     canRedo: () => dispatcher.canRedo(),
     forgetUndone: () => dispatcher.forgetUndone(),
@@ -123,6 +132,20 @@ function hashesHeldBy(
   dispatcher: Dispatcher<Project, ProjectCommandMap>,
 ): ReadonlySet<string> {
   return contentHashesIn([project, dispatcher.committed(), ...dispatcher.recordedValues()])
+}
+
+/** Compares the step before the write, so that a refused revert commits no open transaction. */
+function standingStepOf(
+  dispatcher: Dispatcher<Project, ProjectCommandMap>,
+  afterCommit: (write: () => DispatchOutcome) => DispatchOutcome,
+): Pick<EditorSession, 'standingStep' | 'revert'> {
+  return {
+    standingStep: () => dispatcher.standingStep(),
+    revert: (step) =>
+      step === dispatcher.standingStep()
+        ? afterCommit(() => dispatcher.revert(step))
+        : { status: 'unchanged' },
+  }
 }
 
 function createProjectDispatcher(project: Project): Dispatcher<Project, ProjectCommandMap> {

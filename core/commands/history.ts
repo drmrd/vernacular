@@ -22,6 +22,19 @@ export class History<Commands> {
       .flatMap(({ before, after }) => [before, after])
   }
 
+  /**
+   * The newest step that was not taken back. A step that took another one back leads to the step
+   * beneath that one, because what lies between the two was taken back as well. None stands when
+   * the step that was taken back has left the history: every older step left before it.
+   */
+  standing(): HistoryEntry<Commands> | undefined {
+    let entry = this.done.at(-1)
+    while (entry?.reverts !== undefined) {
+      entry = this.done[this.done.indexOf(entry.reverts) - 1]
+    }
+    return entry
+  }
+
   canUndo(): boolean {
     return this.done.length > 0
   }
