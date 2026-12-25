@@ -162,6 +162,17 @@ describe('a delete when a project without a document file holds copies', () => {
     await expectOnlyImageStays(ports, own, image)
   })
 
+  it('keeps the image of a project whose first save was interrupted and left an empty document', async () => {
+    const { ports, image } = await projectToDelete()
+    await snapshotsOf(ports, NEVER_SAVED_ID).writeSnapshot(imageOf(image))
+    await ports.root.writeFile(`${NEVER_SAVED_ID}/vernacular.json`, new Uint8Array())
+
+    const result = await deleteFirst(ports)
+
+    expect(result.ok).toBe(true)
+    expect(await poolHashes(ports)).toContain(image)
+  })
+
   it('keeps the image that a second document file without a main one names', async () => {
     const { ports, own, image } = await projectToDelete()
     await placeSecondFile(ports, NEVER_SAVED_ID, documentReferring([image]))
