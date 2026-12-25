@@ -110,7 +110,7 @@ describe.each([...LINING_CASES, LEAN_TO_CASE])(
       const isOnMiter = (line: LineEnds): boolean =>
         miters.some((miter) => line.every((end) => isNearSegment(end, miter)))
       const onFloor = lines.filter((line) =>
-        line.every((end) => Math.abs(end.y - floorHeight) < SHARED_MM),
+        line.every((end) => Math.abs(end.y - floorHeight) < NEAR_MM),
       )
 
       expect(onFloor.filter((line) => !isOnMiter(line)).map(writtenLine)).toEqual([])
