@@ -4,13 +4,17 @@ import userEvent from '@testing-library/user-event'
 import {
   assignSurfacePaint,
   assignSurfaceTreatment,
+  checkedPorch,
   clearSurfacePaint,
   solidTreatment,
   type Porch,
   type RoofProfile,
   type SurfaceRef,
 } from '../../../core'
-import { entryBayPorch } from '../../../core/porch/porch-inside-corner-samples-test-support'
+import {
+  entryBayPorch,
+  wrapAroundPorch,
+} from '../../../core/porch/porch-inside-corner-samples-test-support'
 import { porchWithGable, samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { distinctSwatches } from '../chimney/chimney-inspector-test-support'
 import {
@@ -44,6 +48,13 @@ const LOWER_PLANES = ['South plane (lower)', 'East plane (lower)', 'West plane (
 
 function profiledPorch(profile: RoofProfile): Porch {
   return samplePorch({ roof: { pitch: 3, overhang: 60, profile } })
+}
+
+function withEaves(porch: Porch, ...edgeIds: string[]): Porch {
+  const outline = porch.outline.map((edge) =>
+    edgeIds.includes(edge.id) ? { ...edge, roofEdge: 'eave' as const } : edge,
+  )
+  return checkedPorch({ ...porch, outline })
 }
 
 function swatch(of: typeof ROOF_COLOR): HTMLElement {
@@ -107,6 +118,39 @@ describe('the planes of a porch roof in the Finish section', () => {
       'South plane 2',
       'East plane 1',
       'West plane 2',
+    ])
+  })
+})
+
+describe('a porch roof plane over an attached edge with an eave', () => {
+  it('is named by the side it faces', () => {
+    renderSection({ porch: withEaves(samplePorch(), 'north'), store: activeStore(ROOF) })
+
+    expect(planeLabels()).toEqual([
+      'Whole roof',
+      'South plane',
+      'East plane',
+      'North plane',
+      'West plane',
+    ])
+  })
+
+  it('is numbered after the open sides that face the same way', () => {
+    const roof: SurfaceRef = { kind: 'porch-roof', porchId: 'porch-wrap-around' }
+
+    renderSection({
+      porch: withEaves(wrapAroundPorch(), 'south-wall', 'west-wall'),
+      store: activeStore(roof),
+    })
+
+    expect(planeLabels()).toEqual([
+      'Whole roof',
+      'South plane',
+      'East plane 1',
+      'North plane 2',
+      'East plane 2',
+      'North plane 1',
+      'West plane',
     ])
   })
 })
