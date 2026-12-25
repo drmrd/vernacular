@@ -42,7 +42,7 @@ export type SurfaceRef =
   | { kind: 'porch-part'; porchId: string; part: PorchPart }
   | RoomSurfaceRef
 
-export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
+export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim' | 'base'
 
 export type RoomSurfaceKind = 'room-floor' | 'room-ceiling' | 'room-walls'
 
