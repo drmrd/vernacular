@@ -51,4 +51,12 @@ describe('an open by address when every store answers', () => {
 
     expect(await failureOf(later, workspaceRequest(id))).toEqual({ kind: 'not-found' })
   })
+
+  it('does not blame the storage for an unstored project when the index cannot be read', async () => {
+    const ports = createTestPorts({ durable: true, index: failingIndex() })
+
+    const failure = await failureOf(ports, workspaceRequest(UNREACHED_ID))
+
+    expect(failure).toEqual({ kind: 'not-found' })
+  })
 })

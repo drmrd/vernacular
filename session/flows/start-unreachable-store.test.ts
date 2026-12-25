@@ -27,6 +27,15 @@ describe('a start on which the store of the latest project did not answer', () =
     expect(request).toEqual({ id: UNREACHED_ID, location: IN_WORKSPACE })
   })
 
+  it('asks for that project when the store cannot tell whether it holds it', async () => {
+    const { silent } = await unreachableStore()
+    vi.spyOn(silent.workspace, 'holdsProject').mockRejectedValue(new Error('no answer'))
+
+    const request = await startProject(silent, create)
+
+    expect(request).toEqual({ id: UNREACHED_ID, location: IN_WORKSPACE })
+  })
+
   it('says why the project does not open, stores nothing, and leaves its record', async () => {
     const { silent, record } = await unreachableStore()
 

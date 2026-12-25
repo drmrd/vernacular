@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestPorts } from '../handle/handle-test-kit'
+import {
+  DOCUMENT_FILE,
+  createTestPorts,
+  openOrThrow,
+  recordOf,
+  workspaceRequest,
+} from '../handle/handle-test-kit'
 import type { TestPorts } from '../handle/handle-test-kit'
 import {
   UNREACHED_FAILURE,
@@ -59,6 +65,30 @@ describe('a delete while a store did not answer', () => {
     expect(result).toEqual({ ok: false, currentClosed: false, failure: UNREACHED_FAILURE })
     expect(await silent.index.all()).toEqual([record])
     expect([...silent.lockRegistry]).toEqual([])
+  })
+
+  it('refuses to delete a project when the store cannot tell whether it holds it', async () => {
+    const { silent, record } = await unreachableStore()
+    vi.spyOn(silent.workspace, 'holdsProject').mockRejectedValue(new Error('no answer'))
+
+    const result = await deleteProject(silent, undefined, deletionOf(UNREACHED_ID))
+
+    expect(result).toEqual({ ok: false, currentClosed: false, failure: UNREACHED_FAILURE })
+    expect(await silent.index.all()).toEqual([record])
+  })
+
+  it('deletes the open project although the store does not hold its plan file', async () => {
+    const ports = createTestPorts({ durable: true, mayMissProjects: true })
+    await storeUsing(ports, SECOND_ID, [])
+    const handle = await openOrThrow(ports, workspaceRequest(SECOND_ID))
+    await ports.root.removeFile(`${SECOND_ID}/${DOCUMENT_FILE}`)
+    expect(await ports.workspace.holdsProject(SECOND_ID)).toBe(false)
+    expect(await recordOf(ports, SECOND_ID)).toBeDefined()
+
+    const result = await deleteProject(ports, handle, deletionOf(SECOND_ID))
+
+    expect(result).toEqual({ ok: true, currentClosed: true, removedAssets: [] })
+    expect(await ports.index.get(SECOND_ID)).toBeUndefined()
   })
 })
 
