@@ -1,4 +1,5 @@
 import type { InstantiatedEntities } from '../../clipboard/clipboard'
+import { mapFloors, mapIds } from '../../elements/project-slices'
 import { rotatePoint } from '../../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Bay } from '../../model/bay'
@@ -17,21 +18,17 @@ function transformFloorEntities(
   idSet: ReadonlySet<string>,
   move: (point: Point) => Point,
 ): Floor {
-  const isSelected = ({ id }: Wall | Dimension): boolean => idSet.has(id)
-  if (!floor.walls.some(isSelected) && !floor.dimensions.some(isSelected)) return floor
-  return {
-    ...floor,
-    walls: floor.walls.map((wall) => {
-      if (!idSet.has(wall.id)) return wall
-      const path = wallPath(wall)
-      return { ...wall, start: move(pathStart(path)), end: move(pathEnd(path)) }
-    }),
-    dimensions: floor.dimensions.map((dimension) =>
-      idSet.has(dimension.id)
-        ? { ...dimension, start: move(dimension.start), end: move(dimension.end) }
-        : dimension,
-    ),
-  }
+  const walls = mapIds(floor.walls, idSet, (wall) => {
+    const path = wallPath(wall)
+    return { ...wall, start: move(pathStart(path)), end: move(pathEnd(path)) }
+  })
+  const dimensions = mapIds(floor.dimensions, idSet, (dimension) => ({
+    ...dimension,
+    start: move(dimension.start),
+    end: move(dimension.end),
+  }))
+  const unmoved = walls === floor.walls && dimensions === floor.dimensions
+  return unmoved ? floor : { ...floor, walls, dimensions }
 }
 
 export const ROTATE_ENTITIES = 'floor/rotate-entities'
@@ -66,11 +63,12 @@ export function rotateEntities(
 const rotateEntitiesHandler: CommandHandler<Project, RotateEntitiesParams> = {
   apply(state, params) {
     const idSet = new Set(params.entityIds)
-    state.floors = state.floors.map((floor) =>
+    const turned = mapFloors(state, (floor) =>
       transformFloorEntities(floor, idSet, (point) =>
         rotatePoint(point, params.pivot, params.radians),
       ),
     )
+    if (turned !== state) state.floors = turned.floors
   },
 }
 
