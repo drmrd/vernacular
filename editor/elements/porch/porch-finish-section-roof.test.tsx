@@ -3,6 +3,7 @@ import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   assignSurfacePaint,
+  assignSurfaceTreatment,
   clearSurfacePaint,
   solidTreatment,
   type Porch,
@@ -12,7 +13,11 @@ import {
 import { entryBayPorch } from '../../../core/porch/porch-inside-corner-samples-test-support'
 import { porchWithGable, samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { distinctSwatches } from '../chimney/chimney-inspector-test-support'
-import { exactTreatments } from '../roof/roof-finish-section-two-plane-test-support'
+import {
+  exactTreatments,
+  SHINGLES,
+  SLATE,
+} from '../roof/roof-finish-section-two-plane-test-support'
 import {
   activeStore,
   expectOneCommand,
@@ -125,6 +130,20 @@ describe('the chosen plane of a porch roof', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
+  it('gives way to the whole roof when Whole roof is pressed', async () => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+    const store = activeStore(EAST)
+    renderSection({ store, dispatch })
+
+    await user.click(planeButton('Whole roof'))
+
+    expect(store.getActiveSurface()).toEqual(ROOF)
+    expect(pressedPlanes()).toEqual(['Whole roof'])
+    expect(pressedParts()).toEqual(['Roof'])
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
   it('is the whole roof when the side of the active plane is now a gable', () => {
     const treatmentFor = exactTreatments([[EAST, solidTreatment(OWN_COLOR.color, 'matte')]])
 
@@ -188,6 +207,29 @@ describe('the finish of one plane of a porch roof', () => {
     await user.click(swatch(ROOF_COLOR))
 
     expectOneCommand(dispatch, assignSurfacePaint(SOUTH, ROOF_COLOR.color, 'matte'))
+  })
+
+  it('takes a new color on a plane that shows the color of the roof, in the sheen it shows', async () => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+    const treatmentFor = exactTreatments([[ROOF, solidTreatment(ROOF_COLOR.color, 'satin')]])
+    renderSection({ store: activeStore(SOUTH), dispatch, treatmentFor })
+
+    await user.click(swatch(OWN_COLOR))
+
+    expectOneCommand(dispatch, assignSurfacePaint(SOUTH, OWN_COLOR.color, 'satin'))
+  })
+
+  it('takes a new roofing on a plane that shows the roofing of the roof', async () => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+    const treatmentFor = exactTreatments([[ROOF, SHINGLES]])
+    renderSection({ store: activeStore(SOUTH), dispatch, treatmentFor })
+
+    expect(screen.getByRole('radio', { name: 'Wood shingles' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: 'Slate' }))
+
+    expectOneCommand(dispatch, assignSurfaceTreatment(SOUTH, SLATE))
   })
 
   it('has nothing to clear while the whole roof is chosen', () => {
