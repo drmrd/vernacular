@@ -48,6 +48,19 @@ function childNames(paths: string[], directoryPath: string): string[] {
   return [...children]
 }
 
+/** The files store, in a transaction that also covers the legacy store when it exists. */
+function removalStore(database: IDBDatabase): IDBObjectStore {
+  const names = database.objectStoreNames.contains(LEGACY_STORE)
+    ? [FILES_STORE, LEGACY_STORE]
+    : [FILES_STORE]
+  return database.transaction(names, 'readwrite').objectStore(FILES_STORE)
+}
+
+/** Whether a transaction could not start because the browser had closed the connection. */
+function isClosedConnectionError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'InvalidStateError'
+}
+
 /** Options of {@link IndexedDbDirectory}. */
 export interface IndexedDbDirectoryOptions {
   /** Runs once after the database opens, before the first operation resolves. */
@@ -67,9 +80,11 @@ export interface IndexedDbDirectoryOptions {
  * nothing; the database opens on first use, and then the records that earlier
  * versions kept as live objects become files. Until a record has a file, the
  * directory serves the record as the file `<id>/vernacular.json`. The connection
- * closes when another connection asks to delete or upgrade the database. When
- * the conversion fails, the connection closes and the next call opens and
- * converts again.
+ * closes when another connection asks to delete or upgrade the database, and the
+ * browser can close it for reasons of its own. The next call then opens a new
+ * one, and a call that meets the closed connection first runs once more on the
+ * new one. When the conversion fails, the connection closes and the next call
+ * opens and converts again.
  *
  * While a tab of an older build holds the database open, the upgrade is blocked
  * and the browser keeps the open request pending. No call waits without end.
@@ -98,42 +113,50 @@ export class IndexedDbDirectory implements DirectoryPort {
   }
 
   async readFile(path: string): Promise<Uint8Array | undefined> {
-    const database = await this.open()
-    const record = await readFileRecord(database, path)
-    return record === undefined ? readLegacyFile(database, path) : new Uint8Array(record.bytes)
+    return this.onOpenDatabase(async (database) => {
+      const record = await readFileRecord(database, path)
+      return record === undefined ? readLegacyFile(database, path) : new Uint8Array(record.bytes)
+    })
   }
 
   async writeFile(path: string, bytes: Uint8Array): Promise<void> {
-    const store = await this.store('readwrite')
     const record: FileRecord = { path, bytes: bytes.slice(), modifiedAt: new Date().toISOString() }
-    store.put(record)
-    await finish(store.transaction)
+    await this.onOpenDatabase((database) => {
+      const transaction = database.transaction(FILES_STORE, 'readwrite')
+      transaction.objectStore(FILES_STORE).put(record)
+      return finish(transaction)
+    })
   }
 
   async removeFile(path: string): Promise<void> {
-    const store = await this.removalStore()
-    store.delete(path)
-    const id = legacyProjectId(path)
-    if (id !== undefined) {
-      deleteLegacyRecord(store.transaction, id)
-    }
-    await finish(store.transaction)
+    await this.onOpenDatabase((database) => {
+      const store = removalStore(database)
+      store.delete(path)
+      const id = legacyProjectId(path)
+      if (id !== undefined) {
+        deleteLegacyRecord(store.transaction, id)
+      }
+      return finish(store.transaction)
+    })
   }
 
   async removeTree(prefix: string): Promise<void> {
-    const store = await this.removalStore()
-    store.delete(pathsUnder(`${prefix}/`))
-    deleteLegacyRecord(store.transaction, prefix)
-    await finish(store.transaction)
+    await this.onOpenDatabase((database) => {
+      const store = removalStore(database)
+      store.delete(pathsUnder(`${prefix}/`))
+      deleteLegacyRecord(store.transaction, prefix)
+      return finish(store.transaction)
+    })
   }
 
   async modifiedAt(path: string): Promise<string | undefined> {
-    const database = await this.open()
-    const record = await readFileRecord(database, path)
-    if (record !== undefined) {
-      return record.modifiedAt
-    }
-    return (await hasLegacyFile(database, path)) ? LEGACY_MODIFIED_AT : undefined
+    return this.onOpenDatabase(async (database) => {
+      const record = await readFileRecord(database, path)
+      if (record !== undefined) {
+        return record.modifiedAt
+      }
+      return (await hasLegacyFile(database, path)) ? LEGACY_MODIFIED_AT : undefined
+    })
   }
 
   async byteLengthOf(path: string): Promise<number | undefined> {
@@ -142,46 +165,62 @@ export class IndexedDbDirectory implements DirectoryPort {
 
   async list(prefix: string): Promise<string[]> {
     const directoryPath = prefix === '' ? '' : `${prefix}/`
-    const database = await this.open()
-    const store = database.transaction(FILES_STORE, 'readonly').objectStore(FILES_STORE)
-    const keys = await settle(store.getAllKeys(pathsUnder(directoryPath)))
-    const paths = keys.filter((key): key is string => typeof key === 'string')
-    const legacyPaths = await listLegacyPaths(database)
-    return childNames(
-      [...paths, ...legacyPaths.filter((path) => path.startsWith(directoryPath))],
-      directoryPath,
-    )
+    return this.onOpenDatabase(async (database) => {
+      const store = database.transaction(FILES_STORE, 'readonly').objectStore(FILES_STORE)
+      const keys = await settle(store.getAllKeys(pathsUnder(directoryPath)))
+      const paths = keys.filter((key): key is string => typeof key === 'string')
+      const legacyPaths = await listLegacyPaths(database)
+      return childNames(
+        [...paths, ...legacyPaths.filter((path) => path.startsWith(directoryPath))],
+        directoryPath,
+      )
+    })
   }
 
-  private async store(mode: IDBTransactionMode): Promise<IDBObjectStore> {
-    const database = await this.open()
-    return database.transaction(FILES_STORE, mode).objectStore(FILES_STORE)
-  }
-
-  /** The files store, in a transaction that also covers the legacy store when it exists. */
-  private async removalStore(): Promise<IDBObjectStore> {
-    const database = await this.open()
-    const names = database.objectStoreNames.contains(LEGACY_STORE)
-      ? [FILES_STORE, LEGACY_STORE]
-      : [FILES_STORE]
-    return database.transaction(names, 'readwrite').objectStore(FILES_STORE)
+  /**
+   * Runs the operation on the open database, and once more on a new connection
+   * when the browser had closed the kept one. That error comes only from a
+   * transaction that could not start; any other failure, such as a full storage,
+   * reaches the caller and nothing is repeated.
+   */
+  private async onOpenDatabase<T>(operation: (database: IDBDatabase) => Promise<T>): Promise<T> {
+    const connection = this.open()
+    const database = await connection
+    try {
+      return await operation(database)
+    } catch (error) {
+      if (!isClosedConnectionError(error)) {
+        throw error
+      }
+      this.drop(connection)
+      return operation(await this.open())
+    }
   }
 
   private open(): Promise<IDBDatabase> {
     if (this.connection === undefined) {
-      const connection = this.connect()
+      const connection: Promise<IDBDatabase> = this.connect(() => this.drop(connection))
       this.connection = connection
-      connection.catch(() => {
-        if (this.connection === connection) {
-          this.connection = undefined
-        }
-      })
+      connection.catch(() => this.drop(connection))
     }
     return this.connection
   }
 
-  private async connect(): Promise<IDBDatabase> {
-    return this.converted(await this.arrive())
+  /** Forgets the connection, unless a newer one has already taken its place. */
+  private drop(connection: Promise<IDBDatabase>): void {
+    if (this.connection === connection) {
+      this.connection = undefined
+    }
+  }
+
+  private async connect(onClosed: () => void): Promise<IDBDatabase> {
+    const database = await this.arrive()
+    database.onclose = onClosed
+    database.onversionchange = () => {
+      database.close()
+      onClosed()
+    }
+    return this.converted(database)
   }
 
   /**
@@ -191,18 +230,10 @@ export class IndexedDbDirectory implements DirectoryPort {
    * time for it. Each of them then rejects, so that no call waits without end,
    * with or without a report of a block.
    */
-  private async arrive(): Promise<IDBDatabase> {
+  private arrive(): Promise<IDBDatabase> {
     const pending = this.attempt
     const attempt = pending ?? this.startAttempt()
-    const database = await waitForOpen(
-      attempt,
-      pending === undefined ? this.firstWaits() : LATER_WAITS,
-    )
-    database.onversionchange = () => {
-      database.close()
-      this.connection = undefined
-    }
-    return database
+    return waitForOpen(attempt, pending === undefined ? this.firstWaits() : LATER_WAITS)
   }
 
   private firstWaits(): OpenWaits {
