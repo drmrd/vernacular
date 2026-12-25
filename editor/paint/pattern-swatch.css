@@ -1,0 +1,7 @@
+.pattern-swatch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
