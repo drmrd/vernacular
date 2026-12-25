@@ -118,8 +118,10 @@ No correction changes the plan file.
     stack of 610 by 610 mm in a 60 degree corner has its center 657 mm from the corner, measured
     along the face. This also holds when the pointer is past the snap radius of the corner: a stack
     that would reach into the other wall moves to the same place, and one that is already clear
-    stays opposite the pointer. The angle is the one on the open side of the walls. From 90 degrees
-    up nothing changes, and so a stack outside a sharp corner of the house stays where it was.
+    stays opposite the pointer. It also stays there, even within the snap radius, when the whole
+    straight wall is shorter than the distance from the corner to the center of the moved stack. The
+    angle is the one on the open side of the walls. From 90 degrees up nothing changes, and so a
+    stack outside a sharp corner of the house stays where it was.
 
 ### Roof edges
 
@@ -179,7 +181,9 @@ No correction changes the plan file.
 - A porch that got the wrong roof edges from an earlier arm keeps them. They are stored values, and
   the roof side buttons of the porch inspector can change them.
 - A stack placed just past the snap radius of a corner of 90 degrees or more can still reach into
-  the next wall. So can a stack on a wall too short to hold it between two corners.
+  the next wall. So can a stack on a wall too short to hold it: beside a sharp corner it stays
+  opposite the pointer, where it can stand inside the other wall. A wall that is only just long
+  enough for the center of the moved stack leaves the far half of the stack past its end.
 - A stack finds a corner at the end of its straight wall, also where a wall on the far side splits
   that wall close to the corner. Pieces within about 1 degree of the face behind the stack count as
   one straight wall, so a joint that is a millimeter off the line is not a corner. The stack stays
