@@ -28,6 +28,14 @@ export function composeReleaseNotes(input) {
 }
 
 /**
+ * @param {{ notes: string, omitted: number }} release
+ * @returns {string} how much of the size limit the notes use, for a run to report
+ */
+export function describeNotesSize({ notes, omitted }) {
+  return `${Buffer.byteLength(notes)} of ${NOTES_LIMIT_BYTES} bytes, ${omitted} entries left to the full list`
+}
+
+/**
  * Counts the bytes that each left-out entry saves, because rendering the notes again for each of
  * thousands of entries is too slow.
  *

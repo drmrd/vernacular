@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DEFAULT_REPOSITORY, errorLine, jobSummaryWriter, warningLine } from './command-output.mjs'
 import { prepareRelease } from './prepare-release.mjs'
-import { NOTES_LIMIT_BYTES } from './release-notes.mjs'
+import { describeNotesSize } from './release-notes.mjs'
 
 const ANNOTATION_TITLE = 'Release notes'
 
@@ -23,9 +23,7 @@ const ANNOTATION_TITLE = 'Release notes'
 export function runPreviewReleaseNotes({ readFile, repository, writeNotes, log }) {
   const release = prepareRelease({ readFile, repository })
   writeNotes(release.notes)
-  log(
-    `Release notes for ${release.tag}: ${Buffer.byteLength(release.notes)} of ${NOTES_LIMIT_BYTES} bytes, ${release.omitted} entries left to the full list`,
-  )
+  log(`Release notes for ${release.tag}: ${describeNotesSize(release)}`)
   if (!release.hasSummary) {
     log(warningLine(ANNOTATION_TITLE, `No summary. To add one, write ${release.summaryPath}.`))
   }

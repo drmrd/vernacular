@@ -1,5 +1,5 @@
 import { prepareRelease } from './prepare-release.mjs'
-import { NOTES_LIMIT_BYTES } from './release-notes.mjs'
+import { describeNotesSize } from './release-notes.mjs'
 
 const REHEARSE_FLAG = '--rehearse'
 const PULL_REQUEST_NUMBER = /^[1-9]\d*$/
@@ -67,13 +67,11 @@ function rehearsedNumber(argv) {
  */
 function rehearsePullRequest(pullRequest, deps) {
   const found = readRelease(pullRequest, deps)
-  const { tag, notes, omitted, fullList } = found.release
+  const { tag, notes, fullList } = found.release
   deps.writeNotes(notes)
   deps.log('Rehearsal: nothing is published')
   deps.log(`${tag} at ${pullRequest.mergeCommit}, from pull request #${pullRequest.number}`)
-  deps.log(
-    `Notes: ${Buffer.byteLength(notes)} of ${NOTES_LIMIT_BYTES} bytes, ${omitted} entries left to the full list`,
-  )
+  deps.log(`Notes: ${describeNotesSize(found.release)}`)
   deps.log(`Attached file: ${fullList.name}, ${Buffer.byteLength(fullList.text)} bytes`)
   deps.log(describeState(found))
 }
