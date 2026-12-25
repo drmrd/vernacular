@@ -4,7 +4,7 @@ import { createEmptyProject } from '../../core'
 import { isValidProjectId } from '../active-project/project-id'
 import { readProject, storeOver } from '../documents/document-store-test-kit'
 import { spanDirectories } from './spanning-directory'
-import { namesUnder, twoStores } from './spanning-directory-test-support'
+import { WriteRefusingDirectory, namesUnder, twoStores } from './spanning-directory-test-support'
 import type { Files } from './spanning-directory-test-support'
 
 const DOCUMENT = 'current/vernacular.json'
@@ -75,6 +75,28 @@ describe('spanDirectories: a document store over an id that both stores hold', (
 
     expect((await readProject(storeOver(other), 'current')).meta.name).toBe('Renamed house')
     expect(await primary.list(SECOND)).toEqual([])
+  })
+
+  it('keeps the second name at a later start after the first name was deleted', async () => {
+    const { primary, other, store } = await currentInBothStores()
+    await store.delete('current')
+
+    const restarted = storeOver(await spanDirectories(primary, other))
+
+    expect((await restarted.list()).map((summary) => summary.id)).toEqual([SECOND])
+    expect((await readProject(restarted, SECOND)).meta.name).toBe('Database house')
+    expect(await restarted.read('current')).toEqual({ ok: false, failure: { kind: 'not-found' } })
+  })
+
+  it('deletes the first name when the primary refuses every write', async () => {
+    const { primary, other } = await currentInBothStores()
+    const full = new WriteRefusingDirectory(primary)
+    const store = storeOver(await spanDirectories(full, other))
+
+    await store.delete('current')
+
+    expect(await primary.readFile(DOCUMENT)).toBeUndefined()
+    expect((await store.list()).map((summary) => summary.id)).toEqual([SECOND])
   })
 })
 

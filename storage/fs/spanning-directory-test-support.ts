@@ -1,9 +1,9 @@
 /**
- * Test support: two directories in memory with files in them, and one that can be made to fail its
- * listings, for the tests of the port that spans two stores.
+ * Test support: two directories in memory with files in them, one that can be made to fail its
+ * listings, and one that refuses writes, for the tests of the port that spans two stores.
  */
 
-import { PassThroughDirectory } from '../documents/document-store-test-kit'
+import { DISK_FULL_MESSAGE, PassThroughDirectory } from '../documents/document-store-test-kit'
 import { InMemoryDirectory } from './in-memory-directory'
 import { spanDirectories } from './spanning-directory'
 
@@ -50,5 +50,12 @@ export class ListingFailsDirectory extends PassThroughDirectory {
   override list(prefix: string): Promise<string[]> {
     if (this.listingFails) return Promise.reject(new Error(LISTING_FAILURE))
     return super.list(prefix)
+  }
+}
+
+/** Passes every call through, and refuses each write, as a full storage does. */
+export class WriteRefusingDirectory extends PassThroughDirectory {
+  override writeFile(): Promise<void> {
+    return Promise.reject(new Error(DISK_FULL_MESSAGE))
   }
 }
