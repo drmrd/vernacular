@@ -72,6 +72,7 @@ export {
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
 export type { Rejection } from './model/rejection'
+export { openingHeadIsAboveWall } from './model/opening-length-rules'
 export { ruleBreaksOf, type RuleBreak } from './model/rule-breaks-of'
 export { floorAbove, floorAboveOf, floorBelow, floorBelowOf } from './model/floor-above'
 export { storyHeightUpTo } from './model/story-height'

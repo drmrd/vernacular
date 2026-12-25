@@ -7,6 +7,7 @@ import {
   inchesToMillimeters,
   markMainEntrance,
   millimetersToInches,
+  openingHeadIsAboveWall,
   openingKindOfType,
   roundToDecimalPlaces,
   setOpeningType,
@@ -131,6 +132,8 @@ export interface OpeningInspectorProps {
   siblingBays?: readonly Bay[]
   /** Walls on the same floor; a widened opening slides to stay on its own. */
   siblingWalls?: readonly Wall[]
+  /** The height of the walls on the floor; a head above it is noted. */
+  wallHeightMm?: number | undefined
   /** True when the opening's wall has a room along only one side, which sets a hung window's sashes. */
   wallHasOneRoomSide?: boolean | undefined
   /** How the door relates to the main entrance; a door that is neither marked nor guessed is 'other'. */
@@ -197,12 +200,17 @@ function DimensionField({ opening, notice, ...field }: DimensionFieldProps): Rea
   )
 }
 
+function headAboveWallNotice(opening: Opening, wallHeightMm: number): string | undefined {
+  if (!openingHeadIsAboveWall(opening, wallHeightMm)) return undefined
+  return 'The head is above the top of the wall, so the opening is cut off there.'
+}
+
 interface DimensionFieldsProps {
   opening: Opening
   preferences: UnitPreferences
   onResize: (dimensions: OpeningDimensions) => CommitOutcome
-  // Only the width has limits on the wall, so only its field is given a notice.
   widthNotice?: string | undefined
+  wallHeightMm: number
 }
 
 function DimensionFields({
@@ -210,8 +218,14 @@ function DimensionFields({
   preferences,
   onResize,
   widthNotice,
+  wallHeightMm,
 }: DimensionFieldsProps): ReactElement {
   const current = openingDimensions(opening)
+  const notices = {
+    width: widthNotice,
+    height: headAboveWallNotice(opening, wallHeightMm),
+    sillHeight: undefined,
+  }
   return (
     <>
       {DIMENSION_DESCRIPTORS.map(({ key, label }) => (
@@ -223,7 +237,7 @@ function DimensionFields({
           valueMm={current[key]}
           preferences={preferences}
           onCommitMm={(value) => onResize({ ...current, [key]: value })}
-          notice={key === 'width' ? widthNotice : undefined}
+          notice={notices[key]}
         />
       ))}
     </>
@@ -304,6 +318,7 @@ export function OpeningInspector({
   siblingOpenings = [],
   siblingBays = [],
   siblingWalls = [],
+  wallHeightMm = Infinity,
   wallHasOneRoomSide = false,
   entranceRole = 'other',
   dispatch,
@@ -323,8 +338,7 @@ export function OpeningInspector({
         onChangeType={(type) => dispatch(setOpeningType(floorId, opening.id, type))}
       />
       <DimensionFields
-        opening={opening}
-        preferences={preferences}
+        {...{ opening, preferences, wallHeightMm }}
         widthNotice={widthLimitNotice(opening, widthLimit)}
         onResize={resize}
       />

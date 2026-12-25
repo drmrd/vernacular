@@ -7,7 +7,11 @@ import { requireClearWall } from '../topology/require-clear-wall'
 import { requireHostWall } from '../topology/require-host-wall'
 import { requireOpeningWidth } from '../topology/require-opening-width'
 import { requireWithinWall } from '../topology/require-within-wall'
-import { requireOpeningHeights, requireOpeningProjection } from './opening-length-rules'
+import {
+  requireOpeningHeadWithinWall,
+  requireOpeningHeights,
+  requireOpeningProjection,
+} from './opening-length-rules'
 import { breaksOf, pairsOf, refsTo, type RuleBreak } from './rule-break'
 import type { Floor, Project, Wall } from './types'
 
@@ -20,6 +24,7 @@ function openingBreaks(floor: Floor, { meta }: Project): RuleBreak[] {
       () => requireOpeningWidth(opening, { walls, units: meta.units }),
       () => requireWithinWall(opening, walls),
       () => requireOpeningHeights(opening),
+      () => requireOpeningHeadWithinWall(opening, floor.defaultCeilingHeight),
       () => requireOpeningProjection(opening.projection ?? 0),
     ),
   )

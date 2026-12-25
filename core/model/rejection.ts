@@ -12,6 +12,7 @@ export type RuleNameWithoutDetail =
   | 'floor/no-floor-above'
   | 'floor/story-fit'
   | 'name/not-empty'
+  | 'opening/head-below-wall-top'
   | 'opening/host-wall'
   | 'opening/minimum-width'
   | 'opening/not-on-floor'

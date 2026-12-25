@@ -37,6 +37,11 @@ export function floorWalls(project: Readonly<Project>, floorId: string): readonl
   return project.floors.find((floor) => floor.id === floorId)?.walls ?? []
 }
 
+/** The height of the walls on the given floor, above which the head of an opening is cut off. */
+export function floorWallHeight(project: Readonly<Project>, floorId: string): number | undefined {
+  return project.floors.find((floor) => floor.id === floorId)?.defaultCeilingHeight
+}
+
 /** The bays drawn on the given floor, which a widened opening slides clear of too. */
 export function floorBays(project: Readonly<Project>, floorId: string): readonly Bay[] {
   const floor = project.floors.find((candidate) => candidate.id === floorId)
