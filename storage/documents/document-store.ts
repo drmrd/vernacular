@@ -335,7 +335,8 @@ export class DocumentStore {
 
   /**
    * The project's document files, backups, and recovery snapshots, keyed by their path relative to
-   * its directory. No other file there is read. A project that the store does not hold has no files.
+   * its directory. `choice` can leave the document files unread. No other file there is read. A
+   * project that the store does not hold has no files.
    */
   async storedFiles(
     id: string,

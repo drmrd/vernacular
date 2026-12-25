@@ -19,8 +19,8 @@ async function collect(
 
 /** Which of the project's own files to read. */
 export interface StoredFilesChoice {
-  /** Leaves the document files unopened, so only the backups and the snapshots are read. */
-  readonly withoutDocumentFiles?: boolean
+  /** Reads only the backups and the snapshots, and leaves the document files unopened. */
+  readonly sidecarsOnly?: boolean
 }
 
 /**
@@ -30,11 +30,11 @@ export interface StoredFilesChoice {
  */
 export async function listProjectFiles(
   directory: DirectoryPort,
-  { withoutDocumentFiles }: StoredFilesChoice = {},
+  { sidecarsOnly }: StoredFilesChoice = {},
 ): Promise<ReadonlyMap<string, Uint8Array>> {
   const found = new Map<string, Uint8Array>()
   for (const name of await directory.list('')) {
-    const isWantedDocument = !withoutDocumentFiles && isDocumentPath(name)
+    const isWantedDocument = !sidecarsOnly && isDocumentPath(name)
     if (isWantedDocument || SIDECAR_DIRECTORIES.includes(name)) {
       await collect(directory, name, found)
     }

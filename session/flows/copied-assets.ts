@@ -8,7 +8,7 @@ import type { AssetUsers } from './asset-users'
 async function copiesOf(
   ports: SessionPorts,
   id: string,
-  choice: { readonly withoutDocumentFiles: boolean },
+  choice: { readonly sidecarsOnly: boolean },
 ): Promise<Uint8Array[]> {
   const files = await ports.workspace.storedFiles(id, choice)
   return [...files.values()].filter((bytes) => bytes.length > 0)
@@ -24,8 +24,8 @@ async function readHashesInCopies(
   otherIds.delete(deletedId)
   const named = new Set<string>()
   for (const id of otherIds) {
-    // Without a document, a second document file is a copy too, so every file counts.
-    const choice = { withoutDocumentFiles: !withoutDocument.has(id) }
+    // Without a document, a second document file is a copy too, so every file is read.
+    const choice = { sidecarsOnly: !withoutDocument.has(id) }
     for (const copy of await copiesOf(ports, id, choice)) {
       const hashes = storedContentHashes(copy)
       if (hashes === undefined) {

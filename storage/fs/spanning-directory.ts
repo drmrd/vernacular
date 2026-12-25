@@ -63,7 +63,10 @@ class SpanningDirectory implements DirectoryPort {
   }
 
   async modifiedAt(path: string): Promise<string | undefined> {
-    const place = await this.placeToRead(path)
+    if (isAssetPath(path)) {
+      return this.dateOfAsset(path)
+    }
+    const place = this.placeOf(path)
     return place.store.modifiedAt(place.path)
   }
 
@@ -163,31 +166,41 @@ class SpanningDirectory implements DirectoryPort {
       : { store: this.other, path: name + path.slice(listed.length) }
   }
 
-  /** Reads by the rule of {@link placeToRead}, and loads the bytes of the primary only once. */
-  private async readAsset(path: string): Promise<Uint8Array | undefined> {
-    const own = await this.primary.readFile(path)
-    if (own?.byteLength) {
-      return own
-    }
-    return (await this.other.readFile(path)) ?? own
+  private readAsset(path: string): Promise<Uint8Array | undefined> {
+    return this.askForAsset(
+      (store) => store.readFile(path),
+      (bytes) => bytes.byteLength > 0,
+    )
   }
 
-  /** Sizes by the rule of {@link placeToRead}, and asks each store only once. */
-  private async sizeOfAsset(path: string): Promise<number | undefined> {
-    const own = await this.primary.byteLengthOf(path)
-    if (own) {
-      return own
-    }
-    return (await this.other.byteLengthOf(path)) ?? own
+  private sizeOfAsset(path: string): Promise<number | undefined> {
+    return this.askForAsset(
+      (store) => store.byteLengthOf(path),
+      (size) => size > 0,
+    )
   }
 
-  /** An asset comes from the other store when the primary has no file of it or an empty one. */
-  private async placeToRead(path: string): Promise<StoredPlace> {
-    if (!isAssetPath(path) || (await this.primary.byteLengthOf(path))) {
-      return this.placeOf(path)
+  /**
+   * An asset comes from the other store when the primary has no file of it or an empty one, and an
+   * empty one stands when the other store has none. Each store is asked at most once.
+   */
+  private async askForAsset<Answer>(
+    ask: (store: DirectoryPort) => Promise<Answer | undefined>,
+    hasContent: (answer: Answer) => boolean,
+  ): Promise<Answer | undefined> {
+    const own = await ask(this.primary)
+    if (own !== undefined && hasContent(own)) {
+      return own
     }
-    const isInOther = (await this.other.byteLengthOf(path)) !== undefined
-    return { store: isInOther ? this.other : this.primary, path }
+    return (await ask(this.other)) ?? own
+  }
+
+  /** Dates by the rule of {@link askForAsset}, without a size question to the other store. */
+  private async dateOfAsset(path: string): Promise<string | undefined> {
+    if (await this.primary.byteLengthOf(path)) {
+      return this.primary.modifiedAt(path)
+    }
+    return (await this.other.modifiedAt(path)) ?? this.primary.modifiedAt(path)
   }
 
   private placesToRemove(path: string): StoredPlace[] {
