@@ -14,7 +14,7 @@ import type { RoofGutterParts } from '../roof/roof-gutters'
 import type { RoofLine } from '../roof/roof-lines'
 import { gableEdgesAboveAnotherRoof } from '../roof/roof-notices'
 import { acceptedRoof } from '../roof/roof-rules'
-import { wallCoverOf, type WallCover } from '../roof/wall-cover'
+import { wallCoverLimits, wallCoverOf, type WallCover } from '../roof/wall-cover'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
 import { roofPlanesOf, snappedRoofPoint } from './roof-planes'
@@ -166,7 +166,10 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     gutters,
     gutterLiners: linersOfGutters(roof, geometry.gutters),
     gutterSurface: { kind: 'roof-gutter', roofId: roof.id },
-    wallCover: wallCoverOf({ planes, gutters }),
+    wallCover: wallCoverOf(
+      { planes, gutters },
+      wallCoverLimits(roof, geometry.footprint, floor.walls),
+    ),
     lines: geometry.lines,
     footprint: geometry.footprint,
     edgesAboveAnotherRoof: gableEdgesAboveAnotherRoof(geometry),
@@ -180,8 +183,8 @@ function gableEndWallsAmong({ placed, others }: JoinedRoofBodies): GableEndWall[
 }
 
 /**
- * The node with its gable walls on the walls of the floor as they are now. They alone read those
- * walls, so the rest of the node stays as it is after an edit of the walls.
+ * The node with its gable walls on the walls of the floor as they are now. The rest of the node
+ * reads only the walls that the roof ends against, so it stays as it is after an edit of the others.
  */
 export function withGableWallsOn(
   floor: Floor,

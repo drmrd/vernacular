@@ -5,6 +5,7 @@ import { porchRoof } from '../porch/porch-roof'
 import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { acceptedPorch } from '../porch/porch-rules'
 import { placedRoofBodyOf } from '../roof/placed-roof-bodies'
+import { wallCoverLimits, wallCoverOf } from '../roof/wall-cover'
 import { mergedPorchRoof } from './merged-porch-roof'
 import { joinedBodiesOfEach, placedBodiesOfPass } from './overlapping-roof-bodies'
 import { porchElementRef, porchNodeId, porchPartSurface } from './porch-node-id'
@@ -61,7 +62,9 @@ export function acceptedPorchRoofNode(
     joined.map((body) => {
       const { placed } = body
       const roof = storedRoof ?? placed.runOnOf ?? placed.body.roof
-      return { placed, node: roofSceneNode(roof, { ...floor, walls: [] }, body) }
+      const node = roofSceneNode(roof, { ...floor, walls: [] }, body)
+      const limits = wallCoverLimits(placed.body.roof, node.footprint, floor.walls)
+      return { placed, node: { ...node, wallCover: wallCoverOf(node, limits) } }
     }),
   )
   if (node === undefined) return undefined
@@ -78,7 +81,8 @@ export function acceptedPorchRoofNode(
 
 /**
  * The roof of a porch as a roof node that keeps the porch's ids and surface references. A porch
- * gable end ignores house walls, so the roof is built on a copy of the floor with no walls.
+ * gable end ignores house walls, so the roof is built on a copy of the floor with no walls. Only
+ * the surface that the roof puts over walls ends at them.
  */
 export function porchRoofNode(porch: Porch, floor: Floor): RoofSceneNode | undefined {
   const accepted = acceptedPorch(porch)
