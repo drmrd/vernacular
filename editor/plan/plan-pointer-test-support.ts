@@ -198,7 +198,7 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
 }
 
 /** The `buttons` bit that a held button sets: primary 1, middle 4, secondary 2. */
-function heldMask(button: number): number {
+export function heldMask(button: number): number {
   const PRIMARY_BIT = 1
   const MIDDLE_BIT = 4
   const SECONDARY_BIT = 2

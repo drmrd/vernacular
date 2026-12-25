@@ -177,3 +177,49 @@ describe('useFitToContent', () => {
     expect(setViewport).not.toHaveBeenCalled()
   })
 })
+
+describe('the fit key and the keys held with it', () => {
+  async function pressFitKey(init: KeyboardEventInit, target?: HTMLElement) {
+    const setViewport = vi.fn<(viewport: Viewport) => void>()
+    const size = { width: 800, height: 600 }
+    const fitTarget = { graph: graphWithWalls(), kinds: BUILTIN_ELEMENT_KINDS, size }
+    const { unmount } = renderHook(() => useFitToContent(fitTarget, setViewport as never))
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+    await act(async () => {
+      ;(target ?? window).dispatchEvent(event)
+      await endOfKeyPressTask()
+    })
+    unmount()
+    return { event, setViewport }
+  }
+
+  it.each([
+    { chord: 'F', init: { key: 'f' } },
+    { chord: 'Shift+F', init: { key: 'F', shiftKey: true } },
+    { chord: 'F with Caps Lock', init: { key: 'F', modifierCapsLock: true } },
+  ])('fits the plan on $chord', async ({ init }) => {
+    const { setViewport } = await pressFitKey(init)
+
+    expect(setViewport).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { chord: 'Control+F', init: { key: 'f', ctrlKey: true } },
+    { chord: 'Command+F', init: { key: 'f', metaKey: true } },
+    { chord: 'Alt+F', init: { key: 'f', altKey: true } },
+  ])('leaves $chord to its own shortcut', async ({ init }) => {
+    const { event, setViewport } = await pressFitKey(init)
+
+    expect(setViewport).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('does not fit on F typed in a text field', async () => {
+    const field = document.body.appendChild(document.createElement('input'))
+
+    const { setViewport } = await pressFitKey({ key: 'f' }, field)
+    field.remove()
+
+    expect(setViewport).not.toHaveBeenCalled()
+  })
+})

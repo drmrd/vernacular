@@ -27,6 +27,7 @@ import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 import {
   canvasOfPlan,
+  heldMask,
   heldPointer,
   type PressOptions,
   planPointer,
@@ -103,18 +104,32 @@ export interface Who {
   readonly pointerId: number
   /** Whether a button is held, as on every event of a press and none of a plain move or the release. */
   readonly held: boolean
+  /** The button of the press; the primary button when absent. */
+  readonly button?: number
+}
+
+/** A place of the screen, which stays put while the view of the plan moves. */
+export interface ClientPosition {
+  readonly clientX: number
+  readonly clientY: number
 }
 
 function pointerEventAt(
-  client: { clientX: number; clientY: number },
+  client: ClientPosition,
   type: string,
-  { pointerType, pointerId, held }: Who,
+  { pointerType, pointerId, held, button = 0 }: Who,
 ): MouseEvent {
-  const event = new MouseEvent(type, { bubbles: true, ...client, button: 0, buttons: held ? 1 : 0 })
+  const buttons = held ? heldMask(button) : 0
+  const event = new MouseEvent(type, { bubbles: true, ...client, button, buttons })
   Object.defineProperty(event, 'pointerType', { value: pointerType })
   Object.defineProperty(event, 'pointerId', { value: pointerId })
   Object.defineProperty(event, 'isPrimary', { value: true })
   return event
+}
+
+/** One pointer event on the plan canvas at a place of the screen. */
+export function fireAtClient(type: string, client: ClientPosition, who: Who): void {
+  fireEvent(canvasOfPlan(), pointerEventAt(client, type, who))
 }
 
 /** The pointer id of the mouse in these tests; a browser sends it on every pointer event. */
@@ -230,7 +245,7 @@ export function mountDragPlan(kind: DraggableKind, { beside, project }: DragPlan
     ...mouseHeldPointer(probed),
     /** One pointer event of a kind of pointer (touch, pen, mouse) and a pointer id, with its button held. */
     fire: (type: string, point: Point, who: Who) =>
-      fireEvent(canvasOfPlan(), pointerEventAt(pointer.clientOf(point), type, who)),
+      fireAtClient(type, pointer.clientOf(point), who),
     dispatchedTypes: sent.types,
     wallGuide: () => lastPaintedGuide(recorder),
     project: () => session.getProject(),

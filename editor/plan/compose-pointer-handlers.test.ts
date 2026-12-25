@@ -1,6 +1,10 @@
 import type { PointerEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { composePointerHandlers, type PointerSources } from './compose-pointer-handlers'
+import {
+  composePointerHandlers,
+  oneDragAtATime,
+  type PointerSources,
+} from './compose-pointer-handlers'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 
 // Every handler group is an inert stand-in: any method on it is a spy that
@@ -93,7 +97,12 @@ describe('composePointerHandlers', () => {
 
     it('keeps a press the pan claims from the active tool', () => {
       const onPointerDown = vi.fn()
-      const controls = { onPanPointerDown: vi.fn(() => true) }
+      const controls = {
+        onPanPointerDown: vi.fn(() => true),
+        isPanHeld: () => false,
+        onPanPointerCancel: vi.fn(),
+        onPanLostPointerCapture: vi.fn(),
+      }
       composedWith({ onPointerDown }, { controls }).onPointerDown(event)
       expect(onPointerDown).not.toHaveBeenCalled()
     })
@@ -167,5 +176,57 @@ describe('a registered active tool in the pointer chain', () => {
     const underlayMove = { onPointerUp: vi.fn(() => true) }
     composedWith({ onPointerUp }, { underlayMove }).onPointerUp(event)
     expect(onPointerUp).not.toHaveBeenCalled()
+  })
+})
+
+describe('the viewport pan in the pointer chain', () => {
+  function panControls(held: boolean) {
+    const pan = { held }
+    return {
+      onPanPointerDown: vi.fn(() => false),
+      isPanHeld: () => pan.held,
+      onPanPointerCancel: vi.fn(),
+      onPanLostPointerCapture: vi.fn(),
+      end: () => {
+        pan.held = false
+      },
+    }
+  }
+
+  function pressUnderOneDragAtATime(controls: ReturnType<typeof panControls>) {
+    const onPointerDown = vi.fn()
+    const sources = sourcesWith({
+      activeTool: () => ({ onPointerDown }),
+      clearAuthoringAnnouncement: vi.fn(),
+      controls,
+    })
+    oneDragAtATime(sources).onPointerDown(event)
+    return onPointerDown
+  }
+
+  it('forwards a pointer cancel to the pan so that it ends', () => {
+    const controls = panControls(true)
+    composedWith({}, { controls }).onPointerCancel(event)
+    expect(controls.onPanPointerCancel).toHaveBeenCalledWith(event)
+  })
+
+  it('forwards a lost pointer capture to the pan so that it ends', () => {
+    const controls = panControls(true)
+    composedWith({}, { controls }).onLostPointerCapture(event)
+    expect(controls.onPanLostPointerCapture).toHaveBeenCalledWith(event)
+  })
+
+  it('refuses the press of another pointer while a pan runs', () => {
+    expect(pressUnderOneDragAtATime(panControls(true))).not.toHaveBeenCalled()
+  })
+
+  it('cancels the pan on a press of its own pointer and then takes that press', () => {
+    const controls = panControls(true)
+    controls.onPanPointerCancel.mockImplementation(controls.end)
+
+    const onPointerDown = pressUnderOneDragAtATime(controls)
+
+    expect(controls.onPanPointerCancel).toHaveBeenCalledWith(event)
+    expect(onPointerDown).toHaveBeenCalledWith(event)
   })
 })
