@@ -241,3 +241,23 @@ describe('the shared corner of a wall that a thinner wall or its like continues'
     expectPoints(cornersAtOrigin(walls, 'east'), [onNearFace, { x: 0, y: -450 / 2 }])
   })
 })
+
+describe('a thick wall at an acute partition that would be cut on a slant', () => {
+  it('takes the shared corner on a short stub, though that corner lies past its free end', () => {
+    const walls = continued(450, 610, { partition: 450, degrees: 112.5, westLength: 100 })
+    const [, pastFreeEnd] = onFaceAt(610 / 2, 450, 112.5)
+
+    expectPoints(cornersAtOrigin(walls, 'west'), [pastFreeEnd, { x: 0, y: -610 / 2 }])
+  })
+
+  it('ends square beside a partition as thick as itself', () => {
+    const walls = continued(450, THIN, { partition: 450, degrees: 45 })
+    const [onNearFace] = onFaceAt(450 / 2, 450, 45)
+
+    expectPoints(cornersAtOrigin(walls, 'east'), [
+      { x: 0, y: 450 / 2 },
+      { x: 0, y: -450 / 2 },
+    ])
+    expect(cornersAtOrigin(walls, 'partition')).toContainEqual(near(onNearFace))
+  })
+})

@@ -273,3 +273,29 @@ describe('junctionFills beside a short wall with a free end', () => {
     ])
   })
 })
+
+describe('junctionFills where the ring of cap corners crosses itself', () => {
+  it('gives one simple fill for each loop, both citing every wall of the junction', () => {
+    const origin = { x: 0, y: 0 }
+    const along = { x: 3000 * Math.cos(Math.PI / 6), y: 3000 * Math.sin(Math.PI / 6) }
+    const { graph, thicknessByEdge } = todaysGraphAndThickness([
+      createWall(origin, { x: 3000, y: 0 }, { id: 'east', thickness: 450 }),
+      createWall({ x: -3000, y: 0 }, origin, { id: 'west', thickness: 610 }),
+      createWall(origin, along, { id: 'partition', thickness: 200 }),
+      createWall(origin, { x: -along.x, y: -along.y }, { id: 'over', thickness: 200 }),
+    ])
+
+    const fills = junctionFills(graph, thicknessByEdge)
+
+    expect(fills.map((fill) => fill.edgeIndexes)).toEqual([
+      [0, 1, 2, 3],
+      [0, 1, 2, 3],
+    ])
+    expect(fills.map((fill) => isSimplePolygon(fill.polygon))).toEqual([true, true])
+    const loops = fills.map((fill) => sortPoints(fill.polygon))
+    expect(loops.sort((a, b) => (a[0] as Point).x - (b[0] as Point).x)).toEqual([
+      [near(-728.28, -305), near(-189.71, -225), near(0, -305), near(147.97, -30.04)],
+      [near(147.97, -30.04), near(328.28, 305), near(589.71, 225)],
+    ])
+  })
+})
