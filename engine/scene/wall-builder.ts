@@ -209,24 +209,32 @@ function footprintCorner(footprint: WallFootprint, atA: boolean, plusSide: boole
 }
 
 /**
- * The along distance for an outline point, remapping only the points on an end of the
- * edge to the mitered footprint. A point at `u = 0` takes the `a`-end miter for its
- * side (interior/`+normal` -> `aPlus`, exterior/`-normal` -> `aMinus`); a point at
- * `u = length` takes the `b`-end miter; every other point keeps its `u`. The mitered
- * corner sits on the same face line, so only its along distance shifts.
+ * The along distance for an outline point on the `side` face, whose ends are the
+ * mitered footprint corners (interior/`+normal` -> `aPlus` and `bPlus`,
+ * exterior/`-normal` -> `aMinus` and `bMinus`). A point on an end of the edge goes to
+ * the mitered corner of that end; every other point keeps its `u`, up to those corners.
+ * The mitered corner sits on the same face line, so only the along distance shifts.
+ *
+ * A miter can cut the face back past the points of a curved head next to the end. They
+ * stop at the corner, because a point left outside it would fold the face over.
  *
  * A void corner exactly on an end follows the miter too, so a point meant to be on an
  * end must be exactly on it.
  */
 function mappedAlong(frame: EdgeFrame, u: number, side: number): number {
-  if (u !== 0 && u !== frame.length) return u
-  return dot(subtract(footprintCorner(frame.footprint, u === 0, side > 0), frame.a), frame.along)
+  const cornerAlong = (atA: boolean): number =>
+    dot(subtract(footprintCorner(frame.footprint, atA, side > 0), frame.a), frame.along)
+  const start = cornerAlong(true)
+  const end = cornerAlong(false)
+  if (u === 0) return start
+  if (u === frame.length) return end
+  return Math.min(Math.max(u, start), end)
 }
 
 /**
  * Maps an edge-local `(u, v)` point onto one wall face: `side` is `+1` for the
  * `+normal` face and `-1` for the `-normal` face, each half the thickness off the
- * centerline. Points on an end of the edge follow the mitered footprint via
+ * centerline. The points follow the mitered ends of the face via
  * {@link mappedAlong}. Every vertex routes through `planToWorld`, sharing the axis map.
  */
 function edgeLocalToWorld(frame: EdgeFrame, uv: THREE.Vector2, side: number): THREE.Vector3 {
