@@ -6,7 +6,7 @@ const PAN_POINTER = 1
 const OTHER_POINTER = 2
 const CANVAS = { width: 800, height: 600 }
 
-/** A canvas that holds the capture of no pointer unless a test says otherwise. */
+/** A canvas that holds the capture of every pointer unless a test says otherwise. */
 function panCanvas(overrides: Partial<HTMLCanvasElement> = {}) {
   return {
     ...CANVAS,
