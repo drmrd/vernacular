@@ -44,13 +44,14 @@ export interface RemovableProjectFiles extends ProjectFiles {
   /** Removes every file of the project and leaves no empty directory. */
   remove(id: string): Promise<void>
   /**
-   * The projects whose directory holds no document file and at least one copy that restores: a
-   * timestamped rolling snapshot or a non-empty recovered copy, whose bytes decode. Each comes with
-   * the time of its newest snapshot, ordered from oldest to newest by that time, with the id
-   * ascending on a tie. A project whose copies are all empty or undecodable is left out. A copy
-   * that cannot be read is no verdict on its bytes, so the project stays listed; a recovered copy
-   * that cannot be read counts as absent for the time while a rolling snapshot gives it. A project
-   * with no time to find, or whose listing fails, is skipped.
+   * The projects whose directory holds no document file or an empty one, and at least one copy
+   * that restores: a timestamped rolling snapshot or a non-empty recovered copy, whose bytes
+   * decode. Each comes with the time of its newest snapshot, ordered from oldest to newest by that
+   * time, with the id ascending on a tie. A project whose copies are all empty or undecodable is
+   * left out. A copy that cannot be read is no verdict on its bytes, so the project stays listed;
+   * a recovered copy that cannot be read counts as absent for the time while a rolling snapshot
+   * gives it. A project with no time to find, whose listing fails, or whose plan file size cannot
+   * be read is skipped.
    */
   recoverableProjects(): Promise<RecoverableProject[]>
   /**

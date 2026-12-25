@@ -90,8 +90,10 @@ async function readStored(store: DocumentStore, request: OpenRequest): Promise<R
 }
 
 /**
- * Reads the project once, and starts from `create` when the store does not hold it. An id that
- * cannot name a project is not found. It never rejects.
+ * Reads the project once, and starts from `create` when the store does not hold it, or holds an
+ * empty plan file beside a copy that restores. In the second case it removes that file, so a
+ * caller that sets `create` must hold the project's lock. An id that cannot name a project is not
+ * found. It never rejects.
  */
 export async function readForOpen(
   store: DocumentStore,

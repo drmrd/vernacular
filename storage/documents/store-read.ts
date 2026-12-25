@@ -36,6 +36,6 @@ export function toStoreRead(stored: StoredRead | undefined): StoreRead {
   if ('decoded' in stored) {
     return stored.decoded
   }
-  const { failure: decode, ...emptyFile } = stored
-  return { ok: false, failure: { kind: 'decode', decode, ...emptyFile } }
+  const { failure: decode, ...fileFacts } = stored
+  return { ok: false, failure: { kind: 'decode', decode, ...fileFacts } }
 }
