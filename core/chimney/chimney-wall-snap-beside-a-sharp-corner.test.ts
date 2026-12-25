@@ -193,6 +193,17 @@ describe('a chimney stack on a wall too short to hold it clear of a sharp corner
     expectAlongFirstWall(cornerWalls(SIXTY, [endMm]), { pointerMm: 400, centerMm })
   })
 
+  // The walls rise 4 in 3, so their faces meet 200 mm along and the center goes 762.5 mm farther.
+  // Both figures come out exact in floating point, so the wall end and the center are one number.
+  it('moves clear on a wall that ends exactly at the center of the moved stack', () => {
+    const walls = [
+      wall('first', ORIGIN, { x: 962.5, y: 0 }),
+      wall('second', ORIGIN, { x: 2400, y: 3200 }),
+    ]
+
+    expectAlongFirstWall(walls, { pointerMm: 400, centerMm: 962.5 })
+  })
+
   it.each([400, 750])(
     'moves clear from %i mm when the whole wall is long enough and neither of its pieces is',
     (pointerMm) => {
