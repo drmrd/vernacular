@@ -32,7 +32,7 @@ sourceFiles:
     e2e/tests/scene-camera-presets.spec.ts,
   ]
 status: current
-updated: 2026-12-04
+updated: 2026-12-24
 ---
 
 # ADR-0083: Camera viewpoint presets for the three-dimensional preview
@@ -217,3 +217,11 @@ The two buttons share a neighborhood and could be confused, so their titles chan
 and looks in." or "Stands in the first single swing door in view and looks in." The doorway pose itself is
 unchanged, and so is the rule that chooses its door. This is the same pose that the preview opens
 on and that "Reset view" returns to, so Entrance is the way back to it after any other preset.
+
+## Update (2026-12-24): the camera is level again after a pose
+
+A pose may still have its own up direction, as "Top down" does. The camera uses it for the turn that
+aims the view, and afterward its up is world up again
+([[ADR-0322-how-the-3d-view-draws-gable-walls-upper-porches-rigged-models-and-its-camera]]). North
+stays at the top of the picture, the first drag no longer snaps, and a later orbit or walk has a
+level horizon.

@@ -573,7 +573,10 @@ side of a shed roof it is a strip. For the inner end of a cross gable, `bottom` 
 and no wall is left when the main roof is the higher one.
 
 The wall is as thick as the exterior wall that lies under the edge, when one does, and as thick
-as the default wall otherwise. It has an outside face and an inside face.
+as the default wall otherwise. It has an outside face and an inside face. The two heights above say
+where along the edge the wall stands. Across its thickness the top follows the roof planes and the
+bottom follows the plate or the other body, so on the high side of a shed roof the inside face is
+lower than the outside face (ADR-0322).
 
 ### 6.5 The height query
 
@@ -685,7 +688,8 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
 - **Deck.** The outline polygon at the floor's finished floor minus `deckDrop`, with a
   placeholder thickness. Below the deck a plain apron closes the sides down to grade. On a porch
   with supports the apron stands a little behind the pier faces, and so does the edge of the deck
-  when the piers rise above it (ADR-0259, update of 2026-12-23).
+  when the piers rise above it (ADR-0259, update of 2026-12-23). Over another story there is no
+  apron and the edge of the deck is the outline.
 - **Columns.** One at each corner between two open edges, and one at the end of an open edge
   that meets an attached edge, set in half a pier width from the wall line, when `wallTie` is
   `column`. With `ledger`, no column stands at the wall end of an open edge that meets an
@@ -695,7 +699,13 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
   a flank station closer than one pier width to another station of its edge is dropped
   (ADR-0259).
 - **Piers.** A square pier under each column, from grade to `pierHeight` above the deck. With a
-  pier height of 0 the pier stops under the deck.
+  pier height of 0 the pier stops under the deck. Over another story a raised pier is a pedestal
+  that stands on the deck, and a pier height of 0 gives no pier.
+- **Over another story.** A porch builds its own story only. The house, or a porch drawn on the
+  story below, carries it. A porch is over another story when a lower floor has more than half of
+  its ceiling height above grade and the host floor lies at least three quarters of that ceiling
+  height above it (ADR-0322). A porch over a basement
+  that is mostly below ground therefore keeps its apron.
 - **Beam.** A beam of placeholder depth along the open edges, with its top at the porch plate
   height. With `ledger` the beam and the railing run to the wall line, where the beam bears on a
   ledger.
