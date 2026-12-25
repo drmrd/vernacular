@@ -10,12 +10,16 @@ import {
   type RoofSceneNode,
   type Wall,
 } from '../../core'
+import { rectangleRoof } from '../../core/roof/joined-gable-end-walls-test-support'
+import { oneStory, placedOf } from '../../core/roof/joined-roof-samples-test-support'
+import { placedRoofBodies } from '../../core/roof/placed-roof-bodies'
 import {
   SAMPLE_PITCH,
   SAMPLE_PLATE_HEIGHT_MM,
   SHED_KINDS,
   sampleRoof,
 } from '../../core/roof/roof-samples-test-support'
+import { othersOf } from '../../core/roof/visible-roof-faces-test-support'
 import { materialGroups } from '../testing'
 
 import { surfaceTableOf } from './wall-surface-table'
@@ -163,6 +167,21 @@ export function floorUnder(roof: Roof, layout: WallLayout = {}): Floor {
 
 export function nodeOnWalls(roof: Roof, layout: WallLayout = {}): RoofSceneNode {
   return roofSceneNode(roof, floorUnder(roof, layout))
+}
+
+/** The square shed beside a gable roof over the rectangle, which raises the walls under it. */
+export function shedBeside(southWest: Point, northEast: Point): RoofSceneNode {
+  const beside = rectangleRoof('beside', { southWest, northEast }, [
+    'eave',
+    'gable',
+    'eave',
+    'gable',
+  ])
+  const shed = sampleRoof(SHED_KINDS)
+  const project = oneStory([shed, beside])
+  const placed = placedOf(project, shed.id)
+  const joined = { placed, others: othersOf(placedRoofBodies(project), placed) }
+  return roofSceneNode(shed, floorUnder(shed), joined)
 }
 
 /** A shed whose east and west sides lean alike: 60 degrees in the north-east, 120 in the north-west. */

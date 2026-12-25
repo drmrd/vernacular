@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { roofSceneNode, type Point, type Roof, type RoofSceneNode } from '../../core'
-import { rectangleRoof } from '../../core/roof/joined-gable-end-walls-test-support'
-import { oneStory, placedOf } from '../../core/roof/joined-roof-samples-test-support'
-import { placedRoofBodies } from '../../core/roof/placed-roof-bodies'
+import type { Point, Roof, RoofSceneNode } from '../../core'
 import { GABLE_KINDS, SHED_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
-import { othersOf } from '../../core/roof/visible-roof-faces-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 
 import { buildGableWalls } from './roof-gable-builder'
@@ -24,9 +20,9 @@ import {
 import {
   WALL_MM,
   coplanarOverlaps,
-  floorUnder,
   hipBesideCorner,
   nodeOnWalls,
+  shedBeside,
   slantedShed,
   spotName,
   trianglesOf,
@@ -83,21 +79,6 @@ function cornerOn({ roof, layout, edgeIds }: CornerCase) {
   return { triangles: wallsOfNode(node), meeting: meetingOf(node, edgeIds) }
 }
 
-/** The square shed beside a gable roof over the rectangle, which raises the walls under it. */
-function shedBeside(southWest: Point, northEast: Point): RoofSceneNode {
-  const beside = rectangleRoof('beside', { southWest, northEast }, [
-    'eave',
-    'gable',
-    'eave',
-    'gable',
-  ])
-  const shed = squareShed()
-  const project = oneStory([shed, beside])
-  const placed = placedOf(project, shed.id)
-  const joined = { placed, others: othersOf(placedRoofBodies(project), placed) }
-  return roofSceneNode(shed, floorUnder(shed), joined)
-}
-
 /** At the north-east corner the east wall stands 1000 higher than the north wall. */
 const eastRaised = (): RoofSceneNode => shedBeside({ x: 10000, y: 4000 }, { x: 14000, y: 8000 })
 
@@ -116,6 +97,10 @@ describe('two gable walls that meet at a corner', () => {
     ['a shed whose corner another roof raises', bothRaised],
     ['a shed where another roof raises one wall at the corner', eastRaised],
     ['a wall that a hip line divides 100 mm from the corner', () => nodeOnWalls(hipBesideCorner())],
+    [
+      'a shed whose north wall starts with a piece shorter than the miter',
+      () => shedBeside({ x: 9950, y: 4000 }, { x: 14000, y: 8000 }),
+    ],
   ])('draw no plane twice on %s', (_case, node) => {
     const triangles = wallsOfNode(node())
 

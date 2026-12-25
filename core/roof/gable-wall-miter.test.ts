@@ -10,13 +10,13 @@ const CORNER: Point = { x: SIDE_MM, y: SIDE_MM }
 function standing(
   edgeId: string,
   [from, to]: [Point, Point],
-  { startMm = 0, bottom = 2700 } = {},
+  { startMm = 0, bottom = 2700, top = 5700, thickness = 200, centerOffset = 0 } = {},
 ): StandingGableWall {
-  const heights = { topAtFrom: 5700, topAtTo: 5700, bottomAtFrom: bottom, bottomAtTo: bottom }
+  const heights = { topAtFrom: top, topAtTo: top, bottomAtFrom: bottom, bottomAtTo: bottom }
   const pieces = [{ fromMm: startMm, toMm: SIDE_MM, ...heights }]
   return {
     wall: { roofId: 'roof', edgeId, from, to, pieces },
-    strip: { thickness: 200, centerOffset: 0 },
+    strip: { thickness, centerOffset },
   }
 }
 
@@ -38,5 +38,65 @@ describe('the miter of a gable wall', () => {
 
     expect(gableWallMiter(walls[0]!, 'to', walls)).toBeUndefined()
     expect(gableWallMiter(walls[1]!, 'from', walls)).toBeUndefined()
+  })
+})
+
+interface CornerShape {
+  /** The interior angle of the corner. */
+  degrees: number
+  /** The thickness of the wall that arrives at the corner, then of the one that leaves it. */
+  thickness?: [number, number]
+  centerOffset?: number
+}
+
+/** Two walls that meet at a corner: one runs east to it, the other turns left there. */
+function cornerOf({ degrees, thickness = [200, 200], centerOffset = 0 }: CornerShape) {
+  const corner = { x: SIDE_MM, y: 0 }
+  const turn = ((180 - degrees) * Math.PI) / 180
+  const far = { x: corner.x + SIDE_MM * Math.cos(turn), y: SIDE_MM * Math.sin(turn) }
+  const [first, second] = thickness
+  return [
+    standing('arriving', [{ x: 0, y: 0 }, corner], { thickness: first, centerOffset }),
+    standing('leaving', [corner, far], { thickness: second, centerOffset }),
+  ] as const
+}
+
+/** Whether each of the two walls is cut at the corner. */
+function cutsOf(shape: CornerShape): boolean[] {
+  const [arriving, leaving] = cornerOf(shape)
+  const walls = [arriving, leaving]
+  return [
+    gableWallMiter(arriving, 'to', walls) !== undefined,
+    gableWallMiter(leaving, 'from', walls) !== undefined,
+  ]
+}
+
+// The walls below end square where their faces cross farther than four half thicknesses of the
+// thinner wall from the crossing of the center lines: 400 mm for 200 mm walls, 228 mm with 114 mm.
+describe('the limit on the miter of a gable wall', () => {
+  it.each<[string, CornerShape, boolean]>([
+    ['30 degrees, crossing 386 mm out', { degrees: 30 }, true],
+    ['28.5 degrees, crossing 406 mm out', { degrees: 28.5 }, false],
+    ['30 degrees, walls inside the outline', { degrees: 30, centerOffset: 100 }, true],
+    ['28.5 degrees, walls inside the outline', { degrees: 28.5, centerOffset: 100 }, false],
+    [
+      '35 degrees beside a 114 mm wall, crossing 262 mm out',
+      { degrees: 35, thickness: [200, 114] },
+      false,
+    ],
+    [
+      '35 degrees after a 114 mm wall, crossing 262 mm out',
+      { degrees: 35, thickness: [114, 200] },
+      false,
+    ],
+  ])('judges both walls alike at %s', (_case, shape, isCut) => {
+    expect(cutsOf(shape)).toEqual([isCut, isCut])
+  })
+
+  it('does not depend on the tops that the elevations give at the corner', () => {
+    const walls = [east(), standing('north', [CORNER, { x: 0, y: SIDE_MM }], { top: 4700 })]
+
+    expect(gableWallMiter(walls[0]!, 'to', walls)?.reachMm).toBe(6100)
+    expect(gableWallMiter(walls[1]!, 'from', walls)?.reachMm).toBe(-100)
   })
 })
