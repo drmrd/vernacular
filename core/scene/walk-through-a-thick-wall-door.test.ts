@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { resolveWalkCollision, sweepWalkCollision, type PlanarPoint } from './walk-collision'
+import type { FurnitureSceneNode } from './scene-graph'
+import { sceneNode } from './scene-node-test-support'
+import {
+  furnitureSegmentsForWalk,
+  resolveWalkCollision,
+  sweepWalkCollision,
+  type PlanarPoint,
+} from './walk-collision'
 import {
   halfOf,
   MIDDLE_MM,
@@ -133,6 +140,55 @@ describe('the wall beside an open door', () => {
     const reach = (300 + RADIUS_MM) / Math.SQRT2
     expectAt(pushed, end + away * reach, reach)
   })
+})
+
+/** A sofa from x = 1000 to 2500 whose near side stands at world z = `nearZ`. */
+function sofaAt(nearZ: number): FurnitureSceneNode {
+  return sceneNode<FurnitureSceneNode>({
+    id: 'furniture:sofa',
+    kind: 'furniture',
+    floorId: 'g',
+    footprintCorners: [
+      { x: 1000, y: -nearZ },
+      { x: 2500, y: -nearZ },
+      { x: 2500, y: -nearZ - 900 },
+      { x: 1000, y: -nearZ - 900 },
+    ],
+    elevationZ: 0,
+    height: 800,
+    assetRef: { scope: 'project', contentHash: 'sofa' },
+  })
+}
+
+describe('far from an open door', () => {
+  const wall: WallBuild = { thickness: 150 }
+  const door = { width: 800, center: 4900 }
+
+  /** Where a walker ends who walks along the gap between a sofa and the wall, toward the door. */
+  function endsAlongAGapOf(gap: number): Record<'open' | 'shut', PlanarPoint> {
+    const sofa = furnitureSegmentsForWalk([sofaAt(halfOf(wall) + gap)])
+    const alongTheGap: Walk = { from: { x: 300, z: halfOf(wall) + gap / 2 }, key: 'right' }
+    const endWith = (leaves: 'open' | 'shut') =>
+      lastOf(walk([...wallWithDoors(wall, [door], leaves), ...sofa], alongTheGap))
+    return { open: endWith('open'), shut: endWith('shut') }
+  }
+
+  it('leaves the walk between a sofa and the wall as it is, in a gap of 499 mm', () => {
+    const { open, shut } = endsAlongAGapOf(499)
+
+    expect(open.x).toBeGreaterThan(5000)
+    expectAt(open, shut.x, shut.z)
+  })
+
+  it.each([480, 450])(
+    'stops the walker before the sofa as it is, at a gap of %s mm that is too narrow',
+    (gap) => {
+      const { open, shut } = endsAlongAGapOf(gap)
+
+      expect(open.x).toBeLessThan(1000)
+      expectAt(open, shut.x, shut.z)
+    },
+  )
 })
 
 describe('two doors with a pier of 300 mm between them', () => {
