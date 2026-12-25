@@ -184,6 +184,7 @@ function composedPointerCancel(
   sources: PointerSources,
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
+  sources.controls.onPanPointerCancel(event)
   planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
   sources.activeTool().onPointerCancel?.(event)
 }
@@ -222,8 +223,10 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
       sources.interaction.onDoubleClick()
       sources.activeTool().onDoubleClick?.()
     },
-    onLostPointerCapture: (event) =>
-      planDrags(sources).forEach((drag) => drag.onLostPointerCapture(event)),
+    onLostPointerCapture: (event) => {
+      sources.controls.onPanLostPointerCapture(event)
+      planDrags(sources).forEach((drag) => drag.onLostPointerCapture(event))
+    },
     onPointerLeave: () => composedPointerLeave(sources),
     onHeldPointerLeave: (event) =>
       planDrags(sources).forEach((drag) => drag.onHeldPointerLeave(event)),
@@ -231,23 +234,25 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
 }
 
 /**
- * Cancels, with no commit, the drag whose own pointer presses again: that press proves that the
- * drag's release was lost. A drag of another pointer ignores the press.
+ * Cancels, with no commit, the pan or drag whose own pointer presses again: that press proves
+ * that its release was lost. A pan or drag of another pointer ignores the press.
  */
 function cancelDragWithLostRelease(
   sources: PointerSources,
   press: PointerEvent<HTMLCanvasElement>,
 ): void {
+  sources.controls.onPanPointerCancel(press)
   planDrags(sources).forEach((drag) => drag.onPointerCancel(press))
 }
 
 /**
- * The composed handlers, refusing a press while a drag has a pointer. One drag at a time acts on
- * the plan, so a second finger cannot start another one or use a tool.
+ * The composed handlers, refusing a press while a pan or drag has a pointer. One at a time acts
+ * on the plan, so a second finger cannot start another one or use a tool.
  */
 export function oneDragAtATime(sources: PointerSources): ComposedPointerHandlers {
   const composed = composePointerHandlers(sources)
-  const isDragHeld = () => planDrags(sources).some((drag) => drag.isHeld())
+  const isDragHeld = () =>
+    sources.controls.isPanHeld() || planDrags(sources).some((drag) => drag.isHeld())
   return {
     ...composed,
     onPointerDown: (event) => {
