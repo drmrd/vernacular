@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useRef, type MouseEvent, type ReactElement } from 'react'
 import './length-field.css'
 import type { AssumedUnit, UnitPreferences, UnitSystem } from '../../core'
 import { Field, Segmented, type SegmentedOption } from '../design-system'
@@ -16,12 +16,11 @@ interface UnitPickerProps {
   system: UnitSystem
   entryUnit: AssumedUnit
   onSelect: (value: string) => void
-  onPress: () => void
+  onPress: (event: MouseEvent) => void
 }
 
-// The entry-unit picker. The press handler flags an in-progress unit switch so the
-// input's blur re-expresses the value instead of committing it. Naming the group
-// through `title` keeps it out of label-text queries that target the input.
+// The entry-unit picker. Naming the group through `title` keeps it out of label-text
+// queries that target the input.
 function UnitPicker({
   label,
   system,
@@ -79,6 +78,14 @@ export interface LengthFieldProps {
 export function LengthField(props: LengthFieldProps): ReactElement {
   const { inputId, label, valueMm, preferences, notice, readOnly } = props
   const entry = useLengthEntry(preferences.system, valueMm, props)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // A press on the units must not take the focus from the input: that blur would apply the entry
+  // before the unit changes. A live field has applied its value, so its blur only ends the edit.
+  function keepInputFocus(event: MouseEvent): void {
+    const inputHasFocus = document.activeElement === inputRef.current
+    if (!props.liveEdit && inputHasFocus) event.preventDefault()
+  }
 
   return (
     <div className="length-field">
@@ -92,6 +99,7 @@ export function LengthField(props: LengthFieldProps): ReactElement {
         hintRole={entry.errorRole}
       >
         <input
+          ref={inputRef}
           id={inputId}
           type="text"
           value={entry.text}
@@ -105,7 +113,7 @@ export function LengthField(props: LengthFieldProps): ReactElement {
         system={preferences.system}
         entryUnit={entry.entryUnit}
         onSelect={entry.changeUnit}
-        onPress={entry.pressUnit}
+        onPress={keepInputFocus}
       />
     </div>
   )
