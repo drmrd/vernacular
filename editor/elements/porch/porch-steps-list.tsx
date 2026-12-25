@@ -4,6 +4,7 @@ import { Button, Stack } from '../../design-system'
 import { LiveLengthField } from '../../plan/length-field'
 import { AddPorchPartButton } from './add-porch-part-button'
 import { porchFlightNames } from './porch-flight-names'
+import { PorchMaterialField } from './porch-material-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import type { ApplyCommand } from '../../plan/use-live-edit'
 
@@ -18,6 +19,8 @@ export interface PorchStepsListProps {
    * field shows the sentence of a rule that refuses it.
    */
   onCommitSteps: (steps: PorchSteps[], apply: ApplyCommand) => CommitOutcome
+  /** A choice in a flight, as the whole list, sent as one command. Never throws. */
+  onPressSteps: (steps: PorchSteps[]) => void
   /** Never throws. */
   onRemove: (stepsId: string) => void
   /** Arms the placement of a flight, for a pointer click. Absent: the click does nothing. */
@@ -36,6 +39,7 @@ type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
   flight: PorchSteps
   name: string
   onCommitFlight: (flight: PorchSteps, apply: ApplyCommand) => CommitOutcome
+  onPressFlight: (flight: PorchSteps) => void
   onRemove: () => void
 }
 
@@ -51,6 +55,7 @@ function PorchFlightGroup({
   flight,
   name,
   onCommitFlight,
+  onPressFlight,
   onRemove,
 }: FlightGroupProps): ReactElement {
   return (
@@ -68,6 +73,12 @@ function PorchFlightGroup({
             onApplyMm={(value, apply) => onCommitFlight({ ...flight, [key]: value }, apply)}
           />
         ))}
+        <PorchMaterialField
+          selectId={`porch-steps-${porchId}-${flight.id}-material`}
+          label="Material"
+          material={flight.material}
+          onChange={(material) => onPressFlight({ ...flight, material })}
+        />
         <Button aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove}>
           Remove
         </Button>
@@ -114,6 +125,7 @@ export function PorchStepsList({
   units,
   northBearing,
   onCommitSteps,
+  onPressSteps,
   onRemove,
   ...adding
 }: PorchStepsListProps): ReactElement {
@@ -133,6 +145,7 @@ export function PorchStepsList({
             onCommitFlight={(updated, apply) =>
               onCommitSteps(withFlight(porch.steps, updated), apply)
             }
+            onPressFlight={(updated) => onPressSteps(withFlight(porch.steps, updated))}
             onRemove={() => {
               onRemove(flight.id)
               // Focus moves to "Add steps" even on a refusal; the alert then holds the rule's sentence.

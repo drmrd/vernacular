@@ -47,6 +47,7 @@ export function porchStepsListProps({
     northBearing: site?.northBearing,
     canAdd: startingFlightPlace(porch) !== undefined,
     onCommitSteps: (steps, apply) => commit(setPorchSteps(floor.id, porch.id, steps), apply),
+    onPressSteps: (steps) => press(setPorchSteps(floor.id, porch.id, steps)),
     onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
     onArmPlacement: placement?.arm,
     onArmFromKeyboard: placement?.armFromKeyboard,
