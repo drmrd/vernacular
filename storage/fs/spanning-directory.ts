@@ -9,6 +9,9 @@ const MAX_NAME_LENGTH = 64
 /** The first number that follows the suffix when the plain second name is taken. */
 const FIRST_REPEAT = 2
 
+/** The file that keeps the name of a deleted project taken in the primary store. */
+const NAME_KEEPER_FILE = '.kept-for-other-store'
+
 /** Where a path of the spanning port is kept: a store, and the path in that store. */
 interface StoredPlace {
   readonly store: DirectoryPort
@@ -80,6 +83,17 @@ class SpanningDirectory implements DirectoryPort {
     for (const place of this.placesToRemove(prefix)) {
       await place.store.removeTree(place.path)
     }
+    if (this.hasSecondName(prefix)) {
+      // The project is gone already, so a full disk must not make its delete fail.
+      await this.primary
+        .writeFile(`${prefix}/${NAME_KEEPER_FILE}`, new Uint8Array())
+        .catch(() => undefined)
+    }
+  }
+
+  /** True when `name` means a project of the primary, and its twin is listed under another name. */
+  private hasSecondName(name: string): boolean {
+    return !this.routes.has(name) && [...this.routes.values()].includes(name)
   }
 
   async list(prefix: string): Promise<string[]> {
@@ -166,8 +180,9 @@ class SpanningDirectory implements DirectoryPort {
  * The first segment of a path selects the store. A project that only `other` holds is read, written
  * and removed there; every other name belongs to `primary`. When both hold a name, it means the
  * project of `primary`, and the one of `other` is listed under a second name that is a valid
- * project id. The same contents give the same names each time. The shared asset pool is one pool:
- * writes go to `primary`, reads fall back to `other`, and a removal takes both copies.
+ * project id. The same contents give the same names each time, and a delete of the first project
+ * leaves its name taken in `primary`, so that the second name outlasts it. The shared asset pool is
+ * one pool: writes go to `primary`, reads fall back to `other`, and a removal takes both copies.
  */
 export async function spanDirectories(
   primary: DirectoryPort,
