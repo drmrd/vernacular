@@ -124,7 +124,9 @@ centerline of an outside wall cut a hole in the outer face.
     the body, the band of 150 mm around the centerline stays, so a thin partition is as easy to pick
     as before. The body reaches half a thickness past each end, which covers corners. A click there
     counts its distance past the end, so a wall whose own body holds the click wins over the added
-    end of another wall. The Door and Window tools, the face picker of the plan, and the selection
+    end of another wall. Where the bodies of two walls both hold the click, the wall whose nearer end
+    is farther from it wins, and on a tie the later wall. A thick wall that ends on the centerline of
+    a partition therefore leaves the clicks there to the partition. The Door and Window tools, the face picker of the plan, and the selection
     rectangle use the same body.
 11. **A wall is square at a doorway for the walker.** The collision body ends flat at each jamb, and
     the walker keeps its own radius from it. The wall's own two ends keep the round cap of today. A

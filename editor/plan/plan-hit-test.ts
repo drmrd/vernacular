@@ -23,6 +23,7 @@ interface Candidate {
 interface Hit {
   readonly priority: number
   readonly distance: number
+  readonly pastEnd: number
   readonly element: ElementRef
 }
 
@@ -45,10 +46,16 @@ function outranks(challenger: Hit, incumbent: Hit): boolean {
   if (challenger.priority !== incumbent.priority) {
     return challenger.priority > incumbent.priority
   }
-  return challenger.distance <= incumbent.distance
+  if (challenger.distance !== incumbent.distance) {
+    return challenger.distance < incumbent.distance
+  }
+  return challenger.pastEnd <= incumbent.pastEnd
 }
 
-/** The hit with the higher kind priority wins, then the smaller distance; the later node wins a tie. */
+/**
+ * The hit with the higher kind priority wins, then the smaller distance, then the smaller distance
+ * past an end; the later node wins a full tie.
+ */
 export function planHitTest(
   selectables: PlanSelectables,
   point: Point,
@@ -67,7 +74,8 @@ export function planHitTest(
     if (!nearIds.has(String(position))) continue
     const distance = kind.hitTest(node, point, tolerance)
     if (distance === null) continue
-    const hit = { priority: kind.hitPriority, distance, element: node.element }
+    const pastEnd = kind.distancePastEnd?.(node, point) ?? 0
+    const hit = { priority: kind.hitPriority, distance, pastEnd, element: node.element }
     if (best === null || outranks(hit, best)) best = hit
   }
   return best?.element ?? null

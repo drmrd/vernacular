@@ -66,10 +66,20 @@ export function distanceToWallBody(
   return Math.hypot(Math.max(0, past.end), Math.max(0, past.face))
 }
 
+/**
+ * Millimeters from the point past the nearer end of the wall, negative within its ends. It decides
+ * between two walls that hold the point: the line of a wall that meets another one starts inside
+ * the body of that other wall, which goes on past the point. A wall of no length gives 0.
+ */
+export function distancePastWallEnd(node: WallSceneNode, point: Point): number {
+  return pathLength(node.path) === 0 ? 0 : distancesPastBody(node, point).end
+}
+
 export const wallHit: ElementHitFields<WallSceneNode> = {
   hitPriority: WALL_HIT_PRIORITY,
   bounds: (node) => pathBounds(node.path),
   hitBounds: (node) => requiredPlanBounds(bodyOutline(node, halfThickness(node))),
   hitTest: distanceToWallBody,
+  distancePastEnd: distancePastWallEnd,
   crossesRect: (node, rect) => polygonCrossesBounds(bodyOutline(node, 0), rect),
 }
