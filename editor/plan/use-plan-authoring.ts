@@ -14,7 +14,7 @@ import {
   type DimensionKeyContext,
   type OpeningKeyContext,
 } from './authoring-tool-handlers'
-import { useClaimBackspaceForWallRun } from './use-claim-backspace-for-wall-run'
+import { useClaimBackspaceWhile } from './use-claim-backspace-while'
 import type { WallRun } from './use-wall-run'
 import { handleWallKey } from './wall-key-handler'
 import { drawingVertex } from './wall-tool'
@@ -267,7 +267,7 @@ export function usePlanAuthoring(deps: PlanAuthoringDeps): PlanAuthoringResult {
   const { setAnnouncement, reportWallDraw } = feedback
   useDiscardKeyboardRuns(deps, setDimensionToolState)
   useCandidateFollowsWallCorner(wallRun, setCandidate)
-  useClaimBackspaceForWallRun(wallRun)
+  useClaimBackspaceWhile(tool === 'draw-wall', () => wallRun.state.phase === 'drawing')
 
   useEffect(() => {
     if (!isAuthoringTool(tool)) {

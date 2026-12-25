@@ -121,6 +121,7 @@ export function wasKeystrokeClaimed(event: KeyboardEvent): boolean {
 export function useArmedToolKeydown(
   armed: boolean,
   onKeyDown: (event: KeyboardEvent) => void,
+  { capture = false }: { capture?: boolean } = {},
 ): void {
   const handlerRef = useRef(onKeyDown)
   handlerRef.current = onKeyDown
@@ -129,9 +130,9 @@ export function useArmedToolKeydown(
       return undefined
     }
     const listener = (event: KeyboardEvent): void => handlerRef.current(event)
-    window.addEventListener('keydown', listener)
-    return () => window.removeEventListener('keydown', listener)
-  }, [armed])
+    window.addEventListener('keydown', listener, capture)
+    return () => window.removeEventListener('keydown', listener, capture)
+  }, [armed, capture])
 }
 
 /** Marks the element that holds the armed tool's options, and nothing else. */

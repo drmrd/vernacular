@@ -28,9 +28,10 @@ sourceFiles:
     editor/plan/use-selection-move.ts,
     editor/plan/use-underlay-move.ts,
     editor/plan/use-wall-run.ts,
-    editor/plan/use-claim-backspace-for-wall-run.ts,
+    editor/plan/use-claim-backspace-while.ts,
     editor/plan/use-plan-authoring.ts,
     editor/plan/use-viewport-controls.ts,
+    editor/elements/roof/use-roof-outline-tool.ts,
     editor/plan/selection-key-actions.ts,
     editor/shell/floor-switcher.tsx,
     editor/shell/inspector.tsx,
@@ -129,7 +130,9 @@ A corner that added no wall stored nothing, so Backspace only takes the run back
 first corner Backspace ends the run. Neither one adds a step, and the redo steps stay.
 
 While a run is open, Backspace belongs to the run, so an element that is selected at the same time,
-for example by a click in the 3D view beside the plan, stays where it is.
+for example by a click in the 3D view beside the plan, stays where it is. A key that is held past the
+end of the run leaves that element alone too, and only a new press deletes it. The same goes for the
+corners of an outline that the Roof tool draws.
 
 The editor session does the work for every kind of step, not only for a wall. It can take back the
 newest step that still stands, and it records that as a new step. A step stands while it is in the
