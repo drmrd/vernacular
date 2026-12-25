@@ -27,8 +27,11 @@ export interface PatternPickerProps {
 const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['floor', 'Floor pattern'],
   ['room-floor', 'Floor pattern'],
+  ['porch-floor', 'Deck pattern'],
   ['roof-plane', 'Roofing'],
   ['roof-deck', 'Roofing'],
+  ['porch-roof', 'Roofing'],
+  ['porch-roof-deck', 'Roofing'],
   ['chimney', 'Masonry'],
   ['room-walls', 'Wall covering'],
   ['story-walls', 'Wall covering'],
