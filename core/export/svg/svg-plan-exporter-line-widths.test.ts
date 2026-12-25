@@ -16,6 +16,7 @@ import { SvgPlanExporter } from './svg-plan-exporter'
 
 const JAMB_WIDTH = '20'
 const THIN_WIDTH = '10'
+const DIMENSION_INK = '#222222'
 /** The dimension line, its two extension lines, and two barbs at each end. */
 const LINES_OF_A_DIMENSION = 7
 const SOUTH_DIMENSION: Dimension = createDimension({
@@ -96,7 +97,7 @@ function kindsDrawn(document: Document): string[] {
   return [...new Set(ids.map((id) => id.slice(0, id.indexOf(':'))))].sort()
 }
 
-describe('the line widths of the SVG plan export', () => {
+describe('the lines of the SVG plan export', () => {
   it('states a width above zero on every line of a full house', () => {
     const document = exportOf(fullHouse())
 
@@ -136,5 +137,13 @@ describe('the line widths of the SVG plan export', () => {
     const lines = strokedInGroup(exportOf(fullHouse()), 'dimension:south-dimension')
 
     expect(widthsOf(lines)).toEqual(Array<string>(LINES_OF_A_DIMENSION).fill(THIN_WIDTH))
+  })
+
+  it('draws the dimension line, the extension lines, and the arrowheads in dark ink', () => {
+    const lines = strokedInGroup(exportOf(fullHouse()), 'dimension:south-dimension')
+
+    expect(lines.map((line) => line.getAttribute('stroke'))).toEqual(
+      Array<string>(LINES_OF_A_DIMENSION).fill(DIMENSION_INK),
+    )
   })
 })
