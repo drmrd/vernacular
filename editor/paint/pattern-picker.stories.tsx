@@ -27,6 +27,7 @@ type Story = StoryObj<typeof PatternPicker>
 
 const FLOOR: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
 const ROOF_PLANE: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
+const PORCH_DECK: SurfaceRef = { kind: 'porch-floor', porchId: 'porch-1' }
 const CHIMNEY: SurfaceRef = { kind: 'chimney', chimneyId: 'chimney-1' }
 
 function finishIn(registry: typeof builtinFloorPatterns, id: string, hexes?: string[]) {
@@ -91,6 +92,14 @@ export const RoofPlaneInStoredColors: Story = {
     const screen = within(canvasElement)
 
     await expect(screen.getByRole('radio', { name: 'Slate' })).toBeChecked()
+  },
+}
+
+export const PorchDeck: Story = {
+  args: {
+    surface: PORCH_DECK,
+    treatment: finishIn(builtinFloorPatterns, 'plank'),
+    dispatch: fn(),
   },
 }
 
