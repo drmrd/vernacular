@@ -22,6 +22,7 @@ sourceFiles:
     docs/specs/2026-11-15-session-layer-and-document-identity.md,
     app/resolve-project-store.ts,
     storage/project-storage.ts,
+    storage/opfs/opfs-probe.ts,
     storage/fs/directory-port.ts,
     storage/fs/file-system-directory.ts,
     storage/directory-asset-cache.ts,
@@ -77,14 +78,24 @@ Three facts shape the decisions:
    projects and new assets go to the file system. An asset is read from there first and from
    IndexedDB when it is missing. If both stores hold the same project id, which can happen because
    older builds used one fixed id, the project in IndexedDB gets a second card under
-   `<id>.other-store`.
+   `<id>-other-store`. That name is a valid project id, so the card has an address that a reload
+   keeps. If the name is taken or too long, the port picks another valid one, and it picks the same
+   one at each start.
 
 4. **While a store does not answer, nothing about its projects is forgotten.** The workspace says
    that projects may be missing. Until a start on which every store answers, the index keeps the
-   records of projects that are not listed, their cards say "The storage of this project did not
-   answer. Reload the page to try again.", and an open gives the same reason in the existing dialog.
-   The start does not make an empty project under such an id. A delete removes no asset during that
-   time, since a project that is not listed may use it.
+   records of projects that are not listed, and their cards say "The storage of this project did not
+   answer. Reload the page to try again." An open of a project that has a record gives the same
+   reason in the existing dialog. An id with no record is not stored in this browser, and the page
+   says so as before. The start does not make an empty project under the id of a project that did not
+   answer. A delete removes no asset during that time, since a project that is not listed may use it.
+
+   Some browsers offer the origin private file system and refuse it at every start (ADR-0003), so a
+   failed start alone is no reason to expect projects there. A start on the file system therefore
+   leaves a mark in the browser. After a failed start the workspace says that projects may be
+   missing when that mark is there. Without a mark it looks at the index: a record of a project that
+   IndexedDB does not hold gives the same answer, and otherwise the browser is marked as one that
+   has never used the file system, until a start on it succeeds.
 
 5. **The IndexedDB store opens again when the browser closes its connection.** An operation whose
    transaction could not start runs once more on a new connection. A write that failed for another
@@ -104,23 +115,34 @@ Three facts shape the decisions:
    since a command replaces parts of the project and never changes them in place.
 
 10. **A workspace project with an empty plan file and a readable snapshot counts as never saved.**
-    The rule of ADR-0240 for the start then applies to it, and the start offers its recovery. The
-    first save replaces the empty file without a backup of it and without a notice. With no such
-    snapshot, the project did not open, and the dialog says so.
+    The rule of ADR-0240 for the start then applies to it, and the start offers its recovery. That
+    open removes the empty file under the project's lock, so a user who discards the recovery is not
+    shown a project that did not open at the next start. If the file cannot be removed, the first
+    save replaces it without a backup and without a notice. A snapshot is readable when it decodes;
+    a file with the name of a snapshot is not enough. With no such snapshot, the file stays, the
+    project did not open, and the dialog says so.
 
 11. **A failed save does not refuse a delete.** Another project is deleted while the open one stays
-    open with its changes, and its save is tried again after the removal. For the asset count, the
-    open project then uses both what its live document names and what its stored file names. The
-    open project can be deleted too, and its unsaved changes go with it. "Remove from list" for a
+    open with its changes, and its save is tried again after the removal. For the asset count, an
+    open project that the workspace lists then uses both what its live document names and what its
+    stored file names. One that was never stored, or that lives in a folder, has no file in the
+    workspace and counts by its live document alone. The open project can be deleted too, and its unsaved changes go with it. "Remove from list" for a
     folder project still needs the save, because it frees no space.
 
 ## Consequences
 
 - The start on the file system also opens the IndexedDB database when one exists. An older tab that
-  holds this database can delay the start by up to three seconds, once. The start then goes on with
-  the file system alone and treats the other projects as not reachable.
+  holds this database can delay the start by up to three seconds. A browser that does not even say
+  which databases exist can add three more. The start then goes on with the file system alone and
+  treats the other projects as not reachable.
 - After a failed start, a project that was deleted in another tab can keep its card until the next
   good start.
+- A browser that used the file system once and can never open it again keeps the cards of those
+  projects, and its deletes free no assets. The projects may still be there, and nothing tells the
+  application that they are not. The same holds for the assets on a browser where the file system
+  works and IndexedDB always refuses.
+- A project whose record an earlier build removed is reported as not stored while its store does not
+  answer. It is listed again at the next good start.
 - An asset that no project uses can stay in the pool after a delete made while a store did not
   answer. Nothing collects it later.
 - A user who deletes the open project while its changes cannot be saved cannot get them back, also
@@ -134,6 +156,8 @@ Three facts shape the decisions:
 - **Keep the store of the first start for good.** A browser that cannot open the file system again
   would then show no project at all, and projects stored on the other backend before the change would
   still be out of sight.
+- **Treat every failed start as one that may miss projects.** A browser that always refuses the file
+  system would then never free an asset, and every unknown address would blame the storage.
 - **Return a copy from the committed project each time.** The leave warning compares that object
   with the live project to see an open transaction, and three test files hold the identity in place.
 - **Refuse to place an image that could not be stored.** The user would lose the tracing session
