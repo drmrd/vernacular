@@ -107,8 +107,8 @@ export function checkFacetWindow(
   facetLength: number,
   jambs: FacetJambs,
 ): BayMessage | undefined {
-  const placed = { window, clearWidth: clearSpanBetween(facetLength, jambs).width }
-  return FACET_WINDOW_RULES.find(({ shortfall }) => !(shortfall(placed) <= 0))?.message
+  const { width: clearWidth } = clearSpanBetween(facetLength, jambs)
+  return checkWindowChange(undefined, { window, clearWidth })
 }
 
 /**
