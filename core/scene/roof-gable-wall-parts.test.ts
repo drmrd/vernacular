@@ -165,6 +165,7 @@ describe('a gable wall that runs on past the outline of the roof under it', () =
 
     expectBottomsOn(wall, () => 2700)
     expectTiling(wall, 10000 * 114)
+    expect(wall.parts).toHaveLength(2)
   })
 
   it('stands on the plate beyond the end of the roof whose eave it follows', () => {
@@ -179,6 +180,21 @@ describe('a gable wall that runs on past the outline of the roof under it', () =
 
     expect(bottomsAt(wall, ({ x }) => x < 0)).toEqual([2700])
     expect(bottomsAt(wall, ({ x, y }) => x > 0 && y > 0)).toEqual([2728.5])
+    expectTiling(wall, 4000 * 114 - (57 * 57) / 2)
+  })
+
+  it('stands on the plate before the start of the roof whose eave it follows', () => {
+    const wing = roofOfCorners('roof-wing', [
+      { point: { x: 7000, y: -2000 }, kind: 'gable' },
+      { point: { x: 11000, y: -2000 }, kind: 'eave' },
+      { point: { x: 11000, y: 0 }, kind: 'gable' },
+      { point: { x: 7000, y: 0 }, kind: 'eave' },
+    ])
+
+    const wall = wallOf(nodeOf(oneStory([GABLED_MAIN, wing]), 'roof-wing'), 'north')
+
+    expect(bottomsAt(wall, ({ x }) => x > 10000)).toEqual([2700])
+    expect(bottomsAt(wall, ({ x, y }) => x < 10000 && y > 0)).toEqual([2728.5])
     expectTiling(wall, 4000 * 114 - (57 * 57) / 2)
   })
 })

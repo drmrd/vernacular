@@ -99,7 +99,7 @@ describe('a gable wall over a roof that shares some of its planes', () => {
   const east = () =>
     wallOf(nodeOf(oneStory([GABLED_MAIN, HIP_UNDER_EAST_END]), 'roof-sample'), 'east')
 
-  it('stands on the other roof along a stretch that starts partway along the wall', () => {
+  it('stands on the other roof where its own roof rises above it', () => {
     expect(bottomsByFace(east())).toEqual({ inside: [3228.5], outside: [3171.5] })
   })
 
