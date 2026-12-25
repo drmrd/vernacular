@@ -89,11 +89,14 @@ Three facts shape the decisions:
 
 4. **While a store does not answer, nothing about its projects is forgotten.** The workspace says
    that projects may be missing. Until a start on which every store answers, the index keeps the
-   records of projects that are not listed, and their cards say "The storage of this project did not
-   answer. Reload the page to try again." An open of a project that has a record gives the same
+   records of projects that are not listed, and their cards say "The storage of this project did
+   not answer. Reload the page to try again." An open of a project that has a record gives the same
    reason in the existing dialog. An id with no record is not stored in this browser, and the page
-   says so as before. The start does not make an empty project under the id of a project that did not
-   answer. A delete removes no asset during that time, since a project that is not listed may use it.
+   says so as before. When the index fell back to memory, its records are lost, so an open of any
+   id that is not found gives the reason of the storage instead. An export of a project that is not
+   open gives the same reasons as its open. The start does not make an empty project under the id
+   of a project that did not answer. A delete removes no asset during that time, since a project
+   that is not listed may use it.
 
    Some browsers offer the origin private file system and refuse it at every start (ADR-0003), so a
    failed start alone is no reason to expect projects there. A start on the file system therefore
