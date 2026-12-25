@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   setSiteLocation,
+  setSiteTimezone,
   SITE_LOCATION_MESSAGE,
   type ProjectCommand,
   type SET_SITE_NORTH_BEARING,
@@ -139,6 +140,41 @@ describe('an empty site coordinate', () => {
   })
 })
 
+describe('a coordinate typed and then erased on a site with no location', () => {
+  it.each(['Latitude', 'Longitude'])(
+    'leaves %s unmarked and following the project',
+    async (label) => {
+      const { dispatch, user, showSite } = renderSite({})
+
+      await user.type(field(label), '4{Backspace}')
+      await user.tab()
+      await user.tab()
+
+      expect(dispatch).not.toHaveBeenCalled()
+      expect(field('Latitude')).not.toHaveAttribute('aria-invalid')
+      expect(field('Longitude')).not.toHaveAttribute('aria-invalid')
+      showSite(STORED)
+      expect(field('Latitude')).toHaveValue('42.36')
+      expect(field('Longitude')).toHaveValue('-71.06')
+    },
+  )
+
+  it('takes the mark off the other coordinate, which was never typed in', async () => {
+    const { dispatch, user } = renderSite({})
+    await user.type(field('Latitude'), '4')
+    await user.tab()
+    await user.tab()
+    expect(field('Longitude')).toHaveAttribute('aria-invalid', 'true')
+
+    await user.clear(field('Latitude'))
+    await user.tab()
+
+    expect(field('Latitude')).not.toHaveAttribute('aria-invalid')
+    expect(field('Longitude')).not.toHaveAttribute('aria-invalid')
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})
+
 describe('a typed site location off the globe', () => {
   it('stays in its field with the sentence of the rule until it is corrected', async () => {
     const { dispatch, user } = renderSite()
@@ -151,6 +187,45 @@ describe('a typed site location off the globe', () => {
 
     expect(screen.queryByText(SITE_LOCATION_MESSAGE)).toBeNull()
     expect(dispatch.mock.calls).toEqual([[setSiteLocation({ latitude: 41, longitude: -71.06 })]])
+  })
+})
+
+describe('a refused location typed back to the stored one', () => {
+  it('drops the sentence of the rule and sends nothing', async () => {
+    const { dispatch, user } = renderSite()
+    await enter(user, 'Latitude', '95')
+
+    await enter(user, 'Latitude', '42.36')
+
+    expect(screen.queryByText(SITE_LOCATION_MESSAGE)).toBeNull()
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})
+
+describe('a typed timezone', () => {
+  it('sends nothing when it is erased from a site with none', async () => {
+    const { dispatch, user } = renderSite({})
+
+    await user.type(field('Timezone'), 'x{Backspace}{Enter}')
+
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { from: 'a new name', site: {}, keys: 'Etc/UTC{Enter}', sent: 'Etc/UTC' },
+    {
+      from: 'an emptied field',
+      site: { timezone: 'Etc/UTC' },
+      keys: '{Control>}a{/Control}{Backspace}{Enter}',
+      sent: '',
+    },
+  ])('is sent at Enter for $from', async ({ site, keys, sent }) => {
+    const { dispatch, user } = renderSite(site)
+
+    await user.click(field('Timezone'))
+    await user.keyboard(keys)
+
+    expect(dispatch.mock.calls).toEqual([[setSiteTimezone(sent)]])
   })
 })
 
