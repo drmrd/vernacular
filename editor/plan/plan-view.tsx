@@ -4,7 +4,9 @@ import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   floorUnderlayTracePoints,
+  FURNITURE_KIND_ID,
   sceneGraphForFloor,
+  type Point,
   type SceneGraph,
   type UnitPreferences,
   type UnitSystem,
@@ -26,8 +28,10 @@ import { useActiveEditLayer, type EditLayer } from '../tools/edit-layer-context'
 import { useToolRegistry } from '../tools/tool-registry-context'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import { ActiveToolPointerHost } from './active-tool-pointer-host'
-import { scopeSceneToLayer } from './edit-layer-scope'
+import { catchDistanceMm } from './catch-distance'
+import { isOnLayer, scopeSceneToLayer } from './edit-layer-scope'
 import { useElementKinds } from './element-kinds-context'
+import { planClickTarget } from './plan-click-target'
 import { planCursor } from './plan-cursor'
 import { DEFAULT_PLAN_PALETTE, resolvePlanPalette, type PlanPalette } from './plan-palette'
 import type { DrawableDimension } from './draw-dimension'
@@ -241,15 +245,15 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const { viewport, setViewport, stageSize } = useViewport()
   const viewOverlay = useViewOverlay()
   const selectedIds = useSelectionIds()
-  const selectedWall = singleSelectedWall(tool, selectedIds, graph)
   const preferences = PREFERENCES_BY_UNITS[session.getProject().meta.units]
   const northBearing = session.getProject().site?.northBearing
   const furniture =
     session.getProject().floors.find((floor) => floor.id === activeFloorId)?.furniture ?? []
-  // The full graph still renders every layer; selection, hover, and move-drag read
+  // The full graph still renders every layer; selection, hover, drags, and handles read
   // a copy narrowed to the active edit layer so off-layer elements stay visible but
   // inert. The 'all' layer returns the graph unchanged, preserving today's behavior.
   const selectableGraph = useMemo(() => scopeSceneToLayer(graph, layer), [graph, layer])
+  const selectedWall = singleSelectedWall(tool, selectedIds, selectableGraph)
   const wallRun = useWallRun({ session, tool, activeFloorId })
   const base = { session, tool, viewport, activeFloorId, wallRun }
   const deps = planInteractionDeps(base, graph, traceEnabled)
@@ -263,6 +267,9 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     () => hiddenPlanNodeIds({ graph, primitives: elementPrimitives, overlay: viewOverlay }),
     [graph, elementPrimitives, viewOverlay],
   )
+  const catchMm = catchDistanceMm(viewport)
+  const clickTargetAt = (world: Point) =>
+    planClickTarget({ graph: selectableGraph, kinds, hiddenNodeIds }, world, catchMm)
   const planSelection = usePlanSelection({
     graph: selectableGraph,
     selection,
@@ -288,6 +295,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const selectionMove = useSelectionMove({
     session,
     graph: selectableGraph,
+    layer,
     selectedIds,
     tool,
     viewport,
@@ -298,6 +306,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const underlayMove = useUnderlayMove({
     session,
     graph: selectableGraph,
+    clickTargetAt,
     selectedIds,
     tool,
     viewport,
@@ -359,6 +368,8 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const openingLayer = useOpeningLayer({
     session,
     graph,
+    selectableGraph,
+    clickTargetAt,
     tool,
     viewport,
     selectedIds,
@@ -372,13 +383,16 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     activeFloorId,
     furniture,
+    selectable: isOnLayer(FURNITURE_KIND_ID, layer) ? furniture : [],
+    clickTargetAt,
     selectedIds,
     selection,
   })
   const stairPlacement = useStairPlacement({ session, tool, viewport, activeFloorId, selection })
   const stairEditing = useStairEditing({
     session,
-    selectedStair: singleSelectedStair(tool, selectedIds, graph.stairs),
+    selectedStair: singleSelectedStair(tool, selectedIds, selectableGraph.stairs),
+    clickTargetAt,
     viewport,
     scope: { tool, activeFloorId },
   })

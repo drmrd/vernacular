@@ -15,6 +15,7 @@ import type { PlanDragHandlers } from './use-plan-drag'
 import { useFurnitureKeyboard } from './use-furniture-keyboard'
 import { usePlaceFurniture } from './use-furniture-placement'
 import { furnitureGhostAt } from './place-furniture'
+import type { ClickTargetAt } from './plan-click-target'
 import { singleSelectedFurniture } from './selected-furniture'
 import { eventToWorld } from './plan-pointer'
 import { type Viewport } from './viewport'
@@ -28,6 +29,10 @@ export interface FurnitureLayerDeps {
   viewport: Viewport
   activeFloorId: string | null
   furniture: readonly FurnitureInstance[]
+  /** The pieces on the active edit layer, which the piece to edit is one of. */
+  selectable: readonly FurnitureInstance[]
+  /** The element that a click at a point selects. */
+  clickTargetAt: ClickTargetAt
   selectedIds: ReadonlySet<string>
   selection: SelectionStore
 }
@@ -92,14 +97,8 @@ export function useFurnitureLayer(deps: FurnitureLayerDeps): FurnitureLayer {
     selection,
   })
   useFurnitureKeyboard({ tool, rotateArmed })
-  const selectedFurniture = singleSelectedFurniture(tool, selectedIds, furniture)
-  const editing = useFurnitureEditing({
-    session,
-    selectedFurniture,
-    activeFloorId,
-    tool,
-    viewport,
-  })
+  const selectedFurniture = singleSelectedFurniture(tool, selectedIds, deps.selectable)
+  const editing = useFurnitureEditing({ ...deps, selectedFurniture })
   const onPointerMove = useCallback(
     (event: PointerEvent<HTMLCanvasElement>) => {
       if (armedUnderTool(tool, armed) === null) {

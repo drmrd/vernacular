@@ -1,7 +1,13 @@
-import { moveFurniture, pointInPolygon, type FurnitureInstance, type Point } from '../../core'
+import {
+  FURNITURE_KIND_ID,
+  moveFurniture,
+  sameElement,
+  type FurnitureInstance,
+  type Point,
+} from '../../core'
 import type { EditorSession } from '../../bridge'
-import { furnitureSymbol } from './draw-furniture'
 import type { ToolId } from '../tools/active-tool-context'
+import type { ClickTargetAt } from './plan-click-target'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -12,6 +18,8 @@ interface FurnitureEditingDeps {
   session: EditorSession
   // The single editable furniture under the select tool, or null when none is.
   selectedFurniture: FurnitureInstance | null
+  /** The element that a click at a point selects. */
+  clickTargetAt: ClickTargetAt
   // The floor the move targets (the active floor); null before any floor is selected.
   activeFloorId: string | null
   /** A change of the tool, or of the active floor, discards a drag in progress. */
@@ -37,12 +45,12 @@ function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
 }
 
 /**
- * The footprint drag of the single selected furniture under the select tool: a press inside the
- * footprint takes it, each step moves the instance in the session by the cursor's displacement
+ * The footprint drag of the single selected furniture under the select tool: a press that
+ * a click would give to it takes it, each step moves the instance in the session by the cursor's displacement
  * from the grab point, and the release commits the move as one undo step.
  */
 export function useFurnitureEditing(deps: FurnitureEditingDeps): PlanDragHandlers {
-  const { session, selectedFurniture, activeFloorId, tool, viewport } = deps
+  const { session, selectedFurniture, clickTargetAt, activeFloorId, tool, viewport } = deps
   const step = (drag: FurnitureDrag, at: Point): DragStep<FurnitureDrag> => {
     const position = movedPosition(drag, at)
     const moved = activeFloorId !== null && position !== null
@@ -56,10 +64,14 @@ export function useFurnitureEditing(deps: FurnitureEditingDeps): PlanDragHandler
     description: DESCRIPTION,
     viewport,
     scope: { tool, activeFloorId },
-    grab: (press) =>
-      selectedFurniture && pointInPolygon(press, furnitureSymbol(selectedFurniture).corners)
+    grab: (press) => {
+      const target = clickTargetAt(press)
+      return selectedFurniture &&
+        target &&
+        sameElement(target, { kind: FURNITURE_KIND_ID, id: selectedFurniture.id })
         ? { instance: selectedFurniture, grab: press }
-        : null,
+        : null
+    },
     step,
   }).handlers
 }

@@ -3,7 +3,7 @@ import {
   drawnBays,
   keptOnHostWall,
   moveOpening,
-  pointInPolygon,
+  sameElement,
   type Bay,
   type Opening,
   type OpeningSceneNode,
@@ -12,8 +12,9 @@ import {
   type Wall,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
-import { openingCorners, rawOpeningId } from './opening-geometry'
+import { rawOpeningId } from './opening-geometry'
 import { openingDragPosition } from './opening-drag'
+import type { ClickTargetAt } from './plan-click-target'
 import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
@@ -25,6 +26,8 @@ interface OpeningEditingDeps {
   session: EditorSession
   // The single editable opening under the select tool, or null when none is.
   selectedOpening: OpeningSceneNode | null
+  /** The element that a click at a point selects. */
+  clickTargetAt: ClickTargetAt
   viewport: Viewport
   /** A change of the tool or of the active floor discards a drag in progress. */
   scope: DragScope
@@ -72,13 +75,14 @@ function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
 }
 
 /**
- * The footprint drag of the single selected opening under the select tool: a press inside the
- * opening footprint takes it, each step moves it along its wall in the session, and the release
+ * The footprint drag of the single selected opening under the select tool: a press that a
+ * click would give to it takes it, each step moves it along its wall in the session, and the release
  * commits the move as one undo step. A step that a rule refuses says why over the plan.
  */
 export function useOpeningEditing({
   session,
   selectedOpening,
+  clickTargetAt,
   viewport,
   scope,
 }: OpeningEditingDeps): PlanDragHandlers {
@@ -88,10 +92,12 @@ export function useOpeningEditing({
     viewport,
     scope,
     // The press finds the document as committed, so the clamp holds against it for the whole drag.
-    grab: (press) =>
-      selectedOpening && pointInPolygon(press, openingCorners(selectedOpening))
+    grab: (press) => {
+      const target = clickTargetAt(press)
+      return selectedOpening && target && sameElement(target, selectedOpening.element)
         ? resolveMoveTarget(session.getProject(), selectedOpening)
-        : null,
+        : null
+    },
     step: moveStep,
     ...useDragRefusal(),
   }).handlers

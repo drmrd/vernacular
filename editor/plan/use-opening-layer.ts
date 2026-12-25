@@ -3,6 +3,7 @@ import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DrawableOpening } from './draw-opening'
 import { toDrawableOpenings } from './drawable-openings'
+import type { ClickTargetAt } from './plan-click-target'
 import { singleSelectedOpening } from './selected-opening'
 import { useOpeningTool } from './opening-tool-context'
 import { useOpeningEditing } from './use-opening-editing'
@@ -14,6 +15,10 @@ import type { Viewport } from './viewport'
 export interface OpeningLayerDeps {
   session: EditorSession
   graph: SceneGraph
+  /** The graph narrowed to the active edit layer, which the opening to edit comes from. */
+  selectableGraph: SceneGraph
+  /** The element that a click at a point selects. */
+  clickTargetAt: ClickTargetAt
   tool: ToolId
   viewport: Viewport
   selectedIds: ReadonlySet<string>
@@ -42,6 +47,8 @@ export interface OpeningLayer {
 export function useOpeningLayer({
   session,
   graph,
+  selectableGraph,
+  clickTargetAt,
   tool,
   viewport,
   selectedIds,
@@ -50,9 +57,9 @@ export function useOpeningLayer({
   activeFloorId,
 }: OpeningLayerDeps): OpeningLayer {
   const { placementType } = useOpeningTool()
-  const selectedOpening = singleSelectedOpening(tool, selectedIds, graph)
+  const selectedOpening = singleSelectedOpening(tool, selectedIds, selectableGraph)
   const scope = { tool, activeFloorId }
-  const editing = useOpeningEditing({ session, selectedOpening, viewport, scope })
+  const editing = useOpeningEditing({ session, selectedOpening, clickTargetAt, viewport, scope })
   const resizing = useOpeningResizing({
     session,
     selectedOpening,

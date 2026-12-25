@@ -10,8 +10,10 @@ import { useSelection, type EditorSession } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import { catchDistanceMm } from './catch-distance'
+import type { EditLayer } from '../tools/edit-layer-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
+import { isOnLayer } from './edit-layer-scope'
 import { useElementKinds } from './element-kinds-context'
 import {
   beginMoveDrag,
@@ -31,6 +33,8 @@ import type { Viewport } from './viewport'
 interface SelectionMoveDeps {
   session: EditorSession
   graph: SceneGraph
+  /** The active edit layer, which holds the selected elements of the other layers in place. */
+  layer: EditLayer
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
@@ -114,20 +118,22 @@ function moveCommands(
 }
 
 /**
- * The select-tool move-drag: a press on a selected entity begins a rigid drag of the whole
- * selection, a move shows a `translateElements` of the elements that can move in the session, and
- * the release commits it as one undo step. A step that a rule refuses says why over the plan. It sits beneath the endpoint and opening drags and above
- * the marquee. Inert under any tool but `select`.
+ * The select-tool move-drag: a press on a selected entity begins a rigid drag of the selected
+ * elements on the active edit layer, a move shows a `translateElements` of those that can move in
+ * the session, and the release commits it as one undo step. A step that a rule refuses says why
+ * over the plan. It sits beneath the endpoint and opening drags and above the marquee. Inert under
+ * any tool but `select`.
  */
 export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
-  const { viewport, preferences } = deps
+  const { layer, viewport, preferences } = deps
   const snap = useMoveSnapResolver(deps)
   const kinds = useElementKinds()
   const selection = useSelection()
   // The readout measures from the grab origin to the snapped point, so the chip shows the snapped
   // displacement the move uses, not the raw cursor distance.
   const step = ({ state }: SelectionDrag, at: Point): DragStep<SelectionDrag> => {
-    const elements = translatableElements(kinds, selection.getSelectedElements())
+    const onLayer = selection.getSelectedElements().filter(({ kind }) => isOnLayer(kind, layer))
+    const elements = translatableElements(kinds, onLayer)
     return {
       held: {
         state,

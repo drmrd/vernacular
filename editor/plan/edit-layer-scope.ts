@@ -1,5 +1,42 @@
-import { sceneGraphOf, type SceneGraph } from '../../core'
+import {
+  DIMENSION_KIND_ID,
+  FURNITURE_KIND_ID,
+  OPENING_KIND_ID,
+  ROOM_KIND_ID,
+  sceneGraphOf,
+  WALL_KIND_ID,
+  type SceneGraph,
+} from '../../core'
 import type { EditLayer } from '../tools/edit-layer-context'
+
+interface LayeredKind {
+  readonly kindId: string
+  /** The scene graph collection of the kind. */
+  readonly collection: 'walls' | 'rooms' | 'openings' | 'furniture' | 'dimensions'
+  /** The one layer, besides `'all'`, that the kind is on. */
+  readonly layer: EditLayer
+}
+
+/** The kinds that the edit layers divide among them. Every other kind is on every layer. */
+const LAYERED_KINDS: readonly LayeredKind[] = [
+  { kindId: WALL_KIND_ID, collection: 'walls', layer: 'walls' },
+  // Rooms are wall-derived regions, so keep them selectable with the walls: naming a
+  // room or setting its style is structural work alongside the walls.
+  { kindId: ROOM_KIND_ID, collection: 'rooms', layer: 'walls' },
+  { kindId: OPENING_KIND_ID, collection: 'openings', layer: 'openings' },
+  { kindId: FURNITURE_KIND_ID, collection: 'furniture', layer: 'furniture' },
+  { kindId: DIMENSION_KIND_ID, collection: 'dimensions', layer: 'annotations' },
+]
+
+/** The layered kinds that the edit layer leaves visible but inert. */
+function kindsOffLayer(layer: EditLayer): readonly LayeredKind[] {
+  return LAYERED_KINDS.filter((kind) => layer !== 'all' && kind.layer !== layer)
+}
+
+/** True when elements of the kind can be selected and dragged under the edit layer. */
+export function isOnLayer(kindId: string, layer: EditLayer): boolean {
+  return !kindsOffLayer(layer).some((kind) => kind.kindId === kindId)
+}
 
 /**
  * Narrow a scene graph to only the active edit layer's selectable collections.
@@ -13,18 +50,9 @@ import type { EditLayer } from '../tools/edit-layer-context'
  * `'all'` layer preserves today's behavior by returning the scene unchanged.
  */
 export function scopeSceneToLayer(scene: SceneGraph, layer: EditLayer): SceneGraph {
-  switch (layer) {
-    case 'all':
-      return scene
-    case 'walls':
-      // Rooms are wall-derived regions, so keep them selectable here: naming a
-      // room or setting its style is structural work alongside the walls.
-      return sceneGraphOf({ ...scene, openings: [], dimensions: [], furniture: [] })
-    case 'openings':
-      return sceneGraphOf({ ...scene, walls: [], rooms: [], dimensions: [], furniture: [] })
-    case 'furniture':
-      return sceneGraphOf({ ...scene, walls: [], rooms: [], openings: [], dimensions: [] })
-    case 'annotations':
-      return sceneGraphOf({ ...scene, walls: [], rooms: [], openings: [], furniture: [] })
+  if (layer === 'all') {
+    return scene
   }
+  const emptied = Object.fromEntries(kindsOffLayer(layer).map(({ collection }) => [collection, []]))
+  return sceneGraphOf({ ...scene, ...emptied })
 }
