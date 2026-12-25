@@ -29,15 +29,20 @@ const L_OUTLINE: Point[] = [
   { x: 0, y: 5000 },
 ]
 
+const CROWDED_L_ROOM = {
+  shape: 'L room with its centroid beside the inner corner',
+  room: { ...roomWithin(wallsAround('ell', L_OUTLINE), [], PROBE), name: 'Living room' },
+  centroid: { x: 1937.5, y: 1937.5 },
+  freePoint: { x: 1000, y: 3443 },
+  zoomThatFitsAtCentroid: 3,
+}
+
+/** A zoom at which the floor at the centroid of the L room holds its name and not its area. */
+const NAME_ONLY_AT_CENTROID_SCALE = 1.5
+
 /** Rooms whose centroid is on the floor, but with a wall or a stack close beside it. */
 const CROWDED_ROOMS = [
-  {
-    shape: 'L room with its centroid beside the inner corner',
-    room: { ...roomWithin(wallsAround('ell', L_OUTLINE), [], PROBE), name: 'Living room' },
-    centroid: { x: 1937.5, y: 1937.5 },
-    freePoint: { x: 1000, y: 3443 },
-    zoomThatFitsAtCentroid: 3,
-  },
+  CROWDED_L_ROOM,
   {
     shape: 'room with a stack beside its centroid',
     room: {
@@ -77,6 +82,16 @@ describe('the plan label of a room with a crowded centroid', () => {
       expect(linesOffTheFloor(room, DEFAULT_VIEWPORT)).toEqual([])
     },
   )
+
+  it('moves to free floor for both lines when the centroid holds only the name', () => {
+    const { room, freePoint } = CROWDED_L_ROOM
+    const viewport = { scale: NAME_ONLY_AT_CENTROID_SCALE }
+
+    const painted = paintedLines(room, viewport)
+
+    expect(painted).toEqual(twoLinesAt(freePoint, [room.name, areaTextOf(room)], viewport))
+    expect(linesOffTheFloor(room, viewport)).toEqual([])
+  })
 
   it.each(CROWDED_ROOMS)(
     'stays at the centroid at a zoom where both lines fit there ($shape)',
