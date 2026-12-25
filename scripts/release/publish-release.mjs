@@ -40,7 +40,15 @@ function publishPullRequest({ number, mergeCommit }, { github, git, repository, 
     readFile: (path) => git.readFileAt(mergeCommit, path),
     repository,
   })
-  github.publishRelease({ tag, commit: mergeCommit, notes, fullList })
+  const { published, tagCommit } = github.findRelease(tag)
+  if (tagCommit !== undefined && tagCommit !== mergeCommit) {
+    throw new Error(
+      `The tag ${tag} is on commit ${tagCommit}, not on ${mergeCommit}, the merge commit of pull request #${number}`,
+    )
+  }
+  if (!published) {
+    github.publishRelease({ tag, commit: mergeCommit, notes, fullList })
+  }
   github.markReleased(number)
-  log(`Published ${tag} from pull request #${number}`)
+  log(published ? `${tag} is already published` : `Published ${tag} from pull request #${number}`)
 }
