@@ -227,7 +227,9 @@ The command handlers hold the rules (ADR-0179). Each refusal has its own message
    in the record, and nothing is drawn for it (section 4.4).
 
 A change to a bay is refused only for a rule that the change breaks or breaks further. A bay that
-another edit left in a bad place can still be edited.
+another edit left in a bad place can still be edited. The same holds for a facet window that a resize
+left too wide or off its facet: its height, type, and sill can change, and it can be made narrower in
+steps (ADR-0323).
 
 The opening rules gain the mirror of rule 6: an opening cannot be placed, moved, or widened into
 the span of a bay. A dragged opening stops at a bay as it stops at a neighboring opening, and one
@@ -533,11 +535,18 @@ The window fields follow. A facet picker names the facets as the size fields do 
 them from the left). For the picked facet the inspector has a window switch, the window type, the
 width (empty means the window fills the facet), the height, the sill height, and the position.
 The position is the distance from the left end of the facet to the near edge of the window, along
-the chosen face. A separate group holds the default window of the bay (type, height, sill height,
-and jamb) with the action that applies it to all facets.
+the chosen face. It is read from the window as drawn, so a window that was moved or narrowed to fit
+shows where it is. The stored width and offset stay. A typed position sets the offset of the drawn
+window, and the field is blank when the facet draws none. A separate group holds the default window
+of the bay (type, height, sill height, and jamb) with the action that applies it to all facets.
 
 The last fields are the type, the support, and the head height. Lengths show in the units of the
-project. A value that a rule refuses leaves the bay as it was and shows the message of the rule.
+project. A value that a rule refuses leaves the bay as it was and shows the message of the rule. A
+length typed for a bow that no size of the bow reads within 1 mm is refused with "No bow window on
+this wall can have that size".
+
+A bay of a type that is not registered opens in the inspector as a canted bay, as it is laid out. The
+type list shows its stored id until another type is chosen (ADR-0323).
 
 ## 10. The Bay window tool
 

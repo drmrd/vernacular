@@ -1,0 +1,154 @@
+---
+slug: decisions/ADR-0323-how-porch-arms-bay-windows-chimney-stacks-and-eave-boxes-behave-at-their-limits
+title: 'ADR-0323: How porch arms, bay windows, chimney stacks, and eave boxes behave at their limits'
+type: decision
+tags: [porches, bays, chimneys, roofs, derived-geometry, editor, inspector, snapping]
+related:
+  [
+    decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
+    decisions/ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes,
+    decisions/ADR-0269-a-gable-end-notice-names-the-wall-by-the-compass-side-it-faces,
+    decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
+    decisions/ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle,
+    decisions/ADR-0288-a-new-chimney-stack-snaps-flush-to-a-wall-face-and-r-turns-it-square-to-its-room,
+    decisions/ADR-0291-a-box-gutter-is-a-lined-trough-set-into-the-top-of-a-roof-along-an-eave-edge,
+  ]
+sourceFiles:
+  [
+    docs/plans/2026-12-24-correct-porches-bays-and-chimneys.md,
+    docs/specs/2026-12-04-roofs-and-porches.md,
+    docs/specs/2026-12-11-porch-views.md,
+    docs/specs/2026-12-18-bay-and-bow-windows.md,
+    docs/specs/2026-12-18-l-shaped-and-wrap-around-porches.md,
+    core/porch/porch-arm.ts,
+    core/porch/starting-porch.ts,
+    core/bay/bay-default-glazing.ts,
+    core/bay/bay-from-face-measure.ts,
+    core/bay/bay-window-rules.ts,
+    core/chimney/chimney-turn.ts,
+    core/chimney/chimney-wall-snap.ts,
+    core/chimney/wall-face-lines.ts,
+    core/roof/roof-eaves.ts,
+    core/roof/roof-notices.ts,
+    editor/elements/bay/bay-window-position.ts,
+    editor/elements/porch/use-porch-arm-tool.ts,
+    engine/scene/roof-gable-builder.ts,
+    engine/scene/roof-gutter-inset.ts,
+  ]
+status: current
+updated: 2026-12-24
+---
+
+# ADR-0323: How porch arms, bay windows, chimney stacks, and eave boxes behave at their limits
+
+## Status
+
+Accepted. The project owner has not ruled on any of these decisions. Each one is a default and can
+change.
+
+## Context
+
+Fourteen defects of porches, bays, chimneys, and roof edges were confirmed on 24 December 2026.
+Each part works in the plain case and fails at an edge of its range: a porch that stands at an
+angle, a bow on a thick wall, a stack in a sharp corner, an eave that its neighbors cut off. Some of
+these cases had no written rule. Others had a rule that covered less than it should. Three of them
+are open issues (#1298, #1637, #1738).
+
+No correction changes the plan file.
+
+## Decision
+
+### Porches
+
+1. **An arm runs in the directions of its porch.** An arm that is not square to the porch can never
+   give a right-angled outline, so the rectangle of "Add arm" always takes the direction of the
+   porch's longest side. The wall face under a corner sets where the corner is and no longer sets
+   the direction. The corners also snap to the outline of the porch. A first corner on it says "Arm
+   corner set on an edge of the porch".
+2. **An arm that misses the porch says so at any angle.** Core refuses such a rectangle with "An arm
+   must touch the porch", whatever its direction.
+3. **An arm on a shed porch gives the roof edges that drawing the same outline gives.** A porch
+   reads as a shed when an open edge that meets the house has a gable. An edge keeps its kind if it
+   stays on its line and the user had changed that kind from the starting one. Every other open edge
+   takes the kind that a new shed porch with this outline would have. Hip porches and porches with a
+   front gable keep the rule they have: an edge that survives keeps its kind.
+
+### Bays
+
+4. **A bow that no size can match is refused.** The inspector types lengths at a wall face and
+   solves for the stored size. When the solved bow reads more than 1 mm away from the typed length,
+   the field says "No bow window on this wall can have that size" and the bay stays as it was.
+5. **A window that no longer fits can still be edited.** The window rules are judged as the bay
+   rules are: a change is refused when it breaks a rule that the window kept, or breaks one further.
+   A window that is too wide for its facet may get another height, type, or sill, or be made
+   narrower in steps.
+6. **The position field reads the window that is drawn.** The stored width and offset stay, so a
+   wider bay brings the window back. A typed position sets the offset of the drawn window. When the
+   drawn window has no room to move, another position is refused. When nothing is drawn, the field
+   is blank.
+7. **A bay of an unknown type can be selected.** The layout already treats it as a canted bay, so
+   the inspector does too. The type list shows the stored id as its current entry. Commands that
+   need the type still refuse it.
+8. **The facet picker never names a facet that is gone.** When the count drops, the picker shows
+   the last facet that is left.
+
+### Chimneys
+
+9. **A stack snaps to the walls as drawn.** The tool reads the network of the floor with its bays.
+   The faces of the facets catch the stack, the open stretch of the host wall does not, and the R
+   key takes its stops from the room with the bay in it.
+10. **In a sharp corner the stack moves out until it fits.** Below 90 degrees the far side of the
+    stack would stand inside the other wall. The stack moves along its own face by its depth divided
+    by the tangent of the angle, less where the other wall is too short to be in the way. A default
+    stack of 610 by 610 mm in a 60 degree corner has its center 657 mm from the corner, measured
+    along the face. From 90 degrees up, nothing changes.
+
+### Roof edges
+
+11. **An eave box is closed wherever the roof stops.** Each side of the soffit gets an upright face
+    up to the roof surface when it lies on the outset line of a gable or an abutting edge, or on the
+    plate line beyond the ends of the wall. The eave line keeps its fascia, and a hip that two eaves
+    share stays open inside the box. A truncated eave keeps its level soffit at the usual height,
+    has no fascia, and is closed at its sides. This settles the design question of #1298.
+12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
+    with a gable on the next edge. When both walls have the same bottom and top at the corner, their
+    faces end where they cross and no end face is drawn there. Otherwise each wall keeps its square
+    end.
+13. **The back of a gutter lining stands 1 mm inside the trough.** The front and the ends already
+    did. When the gutter is as wide as the overhang, the back lies in the plane of the house wall
+    and the two faces fight. The rule is the same for every width.
+
+### Notices
+
+14. **A gable wall that shares its line with another does not raise the notice.** Two bodies whose
+    gables stand on one line and face one way draw one wall between them, and the upper part of it
+    starts above the plate by design. The notice stays for a gable that comes out of another roof.
+15. **The porch inspector says when the ground hides the deck.** Until now it spoke only of steps
+    without risers. The notice now stands in the deck fields of any porch whose deck is at or below
+    the ground: "The deck is at or below the ground, so the ground hides it. Lower the ground level in
+    the Site settings." With steps it adds "The steps have no risers."
+
+## Alternatives considered
+
+- **Turn the arm to the wall face it touches.** This is what the tool did. It works only where the
+  face runs with the porch, and there it gives the same result as decision 1.
+- **Give every edge of a shed porch its starting kind when an arm is added.** Simpler, but it
+  drops a kind that the user chose for an edge the arm does not touch.
+- **Store the nearest bow that can be built.** The field would then show a length nobody typed. The
+  other bay fields refuse, and so does this one.
+- **Move the soffit of a truncated eave up to the roof edge.** The soffit would step at the corner
+  where it meets the next eave.
+- **Raise the ground floor of a new project so that a porch deck shows.** On a flat site the levels
+  of the building should change and not the ground (#1637). Today nothing is drawn below a raised
+  ground floor except the floor band of its rooms, so the house would float. That part of #1637
+  waits for a foundation.
+
+## Consequences
+
+- `chimneyTurnStops` and `wallFaceLines` take a floor and not a list of walls.
+- Existing projects draw a few more faces: the ends of eave boxes at walls and at truncated eaves.
+  Scene pictures with such an eave change.
+- A porch that got the wrong roof edges from an earlier arm keeps them. They are stored values, and
+  the roof side buttons of the porch inspector can change them.
+- A stack placed just past the snap radius of a sharp corner can still reach into the next wall, as
+  ADR-0288 allows.

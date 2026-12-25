@@ -153,8 +153,9 @@ numbered in outline order and then by position: "South steps 1" and "South steps
 which applies ADR-0269). The name shows as text over the fields of the flight (ADR-0293).
 
 The inspector also carries the notice of section 12.4 of the roofs and porches spec, for a porch
-whose deck is at or below the grade while it has steps. It shows when a flight has no riser. The
-proposed text is "The deck is at or below the ground, so these steps have no risers".
+whose deck is at or below the grade. It stands with the deck fields, whether or not the porch has
+steps: "The deck is at or below the ground, so the ground hides it. Lower the ground level in the
+Site settings." For a porch with steps it ends with "The steps have no risers." (ADR-0323).
 
 ### 3.5 Moving and resizing
 

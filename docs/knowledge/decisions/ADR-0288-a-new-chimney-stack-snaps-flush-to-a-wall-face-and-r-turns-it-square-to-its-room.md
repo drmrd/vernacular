@@ -39,7 +39,7 @@ sourceFiles:
     editor/paint/entity-surface.ts,
   ]
 status: current
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # ADR-0288: A new chimney stack snaps flush to a wall face, and R turns it square to its room
@@ -60,6 +60,10 @@ Note of 22 December 2026, for issue #1459: commands no longer merge (see
 [[ADR-0282-undo-steps-record-replaced-slices-and-transactions-replace-coalescing]]). A run of turns
 is still one undo step, now recorded through the key-run helper in `editor/plan/key-run.ts`. A
 change of a stack no longer names a gesture, and two typed angles in a row are two undo steps.
+
+Note of 24 December 2026: the snap and the turn read the walls of the floor with its bays, and in a
+corner sharper than 90 degrees the stack moves out along its face until it fits (see
+[[ADR-0323-how-porch-arms-bay-windows-chimney-stacks-and-eave-boxes-behave-at-their-limits]]).
 
 ## Context
 

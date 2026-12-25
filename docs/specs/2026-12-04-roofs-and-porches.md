@@ -403,11 +403,10 @@ that lie within 0.1 mm of each other, and that no eave plane tells apart in heig
 corner.
 
 The known limits are these. Where the outset lines of an eave's neighbors meet before its own outset line, the
-eave is truncated: it gets a level soffit and no fascia. At a near-straight corner between two
-different overhangs, the larger overhang is trimmed, because the footprint stays convex. Issue
-#1297 tracks the limits of the roof geometry, and #1298 tracks the design of the truncated eave. The
-supported extent is a limit too: geometry is derived only inside the square of 1,000,000 mm around
-the origin.
+eave is truncated: it gets a level soffit, closed at its sides, and no fascia (ADR-0323). At a
+near-straight corner between two different overhangs, the larger overhang is trimmed, because the
+footprint stays convex. Issue #1297 tracks the limits of the roof geometry. The supported extent is a
+limit too: geometry is derived only inside the square of 1,000,000 mm around the origin.
 
 For a convex outline this one rule gives every simple form:
 
@@ -425,7 +424,10 @@ by a half-plane".
 
 The eave of a body is boxed. The soffit is level, at the height
 `h0 - p * overhang - roofThickness()`, and a fascia closes the gap between the soffit and the roof
-surface. The rake overhang is a plain sheet with a sloped underside.
+surface. The box is closed at its sides too. A side of the soffit gets an upright face up to the roof
+surface where it lies on the outset line of a gable or an abutting edge, or on the plate line beyond
+the ends of the eave's own edge. A hip that two eaves share stays open inside the box (ADR-0323). The
+rake overhang is a plain sheet with a sloped underside.
 
 An eave with a box gutter has a trough cut into the top of that box. The trough runs between the
 eave line and a back line, which lies the smaller of the gutter's `width` and the overhang in from
@@ -1023,9 +1025,10 @@ add one.
 - A roof edge that has left its wall (section 7.1).
 - A plate height below the wall height.
 - A gable-end wall that shows above a roof it should die into, which means the inner end of a
-  cross gable reaches too far.
+  cross gable reaches too far. A gable that shares its line and its facing with the gable of another
+  body is one wall with it and gives no notice (ADR-0323).
   The notice names the wall by the compass side it faces (ADR-0269).
-- A porch whose deck is at or below grade while it has steps.
+- A porch whose deck is at or below grade, with or without steps (ADR-0323).
 - A chimney with no roof over it.
 
 ## 13. Period presets
