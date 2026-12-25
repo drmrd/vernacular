@@ -178,3 +178,22 @@ describe.each(WEST_AND_EAST)('narrowing the $id piled up with another', ({ id, o
     expectRefusedFor(piledUp(), command, other)
   })
 })
+
+/** Two windows of 1500 that a wall of 1200 draws over the whole of its length. */
+const widerThanTheWall = () =>
+  shortened(
+    [
+      { ...windowAt('west-window', 3000), width: 1500 },
+      { ...windowAt('east-window', 4300), width: 1500 },
+    ],
+    1200,
+  )
+
+describe.each(WEST_AND_EAST)('the $id that is wider than its wall', ({ id }) => {
+  it('can be made narrower while it is still wider than its wall', () => {
+    const { project, dispatcher } = widerThanTheWall()
+
+    expect(dispatcher.dispatch(resizedTo(id, 1300)).status).toBe('applied')
+    expect(openingsOf(project).find((opening) => opening.id === id)!.width).toBe(1300)
+  })
+})
