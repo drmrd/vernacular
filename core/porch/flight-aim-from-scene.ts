@@ -30,8 +30,8 @@ function pointOnRay(aim: SceneAim, distance: number): Vector3 {
 }
 
 /**
- * The mean of the deck's outline corners at the deck top (the floor elevation less the deck drop),
- * in world millimeters: a rough middle that sets only the float distance.
+ * The centroid of the deck's area at the deck top (the floor elevation less the deck drop), in
+ * world millimeters: a rough middle that sets only the float distance.
  */
 function deckMiddle({ porch, context }: SceneAimSetting): Vector3 {
   const middle = polygonCentroid(porch.outline.map((edge) => edge.start))

@@ -9,10 +9,13 @@ import {
   pointsCoincide,
   snapPointToDerivedGrid,
 } from './tolerance'
-import { dot, shift, subtract, unit } from './vector'
+import { crossProduct, dot, shift, subtract, unit } from './vector'
 
 /** Fewer vertices than this cannot bound an area, so they pass through unchanged. */
 const MINIMUM_POLYGON_VERTICES = 3
+
+/** The centroid of a triangle is the sum of its corners divided by this. */
+const TRIANGLE_CORNERS = 3
 
 /** An infinite line expressed as a point on it and a (non-unit) direction. */
 interface Line {
@@ -59,7 +62,7 @@ export function isDegeneratePolygon(points: readonly Point[]): boolean {
 }
 
 /** Arithmetic mean of the polygon vertices; the empty polygon yields the origin. */
-export function polygonCentroid(polygon: readonly Point[]): Point {
+function meanOfCorners(polygon: readonly Point[]): Point {
   if (polygon.length === 0) {
     return { x: 0, y: 0 }
   }
@@ -68,6 +71,29 @@ export function polygonCentroid(polygon: readonly Point[]): Point {
     y: 0,
   })
   return { x: sum.x / polygon.length, y: sum.y / polygon.length }
+}
+
+/**
+ * Centroid of the area of a polygon of either winding; one that bounds no usable area yields the
+ * mean of its corners. The sums run relative to the first corner and divide once at the end, so
+ * whole coordinates far from the origin lose no precision.
+ */
+export function polygonCentroid(polygon: readonly Point[]): Point {
+  const origin = polygon[0]
+  if (origin === undefined || isDegeneratePolygon(polygon)) return meanOfCorners(polygon)
+  const corners = polygon.map((corner) => subtract(corner, origin))
+  let doubleArea = 0
+  let momentX = 0
+  let momentY = 0
+  for (const [index, current] of corners.entries()) {
+    const next = corners[(index + 1) % corners.length] ?? current
+    const doubleTriangleArea = crossProduct(current, next)
+    doubleArea += doubleTriangleArea
+    momentX += doubleTriangleArea * (current.x + next.x)
+    momentY += doubleTriangleArea * (current.y + next.y)
+  }
+  const divisor = TRIANGLE_CORNERS * doubleArea
+  return { x: origin.x + momentX / divisor, y: origin.y + momentY / divisor }
 }
 
 /** True when `point` lies on the segment from `a` to `b` (collinear and within the span). */
