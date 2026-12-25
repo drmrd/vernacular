@@ -79,6 +79,14 @@ export function keptOnHostWall<Stretch extends OpeningStretch>(
   return { ...opening, ...clampedOpeningPlacement(opening.position, opening.width, wallLength) }
 }
 
+/** The openings where the floor draws them, in order: each kept on its host wall. */
+export function openingsAsDrawn<Stretch extends OpeningStretch>(
+  openings: readonly Stretch[],
+  walls: readonly Wall[],
+): Stretch[] {
+  return openings.map((opening) => keptOnHostWall(opening, walls))
+}
+
 /** How far the opening reaches past an end of its host wall, or 0 when it lies within the wall. */
 export function reachPastHostWall(opening: OpeningStretch, walls: readonly Wall[]): number {
   const kept = keptOnHostWall(opening, walls)

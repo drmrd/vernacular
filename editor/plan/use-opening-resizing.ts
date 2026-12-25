@@ -1,7 +1,6 @@
 import {
   clampOpeningResizeJamb,
   distance,
-  keptOnHostWall,
   MIN_OPENING_WIDTH_MM,
   pathEnd,
   pathStart,
@@ -19,7 +18,7 @@ import {
 import type { EditorSession } from '../../bridge'
 import { lengthReadout, type DragReadout } from './drag-readout'
 import { projectPointOntoWall, rawOpeningId } from './opening-geometry'
-import { floorBays, floorOpenings, floorWalls } from './opening-inspector-context'
+import { floorBays, floorOpenings } from './opening-inspector-context'
 import {
   computeOpeningResize,
   pickOpeningResizeHandle,
@@ -73,30 +72,26 @@ interface JambDrag {
   node: OpeningSceneNode
   hostWall: WallSceneNode
   edge: OpeningResizeEdge
-  // The opening where its wall holds it, and its floor's openings and bays, captured at grab time
-  // so the live resize can clamp the jamb against same-wall neighbors. The press can apply a typed
-  // width first, so the opening can differ from the node.
+  // The dragged opening and its floor's openings and bays, where the floor draws them, captured at
+  // grab time so the live resize can clamp the jamb against same-wall neighbors. The press can
+  // apply a typed width first, so the opening can differ from the node.
   opening: Opening
   siblings: readonly Opening[]
   bays: readonly Bay[]
   readout?: DragReadout
 }
 
-// The opening of the node as the project has it now, with the openings and bays on its floor;
-// null when the floor or opening is gone.
+// The opening of the node as the project has it now, with the openings and bays on its floor, all
+// where the floor draws them; null when the floor or opening is gone.
 function resolveResizeTarget(
   project: Readonly<Project>,
   node: OpeningSceneNode,
 ): Pick<JambDrag, 'opening' | 'siblings' | 'bays'> | null {
-  const { floorId } = node
-  const siblings = floorOpenings(project, floorId)
+  const siblings = floorOpenings(project, node.floorId)
   const opening = siblings.find((candidate) => candidate.id === rawOpeningId(node))
-  if (opening === undefined) return null
-  return {
-    opening: keptOnHostWall(opening, floorWalls(project, floorId)),
-    siblings,
-    bays: floorBays(project, floorId),
-  }
+  return opening === undefined
+    ? null
+    : { opening, siblings, bays: floorBays(project, node.floorId) }
 }
 
 // The clamped, snapped resize for the cursor: project the cursor onto the host wall to

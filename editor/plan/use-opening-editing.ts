@@ -3,6 +3,7 @@ import {
   drawnBays,
   keptOnHostWall,
   moveOpening,
+  openingsAsDrawn,
   type Bay,
   type Opening,
   type OpeningSceneNode,
@@ -40,8 +41,8 @@ interface MoveTarget {
   // The opening where its wall holds it, which is where the plan draws it.
   opening: Opening
   hostWall: Wall
-  // The openings and the drawn bays on the dragged opening's floor, used to clamp the move against
-  // same-wall neighbors; `clampOpeningMove` filters by host wall and id.
+  // The openings and the bays of the dragged opening's floor, where the floor draws them, used to
+  // clamp the move against same-wall neighbors; `clampOpeningMove` filters by host wall and id.
   siblings: readonly Opening[]
   bays: readonly Bay[]
 }
@@ -60,7 +61,7 @@ function resolveMoveTarget(project: Readonly<Project>, node: OpeningSceneNode): 
     node,
     opening: keptOnHostWall(opening, [hostWall]),
     hostWall,
-    siblings: floor.openings,
+    siblings: openingsAsDrawn(floor.openings, floor.walls),
     bays: drawnBays(floor),
   }
 }

@@ -891,6 +891,7 @@ export {
   deriveOpeningGeometry,
   keptOnHostWall,
   openingFootprint,
+  openingsAsDrawn,
   MIN_OPENING_WIDTH_MM,
 } from './topology/openings'
 export type { OpeningSurroundings } from './topology/opening-room'

@@ -3,6 +3,7 @@ import {
   entranceOf,
   entranceRoleOf,
   OPENING_NODE_PREFIX,
+  openingsAsDrawn,
   type Bay,
   type EntranceRole,
   type Opening,
@@ -22,10 +23,13 @@ export function openingWallHasOneRoomSide(graph: SceneGraph, openingId: string):
   return node?.roomSide !== undefined
 }
 
-// The openings on the given floor, or an empty list when the floor is gone; handed to
-// the opening inspector so a widened opening slides clear of same-wall neighbors.
+/**
+ * The openings of the given floor where it draws them, or an empty list when the floor is gone. A new
+ * or a changed opening has to stay clear of them.
+ */
 export function floorOpenings(project: Readonly<Project>, floorId: string): readonly Opening[] {
-  return project.floors.find((floor) => floor.id === floorId)?.openings ?? []
+  const openings = project.floors.find((floor) => floor.id === floorId)?.openings ?? []
+  return openingsAsDrawn(openings, floorWalls(project, floorId))
 }
 
 /** The walls on the given floor, which its openings have to stay on. */

@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
 import { neighborEdgeLimits, type HostedSpan } from '../model/opening-overlap'
 import type { Wall } from '../model/types'
-import { keptOnHostWall } from './openings'
+import { keptOnHostWall, openingsAsDrawn } from './openings'
 
 /** What an opening shares its floor with, as far as its place on its wall goes. */
 export interface OpeningSurroundings {
@@ -27,7 +27,7 @@ export function roomOfOpening(
   { walls, openings, bays }: OpeningSurroundings,
 ): WallRoom {
   const { leftLimit, rightLimit } = neighborEdgeLimits(keptOnHostWall(opening, walls), [
-    ...openings,
+    ...openingsAsDrawn(openings, walls),
     ...bays,
   ])
   const hostWall = walls.find((wall) => wall.id === opening.hostWallId)
