@@ -28,7 +28,8 @@ function endSideAngleBesideStart(bay: Bay, measure: 'startSide' | 'sides'): numb
 
 /**
  * Sizes the bow can take settle within a few steps. A typed value that no size of the bow reads
- * never settles, so the solve stops here and returns its last step for the bay rules to refuse.
+ * never settles, so the solve stops here. Its last step can be a bow that the bay rules accept but
+ * that does not read the typed value, which `bayFromTypedMeasure` refuses.
  */
 const BOW_SOLVE_STEPS = 100
 
