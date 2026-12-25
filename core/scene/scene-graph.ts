@@ -151,7 +151,7 @@ export interface UnderlaySceneNode extends ElementSceneNode {
   visible: boolean
 }
 
-export interface OpeningSceneNode extends ElementSceneNode {
+export interface OpeningSceneNode extends ElementSceneNode, Pick<Opening, 'sill' | 'lintel'> {
   kind: 'opening'
   /** ElementType id, category 'opening'. */
   type: string
@@ -314,6 +314,8 @@ export function deriveOpeningNode(
     orientation: opening.orientation,
     ...(opening.entrance === true ? { entrance: true } : {}),
     ...(projection === undefined ? {} : { projection }),
+    ...(opening.sill && { sill: opening.sill }),
+    ...(opening.lintel && { lintel: opening.lintel }),
   }
 }
 
