@@ -29,6 +29,7 @@ import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawStair } from './draw-stair'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-underlay'
+import { LABEL_FONT_SIZE_PX, LABEL_LINE_HEIGHT_PX } from './label-constants'
 import { jambThicknessFor } from './opening-jamb-thickness'
 import { openingCorners, openingJambs } from './opening-geometry'
 import { inSelectedElement, selectedStretchFaces } from './selected-open-stretches'
@@ -168,10 +169,9 @@ const SNAP_MARKER_LINE_WIDTH = PLAN_INK_OVERLAY_WIDTH
 const ENDPOINT_HANDLE_RADIUS_PX = 5
 // The marquee is a hairline box around a drag, not ink on the plan: annotation weight.
 const MARQUEE_LINE_WIDTH = PLAN_INK_WIDTH.annotation
-const LABEL_FONT = '12px sans-serif'
+const LABEL_FONT = `${LABEL_FONT_SIZE_PX}px sans-serif`
 const LABEL_TEXT_ALIGN = 'center' as const
 const LABEL_TEXT_BASELINE = 'middle' as const
-const LABEL_LINE_HEIGHT = 14
 
 // The canvas palette for this draw, from the options or the warm default.
 function paletteOf(options: DrawPlanOptions): PlanPalette {
@@ -651,7 +651,7 @@ function drawRoomLabels(ctx: PlanDrawingContext, options: DrawPlanOptions): void
   })
   rooms.forEach((room, index) => {
     const layout = layouts[index]
-    if (layout === undefined || layout.kind === 'hidden') return
+    if (layout === undefined) return
     drawRoomLabel(ctx, room, {
       viewport: options.viewport,
       preferences: roomLabels.preferences,
@@ -801,8 +801,8 @@ export function drawRoomLabel(
     ctx.fillText(content.name, anchor.x, anchor.y)
     return
   }
-  ctx.fillText(content.name, anchor.x, anchor.y - LABEL_LINE_HEIGHT / 2)
-  ctx.fillText(content.area, anchor.x, anchor.y + LABEL_LINE_HEIGHT / 2)
+  ctx.fillText(content.name, anchor.x, anchor.y - LABEL_LINE_HEIGHT_PX / 2)
+  ctx.fillText(content.area, anchor.x, anchor.y + LABEL_LINE_HEIGHT_PX / 2)
 }
 
 /** Paint a ring marker at the snapped point so the user sees where the next click lands. */
