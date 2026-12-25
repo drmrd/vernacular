@@ -109,6 +109,26 @@ describe('RoomSubPurposeEditor when the focus leaves the field', () => {
     expect(dispatch).toHaveBeenCalledTimes(1)
   })
 
+  it('stores a second edit that returns to the shown text after Enter stored the first', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    renderEditor(SEEDED_SUB_PURPOSE, dispatch)
+
+    const input = screen.getByLabelText('Sub-purpose')
+    await user.clear(input)
+    await user.type(input, `${ENTERED_SUB_PURPOSE}{Enter}`)
+    await user.clear(input)
+    await user.type(input, SEEDED_SUB_PURPOSE)
+    await user.tab()
+
+    const expected = setRoomSubPurpose(TARGET, SEEDED_SUB_PURPOSE)
+    expect(dispatch).toHaveBeenCalledTimes(2)
+    expect(dispatch.mock.calls[1]?.[0]).toMatchObject({
+      type: expected.type,
+      params: expected.params,
+    })
+  })
+
   it.each([
     { field: 'a filled field', subPurpose: SEEDED_SUB_PURPOSE },
     { field: 'an empty field', subPurpose: undefined },
