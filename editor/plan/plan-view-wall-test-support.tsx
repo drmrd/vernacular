@@ -1,7 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
-import { createActiveFloorStore, type EditorSession } from '../../bridge'
-import { createEmptyProject, createFloor, createWall, type Point, type Wall } from '../../core'
+import { createActiveFloorStore, type ActiveFloorStore, type EditorSession } from '../../bridge'
+import {
+  createEmptyProject,
+  createFloor,
+  createWall,
+  removeFloor,
+  type Point,
+  type Wall,
+} from '../../core'
 import { createEditorSession } from '../../session/testing'
 import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
 import { PlanHarness } from './plan-view-wall-harness-test-support'
@@ -64,6 +71,20 @@ function wallQueries(session: EditorSession) {
   }
 }
 
+function floorControls(session: EditorSession, activeFloor: ActiveFloorStore) {
+  return {
+    changeFloor() {
+      act(() => activeFloor.setActiveFloorId(UPPER))
+    },
+    removeUpperFloor() {
+      act(() => {
+        session.dispatch(removeFloor(UPPER))
+      })
+    },
+    activeFloorId: () => activeFloor.getActiveFloorId(),
+  }
+}
+
 /** Mounts the whole plan under the wall tool on a ground floor holding `walls`. */
 export function mountPlan(walls: Wall[] = [hostWall()]) {
   const session = createEditorSession(projectWith(walls))
@@ -99,9 +120,7 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
     changeTool(tool: ToolId = 'select') {
       act(() => tools?.setTool(tool))
     },
-    changeFloor() {
-      act(() => activeFloor.setActiveFloorId(UPPER))
-    },
+    ...floorControls(session, activeFloor),
     unmount,
   }
 }
