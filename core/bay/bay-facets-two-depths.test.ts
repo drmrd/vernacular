@@ -104,8 +104,8 @@ describe('a canted bay with two depths', () => {
     expect(frontLength(southBay({ width, endDepth: 700 }))).toBeCloseTo(100, DIGITS)
   })
 
-  it('has a negative front length when the sides cross before the front', () => {
-    expect(frontLength(southBay({ width: 1500, endDepth: 1000 }))).toBeCloseTo(-412.311, DIGITS)
+  it('has a front length of minus the overlap when the sides cross before the front', () => {
+    expect(frontLength(southBay({ width: 1500, endDepth: 1000 }))).toBeCloseTo(-100, DIGITS)
   })
 })
 

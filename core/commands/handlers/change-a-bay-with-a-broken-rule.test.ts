@@ -130,6 +130,13 @@ describe('a bay that breaks a size rule', () => {
     expect(bayAfter({ bay: narrow }, change({ width: 550 }))?.width).toBe(550)
   })
 
+  it('with two depths and crossed sides can be changed so that the sides overlap less', () => {
+    // The sides take 600 + 1000 of a width of 1500, and then 550 + 1000.
+    const crossed = sampleBay({ width: 1500, endDepth: 1000 })
+
+    expect(bayAfter({ bay: crossed }, change({ depth: 550 }))?.depth).toBe(550)
+  })
+
   it('is refused a change that breaks the rule further', () => {
     expectRefused({ bay: shortFront }, change({ depth: 1150 }), BAY_MESSAGES.frontTooShort)
     expectRefused({ bay: narrow }, change({ width: 450 }), BAY_MESSAGES.widthTooSmall)
