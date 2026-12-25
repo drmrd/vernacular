@@ -13,6 +13,7 @@ import {
 import { missingAssetsText } from './asset-report-text'
 import type { HistoryNavigation } from './use-history-navigation'
 import type { FlowOutcome } from './use-open-project'
+import { warnOfMissingAssets, type LackingAssets } from './warn-of-missing-assets'
 
 /** What a choice gave: it went through, or why the stored files stay as they are. */
 export type Answer =
@@ -51,14 +52,14 @@ async function openAsNew(
   notifications: NotificationApi,
   choice: KeptFileChoice,
 ): Promise<Answer> {
-  let missingAssets: readonly string[] = []
+  let lacking: LackingAssets | undefined
   const result = await navigation.runPageFlow<KeptFileRefusal>(async (ports, current) => {
     const opened = await openSecondFileAsNew(ports, current, choice)
-    missingAssets = opened.ok ? opened.missingAssets : []
+    lacking = opened.ok ? opened : undefined
     return opened
   })
-  if (result?.ok === true && missingAssets.length > 0) {
-    notifications.warning(missingAssetsText(missingAssets.length))
+  if (result?.ok === true && lacking !== undefined) {
+    warnOfMissingAssets(lacking, notifications, missingAssetsText)
   }
   return result ?? NOTHING_CHANGED
 }

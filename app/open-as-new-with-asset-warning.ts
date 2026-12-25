@@ -4,6 +4,7 @@ import type { PackSupplies } from '../storage'
 import { missingAssetsText } from './asset-report-text'
 import { loadPackSupplies, type PackCatalog } from './pack-supplies'
 import type { RunFlow } from './use-open-project'
+import { warnOfMissingAssets, type LackingAssets } from './warn-of-missing-assets'
 
 /** What an open as a new project runs on. */
 export interface OpenAsNewContext {
@@ -15,11 +16,7 @@ export interface OpenAsNewContext {
 
 /** The new project now open with the assets that it lacks, or why the current project stays open. */
 export type OpenedAsNew<Refusal> =
-  | {
-      readonly ok: true
-      readonly handle: DocumentHandle
-      readonly missingAssets: readonly string[]
-    }
+  | ({ readonly ok: true; readonly handle: DocumentHandle } & LackingAssets)
   | { readonly ok: false; readonly failure: SwitchFailure | Refusal }
 
 /** Where installed packs supply assets from, ready to spread into a request. */
@@ -45,14 +42,14 @@ export async function openAsNewWithAssetWarning<Refusal>(
 ): Promise<SwitchFailure | Refusal | undefined> {
   const packSupplies = await loadPackSupplies(context.packs)
   const supplied: SuppliedByPacks = packSupplies === undefined ? {} : { packSupplies }
-  let missingAssets: readonly string[] = []
+  let lacking: LackingAssets | undefined
   const result = await context.runPageFlow<Refusal>(async (ports, current) => {
     const opened = await open(ports, current, supplied)
-    missingAssets = opened.ok ? opened.missingAssets : []
+    lacking = opened.ok ? opened : undefined
     return opened
   })
-  if (result?.ok === true && missingAssets.length > 0) {
-    context.notifications.warning(missingAssetsText(missingAssets.length))
+  if (result?.ok === true && lacking !== undefined) {
+    warnOfMissingAssets(lacking, context.notifications, missingAssetsText)
   }
   return result?.ok === false ? result.failure : undefined
 }

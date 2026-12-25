@@ -8,13 +8,14 @@ import {
   type ImportResult,
 } from '../session'
 import { ARCHIVE_LIMITS } from '../storage'
-import { importMissingAssetsText, importUnstoredAssetsText } from './asset-report-text'
+import { importMissingAssetsText } from './asset-report-text'
 import { failureMessage } from './failure-message'
 import { openFailureReason } from './open-failure-text'
 import { loadPackSupplies } from './pack-supplies'
 import type { RunFlow } from './use-open-project'
 import type { ProjectActionsContext } from './use-project-actions'
 import { useSwitchNotices } from './use-switch-notices'
+import { warnOfMissingAssets } from './warn-of-missing-assets'
 
 // Reads the bytes through the file's own reader, so a file that cannot be read rejects with its
 // own error. A File with no such reader (the test environment's) is read through a FileReader.
@@ -115,23 +116,9 @@ export async function importWithAssetWarning(
     return imported
   })
   if (imported?.ok === true) {
-    warnOfMissingAssets(imported, notifications)
+    warnOfMissingAssets(imported, notifications, importMissingAssetsText)
   }
   return result
-}
-
-/** Warns apart of the assets that the file lacked and of those that the storage did not take. */
-function warnOfMissingAssets(
-  { missingAssets, unstoredAssets }: Extract<ImportResult, { readonly ok: true }>,
-  notifications: NotificationApi,
-): void {
-  const lackedByFile = missingAssets.length - unstoredAssets.length
-  if (lackedByFile > 0) {
-    notifications.warning(importMissingAssetsText(lackedByFile))
-  }
-  if (unstoredAssets.length > 0) {
-    notifications.warning(importUnstoredAssetsText(unstoredAssets.length))
-  }
 }
 
 /** The file as the import reads it: its name, its bytes, and the supplies of the packs. */

@@ -49,6 +49,8 @@ export type SecondFileAsNewResult =
       readonly ok: true
       readonly handle: DocumentHandle
       readonly missingAssets: readonly string[]
+      /** Those of the missing assets that the project supplied and the pool did not take. */
+      readonly unstoredAssets: readonly string[]
       /** False in temporary storage, or when the new project's first save was not stored. */
       readonly secondFileMoved: boolean
     }
@@ -301,11 +303,12 @@ async function openCopyOfSecondFile(
     project: { ...project, meta: { ...project.meta, name: secondFileCopyName(project.meta.name) } },
     supplied: (needed) => assetsOfFolder(ports, choice.id, needed),
   })
-  const secondFileMoved =
-    created.ok && created.stored && (await setAsideAfterCopy(ports, held.store, choice))
-  return created.ok
-    ? { ok: true, handle: created.handle, missingAssets: created.missingAssets, secondFileMoved }
-    : created
+  if (!created.ok) {
+    return created
+  }
+  const { stored, ...opened } = created
+  const secondFileMoved = stored && (await setAsideAfterCopy(ports, held.store, choice))
+  return { ...opened, secondFileMoved }
 }
 
 /**
