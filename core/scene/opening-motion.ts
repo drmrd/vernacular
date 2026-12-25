@@ -40,7 +40,7 @@ export type SlideAxis = 'along-wall' | 'vertical'
 
 /**
  * Translation of a leaf or sash along an axis. A hung window's lower sash rises and its upper
- * sash lowers, each by the rise of the lower sash.
+ * sash lowers by the same distance, unless the top of the wall stops the rise.
  */
 export interface SlideMotion {
   kind: 'slide'
@@ -88,8 +88,8 @@ export function openingParts(type: string): readonly OpeningPartId[] {
 }
 
 /**
- * The motion of one part of an opening. The upper sash of a hung window lowers by the rise of
- * the lower sash; a part the type lacks does not move.
+ * The motion of one part of an opening. The upper sash of a hung window lowers by the rise that
+ * the lower sash has under a wall with room for it; a part the type lacks does not move.
  */
 export function openingPartMotion(
   type: string,
@@ -212,17 +212,20 @@ function alongWallSlide(opening: OpeningSceneNode, partCount: number): SlideMoti
 }
 
 /**
- * A rise of the lower sash, meeting rail included, until its top meets the head. The lower
- * sash sits one meeting-rail half-width above the middle of the opening, so it rises half
- * the height less that half-width. The rise stops at zero: a window no higher than its sash
- * frame has no room to open, and a negative rise would move the sash down out of the frame
+ * A rise of the lower sash, meeting rail included, until its top meets the head, or the top of
+ * the wall where that is lower. The lower sash sits one meeting-rail half-width above the middle
+ * of the opening, so under the head it rises half the height less that half-width. The rise stops
+ * at zero: a window no higher than its sash frame, or one whose lower sash already reaches the top
+ * of the wall, has no room to open, and a negative rise would move the sash down out of the frame
  * at the sill.
  */
 function lowerSashRise(opening: OpeningSceneNode): SlideMotion {
+  const wallTopAboveSill = (opening.hostHeight ?? Infinity) - opening.sillHeight
+  const roomUnderWallTop = Math.max(0, wallTopAboveSill - meetingRailTopMm(opening.height))
   return {
     kind: 'slide',
     axis: 'vertical',
-    travel: { x: 0, y: opening.height - meetingRailTopMm(opening.height), z: 0 },
+    travel: { x: 0, y: Math.min(sashTravelMm(opening.height), roomUnderWallTop), z: 0 },
     partId: 'lower',
     partCount: SINGLE_PART,
   }
@@ -233,8 +236,16 @@ export function meetingRailTopMm(heightMm: number): number {
   return Math.min(heightMm, heightMm / 2 + SASH_FRAME_WIDTH_MM / 2)
 }
 
-/** The upper sash slides down by the same rise the lower sash slides up. */
+/** Millimeters between the top of a hung window's meeting rail and the head. */
+function sashTravelMm(heightMm: number): number {
+  return heightMm - meetingRailTopMm(heightMm)
+}
+
+/** The upper sash slides down by its full travel, which the top of the wall does not limit. */
 function upperSashLowering(opening: OpeningSceneNode): SlideMotion {
-  const rise = lowerSashRise(opening)
-  return { ...rise, travel: { x: 0, y: 0 - rise.travel.y, z: 0 }, partId: 'upper' }
+  return {
+    ...lowerSashRise(opening),
+    travel: { x: 0, y: 0 - sashTravelMm(opening.height), z: 0 },
+    partId: 'upper',
+  }
 }
