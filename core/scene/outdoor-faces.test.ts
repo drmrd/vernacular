@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { houseFloor, southBay } from '../bay/bay-house-test-support'
 import type { Wall } from '../model/types'
-import { outdoorFaces } from './outdoor-faces'
+import { outdoorFaceAt, outdoorFaces, type OutdoorFace } from './outdoor-faces'
 import {
   DEPTH_MM,
   HOUSE_FACES,
@@ -209,5 +209,30 @@ describe('outdoorFaces from the walls of the story', () => {
     ['a wall that stands free in a room', { x: 1000, y: 2000 }, { x: 3000, y: 2000 }],
   ])('have nothing for %s', (_, start, end) => {
     expect(facesOf([...HOUSE_WALLS, wall('extra', start, end)])).toEqual(HOUSE_FACES)
+  })
+})
+
+describe('outdoorFaceAt', () => {
+  const west: OutdoorFace = { wallId: 'south', side: 'right', fromMm: 0, toMm: 2800 }
+  const east: OutdoorFace = { wallId: 'south', side: 'right', fromMm: 5200, toMm: 8000 }
+  const faces = [west, east]
+
+  it.each([
+    ['inside the first face', 1000, west],
+    ['inside the second face', 6000, east],
+    ['at the start of the first face', 0, west],
+    ['at the end of the first face', 2800, west],
+    ['at the start of the second face', 5200, east],
+    ['at the end of the second face', 8000, east],
+    ['between two faces of the side', 4000, undefined],
+  ])('gives the face that holds a place %s', (_, alongMm, expected) => {
+    expect(outdoorFaceAt(faces, { wallId: 'south', side: 'right', alongMm })).toBe(expected)
+  })
+
+  it.each([
+    ['the other side of the wall', 'south', 'left'],
+    ['another wall', 'east', 'right'],
+  ] as const)('gives nothing for a place on %s', (_, wallId, side) => {
+    expect(outdoorFaceAt(faces, { wallId, side, alongMm: 1000 })).toBeUndefined()
   })
 })
