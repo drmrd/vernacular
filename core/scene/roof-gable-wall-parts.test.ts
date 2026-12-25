@@ -21,6 +21,7 @@ import {
   floorWith,
   hasTopsThatDifferAcross,
   nodeOf,
+  onPlate,
   skewedGableRoof,
   strip,
   type Surface,
@@ -28,6 +29,8 @@ import {
 } from './roof-gable-wall-parts-test-support'
 import { roofSceneNode } from './roof-scene-node'
 
+/** How far a gable wall with no wall under it runs past a square corner to its miter. */
+const HALF_WALL_MM = 57
 const GABLED_MAIN = sampleRoof(GABLE_KINDS)
 
 describe('the gable wall of a shed roof', () => {
@@ -37,27 +40,60 @@ describe('the gable wall of a shed roof', () => {
   it.each([0, 3000])('cuts the high side to the slope, on a floor at %i mm', (elevation) => {
     const north = wallOf(roofSceneNode(shed, floorWith([], elevation)), 'north')
 
-    expectParts(north, [strip([0, 10000], [5943, 6057], slope)])
-    expectTiling(north, 10000 * 114)
+    expectParts(north, [
+      onPlate(
+        [
+          [-57, 6057],
+          [10057, 6057],
+          [57, 5943],
+          [9943, 5943],
+        ],
+        slope,
+      ),
+    ])
+    expectTiling(north, 10000 * 114, HALF_WALL_MM)
   })
 
-  it.each<[string, [number, number]]>([
-    ['east', [9943, 10057]],
-    ['west', [-57, 57]],
-  ])('keeps the top of the %s side level across the thickness', (edgeId, xs) => {
-    const wall = wallOf(roofSceneNode(shed, floorWith()), edgeId)
+  it.each<[string, { outside: number; inside: number }]>([
+    ['east', { outside: 10057, inside: 9943 }],
+    ['west', { outside: -57, inside: 57 }],
+  ])(
+    'keeps the top of the %s side level across the thickness, up to the miter',
+    (edgeId, { outside, inside }) => {
+      const wall = wallOf(roofSceneNode(shed, floorWith()), edgeId)
 
-    expectParts(wall, [strip(xs, [0, 6000], slope)])
-    expectTiling(wall, 6000 * 114)
-  })
+      expectParts(wall, [
+        onPlate(
+          [
+            [outside, 0],
+            [inside, 0],
+            [outside, 6057],
+            [inside, 5943],
+          ],
+          slope,
+        ),
+      ])
+      expectTiling(wall, 6000 * 114, HALF_WALL_MM)
+    },
+  )
 
   it('cuts the high side over a house wall whose outer face is on the edge', () => {
     const houseWall = createWall({ x: 0, y: 5885 }, { x: 10000, y: 5885 }, { thickness: 230 })
 
     const north = wallOf(roofSceneNode(shed, floorWith([houseWall])), 'north')
 
-    expectParts(north, [strip([0, 10000], [5770, 6000], slope)])
-    expectTiling(north, 10000 * 230)
+    expectParts(north, [
+      onPlate(
+        [
+          [-57, 6000],
+          [10057, 6000],
+          [57, 5770],
+          [9943, 5770],
+        ],
+        slope,
+      ),
+    ])
+    expectTiling(north, 10000 * 230, HALF_WALL_MM)
   })
 })
 

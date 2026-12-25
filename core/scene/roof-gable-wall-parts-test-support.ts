@@ -60,7 +60,15 @@ export function strip(
   [y0, y1]: [number, number],
   top: Surface,
 ): CornerRow[] {
-  return [x0, x1].flatMap((x) => [y0, y1].map((y): CornerRow => [x, y, PLATE_MM, top({ x, y })]))
+  return onPlate(
+    [x0, x1].flatMap((x) => [y0, y1].map((y): [number, number] => [x, y])),
+    top,
+  )
+}
+
+/** The corners at these plan places, from the plate up to the surface. */
+export function onPlate(places: readonly [number, number][], top: Surface): CornerRow[] {
+  return places.map(([x, y]) => [x, y, PLATE_MM, top({ x, y })])
 }
 
 export function wallOf(node: RoofSceneNode, edgeId: string): GableWallNode {
@@ -109,14 +117,16 @@ function sideName(wall: GableWallNode, from: Point, to: Point) {
   return ends.every((across) => near(across, inside)) ? 'inside' : 'end'
 }
 
-function expectInStrip(wall: GableWallNode, part: GableWallPart): void {
+function expectInStrip(wall: GableWallNode, part: GableWallPart, pastEndsMm: number): void {
   const { outside, inside } = faceLines(wall)
   for (const { point } of part.corners) {
     const { along, across } = placeOn(wall, point)
     expect(across).toBeGreaterThanOrEqual(outside - LENGTH_TOLERANCE_MM)
     expect(across).toBeLessThanOrEqual(inside + LENGTH_TOLERANCE_MM)
-    expect(along).toBeGreaterThanOrEqual(-LENGTH_TOLERANCE_MM)
-    expect(along).toBeLessThanOrEqual(distance(wall.from, wall.to) + LENGTH_TOLERANCE_MM)
+    expect(along).toBeGreaterThanOrEqual(-pastEndsMm - LENGTH_TOLERANCE_MM)
+    expect(along).toBeLessThanOrEqual(
+      distance(wall.from, wall.to) + pastEndsMm + LENGTH_TOLERANCE_MM,
+    )
   }
 }
 
@@ -136,14 +146,15 @@ function overlapArea(grounds: readonly Point[][]): number {
 
 /**
  * Expects convex parts that lie in the wall's strip, do not overlap, cover `areaMm2` of it, and
- * name each side by the face line it lies on.
+ * name each side by the face line it lies on. A wall that ends on a miter runs `pastEndsMm` past
+ * the end of its edge there.
  */
-export function expectTiling(wall: GableWallNode, areaMm2: number): void {
+export function expectTiling(wall: GableWallNode, areaMm2: number, pastEndsMm = 0): void {
   const parts = partsOf(wall)
   const grounds = parts.map((part) => part.corners.map(({ point }) => point))
   for (const [index, part] of parts.entries()) {
     expectWellShapedFace(grounds[index]!)
-    expectInStrip(wall, part)
+    expectInStrip(wall, part, pastEndsMm)
     expectSidesNamed(wall, part)
   }
   expect(Math.abs(totalArea(grounds) - areaMm2)).toBeLessThan(AREA_TOLERANCE_MM2)
