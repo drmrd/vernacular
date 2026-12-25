@@ -23,6 +23,8 @@ export type NewProjectResult =
       readonly ok: true
       readonly handle: DocumentHandle
       readonly missingAssets: readonly string[]
+      /** Those of the missing assets that the source supplied and the pool did not take. */
+      readonly unstoredAssets: readonly string[]
       /** True when the first save of the new project was stored. */
       readonly stored: boolean
     }
@@ -97,7 +99,16 @@ export async function openAsNewProject(
   const needed = neededAssetHashes(project, copy.packSupplies)
   const assets = await copy.supplied(needed)
   const pool = poolOf(ports, id)
-  const missingAssets = pool === undefined ? needed : await copyImportedAssets(pool, assets, needed)
+  const lacked =
+    pool === undefined
+      ? { notSupplied: needed, notStored: [] }
+      : await copyImportedAssets(pool, assets, needed)
   const saved = await switched.handle.save()
-  return { ok: true, handle: switched.handle, missingAssets, stored: saved.ok }
+  return {
+    ok: true,
+    handle: switched.handle,
+    missingAssets: [...lacked.notSupplied, ...lacked.notStored],
+    unstoredAssets: lacked.notStored,
+    stored: saved.ok,
+  }
 }

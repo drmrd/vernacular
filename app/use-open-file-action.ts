@@ -8,7 +8,7 @@ import {
   type ImportResult,
 } from '../session'
 import { ARCHIVE_LIMITS } from '../storage'
-import { importMissingAssetsText } from './asset-report-text'
+import { importMissingAssetsText, importUnstoredAssetsText } from './asset-report-text'
 import { failureMessage } from './failure-message'
 import { openFailureReason } from './open-failure-text'
 import { loadPackSupplies } from './pack-supplies'
@@ -102,8 +102,7 @@ function refusedFileFailure(
 
 /**
  * Runs the import of the file that was read through the owner of the open project, and gives what
- * the owner gave. An import that opened the project with assets missing shows one warning with the
- * count.
+ * the owner gave. An import that opened the project with assets missing warns with the count.
  */
 export async function importWithAssetWarning(
   runFlow: RunFlow,
@@ -115,10 +114,24 @@ export async function importWithAssetWarning(
     imported = await importFile(ports, current, request)
     return imported
   })
-  if (imported?.ok === true && imported.missingAssets.length > 0) {
-    notifications.warning(importMissingAssetsText(imported.missingAssets.length))
+  if (imported?.ok === true) {
+    warnOfMissingAssets(imported, notifications)
   }
   return result
+}
+
+/** Warns apart of the assets that the file lacked and of those that the storage did not take. */
+function warnOfMissingAssets(
+  { missingAssets, unstoredAssets }: Extract<ImportResult, { readonly ok: true }>,
+  notifications: NotificationApi,
+): void {
+  const lackedByFile = missingAssets.length - unstoredAssets.length
+  if (lackedByFile > 0) {
+    notifications.warning(importMissingAssetsText(lackedByFile))
+  }
+  if (unstoredAssets.length > 0) {
+    notifications.warning(importUnstoredAssetsText(unstoredAssets.length))
+  }
 }
 
 /** The file as the import reads it: its name, its bytes, and the supplies of the packs. */
@@ -136,7 +149,7 @@ async function importRequest(file: File, bytes: Uint8Array, packs: OpenFileConte
 // the flow, so a file that cannot be read shows why and runs no flow. The import then opens the
 // copy under a new id and stores it. A failure shows "Open failed: " with the reason, with no
 // Retry, unless the context takes the refusal of a file that holds no project it can open. An
-// import that opened the project with assets missing shows one warning with the count.
+// import that opened the project with assets missing warns with the count.
 export function useOpenFileAction(context: OpenFileContext): {
   onImportDroppedFile: (file: File) => Promise<void>
   onImportFile: () => void

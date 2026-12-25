@@ -33,23 +33,26 @@ async function copyOne(
 
 /**
  * Copies into the pool each needed asset that the pool lacks and the file supplied, one after the
- * other, and gives the needed hashes that the pool still lacks, in the order of `needed`. An asset
- * that the document does not need is never written, and an entry of the pool is never replaced.
- * The promise never rejects.
+ * other, and gives the needed hashes that the pool still lacks, each list in the order of `needed`:
+ * `notStored` for those that the file supplied and the pool did not take, `notSupplied` for the
+ * rest. An asset that the document does not need is never written, and an entry of the pool is never
+ * replaced. The promise never rejects.
  */
 export async function copyImportedAssets(
   pool: AssetCache,
   supplied: ReadonlyMap<string, Uint8Array>,
   needed: readonly unknown[],
-): Promise<string[]> {
-  const missing: string[] = []
+): Promise<{ notSupplied: string[]; notStored: string[] }> {
+  const notSupplied: string[] = []
+  const notStored: string[] = []
   for (const hash of needed) {
     if (typeof hash !== 'string') {
       continue
     }
     if (!(await copyOne(pool, supplied, hash))) {
-      missing.push(hash)
+      const lacking = isContentHash(hash) && supplied.has(hash) ? notStored : notSupplied
+      lacking.push(hash)
     }
   }
-  return missing
+  return { notSupplied, notStored }
 }

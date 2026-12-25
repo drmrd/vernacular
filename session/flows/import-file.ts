@@ -48,6 +48,8 @@ export type ImportResult =
       readonly ok: true
       readonly handle: DocumentHandle
       readonly missingAssets: readonly string[]
+      /** Those of the missing assets that the file supplied and the pool did not take. */
+      readonly unstoredAssets: readonly string[]
     }
   | { readonly ok: false; readonly failure: SwitchFailure | ImportFailure }
 
