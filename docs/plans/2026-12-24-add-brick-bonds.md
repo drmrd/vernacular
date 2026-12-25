@@ -2,11 +2,11 @@
 
 Each cycle runs as red-green-blue: a failing test, the least code that passes it, then a review with a green proof of the commit and a refactor commit (or an empty marker commit). A pin is one `test:` commit that passes at once and needs no product code. The test author sees only the public signatures of this plan.
 
-**Goal:** the cladding picker offers running, common, English, Flemish, and stack bond, laid out as the masonry trade describes them, at any of twelve named brick sizes or at a typed one (#1410). A new bond starts at the US modular size. The 3D view draws their courses level around a building, and pictures guard that (#1411). A chimney stack can be finished in brick, stone, or stucco, with its mortar color and course height (#1697).
+**Goal:** the cladding picker offers running, one-third running, common, English, Flemish, and stack bond, laid out as the masonry trade describes them, at any of twelve named brick sizes or at a typed one (#1410). A new bond starts at the US modular size. The 3D view draws their courses level around a building, and pictures guard that (#1411). A chimney stack can be finished in brick, stone, or stucco, with its mortar color and course height (#1697).
 
-**Design:** ADR-0296 and the section "Exterior wall types and cladding finishes" of `docs/specs/2026-06-29-finishes-system.md`, steps 5, 9, and 11 of its build order. Read "The cladding registry" (the `bond` motif and the table of the five entries), "Colors and size on a clad face", and the rows on chimney stacks before the first cycle. "The spec" below means that section. The brick sizes are "The size of the brick" there and decision 7 of the record; both were revised with this plan on 2026-12-25, after the owner asked for all the sizes. This plan writes no decision record of its own, and the number ADR-0312 stays free.
+**Design:** ADR-0296 and the section "Exterior wall types and cladding finishes" of `docs/specs/2026-06-29-finishes-system.md`, steps 5, 9, and 11 of its build order. Read "The cladding registry" (the `bond` motif and the table of the six brick entries), "Colors and size on a clad face", and the rows on chimney stacks before the first cycle. "The spec" below means that section. The brick sizes are "The size of the brick" there and decision 7 of the record; both were revised with this plan on 2026-12-25, after the owner asked for all the sizes and for one-third running bond as a pattern of its own. This plan writes no decision record of its own, and the number ADR-0312 stays free.
 
-**Architecture:** a bond is a fourth cladding motif in `core/patterns/`: a list of courses, each a list of stretchers and headers with a shift. The motif holds the size of one brick, and a surface stores a size of its own beside the course height. One function gives the bricks of a course, and the cell, the line test, and the tests against the masonry sources all read it. The five entries join the cladding registry in `core/registries/`, so the swatches, the picker, and the Mortar control serve them. The named sizes are a registry beside it. The 3D materials read the motif at the stored size, and the size field of the wall cladding plan gains a list and two more lengths for a bond. A chimney stack gets a pattern family, the claddings that are not wood, and its Finish section gains the picker and the cladding values that the Outside controls of a wall already have. The render harness gains paint stores and three camera states for the pictures.
+**Architecture:** a bond is a fourth cladding motif in `core/patterns/`: a list of courses, each a list of stretchers and headers with a shift. The motif holds the size of one brick, and a surface stores a size of its own beside the course height. One function gives the bricks of a course, and the cell, the line test, and the tests against the masonry sources all read it. The six entries join the cladding registry in `core/registries/`, so the swatches, the picker, and the Mortar control serve them. The named sizes are a registry beside it. The 3D materials read the motif at the stored size, and the size field of the wall cladding plan gains a list and two more lengths for a bond. A chimney stack gets a pattern family, the claddings that are not wood, and its Finish section gains the picker and the cladding values that the Outside controls of a wall already have. The render harness gains paint stores and three camera states for the pictures.
 
 **Tech stack:** TypeScript, React, Vitest, Storybook, Three.js in `engine/` only. Playwright only after the cycles.
 
@@ -72,22 +72,22 @@ The bonds rest on two free documents of the Brick Industry Association, read on 
 - **BIA Technical Note 30**, "Bonds and Patterns in Brickwork", March 1999: `https://www.gobrick.com/media/file/30-bonds-and-patterns-in-brickwork.pdf`
 - **BIA Technical Note 10**, "Dimensioning and Estimating Brick Masonry", February 2009: `https://www.gobrick.com/media/file/10-dimensioning-and-estimating-brick-masonry.pdf`
 
-| What                | The source says                                                                                                                                                                          | What cycle 3 checks                                                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| The five bonds      | Note 30: "five basic structural bonds commonly used today ... Running bond, common or American bond, Flemish bond, English bond and block or stack bond"                                 | The five entries, in that order of the spec.                                                                                             |
-| Modular brick       | Note 10, Table 1: nominal 4 by 2 2/3 by 8 in. (102 by 68 by 203 mm), joint 3/8 in. (9.5 mm), "3C = 8 in."; "three courses (three brick and three mortar joints) equaling 8 in. (203 mm)" | Module 203.2, joint 9.5, course 67.7, and three courses within 0.2 mm of one module. A header with its joint is 101.6, the nominal 4 in. |
-| Running bond        | Note 30: "consists of all stretchers". Note 10: "one-half running bond is the basic pattern ... approximately half of the brick's length overlaps the brick below"                       | Every brick is a stretcher; each starts half a module from the bricks of the course below.                                               |
-| Running bond, long  | Note 10: brick "approximately three times as long as they are wide are usually laid in one-third running bond", because half needs cut bricks at wall ends and openings                  | Nothing. "Running bond" is the half bond in every size. See default 3.                                                                   |
-| Common bond         | Note 30: "a variation of running bond with a course of full length headers at regular intervals ... Header courses usually appear at every fifth, sixth or seventh course"               | One course of headers alone in a repeat of seven; the other six in one-half running bond; the interval lies between five and seven.      |
-| English bond        | Note 30: "alternate courses of headers and stretchers. The headers are centered on the stretchers and joints between stretchers in all courses are aligned vertically"                   | Two courses, one of each; each header is centered on a stretcher or on a joint between two stretchers, and both occur.                   |
-| Flemish bond        | Note 30: "Each course of brick consists of alternate stretchers and headers, with the headers in alternate courses centered over the stretchers in the intervening courses"              | Each course alternates; the center of each header is the center of a stretcher of the other course.                                      |
-| Stack bond          | Note 30: "purely a pattern bond. There is no overlapping of units since all vertical joints are aligned"                                                                                 | One course of stretchers in the repeat, so every vertical joint stands over the one below.                                               |
-| Overlap             | Note 30 names stack bond as the one bond with no overlap.                                                                                                                                | In the other four bonds no brick of a course starts where a brick of the next course starts.                                             |
-| Corners (not built) | Note 30: "For common bond, a three-quarter brick should start each way from the corner at the header course." Flemish and English corners need a "Dutch corner" or a "queen closure"     | Nothing. A closer is a brick of a third length at one place of a wall, which a repeat cell cannot hold. See "Left out".                  |
+| What                | The source says                                                                                                                                                                                                                                                                                                                                                   | What cycle 3 checks                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Five of the bonds   | Note 30: "five basic structural bonds commonly used today ... Running bond, common or American bond, Flemish bond, English bond and block or stack bond"                                                                                                                                                                                                          | The entries, in the order of the spec.                                                                                                                      |
+| Modular brick       | Note 10, Table 1: nominal 4 by 2 2/3 by 8 in. (102 by 68 by 203 mm), joint 3/8 in. (9.5 mm), "3C = 8 in."; "three courses (three brick and three mortar joints) equaling 8 in. (203 mm)"                                                                                                                                                                          | Module 203.2, joint 9.5, course 67.7, and three courses within 0.2 mm of one module. A header with its joint is 101.6, the nominal 4 in.                    |
+| Running bond        | Note 30: "consists of all stretchers". Note 10: "one-half running bond is the basic pattern ... approximately half of the brick's length overlaps the brick below"                                                                                                                                                                                                | Every brick is a stretcher; each starts half a module from the bricks of the course below.                                                                  |
+| One-third running   | Note 30, Figure 3, draws "1/3 Running Bond" beside "Running Bond": every second course is moved by a third of a brick, and the course after it is back in line with the first. Note 10: "select one-half running bond for applications when brick width is one-half of brick length; select one-third running bond when brick width is one-third of brick length" | An entry of its own. Every brick is a stretcher, each starts a third of a module from the nearest brick of the next course, and the repeat has two courses. |
+| Common bond         | Note 30: "a variation of running bond with a course of full length headers at regular intervals ... Header courses usually appear at every fifth, sixth or seventh course"                                                                                                                                                                                        | One course of headers alone in a repeat of seven; the other six in one-half running bond; the interval lies between five and seven.                         |
+| English bond        | Note 30: "alternate courses of headers and stretchers. The headers are centered on the stretchers and joints between stretchers in all courses are aligned vertically"                                                                                                                                                                                            | Two courses, one of each; each header is centered on a stretcher or on a joint between two stretchers, and both occur.                                      |
+| Flemish bond        | Note 30: "Each course of brick consists of alternate stretchers and headers, with the headers in alternate courses centered over the stretchers in the intervening courses"                                                                                                                                                                                       | Each course alternates; the center of each header is the center of a stretcher of the other course.                                                         |
+| Stack bond          | Note 30: "purely a pattern bond. There is no overlapping of units since all vertical joints are aligned"                                                                                                                                                                                                                                                          | One course of stretchers in the repeat, so every vertical joint stands over the one below.                                                                  |
+| Overlap             | Note 30 names stack bond as the one bond with no overlap.                                                                                                                                                                                                                                                                                                         | In the other five bonds no brick of a course starts where a brick of the next course starts.                                                                |
+| Corners (not built) | Note 30: "For common bond, a three-quarter brick should start each way from the corner at the header course." Flemish and English corners need a "Dutch corner" or a "queen closure"                                                                                                                                                                              | Nothing. A closer is a brick of a third length at one place of a wall, which a repeat cell cannot hold. See "Left out".                                     |
 
 The table of the spec was checked by hand against these sentences, with a module of 400 and two headers to a stretcher: Flemish course 0 has joints at 0 and 400 and course 1 at 100 and 300, so the header centers 500 and 200 are the stretcher centers of the other course. The English header course has header centers at 200 and 400, the center of a stretcher and the joint between two. In headers of common bond the joints stand at 0.5 and 1.5, and the stretcher joints at 0 and 1. With three headers to a stretcher the numbers are, in headers: Flemish joints at 0 and 3 against 1 and 2, English 0 against 0.5, 1.5, and 2.5, and common 0 against 1 and then 1 and 0 against 0.5, 1.5, and 2.5. No joint stands over another. Three courses of 67.7 are 203.1.
 
-The review of 2026-12-25 laid all five bonds in all twelve sizes, and in a brick four headers long, by a script that follows the rule of cycle 1. Every course fills its cell. In the four bonds that overlap, the nearest joints of two neighboring courses are half a header apart or more. The mortar takes 9 to 24 percent of the area. The thinnest joint in the texture is 2.7 pixels, the bed joint of common bond in `us-face-1900`.
+The review of 2026-12-25 laid all six bonds in all twelve sizes, and in a brick four headers long, by a script that follows the rule of cycle 1. Every course fills its cell. In the five bonds that overlap, the nearest joints of two neighboring courses are half a header apart or more. In one-third running bond they are a third of a module apart: 67.7 mm in `modular`, 101.6 in `norman` and `roman`, 103.7 in `roman-1889`. The mortar takes 9 to 24 percent of the area. The thinnest joint in the texture is 2.7 pixels, the bed joint of common bond in `us-face-1900`.
 
 ### The sizes in the list
 
@@ -110,20 +110,22 @@ Actual sizes, without mortar, as length by height by width. The registry (cycle 
 
 The notes of the entries, in the same order:
 
-| Id                      | Note                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `modular`               | 7 5/8 by 2 1/4 in., 3/8 in. joint (nominal 8 by 2 2/3 in.). The usual brick of the United States today.     |
-| `us-standard`           | 8 by 2 1/4 in., 3/8 in. joint. The United States standard from about 1920, still made.                      |
-| `engineer-modular`      | 7 5/8 by 2 13/16 in., 3/8 in. joint. A taller brick of today, five courses in 16 in.                        |
-| `norman`                | 11 5/8 by 2 1/4 in., 3/8 in. joint (nominal 12 by 2 2/3 in.). Around 1920 it was 12 by 2 3/4 in.            |
-| `roman`                 | 11 5/8 by 1 5/8 in., 3/8 in. joint (nominal 12 by 2 in.). The long, low brick as it is made today.          |
-| `uk-metric`             | 215 by 65 mm, 10 mm joint. The usual brick of the United Kingdom today.                                     |
-| `us-common-1889`        | 8 1/4 by 2 1/4 in., 1/4 in. joint. The United States trade standard for common brick by 1889.               |
-| `us-common-new-england` | 7 3/4 by 2 1/4 in., 1/4 in. joint. About average for New England in the 1890s.                              |
-| `us-common-west`        | 8 1/2 by 2 1/2 in., 1/4 in. joint. Usual in most of the Western States in the 1890s.                        |
-| `us-face-1900`          | 8 3/8 by 2 3/8 in., 3/16 in. joint. The smooth front brick of the 1890s, with thin joints.                  |
-| `roman-1889`            | 12 by 1 1/2 in., 1/4 in. joint. The size the United States trade adopted in 1889.                           |
-| `us-handmade-1700s`     | 9 by 2 1/2 in., 1/2 in. joint. Set by law in 1703 and 1711; later bricks were often smaller. Measure yours. |
+| Id                      | Note                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `modular`               | 7 5/8 by 2 1/4 in., 3/8 in. joint (nominal 8 by 2 2/3 in.). The usual brick of the United States today.                                    |
+| `us-standard`           | 8 by 2 1/4 in., 3/8 in. joint. The United States standard from about 1920, still made.                                                     |
+| `engineer-modular`      | 7 5/8 by 2 13/16 in., 3/8 in. joint. A taller brick of today, five courses in 16 in.                                                       |
+| `norman`                | 11 5/8 by 2 1/4 in., 3/8 in. joint (nominal 12 by 2 2/3 in.). Around 1920 it was 12 by 2 3/4 in. Usually laid in one-third running bond.   |
+| `roman`                 | 11 5/8 by 1 5/8 in., 3/8 in. joint (nominal 12 by 2 in.). The long, low brick as it is made today. Usually laid in one-third running bond. |
+| `uk-metric`             | 215 by 65 mm, 10 mm joint. The usual brick of the United Kingdom today.                                                                    |
+| `us-common-1889`        | 8 1/4 by 2 1/4 in., 1/4 in. joint. The United States trade standard for common brick by 1889.                                              |
+| `us-common-new-england` | 7 3/4 by 2 1/4 in., 1/4 in. joint. About average for New England in the 1890s.                                                             |
+| `us-common-west`        | 8 1/2 by 2 1/2 in., 1/4 in. joint. Usual in most of the Western States in the 1890s.                                                       |
+| `us-face-1900`          | 8 3/8 by 2 3/8 in., 3/16 in. joint. The smooth front brick of the 1890s, with thin joints.                                                 |
+| `roman-1889`            | 12 by 1 1/2 in., 1/4 in. joint. The size the United States trade adopted in 1889.                                                          |
+| `us-handmade-1700s`     | 9 by 2 1/2 in., 1/2 in. joint. Set by law in 1703 and 1711; later bricks were often smaller. Measure yours.                                |
+
+The last sentence of `norman` and `roman` rests on the rule of Note 10 quoted in the table of the bonds. `roman-1889` does not have it, because no source read here says how that brick was laid. The sentence is a hint and nothing more: a choice of a size never changes the bond, and a choice of a bond never changes the size.
 
 The sources, read on 2026-12-25 and opened again for a second check of every number on the same day:
 
@@ -151,8 +153,9 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
 7. On a stack in brick or stone every color name stands twice in the Finish section, once among the colors and once in the group "Mortar". A test or a journey that finds a chip by its name alone finds two.
 8. The size of a brick has one home for each length: `scale` for the course and `brick` for the rest. A second copy of the course height, in the code or in the file, is a defect.
 9. Two walls in one bond and color but two sizes must not share a texture. The 3D view would draw one of them in the wrong bricks.
-10. No bond may line up the joints of two neighboring courses at any listed size. Bricks that are three headers long are where a layout made for two breaks.
-11. A note says "nominal" wherever it gives a nominal size, and every period claim in it stands in the sources table.
+10. Running bond is moved by half a brick in every size and one-third running bond by a third in every size. No code picks a bond by the length of the brick or a size by the bond.
+11. No bond may line up the joints of two neighboring courses at any listed size. Bricks that are three headers long are where a layout made for two breaks.
+12. A note says "nominal" wherever it gives a nominal size, and every period claim in it stands in the sources table.
 
 ---
 
@@ -183,9 +186,11 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   export interface BondCourse {
     /** The bricks of the course in order. The list repeats along the course. At least one. */
     units: readonly BondUnit[]
-    /** The course is moved toward greater x by half of each of these. Empty means not moved. */
-    shift: readonly BondUnit[]
+    /** The course is moved toward greater x by the sum of these. Empty means not moved. */
+    shift: readonly BondStep[]
   }
+  /** A part of a stretcher module or of a header module, joint included. */
+  export type BondStep = 'half-stretcher' | 'half-header' | 'third-stretcher'
 
   // core/patterns/bond-raster.ts
   export type BondMotif = Extract<PatternMotif, { kind: 'bond' }>
@@ -203,23 +208,24 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   export function bondLineTest(motif: BondMotif, leastLine: LeastLine): CellLineTest
   ```
 
-  Also used: `patternShape(motif)`, `rasterPattern(motif, colors)`, `rasterPatternSwatch(motif, colors, size)`, `motifUnitSize(motif)`, `patternTiling(motif, unitSize)`, and the helpers of `pattern-raster-test-support.ts`. `BondCourse` and `BondUnit` are exported wherever `PatternMotif` is.
+  Also used: `patternShape(motif)`, `rasterPattern(motif, colors)`, `rasterPatternSwatch(motif, colors, size)`, `motifUnitSize(motif)`, `patternTiling(motif, unitSize)`, and the helpers of `pattern-raster-test-support.ts`. `BondCourse`, `BondUnit`, and `BondStep` are exported wherever `PatternMotif` is.
 
-- **The rule:** a header is `stretcherModule / headersPerStretcher` long, joint included, and `headersPerStretcher` is a whole number, so every course is a whole number of headers long. A course is as long as its unit list. The cell is as wide as the least common multiple of the lengths of its courses and `courses.length` courses high. Course `i` fills the heights from `i * courseHeight`. A bed joint lies at the bottom of every course and a vertical joint at the start of every brick. The first brick of a course starts at the sum of the halves in `shift`, taken modulo the length of the course, so a shift of three stretchers on a course of stretchers equals a shift of one. A shift in halves of real bricks, and not in fractions of a module, keeps a header over the middle of a stretcher whether two or three headers fill the stretcher.
-- **Motifs of the cases** (S is a stretcher, H a header; a course is written as its units and its shift; each has 2 headers for one stretcher unless it says 3):
+- **The rule:** a header is `stretcherModule / headersPerStretcher` long, joint included, and `headersPerStretcher` is a whole number, so every course is a whole number of headers long. A course is as long as its unit list. The cell is as wide as the least common multiple of the lengths of its courses and `courses.length` courses high. Course `i` fills the heights from `i * courseHeight`. A bed joint lies at the bottom of every course and a vertical joint at the start of every brick. The first brick of a course starts at the sum of the steps in `shift`, taken modulo the length of the course, so three half stretchers on a course of stretchers equal one. A header has a step of its own, so that a header stays over the middle of a stretcher whether two or three headers fill the stretcher. A third of a stretcher is a third of its module in every brick. It is one header only where three headers fill the stretcher.
+- **Motifs of the cases** (S is a stretcher, H a header; a course is written as its units and its shift, and in a shift S is half a stretcher, H half a header, and T a third of a stretcher; each has 2 headers for one stretcher unless it says 3):
   - `HALF`: module 256, course 64, joint 8; courses `[S] []`, `[S] [S]`.
   - `FLEMISH`: module 400, course 100, joint 10; courses `[S, H] []`, `[S, H] [S, H]`.
   - `ENGLISH`: module 400, course 100, joint 10; courses `[S] []`, `[H] [H]`.
   - `MIXED`: module 400, course 100, joint 10; courses `[S, H] []`, `[S] []`.
+  - `THIRD`: module 600, course 100, joint 10; courses `[S] []`, `[S] [T]`.
   - `LONG_FLEMISH`: as `FLEMISH`, but module 600 and 3 headers. `LONG_ENGLISH`: as `ENGLISH`, but module 600 and 3 headers.
 - **RED cases:**
-  1. Cells: `HALF` is 256 by 128, `FLEMISH` 600 by 200, `ENGLISH` 400 by 200, `MIXED` 1200 by 200 (the least common multiple of 3 and 2 headers, not the greater of the two), `LONG_FLEMISH` 800 by 200, and `LONG_ENGLISH` 600 by 200. `patternShape(m).cell` equals `bondCellSize(m)`.
+  1. Cells: `HALF` is 256 by 128, `FLEMISH` 600 by 200, `ENGLISH` 400 by 200, `MIXED` 1200 by 200 (the least common multiple of 3 and 2 headers, not the greater of the two), `THIRD` 600 by 200, `LONG_FLEMISH` 800 by 200, and `LONG_ENGLISH` 600 by 200. `patternShape(m).cell` equals `bondCellSize(m)`.
   2. Unit size: `motifUnitSize(HALF)` is 64, and `patternTiling(HALF, 32)` is 128 by 64.
   3. Bricks of `HALF`: course 0 has one stretcher with start 0 and length 256, and course 1 one stretcher with start 128.
   4. Bricks of `FLEMISH`: course 0 has a stretcher at 0 (length 400) and a header at 400 (length 200). Course 1 has a header at 100 and a stretcher at 300, which passes the right edge.
-  5. Bricks of `ENGLISH`, course 1: headers at 100 and 300, each 200 long. The unit list repeats across the cell. Bricks of `LONG_ENGLISH`, course 1: headers at 100, 300, and 500. Bricks of `LONG_FLEMISH`, course 1: a header at 200 and a stretcher at 400, which passes the right edge.
-  6. Shifts wrap: a course `[S]` with the shift `[S, S, S]` gives the bricks of the shift `[S]`, and with `[S, S]` those of the shift `[]`. The order of the units in a shift does not matter.
-  7. In every course of the six motifs the lengths add up to the cell width, and the starts are in rising order.
+  5. Bricks of `ENGLISH`, course 1: headers at 100 and 300, each 200 long. The unit list repeats across the cell. Bricks of `LONG_ENGLISH`, course 1: headers at 100, 300, and 500. Bricks of `LONG_FLEMISH`, course 1: a header at 200 and a stretcher at 400, which passes the right edge. Bricks of `THIRD`: course 0 has one stretcher at 0 and course 1 one at 200, which passes the right edge. With 3 headers in place of 2 the starts are the same.
+  6. Shifts wrap: a course `[S]` with the shift `[S, S, S]` gives the bricks of the shift `[S]`, and with `[S, S]` those of the shift `[]`. So does `[T, T, T]`. The order of the steps in a shift does not matter.
+  7. In every course of the seven motifs the lengths add up to the cell width, and the starts are in rising order.
   8. Bed joints, with `patternShape(FLEMISH).lineTest({ width: 0, height: 0 })`: every point with y in `[0, 10)` or `[100, 110)` is on a line, at x 5, 250, and 599. The point (200, 50) is not.
   9. Vertical joints of `FLEMISH`: at y 50 the points with x in `[0, 10)` and `[400, 410)` are on a line, and x 10, 200, 399, and 500 are not. At y 150 the lines are at `[100, 110)` and `[300, 310)`, and x 0 and 400 are not on one: a joint ends at the top of its course.
   10. A joint that passes the right edge: module 200, course 200, joint 60, one course `[H]` with the shift `[H]`. The cell is one header wide, 100, and its header starts at 50, so on the wall the joints start at 50 and 150. At y 100 the points x 50, 109, 150, 199, 0, and 9 are on a line, and x 11, 49, and 111 are not.
@@ -228,8 +234,8 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   13. `rasterPattern(HALF, [FIELD, LINE])`: `lineRowsInColumn(raster, 64)` is rows 0 to 15 and 128 to 143. `lineColumnsInRow(raster, 64)` is columns 0 to 7, and `lineColumnsInRow(raster, 200)` is columns 128 to 135. Every pixel is opaque.
   14. `rasterPatternSwatch(FLEMISH, [FIELD, LINE], { width: 192, height: 128 })` holds pixels of both colors.
 - **Sweeps and fixtures in the same step:** any test with a table over every motif kind gains `bond` (grep `'battens'` in the test files). None is known.
-- **Implementer may touch:** `core/patterns/pattern-motif.ts`, `core/patterns/pattern-shape.ts`, new `core/patterns/bond-raster.ts`, and `core/index.ts` for the two type names if `PatternMotif` is exported there.
-- **GREEN approach:** one function gives the length of a unit in headers (`headersPerStretcher` for a stretcher, 1 for a header), so a closer is one more row on the day corners are built. The cell width in headers is the least common multiple of the course lengths, by a greatest common divisor of whole numbers. `bondCourseBricks` reduces the shift (modulo the length of the course), walks the unit list as often as the course fits in the cell, reduces each start modulo the cell width, and sorts. `bondLineTest` builds the starts of every course once, outside the returned function. Inside, it reduces x and y modulo the cell, finds the course (taken modulo the number of courses, because the height of a cell such as 7 times 67.7 is not exact in floating point), answers true within the bed joint, and otherwise asks whether the distance from any start, taken modulo the cell width, is below the joint width. Joints are `Math.max(jointWidth, leastLine...)` as in `courses-raster.ts`. `patternShape` gets one case with `unitSize: motif.courseHeight`. A motif with no course or an empty unit list is not built by anyone; give it no test and no special path.
+- **Implementer may touch:** `core/patterns/pattern-motif.ts`, `core/patterns/pattern-shape.ts`, new `core/patterns/bond-raster.ts`, and `core/index.ts` for the three type names if `PatternMotif` is exported there.
+- **GREEN approach:** one function gives the length of a unit in headers (`headersPerStretcher` for a stretcher, 1 for a header), so a closer is one more row on the day corners are built. A second one gives the length of a step in the same unit. The cell width in headers is the least common multiple of the course lengths, by a greatest common divisor of whole numbers. `bondCourseBricks` reduces the shift (modulo the length of the course), walks the unit list as often as the course fits in the cell, reduces each start modulo the cell width, and sorts. `bondLineTest` builds the starts of every course once, outside the returned function. Inside, it reduces x and y modulo the cell, finds the course (taken modulo the number of courses, because the height of a cell such as 7 times 67.7 is not exact in floating point), answers true within the bed joint, and otherwise asks whether the distance from any start, taken modulo the cell width, is below the joint width. Joints are `Math.max(jointWidth, leastLine...)` as in `courses-raster.ts`. `patternShape` gets one case with `unitSize: motif.courseHeight`. A motif with no course or an empty unit list is not built by anyone; give it no test and no special path.
 - **Commits:** `test: describe a brick bond by its courses of stretchers and headers` / `feat: draw a brick bond from its courses of stretchers and headers`
 - [ ] RED, GREEN, BLUE
 
@@ -261,7 +267,7 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   // core/registries/brick-sizes.ts, exported from core/index.ts
   export interface NamedBrickSize extends RegistryEntry, LaidBrick {
     name: string
-    /** The size as the trade writes it, and its period. One or two short sentences. */
+    /** The size as the trade writes it, and its period. Two or three short sentences. */
     note: string
     group: 'made-today' | 'older'
   }
@@ -278,50 +284,52 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   4. `bondAtSize` over a motif with other numbers gives module 203.2, joint 9.5, course 67.7, and 2 headers for `modular`; 212.7 and 2 for `us-standard`; 304.8 and 3 for `norman` and `roman`; 311.2 and 3 for `roman-1889`; 241.3, joint 12.7, course 76.2, and 2 for `us-handmade-1700s`. The courses are the same object, and the given motif is not changed.
   5. With a width of 92.1 and a joint of 9.5, a length of 60 still gives 2 headers, one of 396.9 gives 4, and one of 20000 gives 8.
   6. Any two entries differ by more than 0.4 mm in the length, the joint, or the course, so that a stored size has one name at most (cycle 5).
-  7. In each entry the joint is thinner than the course and every note is at most 120 characters long.
+  7. In each entry the joint is thinner than the course and every note is at most 160 characters long. The notes of `norman` and `roman`, and no others, name one-third running bond (BIA Technical Note 10).
 - **Implementer may touch:** `core/model/paint.ts` (the interface alone), `core/patterns/bond-raster.ts`, new `core/registries/brick-sizes.ts`, `core/index.ts`.
 - **GREEN approach:** the lengths are written in millimeters to one decimal, as every size of the pattern registries is, with a comment above each entry that cites its source and gives the inches. `width`, `joint`, and the inches of the note are actual sizes. A nominal size appears in a note only, with the word "nominal".
 - **Commits:** `test: list twelve brick sizes and lay a bond at each` / `feat: list twelve brick sizes and lay a bond at any of them`
 - [ ] RED, GREEN, BLUE
 
-### Cycle 3: five brick bonds, checked against the masonry sources
+### Cycle 3: six brick bonds, checked against the masonry sources
 
-- **Behavior:** the cladding registry holds running, common, English, Flemish, and stack bond at the default size, and each lays its bricks as BIA Technical Notes 30 and 10 describe, at that size and at every other listed one.
+- **Behavior:** the cladding registry holds running, one-third running, common, English, Flemish, and stack bond at the default size, and each lays its bricks as BIA Technical Notes 30 and 10 describe, at that size and at every other listed one.
 - **Kind:** red-green-blue. Hard.
 - **Test files:** `core/registries/brick-bonds.test.ts` (new), and the sweeps below.
 - **Public signatures:** none new. `builtinCladdingPatterns`, `builtinSurfacePatterns`, `getEntry(registry, id)`, `treatmentForPattern(pattern)`, `bondCourseBricks`, `bondCellSize`, and `BondMotif` of cycle 1; `bondAtSize`, `builtinBrickSizes`, and `DEFAULT_BRICK_SIZE` of cycle 2.
 - **How the cases read a bond:** through `bondCourseBricks(motif, i)` for each course of the entry's motif. The center of a brick is `start + length / 2`, compared modulo the cell width with a tolerance of 0.01 mm. "The next course" of the top course is the bottom course, because the cell repeats.
 - **RED cases:**
-  1. The entries stand after the five of the wall cladding plan, in this order, with these names: `brick-running-bond` "Running bond", `brick-common-bond` "Common bond", `brick-english-bond` "English bond", `brick-flemish-bond` "Flemish bond", `brick-stack-bond` "Stack bond". Each has `material: 'brick'`, a `bond` motif, two colors, and a roughness between 0 and 1. Pin no color and no roughness.
+  1. The entries stand after the five of the wall cladding plan, in this order, with these names: `brick-running-bond` "Running bond", `brick-one-third-running-bond` "One-third running bond", `brick-common-bond` "Common bond", `brick-english-bond` "English bond", `brick-flemish-bond` "Flemish bond", `brick-stack-bond` "Stack bond". Each has `material: 'brick'`, a `bond` motif, two colors, and a roughness between 0 and 1. Pin no color and no roughness.
   2. Sizes (BIA Technical Note 10, Table 1, modular brick): every entry has `stretcherModule` 203.2, `headersPerStretcher` 2, `jointWidth` 9.5, and `courseHeight` 67.7, and equals `bondAtSize` of itself at `DEFAULT_BRICK_SIZE`. Three courses are within 0.2 mm of one module ("3C = 8 in."). `treatmentForPattern(entry).scale` is 67.7.
   3. Running bond (Note 30: "consists of all stretchers"; Note 10: "one-half running bond"): every brick is a stretcher; each brick starts half a module from the bricks of the next course; the cell is 203.2 by 135.4.
-  4. Common bond (Note 30: "a course of full length headers at regular intervals ... every fifth, sixth or seventh course"): the repeat has seven courses; one of them holds headers alone and the other six stretchers alone; from one header course to the next are between five and seven courses; neighboring stretcher courses are half a module apart; the center of each header is the center or the start of a stretcher in the course below; the cell is 203.2 by 473.9.
-  5. English bond (Note 30: "alternate courses of headers and stretchers. The headers are centered on the stretchers and joints between stretchers"): two courses, one of stretchers alone and one of headers alone; the center of each header is the center of a stretcher or the start of a stretcher, and both kinds occur; the cell is 203.2 by 135.4.
-  6. Flemish bond (Note 30: "alternate stretchers and headers, with the headers in alternate courses centered over the stretchers in the intervening courses"): in each course stretchers and headers alternate; the center of each header is the center of a stretcher of the other course; the cell is 304.8 by 135.4.
-  7. Stack bond (Note 30: "all vertical joints are aligned"): the repeat is one course of stretchers, so the cell is 203.2 by 67.7.
-  8. Overlap (Note 30), at each of the twelve sizes: in the four bonds other than stack, every brick of a course starts at least half a header from the start of every brick of the next course (modulo the cell, with 0.01 mm to spare). In running bond the bricks start half a module apart.
-  9. The bonds at `norman`, where three headers fill a stretcher: the header of Flemish bond is centered on a stretcher of the other course, and the cell is 406.4 by 135.4. In English bond one header in three is centered on the joint between two stretchers and no header on the middle of a stretcher, which is all that three headers allow without a joint over a joint. In common bond neighboring stretcher courses are 101.6 apart, one header, and not 152.4.
-  10. `getEntry(builtinSurfacePatterns, id)` gives each of the five entries, and ids stay unique over the families.
+  4. One-third running bond (Note 30, Figure 3, "1/3 Running Bond"; Note 10): every brick is a stretcher; the repeat has two courses, so the third course stands over the first; each brick starts a third of a module, 67.7 mm, from the nearest start in the next course; the cell is 203.2 by 135.4. Its courses are not those of running bond.
+  5. Common bond (Note 30: "a course of full length headers at regular intervals ... every fifth, sixth or seventh course"): the repeat has seven courses; one of them holds headers alone and the other six stretchers alone; from one header course to the next are between five and seven courses; neighboring stretcher courses are half a module apart; the center of each header is the center or the start of a stretcher in the course below; the cell is 203.2 by 473.9.
+  6. English bond (Note 30: "alternate courses of headers and stretchers. The headers are centered on the stretchers and joints between stretchers"): two courses, one of stretchers alone and one of headers alone; the center of each header is the center of a stretcher or the start of a stretcher, and both kinds occur; the cell is 203.2 by 135.4.
+  7. Flemish bond (Note 30: "alternate stretchers and headers, with the headers in alternate courses centered over the stretchers in the intervening courses"): in each course stretchers and headers alternate; the center of each header is the center of a stretcher of the other course; the cell is 304.8 by 135.4.
+  8. Stack bond (Note 30: "all vertical joints are aligned"): the repeat is one course of stretchers, so the cell is 203.2 by 67.7.
+  9. Overlap (Note 30), at each of the twelve sizes: in the five bonds other than stack, every brick of a course starts at least half a header from the start of every brick of the next course (modulo the cell, with 0.01 mm to spare). In running bond the bricks start half a module apart at every size, and in one-third running bond a third of a module at every size, also where the brick is two headers long.
+  10. The bonds at `norman`, where three headers fill a stretcher: the header of Flemish bond is centered on a stretcher of the other course, and the cell is 406.4 by 135.4. In English bond one header in three is centered on the joint between two stretchers and no header on the middle of a stretcher, which is all that three headers allow without a joint over a joint. In common bond neighboring stretcher courses are 101.6 apart, one header, and not 152.4. Running bond is 152.4 apart and one-third running bond 101.6.
+  11. `getEntry(builtinSurfacePatterns, id)` gives each of the six entries, and ids stay unique over the families.
 - **Sweeps and fixtures in the same step:**
-  - `core/registries/claddings.test.ts`: the case that lists the entries in order holds ten ids.
+  - `core/registries/claddings.test.ts`: the case that lists the entries in order holds eleven ids.
   - `core/registries/surface-patterns.test.ts`: the count over the families.
-  - `editor/paint/pattern-picker.test.tsx` and any story or test that counts or lists the names of the group "Cladding" (grep `Coursed stone` in `editor/` and `e2e/`): ten names, the five bonds last.
-  - `core/patterns/pattern-swatch-registries.test.ts` reads the registry and needs no edit, but run it: each bond must have 2 to 40 percent of line pixels at 192 by 128 (about 18 to 20 percent by hand), and no two entries of the family may give equal pixels. The swatch of common bond is as high as its cell, so its header course shows and it differs from running bond.
+  - `editor/paint/pattern-picker.test.tsx` and any story or test that counts or lists the names of the group "Cladding" (grep `Coursed stone` in `editor/` and `e2e/`): eleven names, the six bonds last.
+  - `core/patterns/pattern-swatch-registries.test.ts` reads the registry and needs no edit, but run it: each bond must have 2 to 40 percent of line pixels at 192 by 128 (about 18 to 20 percent by hand), and no two entries of the family may give equal pixels. The swatch of common bond is as high as its cell, so its header course shows and it differs from running bond. One-third running bond has the cell of running bond and differs by the place of the joints in every second course.
   - Any table over every cladding id in `editor/paint/cladding-values.test.tsx`.
-- **Implementer may touch:** `core/registries/claddings.ts`, `core/registries/surface-pattern-builder.ts`, and new `core/registries/brick-bonds.ts` if `claddings.ts` would pass the file limit or the five motifs read better apart.
-- **GREEN approach:** the table of the spec, bottom course first:
+- **Implementer may touch:** `core/registries/claddings.ts`, `core/registries/surface-pattern-builder.ts`, and new `core/registries/brick-bonds.ts` if `claddings.ts` would pass the file limit or the six motifs read better apart.
+- **GREEN approach:** the table of the spec, bottom course first, in the short form of cycle 1:
 
-  | Entry   | Courses (units, shift)                             |
-  | ------- | -------------------------------------------------- |
-  | Running | `[S] []`, `[S] [S]`                                |
-  | Common  | `[S] []`, `[S] [H, H]` three times, then `[H] [H]` |
-  | English | `[S] []`, `[H] [H]`                                |
-  | Flemish | `[S, H] []`, `[S, H] [S, H]`                       |
-  | Stack   | `[S] []`                                           |
+  | Entry             | Courses (units, shift)                             |
+  | ----------------- | -------------------------------------------------- |
+  | Running           | `[S] []`, `[S] [S]`                                |
+  | One-third running | `[S] []`, `[S] [T]`                                |
+  | Common            | `[S] []`, `[S] [H, H]` three times, then `[H] [H]` |
+  | English           | `[S] []`, `[H] [H]`                                |
+  | Flemish           | `[S, H] []`, `[S, H] [S, H]`                       |
+  | Stack             | `[S] []`                                           |
 
   Common bond moves its stretcher courses by one whole header (`[H, H]`). For two headers to a stretcher that is the half brick of running bond. For three it is a third, and a shift of half a brick would put a joint of the header course over a joint below it. One helper builds an entry from an id, a name, and its courses, through `bondAtSize` with `DEFAULT_BRICK_SIZE`, so that no size stands in this file. A comment above the courses cites Note 30. Colors `#8e4a3a` and `#cfc8b8` and roughness 0.9 come from the spec. The registry version stays 1.
 
-- **Commits:** `test: list five brick bonds among the claddings` / `feat: add running, common, English, Flemish, and stack bond`
+- **Commits:** `test: list six brick bonds among the claddings` / `feat: add six brick bonds to the claddings`
 - [ ] RED, GREEN, BLUE
 
 ### Cycle 4: a schema revision with the size of a brick
@@ -383,8 +391,8 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   1. `treatmentForPattern` of each bond has `scale` 67.7 and the `brick` of `modular`. For clapboard, coursed stone, slate, and planks the treatment has no key `brick`.
   2. `laidBrickOf`: the stored brick with `scale` as the course; the default brick when `brick` is absent; the default brick when one of its lengths is not a finite number above 0; undefined for coursed stone, also when it holds a `brick`, and for an unknown id.
   3. `namedBrickSizeOf` finds each of the twelve sizes from its own numbers. It finds `us-common-1889` from the exact inches (209.55, 6.35, 63.5) and `us-face-1900` from the two decimals of an inch that its fields show (212.85, 4.83, 65.02). So the tolerance is 0.2 mm: half of the last digit of a field, 0.127, and the rounding of the registry, 0.05. It ignores the width. A length, a joint, or a course that is 1 mm off gives undefined.
-  4. `inBrickSize` changes `brick` and `scale` and nothing else.
-  5. `treatmentInPattern`: from Flemish bond in `roman-1889` with two colors of its own to common bond, only the id changes. From slate, a solid color, an image, or nothing to a bond, it is `treatmentForPattern` of the bond. From a bond to stucco it is `treatmentForPattern` of stucco, with no `brick`.
+  4. `inBrickSize` changes `brick` and `scale` and nothing else. For each of the twelve sizes, a surface in running bond stays in `brick-running-bond`, and one in one-third running bond stays in `brick-one-third-running-bond`.
+  5. `treatmentInPattern`: from Flemish bond in `roman-1889` with two colors of its own to common bond, only the id changes. The same from running bond in `norman` to one-third running bond and back. From slate, a solid color, an image, or nothing to a bond, it is `treatmentForPattern` of the bond. From a bond to stucco it is `treatmentForPattern` of stucco, with no `brick`.
   6. `drawnMotif`: a bond in `norman` has the module 304.8, 3 headers, and the course 67.7; a slate gives the motif object of its entry.
   7. `patternInColor` on a bond with a `brick` keeps it.
   8. The picker: a click on "Common bond" over a surface in Flemish bond dispatches one `paint/assign` with the brick, the course, and both colors of the surface. A click on the checked bond dispatches nothing new.
@@ -444,7 +452,8 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   7. A joint of 80 mm in courses of 67.7 stays in the field with the message of the rule, and the project does not change.
   8. In an imperial project the three fields start with `in` pressed and show 7.63, 2.67, and 0.37 for `modular`. In a metric project they start with `mm` pressed and show 194, 68, and 10. Leaving a field with no change dispatches nothing.
   9. A joint of 80 mm is refused and stays in the field. Choosing "Norman", which has the same joint as "Modular", shows the stored joint again and no message. The three fields have three different input ids.
-  10. On a surface whose treatment has no `brick`, the fields show the default brick, and a typed length stores a whole `brick`.
+  10. A size never changes the bond. On a wall in "Running bond", choosing "Norman" and then "Roman" shows a note that names one-third running bond, and the stored id is still `brick-running-bond`. On a wall in "One-third running bond", choosing "Modular" keeps `brick-one-third-running-bond`.
+  11. On a surface whose treatment has no `brick`, the fields show the default brick, and a typed length stores a whole `brick`.
 - **Sweeps and fixtures in the same step:** none. `cladding-values.test.tsx` renders stone and wood and stays green without an edit.
 - **Implementer may touch:** new `editor/paint/brick-size-fields.tsx`, new `editor/paint/cladding-size-field.tsx`, `editor/paint/cladding-values.tsx`, `scripts/story-coverage/uncovered-components.ts` (one entry for each new component, with the story that shows it: `Editor/CladdingValues`).
 - **GREEN approach:** a native `select` with two `optgroup` elements, as in `editor/plan/opening-type-chooser.tsx`, inside `Field` for the note. The value is the id of `namedBrickSizeOf(treatment)`. The three fields are `LiveLengthField` with `startUnits={CLADDING_FIELD_UNITS}`. "Course height" is the present field, taken out into `cladding-size-field.tsx` so that `CladdingValues` and `BrickSizeFields` can both use it with no import in a circle. Each `inputId` is `surfaceKey(surface)` and the name of the length. Each `key` is the same with a count of the choices made in the list, because a live field keeps a refused text until its stored value changes (case 9). Do not put the name of the size in the key: a typed length changes the name, and the field would lose the focus in the middle of the entry.
@@ -458,7 +467,7 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
 - **Test files:** `editor/paint/cladding-values-brick.test.tsx` (new), `core/format/codec/encode-document-brick-bonds.test.ts` (new, on the model of `encode-document-claddings.test.ts`).
 - **Public signatures:** `CladdingValues(props: CladdingValuesProps)` with `surface`, `treatment`, `recent`, `preferences`, `dispatch`; `patternInColor(treatment, color)`; `treatmentForPattern`; `inBrickSize`; `exteriorRegionRef`; `encodeDocument`, `decodeDocument`.
 - **Cases:**
-  1. For each of the five bond ids, on `exteriorRegionRef('w', 'left')`: a group named "Mortar" with a search field labeled "Search mortar colors". No "Exposure" and no "Board spacing".
+  1. For each of the six bond ids, on `exteriorRegionRef('w', 'left')`: a group named "Mortar" with a search field labeled "Search mortar colors". No "Exposure" and no "Board spacing".
   2. A click on a mortar chip dispatches one `paint/assign` that changes `colors[1]` alone: the id, the scale, the brick, and the brick color stay.
   3. `patternInColor` on a bond in `us-face-1900` gives the new color as `colors[0]` and keeps the id, the scale, the brick, and the mortar.
   4. A project with `brick-common-bond` on a story, `brick-flemish-bond` on the exterior region of a wall, and `brick-english-bond` on a chimney, each in another listed size, comes back equal from an encode and a decode, at the present schema revision. The test names no revision number.
@@ -493,9 +502,10 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   3. A point of an upper story is given by its world height (the floor elevation of 2743 plus the height on the wall), and case 1 holds for it: the courses go on from story to story.
   4. At a course height of 76.2 the bed joints lie below each multiple of 76.2, the joint is still 9.5 high, and the vertical joints stand where they stood at 67.7. In `us-face-1900` the bed joints lie below each multiple of 65.1 and are 4.8 high.
   5. Common bond: in the first course above the datum (heights 5 to 55) the vertical joints are 101.6 apart, and in each of the six courses above it they are 203.2 apart. This is the header course at the foot of every repeat, as fact 5 says.
-  6. Two points of the same face that are a whole cell width apart along the wall (304.8 for Flemish bond), on two walls in line, give the same answer at every height.
-  7. Engine: with `treatmentForPattern(flemish)` under the key of `exteriorRegionRef('w', 'left')`, the placement of that ref has a tile of 304.8 by 135.4 (to 0.001). For common bond it is 203.2 by 473.9. With the scale changed to 76.2 the heights are 152.4 and 533.4 and the widths stay.
-  8. Engine: the map of the material holds `rasterPattern(drawnMotif(entry, treatment), colors).pixels`, repeats in both directions, and has `flipY` false.
+  6. One-third running bond in `norman`: in each course the vertical joints are 304.8 apart. Those of the next course up stand 101.6 to one side of them and 203.2 to the other, and those of the second course up stand straight over them. Up the wall the courses go to and fro and do not step on in one direction.
+  7. Two points of the same face that are a whole cell width apart along the wall (304.8 for Flemish bond), on two walls in line, give the same answer at every height.
+  8. Engine: with `treatmentForPattern(flemish)` under the key of `exteriorRegionRef('w', 'left')`, the placement of that ref has a tile of 304.8 by 135.4 (to 0.001). For common bond it is 203.2 by 473.9. With the scale changed to 76.2 the heights are 152.4 and 533.4 and the widths stay.
+  9. Engine: the map of the material holds `rasterPattern(drawnMotif(entry, treatment), colors).pixels`, repeats in both directions, and has `flipY` false.
 - **If a case fails**, stop and report: the cycle becomes red-green-blue, and the review decides where the defect lies.
 - **Commit:** `test: pin the courses of a brick bond on a wall in the 3D view`
 - [ ] Pin
@@ -522,12 +532,12 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
   ```
 
 - **RED cases:**
-  1. The ids of `builtinMasonryCladdings`, in order: `stucco`, `coursed-stone`, `brick-running-bond`, `brick-common-bond`, `brick-english-bond`, `brick-flemish-bond`, `brick-stack-bond`. No entry has the material `wood`. Each entry is the same object as in `builtinCladdingPatterns`, and the version is the same.
+  1. The ids of `builtinMasonryCladdings`, in order: `stucco`, `coursed-stone`, `brick-running-bond`, `brick-one-third-running-bond`, `brick-common-bond`, `brick-english-bond`, `brick-flemish-bond`, `brick-stack-bond`. No entry has the material `wood`. Each entry is the same object as in `builtinCladdingPatterns`, and the version is the same.
   2. `patternFamilyFor({ kind: 'chimney', chimneyId: 'c' })` is `builtinMasonryCladdings`. Every `porch-part` ref still gives `undefined`.
-  3. The picker for a chimney ref is a group named "Masonry". Its radios are "Plain color" and then the seven names in registry order. It has no "Clapboard siding", no "Shingle siding", and no "Board and batten".
+  3. The picker for a chimney ref is a group named "Masonry". Its radios are "Plain color" and then the eight names in registry order. It has no "Clapboard siding", no "Shingle siding", and no "Board and batten".
   4. A click on "Common bond" dispatches `paint/assign` under `chimney:<id>` with `treatmentForPattern` of the entry.
   5. A stack with a solid color or with no treatment shows "Plain color" checked. A stack in Flemish bond shows "Flemish bond" checked.
-  6. Each of the seven radios has its swatch, as the radios of the other families have.
+  6. Each of the eight radios has its swatch, as the radios of the other families have.
 - **Sweeps and fixtures in the same step:** in `core/registries/surface-patterns.test.ts` the chimney ref leaves the list of surfaces with no family. A test of the legends by kind, if one exists (grep `PATTERN_LEGENDS` and `'Roofing'` in the tests).
 - **Implementer may touch:** `core/registries/claddings.ts`, `core/registries/surface-patterns.ts`, `core/index.ts`, `editor/paint/pattern-picker.tsx`.
 - **GREEN approach:** `builtinMasonryCladdings` is `createRegistry` of the entries of `builtinCladdingPatterns` filtered by material, so a later cladding joins it by its material alone. `patternFamilyFor` gets a row for `chimney`, and the legend table one row, "Masonry".
@@ -620,7 +630,7 @@ The sources, read on 2026-12-25 and opened again for a second check of every num
 - **Test file:** `app/harness-paint-cladding.test.ts` (more cases).
 - **Public signature:** `resolveHarnessPaint`, as in cycle 13. The test also uses `HARNESS_FIXTURES['image-textures']` and `HARNESS_FIXTURES['chimney-roof']` of `bridge/react/harness-fixtures.ts`, which are scene graphs, and `outdoorFaces` on the `planGeometry` of the first.
 - **RED cases:**
-  1. For each of the ten cladding ids, `cladding:<id>` gives one entry, under `surfaceKey({ kind: 'story-exterior', floorId: 'demo' })`, equal to `treatmentForPattern` of the entry.
+  1. For each of the eleven cladding ids, `cladding:<id>` gives one entry, under `surfaceKey({ kind: 'story-exterior', floorId: 'demo' })`, equal to `treatmentForPattern` of the entry.
   2. `cladding:`, `cladding:unknown`, `cladding:slate`, and `cladding:plank` give `undefined`.
   3. `brick-and-siding` gives two entries: the story `demo` in `brick-flemish-bond`, and `exteriorRegionRef('east', 'right')` in `clapboard`. The side `right` of `east` is an outdoor face of the `image-textures` scene graph.
   4. `brick-stack` gives one entry: `{ kind: 'chimney', chimneyId: 'stack' }` in `brick-common-bond`. The `chimney-roof` scene graph holds a chimney node with that surface.
@@ -663,7 +673,7 @@ The coordinator does these. None is part of a cycle.
 Story baselines (linux, `refresh-story-baselines.yml`):
 
 - New: `Editor/CladdingValues` `FlemishBond` and `OlderBrick`; `Editor/PatternPicker` `ChimneyStack`; `Editor/Elements/ChimneyFinishSection` `InCommonBond` and `InCoursedStone`.
-- Moved: `editor-elements-chimneyfinishsection--*` and `editor-elements-chimneyinspector--*` (the picker appears); `editor-patternswatch--every-built-in-pattern` if it lists the claddings; every story of a wall that shows the group "Cladding" (ten radios). `editor-claddingvalues--coursed-stone` and `--clapboard` must not move.
+- Moved: `editor-elements-chimneyfinishsection--*` and `editor-elements-chimneyinspector--*` (the picker appears); `editor-patternswatch--every-built-in-pattern` if it lists the claddings; every story of a wall that shows the group "Cladding" (eleven radios). "One-third running bond" is the longest name in that group: check that it is neither cut off nor laid over its swatch, in the group "Masonry" of `ChimneyStack` too. `editor-claddingvalues--coursed-stone` and `--clapboard` must not move.
 
 Scene baselines (darwin and linux, `refresh-scene-baselines.yml`). The two pictures of the building use `snapshotOfPieces`, as the present captures of those scenes do (`PIECE_TOLERANCE` in `e2e/tests/scene-visual-regression.spec.ts`: threshold 0.1, at most 20 pixels). One percent of the frame is 768 pixels, and a stack, a bay, or a strip of wall can lose its cladding within that. They join the group "The building with every roof shape" of that spec, where the helper is local. The close pictures are captured in the new spec of the pixel checks below, with the tolerance of `e2e/tests/scene-image-textures.spec.ts` (threshold 0.1, at most 1 percent of the pixels):
 
@@ -678,8 +688,9 @@ A face of the building that stays flat where the list says it is clad is a defec
 
 Pixel checks, in a new spec `e2e/tests/scene-cladding-courses.spec.ts`, with `&scene=cladding-close&paint=cladding:<id>`. The harness always draws through WebGL 2 (`SceneHarnessView` passes `forceWebGL`, and `scene-webgl` is the only GPU project), so these checks run on WebGL 2 alone:
 
-- For each of the five bonds, read the center column of the frame: the bed joints (pixels nearer the mortar color than the brick color) repeat every 21.2 pixels, within 1 pixel, in a frame 240 pixels high. The joint under the eighteenth course (world heights 1209.1 to 1218.6) lies 2.8 to 5.8 pixels above the center row.
+- For each of the six bonds, read the center column of the frame: the bed joints (pixels nearer the mortar color than the brick color) repeat every 21.2 pixels, within 1 pixel, in a frame 240 pixels high. The joint under the eighteenth course (world heights 1209.1 to 1218.6) lies 2.8 to 5.8 pixels above the center row.
 - The size of the brick, with `&paint=brick-size:<id>`: the bed joints repeat every 13.9 pixels for `roman-1889` and every 23.8 for `us-handmade-1700s`, within 1 pixel. In a course of `roman-1889` the vertical joints stand at two alternating distances, one three times the other.
+- For running bond and one-third running bond, read a row through the middle of each of three neighboring courses. The vertical joints of a course are 63.6 pixels apart. From one course to the next the nearest ones are 31.8 pixels apart in running bond and 21.2 in one-third running bond, and the third course repeats the first, each within 1 pixel.
 - For `clapboard`, the shadow lines repeat every 35.7 pixels.
 - For Flemish bond in the default size, a row through the middle of a course holds vertical joints at two alternating distances, one twice the other.
 - For `&scene=chimney-courses-close&paint=brick-stack`, read one column 20 pixels left of the center column and one 20 pixels right of it, between the roof and the cap: the bed joints lie at the same rows in both, within 1 pixel, because the camera stands on the diagonal of the corner. One face is in the sun and the other in shade, so tell joint from brick in each column against the lightest and the darkest pixel of that column. This is the check that the courses are level around the stack.
@@ -698,7 +709,7 @@ The present baselines must not move. `e2e/tests/scene-color-accuracy.spec.ts` st
 
 ### Journeys
 
-- New `e2e/tests/journeys/lay-a-wall-in-a-brick-bond.spec.ts`: draw a room, choose the outside of a wall, pick "Flemish bond", change the mortar color, choose "Roman, 1889" from "Brick size", type a brick length, pick "Common bond", save, reload, and find the bond, the mortar, and the three lengths again under "Custom size"; one undo before the save takes the bond back and keeps the brick. The Outside controls show the color names twice once a bond is chosen, so the journey finds the mortar chip within the group "Mortar" and the brick color among the buttons outside it.
+- New `e2e/tests/journeys/lay-a-wall-in-a-brick-bond.spec.ts`: draw a room, choose the outside of a wall, pick "Flemish bond", change the mortar color, choose "Roman, 1889" from "Brick size", type a brick length, pick "One-third running bond", save, reload, and find the bond, the mortar, and the three lengths again under "Custom size"; one undo before the save takes the bond back and keeps the brick. The Outside controls show the color names twice once a bond is chosen, so the journey finds the mortar chip within the group "Mortar" and the brick color among the buttons outside it.
 - `e2e/tests/journeys/finish-a-chimney-stack.spec.ts` gains a test: pick "Common bond" for a stack, change the mortar, reload, and undo to the plain stack. The page-wide `swatch(page)` of that spec matches two buttons once "Common bond" is chosen, which fails in Playwright's strict mode, so the new test scopes its two locators as the unit tests of cycle 11 do. The present test stays as it is: its stack has no pattern.
 - Rows in `e2e/journey-coverage.json` and `e2e/JOURNEYS.md` as the coverage gate asks.
 
@@ -707,27 +718,30 @@ The present baselines must not move. `e2e/tests/scene-color-accuracy.spec.ts` st
 - The full check chain, `pnpm rgb:audit`, and the green proofs of the `feat:` commits, which the coordinator's queue makes.
 - The spec and ADR-0296 have the brick sizes already, from the branch of this plan. The format specification gains `brick` in cycle 4. No new decision record: ADR-0312 stays free.
 - The pull request closes #1410, #1411, and #1697. Its text says that corners are not part of it.
-- Issues to file, each with the owner's sign-off on its milestone: "Turn brick bonds around a corner with closers" (with the sentences of BIA Technical Note 30 quoted in "Masonry sources"); "Offer more brick bonds" (one-third running bond for long bricks first, with the sentence of Technical Note 10); "Give the top of a chimney stack a mortar wash".
+- Issues to file, each with the owner's sign-off on its milestone: "Turn brick bonds around a corner with closers" (with the sentences of BIA Technical Note 30 quoted in "Masonry sources"); "Offer more brick bonds" (the list under "Left out"); "Give the top of a chimney stack a mortar wash".
 - A comment on #1697: the mortar color is included because the spec lists it for a stack; porch piers stay without patterns until they have texture coordinates.
 
 ## Defaults taken
 
 1. **Corners are not built.** ADR-0296 defers them, and BIA Technical Note 30 shows that a correct corner needs closers at one place of a wall. That needs anchors for each face, the parity of the courses around the outline, and rules at openings and bays: a design of its own. The unit table of cycle 1 leaves room for a closer.
 2. **Common bond has a header course every seventh course**, as the spec says. It is inside the range of the source. Fifth and sixth course variants are later entries.
-3. **Running bond is the one-half running bond in every size.** Technical Note 10 says that bricks about three times as long as they are wide are usually laid in one-third running bond, so for the norman and roman sizes the entry is the less usual layout. A third is a different look and deserves its own entry, not a silent change of this one. It is the first bond of the follow-up issue. The owner can ask for it now; it would be one more row in cycle 3, courses `[S] []` and `[S] [H, H]`.
+3. **Running bond is moved by half a brick in every size, and one-third running bond is the sixth entry.** The owner ruled so on 2026-12-25: "Include it, but that shouldn't change the half shift for older US bricks". So the user chooses the bond and the size apart, and neither changes the other. The notes of `norman` and `roman` say which bond is usual for them. Three details of the entry:
+   - The shift is exactly a third of the module in every size. In a brick two headers long that is 67.7 mm for `modular`, two thirds of a header. One header would be the half of running bond there, and two entries would draw one wall.
+   - The courses go to and fro: one in line, one moved by a third, one in line again. Figure 3 of Technical Note 30 draws it so. That repeat is the same bond when it is mirrored, so the entry needs no choice of direction, and the mirrored cell of fact 5 does no harm.
+   - At a corner or an opening nothing is added, as in the other bonds. In a wall with real corners every second course would start with a third of a brick (Figure 3), which at a corner is the end of a brick three headers long. See "Left out".
 4. **Twelve named brick sizes and a typed size.** The owner asked for all of them on 2026-12-25: US modular, the older US standard size, and several historic ones. A new bond starts at US modular, also in an old house: no source supports one size for a period, and the list is one step away.
 5. **The battens motif, the Mortar control, and the size field are not built here.** The wall cladding plan builds them. Cycle 7 adds to the size field for a bond, and cycle 8 pins that the Mortar control serves one.
-6. **A stack lists stucco, coursed stone, and the five bonds, under the legend "Masonry".** "Cladding" would match the wall, but a stack is built of masonry and not clad in it.
+6. **A stack lists stucco, coursed stone, and the six bonds, under the legend "Masonry".** "Cladding" would match the wall, but a stack is built of masonry and not clad in it.
 7. **A stack gets the Mortar color and the size controls.** The spec lists them for a stack, and it is later than the line of #1697 that leaves the mortar out.
 8. **A stack with no entry keeps today's look**, and "Plain color" is the first choice of the picker. No stack changes when a file from an earlier version opens.
 9. **Porch piers get no patterns.** The spec says so: they have no texture coordinates yet.
 10. **One schema revision, for `brick`, and no registry version change.**
 11. **No decision record.** The brick sizes revise decision 7 of ADR-0296, which is not built yet, and the spec section it points to. The sources are named there, in the test cases, and in a comment of the registry file.
-12. **The texture is not flipped.** The cell is mirrored on a wall (fact 5), all five bonds are the same bond when mirrored, and a flip would move the present stone, shingle, and roofing pictures.
+12. **The texture is not flipped.** The cell is mirrored on a wall (fact 5), all six bonds are the same bond when mirrored, and a flip would move the present stone, shingle, and roofing pictures.
 13. **The clad building is the test building with every roof shape plus a paint store.** A new building would repeat its geometry.
 14. **The pictures show the motif kinds a cladding has**: `plain`, `laps`, `battens`, `courses`, `bond`. No cladding has the `seams` or the `blocks` motif.
 15. **`bondCourseBricks` is public**, beyond the cell and the line test that the spec names, so that the source checks read as layouts and not as pixels.
-16. **A shift is a list of half bricks, taken modulo the length of its course.** The first draft counted quarters of a stretcher, which puts a header off center when three headers fill a stretcher.
+16. **A shift is a list of named steps, taken modulo the length of its course:** half a stretcher, half a header, or a third of a stretcher. The first draft counted quarters of a stretcher, which puts a header off center when three headers fill a stretcher.
 17. **The size fields of a cladding start in inches or in millimeters,** not in feet or meters as every other length field does. The rule is built in cycle 4 of the wall cladding plan. A joint of 3/8 inch would read 0.031 in feet. For metric, the application itself writes a length under 100 mm in millimeters (`formatAdaptiveLength`), and the brick sources give millimeters. Centimeters would be as exact, because a field shows them to one decimal, but a joint would read 1.
 18. **The WebGPU check runs in the live 3D pane.** The harness draws through WebGL 2 only, and a second harness backend would move the meaning of every present baseline.
 19. **In the clad building `wing-0` and `wing-1` stay in the brick of their story.** The single claddings go to walls that a camera sees: the two garden walls, the back of the upper story, and its front.
@@ -735,15 +749,16 @@ The present baselines must not move. `e2e/tests/scene-color-accuracy.spec.ts` st
 21. **For a bond the "Course height" field changes the course alone.** The first draft grew the whole brick in proportion, which was a stand-in for a missing length field. Stone still grows in proportion.
 22. **A change of the size keeps the bond and both colors and brings the joint of the new size.** A change of the bond keeps the brick, the joint, the course, and the colors. A change to another material drops the brick, and a later bond starts at the default again.
 23. **The header follows the width of the brick and has no field.** Two or three headers fill a stretcher, whichever is nearer. So a header is drawn at most 7 percent longer or 5 percent shorter than the brick is wide (4.8 mm longer for `us-standard`, 6.3 for `us-handmade-1700s`), which a mason takes up in the joints. A typed length keeps the width of the size it started from.
-24. **Common bond in a long brick moves its stretcher courses by a third.** With half a brick, a joint of the header course would stand over a joint of the course below. Running bond stays at half a brick (default 3).
+24. **Common bond in a long brick moves its stretcher courses by a third.** With half a brick, a joint of the header course would stand over a joint of the course below. Only a long brick is laid so: in a brick two headers long the step is half a brick, as in running bond. Running bond itself stays at half a brick in every size (default 3).
 25. **The roman and norman bricks of today and the roman brick of 1889 are separate entries,** because their courses differ by an eighth. For norman the older height stands in the note.
 26. **The notes give inches, and millimeters for the UK brick, whatever the units of the project are.** These are the names of the sizes in the trade. The fields below show the lengths in the units of the project.
 
 ## Left out
 
 - Corners with closers, and the registration of head joints at a corner: the issue above.
+- The third of a brick that starts every second course of one-third running bond at a corner, and the cut third at a jamb.
 - Closers at the jambs of doors and windows, and header or upright courses over them and at a sill. An opening cuts the bricks where it falls, and its head and its sill need not meet a bed joint.
-- More bonds: common bond with a header course every fifth or sixth course, a Flemish header course, English cross bond, garden wall bonds, one-third running bond as an entry. Joint profiles. The issue above.
+- More bonds: common bond with a header course every fifth or sixth course, a Flemish header course, English cross bond, garden wall bonds, and a stretcher bond whose courses step on by a third in one direction (a raking bond). The last one leans to one side, so it would be the first bond that the mirrored cell of fact 5 turns around. Joint profiles. The issue above.
 - Sizes that no source was read for, and sizes that are rare on houses: see "Not in the list" under "Masonry sources". The typed size covers them.
 - A default size that follows the period of the project.
 - A bed joint and a head joint of two widths, which face brick of the 1890s sometimes had.
