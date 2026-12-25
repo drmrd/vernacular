@@ -16,7 +16,8 @@ import {
 /** Above the floor, how far the tops of a shared upright edge may differ along the roof slope. */
 const TOP_MM = 1
 
-describe.each(LINING_CASES)('the edges of the lining of $gutters', ({ node }) => {
+describe.each(LINING_CASES)('the edges of the lining of $gutters', (lining) => {
+  const { node } = lining
   const edges = pieceEdgesOf(node)
   const floorHeight = node.gutters.floors[0]!.height
   const isOnFloor = (point: THREE.Vector3): boolean => Math.abs(point.y - floorHeight) < SHARED_MM
@@ -33,7 +34,7 @@ describe.each(LINING_CASES)('the edges of the lining of $gutters', ({ node }) =>
     (isOnFloor(a) && isOnFloor(b)) || Math.hypot(a.x - b.x, a.z - b.z) < SHARED_MM
 
   it('keep out of the plane of every fascia and of every eave end', () => {
-    const planes = [...fasciaPlanesOf(node), ...eaveEndPlanesOf(node)]
+    const planes = [...fasciaPlanesOf(node), ...eaveEndPlanesOf(lining)]
     const lines = [...edges.map((edge) => edge.ends), ...drawnLinesOf(node)]
     const onOutside = planes.flatMap((outer) =>
       lines
