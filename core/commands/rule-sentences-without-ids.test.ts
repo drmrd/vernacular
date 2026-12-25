@@ -15,6 +15,7 @@ const RULES_NO_CONTROL_CAN_BREAK: ReadonlyMap<RuleName, string> = new Map<RuleNa
   ['porch/not-on-floor', 'a control acts on a porch that is on the floor'],
   ['porch/steps-id-taken', 'a control makes a new id for each flight of steps'],
   ['porch/no-such-steps', 'a control acts on a flight that the porch has'],
+  ['porch/no-such-roof-side', 'a control names only the roof sides of the selected porch'],
   ['bay/id-taken', 'a control makes a new id for each bay'],
   ['bay/not-on-floor', 'a control acts on a bay that is on the floor'],
   ['bay/no-such-facet', 'a control names only the facets of the selected bay'],

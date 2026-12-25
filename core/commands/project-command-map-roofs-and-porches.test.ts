@@ -77,6 +77,7 @@ describe('the porch commands', () => {
         porches.SET_PORCH_OUTLINE,
         porches.SET_PORCH_PARAMETERS,
         porches.SET_PORCH_ROOF_FORM,
+        porches.SET_PORCH_ROOF_GUTTERS,
         porches.SET_PORCH_STEPS,
       ].sort(),
     )
@@ -89,6 +90,7 @@ describe('the porch commands', () => {
       [porches.ADD_PORCH_STEPS]: ReturnType<typeof porches.addPorchSteps>
       [porches.REMOVE_PORCH_STEPS]: ReturnType<typeof porches.removePorchSteps>
       [porches.SET_PORCH_ROOF_FORM]: ReturnType<typeof porches.setPorchRoofForm>
+      [porches.SET_PORCH_ROOF_GUTTERS]: ReturnType<typeof porches.setPorchRoofGutters>
     }
     expectTypeOf<Returned>().toEqualTypeOf<CommandsByType<keyof Returned>>()
   })
