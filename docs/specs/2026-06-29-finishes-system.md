@@ -1015,9 +1015,9 @@ along the face. Up the face it is the elevation of the story plus the height on 
 
 The plan draws the finish of a wall face as a strip of color beside the face line, on the side the
 face looks to: outdoors for a cladding, in the room for the paint of a room (ADR-0315). The strip
-shows 3 px of color at any zoom. It is mitered at corners and tees like the wall itself, and it
-breaks at the jambs of an opening and at a bay. (Before #1409 the plan drew a 3 px stroke
-centered on the face line, and the 2.5 px ink of that line covered it.)
+shows 3 px of color at any zoom. It is mitered at corners and tees and cut square at the jambs of
+an opening. At a bay it is mitered with the strip of the facet beside it. (Before #1409 the plan
+drew a 3 px stroke centered on the face line, and the 2.5 px ink of that line covered it.)
 
 Along an outdoor face the strip has the first color of whatever the face draws by the list in
 "Where a cladding is stored", so it asks `surfaceDrawnAs` with `outdoorFaceDrawList`. Elsewhere it

@@ -71,11 +71,20 @@ The ink is drawn over its inner edge, so 3 px of color show at every zoom.
 One rule holds for all wall faces. A strip for cladding beside an almost invisible band for room
 paint would be two ways to draw one thing.
 
-The strip follows the graph edges of the walls, as the poche does. Its ends are mitered at
-corners and tees and cut square at the jambs of an opening and at the open stretch of a bay. Its
-inner line is the footprint of the walls, and its outer line is the footprint of the same walls
-made thicker by the reach of the strip on both sides. Where a face is so short on the screen that
-the two mitered ends would cross, the strip ends in the point where they cross.
+The strip follows the graph edges of the walls, as the poche does. Its inner line is the face line
+and its outer line runs parallel to it. The ends are mitered at corners and tees and cut square at
+the jambs of an opening. At a bay the host wall meets the first and the last facet in ordinary
+junctions, so its strip is mitered with the strip of the facet beside it. Where a face is so short
+on the screen that the two mitered ends would cross, the strip ends in the point where they cross.
+A jamb that is nearer to an inside corner than the reach of the strip cuts through the miter, and
+the stub of wall beside it keeps the part of the strip on its side.
+
+A wall footprint stays square at a corner whose miter would be longer than four half thicknesses
+of the thinner wall. A 114 mm partition on a 500 mm masonry wall is such a case. The strip takes
+that decision from the faces, for both of its lines. Judged by itself, the outer line would often
+pass the limit that the inner line fails, and the strip would paint a wedge over the masonry. On
+the outside of such a corner the strip is square, like the wall. On the inside it starts where the
+two faces cross, because the partition stands inside the thick wall up to that point.
 
 ### 2. Each edge shows what its face draws
 
@@ -103,7 +112,9 @@ while a user chooses it. It stands at the same distance from an unpainted face.
 
 With one wall selected and the pointer over one of its outdoor faces on the plan, the exterior
 region of that side is highlighted, and the inspector previews its Outside option. Over the
-rest of the side it is the whole side with its letter, as before.
+rest of the side it is the whole side with its letter, as before. When the pointer leaves the face
+or the plan, the highlight that was there before comes back. That is the face the inspector shows,
+which need not be the active surface: with the story active, the inspector still shows one face.
 
 ### 5. A bay chooses its cladding by facet
 
@@ -118,7 +129,8 @@ In every other case the target becomes the exterior region of the facet. This di
 and then goes to the next facet still means one facet, and does not have to set it again.
 
 A click in 3D on the room side of a facet makes that whole side active, as on any wall. The section
-then shows the facet with "This facet", and a cladding chosen there goes to its outside.
+then shows the facet with "This facet", and a cladding chosen there goes to its outside. It stays
+on that facet when the user chooses "This story" next.
 
 A facet of a bay on a garden wall can have two outdoor sides. The section shows the side that is
 active, and the left side when neither is.
@@ -159,8 +171,8 @@ ADR-0296 stands on both. The strip is one flat color, also for a brick bond.
   the look of the plan for projects that never had a cladding.
 - The strip takes room from the floor beside it. At a scale where 4 px is a third of a closet,
   it covers a visible part of that closet.
-- Painted edges cost one more pass over the wall footprints for each redraw, and a marked face
-  another. A plan with nothing painted and nothing marked pays for neither.
+- A painted face costs two more passes over the wall junctions for each redraw, one for each line of
+  the strip, and each mark two more. A plan with nothing painted and nothing marked pays for none.
 - The recorded counts of drawing calls change, since a strip is a fill.
 - Two finishes that meet at a corner share the mitered line. Nothing is drawn between them.
 - The finish of interior gables and other surfaces that join the plan later can use the same
