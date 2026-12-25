@@ -169,6 +169,13 @@ describe('PeriodOverrideField with a period of its own', () => {
     expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS])
   })
 
+  it('selects its own period when it is the same as the inherited one', () => {
+    render(overrideField('victorian'))
+
+    expect(periodSelect()).toHaveValue('victorian')
+    expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS])
+  })
+
   it('keeps an unlisted period selected as a last choice', () => {
     render(overrideField('modern'))
 
@@ -206,6 +213,15 @@ describe('PeriodOverrideField picking', () => {
     await choose('Edwardian, c. 1901-1918')
 
     expect(onPick.mock.calls).toEqual([['edwardian']])
+  })
+
+  it('picks the dated period that it already inherits', async () => {
+    const onPick = vi.fn()
+    render(overrideField(undefined, 'victorian', onPick))
+
+    await choose('Victorian, c. 1837-1901')
+
+    expect(onPick.mock.calls).toEqual([['victorian']])
   })
 
   it('picks no period when Inherit is chosen', async () => {
