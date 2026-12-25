@@ -5,9 +5,10 @@ export interface CameraPose {
   target: Vector3
   near: number
   far: number
-  /** Camera up vector. Absent means the renderer's default world +Y, which keeps
-   *  existing poses (and `frameSceneCamera`) upright. A consumer applying this pose
-   *  to a live camera must set the camera's up from `pose.up ?? worldUpY`. */
+  /** Up direction that aims the pose. Absent means world +Y, which keeps existing
+   *  poses (and `frameSceneCamera`) upright. It holds only for the turn that aims
+   *  the camera: a consumer sets it before `lookAt` and puts world up back
+   *  afterward. */
   up?: Vector3
 }
 
