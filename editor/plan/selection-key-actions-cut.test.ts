@@ -20,6 +20,11 @@ import {
   stubSystemClipboard,
   type Editor,
 } from './selection-keyboard-test-support'
+import {
+  SEVERAL_STORIES_NOTICE,
+  UPPER_WALL_AND_DOOR,
+  buildEditorOfTwoStories,
+} from './clipboard-test-support'
 
 interface CutOverrides {
   activeFloorId?: string
@@ -89,16 +94,17 @@ describe('cutting a selection through the element remove command', () => {
     expect(floorOf(editor).roofs).toEqual([roof])
   })
 
-  it('dispatches nothing for a wall that is not on the active floor', () => {
+  it('removes a wall that is not on the active floor from the floor it stands on', () => {
     const editor = buildEditorWithSelectedWall()
     editor.session.dispatch(addFloor('Upper'))
     const upperFloorId = editor.session.getProject().floors[1]!.id
+    const wallRef = elementRefOf(`${WALL_NODE_PREFIX}${firstWall(editor).id}`)
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
     cut(editor, { activeFloorId: upperFloorId })
 
-    expect(dispatch).not.toHaveBeenCalled()
-    expect(floorOf(editor).walls).toHaveLength(1)
+    expect(dispatch).toHaveBeenCalledWith(removeElements([wallRef]))
+    expect(floorOf(editor).walls).toEqual([])
   })
 
   it('keeps an opening whose wall is not selected, because nothing was copied', () => {
@@ -175,20 +181,67 @@ describe('cutting a selection that copies nothing', () => {
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('leaves the earlier copy on both clipboards when the wall is not on the active floor', () => {
+  it('replaces the earlier copy on both clipboards when the wall is not on the active floor', () => {
     const editor = buildEditorWithSelectedWall()
     const system = stubSystemClipboard()
     const { clipboard, earlier } = copyWallToNewClipboard(editor)
     system.writeText.mockClear()
     editor.session.dispatch(addFloor('Upper'))
     const upperFloorId = editor.session.getProject().floors[1]!.id
-    const dispatch = vi.spyOn(editor.session, 'dispatch')
 
     cut(editor, { activeFloorId: upperFloorId, clipboard })
 
     expect(earlier).toBeDefined()
-    expect(clipboard.read()).toBe(earlier)
-    expect(system.writeText).not.toHaveBeenCalled()
+    expect(clipboard.read()).not.toBe(earlier)
+    expect(clipboard.read()).toEqual(earlier)
+    expect(system.writeText).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('cutting from a story of the selection', () => {
+  it('cuts a wall and its door from the upper floor in one step that one undo takes back', () => {
+    const editor = buildEditorOfTwoStories(...UPPER_WALL_AND_DOOR)
+    const before = structuredClone(editor.session.getProject().floors[1]!)
+
+    const { clipboard } = pressOn(editor, 'x')
+
+    expect(clipboard.read()?.walls).toEqual(before.walls)
+    expect(clipboard.read()?.openings).toEqual(before.openings)
+    expect(editor.session.getProject().floors[1]!.walls).toEqual([])
+    expect(editor.session.getProject().floors[1]!.openings).toEqual([])
+    editor.session.undo()
+    expect(editor.session.getProject().floors[1]).toEqual(before)
+    expect(editor.session.canUndo()).toBe(false)
+  })
+
+  it('cuts nothing from walls of two stories and says why', () => {
+    const editor = buildEditorOfTwoStories('wall:ground-wall', 'wall:upper-wall')
+    const selected = editor.selection.getSelectedElements()
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+    const showRefusal = vi.fn()
+
+    const { clipboard } = pressOn(editor, 'x', { showRefusal })
+
+    expect(showRefusal).toHaveBeenCalledWith(SEVERAL_STORIES_NOTICE)
+    expect(clipboard.read()).toBeUndefined()
     expect(dispatch).not.toHaveBeenCalled()
+    expect(editor.selection.getSelectedElements()).toEqual(selected)
+  })
+
+  it.each([
+    [['furniture:chair'], '1 selected element cannot be cut and stays in place.'],
+    [['furniture:chair', 'stair:stair'], '2 selected elements cannot be cut and stay in place.'],
+  ])('cuts the wall and keeps %j in place and selected', (others, notice) => {
+    const editor = buildEditorOfTwoStories('wall:ground-wall', ...others)
+    const showRefusal = vi.fn()
+
+    pressOn(editor, 'x', { showRefusal })
+
+    const { floors, stairs } = editor.session.getProject()
+    expect(floors[0]!.walls).toEqual([])
+    expect(floors[0]!.furniture).toHaveLength(1)
+    expect(stairs).toHaveLength(1)
+    expect(editor.selection.getSelectedElements()).toEqual(others.map(elementRefOf))
+    expect(showRefusal).toHaveBeenCalledWith(notice)
   })
 })

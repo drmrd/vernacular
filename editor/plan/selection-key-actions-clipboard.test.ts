@@ -16,6 +16,12 @@ import {
   restoreSystemClipboard,
   stubSystemClipboard,
 } from './selection-keyboard-test-support'
+import {
+  NOTHING_TO_COPY_NOTICE,
+  SEVERAL_STORIES_NOTICE,
+  UPPER_WALL_AND_DOOR,
+  buildEditorOfTwoStories,
+} from './clipboard-test-support'
 
 describe('copying and pasting through the selection key action', () => {
   it('prevents the default, writes nothing, and dispatches nothing when copying an empty selection', () => {
@@ -92,7 +98,7 @@ describe('copying a selection that copies nothing', () => {
     expect(system.writeText).not.toHaveBeenCalled()
   })
 
-  it('leaves the earlier copy on both clipboards when the wall is not on the active floor', () => {
+  it('replaces the earlier copy on both clipboards when the wall is not on the active floor', () => {
     const editor = buildEditorWithSelectedWall()
     const system = stubSystemClipboard()
     const { clipboard } = pressOn(editor, 'c')
@@ -104,7 +110,78 @@ describe('copying a selection that copies nothing', () => {
     pressOn(editor, 'c', { clipboard, activeFloorId: upperFloorId })
 
     expect(earlier).toBeDefined()
-    expect(clipboard.read()).toBe(earlier)
-    expect(system.writeText).not.toHaveBeenCalled()
+    expect(clipboard.read()).not.toBe(earlier)
+    expect(clipboard.read()).toEqual(earlier)
+    expect(system.writeText).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('copying from a story of the selection', () => {
+  it('copies a wall and its door from the upper floor and pastes them on the active floor', async () => {
+    const editor = buildEditorOfTwoStories(...UPPER_WALL_AND_DOOR)
+    const upper = editor.session.getProject().floors[1]!
+
+    const { clipboard } = pressOn(editor, 'c')
+
+    expect(clipboard.read()).toEqual({
+      walls: upper.walls,
+      openings: upper.openings,
+      dimensions: [],
+      source: { schemaVersion: CURRENT_SCHEMA_VERSION, schemaRevision: CURRENT_SCHEMA_REVISION },
+    })
+    pressOn(editor, 'v', { clipboard })
+    await vi.waitFor(() => expect(editor.session.getProject().floors[0]!.walls).toHaveLength(2))
+    expect(editor.session.getProject().floors[0]!.openings).toHaveLength(1)
+    expect(editor.session.getProject().floors[1]).toEqual(upper)
+  })
+
+  it('copies nothing from walls of two stories and says why', () => {
+    const editor = buildEditorOfTwoStories('wall:ground-wall', 'wall:upper-wall')
+    const selected = editor.selection.getSelectedElements()
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+    const showRefusal = vi.fn()
+
+    const { clipboard } = pressOn(editor, 'c', { showRefusal })
+
+    expect(showRefusal).toHaveBeenCalledWith(SEVERAL_STORIES_NOTICE)
+    expect(clipboard.read()).toBeUndefined()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(editor.selection.getSelectedElements()).toEqual(selected)
+  })
+
+  it.each([
+    [['furniture:chair'], '1 selected element cannot be copied.'],
+    [['furniture:chair', 'stair:stair'], '2 selected elements cannot be copied.'],
+  ])('copies the wall and counts %j as left out', (others, notice) => {
+    const editor = buildEditorOfTwoStories('wall:ground-wall', ...others)
+    const showRefusal = vi.fn()
+
+    const { clipboard } = pressOn(editor, 'c', { showRefusal })
+
+    expect(clipboard.read()?.walls.map(({ id }) => id)).toEqual(['ground-wall'])
+    expect(showRefusal).toHaveBeenCalledWith(notice)
+  })
+
+  it.each(['furniture:chair', 'room:record:parlor'])(
+    'says what can be copied when only %s is selected',
+    (key) => {
+      const editor = buildEditorOfTwoStories(key)
+      const showRefusal = vi.fn()
+
+      const { clipboard } = pressOn(editor, 'c', { showRefusal })
+
+      expect(clipboard.read()).toBeUndefined()
+      expect(showRefusal).toHaveBeenCalledWith(NOTHING_TO_COPY_NOTICE)
+    },
+  )
+
+  it.each(['c', 'x'])('shows no notice for Ctrl+%s with an empty selection', (key) => {
+    const editor = buildEditorOfTwoStories()
+    const showRefusal = vi.fn()
+
+    const { clipboard } = pressOn(editor, key, { showRefusal })
+
+    expect(clipboard.read()).toBeUndefined()
+    expect(showRefusal).not.toHaveBeenCalled()
   })
 })
