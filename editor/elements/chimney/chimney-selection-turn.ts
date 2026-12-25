@@ -2,7 +2,7 @@ import { setChimney } from '../../../core'
 import type { ElementTurn, ElementTurnRequest } from '../element-editor'
 import { angleSentence } from './chimney-tool-messages'
 import { rotationAfterTurn } from './chimney-turn-rule'
-import { floorOfWalls } from './floor-walls'
+import { floorOrEmpty } from './floor-or-empty'
 
 /**
  * Turns a placed stack to the next stop square to the walls around its center on its base floor, as
@@ -12,7 +12,7 @@ export function turnChimney(request: ElementTurnRequest): ElementTurn | undefine
   const { element, direction, project } = request
   const chimney = project.chimneys?.find((candidate) => candidate.id === element.id)
   if (chimney === undefined) return undefined
-  const floor = floorOfWalls(project, chimney.baseFloorId)
+  const floor = floorOrEmpty(project, chimney.baseFloorId)
   const rotation = rotationAfterTurn(floor, chimney, direction)
   return {
     command: setChimney(chimney.id, { rotation }),

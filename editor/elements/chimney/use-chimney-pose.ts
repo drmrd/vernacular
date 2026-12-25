@@ -10,7 +10,7 @@ import {
 import { useActiveFloorId, useEditorSession } from '../../../bridge'
 import { useSnapToleranceMm } from '../../plan/use-snap-tolerance'
 import { useChimneyToolRotation } from './chimney-tool-rotation'
-import { floorOfWalls } from './floor-walls'
+import { floorOrEmpty } from './floor-or-empty'
 
 interface FaceLineCache {
   floor: BayFloor
@@ -37,7 +37,7 @@ export function useChimneyPose(): ChimneyPoseAt {
   const cache = useRef<FaceLineCache | null>(null)
 
   const faceLines = useCallback((): readonly WallFaceLine[] => {
-    const floor = floorOfWalls(session.getProject(), floorId)
+    const floor = floorOrEmpty(session.getProject(), floorId)
     if (cache.current?.floor !== floor) cache.current = { floor, faces: wallFaceLines(floor) }
     return cache.current.faces
   }, [session, floorId])

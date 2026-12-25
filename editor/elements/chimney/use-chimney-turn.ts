@@ -3,7 +3,7 @@ import { useActiveFloorId, useEditorSession } from '../../../bridge'
 import { angleSentence, heldAngleSentence } from './chimney-tool-messages'
 import { useChimneyToolRotation } from './chimney-tool-rotation'
 import { rotationAfterTurn } from './chimney-turn-rule'
-import { floorOfWalls } from './floor-walls'
+import { floorOrEmpty } from './floor-or-empty'
 import type { ChimneyGhost } from './use-chimney-ghost'
 
 /**
@@ -16,7 +16,7 @@ export function useChimneyTurn(ghost: ChimneyGhost): (direction: TurnDirection) 
   const { rotation, setRotation } = useChimneyToolRotation()
 
   return (direction) => {
-    const floor = floorOfWalls(session.getProject(), floorId)
+    const floor = floorOrEmpty(session.getProject(), floorId)
     const turned = rotationAfterTurn(
       floor,
       { position: ghost.followedPoint(), rotation },
