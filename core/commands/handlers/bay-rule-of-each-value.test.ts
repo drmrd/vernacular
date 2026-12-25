@@ -39,6 +39,30 @@ const BROKEN_BAY_VALUES: BrokenBayValue[] = [
     rule: 'bay/depth',
   },
   {
+    label: 'an end depth under the least',
+    base: sampleBoxBay({ facets: [] }),
+    values: { endDepth: 100 },
+    rule: 'bay/depth',
+  },
+  {
+    label: 'a front skewed past the limit',
+    base: sampleBoxBay({ facets: [] }),
+    values: { endDepth: 1700 },
+    rule: 'bay/front',
+  },
+  {
+    label: 'a front corner too flat',
+    base: sampleBoxBay({
+      type: 'canted-bay',
+      width: 2400,
+      sideAngle: 20,
+      depth: 300,
+      facets: [],
+    }),
+    values: { endDepth: 400 },
+    rule: 'bay/front',
+  },
+  {
     label: 'a side angle under the least',
     base: sampleBoxBay({ type: 'canted-bay', sideAngle: 45, depth: 600, facets: [] }),
     values: { sideAngle: 10 },
