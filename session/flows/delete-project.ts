@@ -3,8 +3,9 @@ import type { DocumentHandle } from '../handle/handle-types'
 import { UNREACHABLE_PROJECT } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import { isUnreachable } from '../projects/unreachable-project'
-import { removableAssets, type UsersResult, usersOf } from './asset-users'
+import { type AssetUsers, removableAssets, type UsersResult, usersOf } from './asset-users'
 import { readRecord, storageFailureOf } from './card-flow-failures'
+import { hashesInCopies } from './copied-assets'
 import { freeLock, lockForDelete } from './project-lock-for'
 
 export interface DeleteRequest {
@@ -30,9 +31,25 @@ type Removal =
   | { readonly ok: false; readonly failure: DeleteFailure }
 
 /**
- * The document, then the record, then the assets that only this project used. No asset goes while
- * the workspace may miss projects, since a project that it does not list may use it.
+ * The assets that go with the project. No asset goes while the workspace may miss projects, since a
+ * project that it does not list may use it. The copies of the others are read only when one could go.
  */
+async function assetsToRemove(
+  ports: SessionPorts,
+  users: AssetUsers,
+  { id, libraryHashes }: DeleteRequest,
+): Promise<readonly string[]> {
+  const candidates = ports.workspace.mayMissProjects
+    ? []
+    : removableAssets(id, users, libraryHashes)
+  if (candidates.length === 0) {
+    return candidates
+  }
+  const copied = await hashesInCopies(ports, id, users)
+  return copied === undefined ? [] : candidates.filter((hash) => !copied.has(hash))
+}
+
+/** The document, then the record, then the assets that only this project used. */
 async function removeProjectAndItsAssets(
   ports: SessionPorts,
   read: UsersResult,
@@ -42,10 +59,8 @@ async function removeProjectAndItsAssets(
     if (!read.ok) {
       return read
     }
-    const { id, libraryHashes } = request
-    const removedAssets = ports.workspace.mayMissProjects
-      ? []
-      : removableAssets(id, read.users, libraryHashes)
+    const { id } = request
+    const removedAssets = await assetsToRemove(ports, read.users, request)
     await ports.workspace.delete(id)
     await ports.index.remove(id)
     if (removedAssets.length > 0) {
@@ -59,12 +74,13 @@ async function removeProjectAndItsAssets(
 
 /**
  * Deletes the workspace project of the id: its document, backups, snapshots, and record, and the
- * pool assets that no other project and no library item uses. The open project's pending changes
- * are written first, and the handle of the open project ends before anything is removed. When that
- * write fails, the delete goes on: the changes of the deleted project go with it, and those of
- * another open project stay in its session and are written again after the removal. A folder
- * project is never deleted, nor is a project whose storage did not answer. The lock is held from
- * before the first removal and freed in every outcome. The promise never rejects.
+ * pool assets that no other project, no recovery copy or backup of one, and no library item uses.
+ * The open project's pending changes are written first, and the handle of the open project ends
+ * before anything is removed. When that write fails, the delete goes on: the changes of the deleted
+ * project go with it, and those of another open project stay in its session and are written again
+ * after the removal. A folder project is never deleted, nor is a project whose storage did not
+ * answer. The lock is held from before the first removal and freed in every outcome. The promise
+ * never rejects.
  */
 export async function deleteProject(
   ports: SessionPorts,

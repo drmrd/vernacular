@@ -1239,7 +1239,12 @@ export type {
 } from './format/codec/codec-types'
 export { decodeDocument } from './format/codec/decode-document'
 export { encodeDocument } from './format/codec/encode-document'
-export { bestEffortProjectName, readStoredFacts } from './format/best-effort-read'
+export {
+  bestEffortProjectName,
+  readStoredFacts,
+  storedContentHashes,
+} from './format/best-effort-read'
+export { contentHashesIn } from './assets/content-hashes-in'
 export type { CatalogId, CatalogIdParse } from './assets/catalog-id'
 export {
   parseCatalogId,

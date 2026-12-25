@@ -30,14 +30,12 @@ import {
   readStoredTwoFiles,
   secondFileBesideMain,
   setAsideSecondFilesIn,
-} from './second-file'
-import type {
-  SecondFileBytes,
-  SecondFileChange,
-  SecondFileEntry,
-  SecondFileState,
-  StoredTwoFiles,
-  TwoDocumentFiles,
+  type SecondFileBytes,
+  type SecondFileChange,
+  type SecondFileEntry,
+  type SecondFileState,
+  type StoredTwoFiles,
+  type TwoDocumentFiles,
 } from './second-file'
 import { listRecoveryCopies, readRecoveryCopy } from './recovery-copies'
 import type { ChosenRecoveryCopy, RecoveryCopy, RecoveryCopyRead } from './recovery-copies'
@@ -389,6 +387,11 @@ export class WorkspaceDocumentStore extends DocumentStore {
    */
   recoverableProjects(): Promise<RecoverableProject[]> {
     return this.removableFiles.recoverableProjects()
+  }
+
+  /** Every project directory that holds no document, whether or not a copy in it can be restored. */
+  idsWithoutDocument(): Promise<string[]> {
+    return this.removableFiles.idsWithoutDocument()
   }
 
   /** Removes the named assets from the shared pool, and no file of any project. */

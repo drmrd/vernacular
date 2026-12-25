@@ -35,6 +35,11 @@ export class WorkspaceFiles implements RemovableProjectFiles {
     return candidates.filter((_name, index) => listsDocumentFile(listings[index] ?? [])).sort()
   }
 
+  async idsWithoutDocument(): Promise<string[]> {
+    const { candidates, listings } = await this.projectListings((name) => this.root.list(name))
+    return candidates.filter((_name, index) => !listsDocumentFile(listings[index] ?? [])).sort()
+  }
+
   async recoverableProjects(): Promise<RecoverableProject[]> {
     const { candidates, listings } = await this.projectListings((name) =>
       this.listProjectOrWarn(name),

@@ -55,6 +55,12 @@ export interface RemovableProjectFiles extends ProjectFiles {
    */
   recoverableProjects(): Promise<RecoverableProject[]>
   /**
+   * Every project directory that holds no document file, sorted, whatever else it holds. No file is
+   * read, so a project that `recoverableProjects` leaves out is here too. Rejects when a listing
+   * fails.
+   */
+  idsWithoutDocument(): Promise<string[]>
+  /**
    * Removes the named assets from the shared pool. A value that is not a content hash is skipped.
    * Resolves when an asset is absent. Rejects when a removal fails; assets before it are removed.
    */
