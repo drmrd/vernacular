@@ -14,7 +14,7 @@ import { chooseTextureCommand, tiledTexture } from '../paint/texture-choice'
 
 export interface TextureApply {
   canApply: boolean
-  /** The texture of the active surface when its finish is a tiled image, else null. */
+  /** The image the active surface shows, its own or the one of its story, else null. */
   activeTexture: AssetReference | null
   apply: (item: TextureItem) => void
 }
