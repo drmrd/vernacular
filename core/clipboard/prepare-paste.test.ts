@@ -84,6 +84,11 @@ describe('preparing a paste of fields this build does not know', () => {
     },
     {
       name: "this build's source, into a newer project",
+      source: CURRENT_SCHEMA_REVISION,
+      target: NEWER_REVISION,
+    },
+    {
+      name: 'an older source, into a newer project',
       source: CURRENT_SCHEMA_REVISION - 1,
       target: NEWER_REVISION,
     },
