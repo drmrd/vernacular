@@ -24,6 +24,9 @@ function recordingContext(canvas: HTMLCanvasElement, paints: SwatchPaint[]) {
     createImageData,
     putImageData(image: SwatchImage, left: number, top: number): void {
       if (left !== 0 || top !== 0) throw new Error('a swatch is painted from the top left corner')
+      if (image.width !== canvas.width || image.height !== canvas.height) {
+        throw new Error('a swatch image has the size of its canvas')
+      }
       paints.push({ canvas, pixels: image.data.slice() })
     },
   }
@@ -35,8 +38,9 @@ export function recordSwatchPaints(): SwatchPaint[] {
   // getContext's overloads need the cast.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
     this: HTMLCanvasElement,
+    contextId: string,
   ) {
-    return recordingContext(this, paints) as never
+    return (contextId === '2d' ? recordingContext(this, paints) : null) as never
   })
   return paints
 }
