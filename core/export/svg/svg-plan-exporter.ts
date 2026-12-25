@@ -3,14 +3,9 @@ import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
-import { wallFaceGeometry } from '../../geometry/wall-face'
-import type { WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
-import { pathEnd, pathStart } from '../../geometry/wall-path'
-import type { WallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
-import { effectiveWallThickness } from '../../scene/construction-profile'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { openingProjectionBox } from '../../scene/opening-projection'
 import { roomLabelAnchor } from '../../scene/room-label-anchor'
@@ -21,22 +16,21 @@ import type {
   OpeningSceneNode,
   RoomSceneNode,
   SceneGraph,
-  WallSceneNode,
 } from '../../scene/scene-graph'
 import {
   planPrimitivesWithoutLayer,
   planPrimitivesWithoutRoofLines,
 } from '../../elements/plan-primitive'
 import type { Exporter, ExportResult } from '../exporter'
-import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
+import { DIMENSION_STROKE, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgText } from './svg-document'
-import { SVG_PLAN_PALETTE } from './svg-plan-palette'
+import { SVG_PLAN_LAYER_STROKE_WIDTH_MM, SVG_PLAN_PALETTE } from './svg-plan-palette'
 import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
 import { svgRoomShape } from './svg-room-shape'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
-import { openingJambPoints, wallOpeningGaps } from './svg-wall-gaps'
-import type { PathedWall } from './svg-wall-gaps'
+import { openingJambPoints } from './svg-wall-gaps'
+import { wallStrokeLines } from './svg-wall-strokes'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
@@ -44,6 +38,19 @@ const LABEL_INK = '#37414d'
 const LABEL_FONT_SIZE = 280
 /** Vertical advance between the name and area label lines, in world millimeters. */
 const LABEL_LINE_HEIGHT = 320
+
+/* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
+/** Stroke of the cap an opening leaves at each of its jambs. */
+const JAMB_STROKE = {
+  stroke: SVG_PLAN_PALETTE.wall,
+  'stroke-width': SVG_PLAN_LAYER_STROKE_WIDTH_MM.atWalls,
+}
+/** Stroke of the box outside the wall of a window that projects. */
+const OPENING_BOX_STROKE = {
+  stroke: SVG_PLAN_PALETTE.wall,
+  'stroke-width': SVG_PLAN_LAYER_STROKE_WIDTH_MM.annotation,
+}
+/* eslint-enable @typescript-eslint/naming-convention */
 
 export interface SvgPlanExportOptions {
   /** Margin around the content in world millimeters. Default 100. */
@@ -141,90 +148,11 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
   })
 }
 
-/** Render every wall as one `<line>` per standing stretch, wrapped in a walls layer group. */
+/** Render every wall as the strokes of its standing stretches, wrapped in a walls layer group. */
 function renderWalls(graph: SceneGraph, { view }: SvgPlanContext): string {
   const lines = graph.walls.flatMap((wall) => wallStrokeLines(wall, graph.openings, view))
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(lines, { 'data-layer': 'walls' })
-}
-
-/**
- * One `<line>` per stretch of `wall`'s centerline left standing by its openings,
- * in order from the wall's start.
- */
-function wallStrokeLines(
-  wall: WallSceneNode,
-  openings: readonly OpeningSceneNode[],
-  view: SvgView,
-): string[] {
-  const pathed: PathedWall = { node: wall, path: wall.path }
-  const stretches = wallFaceGeometry(wallCenterlineRun(pathed, openings))
-  return stretches.map((stretch) => wallStrokeLine(pathed, stretch, view))
-}
-
-/**
- * `wall` as a `wallFaceGeometry` run whose two faces are the centerline itself.
- * The exported wall symbol is a stroked centerline rather than a poche between two
- * drawn faces, so every corner collapses to the wall's own start or end; each
- * returned stretch then carries the centerline sub-segment the `<line>` needs as
- * `plusFace`.
- */
-function wallCenterlineRun(wall: PathedWall, openings: readonly OpeningSceneNode[]): WallFaceRun {
-  const { path } = wall
-  const start = pathStart(path)
-  const end = pathEnd(path)
-  return {
-    start,
-    end,
-    corners: {
-      aPlus: start,
-      aMinus: start,
-      bPlus: end,
-      bMinus: end,
-    },
-    gaps: wallOpeningGaps(wall, openings),
-  }
-}
-
-/** One projected `<line>` for a wall stretch, capped square where a cut bounds it. */
-function wallStrokeLine(
-  { node, path }: PathedWall,
-  stretch: WallFaceStretch,
-  view: SvgView,
-): string {
-  const [from, to] = stretch.plusFace
-  const start = view.project(from)
-  const end = view.project(to)
-  /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgLine({
-    x1: start.x,
-    y1: start.y,
-    x2: end.x,
-    y2: end.y,
-    attributes: {
-      stroke: SVG_PLAN_PALETTE.wall,
-      'stroke-width': effectiveWallThickness(node),
-      'stroke-linecap': isUncutStretch(path, from, to) ? 'round' : 'butt',
-      // node.id already carries the `wall:` scene-node prefix (see scene-graph).
-      'data-node-id': node.id,
-    },
-  })
-  /* eslint-enable @typescript-eslint/naming-convention */
-}
-
-/**
- * True when a stretch still reaches both of the wall's own endpoints, rather than
- * being bounded by a cut. A round cap belongs only here: `wallFaceGeometry` passes
- * the run's own corners through untouched at its ends, so exact coordinate equality
- * is the right test and no epsilon is needed.
- */
-function isUncutStretch(path: WallPath, from: Point, to: Point): boolean {
-  return pointsEqual(from, pathStart(path)) && pointsEqual(to, pathEnd(path))
-}
-
-/** Exact coordinate equality. */
-function pointsEqual(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y
 }
 
 /** Render every opening as its jamb caps, wrapped in an openings layer group. */
@@ -258,7 +186,7 @@ function openingBoxLines(opening: OpeningSceneNode, context: SvgPlanContext): st
     svgLineWorld(context, {
       from: outline[index] as Point,
       to,
-      attributes: { stroke: SVG_PLAN_PALETTE.wall },
+      attributes: OPENING_BOX_STROKE,
     }),
   )
 }
@@ -279,7 +207,7 @@ function jambCap(jamb: Point, opening: OpeningSceneNode, { view }: SvgPlanContex
     y1: near.y,
     x2: far.x,
     y2: far.y,
-    attributes: { stroke: SVG_PLAN_PALETTE.wall },
+    attributes: JAMB_STROKE,
   })
 }
 
@@ -354,18 +282,17 @@ function renderDimensions(graph: SceneGraph, context: SvgPlanContext): string {
 /** Render one dimension: offset line, two extension lines, arrowheads, and length text. */
 function renderDimension(dimension: DimensionSceneNode, context: SvgPlanContext): string {
   const geom = dimensionGeometry(dimension.start, dimension.end, dimension.offset)
-  const ink = { stroke: DIMENSION_INK }
   const fragments = [
-    svgLineWorld(context, { from: geom.lineStart, to: geom.lineEnd, attributes: ink }),
+    svgLineWorld(context, { from: geom.lineStart, to: geom.lineEnd, attributes: DIMENSION_STROKE }),
     svgLineWorld(context, {
       from: geom.extensionStart[0],
       to: geom.extensionStart[1],
-      attributes: ink,
+      attributes: DIMENSION_STROKE,
     }),
     svgLineWorld(context, {
       from: geom.extensionEnd[0],
       to: geom.extensionEnd[1],
-      attributes: ink,
+      attributes: DIMENSION_STROKE,
     }),
     ...dimensionArrowheads(geom, context.view),
     dimensionLabel(dimension, geom, context),
