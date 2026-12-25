@@ -104,11 +104,12 @@ export function frontLength(bay: Bay): number {
 
 /**
  * Degrees between the front and the line of the host wall, positive when the end side is the
- * deeper one. 0 for a bay with one depth and for a bow.
+ * deeper one. The angle passes 90 degrees when the sides cross before the front. 0 for a bow, and
+ * for a bay with one depth while its sides do not cross; when they cross, one depth gives 180.
  */
 export function frontSkew(bay: Bay): number {
   const { along, out } = frontRun(bay)
-  return toDegrees(Math.atan2(out, Math.abs(along)))
+  return toDegrees(Math.atan2(out, along))
 }
 
 /** The facets of a bay in plan, from the one nearest the start of the host wall. */
