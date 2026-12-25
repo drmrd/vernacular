@@ -1,6 +1,7 @@
 import {
   clampOpeningResizeJamb,
   distance,
+  keptOnHostWall,
   MIN_OPENING_WIDTH_MM,
   pathEnd,
   pathStart,
@@ -18,7 +19,7 @@ import {
 import type { EditorSession } from '../../bridge'
 import { lengthReadout, type DragReadout } from './drag-readout'
 import { projectPointOntoWall, rawOpeningId } from './opening-geometry'
-import { floorBays } from './opening-inspector-context'
+import { floorBays, floorOpenings, floorWalls } from './opening-inspector-context'
 import {
   computeOpeningResize,
   pickOpeningResizeHandle,
@@ -68,49 +69,54 @@ function findHostWall(graph: SceneGraph, opening: OpeningSceneNode): WallSceneNo
 }
 
 interface JambDrag {
-  opening: OpeningSceneNode
+  // The opening as the plan drew it at the press, which finds the handle and names the opening.
+  node: OpeningSceneNode
   hostWall: WallSceneNode
   edge: OpeningResizeEdge
-  // The dragged opening's persisted model and its floor's openings and bays, captured at
-  // grab time so the live resize can clamp the jamb against same-wall neighbors.
-  // `model` is null only when the opening is gone from the project.
-  model: Opening | null
+  // The opening where its wall holds it, and its floor's openings and bays, captured at grab time
+  // so the live resize can clamp the jamb against same-wall neighbors. The press can apply a typed
+  // width first, so the opening can differ from the node.
+  opening: Opening
   siblings: readonly Opening[]
   bays: readonly Bay[]
   readout?: DragReadout
 }
 
-// The dragged opening's persisted model and the openings and bays on its floor, looked up by
-// the opening's raw id; a null model and empty lists when the floor or opening is gone.
-function resolveResizeModel(
+// The opening of the node as the project has it now, with the openings and bays on its floor;
+// null when the floor or opening is gone.
+function resolveResizeTarget(
   project: Readonly<Project>,
   node: OpeningSceneNode,
-): Pick<JambDrag, 'model' | 'siblings' | 'bays'> {
-  const floor = project.floors.find((candidate) => candidate.id === node.floorId)
-  const model = floor?.openings.find((candidate) => candidate.id === rawOpeningId(node)) ?? null
-  return { model, siblings: floor?.openings ?? [], bays: floorBays(project, node.floorId) }
+): Pick<JambDrag, 'opening' | 'siblings' | 'bays'> | null {
+  const { floorId } = node
+  const siblings = floorOpenings(project, floorId)
+  const opening = siblings.find((candidate) => candidate.id === rawOpeningId(node))
+  if (opening === undefined) return null
+  return {
+    opening: keptOnHostWall(opening, floorWalls(project, floorId)),
+    siblings,
+    bays: floorBays(project, floorId),
+  }
 }
 
 // The clamped, snapped resize for the cursor: project the cursor onto the host wall to
 // find the dragged jamb, snap it to a wall end, clamp it so the resized span cannot
 // overlap a same-wall neighbor, and recompute the width and center with the opposite
-// jamb fixed. The opening's current center projects to its along-wall position.
+// jamb fixed.
 function resolveResize(drag: JambDrag, world: Point, viewport: Viewport): OpeningResize {
-  const { opening, hostWall, edge, model, siblings, bays } = drag
+  const { opening, hostWall, edge, siblings, bays } = drag
   const path = hostWall.path
   const start = pathStart(path)
   const end = pathEnd(path)
   const wallLength = distance(start, end)
   const rawJamb = projectPointOntoWall(start, end, world)
   const snapped = snapJambToWallEnd(rawJamb, wallLength, HANDLE_GRAB_PIXELS / viewport.scale)
-  const guardedJamb =
-    model === null ? snapped : clampOpeningResizeJamb(model, edge, snapped, siblings, bays)
-  const position = projectPointOntoWall(start, end, opening.center)
+  const guardedJamb = clampOpeningResizeJamb(opening, edge, snapped, siblings, bays)
   return computeOpeningResize({
     edge,
     draggedJambPosition: guardedJamb,
     width: opening.width,
-    position,
+    position: opening.position,
     wallLength,
     minWidth: MIN_OPENING_WIDTH_MM,
   })
@@ -129,8 +135,8 @@ function grabJamb(
   if (hostWall === null || edge === null) {
     return null
   }
-  const resized = resolveResizeModel(session.getProject(), selectedOpening)
-  return { opening: selectedOpening, hostWall, edge, ...resized }
+  const target = resolveResizeTarget(session.getProject(), selectedOpening)
+  return target && { node: selectedOpening, hostWall, edge, ...target }
 }
 
 /**
@@ -142,10 +148,10 @@ export function useOpeningResizing(deps: OpeningResizingDeps): OpeningResizing {
   const { session, viewport, preferences } = deps
   const step = (drag: JambDrag, at: Point): DragStep<JambDrag> => {
     const { width, position } = resolveResize(drag, at, viewport)
-    const { floorId } = drag.opening
+    const { node } = drag
     return {
       held: { ...drag, readout: lengthReadout(at, width, preferences) },
-      commands: [resizeOpeningEdge(floorId, rawOpeningId(drag.opening), width, position)],
+      commands: [resizeOpeningEdge(node.floorId, rawOpeningId(node), width, position)],
     }
   }
   const { held, handlers } = useTransactionDrag<JambDrag>({

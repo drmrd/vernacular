@@ -31,6 +31,7 @@ import { ActiveToolPointerHost } from './active-tool-pointer-host'
 import { catchDistanceMm } from './catch-distance'
 import { isOnLayer, scopeSceneToLayer } from './edit-layer-scope'
 import { useElementKinds } from './element-kinds-context'
+import { endFocusedEntry } from './end-focused-entry'
 import { planClickTarget } from './plan-click-target'
 import { planCursor } from './plan-cursor'
 import { DEFAULT_PLAN_PALETTE, resolvePlanPalette, type PlanPalette } from './plan-palette'
@@ -550,13 +551,18 @@ function ActiveToolPointerSlot({ handlersRef }: { readonly handlersRef: ToolHand
 
 /**
  * The canvas handlers, where a move and a leave also report the cursor's world point to the
- * status-bar readout.
+ * status-bar readout, and a press first applies the entry of the focused field.
  */
 function useReportedPointer(pointerHandlers: ComposedPointerHandlers, viewport: Viewport) {
   const reportPointer = useReportPointer()
-  const { onPointerMove, onPointerLeave, onHeldPointerLeave, ...handlers } = pointerHandlers
+  const { onPointerDown, onPointerMove, onPointerLeave, onHeldPointerLeave, ...handlers } =
+    pointerHandlers
   return {
     ...handlers,
+    onPointerDown: (event: CanvasPointerEvent) => {
+      endFocusedEntry()
+      onPointerDown(event)
+    },
     onPointerMove: (event: CanvasPointerEvent) => {
       reportPointer(eventToWorld(event, viewport))
       onPointerMove(event)
