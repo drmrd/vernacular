@@ -100,6 +100,7 @@ export type BayRuleName =
   | 'bay/head-height'
   | 'bay/facet-count'
   | 'bay/bow-depth'
+  | 'bay/bow-size'
   | 'bay/clear-span'
   | 'bay/window-height'
   | 'bay/window-sill'

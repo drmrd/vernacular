@@ -15,6 +15,7 @@ const RULE_OF_MESSAGE: { readonly [Message in BayMessage]: BayRuleName } = {
   [BAY_MESSAGES.segmentsNotWhole]: 'bay/facet-count',
   [BAY_MESSAGES.segmentsOutOfRange]: 'bay/facet-count',
   [BAY_MESSAGES.bowTooDeep]: 'bay/bow-depth',
+  [BAY_MESSAGES.noBowOfThatSize]: 'bay/bow-size',
   [BAY_MESSAGES.acrossAnOpening]: 'bay/clear-span',
   [BAY_MESSAGES.acrossAnotherBay]: 'bay/clear-span',
   [BAY_MESSAGES.acrossAJunction]: 'bay/clear-span',

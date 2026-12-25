@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import {
   bayFaceMeasures,
   bayForm,
-  bayFromFaceMeasure,
+  bayFromTypedMeasure,
   bowSegmentCount,
   MAX_BOW_SEGMENTS,
   MIN_BOW_SEGMENTS,
@@ -126,8 +126,12 @@ function measuredLengthFields(props: BaySizeFieldsProps) {
     label,
     valueMm,
     preferences,
-    onCommitMm: (value) =>
-      onChange(sizeChanges(bayFromFaceMeasure(bay, hostThickness, { face, measure, value }))),
+    onCommitMm: (value) => {
+      const typed = bayFromTypedMeasure(bay, hostThickness, { face, measure, value })
+      return 'rejection' in typed
+        ? { status: 'rejected', rejection: typed.rejection }
+        : onChange(sizeChanges(typed.bay))
+    },
   })
 }
 

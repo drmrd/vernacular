@@ -9,6 +9,7 @@ export const BAY_MESSAGES = {
   headHeightNotPositive: 'The head of a bay must be more than 0 mm above the floor',
   segmentsNotWhole: 'The number of facets of a bay must be a whole number',
   bowTooDeep: 'A bow window must be no deeper than half its width',
+  noBowOfThatSize: 'No bow window on this wall can have that size',
   segmentsOutOfRange: 'A bow window must have 3 to 9 facets',
   orielOnTheLowestFloor: 'An oriel cannot stand on the lowest floor',
   acrossAnOpening: 'The bay would cross a door or a window on its wall',
