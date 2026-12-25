@@ -171,6 +171,21 @@ describe('a click on a thick wall that a later thick wall ends on', () => {
   })
 })
 
+const longWall = wall('long', [at(-3000, 0), at(4000, 0)], { thickness: PARTITION_MM })
+const shortWall = wall('short', [at(0, 100), at(1000, 100)], { thickness: PARTITION_MM })
+
+/** The short wall holds the point; the long one is nearly as close and goes on much farther. */
+describe.each([
+  { order: 'before', walls: [shortWall, longWall] },
+  { order: 'after', walls: [longWall, shortWall] },
+])('a short wall drawn $order a long one beside it', ({ walls }) => {
+  it('takes a click on the short wall', () => {
+    const graph = sceneGraph({ walls })
+
+    expect(clickedOn(graph, at(500, 90))).toEqual({ kind: 'wall', id: 'short' })
+  })
+})
+
 describe('a door in a thick wall', () => {
   const graph = sceneGraph({ walls: [alongX()], openings: [door] })
 

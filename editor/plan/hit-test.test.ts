@@ -72,6 +72,25 @@ describe('hitTestWalls', () => {
 
     expect(hitTestWalls(walls, { x: 500, y: 170 }, DEFAULT_HIT_TOLERANCE_MM)).toBe('wall:thick')
   })
+
+  const long = wall('wall:long', [
+    { x: -3000, y: 0 },
+    { x: 4000, y: 0 },
+  ])
+  const short = wall('wall:short', [
+    { x: 0, y: 100 },
+    { x: 1000, y: 100 },
+  ])
+
+  it.each([
+    { order: 'before', walls: [short, long] },
+    { order: 'after', walls: [long, short] },
+  ])(
+    'ranks the distance to a wall before the reach past its ends, nearer wall drawn $order',
+    ({ walls }) => {
+      expect(hitTestWalls(walls, { x: 500, y: 90 }, DEFAULT_HIT_TOLERANCE_MM)).toBe('wall:short')
+    },
+  )
 })
 
 describe('hitTestWalls on a thick wall with a small tolerance', () => {

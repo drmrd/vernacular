@@ -5,7 +5,7 @@ import type { Point } from '../model/types'
 import { effectiveWallThickness } from './construction-profile'
 import type { WallSceneNode } from './scene-graph'
 import { around, sceneNode } from './scene-node-test-support'
-import { distanceToWallBody, WALL_HIT_PRIORITY, wallHit } from './wall-hit'
+import { distancePastWallEnd, distanceToWallBody, WALL_HIT_PRIORITY, wallHit } from './wall-hit'
 
 const TOLERANCE = 50
 // Wider than half the thickness of these walls, so that it reaches past their faces.
@@ -198,6 +198,25 @@ describe('distanceToWallBody', () => {
     expect(distanceToWallBody(speck, { x: 500, y: 500 }, TOLERANCE)).toBe(0)
     expect(distanceToWallBody(speck, { x: 520, y: 500 }, TOLERANCE)).toBeCloseTo(20, 6)
     expect(distanceToWallBody(speck, { x: 590, y: 500 }, TOLERANCE)).toBeNull()
+  })
+})
+
+describe('distancePastWallEnd', () => {
+  it('is negative within the ends, by the distance to the nearer end', () => {
+    expect(distancePastWallEnd(level, { x: 1000, y: 0 })).toBe(-1000)
+    expect(distancePastWallEnd(level, { x: 3000, y: 0 })).toBe(-1000)
+    expect(distancePastWallEnd(level, { x: 2000, y: 90 })).toBe(-2000)
+    expect(distancePastWallEnd(slanted, besideSlanted(90))).toBeCloseTo(-1000, 6)
+  })
+
+  it('is the distance past either end beyond it', () => {
+    expect(distancePastWallEnd(level, { x: 4100, y: 0 })).toBe(100)
+    expect(distancePastWallEnd(level, { x: -100, y: 0 })).toBe(100)
+    expect(distancePastWallEnd(slanted, { x: 4060, y: 5080 })).toBeCloseTo(100, 6)
+  })
+
+  it('is 0 for a wall of no length', () => {
+    expect(distancePastWallEnd(speck, { x: 520, y: 500 })).toBe(0)
   })
 })
 
