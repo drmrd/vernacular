@@ -144,7 +144,12 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
   click. A click on a wall of a papered room still starts on the room. Outdoors it is the other
   way, since a clad story sends the click to the wall (ADR-0296). The owner asked for the room as
   the indoor default without that condition.
-- The pick of the 3D view returns the place of the hit together with the surface.
+- The pick of the 3D view returns the place of the hit together with the surface. The readout of the
+  color under the light keeps to the whole side that was clicked, whichever option is chosen,
+  because it measures one place and the walls of a room have many.
+- A stretch toward a room is measured between junctions, on the center lines of the walls. That is
+  enough to say which room a place belongs to. A part of a wall that starts at a visible corner
+  (ADR-0326) takes the corner from the footprint of the wall.
 - One wall side has one entry of its own, however many rooms it passes. An accent wall that runs on
   into the next room is an accent there too. The user draws it as two walls, or gives the other
   rooms a finish and leaves the side alone. "Reset them" has the same reach, and the control removes

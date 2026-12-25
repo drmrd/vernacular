@@ -32,13 +32,15 @@ This branch holds documents only and starts from `main`. The code is built on `f
 3. `feat/finish-one-room` (#1560), then `feat/give-a-room-its-own-finish` (#1561): `room-floor`, `room-ceiling`, `shownSurfaceKey`, the room record rules, the two switches of the room section, and `sameElementAfterChange`.
 4. `feat/draw-the-outdoor-faces-of-a-wall` (#1407, #1788): `outdoorFaces`, `surfaceDrawnAs` over a list, `pickRef`, `GableWallNode.outsideFallbacks`.
 5. `feat/clad-an-exterior-wall` (#1408 and #1412): `patternFamilyFor(surface)`, the motifs `plain` and `laps`, the claddings, `shadowColor`, "Plain color", `patternInColor`, `CladdingValues` (Mortar and the size), the letters and Outside of the wall section, `outdoorFacesOfStory`, `setSurfaceEntries`, and `PaintTargetScene`. The strip on the plan along outdoor faces (`feat/draw-cladding-on-the-plan`, #1409) merges with it.
-6. #1410 (`feat/add-brick-bonds`): the brick bonds only. Nothing here needs it.
+6. #1410 (`feat/add-brick-bonds`): the brick bonds and their sizes. It has a plan and changes `CladdingValues`, the shape of a stored pattern, and the schema revision, so cycles 3 and 7 read its merged form first.
 7. This work. Cycles 9 and 10 need steps 3 to 5. Cycle 11 needs steps 4 and 5 and cycles 1 and 7. Cycle 12 needs only step 4.
-8. `feat/divide-finishes-on-walls-and-ceilings` (#1790, ADR-0326) builds on this work. It needs `indoorFaces` of cycle 4, the hit point of cycle 9, and the list of options of cycle 10. Nothing here waits for it.
+8. `feat/divide-finishes-on-walls-and-ceilings` (#1790, ADR-0326) builds on this work. It needs `indoorFaces` of cycle 4 with the open stretch of a bay as a face of its own, the hit point of cycle 9, and the list of options of cycle 10. Nothing here waits for it.
+
+Both branches changed `docs/specs/2026-06-29-finishes-system.md`: the status lines, the line "Architecture decisions", and the interior section. At the merge the interior section keeps the text of this branch, with the sentence of the other branch that points to its section "Finish regions" in place of the bare number of the record. The line of decisions names both records.
 
 `feat/finish-a-porch-from-the-inspector` (#1615) is in the other group and edits `patternFamilyFor`, the legends of the pattern picker, `wholeSurfaceOf`, `paintTargetForSelection`, and `paintTargetFor` in `bridge/react/scene-selection.tsx`. All but the last are separate rows; the second of the two groups to merge keeps both. `paintTargetFor` is one function that the porch branch and #1412 both rewrite, and cycle 11 rests on the rule of the porch branch: a click on a plane of a selected roof keeps the plane only while the roof covering is the target. The merge must keep that rule. Cycle 9 adds a rule for a wall to the same function.
 
-**Check before the first cycle.** #1408 and #1412 have a plan, `docs/plans/2026-12-24-clad-an-exterior-wall.md` on `feat/clad-an-exterior-wall` (93600b58d), and the names here follow it. #1409 has a draft plan and a draft record (ADR-0315) in its worktree, not committed when this was written; cycle 6 follows the draft. #1410 has no plan. No code of the four exists yet. Compare the signatures with the group branch and correct this file in a `docs:` commit before the test author starts.
+**Check before the first cycle.** #1408 and #1412 have a plan, `docs/plans/2026-12-24-clad-an-exterior-wall.md` on `feat/clad-an-exterior-wall` (93600b58d), and the names here follow it. #1409 has a plan and ADR-0315 on `feat/draw-cladding-on-the-plan`, with its first code (the facing lines of the footprints); cycle 6 follows that plan. #1410 has a plan on `feat/add-brick-bonds`. The outdoor faces (#1407, #1788) are built on `feat/draw-the-outdoor-faces-of-a-wall`. #1408, #1412, and #1410 have no code yet (2026-12-25). Compare the signatures with the group branch and correct this file in a `docs:` commit before the test author starts.
 
 ## Facts this plan rests on (checked in the code, 2026-12-24)
 
@@ -175,7 +177,10 @@ This branch holds documents only and starts from `main`. The code is built on `f
     /** As a `wall-face` ref takes it, with no `wall:` prefix. */
     wallId: string
     side: 'left' | 'right'
-    /** Along the wall from its start, in millimeters. */
+    /**
+     * Along the wall from its start, in millimeters, between junctions on the center line, as in
+     * `OutdoorFace`. The visible face ends up to half a neighbor's thickness from there.
+     */
     fromMm: number
     toMm: number
     room: { readonly id: string; readonly floorId: string; readonly recordId?: string }
@@ -387,12 +392,13 @@ This branch holds documents only and starts from `main`. The code is built on `f
   4. A wall with an entry on the clicked side gives that whole side at the first click.
   5. A click on an outdoor face follows the rule of #1412 with no change, and so does a click on a wall of a courtyard.
   6. A free-standing wall in a room gives the walls of the room from either side. The band over the head of a bay gives the walls of the room behind it.
-  7. A color picked right after case 1 stores one `room-walls:` entry and the record of the room in one undo step, and no `wall-face` entry.
+  7. The perceived color of a first click is asked for with the whole side that was hit, and not with the walls of the room.
+  8. A color picked right after case 1 stores one `room-walls:` entry and the record of the room in one undo step, and no `wall-face` entry.
 - **RED cases for the selection:**
   1. `paintTargetForSelection` keeps the walls of a room as the target when the selected wall has a stretch toward that room, and drops them for a wall that has none.
   2. `isSurfaceOfSelection` is true for the `room-walls` ref of each room that the selected wall faces, and false for another room, for a room that is open to the sky, and for the `story-walls` ref.
   3. A wall selected on the plan with nothing active makes nothing active, as in #1412. Cycle 10 says what the section shows.
-- **Sweeps and fixtures in the same step:** tests that build a `ScenePick` literal or a `pick` stub get `point`; the case of cycle 5 "a pick on a face toward a room gives the whole side of the wall" stays true for `surface` and gains the point. Tests of `scene-selection` that expect the whole side after a first click on a wall in a room: they now expect the walls of the room.
+- **Sweeps and fixtures in the same step:** tests that build a `ScenePick` literal or a `pick` stub get `point`, and those that compare a whole pick with `toEqual` either gain it or compare `element` and `surface`: in `engine/scene`, `pick-scene`, `pick-wall-face`, `pick-wall-occlusion`, `pick-through-faded-wall`, `pick-through-faded-parts`, and `room-slab-band-test-support.ts`; `engine/scene-view/story-band-pick.test.ts`; in `bridge/react`, `scene-pick-test-support.ts`, `scene-selection.test.ts`, and `scene-selection-component.test.tsx`; the cross-layer tests that pick (grep `pickScene` and `pick(` once more on the merged branch); the case of cycle 5 "a pick on a face toward a room gives the whole side of the wall" stays true for `surface` and gains the point. Tests of `scene-selection` that expect the whole side after a first click on a wall in a room: they now expect the walls of the room.
 - **Implementer may touch:** `engine/scene/pick-scene.ts`, `core/scene/indoor-faces.ts`, `core/paint/indoor-face-surfaces.ts` (new), `core/index.ts`, `bridge/react/scene-selection.tsx`, `editor/paint/entity-surface.ts`.
 - **GREEN approach:** `pickScene` maps `hit.point` with the function that turns a world position into a plan point. In `paintTargetFor`, a picked whole wall side asks `indoorFaceAt` with `distanceAlongWall` of the point. With a stretch, the target is `indoorFaceStartSurface`, except when the wall is selected already and that surface is the active one: then it is the whole side. This is the rule of a roof and its planes (ADR-0271) for a room and its walls. With no stretch, the rule of #1412 answers. A wall owns the `room-walls` refs of the rooms along it in `paintTargetForSelection` and `isSurfaceOfSelection`.
 - **Commits:** `test: start a click on a wall on the walls of its room`, `feat: start a click on a wall in a room on the walls of that room`.
@@ -437,6 +443,7 @@ This branch holds documents only and starts from `main`. The code is built on `f
   11. The button "Same as the room" shows for every side with an entry of its own. On `south` right of `houseFloor([southBay()])`, with a color on that whole side and no cladding, it removes the whole-side entry and stores its treatment under `wall-face:south:right:exterior`, in one undo step. With a cladding on the story only the whole-side entry goes.
   12. The picker for a whole wall side and for the walls of a room is a group named "Wall covering". For a ceiling it renders nothing.
   13. "Applies to" is reached with Tab right after "Wall face", and the arrow keys move between its options.
+  14. "Under this light" shows for a click on the face under both options, because the readout stays on the whole side of the letter, as it stays on the exterior region under Outside (#1412). Its reference is the color that the option shows.
 - **RED cases for the library,** with `useTextureApply`:
   1. With the walls of a room active from a selected wall, `canApply` is true and `activeTexture` is the image of the room. Applying an image stores it under the `room-walls` key with the record in one undo step.
   2. Under "This wall", on a face that shows the image of its room, `activeTexture` is that image, and applying it again dispatches nothing. Over the color of a room, applying an image stores it on the side with that color as its tint.
@@ -549,7 +556,8 @@ The owner's answer has three steps: all walls of a room, one wall, and then a pa
 
 - "Applies to" under a letter is a list of options (cycle 10). "An area" joins as its last option.
 - A click passes its place on (cycle 9). The area that a click hits, and later the handles in the 3D view, need it.
-- `indoorFaces` gives the extent of each wall side in a room (cycle 4). A band around a room is measured along it.
+- `indoorFaces` gives the stretches of each wall side in a room (cycle 4). A band around a room follows them and is measured from the visible ends of the face, which ADR-0326 takes from the footprints of the walls.
+- The band of wall over a bay is a face toward the room on both sides (cycle 4), so a frieze can cross it.
 
 Nothing in this plan stores a height or a part of a wall, and no key of this plan has to change when the areas come.
 
