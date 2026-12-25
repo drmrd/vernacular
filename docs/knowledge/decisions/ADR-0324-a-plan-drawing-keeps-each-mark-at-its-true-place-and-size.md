@@ -87,7 +87,8 @@ cut by a stack now serves every room.
 
 A label placed as "name only" is one line at the anchor. A label of two lines is centered on the
 anchor as a block, because the layout measures it that way. Before this change the area line hung
-7 px lower than the space that the layout had checked.
+7 px lower than the space that the layout had checked. The layout still tests only the width of a
+name, so a name can stand taller than a room that is under 12 px high on the screen.
 
 ### 3. A pattern raster has enough pixels for its finest line
 
@@ -130,9 +131,10 @@ the exact position of its tick.
 A click, a hover, the start of a drag, and the placement of an opening reach 12 px from the
 centerline of a wall or from a dimension line. That equals the former 150 mm at the default zoom. A
 wall is also caught anywhere between its faces. At a near zoom, where 12 px is less than half the
-thickness of the wall, its body alone is the target. The keyboard
-places an opening from a marker that moves in steps of 100 mm and has no pointer, so it keeps its
-fixed 150 mm.
+thickness of the wall, its body alone is the target. The highlight of a wall face takes the same
+12 px but measures it from the face line, as before, so it reaches a little past the body at every
+zoom. The keyboard places an opening from a marker that moves in steps of 100 mm and has no pointer,
+so it keeps its fixed 150 mm.
 
 ### 9. A pan ends when its pointer does
 

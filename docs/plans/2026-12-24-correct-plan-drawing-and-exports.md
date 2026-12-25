@@ -52,7 +52,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
   5. A U room, 6000 wide, arms 1200 wide and 5000 deep: on its floor and not in the yard between the arms.
   6. A 6000 x 4000 room with a 2000 x 2000 courtyard in the middle and no stack: on the floor, outside the hole.
   7. An L whose centroid lies on the centerline of a wall, (0,0), (4000,0), (4000,1000), (1000,1000), (1000,3000), (0,3000): the anchor is inside `clearPolygon`, not at (1500,1000).
-  8. The text of the plan and of the SVG export for the L of case 3 is drawn at the projected anchor. Read it from the recorded `fillText` calls and the `<text>` element.
+  8. The text of the plan and of the SVG export for the L of case 3 is drawn at the projected anchor. Read it from the recorded `fillText` calls and the `<text>` element. Use an unnamed room, whose one line stands at the anchor before and after Task 2. In the export take the place of the anchor from the end of a wall's `<line>` in the same file and the distance in plan millimeters, not from a literal or a margin, so that the test survives the new frame of Task 6.
 - **Sweeps and fixtures in the same RED step:** `editor/elements/room/room-editor.test.ts` "anchors a room at the centroid of its polygon": give `lShapedRoomNode()` in `editor/plan/overlay-element-fixtures-test-support.ts` a `clearPolygon` inset by 57 ((57,57), (3943,57), (3943,943), (943,943), (943,2943), (57,2943)) and state (500, 1943) as the anchor, with a new constant name. All cases of `room-label-anchor.test.ts` stay true. Grep the tests for `polygonCentroid` and `room-label` in `editor/plan` and `editor/shell` for rooms that are not rectangles.
 - **GREEN approach:** shoelace sums relative to the first corner, so whole coordinates stay exact; `isDegeneratePolygon` picks the fallback. The anchor treats an uncut room as one region `{ outline: clearPolygon, holes }` and then follows the path that the cut room follows today. `engine/scene/porch-support-builder.ts` has its own mean, used only as an origin for float precision; leave it.
 - [ ] RED: `test: expect a room label to stand on the floor of its room`
@@ -69,7 +69,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 - **RED cases:**
   1. `drawPlan` with a 6000 x 1200 room named "Hall" at scale 0.02: the texts painted are exactly `['Hall']`.
   2. The same room at 0.08: name and area.
-  3. A sweep over scales 0.01 to 0.2 for three rooms: the texts painted agree with `kind` of `layoutRoomLabels`, and each text, taken as 12 px high around its y, lies inside the footprint of its room on the screen.
+  3. A sweep over scales 0.01 to 0.2 for three named rooms, each alone in its scene and each at least 1300 deep: 6000 x 1300, 4000 x 3000, 10000 x 4000. The texts painted agree with `kind` of `layoutRoomLabels`, and each text, taken as 12 px high around its y, lies inside the footprint of its room on the screen. A lower room is no case here: the layout tests only the width of a name, so a name of 12 px stays in a room 9 px high.
   4. A room at the lowest scale that gives name and area: the area line is not on the south wall.
   5. An unnamed room paints its area at the anchor. A hidden label paints nothing.
   6. Two labels pushed apart by the declutter keep both lines centered in the boxes that `layoutRoomLabels` gives.
@@ -123,11 +123,11 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 - **Implementer may touch:** `core/export/svg/svg-plan-exporter.ts`; new `core/export/svg/svg-wall-strokes.ts`; `svg-arrowheads.ts`, `svg-plan-palette.ts`, `svg-document.ts`.
 - **Public signatures:** `new SvgPlanExporter(kinds?).export(project, options?): { content: string }`. The output is the contract: a disc is `<circle cx cy r fill data-node-id>` in the group `data-layer="walls"`, directly after the line of its stretch, with `r` = half the effective thickness, `fill` = the wall ink `#222222`, and the node id of the wall. `svgElement('circle', ...)` serializes it. `SVG_PLAN_LAYER_STROKE_WIDTH_MM` gives 20 (`atWalls`) and 10 (`annotation`).
 - **RED cases:**
-  1. A square house of four walls with one window in the south wall: a disc at each end of the south wall, at the projected corner; two `<line>`s with `butt` caps; the other walls are one line with round caps and no disc.
+  1. A square house of four walls with one window in the south wall: a disc at each end of the south wall, at the projected corner. Take the place of the corner from the end of a neighbor wall's `<line>` in the same file, not from a literal, so that the test survives the new frame of Task 6. The south wall is two `<line>`s with `butt` caps; the other walls are one line with round caps and no disc.
   2. Two openings in one wall: two discs, none at a jamb.
   3. An opening flush with the start of the wall: no disc at that end. An opening over the whole wall: no line and no disc.
   4. A masonry wall: `r` from the effective thickness.
-  5. A slanted wall and a wall of a bay: the disc is on the wall end.
+  5. A slanted wall and a wall of a bay: the disc is on the wall end, read from the end of the stretch it follows.
   6. Sweep: in the export of a house with walls, a door, a garden window, two dimensions, a stair, a chimney, and a roof, every element with a `stroke` has a `stroke-width` above 0.
   7. The same sweep over `createPlanPreview` of that house.
 - **Fixtures in the same RED step:** `svg-plan-exporter-wall-output.test.ts` (`stroke`, `jambs`, and expected files: `stroke-width="20"` on jambs and a `<circle>` where due); `svg-plan-exporter.test.ts`; `svg-plan-exporter-bays.test.ts`; `svg-plan-exporter-bay-sides-on-one-line.test.ts`; `svg-plan-exporter-garden-window.test.ts`; `plan-preview.test.ts` (`circle` in `ALLOWED_ELEMENTS`; `cx`, `cy`, `r` in `ALLOWED_ATTRIBUTES`).
@@ -159,7 +159,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
   7. A single slanted wall: its round ends are inside.
   8. Every `<text>` of the export is one of `svgPlanLabels`, at its projected place, so the frame and the drawing cannot disagree.
   9. `createPlanPreview`: wall ink inside its `viewBox`.
-- **Fixtures in the same RED step:** `svg-view.test.ts` (bounds grow by half of each wall thickness); `svg-plan-exporter-wall-output.test.ts` (sizes and all coordinates); `svg-plan-exporter-room-cut.test.ts` (literal 4200 x 3200); `svg-plan-exporter.test.ts` (two places build a view from `planContentBounds(graph, [])` and must pass the labels); the literal sizes in `svg-plan-exporter-options`, `-elements`, `-garden-window`, `-all-floors`, and `plan-preview.test.ts`. Grep `viewBox` in `core`, `editor`, `app`, `session`, `tests`, and `e2e`.
+- **Fixtures in the same RED step:** `svg-view.test.ts` (bounds grow by half of each wall thickness); `svg-plan-exporter-wall-output.test.ts` (sizes and all coordinates); `svg-plan-exporter-room-cut.test.ts` (literal 4200 x 3200 with all its coordinates, and the label place in "labels the room with the area that is left, at the label anchor", which adds only `MARGIN_MM` and now adds half the wall thickness too); `svg-plan-exporter-chimneys.test.ts` (`toSvg` adds half the wall thickness; the two cases with a stack past the walls or alone stay true); `svg-plan-exporter.test.ts` (two places build a view from `planContentBounds(graph, [])` and must pass the labels); the literal sizes in `svg-plan-exporter-options`, `-elements`, `-garden-window`, `-all-floors`, and `plan-preview.test.ts`. Grep `viewBox`, `MARGIN`, `width="`, `height="`, and `planContentBounds` in the export tests of `core`, `editor`, `app`, `session`, `tests`, and `e2e`.
 - **GREEN approach:** the renderer draws from `svgPlanLabels`, so there is one source for text. Elements keep their point bounds; their lines are at most 20 mm wide, inside the margin.
 - [ ] RED: `test: expect the export frame to hold the walls and the text`
 - [ ] GREEN: `fix: frame a plan export around the full walls and the text`
@@ -187,7 +187,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 ### Task 8: A pointer catches within the same distance on the screen at every zoom
 
 - **Defect:** `catch-distance-ignores-zoom.md`. Rule 8.
-- **Behavior:** a click, a hover, the start of a drag, the face highlight, and the placement of an opening with a pointer catch within 12 px. A wall is hit at distance 0 between its faces and up to half a thickness past each end; outside its body it is hit within the catch distance of its centerline. The keyboard keeps 150 mm.
+- **Behavior:** a click, a hover, the start of a drag, the face highlight, and the placement of an opening with a pointer catch within 12 px. A wall is hit at distance 0 between its faces and up to half a thickness past each end; outside its body it is hit within the catch distance of its centerline. The face highlight keeps its own measure: distance 0 between the faces, and up to the catch distance beyond a face line, between the ends of the wall. The keyboard keeps 150 mm.
 - **Test files:** new `editor/plan/catch-distance.test.ts` and `editor/plan/catch-distance-at-each-zoom.test.tsx` (whole plan); `core/scene/wall-hit.test.ts`; `editor/plan/hit-test.test.ts`.
 - **Implementer may touch:** new `editor/plan/catch-distance.ts`; `editor/plan/plan-click-target.ts`, `hover-target.ts`, `use-plan-hover.ts`, `use-plan-selection.ts`, `selection-move-rules.ts`, `use-selection-move.ts`, `use-opening-placement.ts`, `authoring-tool-handlers.ts`, `use-wall-face-plan-highlight.ts`, `hit-test.ts`, `hit-test-wall-face.ts`, `plan-hit-test.ts`; `core/scene/wall-hit.ts`, `core/elements/element-hit.ts`, `core/index.ts`.
 - **Public signatures:**
@@ -206,7 +206,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
   6. A dimension line catches within 12 px at 0.02 and at 1.
   7. The order of kinds stays: a chair over a wall wins, and a wall over a room.
   8. The keyboard places a door 140 mm from a wall and not 160, at scales 0.02 and 4.
-  9. `hitTestWallFace` on a 600 wall at 10 mm from the centerline gives the side of the pointer with a tolerance of 3.
+  9. `hitTestWallFace` on a 600 wall at 10 mm from the centerline gives the side of the pointer with a tolerance of 3. At 302 from the centerline it gives a side, at 304 none, on both sides.
   10. A wall of no length is hit within the tolerance of its point, and gives no NaN.
 - **Fixtures in the same RED step:** `wall-hit.test.ts`: "hits at the distance to the centerline", "hits at the tolerance", "misses beyond the tolerance", and "measures from the path end past either end" use a wall 200 thick with a tolerance of 50, so a point inside the body is now at distance 0 and the misses move past 100. `wall-picking-geometry.test.ts`: in "measures the distance to a slanted wall at right angles to it" the miss moves to 110 mm. New arguments in `plan-click-target.test.ts`, `hover-target.test.ts`, `selection-move-rules.test.ts`, and any other caller (grep the four names). `element-kind-test-support.ts` compares `hitBounds` too. `use-opening-placement.test.ts` runs at scale 1; check that each distance there still means what its title says.
 - **GREEN approach:** work in the frame of the wall; the body is `length + thickness` by `thickness`. `planHitTest` indexes `kind.hitBounds?.(node) ?? kind.bounds(node)`. `crossesRect` does not change here; the walls lane changes it.
@@ -220,7 +220,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 - **Defect:** `imperial-ruler-labels.md`, and the same fault in the scale bar. Rule 7.
 - **Behavior:** below one foot the labels step by 1, 2, 3, or 6 inches; from one foot by 1, 2, or 5 times a power of ten in feet. The scale bar takes the largest step not above its target from the same steps, with 1/2, 1/4, and 1/8 inch below one inch. Metric does not change.
 - **Test files:** `editor/plan/ruler-label-spacing.test.ts`, `editor/plan/ruler.test.ts`, `editor/plan/scale-bar.test.ts`.
-- **Implementer may touch:** `editor/plan/ruler-label-spacing.ts`, `editor/plan/scale-bar.ts`, `editor/plan/nice-numbers.ts`; new `editor/plan/nice-imperial-lengths.ts`.
+- **Implementer may touch:** `editor/plan/ruler-label-spacing.ts`, `editor/plan/scale-bar.ts`, `editor/plan/nice-numbers.ts`; new `editor/plan/nice-imperial-lengths.ts`; `editor/plan/ruler.ts` (only its comment, which says "whole feet in imperial").
 - **Public signatures (unchanged):** `rulerLabelSpacingMm(preferences: UnitPreferences, scale: number): number`; `scaleBar(scale, preferences, targetPx): { lengthPx: number; label: string }`. Constants: least label gap 60 px, scale bar target 80 px, largest scale 4 px/mm, 25.4 mm per inch.
 - **RED cases:**
   1. Label spacing at 0.3 is 1 ft, at 0.5 is 6 in, at 1 is 3 in, at 2 is 2 in, at 4 is 1 in, each within 1e-9.
@@ -228,7 +228,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
   3. Scale bar, target 80 px: at 0.5 it is 6" and 76.2 px; at 1 it is 3"; at 4 it is 1/2" and 50.8 px. For the same sweep the label is the exact length of the bar and the bar is at most 80 px.
   4. The existing imperial and metric cases stay.
 - **Fixtures:** check `ruler.test.ts` for imperial labels below a foot.
-- **GREEN approach:** one list of steps in inches that both functions read. The multiples of a tick are computed from the step index, not by adding, so no error builds up. The minor ticks stay on the metric grid, as the comment there says.
+- **GREEN approach:** one list of steps in inches that both functions read. `axisSamples` in `viewport.ts`, which adds the step for each tick, stays as it is: over 2000 ticks its error is about 1e-7 mm, below the 1e-6 of case 2. The minor ticks stay on the metric grid, as the comment there says.
 - [ ] RED: `test: expect imperial rulers and the scale bar to state exact inches`
 - [ ] GREEN: `fix: step imperial rulers and the scale bar by whole inches below a foot`
 - [ ] BLUE
@@ -238,7 +238,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 - **Defects:** the pan of #1247 and the fit key of #1687. Rule 9.
 - **Behavior:** a pan ends, and the view stays, when its pointer is canceled, loses its capture, or moves with no button held. That move does not pan. While a pan runs another pointer neither moves nor ends it, and a press of another pointer does nothing. A new press of the same pointer ends the old pan first. F does not fit the plan while Control, Command, or Alt is held; F with Shift or Caps Lock fits.
 - **Test files:** new `editor/plan/pan-interrupted.test.tsx` (whole plan); `editor/plan/use-viewport-controls.test.ts` (`.tsx` if that is its name); `editor/plan/compose-pointer-handlers.test.ts`.
-- **Implementer may touch:** `editor/plan/use-viewport-controls.ts`; new `editor/plan/use-pan-gesture.ts`; `editor/plan/compose-pointer-handlers.ts`.
+- **Implementer may touch:** `editor/plan/use-viewport-controls.ts`; `editor/plan/compose-pointer-handlers.ts`. The pan (`usePanGesture`, with its calls of `setPointerCapture` and `releasePointerCapture`) moves to new `editor/plan/use-pan-gesture.ts`. `useSpaceHeld` and the exports of `use-viewport-controls.ts` stay where they are.
 - **Public signatures:** `ViewportControls` gains `isPanHeld: () => boolean`, `onPanPointerCancel: (event) => void`, `onPanLostPointerCapture: (event) => void`. `onPanPointerMove(event)` returns true for every move while a pan runs, and false for the move that ends it. `useFitToContent(target, setViewport)` keeps its form.
 - **RED cases:**
   1. Middle press, drag, `pointercancel`, then a plain move: the view changed by the drag only.
@@ -249,7 +249,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
   6. A press of the same pointer after a lost release starts a new pan from the new point, with no jump.
   7. Releasing a pointer whose capture is already gone does not throw.
   8. F, Shift+F, and F with Caps Lock fit. Control+F, Command+F, and Alt+F do not, and their default action is not prevented. F in a text field does not fit, as today.
-- **Fixtures in the same RED step:** partial `controls` objects in `compose-pointer-handlers.test.ts` get the new members. `plan-drag-test-support.tsx` always sends `button: 0`; give `Who` an optional `button` (and the matching `buttons`), and keep every existing export.
+- **Fixtures in the same RED step:** `tests/architecture/pointer-capture-only-in-the-gesture.test.ts`: replace `editor/plan/use-viewport-controls.ts` in `CAPTURING_FILES` with `editor/plan/use-pan-gesture.ts`. Partial `controls` objects in `compose-pointer-handlers.test.ts` get the new members. `plan-drag-test-support.tsx` always sends `button: 0`; give `Who` an optional `button` (and the matching `buttons`), and keep every existing export.
 - **GREEN approach:** keep the id of the pan's pointer with the origin. `oneDragAtATime` counts `controls.isPanHeld()` as a held drag and cancels the pan on a press of its own pointer. Guard `releasePointerCapture` with `hasPointerCapture`. For the key follow `turnDirectionOf` in `turn-key.ts`.
 - [ ] RED: `test: expect a pan to end with its pointer and the fit key to ignore shortcuts`
 - [ ] GREEN: `fix: end a pan with its pointer and fit the plan on a plain key only`
@@ -271,5 +271,6 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 
 - Mitered wall faces in the export (#1477, #1501) and dimensions and openings in the shared drawing model (#1502): a new export drawing, planned separately. The discs and stated widths go away with it.
 - Declutter of room labels in the export: labels there have a fixed size in millimeters, and a rule for paper scale needs its own design.
+- A name in a room that is lower than one line of text on the screen still paints: the layout tests only the width of the name.
 - Letters for the tools (rest of #1687): new controls.
 - Minor ruler ticks in inches: the minor ticks share the metric grid by an earlier decision.
