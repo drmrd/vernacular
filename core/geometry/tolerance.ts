@@ -237,7 +237,8 @@ export const SIDE_COSINE_TIE = 1e-9
  * A hole point within this of the wall outline's top or an end, or of a jamb of an earlier hole,
  * is moved exactly onto it (engine/scene/wall-opening-outline.ts). A void edge whose two ends
  * both lie within this of the outline's base, top, or an end counts as on that outline and gets
- * no reveal face (engine/scene/wall-builder.ts).
+ * no reveal face (engine/scene/wall-builder.ts). An opening must pass an end of a stretch by more
+ * than this to be cut from the next stretch too (engine/scene/wall-opening-runs.ts).
  */
 export const WALL_BOUNDARY_MATCH_MM = 1e-6
 
