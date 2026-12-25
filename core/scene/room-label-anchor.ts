@@ -18,6 +18,12 @@ export function roomFloor(room: RoomSceneNode): readonly PlanRegion[] {
   return room.cut?.clear ?? [{ outline: room.clearPolygon, holes: room.holes ?? [] }]
 }
 
+/** A point inside the largest piece of the room's floor. Undefined for a room with no floor left. */
+export function roomInteriorPoint(room: RoomSceneNode): Point | undefined {
+  const largest = largestRegion(roomFloor(room))
+  return largest && interiorPoint(largest.outline, largest.holes)
+}
+
 /**
  * Where the room's label sits: the centroid of its centerline polygon when that point is on the
  * floor, and otherwise a point inside the largest piece of the floor. A room with no floor left
@@ -25,8 +31,6 @@ export function roomFloor(room: RoomSceneNode): readonly PlanRegion[] {
  */
 export function roomLabelAnchor(room: RoomSceneNode): Point {
   const centroid = polygonCentroid(room.polygon)
-  const floor = roomFloor(room)
-  if (floor.some((region) => pointInRegion(centroid, region))) return centroid
-  const largest = largestRegion(floor)
-  return (largest && interiorPoint(largest.outline, largest.holes)) ?? centroid
+  if (roomFloor(room).some((region) => pointInRegion(centroid, region))) return centroid
+  return roomInteriorPoint(room) ?? centroid
 }

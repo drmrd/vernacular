@@ -4,6 +4,7 @@ import {
   planBoundsOf,
   polygonCrossesBounds,
   roomFloor,
+  roomInteriorPoint,
   roomLabelAnchor,
   type PlanBounds,
   type PlanRegion,
@@ -68,7 +69,8 @@ const LABEL_FIT_RATIO = 0.9
 
 /**
  * The placement decision for a room's name and area block. `kind` summarizes the
- * outcome; `showName` and `showArea` say which lines the draw path paints.
+ * outcome; `showName` and `showArea` say which lines the draw path paints, centered on `anchor`,
+ * a point of the plan.
  *
  * Unnamed-room contract: a room whose `content.name` is `undefined` has no name
  * line to paint, so `showName` is never `true` for it and its `kind` is never
@@ -80,9 +82,19 @@ export interface RoomLabelPlacement {
   kind: 'full' | 'name-only' | 'area-only' | 'hidden'
   showName: boolean
   showArea: boolean
+  anchor: Point
 }
 
-const HIDDEN_PLACEMENT: RoomLabelPlacement = { kind: 'hidden', showName: false, showArea: false }
+function hiddenPlacement(anchor: Point): RoomLabelPlacement {
+  return { kind: 'hidden', showName: false, showArea: false, anchor }
+}
+
+/** The space a room gives its label on the screen at the current zoom. */
+interface RoomLabelSpace {
+  viewport: Viewport
+  footprint: { width: number; height: number }
+  floor: readonly PlanRegion[]
+}
 
 /** The room's projected on-screen footprint in pixels, or null for a degenerate polygon. */
 function projectedFootprint(
@@ -141,45 +153,56 @@ function blockOnFloor(
   return lineOnFloor(lines.name, rows.name, floor) && lineOnFloor(lines.area, rows.area, floor)
 }
 
+/** The lines a room label shows when it is centered on the anchor of `content`. */
+function placementAtAnchor(content: RoomLabelContent, space: RoomLabelSpace): RoomLabelPlacement {
+  const { name, area, anchor } = content
+  const { footprint, floor } = space
+  const center = worldToScreen(anchor, space.viewport)
+  const blockHeight = LABEL_FONT_SIZE_PX + LABEL_LINE_HEIGHT_PX
+  const blockFits =
+    name !== undefined &&
+    lineFits(area, footprint) &&
+    blockHeight <= footprint.height * LABEL_FIT_RATIO &&
+    blockOnFloor({ name, area }, center, floor)
+  if (blockFits) {
+    return { kind: 'full', showName: true, showArea: true, anchor }
+  }
+  if (!lineOnFloor(name ?? area, center, floor)) {
+    return hiddenPlacement(anchor)
+  }
+  // An unnamed room has no name line to paint. Its primary line is the area
+  // string itself, so a fit here is an area-only label, never a name-only one.
+  return name === undefined
+    ? { kind: 'area-only', showName: false, showArea: true, anchor }
+    : { kind: 'name-only', showName: true, showArea: false, anchor }
+}
+
+function shownLineCount({ showName, showArea }: RoomLabelPlacement): number {
+  return Number(showName) + Number(showArea)
+}
+
 /**
- * Decide which label lines a room shows at the current zoom. A line shows only when it seats
- * within the room's on-screen footprint and, where it is painted, lies wholly on the floor. A
- * room with space for both lines keeps the name and the area; one without drops the area, and
- * one with no space for the name is hidden. The decision is a pure function of the room's
- * `worldToScreen`-projected shape and the `labelBox` estimate, with no canvas measurement.
+ * Decide which label lines a room shows at the current zoom, and where. A line shows only when
+ * it seats within the room's on-screen footprint and, where it is painted, lies wholly on the
+ * floor. The label stands at the room's label anchor, unless a point inside the largest piece of
+ * the floor has space for more lines. A room with space for both lines keeps the name and the
+ * area; one without drops the area, and one with no space for the name is hidden. The decision is
+ * a pure function of the room's `worldToScreen`-projected shape and the `labelBox` estimate, with
+ * no canvas measurement.
  */
 export function roomLabelPlacement(
   room: RoomSceneNode,
   viewport: Viewport,
   options: RoomLabelOptions,
 ): RoomLabelPlacement {
-  const footprint = projectedFootprint(room, viewport)
-  if (footprint === null) {
-    return HIDDEN_PLACEMENT
-  }
   const content = roomLabelContent(room, options)
-  const primaryLine = content.name ?? content.area
-  if (!lineFits(primaryLine, footprint)) {
-    return HIDDEN_PLACEMENT
+  const footprint = projectedFootprint(room, viewport)
+  if (footprint === null || !lineFits(content.name ?? content.area, footprint)) {
+    return hiddenPlacement(content.anchor)
   }
-  const { name, area } = content
-  const anchor = worldToScreen(content.anchor, viewport)
-  const floor = projectedFloor(room, viewport)
-  const blockHeight = LABEL_FONT_SIZE_PX + LABEL_LINE_HEIGHT_PX
-  const blockFits =
-    name !== undefined &&
-    lineFits(area, footprint) &&
-    blockHeight <= footprint.height * LABEL_FIT_RATIO &&
-    blockOnFloor({ name, area }, anchor, floor)
-  if (blockFits) {
-    return { kind: 'full', showName: true, showArea: true }
-  }
-  if (!lineOnFloor(primaryLine, anchor, floor)) {
-    return HIDDEN_PLACEMENT
-  }
-  // An unnamed room has no name line to paint. Its primary line is the area
-  // string itself, so a fit here is an area-only label, never a name-only one.
-  return name === undefined
-    ? { kind: 'area-only', showName: false, showArea: true }
-    : { kind: 'name-only', showName: true, showArea: false }
+  const space = { viewport, footprint, floor: projectedFloor(room, viewport) }
+  const interior = roomInteriorPoint(room) ?? content.anchor
+  const atAnchor = placementAtAnchor(content, space)
+  const atInterior = placementAtAnchor({ ...content, anchor: interior }, space)
+  return shownLineCount(atInterior) > shownLineCount(atAnchor) ? atInterior : atAnchor
 }
