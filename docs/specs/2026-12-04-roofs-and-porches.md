@@ -578,7 +578,8 @@ The wall is as thick as the exterior wall that lies under the edge, when one doe
 as the default wall otherwise. It has an outside face and an inside face. The two heights above say
 where along the edge the wall stands. Across its thickness the top follows the roof planes and the
 bottom follows the plate or the other body, so on the high side of a shed roof the inside face is
-lower than the outside face (ADR-0322).
+lower than the outside face (ADR-0322). At a corner of two gable edges, both walls run to the
+miter (ADR-0323).
 
 ### 6.5 The height query
 

@@ -5,6 +5,7 @@ type: decision
 tags: [porches, bays, chimneys, roofs, derived-geometry, editor, inspector, snapping]
 related:
   [
+    decisions/ADR-0150-slab-side-face-inset-off-shared-centerline,
     decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
     decisions/ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes,
     decisions/ADR-0269-a-gable-end-notice-names-the-wall-by-the-compass-side-it-faces,
@@ -12,6 +13,7 @@ related:
     decisions/ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle,
     decisions/ADR-0288-a-new-chimney-stack-snaps-flush-to-a-wall-face-and-r-turns-it-square-to-its-room,
     decisions/ADR-0291-a-box-gutter-is-a-lined-trough-set-into-the-top-of-a-roof-along-an-eave-edge,
+    decisions/ADR-0322-how-the-3d-view-draws-gable-walls-upper-porches-rigged-models-and-its-camera,
   ]
 sourceFiles:
   [
@@ -29,6 +31,8 @@ sourceFiles:
     core/chimney/chimney-turn.ts,
     core/chimney/chimney-wall-snap.ts,
     core/chimney/wall-face-lines.ts,
+    core/roof/gable-wall-miter.ts,
+    core/roof/gable-wall-parts.ts,
     core/roof/roof-eave-ends.ts,
     core/roof/roof-eaves.ts,
     core/roof/roof-notices.ts,
@@ -38,7 +42,7 @@ sourceFiles:
     engine/scene/roof-gutter-inset.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0323: How porch arms, bay windows, chimney stacks, and eave boxes behave at their limits
@@ -122,11 +126,15 @@ No correction changes the plan file.
     share stays open inside the box. A truncated eave keeps its level soffit at the usual height,
     has no fascia, and is closed at its sides. This settles the design question of #1298.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
-    with a gable on the next edge. When both walls have the same bottom and top at the corner, their
-    faces end where they cross. The roof slope cuts the tops of both walls (ADR-0322), so the tops
-    meet on the miter at one height. Each wall stays a closed solid there, and the two end faces
-    touch where nobody sees them. If the heights differ at the corner itself, each wall keeps its
-    square end.
+    with a gable on the next edge. The faces of the two walls end where they cross. The roof slope
+    cuts the tops of both walls (ADR-0322), so the tops meet on the miter at one height. Each wall
+    stays a closed solid there, and the two end faces touch where nobody sees them. The bottoms may
+    differ, because another roof can raise one wall. The lower wall's end face then shows below the
+    raised wall, and only under that other roof. Touching faces are safe here. The end faces have
+    the `junction` surface role, which is opaque and front-side. Only one of the two faces the
+    camera, and the outer faces of the walls cover both where they touch. Nothing fades or cuts a
+    gable wall, and nothing draws this role double-sided. The slab sides of ADR-0150 are different:
+    a cutaway, a low camera, a see-through floor finish, or a highlight can draw both of them.
 13. **The back of a gutter lining stands 1 mm inside the trough.** The front and the ends already
     did. When the gutter is as wide as the overhang, the back lies in the plane of the house wall
     and the two faces fight. The rule is the same for every width.
@@ -161,6 +169,8 @@ No correction changes the plan file.
 - `chimneyTurnStops` and `wallFaceLines` take a floor and not a list of walls.
 - Existing projects draw a few more faces: the ends of eave boxes at walls and at truncated eaves.
   Scene pictures with such an eave change.
+- Two gable walls that start at different heights are now mitered. Scene pictures with such a
+  corner change.
 - A porch that got the wrong roof edges from an earlier arm keeps them. They are stored values, and
   the roof side buttons of the porch inspector can change them.
 - A stack placed just past the snap radius of a sharp corner can still reach into the next wall, as

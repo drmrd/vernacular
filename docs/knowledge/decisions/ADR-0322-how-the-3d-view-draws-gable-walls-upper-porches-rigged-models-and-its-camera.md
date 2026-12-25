@@ -81,7 +81,7 @@ mistakes, but some could not be corrected without deciding what the right pictur
    one for each roof plane that is the lowest there, and every corner of a part has its own bottom
    and top height. The bottom is the plate, or the surface of another roof body under the wall where
    that is higher. The derived elevation on the edge line still says where along the edge a wall
-   stands.
+   stands. Where two gable walls meet at a corner, they are mitered (ADR-0323, decision 12).
 2. The part list belongs to the scene node, because the thickness comes from the wall under the
    edge. It replaces the row of pieces on the node. The notices keep reading the elevation.
 
