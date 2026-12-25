@@ -30,6 +30,9 @@ const POINTER_OUT_MM = 30
 /** Past the corner's reach, and still so near that a stack centered there meets the other wall. */
 const BESIDE_THE_CORNER_MM = [SNAP_RADIUS_MM + 1, 300, 500, 650]
 
+const wall = (id: string, start: Point, end: Point) =>
+  createWall(start, end, { id, thickness: WALL_THICKNESS_MM })
+
 describe('a chimney stack beside a corner of 60 degrees, past the reach of the corner', () => {
   it.each(
     BESIDE_THE_CORNER_MM.flatMap((alongMm) => [
@@ -100,8 +103,6 @@ describe('a chimney stack beside a corner, past the reach of the corner, at othe
     expectStack(pose, figure, { position, degrees: 0 })
   })
 
-  const wall = (id: string, start: Point, end: Point) =>
-    createWall(start, end, { id, thickness: WALL_THICKNESS_MM })
   /** The first wall is split 250 mm out by a wall on its far side, short of the pointer. */
   const splitWalls = [
     wall('wall-0', ORIGIN, { x: LONG_WALL_MM, y: 0 }),
@@ -125,6 +126,87 @@ describe('a chimney stack beside a corner, past the reach of the corner, at othe
       expect(pose).toBeDefined()
       const position = pointFrom(face, CLEAR_ALONG_FACE_MM, HALF_DEPTH_MM)
       expectStack(pose!, { degrees: SIXTY }, { position, degrees: 0 })
+    },
+  )
+})
+
+/**
+ * A first wall along the x axis, drawn in pieces that end at each of `pieceEndsMm` and free at the
+ * last one, and a long second wall at `degrees` from it.
+ */
+function cornerWalls(degrees: number, pieceEndsMm: readonly number[]) {
+  const pieces = pieceEndsMm.map((endMm, index) =>
+    wall(`piece-${index}`, { x: pieceEndsMm[index - 1] ?? 0, y: 0 }, { x: endMm, y: 0 }),
+  )
+  const second = {
+    x: LONG_WALL_MM * Math.cos(radiansOf(degrees)),
+    y: LONG_WALL_MM * Math.sin(radiansOf(degrees)),
+  }
+  return [...pieces, wall('second', ORIGIN, second)]
+}
+
+/** A closet with two walls of 1200 mm at a right angle, and so two corners of 45 degrees. */
+const CLOSET_WALLS = [
+  wall('wall-0', ORIGIN, { x: 1200, y: 0 }),
+  wall('wall-1', { x: 1200, y: 0 }, { x: 1200, y: 1200 }),
+  wall('wall-2', { x: 1200, y: 1200 }, ORIGIN),
+]
+
+/** A pointer just out from the face of the wall along the x axis, and where the center goes. */
+function expectAlongFirstWall(
+  walls: ReturnType<typeof cornerWalls>,
+  { pointerMm, centerMm }: { pointerMm: number; centerMm: number },
+): void {
+  const pose = chimneyPoseAgainstWall(
+    { x: pointerMm, y: FACE_OFFSET_MM + POINTER_OUT_MM },
+    { faces: wallFaceLines(floorOf(walls)), toleranceMm: SNAP_RADIUS_MM },
+  )
+
+  expect(pose).toBeDefined()
+  const position = { x: centerMm, y: FACE_OFFSET_MM + HALF_DEPTH_MM }
+  expectStack(pose!, { degrees: 0 }, { position, degrees: 0 })
+}
+
+describe('a chimney stack on a wall too short to hold it clear of a sharp corner', () => {
+  it.each([500, 900])('stays opposite a pointer %i mm along a closet wall', (pointerMm) => {
+    expectAlongFirstWall(CLOSET_WALLS, { pointerMm, centerMm: pointerMm })
+  })
+
+  it('stays opposite a pointer within reach of the sharp corner of a closet', () => {
+    expectAlongFirstWall(CLOSET_WALLS, { pointerMm: 350, centerMm: 350 })
+  })
+
+  it.each([600, 900, 1100])(
+    'stays opposite a pointer %i mm along a wall with a free end',
+    (pointerMm) => {
+      expectAlongFirstWall(cornerWalls(30, [1200]), { pointerMm, centerMm: pointerMm })
+    },
+  )
+
+  // In a corner of 60 degrees the center of a stack that stands clear is 830.4 mm along the x axis.
+  it.each([
+    { endMm: 835, ends: 'just past', centerMm: 830.4 },
+    { endMm: 825, ends: 'just short of', centerMm: 400 },
+  ])('has its center at $centerMm mm on a wall that ends $ends 830.4 mm', (figure) => {
+    const { endMm, centerMm } = figure
+
+    expectAlongFirstWall(cornerWalls(SIXTY, [endMm]), { pointerMm: 400, centerMm })
+  })
+
+  it.each([400, 750])(
+    'moves clear from %i mm when the whole wall is long enough and neither of its pieces is',
+    (pointerMm) => {
+      expectAlongFirstWall(cornerWalls(SIXTY, [700, 1300]), { pointerMm, centerMm: 830.4 })
+    },
+  )
+
+  it.each([
+    { degrees: 90, endMm: 350, pointerMm: 150, centerMm: 405 },
+    { degrees: 135, endMm: 300, pointerMm: 100, centerMm: 346.4 },
+  ])(
+    'is still set into a corner of $degrees degrees on a wall shorter than half the stack',
+    ({ degrees, endMm, pointerMm, centerMm }) => {
+      expectAlongFirstWall(cornerWalls(degrees, [endMm]), { pointerMm, centerMm })
     },
   )
 })
