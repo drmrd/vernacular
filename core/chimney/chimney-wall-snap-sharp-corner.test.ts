@@ -6,6 +6,7 @@ import { placedChimneyFootprint } from './chimney-placement'
 import type { ChimneyPose } from './chimney-pose'
 import { chimneyPoseAgainstWall } from './chimney-wall-snap'
 import {
+  faceOrders,
   floorOf,
   HALF_DEPTH_MM,
   SNAP_RADIUS_MM,
@@ -151,6 +152,61 @@ describe('a chimney stack in the inside corner of walls that meet at 60 degrees'
     const position = pointFrom(corner, pastTheEnd, HALF_DEPTH_MM)
     expectStack(pose, figure, { position, degrees: 0 })
   })
+})
+
+describe('a chimney stack in the inside corner of a straight wall that is in two pieces', () => {
+  const ALONG_FACE_MM = 657.2
+  const SPLIT_MM = 500
+  const BRANCH_MM = 2000
+  const SIXTY = 60
+
+  /** A point given by how far it lies along the second wall, and out from its outer side. */
+  const bySecondWall = (alongMm: number, outMm = 0): Point =>
+    rotatePoint({ x: alongMm, y: outMm }, ORIGIN, radiansOf(SIXTY))
+  const wall = (id: string, start: Point, end: Point): Wall =>
+    createWall(start, end, { id, thickness: WALL_THICKNESS_MM })
+  const first = wall('wall-0', ORIGIN, { x: LONG_WALL_MM, y: 0 })
+
+  const figures = [
+    {
+      secondWall: 'joined from outside by a third wall',
+      walls: [
+        first,
+        wall('wall-1', ORIGIN, bySecondWall(LONG_WALL_MM)),
+        wall('wall-2', bySecondWall(SPLIT_MM), bySecondWall(SPLIT_MM, BRANCH_MM)),
+      ],
+    },
+    {
+      secondWall: 'drawn as two collinear walls',
+      walls: [
+        first,
+        wall('wall-1', ORIGIN, bySecondWall(SPLIT_MM)),
+        wall('wall-2', bySecondWall(SPLIT_MM), bySecondWall(LONG_WALL_MM)),
+      ],
+    },
+  ]
+
+  it.each(
+    figures.flatMap(({ secondWall, walls }) =>
+      faceOrders(wallFaceLines(floorOf(walls))).map((faces) => ({ secondWall, ...faces })),
+    ),
+  )(
+    'moves out until it fits beside the whole second wall, $secondWall, faces $order',
+    ({ ordered }) => {
+      const faces = facesAt(SIXTY, 1)
+
+      const pose = chimneyPoseAgainstWall(pointFrom(faces[0], POINTER_ALONG_MM, POINTER_OUT_MM), {
+        faces: ordered,
+        toleranceMm: SNAP_RADIUS_MM,
+      })
+
+      const position = pointFrom(faces[0], ALONG_FACE_MM, HALF_DEPTH_MM)
+      expectStack(pose!, { degrees: SIXTY }, { position, degrees: 0 })
+      for (const wallFace of faces) {
+        expect(depthBehind(wallFace, pose!, 0)).toBeLessThanOrEqual(BEHIND_A_FACE_TOLERANCE_MM)
+      }
+    },
+  )
 })
 
 describe('a chimney stack in the inside corner of walls that meet at other angles', () => {
