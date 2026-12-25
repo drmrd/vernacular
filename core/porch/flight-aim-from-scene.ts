@@ -2,7 +2,7 @@ import { polygonCentroid } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import { planToWorld, worldToPlan } from '../scene/plan-to-world'
 import type { SceneAim } from '../scene/scene-aim'
-import type { Vector3 } from '../scene/vector3'
+import { distanceBetween, type Vector3 } from '../scene/vector3'
 import type { FlightAim } from './flight-candidate'
 import type { PorchContext } from './porch-levels'
 
@@ -15,10 +15,6 @@ export interface SceneAimSetting {
   readonly context: PorchContext
   /** The snap radius in screen pixels. */
   readonly pixelRadius: number
-}
-
-function distanceBetween(a: Vector3, b: Vector3): number {
-  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 }
 
 function pointOnRay(aim: SceneAim, distance: number): Vector3 {

@@ -1,4 +1,4 @@
-import type { Bounds3, Vector3 } from './vector3'
+import { distanceBetween, type Bounds3, type Vector3 } from './vector3'
 
 export interface CameraPose {
   position: Vector3
@@ -136,10 +136,6 @@ export function sceneDepthRange(
   const far = Math.max(range.far, distanceBetween(eye.position, center) + diagonal / 2)
   if (eye.clearance === undefined) return { ...range, far }
   return { near: Math.min(range.near, nearPlaneWithin(eye.clearance)), far }
-}
-
-function distanceBetween(from: Vector3, to: Vector3): number {
-  return Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z)
 }
 
 /** The near distance that puts the corner of the near plane, its point farthest from the eye,
