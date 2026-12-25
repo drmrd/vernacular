@@ -30,6 +30,12 @@ export interface ElementHandles {
    */
   readonly levelPoints?: (gesture: HandleGesture, point: Point) => readonly Point[]
   /**
+   * The id of the handle of the line of the element that runs through the point, or else nearest to
+   * it. A move can take its own handle away, such as when two edges become one, and the focus then
+   * goes there. Absent: the moves of the element take no handle away.
+   */
+  readonly handleAt?: (project: Project, ref: ElementRef, point: Point) => string | undefined
+  /**
    * Why `moveHandle` gives no command for the point, for example "A porch cannot stand inside the
    * house". Absent, or undefined for the point: the plan says nothing.
    */

@@ -1,5 +1,5 @@
 import './plan-overlay.css'
-import { useId, type KeyboardEvent, type ReactElement } from 'react'
+import { useId, type KeyboardEvent, type ReactElement, type Ref } from 'react'
 import { ReasonDescription } from '../../bridge'
 import type { Point } from '../../core'
 import type { ElementHandle } from '../elements/element-handles'
@@ -15,6 +15,8 @@ export interface ElementHandleProxiesProps {
   /** An arrow key: how far it moves the handle on the plan, and whether it repeats a key held down. */
   onMove: (handle: ElementHandle, step: Point, held: boolean) => void
   onEscape: () => void
+  /** The element around the buttons, which stand in it in the order of the handles. */
+  containerRef?: Ref<HTMLDivElement>
 }
 
 /** What every handle says about the keys that move it. */
@@ -38,6 +40,7 @@ export function ElementHandleProxies({
   viewport,
   onMove,
   onEscape,
+  containerRef,
 }: ElementHandleProxiesProps): ReactElement {
   function handleKeyDown(event: KeyboardEvent, handle: ElementHandle): void {
     const step = hasForeignModifier(event) ? null : arrowStep(event)
@@ -50,7 +53,7 @@ export function ElementHandleProxies({
   const descriptionId = useId()
 
   return (
-    <div role="application" aria-label={`Handles of ${elementLabel}`}>
+    <div ref={containerRef} role="application" aria-label={`Handles of ${elementLabel}`}>
       <ReasonDescription id={descriptionId} reason={KEYS_DESCRIPTION} />
       {handles.map((handle) => {
         const screen = worldToScreen(handle.point, viewport)

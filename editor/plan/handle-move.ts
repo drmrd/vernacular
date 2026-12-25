@@ -70,13 +70,14 @@ export function nearestLevelPoint(
 
 /**
  * Where a key press puts a handle that stands at `from`: one step on, or, where the rules refuse
- * that, on to the next line of the element itself.
+ * that, on to the next line of the element itself, which can lie before or past the step.
  */
 export function pressedPoint(move: HandleMove, from: Point, step: Point): Point {
   const point = translatePoint(from, step)
   if (move.editing.moveHandle(move.gesture, point) !== undefined) return point
-  const isAhead = (level: Point): boolean => dot(subtract(level, point), step) > 0
-  return nearestLevelPoint(move, point, isAhead) ?? point
+  const leastDot = LENGTH_TOLERANCE_MM * distance(from, point)
+  const isAhead = (level: Point): boolean => dot(subtract(level, from), step) > leastDot
+  return nearestLevelPoint(move, from, isAhead) ?? point
 }
 
 /**

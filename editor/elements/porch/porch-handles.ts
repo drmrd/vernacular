@@ -1,5 +1,6 @@
 import {
   acceptedPorch,
+  distanceToSegment,
   dot,
   leftNormal,
   porchHandleChangeRefusal,
@@ -117,6 +118,18 @@ function levelPoints(gesture: HandleGesture, point: Point): Point[] {
     .map((side) => shift(point, normal, dot(subtract(side.start, point), normal)))
 }
 
+/** The handle of the edge of the porch that the point lies on, or else is nearest to. */
+function edgeHandleAt(project: Project, ref: ElementRef, point: Point): string | undefined {
+  const outline = hostedPorch(project, ref)?.porch.outline ?? []
+  const [nearest] = outline
+    .map(({ id, start }, index) => {
+      const end = (outline[index + 1] ?? outline[0])?.start ?? start
+      return { edgeId: id, gap: distanceToSegment(point, start, end) }
+    })
+    .sort((one, other) => one.gap - other.gap)
+  return nearest && porchHandleId({ kind: 'edge', edgeId: nearest.edgeId })
+}
+
 /** The corner and edge handles of a right-angled porch, which keep its corners square. */
 export const porchHandleEditing: ElementHandles = {
   handlesOf: (project, ref) => {
@@ -136,6 +149,7 @@ export const porchHandleEditing: ElementHandles = {
     return change && !houseRefusal(gesture.project, change) ? resizeCommand(change) : undefined
   },
   levelPoints,
+  handleAt: edgeHandleAt,
   refusalSentence: handleRefusal,
   sizeSentence: (project, ref) => {
     const porch = hostedPorch(project, ref)?.porch
