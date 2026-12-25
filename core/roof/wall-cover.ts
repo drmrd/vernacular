@@ -1,9 +1,15 @@
-import { clipToHalfPlanes, type HalfPlane } from '../geometry/convex-clip'
+import {
+  clipConvexPolygon,
+  clipToHalfPlanes,
+  reversed,
+  signedDistance,
+  type HalfPlane,
+} from '../geometry/convex-clip'
 import { nextOf } from '../geometry/convex-loop-rules'
 import { subtractConvexPolygon, subtractConvexPolygons } from '../geometry/convex-subtract'
 import type { Stretch } from '../geometry/stretch'
-import { onOneLine, snapToDerivedGrid } from '../geometry/tolerance'
-import { dot, leftNormal, subtract } from '../geometry/vector'
+import { LENGTH_TOLERANCE_MM, onOneLine, snapToDerivedGrid } from '../geometry/tolerance'
+import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point, Wall } from '../model/types'
 import type { SurfaceFrame } from '../scene/surface-frame'
 import { wallUnderEdge } from '../scene/wall-under-edge'
@@ -13,19 +19,26 @@ import type { RoofGutterParts } from './roof-gutters'
 /** Convex pieces of either winding, heights in millimeters above the host floor. */
 export type WallCover = readonly (readonly RoofPoint[])[]
 
+/** The ground on the roof's side of the walls that it ends against along one side. */
+export interface WallCoverLimit extends HalfPlane {
+  /** The offset of the line of the side, which can lie inside those walls. */
+  sideOffset: number
+}
+
 interface DrawnRoof {
   planes: readonly { readonly pieces: WallCover; readonly frame: SurfaceFrame }[]
   gutters: Pick<RoofGutterParts, 'floors'>
 }
 
 /** The ground on the roof's side of the walls that hold the footprint side in their body or on a face. */
-function groundBeforeWalls(from: Point, to: Point, walls: readonly Wall[]): HalfPlane {
+function groundBeforeWalls(from: Point, to: Point, walls: readonly Wall[]): WallCoverLimit {
   const inward = leftNormal(from, to)
   const nearFaces = walls.flatMap((wall) => {
     const under = wallUnderEdge([wall], from, to)
     return under === undefined ? [] : [under.centerOffset + under.thickness / 2]
   })
-  return { normal: inward, offset: dot(from, inward) + Math.max(0, ...nearFaces) }
+  const sideOffset = dot(from, inward)
+  return { normal: inward, offset: sideOffset + Math.max(0, ...nearFaces), sideOffset }
 }
 
 /**
@@ -37,12 +50,33 @@ export function wallCoverLimits(
   abutting: readonly Stretch[],
   footprint: readonly Point[],
   walls: readonly Wall[],
-): HalfPlane[] {
+): WallCoverLimit[] {
   return footprint.flatMap((from, index) => {
     const to = nextOf(footprint, index, from)
     const isAbutting = abutting.some(({ start, end }) => onOneLine(start, end, from, to))
     return isAbutting ? [groundBeforeWalls(from, to, walls)] : []
   })
+}
+
+/**
+ * The ground beyond the limit that the drawn roofing passes over: what is drawn past the line of
+ * the side, and the strip from the limit to the line wherever that roofing leaves the line.
+ */
+export function groundPassedOver(
+  { planes }: Pick<DrawnRoof, 'planes'>,
+  { normal, offset, sideOffset }: WallCoverLimit,
+): Point[][] {
+  const pastLine = reversed({ normal, offset: sideOffset })
+  return planes
+    .flatMap(({ pieces }) => pieces)
+    .flatMap((piece) => {
+      const drawnPast = clipConvexPolygon(piece, pastLine)
+      const onLine = drawnPast.filter(
+        (corner) => signedDistance(corner, pastLine) <= LENGTH_TOLERANCE_MM,
+      )
+      const atLimit = onLine.map((corner) => shift(corner, normal, offset - sideOffset))
+      return [drawnPast, [...onLine, ...atLimit]]
+    })
 }
 
 function heightOnFrame({ origin, vAxis }: SurfaceFrame, point: Point): number {
