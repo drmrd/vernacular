@@ -255,9 +255,24 @@ describe('an import whose pool fails', () => {
 
     const result = await importFile(ports, undefined, building(await completeArchive(project)))
 
-    const { handle, missingAssets } = importedOf(result)
+    const { handle, missingAssets, unstoredAssets } = importedOf(result)
     expect(missingAssets).toEqual(referencedHashes(project))
+    expect(unstoredAssets).toEqual(referencedHashes(project))
     expect(await storedName(ports.workspace, handle.id)).toBe(project.meta.name)
+  })
+
+  it('an asset that the archive lacks is missing and is not named among those that the pool did not take', async () => {
+    const ports = createTestPorts()
+    const { model, image, project } = await house()
+    const bytes = projectArchive(project, [await assetEntry(MODEL)])
+    failPoolWrites(ports)
+
+    const { missingAssets, unstoredAssets } = importedOf(
+      await importFile(ports, undefined, building(bytes)),
+    )
+
+    expect([...missingAssets].sort()).toEqual([model, image].sort())
+    expect(unstoredAssets).toEqual([model])
   })
 
   it('a pool that cannot be reached still opens the copy, logs the error, and reports every needed asset', async () => {

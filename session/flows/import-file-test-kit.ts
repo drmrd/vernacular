@@ -34,13 +34,15 @@ export async function completeArchive(project: Project): Promise<Uint8Array> {
   return projectArchive(project, [await assetEntry(MODEL), await assetEntry(IMAGE)])
 }
 
-/** The handle and the missing assets of an import that must open a project. */
+/** The handle and the lacking assets of an import that must open a project. */
 export function importedOf(result: ImportResult): {
   handle: DocumentHandle
-  missingAssets: unknown
+  missingAssets: readonly string[]
+  unstoredAssets: readonly string[]
 } {
   if (!result.ok) throw new Error(`Expected a project to open: ${JSON.stringify(result.failure)}`)
-  return { handle: result.handle, missingAssets: result.missingAssets }
+  const { handle, missingAssets, unstoredAssets } = result
+  return { handle, missingAssets, unstoredAssets }
 }
 
 /** From now on each path written to the directory of `ports` goes into the returned log. */
