@@ -450,8 +450,13 @@ accompanying ADR.
 ## 7. Versioning, migration, and compatibility
 
 - **Three independent version surfaces.** `schemaVersion` is the format version and drives the
-  schema-migration chain. `appVersion` records the writing application. `registryVersions`
-  records vocabulary versions. They move independently.
+  schema-migration chain. `appVersion` records the application that last wrote the file, and every
+  save, recovery copy, and export writes it. `registryVersions` records vocabulary versions. They
+  move independently.
+- **Registry versions.** A write records the current version of each registry that has a migration
+  step and never lowers a stored one. A registry that the file does not name is at version 0, and
+  its migrations start from there. No registry has a migration step yet, so the map is empty
+  (ADR-0325).
 - **Version and revision.** `schemaVersion` counts breaking changes. `schemaRevision` is an
   OPTIONAL non-negative integer beside it in `ProjectMeta` that counts additive changes to the
   CORE schema within one `schemaVersion` (ADR-0178). A Document without `schemaRevision` is at
