@@ -148,3 +148,141 @@ describe('furniture model cache teardown', () => {
     expect(changesAfterDispose).toBe(0)
   })
 })
+
+const LOADS_AT_ONCE = 4
+
+/** A cache whose every load waits for the test, which settles them in the order they began. */
+function gatedCache(maxConcurrent = LOADS_AT_ONCE) {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const loads: Array<{ hash: string; deliver: (bytes: Uint8Array | undefined) => void }> = []
+  const cache = createFurnitureModelCache({
+    resolve: (ref) =>
+      new Promise<Uint8Array | undefined>((deliver) => {
+        loads.push({ hash: ref.contentHash, deliver })
+      }),
+    parse: async () => ({ tag: 'model' }),
+    dispose: () => {},
+    maxConcurrent,
+  })
+  return {
+    cache,
+    request: (...hashes: string[]) => {
+      for (const contentHash of hashes) cache.request({ scope: 'user', contentHash })
+    },
+    settle: async (outcome: 'file' | 'no file') => {
+      await flushMicrotasks()
+      loads.shift()?.deliver(outcome === 'file' ? new Uint8Array([1]) : undefined)
+      await flushMicrotasks()
+    },
+    waiting: () => loads.map((load) => load.hash),
+    status: (hash: string) => cache.get(hash)?.status,
+  }
+}
+
+describe('furniture model cache retry of a settled model', () => {
+  it('loads a failed model again each time it is retried, with a notice as each load ends', async () => {
+    const { cache, request, settle, status } = gatedCache()
+    const noticed: Array<string | undefined> = []
+    cache.onChange(() => noticed.push(status('h1')))
+    request('h1')
+    await settle('no file')
+
+    cache.retry('h1')
+    expect(status('h1')).toBe('loading')
+    await settle('no file')
+    cache.retry('h1')
+    await settle('file')
+
+    expect(status('h1')).toBe('ready')
+    expect(noticed.filter((seen) => seen !== 'loading')).toEqual(['failed', 'failed', 'ready'])
+  })
+
+  it('does nothing on a retry of a model it never requested or already holds', async () => {
+    const { cache, request, settle, waiting, status } = gatedCache()
+    request('h1')
+    await settle('file')
+
+    cache.retry('h1')
+    cache.retry('unknown')
+    await flushMicrotasks()
+
+    expect(waiting()).toEqual([])
+    expect(status('h1')).toBe('ready')
+    expect(cache.get('unknown')).toBeUndefined()
+  })
+
+  it('still loads nothing when a failed model is only requested again', async () => {
+    const { request, settle, waiting, status } = gatedCache()
+    request('h1')
+    await settle('no file')
+
+    request('h1')
+    await flushMicrotasks()
+
+    expect(waiting()).toEqual([])
+    expect(status('h1')).toBe('failed')
+  })
+})
+
+describe('furniture model cache retry during a load', () => {
+  it('loads once more when a load fails that was retried while it ran', async () => {
+    const { cache, request, settle, waiting, status } = gatedCache()
+    request('h1')
+    cache.retry('h1')
+    cache.retry('h1')
+    await flushMicrotasks()
+    expect(waiting()).toEqual(['h1'])
+
+    await settle('no file')
+    expect(waiting()).toEqual(['h1'])
+
+    await settle('no file')
+    expect(waiting()).toEqual([])
+    expect(status('h1')).toBe('failed')
+  })
+
+  it('loads no second time when a load that was retried while it ran succeeds', async () => {
+    const { cache, request, settle, waiting, status } = gatedCache()
+    request('h1')
+    cache.retry('h1')
+
+    await settle('file')
+
+    expect(waiting()).toEqual([])
+    expect(status('h1')).toBe('ready')
+  })
+})
+
+describe('furniture model cache retry of all failed models', () => {
+  it('loads every failed model again, no more at a time than the limit', async () => {
+    const { cache, request, settle, waiting, status } = gatedCache(2)
+    request('a', 'b', 'c', 'd')
+    for (const outcome of ['no file', 'no file', 'no file', 'file'] as const) await settle(outcome)
+
+    cache.retryFailed()
+    await flushMicrotasks()
+    expect(waiting()).toHaveLength(2)
+    expect(['a', 'b', 'c', 'd'].map(status)).toEqual(['loading', 'loading', 'loading', 'ready'])
+
+    await settle('file')
+    expect(waiting()).toHaveLength(2)
+    await settle('file')
+    await settle('file')
+    expect(waiting()).toEqual([])
+    expect(['a', 'b', 'c'].map(status)).toEqual(['ready', 'ready', 'ready'])
+  })
+
+  it('loads nothing more once it is disposed', async () => {
+    const { cache, request, settle, waiting } = gatedCache()
+    request('failed', 'loading')
+    await settle('no file')
+    cache.retry('loading')
+
+    cache.dispose()
+    cache.retry('failed')
+    cache.retryFailed()
+    await settle('no file')
+
+    expect(waiting()).toEqual([])
+  })
+})
