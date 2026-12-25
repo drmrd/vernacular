@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { addBay, type Point } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
@@ -7,6 +7,7 @@ import {
   GROUND_FLOOR_ID,
   liveRegionText,
   mountArmed,
+  moveCandidateTo,
   press,
   roundedPosition,
   stackAround,
@@ -74,6 +75,50 @@ describe('R with the Chimney tool inside a bay', () => {
 
     expect(ghostCorners()).toEqual(stackTurnedAt(INSIDE_THE_BAY, EIGHTH_TURN))
     expect(liveRegionText()).toBe('Angle 45 degrees')
+  })
+})
+
+describe('a key that is not for the Chimney tool inside a bay', () => {
+  it.each([{ metaKey: true }, { ctrlKey: true }, { altKey: true }])(
+    'leaves the ghost as it is on R with %o',
+    async (modifier) => {
+      const { session, moveTo, ghostCorners } = await mountArmed()
+      act(() => void session.dispatch(BAY))
+      moveTo(INSIDE_THE_BAY)
+
+      await press('r', 1, modifier)
+
+      expect(ghostCorners()).toEqual(stackAround(INSIDE_THE_BAY))
+    },
+  )
+
+  it('leaves the ghost as it is on R typed in a text field', async () => {
+    const { session, moveTo, ghostCorners } = await mountArmed()
+    act(() => void session.dispatch(BAY))
+    moveTo(INSIDE_THE_BAY)
+    const field = document.body.appendChild(document.createElement('input'))
+    act(() => field.focus())
+
+    fireEvent.keyDown(field, { key: 'r' })
+
+    expect(ghostCorners()).toEqual(stackAround(INSIDE_THE_BAY))
+    field.remove()
+  })
+})
+
+describe('Enter held down with the Chimney tool turned inside a bay', () => {
+  it('places one stack, with the turn of the ghost', async () => {
+    const { session, candidate, chimneys } = await mountArmed()
+    act(() => void session.dispatch(BAY))
+    await moveCandidateTo(candidate, INSIDE_THE_BAY)
+    await press('r')
+
+    await press('Enter')
+    await press('Enter', 3, { repeat: true })
+
+    expect(chimneys()).toHaveLength(1)
+    expect(roundedPosition(chimneys()[0]!)).toEqual(INSIDE_THE_BAY)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(EIGHTH_TURN, 9)
   })
 })
 
