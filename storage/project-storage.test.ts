@@ -62,6 +62,13 @@ describe('createOpfsProjectStorage where there is no other store', () => {
 describe('createOpfsProjectStorage where the other store does not open', () => {
   it.each([
     ['lists it', { databases: () => Promise.resolve([{ name: DATABASE, version: 2 }]) }],
+    [
+      'lists it beside another database',
+      {
+        databases: () =>
+          Promise.resolve([{ name: 'vernacular-project-index' }, { name: DATABASE }]),
+      },
+    ],
     ['cannot say which databases exist', {}],
     ['refuses to say which databases exist', { databases: () => Promise.reject(new Error('no')) }],
   ])(

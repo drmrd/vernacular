@@ -59,6 +59,23 @@ describe('spanDirectories: a document store over an id that both stores hold', (
     expect(await other.list('current')).toEqual([])
     expect(await primary.readFile(DOCUMENT)).toBeDefined()
   })
+
+  it('deletes the first name from the primary only, and keeps the second name in the page', async () => {
+    const { primary, other, store } = await currentInBothStores()
+    const before = await other.readFile(DOCUMENT)
+
+    await store.delete('current')
+
+    expect(await primary.readFile(DOCUMENT)).toBeUndefined()
+    expect(await other.readFile(DOCUMENT)).toEqual(before)
+    expect((await store.list()).map((summary) => summary.id)).toEqual([SECOND])
+    expect((await readProject(store, SECOND)).meta.name).toBe('Database house')
+
+    await store.save(SECOND, projectNamed('Renamed house'))
+
+    expect((await readProject(storeOver(other), 'current')).meta.name).toBe('Renamed house')
+    expect(await primary.list(SECOND)).toEqual([])
+  })
 })
 
 /** One file for each id, whose only byte is `mark`. */
@@ -111,13 +128,23 @@ describe('spanDirectories: the second name', () => {
     expect(marks).toEqual({ current: 1, [SECOND]: 3, [`${SECOND}-2`]: 4, [`${SECOND}-3`]: 2 })
   })
 
+  const inOrder = [
+    { [UPPER_ID]: 1, [LOWER_ID]: 2 },
+    { [UPPER_ID]: 3, [LOWER_ID]: 4 },
+  ] as const
+  const reversed = [
+    { [LOWER_ID]: 2, [UPPER_ID]: 1 },
+    { [LOWER_ID]: 4, [UPPER_ID]: 3 },
+  ] as const
+
   it.each([
-    ['one order', { [UPPER_ID]: 1, [LOWER_ID]: 2 }],
-    ['the other order', { [LOWER_ID]: 2, [UPPER_ID]: 1 }],
+    ['one order', ...inOrder],
+    ['the other order in the primary', reversed[0], inOrder[1]],
+    ['the other order in the other store', inOrder[0], reversed[1]],
   ])(
     'names two long ids with one start in code unit order, stored in %s',
-    async (_, stored: Record<string, number>) => {
-      const marks = await listedMarks(projects(stored), projects({ [UPPER_ID]: 3, [LOWER_ID]: 4 }))
+    async (_, primary: Record<string, number>, other: Record<string, number>) => {
+      const marks = await listedMarks(projects(primary), projects(other))
 
       expect(marks).toEqual({
         [UPPER_ID]: 1,

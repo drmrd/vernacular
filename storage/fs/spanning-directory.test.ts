@@ -75,6 +75,15 @@ describe('spanDirectories: a name that only the other store holds', () => {
     expect(await primary.readFile('new/vernacular.json')).toEqual(bytes(4))
     expect(await other.list('new')).toEqual([])
   })
+
+  it('may start with the name of the asset folder', async () => {
+    const { primary, other, span } = await twoStores([], [['assets-2/vernacular.json', 2]])
+
+    await span.writeFile('assets-2/vernacular.json', bytes(9))
+
+    expect(await other.readFile('assets-2/vernacular.json')).toEqual(bytes(9))
+    expect(await primary.readFile('assets-2/vernacular.json')).toBeUndefined()
+  })
 })
 
 describe('spanDirectories: the listing of the root', () => {
@@ -91,6 +100,14 @@ describe('spanDirectories: the listing of the root', () => {
     )
 
     expect(await namesUnder(span)).toEqual(['assets', 'fresh', 'old'])
+  })
+
+  it('no longer gives the name of a project that was removed from the other store', async () => {
+    const { span } = await oneProjectEach()
+
+    await span.removeTree('old')
+
+    expect(await namesUnder(span)).toEqual(['fresh'])
   })
 
   it('sends a name that is new in the other store there from then on', async () => {

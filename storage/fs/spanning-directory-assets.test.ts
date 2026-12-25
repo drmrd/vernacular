@@ -35,6 +35,13 @@ describe('spanDirectories: the assets of the two stores', () => {
     expect(await span.modifiedAt(ASSET)).toBe(PRIMARY_TIME)
   })
 
+  it('keeps an empty asset of the primary that the other store lacks as an empty file', async () => {
+    const { span } = await twoStores([[ASSET]], [])
+
+    expect(await span.byteLengthOf(ASSET)).toBe(0)
+    expect(await span.readFile(ASSET)).toEqual(bytes())
+  })
+
   it('writes an asset to the primary', async () => {
     const { primary, other, span } = await twoStores([], [['assets/bb', 2]])
 
@@ -66,5 +73,11 @@ describe('spanDirectories: the assets of the two stores', () => {
     )
 
     expect(await namesUnder(span, 'assets')).toEqual(['aa', 'bb', 'cc'])
+  })
+
+  it('lists the asset folder when only the other store has one', async () => {
+    const { span } = await twoStores([['fresh/a', 1]], [['assets/bb', 2]])
+
+    expect(await namesUnder(span)).toEqual(['assets', 'fresh'])
   })
 })
