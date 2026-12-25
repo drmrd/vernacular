@@ -7,7 +7,7 @@ import {
   useSceneGraph,
   useSelectionIds,
 } from '../../bridge'
-import { resolveSurfacePaint, surfaceKey, type AssetReference } from '../../core'
+import { resolveSurfacePaint, shownSurfaceKey, type AssetReference } from '../../core'
 import type { TextureItem } from '../../session'
 import { isSurfaceOfSelection } from '../paint/entity-surface'
 import { chooseTextureCommand, tiledTexture } from '../paint/texture-choice'
@@ -29,7 +29,7 @@ export function useTextureApply(): TextureApply {
       ? activeSurface
       : null
   const paint = useProjectPaint()
-  const current = surface === null ? undefined : paint[surfaceKey(surface)]
+  const current = surface === null ? undefined : paint[shownSurfaceKey(paint, surface)]
   const activeTexture = tiledTexture(current)?.texture ?? null
 
   const apply = useCallback(
