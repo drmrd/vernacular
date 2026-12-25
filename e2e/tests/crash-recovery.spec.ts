@@ -84,6 +84,29 @@ test.describe('Crash recovery', () => {
     await expect(selectors.planCanvas(page)).toBeVisible()
     await expect(selectors.recoveryPrompt(page)).toBeVisible()
   })
+
+  test('offers the recovery of a project whose first save was cut off, and keeps it once restored', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit lacks main-thread OPFS createWritable')
+
+    await page.goto('/?e2e-storage')
+    await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
+    await page.evaluate(() => window.vernacularE2eStorage!.plantInterruptedFirstSave())
+
+    await page.goto('/')
+    await expect(selectors.planCanvas(page)).toBeVisible()
+    await expect(selectors.recoveryPrompt(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Restore', exact: true }).click()
+    await expect(selectors.breadcrumb(page)).toContainText('Recovered House')
+    await expect(selectors.savedStatus(page)).toBeVisible()
+
+    await page.reload()
+    await expect(selectors.planCanvas(page)).toBeVisible()
+    await expect(selectors.breadcrumb(page)).toContainText('Recovered House')
+    await expect(selectors.recoveryPrompt(page)).toHaveCount(0)
+  })
 })
 
 // Plants a recovery snapshot of a project named 'Recovered House', as a crash leaves it, boots
