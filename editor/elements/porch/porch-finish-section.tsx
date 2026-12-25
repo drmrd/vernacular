@@ -1,21 +1,29 @@
 import type {
   Color,
   Porch,
-  PorchPart,
   PorchSceneNode,
   PorchSurfaceRef,
   ProjectCommand,
   SurfaceRef,
   SurfaceTreatment,
 } from '../../../core'
-import { porchFinishSurfaces, surfaceKey, wholeSurfaceOf } from '../../../core'
+import { clearSurfacePaint, porchFinishSurfaces } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
-import { SectionLabel, Segmented } from '../../design-system'
+import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
 import { finishIdOf } from '../../paint/finish-id'
 import { FinishPicker } from '../../paint/finish-picker'
 import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
+import {
+  chosenPart,
+  chosenPlane,
+  clearFinishLabel,
+  isPlane,
+  partOption,
+  roofPlaneOptions,
+  type FinishOption,
+} from './porch-finish-options'
 
 interface PorchFinishSectionProps {
   porch: Porch
@@ -27,51 +35,26 @@ interface PorchFinishSectionProps {
   dispatch: (command: ProjectCommand) => void
 }
 
-type PartLabelKey = PorchPart | Exclude<PorchSurfaceRef['kind'], 'porch-part'>
-
-/* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds */
-const PART_LABELS: Record<PartLabelKey, string> = {
-  'porch-floor': 'Deck',
-  steps: 'Steps',
-  columns: 'Columns',
-  piers: 'Piers',
-  railing: 'Railing',
-  trim: 'Trim',
-  base: 'Base',
-  'porch-ceiling': 'Ceiling',
-  'porch-roof': 'Roof',
-  'porch-roof-deck': 'Roof deck',
-  'porch-gutter': 'Gutter lining',
-}
-/* eslint-enable @typescript-eslint/naming-convention */
-
-interface FinishOption {
-  value: string
+interface SurfaceChoiceProps {
   label: string
-  surface: PorchSurfaceRef
+  options: readonly FinishOption[]
+  chosen: FinishOption
 }
 
-function partOption(surface: PorchSurfaceRef): FinishOption {
-  const part = surface.kind === 'porch-part' ? surface.part : surface.kind
-  return { value: surfaceKey(surface), label: PART_LABELS[part], surface }
-}
-
-// The part the active surface belongs to, so a roof plane chooses the roof; else the first part.
-function chosenPart(
-  options: readonly FinishOption[],
-  active: SurfaceRef | null,
-): FinishOption | undefined {
-  const key = active === null ? undefined : surfaceKey(wholeSurfaceOf(active))
-  return options.find((option) => option.value === key) ?? options[0]
-}
-
-function selectOption(
-  options: readonly FinishOption[],
-  selected: string,
-  surfaceSelection: ReturnType<typeof useSurfaceSelection>,
-): void {
-  const chosen = options.find((option) => option.value === selected)
-  if (chosen !== undefined) surfaceSelection.select(chosen.surface)
+function SurfaceChoice({ label, options, chosen }: SurfaceChoiceProps) {
+  const surfaceSelection = useSurfaceSelection()
+  return (
+    <Segmented
+      label={label}
+      wrap
+      options={options.map((option) => ({ value: option.value, label: option.label }))}
+      value={chosen.value}
+      onSelect={(selected) => {
+        const pressed = options.find((option) => option.value === selected)
+        if (pressed !== undefined) surfaceSelection.select(pressed.surface)
+      }}
+    />
+  )
 }
 
 type PartFinishControlsProps = Pick<PorchFinishSectionProps, 'recent' | 'dispatch'> & {
@@ -102,35 +85,50 @@ function PartFinishControls({ surface, treatment, recent, dispatch }: PartFinish
   )
 }
 
+// A plane without its own treatment shows the roof's, since that is what it renders with.
+function shownTreatment(
+  surface: PorchSurfaceRef,
+  treatmentFor: PorchFinishSectionProps['treatmentFor'],
+): SurfaceTreatment | undefined {
+  const own = treatmentFor(surface)
+  if (own !== undefined || !isPlane(surface)) return own
+  return treatmentFor({ kind: 'porch-roof', porchId: surface.porchId })
+}
+
 export function PorchFinishSection({
   porch,
   node,
+  northBearing,
   treatmentFor,
   recent,
   dispatch,
 }: PorchFinishSectionProps) {
-  const surfaceSelection = useSurfaceSelection()
   const activeSurface = useActiveSurface()
-  const options = porchFinishSurfaces(porch, node).parts.map(partOption)
-  const chosen = chosenPart(options, activeSurface)
-  if (chosen === undefined) return null
-  const { value, surface } = chosen
+  const { parts, roofParts } = porchFinishSurfaces(porch, node)
+  const partOptions = parts.map(partOption)
+  const part = chosenPart(partOptions, activeSurface)
+  if (part === undefined) return null
+  const planeOptions =
+    part.surface.kind === 'porch-roof' ? roofPlaneOptions(porch, roofParts, northBearing) : []
+  const plane = chosenPlane(planeOptions, activeSurface)
+  const { surface } = plane ?? part
+  const clearLabel = clearFinishLabel(surface)
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
-      <Segmented
-        label="Applies to"
-        wrap
-        options={options.map(({ value: optionValue, label }) => ({ value: optionValue, label }))}
-        value={value}
-        onSelect={(selected) => selectOption(options, selected, surfaceSelection)}
-      />
+      <SurfaceChoice label="Applies to" options={partOptions} chosen={part} />
+      {plane !== undefined && (
+        <SurfaceChoice label="Roof plane" options={planeOptions} chosen={plane} />
+      )}
       <PartFinishControls
         surface={surface}
-        treatment={treatmentFor(surface)}
+        treatment={shownTreatment(surface, treatmentFor)}
         recent={recent}
         dispatch={dispatch}
       />
+      {clearLabel !== undefined && treatmentFor(surface) !== undefined && (
+        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{clearLabel}</Button>
+      )}
     </section>
   )
 }
