@@ -77,7 +77,8 @@ centerline of an outside wall cut a hole in the outer face.
 3. **The drawn place decides what is in the way.** An opening is refused where another opening is
    drawn. Placing, moving, dragging a jamb, and typing a width all measure from the drawn neighbors.
    The project check compares drawn places too, so it reports two openings that a short wall draws in
-   one place.
+   one place. A change that keeps an opening inside the stretch where it is already drawn is allowed
+   even if another opening is drawn there, so two piled-up windows can still be made narrower.
 4. **A wall too short for its openings still draws all of them.** Each opening goes to its own
    nearest place. No opening that still fits is pushed aside, and none is hidden. Where two of them
    overlap, the wall face is cut once around both.
