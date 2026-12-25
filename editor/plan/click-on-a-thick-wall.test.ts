@@ -138,11 +138,36 @@ describe('a click on one wall where the end of another reaches', () => {
 
     expect(clickedOn(graph, at(3800, 0))).toEqual(WALL_A)
   })
+})
 
-  it('takes a partition over a later thick wall that ends on it', () => {
-    const graph = sceneGraph({ walls: [partition, alongX()] })
+const WALL_P = { kind: 'wall', id: 'p' }
 
-    expect(clickedOn(graph, at(-30, 250))).toEqual({ kind: 'wall', id: 'p' })
+/** The thick wall along the x axis starts on the centerline of the partition. */
+describe.each([
+  { order: 'before', walls: [partition, alongX()] },
+  { order: 'after', walls: [alongX(), partition] },
+])('a partition drawn $order a thick wall that ends on it', ({ walls }) => {
+  const graph = sceneGraph({ walls })
+
+  it.each([-30, 0, 30])('takes a click at x = %s, where the thick wall starts', (x) => {
+    expect(clickedOn(graph, at(x, 250))).toEqual(WALL_P)
+  })
+
+  it('takes an opening placed where the thick wall starts', () => {
+    expect(placeOpeningTarget(graph, at(30, 250), DEFAULT_HIT_TOLERANCE_MM)).toEqual({
+      floorId: 'g',
+      hostWallId: 'p',
+      position: 3250,
+    })
+  })
+})
+
+describe('a click on a thick wall that a later thick wall ends on', () => {
+  it('takes the wall that goes on past the point, not the one that ends there', () => {
+    const through = wall('p', [at(0, -3000), at(0, 3000)])
+    const graph = sceneGraph({ walls: [through, alongX()] })
+
+    expect(clickedOn(graph, at(30, 250))).toEqual(WALL_P)
   })
 })
 
