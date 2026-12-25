@@ -60,7 +60,10 @@ vi.mock('./orbit-camera-controls', () => ({
 }))
 vi.mock('./walk-camera-controls', () => ({
   // eslint-disable-next-line @typescript-eslint/naming-convention -- component export keeps its PascalCase name in a module mock
-  WalkCameraControls: () => null,
+  WalkCameraControls: () => {
+    received.order.push('walk')
+    return null
+  },
 }))
 
 afterEach(cleanup)
@@ -246,5 +249,12 @@ describe('the depth range of the scene camera rig', () => {
     expect(received.order.lastIndexOf('depth')).toBeGreaterThan(
       received.order.lastIndexOf('preset'),
     )
+  })
+
+  it('is set after the walk controls, so it sees the walk step of the same frame', () => {
+    renderRig({ ...NAV, mode: 'walk' })
+
+    expect(received.order).toContain('walk')
+    expect(received.order.lastIndexOf('depth')).toBeGreaterThan(received.order.lastIndexOf('walk'))
   })
 })

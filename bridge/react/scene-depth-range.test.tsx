@@ -163,6 +163,15 @@ describe('SceneDepthRange', () => {
     expectPlanes(camera, { near: WALK_NEAR_IN_PANE, far: planesOf(LARGE).far })
   })
 
+  it('keeps the walk near plane in the frames of a walk', () => {
+    const { camera } = renderSettled(LARGE, true)
+
+    drawFrame()
+
+    expectPlanes(camera, { near: WALK_NEAR_IN_PANE, far: planesOf(LARGE).far })
+    expect(camera.updateProjectionMatrix).not.toHaveBeenCalled()
+  })
+
   it('gives the framing near plane back when the walk ends', () => {
     const { camera, rerender } = renderSettled(LARGE, true)
 
