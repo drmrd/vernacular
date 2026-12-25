@@ -33,17 +33,21 @@ const DEFAULT_MAX_TEMPLATES = 128
 interface ReadyEntry<TModel> {
   status: 'ready'
   template: TModel
-  retryIfFailed?: undefined
 }
 
-interface UnreadyEntry {
-  status: 'loading' | 'failed'
+interface LoadingEntry {
+  status: 'loading'
   ref: AssetReference
-  /** Set on a loading entry when a retry came during its load. */
+  /** Set when a retry came during the load. */
   retryIfFailed?: boolean
 }
 
-type CachedEntry<TModel> = ReadyEntry<TModel> | UnreadyEntry
+interface FailedEntry {
+  status: 'failed'
+  ref: AssetReference
+}
+
+type CachedEntry<TModel> = ReadyEntry<TModel> | LoadingEntry | FailedEntry
 
 interface CacheState<TModel> {
   deps: ModelCacheDeps<TModel>
@@ -82,7 +86,8 @@ function settleFailed<TModel>(
   ref: AssetReference,
   reason: unknown,
 ): void {
-  const retryIfFailed = state.entries.get(ref.contentHash)?.retryIfFailed
+  const entry = state.entries.get(ref.contentHash)
+  const retryIfFailed = entry?.status === 'loading' && entry.retryIfFailed
   state.entries.set(ref.contentHash, { status: 'failed', ref })
   console.warn(`Failed to load furniture model ${ref.contentHash}`, reason)
   notify(state)
