@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { PorchSceneNode } from '../../core'
+import { porchFlightSurface, type PorchSceneNode } from '../../core'
 import { samplePorch } from '../../core/porch/porch-samples-test-support'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 
@@ -120,15 +120,16 @@ describe('buildPorchSteps', () => {
     expect(highest).toBeCloseTo(Math.max(...flight.treads.map(({ top }) => top)), PORCH_PRECISION)
   })
 
-  it('draws a wood flight with the role of wood and the steps surface and carries that surface', () => {
+  it('draws a wood flight in the role of wood on its own surface and carries that surface', () => {
     const node = samplePorchNode()
+    const surface = porchFlightSurface(node.element.id, 'front-steps')
 
     const mesh = onlyMeshOf(build(node))
 
     expect((mesh.material as THREE.Material).name).toBe(
-      materialNameOf(PORCH_MATERIAL_ROLES.wood, node.surfaces.steps),
+      materialNameOf(PORCH_MATERIAL_ROLES.wood, surface),
     )
-    expect(mesh.userData.surface).toEqual(node.surfaces.steps)
+    expect(mesh.userData.surface).toEqual(surface)
   })
 
   it('writes the texture coordinates of the tread tops as those of a floor facing up', () => {

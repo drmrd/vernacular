@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { colorFromHex } from '../../color/color'
+import { solidTreatment, surfaceKey } from '../../model/paint'
 import type { Porch, PorchSteps } from '../../model/porch'
 import type { Project } from '../../model/types'
 import { samplePorch } from '../../porch/porch-samples-test-support'
+import { porchFlightSurface, porchPartSurface } from '../../scene/porch-node-id'
 import {
   ADD_PORCH_STEPS,
   REMOVE_PORCH_STEPS,
@@ -172,6 +175,24 @@ describe('removePorchSteps', () => {
     expect(porchOnGround(project)?.steps.map((steps) => steps.id)).toEqual([
       'front-steps',
       'side-steps',
+    ])
+  })
+
+  it('keeps the finish of a removed flight and the finish of the steps', () => {
+    const project = projectWithPorches({ ground: [porchWithThreeFlights()] })
+    const sage = solidTreatment(colorFromHex('#9aa583'), 'satin')
+    project.paint = {
+      [surfaceKey(porchPartSurface('porch-sample', 'steps'))]: sage,
+      [surfaceKey(porchFlightSurface('porch-sample', 'back-steps'))]: sage,
+    }
+
+    porchDispatcher(project).dispatch(
+      removePorchSteps(GROUND_FLOOR_ID, 'porch-sample', 'back-steps'),
+    )
+
+    expect(Object.keys(project.paint ?? {}).sort()).toEqual([
+      'porch-part:porch-sample:steps',
+      'porch-part:porch-sample:steps:back-steps',
     ])
   })
 

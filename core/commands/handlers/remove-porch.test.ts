@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../../color/color'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import type { Project } from '../../model/types'
+import { porchFlightSurface } from '../../scene/porch-node-id'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { REMOVE_PORCH, removePorch } from './porch-commands'
 import {
@@ -74,6 +75,17 @@ describe('removePorch', () => {
     porchDispatcher(project).dispatch(removePorch(GROUND_FLOOR_ID, 'p1'))
 
     expect(Object.keys(project.paint ?? {}).sort()).toEqual([...PAINT_TO_KEEP].sort())
+  })
+
+  it('removes the paint key of a flight of the porch and keeps that of a flight of porch p10', () => {
+    const project = projectWithTwoPorchesAndPaint()
+    project.paint = paintFor(
+      ['p1', 'p10'].map((porchId) => surfaceKey(porchFlightSurface(porchId, 'front-steps'))),
+    )
+
+    porchDispatcher(project).dispatch(removePorch(GROUND_FLOOR_ID, 'p1'))
+
+    expect(Object.keys(project.paint ?? {})).toEqual(['porch-part:p10:steps:front-steps'])
   })
 
   it('restores the porch and its paint keys together with one undo', () => {
