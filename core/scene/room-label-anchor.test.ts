@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { pointInPolygon, polygonCentroid } from '../geometry/polygon'
 import { regionsArea, type PlanRegion } from '../geometry/region-difference'
 import { createChimney, createWall } from '../model/factories'
-import type { Chimney, Point } from '../model/types'
+import type { Chimney, Point, Wall } from '../model/types'
 import {
   floorWithWalls,
   graphsOf,
@@ -10,8 +10,10 @@ import {
   rectangleWalls,
   roomAt,
   WALL_THICKNESS_MM,
+  wallsAround,
 } from './room-cut-test-support'
 import { roomLabelAnchor } from './room-label-anchor'
+import type { RoomSceneNode } from './scene-graph'
 
 const GROUND = 'floor-ground'
 const STACK_SIZE_MM = 610
@@ -178,6 +180,127 @@ describe('the label anchor of a room that a stack covers whole', () => {
     ({ room }) => {
       expect(room.cut!.clear).toEqual([])
       expect(roomLabelAnchor(room)).toEqual(SQUARE_ROOM_CENTER)
+    },
+  )
+})
+
+function onClearFloor(point: Point, room: RoomSceneNode): boolean {
+  const inHole = (room.holes ?? []).some((hole) => pointInPolygon(point, hole))
+  return pointInPolygon(point, room.clearPolygon) && !inHole
+}
+
+function uncutRoomsWith(walls: Wall[], probe: Point) {
+  const project = projectOf([floorWithWalls(GROUND, 0, walls)])
+  return graphsOf(project).map(({ name, graph }) => ({
+    name,
+    room: roomAt(graph, GROUND, probe),
+  }))
+}
+
+describe('the label anchor of an L-shaped room that no stack cuts', () => {
+  const walls = wallsAround('ell', [
+    { x: 0, y: 0 },
+    { x: 6000, y: 0 },
+    { x: 6000, y: 1200 },
+    { x: 1200, y: 1200 },
+    { x: 1200, y: 6000 },
+    { x: 0, y: 6000 },
+  ])
+
+  it.each(uncutRoomsWith(walls, { x: 500, y: 500 }))(
+    'lies inside the faces of the long arm ($name)',
+    ({ room }) => {
+      const anchor = roomLabelAnchor(room)
+
+      expect(anchor.x).toBeCloseTo(600)
+      expect(anchor.y).toBeCloseTo(3543)
+      expect(onClearFloor(anchor, room)).toBe(true)
+    },
+  )
+})
+
+describe('the label anchor of a long room with partitions of the next rooms on one wall', () => {
+  const walls = [
+    ...wallsAround('long', [
+      { x: 0, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: 4000 },
+      { x: 9000, y: 4000 },
+      { x: 8000, y: 4000 },
+      { x: 7000, y: 4000 },
+      { x: 0, y: 4000 },
+    ]),
+    ...rectangleWalls('first-next', { x: 7000, y: 4000 }, { width: 1000, depth: 2000 }).slice(1),
+    ...rectangleWalls('second-next', { x: 8000, y: 4000 }, { width: 1000, depth: 2000 }).slice(
+      1,
+      3,
+    ),
+  ]
+
+  it.each(uncutRoomsWith(walls, { x: 500, y: 500 }))(
+    'lies in the middle of the room ($name)',
+    ({ room }) => {
+      const anchor = roomLabelAnchor(room)
+
+      expect(room.polygon.length).toBeGreaterThan(4)
+      expect(anchor.x).toBeCloseTo(5000)
+      expect(anchor.y).toBeCloseTo(2000)
+    },
+  )
+})
+
+describe('the label anchor of a U-shaped room', () => {
+  const walls = wallsAround('u', [
+    { x: 0, y: 0 },
+    { x: 6000, y: 0 },
+    { x: 6000, y: 5000 },
+    { x: 4800, y: 5000 },
+    { x: 4800, y: 1200 },
+    { x: 1200, y: 1200 },
+    { x: 1200, y: 5000 },
+    { x: 0, y: 5000 },
+  ])
+
+  it.each(uncutRoomsWith(walls, { x: 500, y: 500 }))(
+    'lies on the floor, not in the yard between the arms ($name)',
+    ({ room }) => {
+      expect(onClearFloor(roomLabelAnchor(room), room)).toBe(true)
+    },
+  )
+})
+
+describe('the label anchor of a room around a courtyard', () => {
+  const walls = [
+    ...rectangleWalls('outer', { x: 0, y: 0 }, BIG_ROOM),
+    ...rectangleWalls('court', { x: 2000, y: 1000 }, { width: 2000, depth: 2000 }),
+  ]
+
+  it.each(uncutRoomsWith(walls, BIG_ROOM_PROBE))(
+    'lies on the floor, outside the courtyard ($name)',
+    ({ room }) => {
+      expect(room.holes).toHaveLength(1)
+      expect(onClearFloor(roomLabelAnchor(room), room)).toBe(true)
+    },
+  )
+})
+
+describe('the label anchor of a room whose centroid lies on a wall', () => {
+  const walls = wallsAround('short-ell', [
+    { x: 0, y: 0 },
+    { x: 4000, y: 0 },
+    { x: 4000, y: 1000 },
+    { x: 1000, y: 1000 },
+    { x: 1000, y: 3000 },
+    { x: 0, y: 3000 },
+  ])
+
+  it.each(uncutRoomsWith(walls, { x: 500, y: 500 }))(
+    'leaves the wall for the floor ($name)',
+    ({ room }) => {
+      const anchor = roomLabelAnchor(room)
+
+      expect(anchor).not.toEqual({ x: 1500, y: 1000 })
+      expect(onClearFloor(anchor, room)).toBe(true)
     },
   )
 })
