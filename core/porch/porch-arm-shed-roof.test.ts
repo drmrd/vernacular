@@ -55,6 +55,7 @@ const EAST_END = '8100,-2100'
 const WEST_END = '-100,-100'
 
 const EAST_ARM = rectangle([8100, -2100], [10100, 4000])
+const WEST_ARM = rectangle([-2100, -2100], [-100, 4000])
 
 const SHED_WITH_EAST_ARM = kindsOf(
   [FRONT, 'eave'],
@@ -132,7 +133,7 @@ describe('porchArmPlacement on a shed porch', () => {
     ],
     [
       'an arm along the west face',
-      rectangle([-2100, -2100], [-100, 4000]),
+      WEST_ARM,
       kindsOf(
         ['-2100,-2100', 'eave'],
         [EAST_END, 'gable'],
@@ -173,6 +174,30 @@ describe('porchArmPlacement on a shed porch', () => {
     const { outline } = addEastArmAfterSetting(kindsOf([FRONT, 'gable'], [EAST_END, 'eave']))
 
     expect(openKinds(outline)).toStrictEqual(new Map([...SHED_WITH_EAST_ARM, [FRONT, 'gable']]))
+  })
+
+  it('keeps an eave that was set on an end which the arm does not touch', () => {
+    const { outline } = addEastArmAfterSetting(kindsOf([WEST_END, 'eave']))
+
+    expect(openKinds(outline)).toStrictEqual(new Map([...SHED_WITH_EAST_ARM, [WEST_END, 'eave']]))
+  })
+
+  it('gives a second arm the roof edges of a porch drawn with both arms', () => {
+    const project = projectWithShed()
+    const first = setPorchOutlineAndSteps(GROUND_FLOOR_ID, PORCH_ID, addArm(project, EAST_ARM))
+    expect(porchDispatcher(project).dispatch(first).status).toBe('applied')
+
+    const { outline } = addArm(project, WEST_ARM)
+
+    const expected = kindsOf(
+      ['-2100,-2100', 'eave'],
+      ['10100,-2100', 'eave'],
+      ['10100,4000', 'gable'],
+      ['-100,4000', 'gable'],
+      ['-2100,4000', 'eave'],
+    )
+    expect(openKinds(outline)).toStrictEqual(expected)
+    expect(openKinds(drawnPorch(outline.map((edge) => edge.start)).outline)).toStrictEqual(expected)
   })
 
   it('leaves a hip porch with an eave on every open edge', () => {
