@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../model/types'
+import { FORBIDDEN_XML_CHARACTERS } from './svg-forbidden-characters-test-support'
 import {
   escapeXmlAttribute,
   escapeXmlText,
@@ -107,5 +108,38 @@ describe('pure SVG string builders', () => {
     expect(result).toContain('height="3200"')
     expect(result).toContain('<g/>')
     expect(result.endsWith('</svg>')).toBe(true)
+  })
+})
+
+describe.each([
+  { name: 'escapeXmlText', escape: escapeXmlText, markup: '&amp;&lt;&gt;"' },
+  { name: 'escapeXmlAttribute', escape: escapeXmlAttribute, markup: '&amp;&lt;&gt;&quot;' },
+])('the characters $name writes', ({ escape, markup }) => {
+  it('has a space for every character that XML forbids', () => {
+    const notSpaced = FORBIDDEN_XML_CHARACTERS.filter(
+      (character) => escape(`a${character}b`) !== 'a b',
+    ).map((character) => character.codePointAt(0))
+
+    expect(notSpaced).toEqual([])
+  })
+
+  it.each([
+    { kind: 'a lone high surrogate', value: 'a\ud83cb', written: 'a b' },
+    { kind: 'a lone low surrogate', value: 'a\udfe0b', written: 'a b' },
+    { kind: 'a high surrogate at the end', value: 'a\udbff', written: 'a ' },
+    { kind: 'a low surrogate at the start', value: '\udc00b', written: ' b' },
+    { kind: 'a pair in the wrong order', value: 'a\udfe0\ud83cb', written: 'a  b' },
+  ])('has a space for $kind', ({ value, written }) => {
+    expect(escape(value)).toBe(written)
+  })
+
+  it('keeps a paired emoji, accented letters, and the characters beside the forbidden ones', () => {
+    const value = 'Caf\u00e9 \u00c9 \u{1f3e0} \ud7ff\ue000\ufffd\u{10000}\u{10ffff}'
+
+    expect(escape(value)).toBe(value)
+  })
+
+  it('keeps a tab, a line feed, and a carriage return, and escapes markup', () => {
+    expect(escape('\t\n\r&<>"')).toBe(`\t\n\r${markup}`)
   })
 })
