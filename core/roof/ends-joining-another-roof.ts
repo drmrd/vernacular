@@ -46,19 +46,15 @@ function sidesAgainst(roof: Roof, other: Roof): Side[] {
   })
 }
 
-/** Whether a side of the roof, of any kind, lies within the other's outline and the roof leaves it. */
+/** Of two roofs that overlap: whether a side of any kind lies within the other and the roof leaves it. */
 function runsInto(roof: Roof, other: Roof): boolean {
   const sides = sidesAgainst(roof, other)
-  return (
-    overlap(roof, other) &&
-    sides.some(({ isHeld }) => isHeld) &&
-    !sides.every(({ isHeld }) => isHeld)
-  )
+  return sides.some(({ isHeld }) => isHeld) && !sides.every(({ isHeld }) => isHeld)
 }
 
-/** The sides of a four-sided roof that can take a gable where it runs into the other. */
+/** Of two roofs that overlap: the sides of a four-sided one that can take a gable in the other. */
 function sidesRunningInto(roof: Roof, other: Roof): Side[] {
-  if (roof.outline.length !== FOUR_EDGES || !overlap(roof, other)) return []
+  if (roof.outline.length !== FOUR_EDGES) return []
   const sides = sidesAgainst(roof, other)
   return sides.filter(
     ({ edge, isHeld }, index) =>
@@ -120,7 +116,7 @@ export function endsJoiningAnotherRoof(roof: Roof, floor: Floor): ReadonlySet<st
   const own = roofs.find(({ id }) => id === roof.id)
   if (own === undefined) return new Set()
   const joined = roofs
-    .filter((other) => other !== own)
+    .filter((other) => other !== own && overlap(own, other))
     .filter((other) => !runsInto(other, own) || !isLarger(own, other, roofs))
     .flatMap((other) =>
       sidesRunningInto(own, other).filter((side) =>
