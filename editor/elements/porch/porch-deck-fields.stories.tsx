@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within, expect } from 'storybook/test'
 import { SAMPLE_PLATE_HEIGHT_MM, samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { inEditorSession } from '../editor-session-decorator-test-support'
-import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
+import {
+  atInspectorPanelWidth,
+  expectPanelNotToScrollSideways,
+} from '../inspector-panel-width-story-support'
 import { PorchDeckFields } from './porch-deck-fields'
 
 const meta: Meta<typeof PorchDeckFields> = {
@@ -63,5 +66,7 @@ export const UnknownDeckMaterial: Story = {
     await expect(screen.getByRole('combobox', { name: 'Deck material' })).toHaveDisplayValue(
       'Unknown material (stone), drawn as wood',
     )
+    await document.fonts.ready
+    await expectPanelNotToScrollSideways(canvasElement)
   },
 }
