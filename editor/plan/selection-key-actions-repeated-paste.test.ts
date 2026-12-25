@@ -38,6 +38,17 @@ describe('pasting the same copy again through the selection key action', () => {
     expect(wallStarts(editor)).toEqual(diagonal(0, 300, 600, 900))
   })
 
+  it('lands two pastes apart when the second is pressed before the first has landed', async () => {
+    const { editor, clipboard } = editorWithCopiedWall()
+    const press = { clipboard, activeFloorId: editor.floorId }
+
+    pressOn(editor, 'v', press)
+    pressOn(editor, 'v', press)
+    await settlePendingPaste()
+
+    expect(wallStarts(editor)).toEqual(diagonal(0, 300, 600))
+  })
+
   it('lands where an undone paste was', async () => {
     const { editor, clipboard } = editorWithCopiedWall()
     await paste(editor, clipboard)
