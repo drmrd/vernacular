@@ -13,6 +13,7 @@ import {
   pressEscape,
   stackAround,
 } from './chimney-tool-test-support'
+import { pressClaimed } from '../../plan/plan-keyboard-test-support'
 
 const OCCUPIED = 'A chimney already stands there'
 
@@ -22,22 +23,6 @@ const SECOND: Point = { x: 4000, y: 3000 }
 // Outside a stack at FIRST, though a stack here would cut into it.
 const CUTS_INTO_FIRST: Point = { x: 2500, y: 3000 }
 const POINTER_SPOT: Point = { x: 6000, y: 2000 }
-
-/** Dispatches a key press on the window and returns whether the tool claimed it. */
-async function pressClaimed(key: string, modifiers: KeyboardEventInit = {}): Promise<boolean> {
-  let claimed = false
-  await act(async () => {
-    const event = new KeyboardEvent('keydown', {
-      key,
-      bubbles: true,
-      cancelable: true,
-      ...modifiers,
-    })
-    window.dispatchEvent(event)
-    claimed = event.defaultPrevented
-  })
-  return claimed
-}
 
 /** The stack without its id, at whole millimeters, so two placements compare by what they place. */
 function withoutId(chimney: Chimney): Chimney {

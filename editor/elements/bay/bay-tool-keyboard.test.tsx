@@ -14,6 +14,7 @@ import {
   press,
   pressEscape,
 } from './bay-tool-test-support'
+import { pressClaimed } from '../../plan/plan-keyboard-test-support'
 
 const STEPS_TO_CLEAR_THE_FIRST_BAY = 26
 const ON_SOUTH_WALL: Point = { x: 4000, y: -100 }
@@ -30,22 +31,6 @@ const INSIDE_THE_HOUSE = [
   { x: 4600, y: 600 },
   { x: 5200, y: 0 },
 ]
-
-/** Dispatches a key press on the window and returns whether the tool claimed it. */
-async function pressClaimed(key: string, modifiers: KeyboardEventInit = {}): Promise<boolean> {
-  let claimed = false
-  await act(async () => {
-    const event = new KeyboardEvent('keydown', {
-      key,
-      bubbles: true,
-      cancelable: true,
-      ...modifiers,
-    })
-    window.dispatchEvent(event)
-    claimed = event.defaultPrevented
-  })
-  return claimed
-}
 
 /** Lets the task that ends a key press pass, which is when the plan decides on a fit. */
 async function endOfKeyPressTask(): Promise<void> {

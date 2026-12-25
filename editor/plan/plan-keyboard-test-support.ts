@@ -27,3 +27,22 @@ export async function press(key: string, times = 1, init: KeyPressInit = {}): Pr
     })
   }
 }
+
+/** Dispatches a key press on the window and returns whether the tool claimed it. */
+export async function pressClaimed(
+  key: string,
+  modifiers: KeyboardEventInit = {},
+): Promise<boolean> {
+  let claimed = false
+  await act(async () => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...modifiers,
+    })
+    window.dispatchEvent(event)
+    claimed = event.defaultPrevented
+  })
+  return claimed
+}
