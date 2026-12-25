@@ -198,7 +198,6 @@ describe('loadImageFile when the image cannot be stored', () => {
 
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(notify).not.toHaveBeenCalled()
-    expect(put).not.toHaveBeenCalled()
   })
 
   it('shows only the refusal when the placement is refused as well', async () => {
@@ -233,6 +232,16 @@ describe('loadImageFile when an image on the floor is loaded again', () => {
 
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(notify.mock.calls).toEqual([[NOT_STORED_NOTICE], [NOT_STORED_NOTICE]])
+  })
+
+  it('writes over an image the store already has, so that a damaged copy is repaired', async () => {
+    const put = vi.fn().mockResolvedValue(undefined)
+
+    const { dispatch, notify } = await loadPickedImage(FLOOR_ID, { has: async () => true, put })
+
+    expect(put.mock.calls).toEqual([[expect.stringMatching(SHA256_HEX), IMAGE_BYTES]])
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(notify).not.toHaveBeenCalled()
   })
 
   it('places a second copy of an image that is already stored', async () => {
