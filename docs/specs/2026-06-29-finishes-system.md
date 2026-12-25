@@ -653,15 +653,19 @@ between each course of headers", and "six is the most common number", so the ent
 with another count is one more registry entry. The article does not cover stack bond. Its layout is
 what the name says: every course is the same, so the vertical joints line up.
 
-Norman and Roman brick are three headers long. In English bond their headers can then sit over the
-joints between stretchers or over their middles, but not both, and the entry does the first. Common
-bond moves its stretcher courses by one header. That is the half brick of running bond for a
-modular brick and a third of a brick for a long one. Half a long brick would put a joint of the
-header course straight over a joint of the course below.
+Norman and Roman brick are three headers long. In English bond one header in three then sits over a
+joint between two stretchers, and none sits over the middle of a stretcher. A shift that centers a
+header on a stretcher would put a joint over a joint. Common bond moves its stretcher courses by one
+header. That is the half brick of running bond for a modular brick and a third of a brick for a long
+one. Half a long brick would put a joint of the header course straight over a joint of the course
+below. Running bond stays at half a brick in every size, although Technical Note 10 of the Brick
+Industry Association says that a brick about three times as long as it is wide is usually laid in
+one-third running bond. That bond is left for later, as an entry of its own.
 
 The texture of a pattern is 256 pixels square (`core/patterns/pattern-raster.ts`), so a joint
-thinner than the cell divided by 256 can vanish. The largest cell here is the common bond, 203.2
-by 473.9, where the 9.5 joint is five pixels high.
+thinner than the cell divided by 256 can vanish. In the modular brick the largest cell is the common
+bond, 203.2 by 473.9, where the 9.5 joint is five pixels high. The thinnest line in any listed size
+is the bed joint of common bond in pressed face brick, at 2.7 pixels.
 
 The function that #1410 asks for, "the layout of one repeat of a bond", is the cell and the line
 test of this motif. The swatch of #1618 draws the same raster, so the picker and the wall agree.
@@ -699,9 +703,10 @@ the line.
 - The size field sets `scale`, the unit size in millimeters (ADR-0270). It is labeled Exposure
   for wood, Board spacing for board and batten, and Course height for brick and stone, and
   stucco has none. For wood and stone the whole cell scales with it. For brick it sets the
-  course and nothing else, because a brick has a size of its own. The size fields of a cladding
-  start in inches or millimeters, by the units of the project, and not in feet or meters: a joint
-  of 3/8 inch cannot be read in feet.
+  course and nothing else, because a brick has a size of its own.
+- The size fields of a cladding start in inches, or in millimeters in a metric project. Every other
+  length field starts in feet or meters, where a joint of 3/8 inch cannot be read. The user can
+  still pick another unit in the field.
 - A pattern size is between 1 mm and 100 m, like every other length, and `paint/assign` and
   `paint/set-entries` refuse any other. A size outside that range is accepted only when an entry of
   the project already holds the same pattern at that size. An old file can then still be edited, also
@@ -727,21 +732,24 @@ type over any of them. When the lengths match no size in the list, the list says
 | Common brick, Western States | 8-1/2 by 2-1/2                | 1/4   | 69.9 mm              | 2       | usual in most of the Western States in the 1890s                |
 | Pressed face brick           | 8-3/8 by 2-3/8                | 3/16  | 65.1 mm              | 2       | the smooth front brick of the 1890s                             |
 | Roman, 1889                  | 12 by 1-1/2                   | 1/4   | 44.5 mm              | 3       | the size the trade adopted in 1889                              |
-| Handmade, 1700s              | 9 by 2-1/2                    | 1/2   | 76.2 mm              | 2       | a size set by colonial law; real walls vary                     |
+| Handmade, early 1700s        | 9 by 2-1/2                    | 1/2   | 76.2 mm              | 2       | set by law in 1703 and 1711; later bricks were often smaller    |
 
 An actual size is the brick alone. A nominal size is the brick with its joint, and only modular
-bricks have one. The first six names stand in the list under "Sizes made today" and the others
-under "Older sizes". The names and the inches are the trade's own, so they do not follow the units
-of the project; the fields do. A new bond starts as Modular in every project, because no source
-gives one size for a period.
+bricks have one. Where a source gives the number of courses in a height, the course comes from that
+number. Three courses in 8 inches make a course of 67.7 mm, but a brick of 2-1/4 inches and a joint
+of 3/8 inch make 66.7, because masons lay the bed joint a little thicker. A bond has one joint
+width, so the drawn brick is 1 mm too high there. The first six names stand in the list under "Sizes
+made today" and the others under "Older sizes". The names and the inches are the trade's own, so
+they do not follow the units of the project; the fields do. A new bond starts as Modular in every
+project, because no source gives one size for a period.
 
 How far to trust the older sizes: they are averages and trade standards, and no substitute for
 measuring the wall. In the 1890s an American handbook wrote that there was "no legal standard for
 the size of bricks", that the sizes varied "with the maker and also with the locality", and that
 the hard bricks of one lot came out up to 3/16 inch smaller than the soft ones. The sources read
 here give no size for the South or the Middle Atlantic. The handmade size is the least certain. It
-comes from two colonial laws as local histories report them, and bricks measured in Virginia run
-from 8 to 9-1/2 inches in length.
+comes from two colonial laws, as pages on local history report them. One of those pages adds that
+bricks got smaller between 1750 and 1780 in spite of the law, some of them only 7-1/4 inches long.
 
 What is stored. A `pattern` treatment gains an optional field:
 
@@ -756,16 +764,20 @@ export interface BrickSize {
 | { kind: 'pattern'; patternId: string; scale: number; colors: Color[]; brick?: BrickSize }
 ```
 
-- `scale` stays the course height, one brick and one bed joint. No length is stored twice.
+- `scale` stays the course height, one brick and one bed joint. The height of the brick alone is
+  what is left without the joint, and it is stored nowhere. So no two stored lengths can say
+  different things, and a new joint does not move the courses.
 - The file holds the lengths and not the name. The control finds the name by comparing the lengths
-  with the list, to 0.1 mm. So a wall keeps its look if a listed size is corrected later, and a
+  with the list, to 0.2 mm. So a wall keeps its look if a listed size is corrected later, and a
   reader needs no table of names.
-- The module is the length and one joint. Two or three headers fill it, whichever is nearer to the
-  width of the brick. There is no field for the width; a typed length keeps the one it had.
+- The module is the length and one joint. A whole number of headers fills it, whichever is nearest to
+  the width of the brick: two or three in the listed sizes, and between two and eight for a typed
+  length. There is no field for the width; a typed length keeps the one it had.
 - A new size keeps the bond and both colors and brings its own joint. Choosing another bond keeps
   the brick, the joint, the course, and the colors, so bonds can be compared on one wall.
 - The joint must be thinner than a course and shorter than a brick. `paint/assign` and
-  `paint/set-entries` refuse anything else.
+  `paint/set-entries` refuse anything else. A stored size that breaks this is reported when the
+  project opens, like any other broken rule.
 - A bond with no `brick` is laid in the modular brick at the course height of its `scale`. `brick`
   on any other pattern is not read.
 - The field needs a schema revision of its own, since the published format allows no unknown key at
@@ -1273,6 +1285,7 @@ removal of the story entry in `removeFloorHandler` belongs to step 7, with the c
 - Corner boards, a water table, and other trim of a sided wall. These are modeled parts with
   geometry of their own.
 - A bond that turns a corner with closers.
+- One-third running bond, for long bricks.
 - A default brick size that follows the period of the project, and a bed joint of another width than
   the vertical joint, as some face brick of the 1890s has.
 - Claddings on porch piers, which need texture coordinates first.
@@ -1309,15 +1322,15 @@ Read on 24 December 2026:
 - F. E. Kidder, "Building Construction and Superintendence", Part I (1898), sections 230 to 235: the
   sizes of common and pressed brick by region, the standard of 1887 and 1889, Roman brick of 12 by 4
   by 1-1/2 inches, and joints of 3/16 to 3/8 inch for common brick and at most 3/16 for face brick.
-  The 1/4 inch joint of the common bricks is a choice inside that range.
+  The 1/4 inch joint of the common bricks is the most that its rule for eight courses allows.
 - G. A. Hool and N. C. Johnson, "Handbook of Building Construction" (1920), page 915: the standard
   of 2-1/4 by 3-3/4 by 8 inches adopted in 1918 and 1920, Roman brick of 1-1/2 by 4 by 12 inches
-  adopted in 1889, and Norman brick of 2-3/4 by 4 by 12 inches.
-- Bureau of Standards, Circular 109 (1921), section 6: the same standard size, adopted by the
-  American Society for Testing Materials in 1920.
+  adopted in 1889, and Norman brick of 2-3/4 by 4 by 12 inches, with no year.
+- Bureau of Standards, Circular 109, "Sand-Lime Brick" (1921), section 6: the same standard size,
+  adopted by the American Society for Testing Materials in 1920.
 - National Park Service, Preservation Brief 2: joints of the 18th century "often as much as 1/2 inch
-  wide". The size of 9 by 4 by 2-1/2 inches comes from local histories that report a Massachusetts
-  act of 1711 and a New York law of 1703. The acts were not read.
+  wide". The size of 9 by 4 by 2-1/2 inches comes from web pages on local history that report a
+  Massachusetts act of 1711 and a New York law of 1703. The acts were not read.
 - Western Red Cedar Lumber Association, the pages on bevel siding and on board and batten. The
   exposed face of bevel siding by nominal width, "assuming minimum one inch overlaps"; "a
   frequent combination is 1″x3″ battens and 1″x10″ boards".

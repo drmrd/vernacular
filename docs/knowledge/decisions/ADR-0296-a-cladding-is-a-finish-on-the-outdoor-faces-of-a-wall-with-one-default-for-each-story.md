@@ -317,19 +317,22 @@ shadow lines. `bond` lists the courses of one repeat, each a list of stretchers 
 a shift in halves of those bricks. The five brick bonds are five values of `bond`. The cell and
 the line test of `bond` are the "layout of one repeat" that #1410 asks for.
 
-A bond is laid in a brick that the user chooses. A second registry, `core/registries/brick-sizes.ts`,
-lists twelve sizes, each with a source and a note on its period. Six are made today: modular, the
-standard of 1920, engineer modular, Norman, Roman, and the metric brick of the United Kingdom. Six
-are older: the common brick of 1889, those of New England and of the Western States in the 1890s,
-pressed face brick, the Roman brick of 1889, and a handmade brick of the 1700s. The length, the
-course height, and the joint can also be typed. A new bond starts in the modular brick.
+A bond is laid in a brick that the user chooses. A second registry,
+`core/registries/brick-sizes.ts`, lists twelve sizes, each with a source and a note on its period.
+Six are made today: modular, the standard of 1920, engineer modular, Norman, Roman, and the metric
+brick of the United Kingdom. Six are older: the common brick of 1889, those of New England and of
+the Western States in the 1890s, pressed face brick, the Roman brick of 1889, and a handmade brick
+of the early 1700s. The length, the course height, and the joint can also be typed. A new bond
+starts in the modular brick.
 
 The surface stores the size as lengths, in an optional `brick` (length, width, and joint) on its
 `pattern` treatment. `scale` stays the course height. The name is not stored; the control finds it
-by comparing the lengths with the list. For a bond the course height field therefore sets the
-course alone, where on stone it scales the whole pattern. Two or three headers fill a stretcher,
-as the width of the brick asks. Choosing another size keeps the bond and the colors, and choosing
-another bond keeps the size and the colors. `brick` needs a schema revision.
+by comparing the lengths with the list. For a bond the course height field therefore sets the course
+alone, where on stone it scales the whole pattern. The height of the brick alone is not stored,
+because the course and the joint give it. A whole number of headers fills a stretcher, two or three
+in the listed sizes, as the width of the brick asks. So every bond closes on itself in every size.
+Choosing another size keeps the bond and the colors, and choosing another bond keeps the size and
+the colors. `brick` needs a schema revision.
 
 ### 8. A color pick keeps the pattern
 
@@ -517,9 +520,12 @@ replace it without touching a saved plan.
 - Deleting a wall leaves its own cladding in the store, as it leaves its whole-side paint today.
   #1323 tracks the cleanup of leftover paint.
 - Three sizes rest on weak sources: the exposure of shingle siding, the block size of coursed
-  stone, and the handmade brick of the 1700s. Each is one line of a registry.
+  stone, and the handmade brick of the early 1700s. Each is one line of a registry.
 - The older brick sizes are averages and trade standards. They get a wall closer than the modular
   brick does, and the user still has to measure the house.
+- Running bond overlaps by half a brick in every size. Technical Note 10 of the Brick Industry
+  Association says that long bricks are usually laid with an overlap of a third, which is left for
+  a later entry.
 - The 3D view draws one texture for each brick size in use, where it drew one for each bond and
   pair of colors.
 - A build that does not know `brick` keeps it when it saves, unless the user gives the surface
