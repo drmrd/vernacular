@@ -100,6 +100,7 @@ describe('patternFamilyFor', () => {
     ['the ceiling of a porch', { kind: 'porch-ceiling', porchId }],
     ['the roof of a porch', { kind: 'porch-roof', porchId }],
     ['the roof deck of a porch', { kind: 'porch-roof-deck', porchId }],
+    ['the gutter lining of a porch', { kind: 'porch-gutter', porchId }],
     ['the columns of a porch', { kind: 'porch-part', porchId, part: 'columns' }],
     ['the piers of a porch', { kind: 'porch-part', porchId, part: 'piers' }],
     ['the steps of a porch', { kind: 'porch-part', porchId, part: 'steps' }],

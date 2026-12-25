@@ -24,6 +24,7 @@ function paintKeysOf(porchId: string): string[] {
     { kind: 'porch-roof', porchId, edgeId: 'south' },
     { kind: 'porch-roof', porchId, edgeId: 'south', tier: 1 },
     { kind: 'porch-roof-deck', porchId },
+    { kind: 'porch-gutter', porchId },
     { kind: 'porch-part', porchId, part: 'columns' },
     { kind: 'porch-part', porchId, part: 'railing' },
   ]
