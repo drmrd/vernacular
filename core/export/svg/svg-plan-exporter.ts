@@ -30,7 +30,7 @@ import { svgRoomShape } from './svg-room-shape'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 import { openingJambPoints } from './svg-wall-gaps'
-import { wallStrokeLines } from './svg-wall-strokes'
+import { wallStrokes } from './svg-wall-strokes'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
@@ -150,9 +150,9 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
 
 /** Render every wall as the strokes of its standing stretches, wrapped in a walls layer group. */
 function renderWalls(graph: SceneGraph, { view }: SvgPlanContext): string {
-  const lines = graph.walls.flatMap((wall) => wallStrokeLines(wall, graph.openings, view))
+  const strokes = graph.walls.flatMap((wall) => wallStrokes(wall, graph.openings, view))
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgGroup(lines, { 'data-layer': 'walls' })
+  return svgGroup(strokes, { 'data-layer': 'walls' })
 }
 
 /** Render every opening as its jamb caps, wrapped in an openings layer group. */

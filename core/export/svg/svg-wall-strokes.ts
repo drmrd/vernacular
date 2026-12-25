@@ -16,7 +16,7 @@ import type { PathedWall } from './svg-wall-gaps'
  * in order from the wall's start. A cut stretch is followed by a disc at the end
  * of the wall it reaches.
  */
-export function wallStrokeLines(
+export function wallStrokes(
   wall: WallSceneNode,
   openings: readonly OpeningSceneNode[],
   view: SvgView,
@@ -64,7 +64,7 @@ function wallStretchStrokes(
   const start = view.project(from)
   const end = view.project(to)
   const wallEnds = reachedWallEnds(path, from, to)
-  const isUncut = wallEnds.length === stretch.plusFace.length
+  const isUncut = wallEnds.length === 2
   /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   const line = svgLine({
     x1: start.x,
