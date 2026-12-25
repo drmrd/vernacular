@@ -97,21 +97,28 @@ export class AssetRegistry {
 
   /**
    * Asks the sources by the precedence of `resolve` and returns at once the description from the
-   * source named by the reference scope, else the first description found.
+   * source named by the reference scope, else the first description found. A failed read does not
+   * end the search, but when no source has a description, the first read error is thrown.
    */
   async describe(reference: AssetReference): Promise<AssetDescription | undefined> {
     const kinds = orderScopesByPrecedence(reference, this.availableKinds())
     const [requestedKind] = kinds
+    const readErrors: unknown[] = []
     let firstFound: AssetDescription | undefined
     for (const scoped of this.sourcesInOrder(kinds)) {
       // Requested kind comes first; past a fallback hit only that kind can still name the scope.
       if (firstFound !== undefined && scoped.kind !== requestedKind) break
-      const description = await scoped.source.describe?.(reference.contentHash)
+      const description = await describeOrRecordError(
+        scoped.source,
+        reference.contentHash,
+        readErrors,
+      )
       if (description === undefined) continue
       // A pack source learns its id only once its manifest loads, so compare after the call.
       if (scoped.source.id === reference.scope) return description
       firstFound ??= description
     }
+    if (firstFound === undefined && readErrors.length > 0) throw readErrors[0]
     return firstFound
   }
 
@@ -189,6 +196,20 @@ async function listingOrNothing<T>(
     const name = source.location === undefined ? source.id : `${source.location} (${source.id})`
     console.warn(`Asset source ${name} could not be listed and is skipped.`, error)
     return []
+  }
+}
+
+/** The description one source gives. A failed read adds its error to `readErrors` instead. */
+async function describeOrRecordError(
+  source: AssetSource,
+  contentHash: AssetReference['contentHash'],
+  readErrors: unknown[],
+): Promise<AssetDescription | undefined> {
+  try {
+    return await source.describe?.(contentHash)
+  } catch (error) {
+    readErrors.push(error)
+    return undefined
   }
 }
 
