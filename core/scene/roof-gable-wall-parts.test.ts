@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyProject, createFloor, createWall } from '../model/factories'
-import type { Project, Wall } from '../model/types'
+import { createFloor, createWall } from '../model/factories'
 import { wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
@@ -9,48 +8,24 @@ import {
   mainRoof,
   oneStory,
   roofOfCorners,
-  sampleFloor,
-  shortGableRoof,
 } from '../roof/joined-roof-samples-test-support'
 import { GABLE_KINDS, sampleRoof, SHED_KINDS } from '../roof/roof-samples-test-support'
 import { porchRoofNode } from './porch-roof-node'
 import {
-  bottomsByFace,
-  type CornerRow,
   expectBottomsOn,
   expectParts,
   expectTiling,
   expectTopsOnLowest,
+  floorWith,
   hasTopsThatDifferAcross,
+  nodeOf,
+  strip,
   type Surface,
   wallOf,
 } from './roof-gable-wall-parts-test-support'
-import { nodesOf } from './nodes-of'
-import { roofKind } from './roof-kind'
-import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
-import { createSceneGraphDeriver } from './scene-graph-deriver'
+import { roofSceneNode } from './roof-scene-node'
 
-function floorWith(walls: Wall[] = [], elevation = 0) {
-  return createFloor('Ground', { id: 'f1', elevation, defaultCeilingHeight: 2700, walls })
-}
-
-function nodeOf(building: Pick<Project, 'floors'>, roofId: string): RoofSceneNode {
-  const empty = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  })
-  const graph = createSceneGraphDeriver()({ ...empty, ...building })
-  const node = nodesOf(graph, roofKind).find((candidate) => candidate.roofId === roofId)
-  if (node === undefined) throw new Error(`no roof node ${roofId}`)
-  return node
-}
-
-/** The four corners of a part that runs the whole strip between two plan places along x or y. */
-function strip([x0, x1]: [number, number], [y0, y1]: [number, number], top: Surface): CornerRow[] {
-  return [x0, x1].flatMap((x) => [y0, y1].map((y): CornerRow => [x, y, 2700, top({ x, y })]))
-}
+const GABLED_MAIN = sampleRoof(GABLE_KINDS)
 
 describe('the gable wall of a shed roof', () => {
   const shed = sampleRoof(SHED_KINDS)
@@ -95,6 +70,29 @@ describe('the gable wall of a square gable roof', () => {
     expectParts(wall, [strip(xs, [0, 3000], toRidge), strip(xs, [3000, 6000], toRidge)])
     expectTiling(wall, 6000 * 114)
   })
+
+  it('follows both slopes of a roof with a break', () => {
+    const broken = sampleRoof(GABLE_KINDS, {
+      pitch: 1.5,
+      profile: { breaks: [{ height: 1500, pitchAbove: 0.4 }] },
+    })
+    const inward = (y: number) => Math.min(y, 6000 - y)
+    const bent: Surface = ({ y }) => Math.min(2700 + 1.5 * inward(y), 3800 + 0.4 * inward(y))
+    const runs: [number, number][] = [
+      [0, 1000],
+      [1000, 3000],
+      [3000, 5000],
+      [5000, 6000],
+    ]
+
+    const wall = wallOf(roofSceneNode(broken, floorWith()), 'east')
+
+    expectParts(
+      wall,
+      runs.map((ys) => strip([9943, 10057], ys, bent)),
+    )
+    expectTiling(wall, 6000 * 114)
+  })
 })
 
 describe('the gable wall of a gable roof whose eaves are not square to it', () => {
@@ -119,61 +117,6 @@ describe('the gable wall of a gable roof whose eaves are not square to it', () =
     expectTopsOnLowest(wall, [south, north])
     expectBottomsOn(wall, () => 2700)
     expect(hasTopsThatDifferAcross(wall)).toBe(true)
-  })
-})
-
-/** The plate lines of the cross gable's eaves are x = 3000 and x = 7000; its pitch is 0.5. */
-function crossPlanes(plate: number): Surface[] {
-  return [({ x }) => plate + 0.5 * (x - 3000), ({ x }) => plate + 0.5 * (7000 - x)]
-}
-
-const GABLED_MAIN = sampleRoof(GABLE_KINDS)
-
-const ENDS_ON_MAIN = [
-  {
-    name: 'level plates',
-    building: oneStory([GABLED_MAIN, shortGableRoof()]),
-    plate: 2700,
-    mainAtZero: 2700,
-    bottoms: { inside: [3171.5], outside: [3228.5] },
-    areaMm2: 228000 - 57 * 57,
-  },
-  {
-    name: 'its own plate higher',
-    building: oneStory([GABLED_MAIN, { ...shortGableRoof(), plateHeight: 3000 }]),
-    plate: 3000,
-    mainAtZero: 2700,
-    bottoms: { inside: [3171.5], outside: [3228.5] },
-    areaMm2: 3200 * 114 - 57 * 57,
-  },
-  {
-    name: 'its floor 300 mm higher',
-    building: {
-      floors: [
-        sampleFloor('ground', 0, { roofs: [GABLED_MAIN] }),
-        sampleFloor('upper', 300, { roofs: [shortGableRoof()] }),
-      ],
-    },
-    plate: 2700,
-    mainAtZero: 2400,
-    bottoms: { inside: [2871.5], outside: [2928.5] },
-    areaMm2: 3200 * 114 - 57 * 57,
-  },
-]
-
-describe.each(ENDS_ON_MAIN)('a gable wall that ends on another roof, $name', (given) => {
-  const north = () => wallOf(nodeOf(given.building, 'roof-gable'), 'north')
-
-  it('stands on the other roof at each face, and reaches its own roof', () => {
-    const wall = north()
-
-    expect(bottomsByFace(wall)).toEqual(given.bottoms)
-    expectBottomsOn(wall, ({ y }) => given.mainAtZero + 0.5 * y)
-    expectTopsOnLowest(wall, crossPlanes(given.plate))
-  })
-
-  it('has no ground where its own roof is under the other roof', () => {
-    expectTiling(north(), given.areaMm2)
   })
 })
 

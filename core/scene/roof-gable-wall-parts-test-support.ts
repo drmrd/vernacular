@@ -3,15 +3,20 @@ import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { distance } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract, unit } from '../geometry/vector'
-import type { Point } from '../model/types'
+import { createEmptyProject, createFloor } from '../model/factories'
+import type { Point, Project, Wall } from '../model/types'
 import { totalArea } from '../roof/joined-roof-samples-test-support'
 import { expectWellShapedFace } from '../roof/roof-samples-test-support'
 import type { GableWallCorner, GableWallNode, GableWallPart } from './roof-gable-walls'
+import { nodesOf } from './nodes-of'
+import { roofKind } from './roof-kind'
 import type { RoofSceneNode } from './roof-scene-node'
+import { createSceneGraphDeriver } from './scene-graph-deriver'
 
 const AREA_TOLERANCE_MM2 = 1
 const HEIGHT_TOLERANCE_MM = 0.01
 const HUNDREDTHS = 100
+const PLATE_MM = 2700
 
 /** A height over the plan, in millimeters above the host floor. */
 export type Surface = (point: Point) => number
@@ -20,6 +25,33 @@ export type Surface = (point: Point) => number
 export type CornerRow = [x: number, y: number, bottom: number, top: number]
 
 const rounded = (value: number): number => Math.round(value * HUNDREDTHS) / HUNDREDTHS + 0
+
+export function floorWith(walls: Wall[] = [], elevation = 0) {
+  return createFloor('Ground', { id: 'f1', elevation, defaultCeilingHeight: PLATE_MM, walls })
+}
+
+/** The node of one roof of a building, derived as the project deriver does it. */
+export function nodeOf(building: Pick<Project, 'floors'>, roofId: string): RoofSceneNode {
+  const empty = createEmptyProject({
+    name: 'House',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.1.0',
+  })
+  const graph = createSceneGraphDeriver()({ ...empty, ...building })
+  const node = nodesOf(graph, roofKind).find((candidate) => candidate.roofId === roofId)
+  if (node === undefined) throw new Error(`no roof node ${roofId}`)
+  return node
+}
+
+/** The four corners of a part that runs the whole strip between two plan places along x or y. */
+export function strip(
+  [x0, x1]: [number, number],
+  [y0, y1]: [number, number],
+  top: Surface,
+): CornerRow[] {
+  return [x0, x1].flatMap((x) => [y0, y1].map((y): CornerRow => [x, y, PLATE_MM, top({ x, y })]))
+}
 
 export function wallOf(node: RoofSceneNode, edgeId: string): GableWallNode {
   const wall = node.gableWalls.find((candidate) => candidate.edgeId === edgeId)
