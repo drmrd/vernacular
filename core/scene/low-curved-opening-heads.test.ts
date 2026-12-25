@@ -2,6 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { resizeOpening, setOpeningType } from '../commands/handlers/opening-commands'
 import { projectDispatcher } from '../commands/testing/sample-results'
+import { VOID_SAME_POINT_MM } from '../geometry/tolerance'
 import { createEmptyProject, createFloor, createOpening, createWall } from '../model/factories'
 import type { Opening, Project } from '../model/types'
 import { openingVoidContour } from './opening-void'
@@ -38,7 +39,7 @@ function voidOf(project: Project) {
 }
 
 /** Expects the void to fill the width and height of the opening and go no further. */
-function expectVoidWithin(points: ReturnType<typeof contourPoints>, size: Size): void {
+function expectVoidFills(points: ReturnType<typeof contourPoints>, size: Size): void {
   const reach = reachOf(points)
   expect(reach.left).toBeCloseTo(-size.width / 2)
   expect(reach.right).toBeCloseTo(size.width / 2)
@@ -56,7 +57,7 @@ describe('a low window that is given a pointed head', () => {
   }
 
   it('cuts a void from the sill to the top of the opening and no further', () => {
-    expectVoidWithin(retyped(), size)
+    expectVoidFills(retyped(), size)
   })
 
   it('has its apex at the top of the opening', () => {
@@ -100,7 +101,7 @@ describe('a window too low for its curved head', () => {
     const arc = contour.segments.find((segment) => segment.kind === 'arc')
     expect(arc?.to.x).toBeCloseTo(size.width / 2)
     expect(arc?.to.y).toBeCloseTo(size.sillHeight)
-    expectVoidWithin(contourPoints(contour), size)
+    expectVoidFills(contourPoints(contour), size)
   })
 
   it('keeps its height when a typed width makes its pointed head rise past it', () => {
@@ -111,7 +112,7 @@ describe('a window too low for its curved head', () => {
     const outcome = projectDispatcher(project).dispatch(resizeOpening(FLOOR, OPENING, wider))
 
     expect(outcome.status).toBe('applied')
-    expectVoidWithin(contourPoints(voidOf(project)), wider)
+    expectVoidFills(contourPoints(voidOf(project)), wider)
   })
 
   it.each(['round-top-window', 'lancet-window', 'arched-window'])(
@@ -123,6 +124,12 @@ describe('a window too low for its curved head', () => {
     },
   )
 
+  it('has no straight segment of zero length when a low pointed head is a drop arch', () => {
+    const project = house('lancet-window', { width: 900, height: 600, sillHeight: 1500 })
+
+    for (const length of lineLengths(voidOf(project))) expect(length).toBeGreaterThan(1)
+  })
+
   it('has no straight segment of zero length when a round top is exactly as high as the window', () => {
     const project = house('round-top-window', { width: 900, height: 450, sillHeight: 1500 })
 
@@ -133,7 +140,7 @@ describe('a window too low for its curved head', () => {
 describe('the void of a window with a curved head, of any size', () => {
   const millimeters = fc.integer({ min: 50, max: 3000 })
 
-  it('lies within the rectangle of the opening and reaches its top', () => {
+  it('fills the rectangle of the opening with no crossing and no line of zero length', () => {
     fc.assert(
       fc.property(
         fc.constantFrom('round-top-window', 'arched-window', 'lancet-window'),
@@ -155,12 +162,14 @@ describe('the void of a window with a curved head, of any size', () => {
             orientation: { hinge: 'start', facing: 'positive' },
           })
 
-          const reach = reachOf(contourPoints(openingVoidContour(node)))
+          const contour = openingVoidContour(node)
+          const points = contourPoints(contour)
 
-          expect(reach.left).toBeGreaterThanOrEqual(-width / 2 - ON_THE_LINE_MM)
-          expect(reach.right).toBeLessThanOrEqual(width / 2 + ON_THE_LINE_MM)
-          expect(reach.bottom).toBeGreaterThanOrEqual(500 - ON_THE_LINE_MM)
-          expect(reach.top).toBeCloseTo(500 + height)
+          expectVoidFills(points, { width, height, sillHeight: 500 })
+          expect(crossesItself(points)).toBe(false)
+          for (const length of lineLengths(contour)) {
+            expect(length).toBeGreaterThan(VOID_SAME_POINT_MM)
+          }
         },
       ),
     )
