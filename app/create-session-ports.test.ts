@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createEmptyProject, type CodecOptions } from '../core'
 import { version } from '../package.json'
 import { IndexedDbProjectIndex, InMemoryProjectIndex, hasSwitchedToMemory } from '../storage'
+import { fakeStorage } from '../storage/lasting-storage-test-support'
 import { sampleRecord } from '../storage/project-index/project-record-test-kit'
 import { createSessionPorts, createTemporarySessionPorts } from './create-session-ports'
 import { resolveProjectStorage } from './resolve-project-store'
@@ -18,6 +19,7 @@ vi.mock('./resolve-project-store', async () => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('the ports that the builder gives', () => {
@@ -92,5 +94,27 @@ describe('the ports that the builder gives', () => {
 
   it('the workspace of the temporary ports does not outlive the tab', () => {
     expect(createTemporarySessionPorts().ports.workspace.durable).toBe(false)
+  })
+})
+
+describe('the request for lasting storage that the builder hands in', () => {
+  it('the durable ports ask this browser to keep its storage, and not while they are built', async () => {
+    const storage = fakeStorage()
+    vi.stubGlobal('navigator', storage.host.navigator)
+
+    const { ports } = await createSessionPorts()
+    expect(storage.persist).not.toHaveBeenCalled()
+    await ports.requestLastingStorage()
+
+    expect(storage.persist).toHaveBeenCalledTimes(1)
+  })
+
+  it('the temporary ports, which keep nothing in the browser, never ask', async () => {
+    const storage = fakeStorage()
+    vi.stubGlobal('navigator', storage.host.navigator)
+
+    await createTemporarySessionPorts().ports.requestLastingStorage()
+
+    expect(storage.persist).not.toHaveBeenCalled()
   })
 })

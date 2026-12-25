@@ -87,6 +87,7 @@ export function createTestPorts(options: TestPortsOptions = {}): TestPorts {
     now: options.now ?? (() => new Date()),
     index: options.index ?? new InMemoryProjectIndex(),
     build: options.build ?? TEST_BUILD,
+    requestLastingStorage: () => Promise.resolve(),
   }
 }
 
