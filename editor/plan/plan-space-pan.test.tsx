@@ -148,6 +148,22 @@ describe('Space on a control that answers it itself', () => {
   })
 })
 
+describe('Space released', () => {
+  it('lets go, so that the next drag draws a wall and leaves the view', async () => {
+    const plan = mountPlanWithTools()
+    const chip = await chooseTool('Wall')
+    plan.holdSpace(chip)
+    dragOnPlan(plan, OPEN_FLOOR)
+
+    plan.releaseSpace(chip)
+    const drag = dragOnPlan(plan, OPEN_FLOOR)
+
+    expect(drag.view).toEqual(STILL)
+    // The wall of the plan, and the one that the drag after the release draws.
+    expect(plan.project().floors[0]!.walls).toHaveLength(2)
+  })
+})
+
 describe('Space still held when the window loses the focus', () => {
   it('lets go, so that the next drag draws a wall and the view stays', async () => {
     const plan = mountPlanWithTools()
