@@ -225,7 +225,7 @@ it answers for one point where a wall top needs areas.
    A porch roof takes these limits from the attached edges of the porch as it is stored. That
    holds for every body, a body that runs on over the house (ADR-0281) included, because a run-on
    can still end against the wall along part of that side, as at the low ends of a hip. Beyond a
-   limit the surface stays on three kinds of ground:
+   limit the surface stays on four kinds of ground:
    - Inside the footprint of another body of the same porch, short of the walls that body ends
      against. A porch with inside corners has several roof bodies, and only one of them draws a
      surface that two of them share.
@@ -233,9 +233,16 @@ it answers for one point where a wall top needs areas.
      porch's drawn roofing carries on past that line.
    - Past that line, wherever the porch's roofing is drawn. A run-on is drawn there only where it
      rises above the house roof.
+   - Beyond the wall face, wherever the porch's roofing is drawn above another roof of the same
+     story. Beside a house roof with an eave overhang, the valley between the two roofs crosses
+     the wall at a slant. From the valley to where the porch roofing leaves the line of the
+     attached edge, the porch roof lies above the overhang and hides the house roof, so the house
+     roof puts no surface over the wall there. Where the porch roofing lies under the overhang,
+     as at the low ends of a hip, this ground does not apply.
 
-   The footprint of a run-on body is not ground in itself. Where its roofing does not pass the
-   line, the wall cover ends at the wall face like that of any other roof.
+   The footprint of a run-on body is not ground in itself. Where its roofing neither passes the
+   line nor lies above another roof, the wall cover ends at the wall face like that of any other
+   roof.
 
 7. **The top of a cut wall is a set of flat pieces.** Under one roof plane the top is one sloped
    face. Under a hip, a valley, a ridge, or the break of a two-plane roof it has one face for each
