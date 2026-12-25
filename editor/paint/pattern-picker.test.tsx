@@ -11,12 +11,19 @@ import {
   type SurfaceRef,
   type ProjectCommand,
 } from '../../core'
+import {
+  LEFT_POINT,
+  roomSurfaceAt,
+  twoRoomProject,
+} from '../../core/commands/testing/room-finish-fixtures'
 import { PatternPicker } from './pattern-picker'
 
 const FLOOR_REF: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
 const ROOF_REF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
 const DECK_REF: SurfaceRef = { kind: 'roof-deck', roofId: 'roof-1' }
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
+const ROOM_FLOOR_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT)
+const ROOM_CEILING_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT, 'room-ceiling')
 
 function registryFinish(registry: typeof builtinFloorPatterns, id: string) {
   const entry = getEntry(registry, id)!
@@ -26,8 +33,11 @@ function registryFinish(registry: typeof builtinFloorPatterns, id: string) {
 afterEach(cleanup)
 
 describe('PatternPicker', () => {
-  it('lists every seeded floor pattern for a floor under the Floor pattern legend', () => {
-    render(<PatternPicker surface={FLOOR_REF} treatment={undefined} dispatch={vi.fn()} />)
+  it.each([
+    ['the floor of a story', FLOOR_REF],
+    ['the floor of one room', ROOM_FLOOR_REF],
+  ])('lists every seeded floor pattern for %s under the Floor pattern legend', (_, surface) => {
+    render(<PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />)
 
     const group = screen.getByRole('group', { name: 'Floor pattern' })
     const names = Object.values(builtinFloorPatterns.entries).map((pattern) => pattern.name)
@@ -126,9 +136,31 @@ describe('PatternPicker', () => {
     expect(sent.params).toEqual(expected.params)
   })
 
-  it('renders nothing for a surface kind that has no pattern family', () => {
+  it('assigns a floor pattern chosen for one room to that room alone', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    render(<PatternPicker surface={ROOM_FLOOR_REF} treatment={undefined} dispatch={dispatch} />)
+
+    await user.click(screen.getByRole('radio', { name: 'Parquet' }))
+
+    const parquet = getEntry(builtinFloorPatterns, 'parquet')
+    const expected = assignSurfaceTreatment(
+      ROOM_FLOOR_REF,
+      patternTreatment('parquet', 100, parquet?.colors ?? []),
+    )
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(sent.type).toBe('paint/assign')
+    expect(sent.params).toEqual(expected.params)
+    expect(sent.params).toHaveProperty('room')
+  })
+
+  it.each([
+    ['a wall face', WALL_REF],
+    ['the ceiling of one room', ROOM_CEILING_REF],
+  ])('renders nothing for %s, which has no pattern family', (_, surface) => {
     const { container } = render(
-      <PatternPicker surface={WALL_REF} treatment={undefined} dispatch={vi.fn()} />,
+      <PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />,
     )
 
     expect(container).toBeEmptyDOMElement()

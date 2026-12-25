@@ -39,9 +39,14 @@ describe('patternFamilyFor', () => {
     expect(patternFamilyFor('roof-deck')).toBe(builtinRoofingPatterns)
   })
 
+  it('maps the floor of one room to floor patterns, as the floor of a story', () => {
+    expect(patternFamilyFor('room-floor')).toBe(builtinFloorPatterns)
+  })
+
   const otherKinds: SurfaceRef['kind'][] = [
     'wall-face',
     'ceiling',
+    'room-ceiling',
     'gable-wall',
     'roof-trim',
     'roof-gutter',
