@@ -10,6 +10,8 @@ const RULE_OF_MESSAGE: { readonly [Message in BayMessage]: BayRuleName } = {
   [BAY_MESSAGES.depthTooSmall]: 'bay/depth',
   [BAY_MESSAGES.sideAngleOutOfRange]: 'bay/side-angle',
   [BAY_MESSAGES.frontTooShort]: 'bay/front',
+  [BAY_MESSAGES.frontTooSkewed]: 'bay/front',
+  [BAY_MESSAGES.frontCornerTooFlat]: 'bay/front',
   [BAY_MESSAGES.wallThicknessNotPositive]: 'bay/wall-thickness',
   [BAY_MESSAGES.headHeightNotPositive]: 'bay/head-height',
   [BAY_MESSAGES.segmentsNotWhole]: 'bay/facet-count',
