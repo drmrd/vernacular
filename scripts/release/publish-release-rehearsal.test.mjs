@@ -125,7 +125,9 @@ describe('the arguments of a publish run', () => {
     { argv: ['--rehearse', ''] },
     { argv: ['--rehearse', 'abc'] },
     { argv: ['--rehearse', '1682abc'] },
+    { argv: ['--rehearse', 'abc1682'] },
     { argv: ['--rehearse', '0'] },
+    { argv: ['--rehearse', '01682'] },
   ])('asks for a pull request number, and publishes nothing, for $argv', ({ argv }) => {
     const github = fakeGithub({ waiting })
 
