@@ -169,10 +169,10 @@ function deepestOverlap(point: PlanarPoint, { segments, radius }: WalkCollisionW
   }, 0)
 }
 
-/** Whether the walker stands nearer than its radius to a wall piece that ends at a doorway. */
+/** Whether the walker stands past the flat end of a wall piece, as in a doorway, and nearer to it than its radius. */
 function crowdsDoorway(point: PlanarPoint, { segments, radius }: WalkCollisionWorld): boolean {
   return segments.some((segment) => {
-    if (segment.squareStart !== true && segment.squareEnd !== true) {
+    if (!isPastSquareEnd(point, segment)) {
       return false
     }
     const closest = closestPointOnPiece(point, segment)
