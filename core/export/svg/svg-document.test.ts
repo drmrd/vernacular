@@ -129,6 +129,8 @@ describe.each([
     { kind: 'a high surrogate at the end', value: 'a\udbff', written: 'a ' },
     { kind: 'a low surrogate at the start', value: '\udc00b', written: ' b' },
     { kind: 'a pair in the wrong order', value: 'a\udfe0\ud83cb', written: 'a  b' },
+    { kind: 'the first surrogate', value: 'a\ud800b', written: 'a b' },
+    { kind: 'the last surrogate', value: 'a\udfffb', written: 'a b' },
   ])('has a space for $kind', ({ value, written }) => {
     expect(escape(value)).toBe(written)
   })
