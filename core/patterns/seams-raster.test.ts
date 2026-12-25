@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PatternMotif } from './pattern-motif'
 import { PATTERN_RASTER_SIZE, rasterPattern, type PatternRaster } from './pattern-raster'
+import { seamsLineTest } from './seams-raster'
 import {
   BYTES_PER_PIXEL,
   OPAQUE,
@@ -55,5 +56,17 @@ describe('rasterPattern for a seams motif', () => {
 
   it('rasters the same pixels every time', () => {
     expect(rasterPattern(MOTIF, [FIELD, LINE]).pixels).toEqual(raster.pixels)
+  })
+})
+
+describe('seamsLineTest', () => {
+  it('ends the seam just before its width', () => {
+    const onLine = seamsLineTest(
+      { kind: 'seams', seamSpacing: SEAM_SPACING, seamWidth: SEAM_WIDTH },
+      { width: 0, height: 0 },
+    )
+
+    expect(onLine(SEAM_WIDTH - 1, 0)).toBe(true)
+    expect(onLine(SEAM_WIDTH, 0)).toBe(false)
   })
 })

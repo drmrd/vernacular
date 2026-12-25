@@ -3,21 +3,7 @@ import { builtinFloorPatterns } from '../registries/floor-patterns'
 import { getEntry } from '../registries/registry'
 import type { PatternMotif } from './pattern-motif'
 import { rasterPattern, type PatternRaster } from './pattern-raster'
-import { colorBytes, pixelAt, FIELD, LINE } from './pattern-raster-test-support'
-
-function isLine(raster: PatternRaster, u: number, v: number): boolean {
-  return pixelAt(raster, u, v).join() === colorBytes(LINE).join()
-}
-
-const upTo = (count: number): number[] => Array.from({ length: count }, (_, index) => index)
-
-function lineRowsInColumn(raster: PatternRaster, column: number): number[] {
-  return upTo(raster.height).filter((row) => isLine(raster, column, row))
-}
-
-function lineColumnsInRow(raster: PatternRaster, row: number): number[] {
-  return upTo(raster.width).filter((column) => isLine(raster, column, row))
-}
+import { lineColumnsInRow, lineRowsInColumn, FIELD, LINE } from './pattern-raster-test-support'
 
 function draw(motif: PatternMotif): PatternRaster {
   return rasterPattern(motif, [FIELD, LINE])

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { blocksLineTest } from './blocks-raster'
 import type { PatternMotif } from './pattern-motif'
 import { PATTERN_RASTER_SIZE, rasterPattern, type PatternRaster } from './pattern-raster'
 import {
@@ -104,5 +105,22 @@ describe('rasterPattern for a blocks motif', () => {
       indices.filter((u) => keyAt(raster, u, v) !== referenceKey(u, v)).map((u) => [u, v]),
     )
     expect(mismatches).toEqual([])
+  })
+})
+
+describe('blocksLineTest', () => {
+  const onLine = blocksLineTest(
+    { kind: 'blocks', blockSize: 160, slatsPerBlock: 4, lineWidth: 5 },
+    { width: 0, height: 0 },
+  )
+
+  it('ends a slat line that runs across just before its width', () => {
+    expect(onLine(20, 44)).toBe(true)
+    expect(onLine(20, 45)).toBe(false)
+  })
+
+  it('ends a slat line that runs up just before its width', () => {
+    expect(onLine(204, 20)).toBe(true)
+    expect(onLine(205, 20)).toBe(false)
   })
 })
