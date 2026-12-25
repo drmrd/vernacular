@@ -170,6 +170,29 @@ export function enterWalk({ chimneys = [], furniture = [], floorId, from, yaw }:
   return { session, goToFloor }
 }
 
+// A slant toward the west wall, and how long to walk into a gap beside it and then sideways.
+const SLANT_DIVISOR = 6
+const ASLANT_WEST = -Math.PI / SLANT_DIVISOR
+const INTO_THE_GAP_S = 0.9
+const SIDEWAYS_S = 0.6
+const SOUTH_OF_THE_GAP_Z = -1000
+
+/**
+ * From the south, walks aslant into the gap between the west wall and a solid that stands off it,
+ * then steps sideways toward the solid. Returns where the walker was after each frame.
+ */
+export function walkIntoGapThenSideways(
+  solids: Pick<Entry, 'chimneys' | 'furniture'>,
+  frameSeconds: number,
+) {
+  const from = { x: WEST_WALL_FACE + WALKER_RADIUS_MM, z: SOUTH_OF_THE_GAP_Z }
+  enterWalk({ ...solids, floorId: GROUND.id, from, yaw: ASLANT_WEST })
+  return [
+    ...walk('KeyW', Math.round(INTO_THE_GAP_S / frameSeconds), frameSeconds),
+    ...walk('KeyD', Math.round(SIDEWAYS_S / frameSeconds), frameSeconds),
+  ]
+}
+
 /** Unmounts the controls and forgets the frames and camera placements of the test before. */
 export function leaveWalk() {
   cleanup()

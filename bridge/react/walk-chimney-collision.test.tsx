@@ -15,6 +15,7 @@ import {
   leaveWalk,
   stackAt,
   walk,
+  walkIntoGapThenSideways,
   type Spot,
 } from './walk-solids-test-support'
 
@@ -136,4 +137,21 @@ describe('walking around a stack that stands by a wall', () => {
     expect(Math.min(...path.map((spot) => spot.x))).toBeGreaterThan(0)
     expect(path.filter((spot) => isInsideStack(spot, WEST_WALL_FACE + gap))).toEqual([])
   })
+
+  it.each([30, 10])(
+    'stays outside the stack after walking into the gap at %i frames per second',
+    (framesPerSecond) => {
+      const westFace = WEST_WALL_FACE + 300
+
+      const path = walkIntoGapThenSideways(
+        { chimneys: [stackAt(westFace + STACK_MM / 2)] },
+        1 / framesPerSecond,
+      )
+
+      const nearFace = -MIDDLE + STACK_MM / 2
+      expect(Math.min(...path.map((spot) => spot.z))).toBeLessThan(nearFace + 500)
+      expect(Math.min(...path.map((spot) => spot.x))).toBeGreaterThanOrEqual(STANDS_OFF_WALL - 0.5)
+      expect(path.filter((spot) => isInsideStack(spot, westFace))).toEqual([])
+    },
+  )
 })

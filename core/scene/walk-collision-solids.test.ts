@@ -6,6 +6,7 @@ import {
   WALK_STEP_HEIGHT_MM,
   chimneySegmentsForWalk,
   furnitureSegmentsForWalk,
+  sweepWalkCollision,
 } from './walk-collision'
 
 // A piece or a stack segment, from its underside to its top, in millimeters above the floor.
@@ -89,5 +90,22 @@ describe('chimneySegmentsForWalk', () => {
 
   it('gives nothing for a stack that begins at the headroom', () => {
     expect(chimneySegmentsForWalk([stack({ bottom: 2000, top: 2700 })])).toEqual([])
+  })
+})
+
+describe('a walker who is already too close on both sides', () => {
+  it('can still walk along the gap', () => {
+    const along = (x: number) => ({ start: { x, z: -5000 }, end: { x, z: 5000 } })
+    const solidFace = along(400)
+    const wall = along(100)
+
+    const end = sweepWalkCollision(
+      { x: 350, z: 0 },
+      { x: 350, z: 1000 },
+      { segments: [solidFace, wall], radius: 250 },
+    )
+
+    expect(end.x).toBeCloseTo(350)
+    expect(end.z).toBeCloseTo(1000)
   })
 })
