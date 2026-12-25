@@ -25,9 +25,12 @@ describe('parseLength with a hyphen between feet and inches', () => {
     expect(parseLength(text)).toBeCloseTo(millimeters, 6)
   })
 
-  it.each([`--8"`, `6'--8"`, `6'-`, `6'-"`, `- -8"`, `8" - 6'`])('refuses %s', (text) => {
-    expect(() => parseLength(text)).toThrow()
-  })
+  it.each([`--8"`, `6'--8"`, `6'-`, `6'-"`, `- -8"`, `8" - 6'`, `6' "`, `- "`])(
+    'refuses %s',
+    (text) => {
+      expect(() => parseLength(text)).toThrow()
+    },
+  )
 
   it('refuses inches after a hyphen that are still missing their mark, even with feet assumed', () => {
     expect(() => parseLength(`6'-8`, { assumeUnit: 'ft' })).toThrow()
