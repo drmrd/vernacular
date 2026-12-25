@@ -2,7 +2,8 @@ import type { ProjectRecord } from '../../storage'
 import { displayNameOf } from './display-name'
 import type { SessionPorts } from '../ports'
 import { compareUse } from './recent-records'
-import { isUnreachable, reconcileIndex } from './reconcile-index'
+import { reconcileIndex } from './reconcile-index'
+import { isUnreachable } from './unreachable-project'
 
 export type ProjectCardLocation = 'browser' | 'tab' | { readonly folderName: string }
 export type ProjectCardPreview = { readonly svg: string } | 'none' | 'did-not-open'

@@ -1,7 +1,6 @@
 import type { ProjectLockHold, ProjectSnapshots } from '../../storage'
 import { callGuardedAsync } from '../guarded-call'
 import type { SessionPorts } from '../ports'
-import { isUnreachable } from '../projects/reconcile-index'
 import { createDocumentHandle, type DocumentHandleParts } from './document-handle'
 import { recordFailedOpen } from './failed-open-record'
 import { findDocumentStore } from './find-document-store'
@@ -14,10 +13,11 @@ import type {
   OpenResult,
 } from './handle-types'
 import { readForOpen, type ReadForOpen } from './read-for-open'
+import { reportedFailure } from './reported-failure'
 import { setAsideRecoveredCopy } from './set-aside-recovered-copy'
 import { setAsideRefusedCopies } from './set-aside-refused-copies'
 import { markSession } from './session-mark'
-import { storageUnavailable, UNREACHABLE_PROJECT } from './thrown-failures'
+import { storageUnavailable } from './thrown-failures'
 
 type TakenLock = { readonly ok: true; readonly hold: ProjectLockHold } | OpenFailed
 
@@ -102,28 +102,6 @@ async function openUnderLock(parts: OpenParts): Promise<OpenResult> {
     parts.records.opened(markSession(handle.session), read.lastChangedAt, read.opened.secondFile)
   }
   return { ok: true, handle }
-}
-
-/**
- * The failure to report for an open that failed. A project that was not found while the workspace
- * may miss projects, and that has a record, is in a storage that did not answer. Never rejects.
- */
-async function reportedFailure(
-  ports: SessionPorts,
-  request: OpenRequest,
-  failed: OpenFailed,
-): Promise<OpenFailed> {
-  const mayBeMissed = request.location.kind === 'workspace' && ports.workspace.mayMissProjects
-  if (failed.failure.kind !== 'not-found' || !mayBeMissed) {
-    return failed
-  }
-  try {
-    const record = await ports.index.get(request.id)
-    const unreachable = record !== undefined && (await isUnreachable(ports, record))
-    return unreachable ? storageUnavailable(UNREACHABLE_PROJECT) : failed
-  } catch (error) {
-    return storageUnavailable(error)
-  }
 }
 
 /**

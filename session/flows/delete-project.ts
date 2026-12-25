@@ -1,7 +1,7 @@
 import type { DocumentHandle } from '../handle/handle-types'
 import { UNREACHABLE_PROJECT } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
-import { isUnreachable } from '../projects/reconcile-index'
+import { isUnreachable } from '../projects/unreachable-project'
 import { removableAssets, usersOf } from './asset-users'
 import { readRecord, storageFailureOf } from './card-flow-failures'
 import { freeLock, lockFor } from './project-lock-for'
@@ -61,8 +61,8 @@ async function removeProjectAndItsAssets(
  * Deletes the workspace project of the id: its document, backups, snapshots, and record, and the
  * pool assets that no other project and no library item uses. The open project's pending changes
  * are written first, and the handle of the open project ends before anything is removed. A folder
- * project is never deleted, nor is a project whose storage did not answer. The lock is held from before the first removal and freed in every
- * outcome. The promise never rejects.
+ * project is never deleted, nor is a project whose storage did not answer. The lock is held from
+ * before the first removal and freed in every outcome. The promise never rejects.
  */
 export async function deleteProject(
   ports: SessionPorts,

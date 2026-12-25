@@ -3,7 +3,8 @@ import { newProjectId } from '../../storage'
 import type { ProjectRecord, RecoverableProject } from '../../storage'
 import type { OpenRequest } from '../handle/handle-types'
 import type { SessionPorts } from '../ports'
-import { isUnreachable, reconcileIndex } from '../projects/reconcile-index'
+import { reconcileIndex } from '../projects/reconcile-index'
+import { isUnreachable } from '../projects/unreachable-project'
 import { recentRecords } from '../projects/recent-records'
 
 const WORKSPACE: OpenRequest['location'] = { kind: 'workspace' }
