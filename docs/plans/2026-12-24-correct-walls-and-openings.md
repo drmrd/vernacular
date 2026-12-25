@@ -119,6 +119,23 @@ Other corrections of 0.5.1 meet this plan in the editor and the commands. The la
 - [ ] GREEN: `fix: end the leaf, sash, and glass of an opening at the top of its wall`
 - [ ] BLUE
 
+**Correction after review.** Two places still used the uncut rectangle of an opening.
+
+- **Behavior:** An awning window hinges at `min(sillHeight + height, hostHeight)`, so the open sash hangs from the top of the wall, with half its thickness above that line, as an uncut awning has at its head. The walk aim ends the shut frame (center and extent) and the `topMm` of its band at `max(0, min(height, hostHeight - sillHeight))`, and an opening with nothing below the top gives no hit. The swung frame turns about the same pivot, so it is cut too. The meeting rail still comes from the full height. A node with no `hostHeight` keeps the pivot and the bands of today.
+- **Test files:** the two of this cycle, and new `core/scene/opening-reach-below-the-wall-top.test.ts`.
+- **Implementer may touch also:** `core/scene/opening-reach.ts`. `core/scene/opening-aim-outline.ts` draws the band it is given and needs no change.
+- **Public signatures:** unchanged: `openingPartMotion(type, opening, part)`, `openingUnderReach(eye, direction, openings, options)`, `openingAimOutline(node, band)`.
+- **RED cases:**
+  1. an awning window 600 high on a sill of 1500: the pivot is 2000 up in a wall of 2000, and 2100 up under 2438 and with no `hostHeight`;
+  2. the built sash of that window in the wall of 2000 at openness 1 is centered on 2000;
+  3. a double-hung window 1800 high on a sill of 900 in a wall of 1500: a look at 2600 gives no hit, and a look at 1200 gives `lower` with `topMm` 600;
+  4. the same window under 2438: the upper band is 930 to 1538, and its outline ends at 2438;
+  5. a door under a top of 1800 has a band that ends at 1800; a window with its sill at or above the top gives no hit; a head below the top, and a node with no `hostHeight`, give the bands of today;
+  6. the open awning sash of case 1 is found 450 mm out from the wall with a band that ends at 500, and not 550 mm out.
+- [ ] RED: `test: expect the awning hinge and the walk aim to end at the top of the wall`
+- [ ] GREEN (awning hinge first, then the walk aim): `fix: end the awning hinge and the walk aim at the top of the wall`
+- [ ] BLUE
+
 ### Task 3: An opening is refused where another one is drawn, and the project check reports the pair
 
 - **Defects:** `opening-on-drawn-opening.md` and the last point of `windows-clamped-onto-each-other.md`. Rule 3.
