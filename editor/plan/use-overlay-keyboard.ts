@@ -90,9 +90,12 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
         if (!armedToolKeepsSelection) selection.clear()
         return
       }
-      if (!armedToolTakesKeys && moveFocus(event.key)) event.preventDefault()
+      if (armedToolTakesKeys) return
+      // An arrow key belongs to a list with entries, also where the focus cannot move further.
+      const claimsArrow = count > 0 && event.key.startsWith('Arrow')
+      if (moveFocus(event.key) || claimsArrow) event.preventDefault()
     },
-    [selection, armedToolKeepsSelection, armedToolTakesKeys, moveFocus],
+    [count, selection, armedToolKeepsSelection, armedToolTakesKeys, moveFocus],
   )
 
   const onSelect = useCallback(

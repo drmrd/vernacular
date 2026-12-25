@@ -189,6 +189,7 @@ function handleClipboardKey({ event, ctx, floor, ids }: ClipboardKeyAction): voi
 }
 
 function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
+  if (event.defaultPrevented) return
   const delta = arrowStep(event)
   const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())
   if (delta !== null && movable.length > 0) {
