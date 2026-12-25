@@ -1,8 +1,12 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { Point, Roof } from '../../core'
+import { builtinGutterLiners, type Point, type Roof, type SurfaceRef } from '../../core'
+import { HOUSE_GUTTER } from '../../core/roof/roof-gutter-samples-test-support'
+import { FINISH_KINDS } from '../materials/finish-kinds-test-support'
+import type { MaterialProvider } from '../materials/material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 
 import { buildRoofGutters } from './roof-gutter-builder'
 import {
@@ -37,6 +41,25 @@ function turned(roof: Roof, degrees: number): Roof {
 const CASES = [
   { house: 'a house square to the plan', roof: TWO_MITERED_GUTTERS },
   { house: 'a turned house', roof: turned(TWO_MITERED_GUTTERS, 17) },
+]
+
+interface Lining {
+  finish: string
+  materialsOn: (ref: SurfaceRef) => MaterialProvider
+  color: THREE.Color
+}
+
+const LININGS: Lining[] = [
+  {
+    finish: 'no finish',
+    materialsOn: () => new NeutralMaterialProvider(),
+    color: new THREE.Color(builtinGutterLiners.entries[HOUSE_GUTTER.liner]!.color),
+  },
+  ...FINISH_KINDS.map(({ name, on, color }) => ({
+    finish: name,
+    materialsOn: (ref: SurfaceRef) => new PhysicalMaterialProvider(on(ref)),
+    color,
+  })),
 ]
 
 function worldVerticesOf(mesh: THREE.Mesh): THREE.Vector3[] {
@@ -79,31 +102,43 @@ function yieldsDepth({ material }: THREE.Mesh): boolean {
 describe.each(CASES)('the miter line on the trough floors of $house', ({ roof }) => {
   const node = gutteredRoofNode(roof)
 
-  it('does not tie in depth with either floor that it lies on', () => {
-    const floors = meshesOf(buildRoofGutters(node, new NeutralMaterialProvider())).filter(isLevel)
-    const corners = miterCornersOf(floors)
-    const miterLines = drawnLinesOf(node).filter((line) => runsAlong(line, corners))
+  describe.each(LININGS)('with $finish on the lining', ({ materialsOn, color }) => {
+    const liningMeshes = (): THREE.Mesh[] =>
+      meshesOf(buildRoofGutters(node, materialsOn(node.gutterSurface)))
 
-    expect(floors).toHaveLength(2)
-    expect(corners).toHaveLength(2)
-    expect(miterLines.length).toBeGreaterThan(0)
+    it('does not tie in depth with either floor that it lies on', () => {
+      const floors = liningMeshes().filter(isLevel)
+      const corners = miterCornersOf(floors)
+      const miterLines = drawnLinesOf(node).filter((line) => runsAlong(line, corners))
 
-    const tied = floors.flatMap((floor) => {
-      const height = worldVerticesOf(floor)[0]!.y
-      const standsClear = (line: LineEnds): boolean =>
-        line.every((end) => end.y - height >= CLEAR_MM)
-      return yieldsDepth(floor) ? [] : miterLines.filter((line) => !standsClear(line))
+      expect(floors).toHaveLength(2)
+      expect(corners).toHaveLength(2)
+      expect(miterLines.length).toBeGreaterThan(0)
+
+      const tied = floors.flatMap((floor) => {
+        const height = worldVerticesOf(floor)[0]!.y
+        const standsClear = (line: LineEnds): boolean =>
+          line.every((end) => end.y - height >= CLEAR_MM)
+        return yieldsDepth(floor) ? [] : miterLines.filter((line) => !standsClear(line))
+      })
+      expect(tied.map(writtenLine)).toEqual([])
     })
-    expect(tied.map(writtenLine)).toEqual([])
-  })
 
-  it('leaves the sides and ends of the trough unbiased in depth', () => {
-    const meshes = meshesOf(buildRoofGutters(node, new NeutralMaterialProvider()))
-    const uprights = meshes.filter((mesh) => !isLevel(mesh))
+    it('leaves the sides and ends of the trough unbiased in depth', () => {
+      const uprights = liningMeshes().filter((mesh) => !isLevel(mesh))
 
-    expect(uprights.length).toBeGreaterThan(0)
-    for (const { material } of uprights) {
-      expect((material as THREE.Material).polygonOffset).toBe(false)
-    }
+      expect(uprights.length).toBeGreaterThan(0)
+      for (const { material } of uprights) {
+        expect((material as THREE.Material).polygonOffset).toBe(false)
+      }
+    })
+
+    it('draws the floors, sides, and ends of the trough in one color', () => {
+      const colors = liningMeshes().map(({ material }) =>
+        (material as THREE.MeshStandardMaterial).color.getHex(),
+      )
+
+      expect(new Set(colors)).toEqual(new Set([color.getHex()]))
+    })
   })
 })

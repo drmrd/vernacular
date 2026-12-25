@@ -139,7 +139,7 @@ describe('roofBuilder with box gutters', () => {
     expect(meshes).toHaveLength(builtMeshes(bare).length + partCount)
   })
 
-  it('draws every lining mesh with one material in the saved lining color, and no trim', () => {
+  it('draws the floors in one material and the rest in another, all in the saved color', () => {
     const node = gutteredNode()
     expect(liningOf(builtMeshes(node)).length).toBeGreaterThan(0)
     const treatment = solidTreatment(colorFromHex(LINING_PAINT_HEX), 'matte')
@@ -148,16 +148,19 @@ describe('roofBuilder with box gutters', () => {
 
     const meshes = builtMeshes(gutteredNode(), provider)
 
-    const [lining, ...others] = new Set(liningOf(meshes).map((mesh) => mesh.material))
-    expect(others).toEqual([])
-    expect((lining as THREE.MeshStandardMaterial | undefined)?.color.getHex()).toBe(
-      new THREE.Color(LINING_PAINT_HEX).getHex(),
-    )
+    // Two liners are on this roof: a finished lining does not split by liner.
+    const linings = [...new Set(liningOf(meshes).map((mesh) => mesh.material))]
+    expect(linings).toHaveLength(2)
+    for (const lining of linings) {
+      expect((lining as THREE.MeshStandardMaterial).color.getHex()).toBe(
+        new THREE.Color(LINING_PAINT_HEX).getHex(),
+      )
+    }
     const trim = meshes.filter((mesh) => kindOf(mesh) === 'roof-trim')
     expect(trim.length).toBeGreaterThan(0)
     for (const mesh of trim) {
       expect(mesh.material).toBe(provider.material('trim', node.trimSurface))
-      expect(mesh.material).not.toBe(lining)
+      expect(linings).not.toContain(mesh.material)
     }
   })
 })
