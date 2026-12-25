@@ -210,6 +210,8 @@ export {
   PATTERN_RASTER_SIZE,
   rasterPattern,
 } from './patterns/pattern-raster'
+export type { PatternSwatchRaster, PatternSwatchSize } from './patterns/pattern-swatch'
+export { rasterPatternSwatch } from './patterns/pattern-swatch'
 export { resolvePeriod } from './architecture-era/resolve-period'
 export { resolveStyle } from './architecture-era/resolve-style'
 export type {
