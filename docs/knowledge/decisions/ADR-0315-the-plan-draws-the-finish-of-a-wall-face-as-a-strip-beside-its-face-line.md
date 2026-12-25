@@ -86,6 +86,14 @@ pass the limit that the inner line fails, and the strip would paint a wedge over
 the outside of such a corner the strip is square, like the wall. On the inside it starts where the
 two faces cross, because the partition stands inside the thick wall up to that point.
 
+That reason holds while the faces cross on the thick wall. Where a thin wall leaves the end of a
+thick one at a wide angle, such as a slight bend in a run of wall, the faces cross behind the
+square end of the thick wall, and the ground between that end and the crossing is open. The strip
+of the thin wall then starts where its face comes out of the end of the thick wall, so the thin
+wall has its finish along all of the face that shows. The outer line of the strip starts on the
+line of that end too, with one exception. An outer line that crosses the outer line of the thick
+wall ahead of the end starts at that crossing, so the two strips meet without a notch.
+
 ### 2. Each edge shows what its face draws
 
 The strip of an edge asks for the finish at the middle of that edge. In an outdoor face it is the
