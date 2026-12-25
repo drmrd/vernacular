@@ -365,6 +365,11 @@ An opening whose setting is absent gets a stone sill and lintel when the outdoor
 its center draws a registered cladding of `brick` or `stone`. A stored `none` or `stone` holds
 whatever the cladding is (#1651).
 
+Note, 2026-12-24:
+[[ADR-0310-an-opening-has-a-sill-setting-and-a-lintel-setting-and-masonry-cladding-makes-them-stone]]
+gives the sill and the lintel a setting each and adds two rules by the type of the opening. The
+rule for the default stands.
+
 ### 13. A construction profile suggests into the wall's own cladding
 
 When a command applies a profile, the exterior suggestion of ADR-0237 is copied into the

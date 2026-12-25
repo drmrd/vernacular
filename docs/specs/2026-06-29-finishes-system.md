@@ -1,9 +1,9 @@
 # Finishes system: floor, interior wall, and exterior wall finishes
 
 Status: ratified by the owner on 2026-08-14 (ADR-0130). The exterior section was settled on
-2026-12-24 (ADR-0296).
+2026-12-24 (ADR-0296), and its part on sills and lintels was refined the same day (ADR-0310).
 Epic: #208. Children: #377 (floor, done), #378 (interior wall), #379 (exterior wall types and cladding).
-Architecture decisions: ADR-0130, and ADR-0296 for exterior cladding.
+Architecture decisions: ADR-0130, ADR-0296 for exterior cladding, and ADR-0310 for sills and lintels.
 
 ## Purpose
 
@@ -1041,16 +1041,31 @@ the same list.
 
 ### Sills and lintels on openings (#1651)
 
-An opening gets a stone sill and lintel by default when the outdoor face that holds its center
-draws a registered cladding whose `material` is `brick` or `stone`. The face is found the way
-`exteriorWalls` assigns an opening to a run. What the face draws is the list above, so a brick
-story cladding counts and a wall with its own clapboard on that story does not.
+An opening has two settings, one for its sill and one for its lintel (ADR-0310). Each has three
+states: absent, `none`, and `stone`. Absent means "follow the cladding", so a plan from before
+the change opens unchanged and a window follows its wall when the wall is re-clad. A choice in
+the opening inspector stores `none` or `stone` for that part and holds whatever the cladding is.
 
-The setting on the opening has three states: absent, `none`, and `stone`. Absent means "follow
-the cladding", so a plan from before the change opens unchanged and a window follows its wall
-when the wall is re-clad. A choice in the opening inspector stores `none` or `stone` and holds
-whatever the cladding is. Siding, stucco, and an image texture give no default. Sizes come from
-the registry that #1651 adds and are not set here.
+A part that follows the cladding is stone when the outdoor face that holds the center of the
+opening draws a registered cladding whose `material` is `brick` or `stone`. The face is found
+the way `exteriorWalls` assigns an opening to a run. What the face draws is the list above, so a
+brick story cladding counts and a wall with its own clapboard on that story does not. Siding,
+stucco, and an image texture give no default.
+
+Two rules depend on the type of the opening. A door gets the lintel by default and no sill; a
+stored `stone` on its sill is drawn as a threshold stone. An opening with a curved head gets no
+lintel, stored or default, until arches exist.
+
+The stones are drawn on that one outdoor face. An opening with no outdoor face at its center
+draws none and keeps what is stored. A facet window of a bay follows the cladding of its facet
+and has no setting, because it is not stored.
+
+A stored `stone` may carry a height, a projection from the face, and an extension past each
+jamb. A size that is absent comes from the registry `core/registries/sills-and-lintels.ts`,
+which starts with a sill of 135 by 40 mm that runs 50 mm past each jamb and a lintel of 203 by
+20 mm that runs 100 mm past each jamb. ADR-0310 has the rules that cut a stone at a corner, at a
+neighbor opening, and at the top of the wall, and the list of what waits: brick arches, brick and
+wood sills, and a finish for the stones.
 
 ### The suggestion of a construction profile
 
