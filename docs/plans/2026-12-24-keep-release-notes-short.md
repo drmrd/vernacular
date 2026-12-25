@@ -317,7 +317,7 @@ export function defaultPublishDeps(input)
   1. Each command above with canned answers, and the values it gives back.
   2. While `runGh` runs the publish command, both files exist with the right text; afterward the scratch folder is gone, also when `runGh` throws.
   3. A draft release counts as not published. A `null` release and `null` object give `{ published: false, tagCommit: undefined }`.
-  4. A pull request that is not merged or does not exist throws `Pull request #12 is not merged`.
+  4. A pull request that is not merged throws `Pull request #12 is not merged`. For a number that no pull request has, `gh` exits 1, and its error passes through.
   5. If the first label command throws, the second does not run.
 - **RED cases, `releaseGit` with a real repository in a scratch folder:** a file at an older commit gives the older text; a missing file gives `undefined`; an unknown commit throws; a file of 2 MB comes back whole.
 - **RED cases, direct run:** a scratch git repository with the release files, and a scratch folder at the front of `PATH` with an executable `gh` (a small Node script that records its arguments and prints canned JSON).
