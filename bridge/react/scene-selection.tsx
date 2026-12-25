@@ -42,8 +42,9 @@ interface PointerSelectionDeps {
   perceivedColor?: PerceivedColorStore | null
 }
 
-// An outdoor face is picked as a region of its wall side, but a click makes the whole
-// side the paint target.
+// No control may store a paint entry for an outdoor face until the plan file format
+// describes its key (ADR-0296), so a click on one targets the whole side. The color sample
+// must name that same surface, or the readout hides.
 function wholeSideOfOutdoorFace(surface: SurfaceRef): SurfaceRef {
   if (surface.kind !== 'wall-face' || surface.region !== 'exterior') return surface
   return { kind: 'wall-face', wallId: surface.wallId, side: surface.side }
