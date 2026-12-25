@@ -37,15 +37,30 @@ function useCoordinateDraft(stored: number | undefined) {
   const [error, setError] = useErrorUntilFollow(followCount)
   // The stored number stands while its own text is shown: a tiny one is written with an exponent,
   // which a typed coordinate cannot have.
-  const degrees = draft.text === shown ? stored : parseCoordinate(draft.text)
-  return { ...draft, degrees, error: degrees === undefined ? error : null, setError }
+  const showsStored = draft.text === shown
+  const degrees = showsStored ? stored : parseCoordinate(draft.text)
+  const endEdit = () => {
+    draft.settle()
+    setError(null)
+  }
+  const shownError = degrees === undefined ? error : null
+  return { ...draft, showsStored, degrees, error: shownError, setError, endEdit }
 }
 
 type CoordinateDraft = ReturnType<typeof useCoordinateDraft>
 
+function LocationRefusal({ message }: { message: string }) {
+  return (
+    <p className="ds-field__hint" role="alert">
+      {message}
+    </p>
+  )
+}
+
 /**
  * Latitude and longitude are one value of the site, so they are sent together, once both can be
- * read. Until then the edits stay pending, and leaving either field judges its text again.
+ * read. Until then the edits stay pending, and leaving either field judges its text again. Typing
+ * both back to their stored text ends the edits.
  */
 function LocationFields({ site, dispatch }: SiteFieldProps) {
   const latitude = useCoordinateDraft(site.latLong?.latitude)
@@ -54,8 +69,13 @@ function LocationFields({ site, dispatch }: SiteFieldProps) {
 
   const commit = (field: CoordinateDraft) => {
     if (!latitude.edited && !longitude.edited) return
-    field.setError(field.degrees === undefined ? COORDINATE_HINT : null)
     setRefusal(null)
+    if (latitude.showsStored && longitude.showsStored) {
+      latitude.endEdit()
+      longitude.endEdit()
+      return
+    }
+    field.setError(field.degrees === undefined ? COORDINATE_HINT : null)
     if (latitude.degrees === undefined || longitude.degrees === undefined) return
     const location = { latitude: latitude.degrees, longitude: longitude.degrees }
     if (!isSiteLocation(location, site.latLong)) {
@@ -77,11 +97,7 @@ function LocationFields({ site, dispatch }: SiteFieldProps) {
     <>
       <SiteTextField label="Latitude" {...fieldProps(latitude)} />
       <SiteTextField label="Longitude" {...fieldProps(longitude)} />
-      {refusal !== null ? (
-        <p className="ds-field__hint" role="alert">
-          {refusal}
-        </p>
-      ) : null}
+      {refusal !== null ? <LocationRefusal message={refusal} /> : null}
     </>
   )
 }
@@ -98,11 +114,12 @@ function NorthBearingField({ site, dispatch }: SiteFieldProps) {
 }
 
 function TimezoneField({ site, dispatch }: SiteFieldProps) {
-  const { text, edited, typeText, settle } = useFollowingText(site.timezone ?? '')
+  const stored = site.timezone ?? ''
+  const { text, edited, typeText, settle } = useFollowingText(stored)
   const commit = () => {
     if (!edited) return
     settle()
-    dispatch(setSiteTimezone(text))
+    if (text !== stored) dispatch(setSiteTimezone(text))
   }
   return <SiteTextField label="Timezone" text={text} onType={typeText} onCommit={commit} />
 }
