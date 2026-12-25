@@ -1,4 +1,4 @@
-import type { ElementRef, Point } from '../../core'
+import { sameElement, type ElementRef, type Point } from '../../core'
 import { planHitTest, type PlanSelectables } from './plan-hit-test'
 
 /** Where a pointer is on the plan, and how far around it an element is caught, in millimeters. */
@@ -22,4 +22,14 @@ export function planClickTarget(
   catchMm: number,
 ): ElementRef | null {
   return planHitTest(selectables, world, catchMm)
+}
+
+/** True when a click at the point selects the element. */
+export function isClickTarget(
+  clickTargetAt: ClickTargetAt,
+  element: ElementRef,
+  point: Point,
+): boolean {
+  const target = clickTargetAt(point)
+  return target !== null && sameElement(target, element)
 }

@@ -1,7 +1,7 @@
-import { sameElement, type Point, type StairSceneNode } from '../../core'
+import type { Point, StairSceneNode } from '../../core'
 import type { EditorSession } from '../../bridge'
 import { stairMoveCommand } from './move-stair'
-import type { ClickTargetAt } from './plan-click-target'
+import { isClickTarget, type ClickTargetAt } from './plan-click-target'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -32,9 +32,9 @@ function stairStep(drag: StairDrag, at: Point): DragStep<StairDrag> {
 }
 
 /**
- * The footprint drag of the single selected stair under the select tool: a press that a
- * click would give to it takes it, each step moves the run in the session by the cursor's displacement from
- * the grab point, and the release commits the move as one undo step.
+ * The footprint drag of the single selected stair under the select tool: a press takes it when a
+ * click there would select it, each step moves the run in the session by the cursor's displacement
+ * from the grab point, and the release commits the move as one undo step.
  */
 export function useStairEditing(deps: StairEditingDeps): PlanDragHandlers {
   const { session, selectedStair, clickTargetAt, viewport, scope } = deps
@@ -43,12 +43,10 @@ export function useStairEditing(deps: StairEditingDeps): PlanDragHandlers {
     description: DESCRIPTION,
     viewport,
     scope,
-    grab: (press) => {
-      const target = clickTargetAt(press)
-      return selectedStair && target && sameElement(target, selectedStair.element)
+    grab: (press) =>
+      selectedStair && isClickTarget(clickTargetAt, selectedStair.element, press)
         ? { stair: selectedStair, grab: press }
-        : null
-    },
+        : null,
     step: stairStep,
   }).handlers
 }

@@ -3,7 +3,6 @@ import {
   drawnBays,
   keptOnHostWall,
   moveOpening,
-  sameElement,
   type Bay,
   type Opening,
   type OpeningSceneNode,
@@ -14,7 +13,7 @@ import {
 import type { EditorSession } from '../../bridge'
 import { rawOpeningId } from './opening-geometry'
 import { openingDragPosition } from './opening-drag'
-import type { ClickTargetAt } from './plan-click-target'
+import { isClickTarget, type ClickTargetAt } from './plan-click-target'
 import { useDragRefusal } from './use-drag-refusal'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragScope, type DragStep } from './use-transaction-drag'
@@ -75,8 +74,8 @@ function moveStep(target: MoveTarget, world: Point): DragStep<MoveTarget> {
 }
 
 /**
- * The footprint drag of the single selected opening under the select tool: a press that a
- * click would give to it takes it, each step moves it along its wall in the session, and the release
+ * The footprint drag of the single selected opening under the select tool: a press takes it when
+ * a click there would select it, each step moves it along its wall in the session, and the release
  * commits the move as one undo step. A step that a rule refuses says why over the plan.
  */
 export function useOpeningEditing({
@@ -92,12 +91,10 @@ export function useOpeningEditing({
     viewport,
     scope,
     // The press finds the document as committed, so the clamp holds against it for the whole drag.
-    grab: (press) => {
-      const target = clickTargetAt(press)
-      return selectedOpening && target && sameElement(target, selectedOpening.element)
+    grab: (press) =>
+      selectedOpening && isClickTarget(clickTargetAt, selectedOpening.element, press)
         ? resolveMoveTarget(session.getProject(), selectedOpening)
-        : null
-    },
+        : null,
     step: moveStep,
     ...useDragRefusal(),
   }).handlers

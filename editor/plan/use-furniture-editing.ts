@@ -1,13 +1,7 @@
-import {
-  FURNITURE_KIND_ID,
-  moveFurniture,
-  sameElement,
-  type FurnitureInstance,
-  type Point,
-} from '../../core'
+import { FURNITURE_KIND_ID, moveFurniture, type FurnitureInstance, type Point } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import type { ClickTargetAt } from './plan-click-target'
+import { isClickTarget, type ClickTargetAt } from './plan-click-target'
 import type { PlanDragHandlers } from './use-plan-drag'
 import { useTransactionDrag, type DragStep } from './use-transaction-drag'
 import type { Viewport } from './viewport'
@@ -45,9 +39,9 @@ function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
 }
 
 /**
- * The footprint drag of the single selected furniture under the select tool: a press that
- * a click would give to it takes it, each step moves the instance in the session by the cursor's displacement
- * from the grab point, and the release commits the move as one undo step.
+ * The footprint drag of the single selected furniture under the select tool: a press takes it
+ * when a click there would select it, each step moves the instance in the session by the cursor's
+ * displacement from the grab point, and the release commits the move as one undo step.
  */
 export function useFurnitureEditing(deps: FurnitureEditingDeps): PlanDragHandlers {
   const { session, selectedFurniture, clickTargetAt, activeFloorId, tool, viewport } = deps
@@ -64,14 +58,11 @@ export function useFurnitureEditing(deps: FurnitureEditingDeps): PlanDragHandler
     description: DESCRIPTION,
     viewport,
     scope: { tool, activeFloorId },
-    grab: (press) => {
-      const target = clickTargetAt(press)
-      return selectedFurniture &&
-        target &&
-        sameElement(target, { kind: FURNITURE_KIND_ID, id: selectedFurniture.id })
+    grab: (press) =>
+      selectedFurniture &&
+      isClickTarget(clickTargetAt, { kind: FURNITURE_KIND_ID, id: selectedFurniture.id }, press)
         ? { instance: selectedFurniture, grab: press }
-        : null
-    },
+        : null,
     step,
   }).handlers
 }

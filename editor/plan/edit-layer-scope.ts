@@ -14,7 +14,7 @@ interface LayeredKind {
   /** The scene graph collection of the kind. */
   readonly collection: 'walls' | 'rooms' | 'openings' | 'furniture' | 'dimensions'
   /** The one layer, besides `'all'`, that the kind is on. */
-  readonly layer: EditLayer
+  readonly layer: Exclude<EditLayer, 'all'>
 }
 
 /** The kinds that the edit layers divide among them. Every other kind is on every layer. */
