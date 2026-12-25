@@ -1,16 +1,28 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileSystemDirectory } from './fs/file-system-directory'
 import { fakeFileSystemRoot } from './fs/fake-file-system-root-test-support'
-import { createOpfsProjectStorage } from './project-storage'
+import { IndexedDbProjectStore } from './indexeddb/indexeddb-project-store'
+import {
+  clearFileSystemUse,
+  plantFileSystemUse,
+  storedFileSystemUse,
+} from './opfs/file-system-use-test-support'
+import { createFallbackProjectStorage, createOpfsProjectStorage } from './project-storage'
+import { InMemoryProjectIndex } from './project-index/in-memory-project-index'
 import { projectNamed } from './project-storage-test-support'
 
 const DATABASE = 'vernacular'
 /** How long a start waits for an answer of IndexedDB. */
 const OPEN_WAIT_MILLISECONDS = 3000
 
+beforeEach(() => {
+  clearFileSystemUse()
+})
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
+  clearFileSystemUse()
 })
 
 function refusedOpen() {
@@ -110,4 +122,46 @@ describe('createOpfsProjectStorage where the other store does not open', () => {
     expect(open).toHaveBeenCalled()
     expect(overFake.storage.store.mayMissProjects).toBe(true)
   })
+})
+
+describe('createOpfsProjectStorage and the mark of the file system', () => {
+  it.each([undefined, 'never-used'] as const)(
+    'notes that the file system is used, where the mark was %s',
+    async (earlier) => {
+      if (earlier !== undefined) plantFileSystemUse(earlier)
+      vi.stubGlobal('indexedDB', undefined)
+
+      await storageOverFake()
+
+      expect(storedFileSystemUse()).toBe('used')
+    },
+  )
+
+  it('notes the use also when the other store cannot be listed', async () => {
+    vi.stubGlobal('indexedDB', { open: refusedOpen() })
+
+    const overFake = await storageOverFake()
+
+    expect(overFake.storage.store.mayMissProjects).toBe(true)
+    expect(storedFileSystemUse()).toBe('used')
+  })
+})
+
+describe('createFallbackProjectStorage', () => {
+  it.each([
+    ['used', true],
+    ['never-used', false],
+  ] as const)(
+    'gives the IndexedDB pair, which after a mark of %s may miss projects: %s',
+    async (use, mayMiss) => {
+      plantFileSystemUse(use)
+      vi.stubGlobal('indexedDB', {})
+
+      const storage = await createFallbackProjectStorage(new InMemoryProjectIndex())
+
+      expect(storage.store).toBeInstanceOf(IndexedDbProjectStore)
+      expect(storage.assets).toBeDefined()
+      expect(storage.store.mayMissProjects).toBe(mayMiss)
+    },
+  )
 })

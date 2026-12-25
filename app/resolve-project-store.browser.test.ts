@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyProject } from '../core'
+import { InMemoryProjectIndex } from '../storage'
 import type { ProjectStorage } from '../storage'
 import {
   clearProjectStores,
@@ -7,6 +8,7 @@ import {
   refuseOriginPrivateFileSystem,
   seedNewerProjectDatabase,
 } from '../storage/browser-storage-test-support'
+import { clearFileSystemUse } from '../storage/opfs/file-system-use-test-support'
 import { addressFor, parseAddress } from './address'
 import { resolveProjectStorage } from './resolve-project-store'
 
@@ -19,16 +21,24 @@ const STORED = {
   assetHashes: [ASSET_HASH],
 }
 
-beforeEach(() => clearProjectStores(STORED))
-
-afterEach(async () => {
-  vi.restoreAllMocks()
+beforeEach(async () => {
+  clearFileSystemUse()
   await clearProjectStores(STORED)
 })
 
+afterEach(async () => {
+  vi.restoreAllMocks()
+  clearFileSystemUse()
+  await clearProjectStores(STORED)
+})
+
+function start(): Promise<ProjectStorage> {
+  return resolveProjectStorage(new InMemoryProjectIndex())
+}
+
 async function startWithoutTheFileSystem(): Promise<ProjectStorage> {
   const refusal = refuseOriginPrivateFileSystem()
-  const storage = await resolveProjectStorage()
+  const storage = await start()
   refusal.mockRestore()
   return storage
 }
@@ -49,12 +59,12 @@ async function nameOf(storage: ProjectStorage, id: string): Promise<string | und
 
 describe('starts on the two stores of one browser', () => {
   it('lists and opens what a start without the file system stored, with its asset', async () => {
-    await save(await resolveProjectStorage(), FIRST_ID, 'First house')
+    await save(await start(), FIRST_ID, 'First house')
     const second = await startWithoutTheFileSystem()
     await save(second, SECOND_ID, 'Second house')
     await second.assets.put(ASSET_HASH, ASSET_BYTES)
 
-    const third = await resolveProjectStorage()
+    const third = await start()
 
     expect(await listedIds(third)).toEqual(expect.arrayContaining([FIRST_ID, SECOND_ID]))
     expect(await nameOf(third, FIRST_ID)).toBe('First house')
@@ -64,10 +74,10 @@ describe('starts on the two stores of one browser', () => {
   })
 
   it('gives each of two projects with one id an address that leads back to it', async () => {
-    await save(await resolveProjectStorage(), 'current', 'File house')
+    await save(await start(), 'current', 'File house')
     await save(await startWithoutTheFileSystem(), 'current', 'Database house')
 
-    const storage = await resolveProjectStorage()
+    const storage = await start()
     const ids = await listedIds(storage)
 
     expect(ids).toEqual(expect.arrayContaining(['current', 'current-other-store']))
@@ -82,7 +92,7 @@ describe('starts on the two stores of one browser', () => {
 
 describe('a start on the file system beside the database', () => {
   it('creates no database of projects where there is none, and misses nothing', async () => {
-    const storage = await resolveProjectStorage()
+    const storage = await start()
     await save(storage, FIRST_ID, 'First house')
 
     expect(await listedIds(storage)).toContain(FIRST_ID)
@@ -93,7 +103,7 @@ describe('a start on the file system beside the database', () => {
   it('works on the file system alone, and says so, when the database cannot be listed', async () => {
     await seedNewerProjectDatabase()
 
-    const storage = await resolveProjectStorage()
+    const storage = await start()
     await save(storage, FIRST_ID, 'First house')
 
     expect(await nameOf(storage, FIRST_ID)).toBe('First house')

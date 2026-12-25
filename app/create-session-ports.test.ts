@@ -56,6 +56,12 @@ describe('the ports that the builder gives', () => {
     expect(hasSwitchedToMemory(ports.index)).toBe(true)
   })
 
+  it('the lookup of the storage gets the index that the durable ports hold', async () => {
+    const { ports } = await createSessionPorts()
+
+    expect(resolveProjectStorage).toHaveBeenLastCalledWith(ports.index)
+  })
+
   it('rejects when the lookup of the storage rejects', async () => {
     const failure = new Error('no storage backend')
     vi.mocked(resolveProjectStorage).mockRejectedValueOnce(failure)

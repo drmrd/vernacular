@@ -3,7 +3,10 @@ import { readProject, storeOver } from './documents/document-store-test-kit'
 import { fakeFileSystemRoot } from './fs/fake-file-system-root-test-support'
 import { FileSystemDirectory } from './fs/file-system-directory'
 import { InMemoryDirectory } from './fs/in-memory-directory'
-import { createOpfsProjectStorage } from './project-storage'
+import { clearFileSystemUse, storedFileSystemUse } from './opfs/file-system-use-test-support'
+import { InMemoryProjectIndex } from './project-index/in-memory-project-index'
+import { sampleRecord } from './project-index/project-record-test-kit'
+import { createFallbackProjectStorage, createOpfsProjectStorage } from './project-storage'
 import { projectNamed } from './project-storage-test-support'
 
 /** The files of the IndexedDB database, in memory, as jsdom has no IndexedDB. */
@@ -29,6 +32,7 @@ const ASSET_BYTES = Uint8Array.of(4, 5, 6)
 let other = new InMemoryDirectory()
 
 beforeEach(async () => {
+  clearFileSystemUse()
   other = new InMemoryDirectory()
   database.files = other
   database.opened.length = 0
@@ -40,6 +44,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  clearFileSystemUse()
 })
 
 describe('createOpfsProjectStorage where the browser has a database of projects', () => {
@@ -66,5 +71,30 @@ describe('createOpfsProjectStorage where the browser has a database of projects'
     const files = new FileSystemDirectory(root.handle)
     expect(await files.readFile(`assets/${NEW_HASH}`)).toEqual(ASSET_BYTES)
     expect(await other.readFile(`assets/${NEW_HASH}`)).toBeUndefined()
+  })
+})
+
+/** A start whose probe of the file system failed, with an index that names these projects. */
+async function fallbackStartWithRecords(...ids: string[]) {
+  const index = new InMemoryProjectIndex()
+  for (const id of ids) await index.put(sampleRecord({ id }))
+  return createFallbackProjectStorage(index)
+}
+
+describe('createFallbackProjectStorage over the database of projects, with no mark', () => {
+  it('misses no project when the database lists all that the index names', async () => {
+    const { store, assets } = await fallbackStartWithRecords('old')
+
+    expect(store.mayMissProjects).toBe(false)
+    expect(storedFileSystemUse()).toBe('never-used')
+    expect((await store.list()).map((summary) => summary.id)).toEqual(['old'])
+    expect(await assets.get(ASSET_HASH)).toEqual(ASSET_BYTES)
+  })
+
+  it('may miss projects when the index names one that the database lacks', async () => {
+    const { store } = await fallbackStartWithRecords('old', 'on-the-file-system')
+
+    expect(store.mayMissProjects).toBe(true)
+    expect(storedFileSystemUse()).toBeUndefined()
   })
 })
