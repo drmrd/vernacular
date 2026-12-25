@@ -1,6 +1,7 @@
 import type { ProjectLockHold, ProjectSnapshots } from '../../storage'
 import { callGuardedAsync } from '../guarded-call'
 import type { SessionPorts } from '../ports'
+import { isUnreachable } from '../projects/reconcile-index'
 import { createDocumentHandle, type DocumentHandleParts } from './document-handle'
 import { recordFailedOpen } from './failed-open-record'
 import { findDocumentStore } from './find-document-store'
@@ -16,7 +17,7 @@ import { readForOpen, type ReadForOpen } from './read-for-open'
 import { setAsideRecoveredCopy } from './set-aside-recovered-copy'
 import { setAsideRefusedCopies } from './set-aside-refused-copies'
 import { markSession } from './session-mark'
-import { storageUnavailable } from './thrown-failures'
+import { storageUnavailable, UNREACHABLE_PROJECT } from './thrown-failures'
 
 type TakenLock = { readonly ok: true; readonly hold: ProjectLockHold } | OpenFailed
 
@@ -104,6 +105,28 @@ async function openUnderLock(parts: OpenParts): Promise<OpenResult> {
 }
 
 /**
+ * The failure to report for an open that failed. A project that was not found while the workspace
+ * may miss projects, and that has a record, is in a storage that did not answer. Never rejects.
+ */
+async function reportedFailure(
+  ports: SessionPorts,
+  request: OpenRequest,
+  failed: OpenFailed,
+): Promise<OpenFailed> {
+  const mayBeMissed = request.location.kind === 'workspace' && ports.workspace.mayMissProjects
+  if (failed.failure.kind !== 'not-found' || !mayBeMissed) {
+    return failed
+  }
+  try {
+    const record = await ports.index.get(request.id)
+    const unreachable = record !== undefined && (await isUnreachable(ports, record))
+    return unreachable ? storageUnavailable(UNREACHABLE_PROJECT) : failed
+  } catch (error) {
+    return storageUnavailable(error)
+  }
+}
+
+/**
  * Opens a project: finds its store, takes its lock, reads it, and builds its session and
  * autosave. Each failure is typed, a failure frees the lock it took, and the promise never
  * rejects. A stored project that did not open has that noted in its record, if it has one, before
@@ -131,12 +154,13 @@ export async function openDocumentHandle(
     records,
     ...options,
   })
-  if (!result.ok) {
-    if (result.failure.kind === 'did-not-open') {
-      await recordFailedOpen(ports, request.id, result.failure.decode)
-    }
-    // A release that fails goes to the console; the open still reports its own failure.
-    await callGuardedAsync(() => lock.hold.release())
+  if (result.ok) {
+    return result
   }
-  return result
+  if (result.failure.kind === 'did-not-open') {
+    await recordFailedOpen(ports, request.id, result.failure.decode)
+  }
+  // A release that fails goes to the console; the open still reports its own failure.
+  await callGuardedAsync(() => lock.hold.release())
+  return reportedFailure(ports, request, result)
 }

@@ -18,6 +18,10 @@ export function messageOf(error: unknown): string {
   return hasTextMessage(error) ? error.message : String(error)
 }
 
+/** Why a project with a record does not open and is not deleted while its storage does not answer. */
+export const UNREACHABLE_PROJECT =
+  'The storage that holds this project did not answer. Reload the page to try again.'
+
 /** A failure for a step whose storage did not answer. */
 export function storageUnavailable(error: unknown): ReadFailed {
   return { ok: false, failure: { kind: 'storage-unavailable', message: messageOf(error) } }

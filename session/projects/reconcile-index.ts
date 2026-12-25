@@ -114,12 +114,16 @@ async function putRecord(run: ReconcileRun, record: ProjectRecord): Promise<bool
  * Removes the workspace records whose project the listing lacks, and returns the folder records
  * among them, which stay. A workspace record belongs to a project that is gone, since a record is
  * written only after its project was stored. A folder record names a project in a folder, which
- * the listing of the store does not cover, so it is kept as it is.
+ * the listing of the store does not cover, so it is kept as it is. While the workspace may miss
+ * projects, an unlisted project may still be stored, so every record stays.
  */
 async function dropGoneRecords(
   run: ReconcileRun,
   unlisted: readonly ProjectRecord[],
 ): Promise<ProjectRecord[]> {
+  if (run.ports.workspace.mayMissProjects) {
+    return [...unlisted]
+  }
   const gone = unlisted.filter((record) => record.location.kind === 'workspace')
   await Promise.all(gone.map((record) => removeRecord(run, record.id)))
   return unlisted.filter((record) => record.location.kind !== 'workspace')
@@ -160,6 +164,20 @@ async function recordOfListed(
   const put = putRecord(run, record).then((landed) => run.upgrade.notePut(record, landed))
   run.startedPuts.push(put)
   return record
+}
+
+/**
+ * Whether the record names a workspace project whose storage did not answer: the workspace may miss
+ * projects, and it does not hold this one or cannot tell. Never rejects.
+ */
+export async function isUnreachable(ports: SessionPorts, record: ProjectRecord): Promise<boolean> {
+  if (!ports.workspace.mayMissProjects || record.location.kind !== 'workspace') {
+    return false
+  }
+  return ports.workspace.holdsProject(record.id).then(
+    (held) => !held,
+    () => true,
+  )
 }
 
 /** Reads the index first, then lists the store, then drops, keeps, or rebuilds each record. */

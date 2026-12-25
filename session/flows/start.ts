@@ -3,7 +3,7 @@ import { newProjectId } from '../../storage'
 import type { ProjectRecord, RecoverableProject } from '../../storage'
 import type { OpenRequest } from '../handle/handle-types'
 import type { SessionPorts } from '../ports'
-import { reconcileIndex } from '../projects/reconcile-index'
+import { isUnreachable, reconcileIndex } from '../projects/reconcile-index'
 import { recentRecords } from '../projects/recent-records'
 
 const WORKSPACE: OpenRequest['location'] = { kind: 'workspace' }
@@ -56,7 +56,8 @@ async function newestNeverSavedProject(
  * latest record was not used after the project's newest snapshot; a tie, an absent
  * `lastUsedAt`, and an unparsable one all go to the never-saved project. Otherwise the latest
  * record opens, and with neither a record nor a never-saved project a new project under a new
- * id opens. The promise never rejects.
+ * id opens. A latest project whose storage did not answer is asked for without `create`, so no
+ * empty project takes its place. The promise never rejects.
  */
 export async function startProject(
   ports: SessionPorts,
@@ -72,6 +73,9 @@ export async function startProject(
   }
   if (latest.location.kind === 'folder') {
     return { id: latest.id, location: latest.location }
+  }
+  if (await isUnreachable(ports, latest)) {
+    return { id: latest.id, location: WORKSPACE }
   }
   return { id: latest.id, location: WORKSPACE, create }
 }
