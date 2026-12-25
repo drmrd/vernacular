@@ -22,7 +22,7 @@ const RULES_NO_CONTROL_CAN_BREAK: ReadonlyMap<RuleName, string> = new Map<RuleNa
   ['opening/not-on-floor', 'a control acts on an opening that is on the floor'],
 ])
 
-const WORD_BREAKS = /[\s,:;]+/
+const WORD_BREAKS = /[^\w-]+/
 /** An id of one letter cannot be told from a word of English, such as "a". */
 const SHORTEST_ID_TO_LOOK_FOR = 2
 
