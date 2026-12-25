@@ -58,14 +58,6 @@ function railPeriodLabel(period: string): string | undefined {
   return entry.approximateRange ? `${name}, ${entry.approximateRange}` : name
 }
 
-// The SiteEditor seeds its inputs at mount, so remount it (via key) whenever the persisted
-// site identity changes, for example after undo, so the fields reflect the model. The ground
-// level field follows the model through its props, so it stays out of the key: a commit there
-// must not remount the panel and drop focus or the picked unit.
-function siteEditorKey(site: Project['site']): string {
-  return JSON.stringify({ ...site, gradeElevation: undefined })
-}
-
 interface SiteRailSectionProps {
   site: Project['site']
   units: Project['meta']['units']
@@ -78,7 +70,7 @@ function SiteRailSection({ site, units, dispatch }: SiteRailSectionProps) {
   return (
     <section aria-label="Site">
       <SectionLabel>Site</SectionLabel>
-      <SiteEditor key={siteEditorKey(site)} site={site ?? {}} units={units} dispatch={dispatch} />
+      <SiteEditor site={site ?? {}} units={units} dispatch={dispatch} />
     </section>
   )
 }

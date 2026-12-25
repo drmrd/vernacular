@@ -4,6 +4,7 @@ import { useErrorUntilFollow } from '../elements/use-error-until-follow'
 import { useFollowingText } from '../elements/use-following-text'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEG_TO_RAD, formatDegrees } from './angles'
+import { SIGNED_PLAIN_DECIMAL } from './plain-decimal'
 import { commitRefusal, type CommitOutcome } from './rejection-message'
 import { useLiveEdit, type ApplyCommand } from './use-live-edit'
 import { useLiveEntry, type EntryReading, type LiveEntryEdit } from './use-live-entry'
@@ -31,7 +32,6 @@ export interface AngleFieldProps {
 }
 
 const REFUSED_ANGLE_HINT = 'Enter an angle in degrees, such as 45'
-const SIGNED_PLAIN_DECIMAL = /^-?(\d+\.?\d*|\.\d+)$/
 
 /** The angle in radians for the typed degrees, or undefined when the text is no plain decimal. */
 function angleOf(text: string): number | undefined {
