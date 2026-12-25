@@ -3,10 +3,17 @@ import { describe, expect, it } from 'vitest'
 import { deriveSceneGraph, surfaceKey } from '../../core'
 import { houseFloor, houseProject, southBay } from '../../core/bay/bay-house-test-support'
 import type { SurfaceImage, SurfaceImages } from '../materials/surface-image'
+import { drawnAt } from '../scene/room-band-wall-face-test-support'
 import { sceneOnce } from '../testing'
+import { withPaintEntries } from './scene-view-test-support'
 
 const FRONT_FACET = 'bay:bay-1:facet:1'
 const TILE_SIZE = { width: 600, height: 300 }
+
+// The front facet runs from (3400, -600) to (4600, -600), and this looks at it from outdoors.
+const ONTO_THE_FRONT_FACET = { from: { x: 4000, y: -2000 }, to: { x: 4000, y: -600 } }
+// The window of the facet starts higher than this.
+const BELOW_THE_SILL_MM = 200
 
 function imageOf(texture: THREE.Texture): SurfaceImage {
   return { appearance: { texture, tileSize: TILE_SIZE }, rotationDeg: 0 }
@@ -35,7 +42,7 @@ function wallShows(root: THREE.Object3D, nodeId: string, texture: THREE.Texture)
 
 function sceneWith(images: SurfaceImages): THREE.Object3D {
   const graph = deriveSceneGraph(houseProject(houseFloor([southBay()])))
-  return sceneOnce(graph, { paint: {}, images }).root
+  return sceneOnce(graph, withPaintEntries(images)).root
 }
 
 describe('an image painted on a face of a bay facet', () => {
@@ -45,6 +52,8 @@ describe('an image painted on a face of a bay facet', () => {
     const root = sceneWith(imagesOnWall(FRONT_FACET, texture))
 
     expect(wallShows(root, `wall:${FRONT_FACET}`, texture)).toBe(true)
+    root.updateMatrixWorld(true)
+    expect(drawnAt(root, ONTO_THE_FRONT_FACET, BELOW_THE_SILL_MM).material.map).toBe(texture)
   })
 
   it('shows on no other facet and on no drawn wall', () => {
