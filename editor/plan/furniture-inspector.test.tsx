@@ -25,9 +25,8 @@ const METRIC_ASSUMED_UNIT = 'm' as const
 
 const NEW_NAME = 'Reading Chair'
 const NEW_ANGLE = '45'
-const EXPECTED_ANGLE_RADIANS = (45 * Math.PI) / 180
-const QUARTER_TURN_RADIANS = Math.PI / 2
-const QUARTER_TURN_DEGREES = '90'
+const EXPECTED_ANGLE_DEGREES = 45
+const QUARTER_TURN_DEGREES = 90
 const NEW_WIDTH_ENTRY = '0.8'
 const EXPECTED_NEW_WIDTH_MM = parseLength(NEW_WIDTH_ENTRY, {
   assumeUnit: METRIC_ASSUMED_UNIT,
@@ -75,7 +74,7 @@ describe('FurnitureInspector', () => {
     expect(command).toBeDefined()
     expect(command?.params.floorId).toBe(FLOOR_ID)
     expect(command?.params.furnitureId).toBe(FURNITURE_ID)
-    expect(command?.params.rotation).toBeCloseTo(EXPECTED_ANGLE_RADIANS, 10)
+    expect(command?.params.rotation).toBe(EXPECTED_ANGLE_DEGREES)
   })
 
   it('dispatches setFurnitureName with the typed name when the name is committed on blur', async () => {
@@ -111,14 +110,13 @@ describe('FurnitureInspector', () => {
     expect(command).toBeDefined()
     expect(command?.params.floorId).toBe(FLOOR_ID)
     expect(command?.params.furnitureId).toBe(FURNITURE_ID)
-    expect(command?.params.rotation).toBeCloseTo(EXPECTED_ANGLE_RADIANS, 10)
+    expect(command?.params.rotation).toBe(EXPECTED_ANGLE_DEGREES)
   })
 
-  it('shows the furniture rotation converted to degrees in the Angle field', () => {
-    renderInspector(vi.fn(), { rotation: QUARTER_TURN_RADIANS })
+  it('shows the furniture rotation, stored in degrees, in the Angle field', () => {
+    renderInspector(vi.fn(), { rotation: QUARTER_TURN_DEGREES })
 
-    const angleInput = screen.getByLabelText('Angle (deg)') as HTMLInputElement
-    expect(angleInput.value).toBe(QUARTER_TURN_DEGREES)
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue(String(QUARTER_TURN_DEGREES))
   })
 })
 

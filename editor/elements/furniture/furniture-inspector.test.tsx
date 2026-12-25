@@ -36,9 +36,10 @@ function projectOn(floors: { id: string; furniture: FurnitureInstance[] }[]): Pr
   return project
 }
 
-function renderPieceOnGround() {
+function renderPieceOnGround(rotation?: number) {
+  const piece = buildFurniture({ name: 'Chair', ...(rotation === undefined ? {} : { rotation }) })
   return renderElementInspector(furnitureEditor, {
-    project: projectOn([{ id: 'g', furniture: [buildFurniture({ name: 'Chair' })] }]),
+    project: projectOn([{ id: 'g', furniture: [piece] }]),
     element: FURNITURE_REF,
   })
 }
@@ -140,5 +141,35 @@ describe('Furniture editor inspector section', () => {
 
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Fit' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Furniture editor angle, in degrees', () => {
+  it.each([90, 30, -45, 22.5])(
+    'turns the piece by exactly the %s degrees typed in the angle field',
+    async (degrees) => {
+      const user = userEvent.setup()
+      const { session } = renderPieceOnGround()
+
+      const field = screen.getByLabelText('Angle (deg)')
+      await user.clear(field)
+      await user.type(field, `${degrees}{Enter}`)
+
+      expect(session.getProject().floors[0]?.furniture?.[0]?.rotation).toBe(degrees)
+    },
+  )
+
+  it('shows in degrees the angle that a turn command gives the piece', () => {
+    const { session } = renderPieceOnGround()
+
+    act(() => session.dispatch(rotateFurniture('g', FURNITURE_ID, QUARTER_TURN_DEGREES)))
+
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('90')
+  })
+
+  it('shows the angle of a piece that is already turned, in degrees', () => {
+    renderPieceOnGround(15)
+
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('15')
   })
 })
