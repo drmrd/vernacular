@@ -1,9 +1,10 @@
 import { useState, type InputHTMLAttributes } from 'react'
-import { formatEntryMagnitude, parseLength, type AssumedUnit, type UnitSystem } from '../../core'
+import { parseLength, type AssumedUnit, type UnitSystem } from '../../core'
 import { isComposingKey } from '../design-system'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import { commitRefusal, rejectionMessage, type CommitOutcome } from './rejection-message'
+import { entryText, useEntryDraft } from './use-length-draft'
 import {
   useLiveEntry,
   type EntryReading,
@@ -104,46 +105,6 @@ function settledUnlessRefused(outcome: CommitOutcome, settle: () => void): Commi
   return outcome
 }
 
-function entryText(mm: number | undefined, unit: AssumedUnit): string {
-  return mm === undefined ? '' : formatEntryMagnitude(mm, unit)
-}
-
-// The text of the field. A unit change writes a typed length again in the new unit, which can round
-// it, so the exact length stands beside that text until the text changes or is applied.
-interface HeldText {
-  text: string
-  exactMm?: number
-}
-
-// Holds the text, whether it is an edit that has not ended, and the error that stands under it.
-function useEntryDraft(firstText: string) {
-  const [held, setHeld] = useState<HeldText>({ text: firstText })
-  const [edited, setEdited] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  return {
-    ...held,
-    edited,
-    error,
-    setError,
-    settle: () => setEdited(false),
-    showText: (text: string) => {
-      setHeld({ text })
-      setError(null)
-      setEdited(false)
-    },
-    typeText: (text: string) => {
-      setHeld({ text })
-      setEdited(true)
-    },
-    rewriteLength: (mm: number, unit: AssumedUnit) =>
-      setHeld({ text: entryText(mm, unit), exactMm: mm }),
-    settleApplied: () => {
-      setHeld({ text: held.text })
-      setEdited(false)
-    },
-  }
-}
-
 // Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
 // undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
 // selected entry unit. A field that turns read-only shows its value and drops the edit.
@@ -238,8 +199,8 @@ function rewriteInUnit(entry: TextInUnit, unit: AssumedUnit): void {
   else entry.rewriteLength(mm, unit)
 }
 
-// Drives the editable text and selected entry unit. A unit change sends nothing. In a live field the
-// value is applied already, so the change ends the edit like a blur.
+// Drives the editable text and selected entry unit. In a committing field a unit change sends
+// nothing. In a live field it applies what the field still holds back and ends the edit.
 export function useLengthEntry(
   system: UnitSystem,
   valueMm: number | undefined,

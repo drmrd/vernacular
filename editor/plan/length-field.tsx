@@ -81,7 +81,8 @@ export function LengthField(props: LengthFieldProps): ReactElement {
   const inputRef = useRef<HTMLInputElement>(null)
 
   // A press on the units must not take the focus from the input: that blur would apply the entry
-  // before the unit changes. A live field has applied its value, so its blur only ends the edit.
+  // before the unit changes. In a live field that blur is harmless: it applies what the field still
+  // holds back and ends the edit.
   function keepInputFocus(event: MouseEvent): void {
     const inputHasFocus = document.activeElement === inputRef.current
     if (!props.liveEdit && inputHasFocus) event.preventDefault()
