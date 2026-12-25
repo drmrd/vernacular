@@ -48,6 +48,11 @@ const EAST: WallSegment = {
   squareStart: true,
 }
 const FAR_UNCUT_WALL: WallSegment = { start: { x: -2000, z: 3000 }, end: { x: 2000, z: 3000 } }
+/**
+ * Where a walker coming down the middle of the doorway first touches the jamb
+ * corners, 200 across and 50 out: its radius of 250 reaches 150 further.
+ */
+const JAMB_CONTACT_Z_MM = 200
 
 describe('a squeeze past a jamb', () => {
   // The push off the later piece leaves the walker too near the earlier one.
@@ -61,7 +66,7 @@ describe('a squeeze past a jamb', () => {
       { segments: [...pieces, FAR_UNCUT_WALL], radius: RADIUS_MM },
     )
 
-    expect(reached.z).toBeGreaterThan(50)
+    expect(reached.z).toBeGreaterThanOrEqual(JAMB_CONTACT_Z_MM)
   })
 
   // Seven steps of 100 lead from the start to the end between the walls.
