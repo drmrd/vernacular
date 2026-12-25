@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearBrowserNotes } from './browser-notes-test-support'
 import { readProject, storeOver } from './documents/document-store-test-kit'
 import { fakeFileSystemRoot } from './fs/fake-file-system-root-test-support'
 import { FileSystemDirectory } from './fs/file-system-directory'
 import { InMemoryDirectory } from './fs/in-memory-directory'
-import { clearFileSystemUse, storedFileSystemUse } from './opfs/file-system-use-test-support'
+import { storedFileSystemUse } from './opfs/file-system-use-test-support'
 import { InMemoryProjectIndex } from './project-index/in-memory-project-index'
 import { sampleRecord } from './project-index/project-record-test-kit'
 import { createFallbackProjectStorage, createOpfsProjectStorage } from './project-storage'
@@ -32,7 +33,7 @@ const ASSET_BYTES = Uint8Array.of(4, 5, 6)
 let other = new InMemoryDirectory()
 
 beforeEach(async () => {
-  clearFileSystemUse()
+  clearBrowserNotes()
   other = new InMemoryDirectory()
   database.files = other
   database.opened.length = 0
@@ -44,7 +45,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  clearFileSystemUse()
+  clearBrowserNotes()
 })
 
 describe('createOpfsProjectStorage where the browser has a database of projects', () => {

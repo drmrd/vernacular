@@ -4,14 +4,18 @@ import {
   garbleNotesBesideTheMark,
   loseNotesBesideTheMark,
   refuseNoteReadsBesideTheMark,
+  refuseNoteWritesBesideTheMark,
 } from '../../storage/browser-notes-test-support'
 import { sampleRecord } from '../../storage/project-index/project-record-test-kit'
-import { storedName } from '../handle/handle-test-kit'
+import { openOrThrow, storedName, workspaceRequest } from '../handle/handle-test-kit'
+import { deleteProject } from './delete-project'
+import { EMPTY_LIBRARY } from './delete-project-test-kit'
 import {
   DATABASE_NAME,
   FILE_NAME,
   PLAIN_ID,
   browserWithOneIdTwice,
+  cardsOf,
   deleteCard,
   storeNamed,
   twoStoreBrowser,
@@ -35,7 +39,10 @@ describe('a start without the file system that cannot read which names are secon
   it.each([
     ['is missing', loseNotesBesideTheMark],
     ['cannot be read', refuseNoteReadsBesideTheMark],
-    ['holds other text', garbleNotesBesideTheMark],
+    ['holds other text', () => garbleNotesBesideTheMark('{ not a note')],
+    ['holds null', () => garbleNotesBesideTheMark('null')],
+    ['holds a list', () => garbleNotesBesideTheMark('[]')],
+    ['holds a name that is no text', () => garbleNotesBesideTheMark(`{"${PLAIN_ID}":5}`)],
   ])('deletes nothing under the plain id when the note %s', async (_, harmTheNote) => {
     const browser = await browserWithOneIdTwice()
     await browser.goodStart()
@@ -45,6 +52,36 @@ describe('a start without the file system that cannot read which names are secon
 
     expect(result).toMatchObject(REFUSED)
     expect(await storedName(browser.inDatabase, PLAIN_ID)).toBe(DATABASE_NAME)
+  })
+
+  it('deletes nothing under the plain id when a newer note was refused', async () => {
+    const browser = twoStoreBrowser()
+    await storeNamed(browser.onFileSystem, PLAIN_ID, FILE_NAME)
+    const first = await browser.goodStart()
+    await storeNamed(browser.inDatabase, PLAIN_ID, DATABASE_NAME)
+    refuseNoteWritesBesideTheMark()
+    await cardsOf(first)
+
+    const result = await deleteCard(await browser.fallbackStart(), PLAIN_ID)
+
+    expect(result).toMatchObject(REFUSED)
+    expect(await storedName(browser.inDatabase, PLAIN_ID)).toBe(DATABASE_NAME)
+  })
+
+  it('does not delete the plain id when it is the open project of this tab', async () => {
+    const browser = await browserWithOneIdTwice()
+    await browser.goodStart()
+    loseNotesBesideTheMark()
+    const fallback = await browser.fallbackStart()
+    const open = await openOrThrow(fallback, workspaceRequest(PLAIN_ID))
+
+    const request = { id: PLAIN_ID, libraryHashes: EMPTY_LIBRARY }
+    const result = await deleteProject(fallback, open, request)
+
+    expect(result).toMatchObject({ ...REFUSED, currentClosed: false })
+    expect(await storedName(browser.inDatabase, PLAIN_ID)).toBe(DATABASE_NAME)
+    expect(await open.save()).toMatchObject({ ok: true })
+    await open.close()
   })
 })
 

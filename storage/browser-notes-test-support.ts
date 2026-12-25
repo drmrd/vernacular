@@ -21,9 +21,20 @@ export function loseNotesBesideTheMark(): void {
   for (const key of otherKeys()) localStorage.removeItem(key)
 }
 
-/** Every note but the mark of the file system holds text that the application never wrote. */
-export function garbleNotesBesideTheMark(): void {
-  for (const key of otherKeys()) localStorage.setItem(key, '{ not a note')
+/** Every note but the mark of the file system holds `text`, which the application never wrote. */
+export function garbleNotesBesideTheMark(text: string): void {
+  for (const key of otherKeys()) localStorage.setItem(key, text)
+}
+
+/** From now on the storage refuses to write any note but the mark of the file system. */
+export function refuseNoteWritesBesideTheMark(): void {
+  const write = Storage.prototype.setItem
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    if (key !== FILE_SYSTEM_USE_KEY) {
+      throw new DOMException('the storage is full', 'QuotaExceededError')
+    }
+    write.call(this, key, value)
+  })
 }
 
 /** From now on the storage refuses to read any note but the mark of the file system. */

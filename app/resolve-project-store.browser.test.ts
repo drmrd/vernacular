@@ -8,7 +8,7 @@ import {
   refuseOriginPrivateFileSystem,
   seedNewerProjectDatabase,
 } from '../storage/browser-storage-test-support'
-import { clearFileSystemUse } from '../storage/opfs/file-system-use-test-support'
+import { clearBrowserNotes } from '../storage/browser-notes-test-support'
 import { addressFor, parseAddress } from './address'
 import { resolveProjectStorage } from './resolve-project-store'
 
@@ -22,13 +22,13 @@ const STORED = {
 }
 
 beforeEach(async () => {
-  clearFileSystemUse()
+  clearBrowserNotes()
   await clearProjectStores(STORED)
 })
 
 afterEach(async () => {
   vi.restoreAllMocks()
-  clearFileSystemUse()
+  clearBrowserNotes()
   await clearProjectStores(STORED)
 })
 
@@ -87,6 +87,10 @@ describe('starts on the two stores of one browser', () => {
     }
     expect(await nameOf(storage, 'current')).toBe('File house')
     expect(await nameOf(storage, 'current-other-store')).toBe('Database house')
+
+    const fallback = await startWithoutTheFileSystem()
+    expect(await nameOf(fallback, 'current-other-store')).toBe('Database house')
+    expect(await listedIds(fallback)).not.toContain('current')
   })
 })
 

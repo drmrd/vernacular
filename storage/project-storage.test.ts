@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearBrowserNotes } from './browser-notes-test-support'
 import { FileSystemDirectory } from './fs/file-system-directory'
 import { fakeFileSystemRoot } from './fs/fake-file-system-root-test-support'
 import { IndexedDbProjectStore } from './indexeddb/indexeddb-project-store'
-import {
-  clearFileSystemUse,
-  plantFileSystemUse,
-  storedFileSystemUse,
-} from './opfs/file-system-use-test-support'
+import { plantFileSystemUse, storedFileSystemUse } from './opfs/file-system-use-test-support'
 import { createFallbackProjectStorage, createOpfsProjectStorage } from './project-storage'
 import { InMemoryProjectIndex } from './project-index/in-memory-project-index'
 import { projectNamed } from './project-storage-test-support'
@@ -16,13 +13,13 @@ const DATABASE = 'vernacular'
 const OPEN_WAIT_MILLISECONDS = 3000
 
 beforeEach(() => {
-  clearFileSystemUse()
+  clearBrowserNotes()
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
-  clearFileSystemUse()
+  clearBrowserNotes()
 })
 
 function refusedOpen() {

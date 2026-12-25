@@ -7,7 +7,7 @@ import {
   clearProjectStores,
   refuseOriginPrivateFileSystem,
 } from '../storage/browser-storage-test-support'
-import { clearFileSystemUse } from '../storage/opfs/file-system-use-test-support'
+import { clearBrowserNotes } from '../storage/browser-notes-test-support'
 import { contentHashOf, projectReferring } from '../storage/zip/zip-test-kit'
 import { createSessionPorts } from './create-session-ports'
 
@@ -15,7 +15,7 @@ const PROJECT_ID = 'host-without-file-system'
 const ASSET_BYTES = Uint8Array.of(4, 5, 6)
 
 async function clearStores(): Promise<void> {
-  clearFileSystemUse()
+  clearBrowserNotes()
   await clearProjectIndex()
   await clearProjectStores({ projectIds: [], assetHashes: [] })
 }
