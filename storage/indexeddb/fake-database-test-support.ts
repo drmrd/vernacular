@@ -110,7 +110,7 @@ export class FakeDatabase {
   openCount = 0
   putCount = 0
   /** When set, each following open fails with this error. */
-  openFailure: DOMException | undefined
+  openFailure: Error | undefined
   /** When set, each following connection is dead from the start. */
   newConnectionsAreDead = false
   /** When set, each following write aborts its transaction with this error. */

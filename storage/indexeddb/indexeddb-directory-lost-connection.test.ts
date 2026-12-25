@@ -25,17 +25,21 @@ describe('IndexedDbDirectory after the browser closes its connection', () => {
   })
 
   describeTheNextCalls()
+  describeAnotherTabThatAsksToClose()
   describeANewConnectionThatFailsToo()
   describeWhatIsLeftAlone()
 })
 
 function describeTheNextCalls(): void {
   it('writes and reads again once the browser reports the closed connection', async () => {
-    database.liveConnection.close()
-    database.liveConnection.report('close')
+    const closed = database.liveConnection
+    closed.close()
+    closed.report('close')
+    const transactionOfClosed = vi.spyOn(closed, 'transaction')
 
     await directory.writeFile(STORED_PATH, NEW_BYTES)
 
+    expect(transactionOfClosed).not.toHaveBeenCalled()
     expect(await directory.readFile(STORED_PATH)).toEqual(NEW_BYTES)
     expect(database.openCount).toBe(2)
   })
@@ -61,12 +65,24 @@ function describeTheNextCalls(): void {
   })
 }
 
+function describeAnotherTabThatAsksToClose(): void {
+  it('closes its connection when another tab asks and opens a new one at the next call', async () => {
+    const kept = database.liveConnection
+
+    kept.report('versionchange')
+
+    expect(kept.dead).toBe(true)
+    expect(await directory.readFile(STORED_PATH)).toEqual(STORED_BYTES)
+    expect(database.openCount).toBe(2)
+  })
+}
+
 function describeANewConnectionThatFailsToo(): void {
   it('rejects with the error of the new open and opens again at the next call', async () => {
     database.liveConnection.close()
-    database.openFailure = new DOMException('The database is broken.', 'UnknownError')
+    database.openFailure = new Error('The database is broken.')
 
-    await expect(directory.readFile(STORED_PATH)).rejects.toThrow('Failed to open IndexedDB')
+    await expect(directory.readFile(STORED_PATH)).rejects.toThrow('The database is broken.')
     expect(database.openCount).toBe(2)
 
     database.openFailure = undefined
@@ -90,16 +106,19 @@ function describeANewConnectionThatFailsToo(): void {
 }
 
 function describeWhatIsLeftAlone(): void {
-  it('does not repeat a write that fails because the storage is full', async () => {
-    const full = new DOMException('The storage is full.', 'QuotaExceededError')
-    database.writeFailure = full
-    const putsBefore = database.putCount
+  it.each(['QuotaExceededError', 'AbortError'])(
+    'does not repeat a write whose transaction aborts with %s',
+    async (name) => {
+      const failure = new DOMException('The write was aborted.', name)
+      database.writeFailure = failure
+      const putsBefore = database.putCount
 
-    await expect(directory.writeFile(STORED_PATH, NEW_BYTES)).rejects.toBe(full)
+      await expect(directory.writeFile(STORED_PATH, NEW_BYTES)).rejects.toBe(failure)
 
-    expect(database.putCount).toBe(putsBefore + 1)
-    expect(database.openCount).toBe(1)
-  })
+      expect(database.putCount).toBe(putsBefore + 1)
+      expect(database.openCount).toBe(1)
+    },
+  )
 
   it.each(['close', 'versionchange'])(
     'keeps the new connection when the old one reports %s late',
