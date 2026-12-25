@@ -13,18 +13,6 @@ function edgesOnSides(
 }
 
 // The edges of one side lie on one line, so the first edge gives its direction.
-function roofSideNames(
-  porch: Porch,
-  part: string,
-  northBearing: number | undefined,
-): ReadonlyMap<string, string> {
-  const sides = porchRoofSides(porch).flatMap(({ edgeIds: [id = ''] }) => {
-    const side = outlineEdgeFacing(porch.outline, id, northBearing)
-    return side === undefined ? [] : [{ id, side }]
-  })
-  return namesBySide(sides, part)
-}
-
 function openSideIds(porch: Porch): string[] {
   return porchRoofSides(porch).map(({ edgeIds: [id = ''] }) => id)
 }
@@ -43,7 +31,7 @@ export function porchRoofSideNames(
   porch: Porch,
   northBearing?: number,
 ): ReadonlyMap<string, string> {
-  return roofSideNames(porch, 'edge', northBearing)
+  return namesBySide(edgesOnSides(porch, openSideIds(porch), northBearing), 'edge')
 }
 
 /**
