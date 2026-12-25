@@ -1,4 +1,4 @@
-import { act, cleanup } from '@testing-library/react'
+import { act, cleanup, fireEvent } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Point } from '../../../core'
 import {
@@ -14,7 +14,7 @@ import {
 } from '../../../core/porch/porch-inside-corner-samples-test-support'
 import { turned } from '../../../core/porch/porch-outline-carried-over-test-support'
 import { liveRegionText } from '../roof/roof-tool-plan-test-support'
-import { holdOnHandle, sizeSentenceOf } from './porch-handle-keys-test-support'
+import { handleButton, holdOnHandle, sizeSentenceOf } from './porch-handle-keys-test-support'
 import { mountSelectedPorch } from './porch-steps-test-support'
 
 afterEach(cleanup)
@@ -37,8 +37,9 @@ const NEARER_THE_OTHER_ARM: Point = { x: -50, y: 5910 }
 /** Pixels per millimeter at which a handle is caught from 30 mm away. */
 const CLOSE_ZOOM = 0.4
 
-/** The proxy name of the bay front, without the porch's name. */
+/** The proxy names of the bay front and of the porch front east of it, without the porch's name. */
 const BAY_FRONT = 'South edge 2'
+const EAST_FRONT = 'South edge 3'
 const SHALLOW_BAY_FRONT_MM = -2800
 const PRESSES_THAT_FOLD_THE_SHALLOW_BAY = 2
 const FLIGHTS_ON_THE_FRONTS = FOUR_FLIGHTS.filter(({ edgeId }) => edgeId !== 'bay-west')
@@ -46,6 +47,12 @@ const FLIGHTS_ON_THE_FRONTS = FOUR_FLIGHTS.filter(({ edgeId }) => edgeId !== 'ba
 const FLIGHTS_ON_THE_FRONT_LINE = [
   flightPlace('bay-front-steps', { x: 4500, y: -2400 }),
   flightPlace('east-front-steps', { x: 8000, y: -2400 }),
+  flightPlace('west-front-steps', { x: 1500, y: -2400 }),
+]
+
+const FLIGHTS_WITH_THE_EAST_FRONT_AT_THE_SHALLOW_BAY_FRONT = [
+  flightPlace('bay-front-steps', { x: 4500, y: SHALLOW_BAY_FRONT_MM }),
+  flightPlace('east-front-steps', { x: 8000, y: SHALLOW_BAY_FRONT_MM }),
   flightPlace('west-front-steps', { x: 1500, y: -2400 }),
 ]
 
@@ -173,4 +180,52 @@ describe('an arrow key held on the bay front until the porch rules refuse the ne
     act(() => void mounted.session.undo())
     expect(mounted.storedPorch()).toEqual(mounted.porch)
   })
+})
+
+/** The repeats of a held key go to whatever has the focus, as a browser sends them. */
+function repeatOnTheFocused(key: string, repeats: number): void {
+  for (let repeat = 0; repeat < repeats; repeat += 1) {
+    fireEvent.keyDown(document.activeElement!, { key, repeat: true })
+  }
+}
+
+describe('an arrow key held on after the press that folds a side of a porch away', () => {
+  it.each([
+    {
+      handle: BAY_FRONT,
+      key: 'ArrowUp',
+      mergedEdge: 'South edge',
+      depth: 2400,
+      corners: 4,
+      flights: FLIGHTS_ON_THE_FRONT_LINE,
+    },
+    {
+      handle: EAST_FRONT,
+      key: 'ArrowDown',
+      mergedEdge: 'South edge 2',
+      depth: 2800,
+      corners: 6,
+      flights: FLIGHTS_WITH_THE_EAST_FRONT_AT_THE_SHALLOW_BAY_FRONT,
+    },
+  ])(
+    'leaves the porch where the fold put it, with the focus on $mergedEdge, from $handle',
+    ({ handle, key, mergedEdge, ...folded }) => {
+      const mounted = mountShallowBayPorch()
+      holdOnHandle(handle, key, PRESSES_THAT_FOLD_THE_SHALLOW_BAY)
+
+      repeatOnTheFocused(key, 2)
+
+      expect(mounted.dispatched().map((command) => command.type)).not.toContain(
+        'elements/translate',
+      )
+      const stored = mounted.storedPorch()!
+      expect(stored.outline).toHaveLength(folded.corners)
+      expect(flightPlaces(stored)).toEqual(folded.flights)
+      expect(document.activeElement).toBe(handleButton(mergedEdge))
+      expect(liveRegionText()).toContain(sizeSentenceOf(10000, folded.depth))
+      act(() => void mounted.session.undo())
+      expect(mounted.storedPorch()).toEqual(mounted.porch)
+      expect(mounted.session.canUndo()).toBe(false)
+    },
+  )
 })

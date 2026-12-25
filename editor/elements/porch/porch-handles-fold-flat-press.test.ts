@@ -14,6 +14,7 @@ import { porchHandleEditing } from './porch-handles'
 import { projectWithPorchAt } from './porch-handles-test-support'
 
 const BAY_FRONT = 'South edge 2'
+const EAST_FRONT = 'South edge 3'
 const UP: Point = { x: 0, y: 100 }
 const SHIFT_UP: Point = { x: 0, y: 1000 }
 const FLIGHTS_ON_THE_FRONTS = FOUR_FLIGHTS.filter(({ edgeId }) => edgeId !== 'bay-west')
@@ -68,6 +69,30 @@ describe('a press of an arrow key that pushes the entry bay of a porch in', () =
     expect(storedPorch().outline).toHaveLength(4)
     expect(flightPlaces(storedPorch())).toEqual(FLIGHTS_ON_THE_FRONT_LINE)
     session.undo()
+    expect(storedPorch()).toEqual(porch)
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('folds the bay flat when a Shift press would step over the line of the porch front', () => {
+    const { press, storedPorch } = porchUnderPresses(
+      foldedBayPorch(FLIGHTS_ON_THE_FRONTS, { bayFront: -2900 }),
+    )
+
+    press(BAY_FRONT, SHIFT_UP)
+
+    expect(storedPorch().outline).toHaveLength(4)
+    expect(flightPlaces(storedPorch())).toEqual(FLIGHTS_ON_THE_FRONT_LINE)
+  })
+})
+
+describe('a press of an arrow key on a porch side that stands level with another side', () => {
+  it('gives the reason for the refusal and leaves the porch as it was', () => {
+    const porch = foldedBayPorch(FOUR_FLIGHTS, { front: -600 })
+    const { session, press, storedPorch } = porchUnderPresses(porch)
+
+    const { refusal } = press(EAST_FRONT, UP)
+
+    expect(refusal).toBe('The column line must keep every porch edge at least one pier width long')
     expect(storedPorch()).toEqual(porch)
     expect(session.canUndo()).toBe(false)
   })
