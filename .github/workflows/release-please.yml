@@ -3,16 +3,57 @@ name: Release Please
 on:
   push:
     branches: [main]
+  # Started by hand, this workflow only rehearses: it shows what it would publish and writes nothing.
+  workflow_dispatch:
+    inputs:
+      pull-request:
+        description: Number of a merged release pull request to rehearse
+        required: true
+        type: string
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
+  # GitHub refuses release text over 125,000 characters, and release-please cannot shorten its
+  # notes, so our own script publishes (ADR-0305). It runs first: release-please opens no new
+  # release pull request while a merged one still waits for its release.
+  publish:
+    name: Publish the merged release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: publish-release-${{ github.event_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Publish the release of a merged release pull request
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/publish-release.mjs
+      - name: Rehearse a release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ inputs.pull-request }}
+        run: node scripts/release/publish-release.mjs --rehearse "$PULL_REQUEST"
+
   release-please:
+    needs: publish
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
       - uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          skip-github-release: true

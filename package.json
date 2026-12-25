@@ -31,6 +31,7 @@
     "policy:check": "node scripts/policy-check/policy-check.mjs",
     "green:proof": "node scripts/green-proof/green-proof.mjs",
     "integration:audit": "node scripts/integration-audit/integration-audit.mjs",
+    "release:notes": "node scripts/release/preview-release-notes.mjs",
     "dup": "jscpd --silent .",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
