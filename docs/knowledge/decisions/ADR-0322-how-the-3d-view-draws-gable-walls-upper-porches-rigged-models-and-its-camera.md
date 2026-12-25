@@ -30,6 +30,7 @@ sourceFiles:
     core/scene/camera-framing.ts,
     engine/materials/surface-material-provider.ts,
     engine/scene/roof-gable-builder.ts,
+    engine/scene/porch-steps-builder.ts,
     engine/scene/furniture-model.ts,
     engine/scene/selection-outline.ts,
     bridge/react/fit-camera.ts,
@@ -41,7 +42,7 @@ sourceFiles:
     storage/assets/user-source.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0322: How the 3D view draws gable walls, upper porches, rigged models, and its camera
@@ -96,7 +97,8 @@ mistakes, but some could not be corrected without deciding what the right pictur
    grade, so a porch over a basement or a half-sunk service floor keeps its skirt. "Under the host
    floor" means that the host is at least three quarters of that ceiling height higher, so the two
    halves of a split level do not count as one over the other. Steps drawn on an upper porch still
-   run to the ground.
+   run to the ground. Where the top step ends below the underside of the deck, the flight closes the
+   space between them, because no skirt does.
 
 ### Camera
 
