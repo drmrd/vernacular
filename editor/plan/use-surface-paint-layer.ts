@@ -1,11 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { surfaceKey, surfaceTintHex, type SurfaceRef } from '../../core'
-import {
-  useActiveFloorId,
-  useEditorSession,
-  useHighlightedSurface,
-  useSurfaceSelection,
-} from '../../bridge'
+import { surfaceKey, type SurfaceRef } from '../../core'
+import { useEditorSession, useHighlightedSurface, useSurfaceSelection } from '../../bridge'
 import type { DrawPlanOptions } from './draw-plan'
 
 /**
@@ -39,19 +34,4 @@ export function useSurfacePaintLayer(): NonNullable<DrawPlanOptions['surfacePain
     }),
     [paint, activeSurface, highlightedSurface],
   )
-}
-
-/**
- * The active floor's solid floor-paint color, which tints the room fills, or
- * undefined when the floor is unpainted. Reads the project paint record directly,
- * so a paint dispatch (which replaces the record) repaints the fills at once.
- */
-export function useFloorFillColor(): string | undefined {
-  const { paint } = useEditorSession().getProject()
-  const floorId = useActiveFloorId()
-  if (floorId === null) {
-    return undefined
-  }
-  const treatment = paint?.[surfaceKey({ kind: 'floor', floorId })]
-  return treatment === undefined ? undefined : surfaceTintHex(treatment)
 }

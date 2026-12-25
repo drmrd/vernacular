@@ -67,9 +67,8 @@ export interface PlanScene {
   // The per-face treatment lookup and active surface the plan renders as paint
   // bands and a highlight beneath the wall strokes.
   surfacePaint: NonNullable<DrawPlanOptions['surfacePaint']>
-  // The active floor's solid paint color, which tints the room fills, or undefined
-  // when the floor is unpainted.
-  roomFillColor: string | undefined
+  // The floor finish color of each room, by room id, which tints the room fills.
+  roomFillColors: ReadonlyMap<string, string>
   // What the element kinds draw on the active floor.
   elementPrimitives: readonly PlacedPlanPrimitive[]
   // Where the handles of the selected element paint, in plan millimeters, or absent for none.
@@ -90,15 +89,14 @@ export function scopeSceneToShownAnnotations(
 }
 
 /**
- * The draw options the plan carries only when the scene has them set: the active
- * floor's paint color, the pointer's hover, the in-progress preview, the snap
- * indicator, the marquee, the two handle sets, the calibration measurement, and the
- * move-drag ghost. Each is spread in only when present, so an unset one stays absent
- * rather than explicitly undefined, which exactOptionalPropertyTypes refuses.
+ * The draw options the plan carries only when the scene has them set: the pointer's
+ * hover, the in-progress preview, the snap indicator, the marquee, the two handle sets,
+ * the calibration measurement, and the move-drag ghost. Each is spread in only when
+ * present, so an unset one stays absent rather than explicitly undefined, which
+ * exactOptionalPropertyTypes refuses.
  */
 function optionalDrawOptions(scene: PlanScene): Partial<DrawPlanOptions> {
   return {
-    ...(scene.roomFillColor !== undefined ? { roomFillColor: scene.roomFillColor } : {}),
     ...(scene.hoveredId !== undefined ? { hoveredId: scene.hoveredId } : {}),
     ...(scene.preview ? { preview: scene.preview } : {}),
     ...(scene.snap ? { snap: scene.snap } : {}),
@@ -144,6 +142,7 @@ export function buildDrawOptions(
     elementPrimitives: shownElementPrimitives(scene.elementPrimitives, overlay),
     selectedNodeIds: scene.selectedNodeIds,
     hoveredNodeIds: scene.hoveredNodeIds,
+    roomFillColors: scene.roomFillColors,
     ...optionalDrawOptions(scene),
   }
 }
@@ -190,7 +189,7 @@ export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: P
     scene.calibration,
     scene.ghost,
     scene.surfacePaint,
-    scene.roomFillColor,
+    scene.roomFillColors,
     scene.elementPrimitives,
     overlay.showGrid,
     overlay.showDimensions,

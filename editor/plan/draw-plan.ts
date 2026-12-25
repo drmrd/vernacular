@@ -135,8 +135,8 @@ export interface DrawPlanOptions {
     SurfacePaintLayer,
     'treatmentForFace' | 'activeSurface' | 'highlightedSurface'
   >
-  /** The active floor's solid paint color; tints every room fill when set. */
-  roomFillColor?: string
+  /** The floor finish color of each room, by room id; a room with no entry gets the default fill. */
+  roomFillColors?: ReadonlyMap<string, string>
   /** The canvas color palette; defaults to the warm light-theme palette when absent. */
   palette?: PlanPalette
   /**
@@ -394,13 +394,14 @@ function drawFurnitureLayer(ctx: PlanDrawingContext, options: DrawPlanOptions): 
 function drawRooms(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
   const palette = paletteOf(options)
   for (const room of options.rooms ?? []) {
+    const fillColor = options.roomFillColors?.get(room.id)
     drawRoom(ctx, room, {
       viewport: options.viewport,
       selected: options.selectedIds.has(room.id),
       roomFill: palette.roomFill,
       selection: palette.selection,
       selectionFill: palette.selectionFill,
-      ...(options.roomFillColor !== undefined && { fillColor: options.roomFillColor }),
+      ...(fillColor !== undefined && { fillColor }),
     })
   }
 }

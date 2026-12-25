@@ -64,7 +64,8 @@ import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
 import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { useElementPrimitives } from './use-element-primitives'
-import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
+import { useSurfacePaintLayer } from './use-surface-paint-layer'
+import { useRoomFillColors } from './use-room-fill-colors'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { usePlanAuthoring, type PlanAuthoringResult } from './use-plan-authoring'
 import { useOpeningTool, useRetireStaleRefusal } from './opening-tool-context'
@@ -150,7 +151,7 @@ interface PlanLayers {
 function buildPlanScene(
   inputs: PlanLayers,
   surfacePaint: PlanScene['surfacePaint'],
-  roomFillColor: string | undefined,
+  roomFillColors: PlanScene['roomFillColors'],
 ): PlanScene {
   const { graph, interaction, dimensionTool, planSelection } = inputs
   const { wallEditing, underlayLayer, openingLayer, furnitureLayer } = inputs
@@ -181,7 +182,7 @@ function buildPlanScene(
     calibration: underlayLayer.calibration.calibration,
     ghost: interaction.ghost.length > 0 ? interaction.ghost : inputs.selectionMove.ghost,
     surfacePaint,
-    roomFillColor,
+    roomFillColors,
     elementPrimitives: inputs.elementPrimitives,
   }
 }
@@ -503,10 +504,10 @@ function usePlanController(canvasRef: CanvasRef, handlersRef: ToolHandlersRef): 
   const traceEnabled = prefs.enabled && isSnapKindEnabled(prefs, 'trace')
   const layers = usePlanLayers(canvasRef, traceEnabled)
   const surfacePaint = useSurfacePaintLayer()
-  const roomFillColor = useFloorFillColor()
+  const roomFillColors = useRoomFillColors(layers.graph.rooms)
   const palette = usePlanPalette(canvasRef)
   const toolRegistry = useToolRegistry()
-  usePlanRedraw(canvasRef, buildPlanScene(layers, surfacePaint, roomFillColor), palette)
+  usePlanRedraw(canvasRef, buildPlanScene(layers, surfacePaint, roomFillColors), palette)
   const { controls, wallEditing, interaction, dimensionTool, planSelection } = layers
   const { underlayLayer, openingLayer, selectionMove, underlayMove } = layers
   // The overlay readout pill draws from the move drag, the wall-endpoint drag, or
