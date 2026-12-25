@@ -12,6 +12,9 @@ import {
   twoStory,
   wingRoof,
 } from './joined-roof-samples-test-support'
+import { turned } from './joined-roof-gutter-runs-test-support'
+import { expectEaveEnds, turnedBack, type ExpectedEnd } from './roof-eave-ends-test-support'
+import type { RoofEaveEnd } from './roof-eaves'
 
 const GABLE_ID = crossGableRoof().id
 const WING_ID = wingRoof().id
@@ -196,4 +199,38 @@ describe('joinedRoofEaves eave ends of a wing under the main roof', () => {
     expect(partsAt(joined, HOUSE_NORTH_WALL_Y_MM)).toEqual([])
     expect(joined.eaveEnds).toHaveLength(EAVES_PER_RAKE_CORNER_PAIR)
   })
+})
+
+/** The two-story sample, house and wings together, turned about the origin. */
+function turnedTwoStory(degrees: number): ReturnType<typeof twoStory> {
+  return {
+    floors: twoStory().floors.map((floor) => ({
+      ...floor,
+      roofs: (floor.roofs ?? []).map((roof) => turned(roof, degrees)),
+    })),
+  }
+}
+
+const endsOfParts = (parts: Parts): ExpectedEnd[] =>
+  parts.map(([name, corners]) => {
+    const [edgeId, kind] = name.split('-') as [string, RoofEaveEnd['kind']]
+    return {
+      edgeId,
+      kind,
+      corners: corners.map(([x, y, height]) => ({ x: x!, y: y!, height: height! })),
+    }
+  })
+
+describe('joinedRoofEaves eave ends of a wing under the main roof of a turned building', () => {
+  it.each([1, 5, 17])(
+    'keeps only the ends at the north rake corners of the wing when turned by %i degrees',
+    (degrees) => {
+      const joined = joinedEavesOf(turnedTwoStory(degrees), WING_ID)
+
+      expectEaveEnds(
+        turnedBack(joined.eaveEnds, degrees),
+        endsOfParts(WING_NORTH_RAKE_CORNER_PARTS),
+      )
+    },
+  )
 })

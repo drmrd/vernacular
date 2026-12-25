@@ -1,7 +1,8 @@
 import { expect } from 'vitest'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { turnedPoint } from './joined-roof-gutter-runs-test-support'
 import type { RoofPoint } from './roof-body'
-import type { RoofEaveEnd } from './roof-eaves'
+import type { RoofEaveEnd, RoofEaveEndCorners } from './roof-eaves'
 
 export type ExpectedEnd = Pick<RoofEaveEnd, 'edgeId' | 'kind'> & { corners: readonly RoofPoint[] }
 
@@ -38,4 +39,15 @@ export function expectEaveEnds(
       `${wanted.kind} on ${wanted.edgeId} at ${JSON.stringify(wanted.corners)}`,
     ).toHaveLength(1)
   }
+}
+
+/** The ends of a building turned by `degrees`, turned back to compare them with the unturned one. */
+export function turnedBack(ends: readonly RoofEaveEnd[], degrees: number): RoofEaveEnd[] {
+  return ends.map((end) => ({
+    ...end,
+    corners: end.corners.map((corner) => ({
+      ...turnedPoint(corner, -degrees),
+      height: corner.height,
+    })) as unknown as RoofEaveEndCorners,
+  }))
 }

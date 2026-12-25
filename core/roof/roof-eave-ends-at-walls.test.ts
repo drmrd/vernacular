@@ -3,7 +3,7 @@ import { cornerTriples, joinedEavesOf } from './joined-roof-eaves-test-support'
 import { roofOfCorners, underMain } from './joined-roof-samples-test-support'
 import { roofBody } from './roof-body'
 import { expectEaveEnds, type ExpectedEnd } from './roof-eave-ends-test-support'
-import { roofEaves } from './roof-eaves'
+import { roofEaves, type RoofEaveEnd } from './roof-eaves'
 import { GABLE_KINDS, sampleRoof } from './roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
@@ -46,6 +46,27 @@ function backAtWall(edgeId: string, { plateX, y, boxLies }: BackOfBox): Expected
   }
 }
 
+/**
+ * A wing north of the 10 m by 6 m house roof, a story lower, with its east wall on `eastWallX`
+ * and so with its east eave line 400 mm east of that.
+ */
+function wingWithEastWallAt(eastWallX: number) {
+  return roofOfCorners('roof-wing', [
+    { point: { x: 6000, y: 6000 }, kind: 'abutting' },
+    { point: { x: eastWallX, y: 6000 }, kind: 'eave' },
+    { point: { x: eastWallX, y: 10000 }, kind: 'gable' },
+    { point: { x: 6000, y: 10000 }, kind: 'eave' },
+  ])
+}
+
+/** The faces at the back of the east eave of that wing, on the line of the house wall. */
+function backsOfEastEave(eastWallX: number): RoofEaveEnd[] {
+  const joined = joinedEavesOf(underMain([wingWithEastWallAt(eastWallX)]), 'roof-wing')
+  return joined.eaveEnds.filter(
+    (end) => end.edgeId === 'east' && end.corners.every((corner) => corner.y === 6000),
+  )
+}
+
 describe('the ends of a boxed eave at a wall', () => {
   it('closes the back of each side eave of a lean-to on the line of the wall it ends against', () => {
     const leanTo = sampleRoof({ north: 'abutting' })
@@ -59,22 +80,26 @@ describe('the ends of a boxed eave at a wall', () => {
   })
 
   it('closes the overhang past the house corner at the back of a wing that is flush with it', () => {
-    // The house roof is 10 m by 6 m and a story higher; the wing's east wall is in line with its.
     // The wing lies north of the house, so the back of its east eave faces south, past the corner.
-    const wing = roofOfCorners('roof-wing', [
-      { point: { x: 6000, y: 6000 }, kind: 'abutting' },
-      { point: { x: 10000, y: 6000 }, kind: 'eave' },
-      { point: { x: 10000, y: 10000 }, kind: 'gable' },
-      { point: { x: 6000, y: 10000 }, kind: 'eave' },
-    ])
-
-    const joined = joinedEavesOf(underMain([wing]), 'roof-wing')
-
-    const pastTheCorner = joined.eaveEnds.filter(
-      (end) => end.edgeId === 'east' && end.corners.every((corner) => corner.y === 6000),
-    )
-    expectEaveEnds(pastTheCorner, [
+    expectEaveEnds(backsOfEastEave(10000), [
       backAtWall('east', { plateX: 10000, y: 6000, boxLies: 'north' }),
+    ])
+  })
+
+  it('closes only the part past the house corner of the back of a wing set in from it', () => {
+    // The wing wall is 300 mm in from the house corner, so the eave box, 400 mm wide, reaches
+    // 100 mm past it. There the roof surface has come down from 2700 to 2550.
+    expectEaveEnds(backsOfEastEave(9700), [
+      {
+        edgeId: 'east',
+        kind: 'end',
+        corners: [
+          { x: 10000, y: 6000, height: SOFFIT_MM },
+          { x: 10100, y: 6000, height: SOFFIT_MM },
+          { x: 10100, y: 6000, height: EAVE_LINE_SURFACE_MM },
+          { x: 10000, y: 6000, height: 2550 },
+        ],
+      },
     ])
   })
 })
