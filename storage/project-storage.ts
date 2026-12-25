@@ -85,17 +85,24 @@ export async function createOpfsProjectStorage(
   }
 }
 
+/** The IndexedDB project store and the asset cache, both over one directory. */
+function databaseStorage(
+  directory: DirectoryPort,
+  options?: { mayMissProjects?: boolean },
+): ProjectStorage {
+  return {
+    store: new IndexedDbProjectStore(directory, options),
+    assets: new DirectoryAssetCache(directory),
+  }
+}
+
 /**
  * The default pair for hosts without OPFS: one IndexedDB directory serves both the IndexedDB
  * project store and a DirectoryAssetCache, so asset bytes sit in the shared pool at `assets/`
  * and survive a reload, as they do on the OPFS backend (ADR-0042).
  */
 export function createDefaultProjectStorage(): ProjectStorage {
-  const directory = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
-  return {
-    store: new IndexedDbProjectStore(directory),
-    assets: new DirectoryAssetCache(directory),
-  }
+  return databaseStorage(new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME))
 }
 
 /**
@@ -106,8 +113,5 @@ export async function createFallbackProjectStorage(index: ProjectIndex): Promise
   const directory = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
   const stored = new WorkspaceFiles(directory, { durable: true })
   const mayMissProjects = await fileSystemMayHoldProjects(stored, index)
-  return {
-    store: new IndexedDbProjectStore(directory, { mayMissProjects }),
-    assets: new DirectoryAssetCache(directory),
-  }
+  return databaseStorage(directory, { mayMissProjects })
 }
