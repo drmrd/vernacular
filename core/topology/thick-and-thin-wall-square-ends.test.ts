@@ -71,6 +71,21 @@ describe('a short thin end at the corner of a thick wall', () => {
     expectPoints(cornersAtOrigin(walls, 'end'), joined)
   })
 
+  it('joins a thin wall of that length whose far end meets another wall', () => {
+    const turn = { x: 0, y: 250 }
+    const walls = [
+      ...corner(THICK, { thickness: THIN, length: turn.y }),
+      wall('on', [turn, { x: RUN_MM, y: turn.y }], THIN),
+    ]
+    const joined = [
+      { x: -THIN / 2, y: THICK / 2 },
+      { x: THIN / 2, y: -THICK / 2 },
+    ]
+
+    expectPoints(cornersAtOrigin(walls, 'run'), joined)
+    expectPoints(cornersAtOrigin(walls, 'end'), joined)
+  })
+
   it('still joins a short end whose corner is within reach of its own thickness', () => {
     const walls = corner(200, { thickness: 150, length: 50 })
     const joined = [
