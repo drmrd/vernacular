@@ -177,7 +177,12 @@ No correction changes the plan file.
   the roof side buttons of the porch inspector can change them.
 - A stack placed just past the snap radius of a sharp corner can still reach into the next wall, as
   ADR-0288 allows.
-- The move out of a sharp corner follows the other wall as far as its face runs straight, through
-  walls that continue its line and past walls that join its far side. If the face bends, the wall
-  changes thickness, or a third wall joins it on the side of the stack before it passes the far side
-  of the stack, the stack can still reach into what comes after.
+- A stack finds a corner at the end of its straight wall, also where a wall on the far side splits
+  that wall close to the corner.
+- The move out of a sharp corner follows the other wall through every piece that is joined to it,
+  also where a piece lies a little off the line or the wall bends, until the wall is past the far
+  side of the stack. If the wall turns by more than about 50 degrees from its direction at the
+  corner, if it changes thickness, or if a third wall joins it on the side of the stack, the walk
+  ends there and the stack can still reach into what comes after. The limit on the turn keeps a
+  stack in the corner of a closet that is too shallow for it. Without the limit, a front wall drawn
+  slightly out of square would send the stack to the far end of the closet.

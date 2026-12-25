@@ -110,41 +110,72 @@ function alongStraightWall(end: FaceEnd, faces: readonly WallFaceLine[]): FaceEn
   return next === undefined ? end : alongStraightWall({ near: end.near, far: next.far }, faces)
 }
 
+/** The pieces of one wall face, each one joined to the far end of the piece before it. */
+type JoinedPieces = readonly [FaceEnd, ...FaceEnd[]]
+
 /**
- * The ends of `others` that lie at `end`, of the faces that meet `face` at an angle there, each
- * with the far end of its straight wall.
+ * The cosine of the largest turn, about 53 degrees, at which a face still goes on as the same wall.
+ * It lets a bend of 45 degrees through, and it stops well before the square corner of a closet.
  */
-function endsMeetingAt(
+const LEAST_ONWARD_COSINE = 0.6
+
+/**
+ * `first` with the pieces that go on from its far end. A piece may lie a little off the line of the
+ * one before it or bend away from it, but it may not turn a corner away from the direction of
+ * `first`.
+ */
+function joinedPieces(
+  first: FaceEnd,
+  faces: readonly WallFaceLine[],
+  direction = unit(subtract(first.far, first.near)),
+): JoinedPieces {
+  const next = faces
+    .flatMap(endsOf)
+    .find(
+      ({ near, far }) =>
+        distance(first.far, near) <= JOIN_DISTANCE_MM &&
+        dot(subtract(far, first.far), direction) > LEAST_ONWARD_COSINE * distance(first.far, far),
+    )
+  return next === undefined ? [first] : [first, ...joinedPieces(next, faces, direction)]
+}
+
+/** The walls of `others` that start at `end` and meet `face` at an angle there. */
+function wallsMeetingAt(
   end: Point,
   face: WallFaceLine,
   others: readonly WallFaceLine[],
-): readonly FaceEnd[] {
+): readonly JoinedPieces[] {
   return others
     .filter((other) => !areParallel(face.start, face.end, other.start, other.end))
     .flatMap(endsOf)
     .filter((otherEnd) => distance(end, otherEnd.near) <= JOIN_DISTANCE_MM)
-    .map((otherEnd) => alongStraightWall(otherEnd, others))
+    .map((otherEnd) => joinedPieces(otherEnd, others))
 }
 
-/** An end of a face at a corner, with the ends of the other faces that meet it there. */
+/** The end of a straight wall face at a corner, with the other walls that meet it there. */
 interface FaceCorner {
   readonly end: FaceEnd
-  readonly otherEnds: readonly FaceEnd[]
+  readonly otherWalls: readonly JoinedPieces[]
 }
 
-/** The end of `face` nearest `raw` within the tolerance where another face turns a corner. */
+/**
+ * The end of the straight wall of `face` nearest `raw` within the tolerance where another face turns
+ * a corner.
+ */
 function faceCorner(
   raw: Point,
   face: WallFaceLine,
   query: ChimneyWallSnapQuery,
 ): FaceCorner | undefined {
   return endsOf(face)
+    .map(({ near, far }) => alongStraightWall({ near: far, far: near }, query.faces))
+    .map(({ near, far }) => ({ near: far, far: near }))
     .map((end) => ({
       end,
-      otherEnds: endsMeetingAt(end.near, face, query.faces),
+      otherWalls: wallsMeetingAt(end.near, face, query.faces),
       reachMm: distance(raw, end.near),
     }))
-    .filter(({ otherEnds, reachMm }) => reachMm <= query.toleranceMm && otherEnds.length > 0)
+    .filter(({ otherWalls, reachMm }) => reachMm <= query.toleranceMm && otherWalls.length > 0)
     .reduce<(FaceCorner & { reachMm: number }) | undefined>(
       (best, corner) => (best === undefined || corner.reachMm < best.reachMm ? corner : best),
       undefined,
@@ -159,23 +190,43 @@ function poseFlushOn(face: WallFaceLine, pointOnFace: Point): ChimneyPose {
   }
 }
 
-/**
- * How far along `face` the stack moves from the corner to stay clear of the face that ends at
- * `otherEnd`. It is zero unless that face leans over the stack on the open side of `face`, and it
- * stops at the far end of a wall too short to reach the far side of the stack.
- */
-function clearanceMm(face: WallFaceLine, alongFace: Point, otherEnd: FaceEnd): number {
-  const other = subtract(otherEnd.far, otherEnd.near)
-  const runMm = dot(other, alongFace)
-  const riseMm = dot(other, leftNormal(face.start, face.end))
-  if (riseMm <= 0) return 0
-  return Math.max(0, runMm * Math.min(1, DEFAULT_CHIMNEY_DEPTH_MM / riseMm))
+/** Where a point lies from a corner: along the face of the stack, and out from it. */
+interface CornerOffset {
+  readonly runMm: number
+  readonly riseMm: number
 }
 
-/** The stack flush against `face`, as near the corner as the other faces that meet there let it. */
-function poseInCorner(face: WallFaceLine, { end, otherEnds }: FaceCorner): ChimneyPose {
+/** How far the piece from `near` to `far` runs along the face before it rises past the stack. */
+function runBesideStackMm(near: CornerOffset, far: CornerOffset): number {
+  if (far.riseMm <= DEFAULT_CHIMNEY_DEPTH_MM) return far.runMm
+  const fraction = (DEFAULT_CHIMNEY_DEPTH_MM - near.riseMm) / (far.riseMm - near.riseMm)
+  return near.runMm + (far.runMm - near.runMm) * fraction
+}
+
+/**
+ * How far along `face` the stack moves from the corner to stay clear of the other wall there. It is
+ * zero unless that wall leans over the stack on the open side of `face`, and it stops at the far end
+ * of a wall too short to reach the far side of the stack.
+ */
+function clearanceMm(face: WallFaceLine, alongFace: Point, otherWall: JoinedPieces): number {
+  const corner = otherWall[0].near
+  const outward = leftNormal(face.start, face.end)
+  const offsetOf = (point: Point): CornerOffset => ({
+    runMm: dot(subtract(point, corner), alongFace),
+    riseMm: dot(subtract(point, corner), outward),
+  })
+  if (offsetOf(otherWall[0].far).riseMm <= 0) return 0
+  const runs = otherWall
+    .map(({ near, far }) => ({ near: offsetOf(near), far: offsetOf(far) }))
+    .filter(({ near }) => near.riseMm < DEFAULT_CHIMNEY_DEPTH_MM)
+    .map(({ near, far }) => runBesideStackMm(near, far))
+  return Math.max(0, ...runs)
+}
+
+/** The stack flush against `face`, as near the corner as the other walls that meet there let it. */
+function poseInCorner(face: WallFaceLine, { end, otherWalls }: FaceCorner): ChimneyPose {
   const alongFace = unit(subtract(end.far, end.near))
-  const clearances = otherEnds.map((otherEnd) => clearanceMm(face, alongFace, otherEnd))
+  const clearances = otherWalls.map((otherWall) => clearanceMm(face, alongFace, otherWall))
   const reachMm = DEFAULT_CHIMNEY_WIDTH_MM / 2 + Math.max(...clearances)
   return poseFlushOn(face, shift(end.near, alongFace, reachMm))
 }
@@ -200,9 +251,9 @@ function halfTurnRotation(face: WallFaceLine): number {
 
 /**
  * The pose of a stack flush against the wall face nearest `raw`, on that face's open side, set into
- * a corner at an end of that face when the corner lies within the tolerance, and clear of the other
- * wall where that corner is sharp; undefined when no face lies within the tolerance. The rotation is
- * the face direction folded into at least zero and less than a half turn.
+ * a corner at an end of that straight wall when the corner lies within the tolerance, and clear of
+ * the other wall where that corner is sharp; undefined when no face lies within the tolerance. The
+ * rotation is the face direction folded into at least zero and less than a half turn.
  */
 export function chimneyPoseAgainstWall(
   raw: Point,
