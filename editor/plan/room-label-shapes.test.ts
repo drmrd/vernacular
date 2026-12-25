@@ -1,29 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_METRIC_PREFERENCES,
-  deriveSceneGraph,
-  formatArea,
-  pointInPolygon,
   roomLabelAnchor,
   rotatePoint,
   type Chimney,
   type Point,
   type RoomSceneNode,
 } from '../../core'
-import { regionsArea } from '../../core/geometry/region-difference'
+import { stackAt, wallsAround } from '../../core/scene/room-cut-test-support'
 import {
-  floorWithWalls,
-  GROUND,
-  projectOf,
-  roomAt,
-  stackAt,
-  wallsAround,
-} from '../../core/scene/room-cut-test-support'
-import { drawPlan } from './draw-plan'
-import { recordingContext } from './draw-plan-test-fixtures'
-import { LABEL_FONT_SIZE_PX } from './label-constants'
-import { labelBox } from './room-label'
-import { screenToWorld, worldToScreen, type ScreenPoint, type Viewport } from './viewport'
+  areaTextOf,
+  LINE_OFFSET_PX,
+  linesOffTheFloor,
+  paintedLines,
+  roomWithin,
+} from './room-label-floor-test-support'
+import { worldToScreen, type Viewport } from './viewport'
 
 /** A room to label, and a zoom in pixels per millimeter at which its floor holds both lines. */
 interface ShapedRoom {
@@ -129,8 +120,7 @@ function unnamedRoomOfPlan(plan: Plan, degrees: number): RoomSceneNode {
       outline.map((corner) => turned(corner, degrees)),
     ),
   )
-  const project = projectOf([floorWithWalls(GROUND, 0, walls)], [...(plan.stacks ?? [])])
-  return roomAt(deriveSceneGraph(project), GROUND, turned(plan.probe, degrees))
+  return roomWithin(walls, plan.stacks ?? [], turned(plan.probe, degrees))
 }
 
 function roomOfPlan(plan: Plan, degrees: number): RoomSceneNode {
@@ -147,69 +137,15 @@ function shapedRooms(): ShapedRoom[] {
   )
 }
 
-const LINE_OFFSET_PX = 7
 const SCALE_STEPS_PER_UNIT = 1000
 const LOWEST_SWEPT_STEP = 10
 const HIGHEST_SWEPT_STEP = 300
-const SAMPLES_ACROSS = 24
-const SAMPLES_DOWN = 4
-const TOUCH_ALLOWANCE_PX = 0.01
-
-function paintedLines(room: RoomSceneNode, viewport: Viewport) {
-  const recorder = recordingContext()
-  drawPlan(recorder.ctx, {
-    walls: [],
-    rooms: [room],
-    viewport,
-    width: 800,
-    height: 600,
-    selectedIds: new Set<string>(),
-    roomLabels: { preferences: DEFAULT_METRIC_PREFERENCES },
-  })
-  return recorder.texts
-}
-
-/** Inside the wall faces, outside every void, and off every stack. */
-function isOnFloor(screen: ScreenPoint, room: RoomSceneNode, viewport: Viewport): boolean {
-  const point = screenToWorld(screen, viewport)
-  const regions = room.cut?.clear ?? [{ outline: room.clearPolygon, holes: room.holes ?? [] }]
-  return regions.some(
-    (region) =>
-      pointInPolygon(point, region.outline) &&
-      !region.holes.some((hole) => pointInPolygon(point, hole)),
-  )
-}
-
-function samplesOfTextBox(text: string, center: ScreenPoint): ScreenPoint[] {
-  const { min, max } = labelBox(text, center, { sizePx: LABEL_FONT_SIZE_PX })
-  const width = max.x - min.x - 2 * TOUCH_ALLOWANCE_PX
-  const height = max.y - min.y - 2 * TOUCH_ALLOWANCE_PX
-  return Array.from({ length: SAMPLES_ACROSS + 1 }, (_, across) =>
-    Array.from({ length: SAMPLES_DOWN + 1 }, (_, down) => ({
-      x: min.x + TOUCH_ALLOWANCE_PX + (width * across) / SAMPLES_ACROSS,
-      y: min.y + TOUCH_ALLOWANCE_PX + (height * down) / SAMPLES_DOWN,
-    })),
-  ).flat()
-}
-
-function linesOffTheFloor(room: RoomSceneNode, viewport: Viewport): string[] {
-  return paintedLines(room, viewport)
-    .filter(({ text, x, y }) =>
-      samplesOfTextBox(text, { x, y }).some((sample) => !isOnFloor(sample, room, viewport)),
-    )
-    .map(({ text }) => `${text} at scale ${viewport.scale}`)
-}
 
 function sweptViewports(): Viewport[] {
   const count = HIGHEST_SWEPT_STEP - LOWEST_SWEPT_STEP + 1
   return Array.from({ length: count }, (_, index) => ({
     scale: (LOWEST_SWEPT_STEP + index) / SCALE_STEPS_PER_UNIT,
   }))
-}
-
-function areaTextOf(room: RoomSceneNode): string {
-  const area = room.cut === undefined ? room.area : regionsArea(room.cut.clear)
-  return formatArea(area, DEFAULT_METRIC_PREFERENCES)
 }
 
 describe('the plan label of a room of any shape and direction', () => {
