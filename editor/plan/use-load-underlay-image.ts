@@ -41,14 +41,14 @@ interface LoadImageDeps extends LoadImageOptions {
 // The two reasons a picked image never reaches the floor, in the words the user reads.
 const MISSING_FLOOR_MESSAGE = 'Add a floor before loading an underlay.'
 const UNREADABLE_IMAGE_MESSAGE = 'That image could not be loaded. Choose a PNG or JPEG file.'
+
 const UNSTORED_IMAGE_MESSAGE =
   'This image could not be stored, so it will be missing after a reload. ' +
   'Free some storage space, then load the image again.'
 
-// Persist the underlay's source bytes through the asset cache, best-effort: a
-// failed put is logged and answered with false but does not block placing the
-// underlay (the in-memory bitmap still renders for this session). The durable write closes the
-// "zero state loss" gap when the backend persists assets (ADR-0042).
+// Persist the underlay's source bytes through the asset cache. Best-effort: a failed
+// put does not block placing the underlay, because the in-memory bitmap still renders
+// for this session. Resolves to whether the bytes are stored (ADR-0042).
 async function persistUnderlayBytes(
   assets: AssetCache,
   contentHash: string,
