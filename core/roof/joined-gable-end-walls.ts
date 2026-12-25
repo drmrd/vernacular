@@ -14,23 +14,29 @@ import { gableSides, shareLine } from './shared-gable-line'
 
 /** Another body seen along the wall: its plate outline, its roof planes, and its outline sides. */
 interface OtherAlongEdge {
+  sharesGableLine: boolean
   outline: Point[]
   planes: AlongEdge[]
   sides: AlongEdge[]
+}
+
+/** A line that forms the bottom of a wall, and whether a body with a gable on that wall's line does. */
+interface BottomLine extends AlongEdge {
+  ofSharedGable: boolean
 }
 
 /** What can form the bottom of one wall: the host plate, and the surface of every other body. */
 interface WallBottoms {
   wall: GableEndWall
   length: number
-  plate: AlongEdge
+  plate: BottomLine
   others: OtherAlongEdge[]
 }
 
 /** A piece of a wall with the line that forms its bottom. */
 interface RaisedPiece {
   piece: GableWallPiece
-  bottom: AlongEdge
+  bottom: BottomLine
 }
 
 const LEVEL_ZERO: AlongEdge = { start: 0, rise: 0 }
@@ -38,6 +44,12 @@ const LEVEL_ZERO: AlongEdge = { start: 0, rise: 0 }
 /** The fraction where two lines meet; not finite, or outside 0 to 1, when they do not. */
 function crossing(first: AlongEdge, second: AlongEdge): number {
   return (second.start - first.start) / (first.rise - second.rise)
+}
+
+/** Whether the body has a gable side on the line of the wall, facing the same way. */
+function sharesGableLine(wall: GableEndWall, other: PlacedRoofBody): boolean {
+  const ownSide = { start: wall.from, end: wall.to }
+  return gableSides(other).some((side) => shareLine(ownSide, side))
 }
 
 /** The other body along the wall, its heights relative to the host floor. */
@@ -55,7 +67,7 @@ function otherAlongEdge(
     const normal = leftNormal(corner, nextOf(outline, index, corner))
     return alongEdge(wall.from, wall.to, (point) => dot(subtract(point, corner), normal))
   })
-  return { outline, planes, sides }
+  return { sharesGableLine: sharesGableLine(wall, other), outline, planes, sides }
 }
 
 function lowestAt(lines: readonly AlongEdge[], fraction: number): AlongEdge {
@@ -70,11 +82,14 @@ function holds(outline: readonly Point[], point: Point): boolean {
 }
 
 /** The line that forms the bottom at the fraction: the plate, or the highest other surface there. */
-function bottomLineAt(bottoms: WallBottoms, fraction: number): AlongEdge {
+function bottomLineAt(bottoms: WallBottoms, fraction: number): BottomLine {
   const point = pointBetween(bottoms.wall.from, bottoms.wall.to, fraction)
   const surfaces = bottoms.others
     .filter((other) => holds(other.outline, point))
-    .map((other) => lowestAt(other.planes, fraction))
+    .map((other) => ({
+      ...lowestAt(other.planes, fraction),
+      ofSharedGable: other.sharesGableLine,
+    }))
   return [bottoms.plate, ...surfaces].reduce((best, next) =>
     valueAt(next, fraction) > valueAt(best, fraction) ? next : best,
   )
@@ -131,6 +146,7 @@ function splitPiece(bottoms: WallBottoms, piece: GableWallPiece): RaisedPiece[] 
         topAtTo: tops[index + 1] ?? piece.topAtTo,
         bottomAtFrom: valueAt(bottom, fromMm / bottoms.length),
         bottomAtTo: valueAt(bottom, toMm / bottoms.length),
+        ...(bottom.ofSharedGable && { aboveSharedGable: true }),
       },
     }
   })
@@ -188,11 +204,10 @@ export function leavesWallTo(
   other: PlacedRoofBody,
   wall: GableEndWall,
 ): boolean {
-  const ownSide = { start: wall.from, end: wall.to }
   return (
     other.floorId === placed.floorId &&
     drawsSharedWall(placed, other) &&
-    gableSides(other).some((side) => shareLine(ownSide, side))
+    sharesGableLine(wall, other)
   )
 }
 
@@ -204,7 +219,7 @@ function wallBottoms(
   return {
     wall,
     length: Math.hypot(wall.to.x - wall.from.x, wall.to.y - wall.from.y),
-    plate: { start: placed.body.plateHeight, rise: 0 },
+    plate: { start: placed.body.plateHeight, rise: 0, ofSharedGable: false },
     others: others
       .filter((other) => !leavesWallTo(placed, other, wall))
       .map((other) => otherAlongEdge(wall, placed, other)),

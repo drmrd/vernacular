@@ -14,6 +14,8 @@ import type { PorchPartProps } from './porch-part-props'
 export interface PorchDeckFieldsProps extends PorchPartProps {
   /** The stored plate height, or the wall height of the floor. */
   plateHeight: number
+  /** Says that the ground hides the deck. Absent: the deck shows. */
+  hiddenDeckNotice?: string | undefined
 }
 
 const WALL_TIE_OPTIONS: { value: PorchWallTie; label: string }[] = [
@@ -21,19 +23,32 @@ const WALL_TIE_OPTIONS: { value: PorchWallTie; label: string }[] = [
   { value: 'ledger', label: 'Ledger' },
 ]
 
-export function PorchDeckFields({
-  porch,
-  units,
-  plateHeight,
-  onCommit,
-  onPress,
-}: PorchDeckFieldsProps): ReactElement {
+function WallTieField({ porch, onPress }: Pick<PorchPartProps, 'porch' | 'onPress'>) {
   const stored = porchParametersOf(porch)
   const currentTie = porch.wallTie ?? 'column'
   const chooseTie = (value: string) => {
     const wallTie = changedChoice(WALL_TIE_OPTIONS, value, currentTie)
     if (wallTie !== undefined) onPress({ ...stored, wallTie })
   }
+  return (
+    <Segmented
+      label="Wall tie"
+      options={WALL_TIE_OPTIONS}
+      value={currentTie}
+      onSelect={chooseTie}
+    />
+  )
+}
+
+export function PorchDeckFields({
+  porch,
+  units,
+  plateHeight,
+  hiddenDeckNotice,
+  onCommit,
+  onPress,
+}: PorchDeckFieldsProps): ReactElement {
+  const stored = porchParametersOf(porch)
   return (
     <>
       <LiveLengthField
@@ -43,6 +58,7 @@ export function PorchDeckFields({
         preferences={preferencesForUnits(units)}
         onApplyMm={(deckDrop, apply) => onCommit({ ...stored, deckDrop }, apply)}
       />
+      {hiddenDeckNotice !== undefined && <p role="status">{hiddenDeckNotice}</p>}
       <LivePlateHeightField
         inputId={`porch-plate-height-${porch.id}`}
         units={units}
@@ -51,12 +67,7 @@ export function PorchDeckFields({
         onApply={(typed, apply) => onCommit({ ...stored, plateHeight: typed }, apply)}
         onUseWallHeight={() => onPress(porchParametersWithout(porch, 'plateHeight'))}
       />
-      <Segmented
-        label="Wall tie"
-        options={WALL_TIE_OPTIONS}
-        value={currentTie}
-        onSelect={chooseTie}
-      />
+      <WallTieField porch={porch} onPress={onPress} />
     </>
   )
 }
