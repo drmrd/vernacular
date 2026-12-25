@@ -36,6 +36,7 @@ describe('joinedRoofEaves a smaller gable roof that shares the east gable line o
 })
 
 const EAST_RAKE_LINE_X_MM = 10300
+const WEST_RAKE_LINE_OF_L_X_MM = -400
 
 /** The open ends that lie wholly on the plan line at `x`, turned back by `degrees`. */
 function endsOnLine({ eaveEnds }: RoofEaves, x: number, degrees: number): RoofEaveEnd[] {
@@ -44,9 +45,9 @@ function endsOnLine({ eaveEnds }: RoofEaves, x: number, degrees: number): RoofEa
   )
 }
 
-/** The open ends of the south eave box on the east rake line, turned back by `degrees`. */
-function southEndsOnEastRake(eaves: RoofEaves, degrees: number): RoofEaveEnd[] {
-  return endsOnLine(eaves, EAST_RAKE_LINE_X_MM, degrees).filter(
+/** The open ends of the south eave box on the rake line at `x`, turned back by `degrees`. */
+function southEndsOn(eaves: RoofEaves, x: number, degrees: number): RoofEaveEnd[] {
+  return endsOnLine(eaves, x, degrees).filter(
     ({ edgeId, kind }) => edgeId === 'south' && kind === 'end',
   )
 }
@@ -54,12 +55,12 @@ function southEndsOnEastRake(eaves: RoofEaves, degrees: number): RoofEaveEnd[] {
 function expectOwnSouthEnd(
   project: Pick<Project, 'floors'>,
   roofId: string,
-  degrees: number,
+  { x, degrees }: { x: number; degrees: number },
 ): void {
-  const own = southEndsOnEastRake(eavesAlone(project, roofId), degrees)
+  const own = southEndsOn(eavesAlone(project, roofId), x, degrees)
 
   expect(own).toHaveLength(1)
-  expectEaveEnds(southEndsOnEastRake(joinedEavesOf(project, roofId), degrees), own)
+  expectEaveEnds(southEndsOn(joinedEavesOf(project, roofId), x, degrees), own)
 }
 
 const sharingGable = gableEndedRoof('roof-sharing', { x: 5000, y: 0 }, { x: 10000, y: 4000 })
@@ -74,8 +75,8 @@ describe('joinedRoofEaves two gable roofs whose eave boxes end on one rake line 
     'keeps the south end of each, the other roof having $eave, turned by $degrees degrees',
     ({ other, degrees }) => {
       for (const project of bothOrders(turned(big, degrees), turned(other, degrees))) {
-        expectOwnSouthEnd(project, big.id, degrees)
-        expectOwnSouthEnd(project, other.id, degrees)
+        expectOwnSouthEnd(project, big.id, { x: EAST_RAKE_LINE_X_MM, degrees })
+        expectOwnSouthEnd(project, other.id, { x: EAST_RAKE_LINE_X_MM, degrees })
       }
     },
   )
@@ -136,4 +137,60 @@ describe('joinedRoofEaves a roof whose returns another roof covers from a rake o
       }
     },
   )
+})
+
+/** The main roof of an L, its rakes as wide as its eaves. */
+const mainOfL = { ...big, rakeOverhang: 400 }
+
+/** The south arm of the L, its west eave wall flush with the west gable wall of the main roof. */
+const flushWing = {
+  ...roofOfCorners('roof-wing', [
+    { point: { x: 0, y: -5000 }, kind: 'gable' },
+    { point: { x: 4000, y: -5000 }, kind: 'eave' },
+    { point: { x: 4000, y: 0 }, kind: 'gable' },
+    { point: { x: 0, y: 0 }, kind: 'eave' },
+  ]),
+  rakeOverhang: 400,
+}
+
+const LOW_WINGS = [2620, 2700].flatMap((plateHeight) =>
+  [0, 17].map((degrees) => ({ plateHeight, degrees })),
+)
+
+describe('joinedRoofEaves an L whose wing covers only the lower part of an eave end', () => {
+  it.each(LOW_WINGS)(
+    'keeps the main south end whole, the wing plate at $plateHeight mm, turned by $degrees degrees',
+    ({ plateHeight, degrees }) => {
+      const wing = { ...flushWing, plateHeight }
+
+      for (const project of bothOrders(turned(mainOfL, degrees), turned(wing, degrees))) {
+        expectOwnSouthEnd(project, mainOfL.id, { x: WEST_RAKE_LINE_OF_L_X_MM, degrees })
+      }
+    },
+  )
+})
+
+const JOINT_X_MM = 5000
+
+function expectOwnEndsAtJoint(
+  project: Pick<Project, 'floors'>,
+  roofId: string,
+  degrees: number,
+): void {
+  const own = endsOnLine(eavesAlone(project, roofId), JOINT_X_MM, degrees)
+
+  expect(own).toHaveLength(2)
+  expectEaveEnds(endsOnLine(joinedEavesOf(project, roofId), JOINT_X_MM, degrees), own)
+}
+
+describe('joinedRoofEaves two flush gable roofs end to end with plates 50 mm apart', () => {
+  it.each([0, 17])('keeps both ends of each at the joint, turned by %i degrees', (degrees) => {
+    const { left, right } = buttJoint('gable')
+    const higher = { ...right, plateHeight: 2750 }
+
+    for (const project of bothOrders(turned(left, degrees), turned(higher, degrees))) {
+      expectOwnEndsAtJoint(project, left.id, degrees)
+      expectOwnEndsAtJoint(project, higher.id, degrees)
+    }
+  })
 })
