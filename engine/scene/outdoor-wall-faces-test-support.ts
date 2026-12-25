@@ -18,11 +18,12 @@ import {
   houseWall,
   houseWalls,
 } from '../../core/bay/bay-house-test-support'
+import { materialGroups } from '../testing'
 
 import { buildFloorWalls } from './wall-builder'
 import { RecordingProvider } from './recording-provider-test-support'
 import { surfaceTableOf } from './wall-surface-table'
-import { worldAt, worldDirection } from './wall-winding-test-support'
+import { worldAt, worldDirection, worldTriangles } from './wall-winding-test-support'
 
 export const STORY: SurfaceRef = { kind: 'story-exterior', floorId: 'ground' }
 
@@ -101,26 +102,8 @@ export function seen(group: THREE.Group, { from, toward, height = EYE_MM }: Look
 }
 
 export interface DrawnTriangle {
-  corners: THREE.Vector3[]
+  corners: readonly THREE.Vector3[]
   material: string
-}
-
-const CORNERS = [0, 1, 2]
-
-function trianglesOfMesh(mesh: THREE.Mesh): DrawnTriangle[] {
-  const materials = [mesh.material].flat()
-  const positions = mesh.geometry.getAttribute('position')
-  const index = mesh.geometry.getIndex()
-  const cornerAt = (at: number) =>
-    mesh.localToWorld(
-      new THREE.Vector3().fromBufferAttribute(positions, index === null ? at : index.getX(at)),
-    )
-  return mesh.geometry.groups.flatMap(({ start, count, materialIndex = 0 }) =>
-    Array.from({ length: count / CORNERS.length }, (_, triangle) => ({
-      corners: CORNERS.map((corner) => cornerAt(start + triangle * CORNERS.length + corner)),
-      material: materials[materialIndex]!.name,
-    })),
-  )
 }
 
 /** Every triangle of the walls, in world space, with the name of the material it draws. */
@@ -129,5 +112,10 @@ export function trianglesOf(group: THREE.Group): DrawnTriangle[] {
   group.traverse((object) => {
     if (object instanceof THREE.Mesh) meshes.push(object)
   })
-  return meshes.flatMap(trianglesOfMesh)
+  return meshes.flatMap((mesh) =>
+    materialGroups(mesh.geometry).flatMap((range) => {
+      const material = [mesh.material].flat()[range.materialIndex]!.name
+      return worldTriangles(mesh, range).map(({ corners }) => ({ corners, material }))
+    }),
+  )
 }
