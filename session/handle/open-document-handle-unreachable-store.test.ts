@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { withMemoryFallback } from '../../storage'
 import { failingIndex } from '../../storage/project-index/project-record-test-kit'
 import { createTestPorts, failureOf, workspaceRequest } from './handle-test-kit'
 import { UNREACHED_FAILURE, UNREACHED_ID, unreachableStore } from './unreachable-store-test-kit'
@@ -38,6 +39,18 @@ describe('an open by address while a store did not answer', () => {
     const failure = await failureOf(ports, workspaceRequest(UNREACHED_ID))
 
     expect(failure).toMatchObject({ kind: 'storage-unavailable' })
+  })
+
+  it('says that the storage did not answer when the index fell back to memory', async () => {
+    const ports = createTestPorts({
+      durable: true,
+      mayMissProjects: true,
+      index: withMemoryFallback(failingIndex()),
+    })
+
+    const failure = await failureOf(ports, workspaceRequest(UNREACHED_ID))
+
+    expect(failure).toEqual(UNREACHED_FAILURE)
   })
 })
 
