@@ -183,6 +183,14 @@ export function porchWithAMasonryAndAPlainFlight(): Porch {
   })
 }
 
+/** The same porch with a gable on one open edge, so that side has no roof plane. */
+export function porchWithGable(porch: Porch, edgeId: string): Porch {
+  const outline = porch.outline.map((edge) =>
+    edge.id === edgeId ? { ...edge, roofEdge: 'gable' as const } : edge,
+  )
+  return { ...porch, outline }
+}
+
 /** The same porch stored clockwise: edges in reverse order, each starting where it used to end. */
 export function clockwiseForm(porch: Porch): Porch {
   const outline = porch.outline

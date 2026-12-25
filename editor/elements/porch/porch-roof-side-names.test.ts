@@ -4,10 +4,15 @@ import {
   teePorch,
   wrapAroundPorch,
 } from '../../../core/porch/porch-inside-corner-samples-test-support'
-import { porchWithoutRoof, samplePorch } from '../../../core/porch/porch-samples-test-support'
-import { porchRoofSideNames } from './porch-roof-side-names'
+import {
+  porchWithGable,
+  porchWithoutRoof,
+  samplePorch,
+} from '../../../core/porch/porch-samples-test-support'
+import { porchRoofPlaneNames, porchRoofSideNames } from './porch-roof-side-names'
 
 const HALF_TURN_RADIANS = Math.PI
+const QUARTER_TURN_RADIANS = Math.PI / 2
 const TEE_EAST_END_MM = 7000
 
 describe('porchRoofSideNames', () => {
@@ -96,5 +101,35 @@ describe('porchRoofSideNames', () => {
         ['west', 'West edge'],
       ]),
     )
+  })
+})
+
+describe('porchRoofPlaneNames', () => {
+  it('names each roof plane by the side it faces, by the edge id of the plane', () => {
+    expect(porchRoofPlaneNames(samplePorch())).toStrictEqual(
+      new Map([
+        ['south', 'South plane'],
+        ['east', 'East plane'],
+        ['west', 'West plane'],
+      ]),
+    )
+  })
+
+  it('turns the names with the north bearing', () => {
+    expect(porchRoofPlaneNames(samplePorch(), QUARTER_TURN_RADIANS)).toStrictEqual(
+      new Map([
+        ['south', 'West plane'],
+        ['east', 'South plane'],
+        ['west', 'North plane'],
+      ]),
+    )
+  })
+
+  it('counts a gable side when it numbers, so plane numbers match edge numbers', () => {
+    const names = porchRoofPlaneNames(porchWithGable(entryBayPorch(), 'east-end'))
+
+    expect(names.get('front-west')).toBe('South plane 1')
+    expect(names.get('bay-front')).toBe('South plane 2')
+    expect(names.get('bay-east')).toBe('East plane 1')
   })
 })

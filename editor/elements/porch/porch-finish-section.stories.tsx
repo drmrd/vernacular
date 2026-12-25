@@ -72,6 +72,27 @@ export const Stoop: Story = {
   },
 }
 
+const mansard = samplePorch({
+  roof: {
+    pitch: 3,
+    overhang: 60,
+    profile: { breaks: [{ height: 600, pitchAbove: 0.25 }] },
+  },
+})
+
+export const MansardRoof: Story = {
+  args: porchArgs(mansard),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    const parts = screen.getByRole('group', { name: 'Applies to' })
+
+    await userEvent.click(within(parts).getByRole('button', { name: 'Roof' }))
+
+    const planes = screen.getByRole('group', { name: 'Roof plane' })
+    await expect(within(planes).getAllByRole('button')).toHaveLength(7)
+  },
+}
+
 export const PaintedColumns: Story = {
   args: {
     treatmentFor: (ref) =>
