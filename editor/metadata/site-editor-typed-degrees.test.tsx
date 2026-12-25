@@ -203,12 +203,14 @@ describe('a refused location typed back to the stored one', () => {
 })
 
 describe('a typed timezone', () => {
-  it('sends nothing when it is erased from a site with none', async () => {
-    const { dispatch, user } = renderSite({})
+  it('sends nothing and follows the project after it is erased from a site with none', async () => {
+    const { dispatch, user, showSite } = renderSite({})
 
     await user.type(field('Timezone'), 'x{Backspace}{Enter}')
 
     expect(dispatch).not.toHaveBeenCalled()
+    showSite({ timezone: 'Etc/UTC' })
+    expect(field('Timezone')).toHaveValue('Etc/UTC')
   })
 
   it.each([
