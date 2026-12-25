@@ -22,7 +22,7 @@ sourceFiles:
     engine/scene/wall-prism.ts,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-24
 ---
 
 # ADR-0080: Generalized wall-junction geometry
@@ -199,3 +199,9 @@ shared edges. It also keeps the miter at a corner that turns by a right angle or
 more, where a bevel would fold the ring. The amendment of
 [[ADR-0039-dimensions-and-thickness-aware-area]] gives the full rule and the
 change in room area.
+
+## Update (2026-12-24): buried wall ends stay out of the junction
+
+An end piece whose cap lies inside or on the other walls at its junction takes no part in the fan. Its
+footprint is one point, and the fill of the junction is built from the walls that remain. The miter
+limit follows the thicker of the two walls. See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rules 8 and 9.

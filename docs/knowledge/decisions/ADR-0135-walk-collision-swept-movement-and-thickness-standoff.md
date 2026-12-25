@@ -7,7 +7,7 @@ related: [decisions/ADR-0064-three-dimensional-camera-navigation]
 sourceFiles:
   [core/scene/walk-collision.ts, core/scene/walk-camera.ts, core/registries/opening-kind.ts]
 status: current
-updated: 2026-08-17
+updated: 2026-12-24
 ---
 
 # ADR-0135: Walk collision sweeps the move path and stands off the wall face
@@ -100,3 +100,10 @@ wall builder extrudes, so a wall carrying a construction profile no longer lets 
 into the face it renders (issue #552). Passability also gained a second case: an opening with
 no fill body, such as a cased opening, is walkable whether or not it is in the open set,
 because there is nothing in it to open (issue #532).
+
+## Update (2026-12-24): a wall is square at a doorway
+
+A wall piece that ends at a doorway or at the open stretch of a bay ends flat at the jamb, and the
+walker keeps its own radius from it. The round cap there had a radius of half the wall, so an open
+door in a thick wall was too narrow to pass. The two ends of the wall itself keep the round cap. See
+[[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 11.

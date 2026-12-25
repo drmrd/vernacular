@@ -19,7 +19,7 @@ sourceFiles:
     engine/scene/wall-builder.ts,
   ]
 status: current
-updated: 2026-06-14
+updated: 2026-12-24
 ---
 
 # ADR-0077: Mitered junctions for two-way wall corners
@@ -166,3 +166,9 @@ is a larger change than this slice's corners need, so it is deferred.
   datum, and winding conventions, and the pixel-approximate visual tier.
 - [[ADR-0034-future-direction-extensibility-seams]]: the additive-seam stance this
   slice follows by reading the graph behind the existing builder.
+
+## Update (2026-12-24): the miter limit follows the thicker wall
+
+The limit of four times the half thickness now takes the larger of the two half thicknesses at a
+corner. With the smaller one, a 114 mm partition did not join a 610 mm outside wall at a right
+angle. Very acute corners keep the square fallback. See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 8.

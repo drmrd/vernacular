@@ -1,0 +1,144 @@
+---
+slug: decisions/ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn
+title: 'ADR-0320: An opening keeps its place when its wall changes, and a wall is solid where it is drawn'
+type: decision
+tags:
+  [
+    walls,
+    openings,
+    bays,
+    junctions,
+    miters,
+    hit-testing,
+    walk-mode,
+    clipboard,
+    project-check,
+    core,
+    engine,
+    editor,
+  ]
+related:
+  [
+    decisions/ADR-0077-three-dimensional-mitered-wall-junctions,
+    decisions/ADR-0080-generalized-wall-junction-geometry,
+    decisions/ADR-0122-opening-edits-clamp-against-neighbors,
+    decisions/ADR-0125-curved-opening-heads-from-shared-void-contour,
+    decisions/ADR-0135-walk-collision-swept-movement-and-thickness-standoff,
+    decisions/ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back,
+    decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
+  ]
+sourceFiles:
+  - core/commands/handlers/wall-commands.ts
+  - core/commands/handlers/transform-commands.ts
+  - core/topology/require-clear-wall.ts
+  - core/topology/wall-footprint.ts
+  - core/topology/junction-fill.ts
+  - core/scene/opening-head.ts
+  - core/scene/wall-hit.ts
+  - core/scene/walk-collision.ts
+  - engine/scene/wall-builder.ts
+status: current
+updated: 2026-12-24
+---
+
+# ADR-0320: An opening keeps its place when its wall changes, and a wall is solid where it is drawn
+
+## Context
+
+Ten defects in walls and openings came from two gaps in the rules.
+
+The first gap is about place. An opening or a bay stores the distance from the start of its wall to
+its own center. Derivation keeps an opening on a wall that has become too short by drawing it at the
+nearest place that fits. Some code read the stored distance and some read the drawn place. So a door
+moved when the start of its wall was dragged but not when the end was. A second opening could be
+placed on top of one that was already drawn there. Two windows on a short wall were drawn at one
+spot and the 3D wall face was not cut at all.
+
+The second gap is about the body of a wall. Old houses have outside walls of 450 mm and more next to
+partitions of 100 mm, and several parts of the code were written with walls of one modern thickness
+in mind. A thick and a thin wall did not join at a corner. A click on the outer band of a thick wall
+missed it. An open door in a thick wall stopped the walker. A partition that ended a little past the
+centerline of an outside wall cut a hole in the outer face.
+
+## Decision
+
+### Place
+
+1. **What a wall hosts keeps its distance from the end that stays.** When the start of a wall moves,
+   the stored position of each opening and each bay on it changes by the change of the wall's length.
+   When the end moves, no position changes. If the end moves along the line of the wall, each door,
+   window, and bay stays at its plan point. If the wall also turns, each keeps its distance from the
+   fixed end. The wall and the positions change in one command, so one undo step restores them.
+2. **A stored position may lie outside the wall.** It can be negative after the start is dragged past
+   an opening, as it can already be larger than the length after the end is dragged past one.
+   Derivation draws the opening on the wall, and a wall that is made long enough again shows the
+   opening where it was.
+3. **The drawn place decides what is in the way.** An opening is refused where another opening is
+   drawn. Placing, moving, dragging a jamb, and typing a width all measure from the drawn neighbors.
+   The project check compares drawn places too, so it reports two openings that a short wall draws in
+   one place.
+4. **A wall too short for its openings still draws all of them.** Each opening goes to its own
+   nearest place. No opening that still fits is pushed aside, and none is hidden. Where two of them
+   overlap, the wall face is cut once around both.
+5. **An opening whose head is above the wall is cut off at the top of the wall and noted.** The wall
+   has a clean gap there, with no strip of wall top across it. The Height field and the project check
+   say that the head is above the wall. No command refuses it, because a lower ceiling would then be
+   refused as well.
+6. **A curved head never starts below the sill.** In an opening too low for its head shape, the head
+   gets flatter and the size stays. A round and a segmental head become the segmental arc that fits
+   the height. A lancet becomes a drop arch, which is a pointed arch with its centers inside the
+   springing points, down to a rise of half the width. Below that it is a segmental arc. The plan
+   symbol and the 3D view use the same arcs.
+7. **A pasted wall brings what the source had.** Pasted openings are checked against the openings and
+   the drawn bays that were on the floor before the paste, and against each other by their stored
+   positions. A pasted bay does not block a pasted opening. If the two share a stretch, the opening
+   wins and the bay is set aside, as on any drawn floor.
+
+### The body of a wall
+
+8. **The miter limit follows the thicker wall.** Two walls share a corner point when it lies within
+   four times the larger half thickness of the junction. The room outline already used that value.
+9. **A wall end that is buried in other walls leaves their faces whole.** The end piece past a
+   junction is buried when its end cap lies inside or on the bodies of at least two other wall pieces
+   at that junction. It then draws nothing and cuts nothing. A wall that passes the far face still
+   cuts it.
+10. **A click on the body of a wall hits the wall.** The distance is 0 between the two faces. Outside
+    the body, the band of 150 mm around the centerline stays, so a thin partition is as easy to pick
+    as before. The body reaches half a thickness past each end, which covers corners. The Door and
+    Window tools, the face picker of the plan, and the selection rectangle use the same body.
+11. **A wall is square at a doorway for the walker.** The collision body ends flat at each jamb, and
+    the walker keeps its own radius from it. The wall's own two ends keep the round cap of today.
+
+The rules store nothing new, so the file format and the schema revision do not change.
+
+## Alternatives not taken
+
+- Move openings by the plan point also when the wall turns. The point is then no longer on the wall,
+  and a projection would shift the opening by an amount that no user can predict.
+- Leave bays measured from the start, as section 5.3 of the bay specification said. A bay and a door
+  on one wall would then move by different rules in one drag.
+- Push neighbors along a short wall until all fit. That moves windows that still have room, and the
+  next drag would have to move them back.
+- Set aside openings that do not fit, as bays are. The plan would need a mark for a hidden opening,
+  and a door that vanishes during a drag is worse than two that overlap.
+- Refuse a wall drag that makes openings overlap. A wall is often dragged through a short length on
+  its way to the right one.
+- Refuse a height above the wall. Lowering the ceiling of a story would then be refused because of
+  one window, and older files would open with a value that no command accepts.
+- Make a low opening taller to fit its head, or turn the head into a rectangle. The first changes a
+  measured size and the second loses the choice of the user.
+- Bevel very acute corners instead of the square fallback. It is still possible later and none of the
+  ten defects needs it.
+- Shrink the walker inside doors. The walker would then pass gaps that are too narrow.
+
+## Consequences
+
+- A saved plan opens with the same stored values. What it draws changes only where one of the defects
+  was visible.
+- The project check may list more items in an older plan: openings drawn in one place, and heads above
+  the wall top.
+- A free end of a thick wall catches a click up to half its thickness past the end.
+- A rounded cap on the end of a thick wall that stands beside a doorway of another wall can still
+  narrow that doorway for the walker.
+- The SVG export strokes wall centerlines, so it never showed the gap of rule 9. Its corners at walls
+  of different thickness are a separate matter.

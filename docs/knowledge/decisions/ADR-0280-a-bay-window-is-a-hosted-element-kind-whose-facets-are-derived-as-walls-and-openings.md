@@ -30,7 +30,7 @@ sourceFiles:
     core/topology/room-records.ts,
   ]
 status: current
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 # ADR-0280: A bay window is a hosted element kind whose facets are derived as walls and openings
@@ -399,3 +399,9 @@ Tests: `editor/elements/bay/bay-inspector-side-lock.test.tsx`,
 - [[ADR-0263-an-element-kind-carries-its-remove-and-its-translate-and-two-commands-apply-them]]
 - [[ADR-0178-schema-version-and-revision]]
 - Issues #1542, #790, #1543 to #1550, #688, #687, #364, #80
+
+## Update (2026-12-24): a bay keeps its distance from the end that stays
+
+When the start of the host wall moves, the stored position of the bay changes by the change of the
+wall's length, as for a door or a window. Section 5.3 of the bay specification has the same rule. See
+[[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rules 1 and 7.

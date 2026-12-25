@@ -38,7 +38,7 @@ sourceFiles:
     editor/plan/drawable-openings.ts,
   ]
 status: current
-updated: 2026-06-27
+updated: 2026-12-24
 ---
 
 # ADR-0125: Curved 2D opening heads from the shared void-contour shape parameter
@@ -174,5 +174,9 @@ their own module so the main element-types file stays the rectangular-opening co
 - Issues #170 (curved openings, this first slice), #171 (the curved 3D void and
   sash), #364 (trim and wall/ceiling feature data), and #365 (wall construction
   profiles).
-  </content>
-  </invoke>
+
+## Update (2026-12-24): a low opening gets a flatter head
+
+The rise of a curved head is limited to the height of the opening, so the head never starts below the
+sill. A round or segmental head becomes a flatter segmental arc. A lancet becomes a drop arch, and a
+segmental arc when the height is less than half the width. See [[ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn]], rule 6.
