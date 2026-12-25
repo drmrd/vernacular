@@ -62,11 +62,11 @@ function* unusedEdgeIds(previous: readonly PorchEdge[]): Generator<string, never
 }
 
 /**
- * The edges of a new porch outline, edge `k` from `corners[k]`, with the ids, kinds, and roof edge
- * kinds of the old edges that they lie along. Both outlines are wound counterclockwise. The first
- * part of a split edge keeps the id, and the other parts are new edges with a copy of its kinds.
- * Edges that become one take the id of the first of them, and the kinds of one against the house if
- * there is one. An old edge that no side lies along moves with its id to the parallel side that it
+ * The edges of a new porch outline, edge `k` from `corners[k]`, with the ids, kinds, roof edge
+ * kinds, and gutters of the old edges that they lie along. Both outlines are wound counterclockwise.
+ * The first part of a split edge keeps the id, and the other parts are new edges with a copy of its
+ * kinds and gutter. Edges that become one take the id of the first of them, and the kinds and gutter
+ * of one against the house if there is one. An old edge that no side lies along moves with its id to the parallel side that it
  * overlaps most. A new edge along no old one is open.
  */
 export function porchOutlineCarriedOver(
