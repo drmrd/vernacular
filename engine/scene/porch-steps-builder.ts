@@ -5,8 +5,7 @@ import type { MaterialProvider } from '../materials/material-provider'
 
 import { PORCH_PART_ROLES } from './porch-part-roles'
 import { singleSurfaceMesh } from './single-surface-mesh'
-import { wallFaceUvs } from './surface-uvs'
-import { prismFaces, sheetOf, type Sheet } from './upright-sheets'
+import { prismFaces, sheetOf, sheetUvs, type Sheet } from './upright-sheets'
 
 /**
  * The face between the top step and the deck. A riser can be higher than the deck is thick, and
@@ -34,7 +33,7 @@ function flightMesh(
       ref: node.surfaces.steps,
       uvsFor: (placement) => [
         ...treads.flatMap((tread) => tread.uvsFor(placement)),
-        ...sheets.flatMap((sheet) => wallFaceUvs(sheet.positions, sheet.outwardNormal, placement)),
+        ...sheetUvs(sheets, placement),
       ],
     },
     materials,
