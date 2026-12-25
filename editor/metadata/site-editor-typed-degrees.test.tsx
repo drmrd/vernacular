@@ -75,6 +75,20 @@ describe('a site coordinate that is no number', () => {
     expect(field('Longitude')).toHaveAccessibleDescription(HINT)
   })
 
+  it('loses its mark as soon as its correction is typed', async () => {
+    const { dispatch, user } = renderSite()
+    await user.clear(field('Longitude'))
+    await user.type(field('Longitude'), '-')
+    await user.tab()
+
+    await user.type(field('Longitude'), '8')
+
+    expect(field('Longitude')).toHaveValue('-8')
+    expect(field('Longitude')).not.toHaveAttribute('aria-invalid')
+    expect(field('Longitude')).not.toHaveAccessibleDescription()
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
   it('holds back the other coordinate until it is corrected, then sends both as one', async () => {
     const { dispatch, user, showSite } = renderSite()
     await user.clear(field('Longitude'))
@@ -89,6 +103,16 @@ describe('a site coordinate that is no number', () => {
     showSite({ latLong: { latitude: 10, longitude: 20 } })
     expect(field('Latitude')).toHaveValue('10')
     expect(field('Longitude')).toHaveValue('20')
+  })
+})
+
+describe('a stored coordinate that is written with an exponent', () => {
+  it('goes unchanged with a new value of the other coordinate', async () => {
+    const { dispatch, user } = renderSite({ latLong: { latitude: 1e-7, longitude: 20 } })
+
+    await enter(user, 'Longitude', '-70')
+
+    expect(dispatch.mock.calls).toEqual([[setSiteLocation({ latitude: 1e-7, longitude: -70 })]])
   })
 })
 
