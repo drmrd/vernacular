@@ -35,18 +35,17 @@ const SHARP_SHED = shedOver([
 /** A corner of 19 degrees, where the faces would cross 608 mm from the corner. */
 const sharp = (): RoofSceneNode => nodeOnWalls(SHARP_SHED)
 
+const NEARLY_STRAIGHT_SHED = shedOver([
+  ['south', 0, 0],
+  ['east', 10000, 0],
+  ['northEast', 10000, 6000],
+  ['northWest', 5000, 6100],
+  ['west', 0, 6000],
+])
+
 /** A bend of 2 degrees between a 200 mm and a 114 mm wall: the faces would cross 1075 mm away. */
 const nearlyStraight = (): RoofSceneNode =>
-  nodeOnWalls(
-    shedOver([
-      ['south', 0, 0],
-      ['east', 10000, 0],
-      ['northEast', 10000, 6000],
-      ['northWest', 5000, 6100],
-      ['west', 0, 6000],
-    ]),
-    { thickness: { northWest: 114 } },
-  )
+  nodeOnWalls(NEARLY_STRAIGHT_SHED, { thickness: { northWest: 114 } })
 
 interface Face {
   edgeId: string
@@ -161,5 +160,35 @@ describe('two gable walls past the miter limit over walls inside the outline', (
     expect(SHARP_FACES.map((face) => reachPast(triangles, node, face))).toEqual(
       SHARP_FACES.map(({ edgeId, side }) => `${edgeId} ${side} 0`),
     )
+  })
+
+  // The center lines cross about 1075 mm along, so one wall runs on past the outline corner.
+  it.each<[string, Required<WallLayout>['thickness'], string[]]>([
+    [
+      'the second wall is the thinner one',
+      { northWest: 114 },
+      [
+        'northEast outside 3927,6121',
+        'northEast inside 3923,5922',
+        'northWest outside 3924,6078',
+        'northWest inside 3926,5964',
+      ],
+    ],
+    [
+      'the first wall is the thinner one',
+      { northEast: 114 },
+      [
+        'northEast outside 6076,6078',
+        'northEast inside 6074,5964',
+        'northWest outside 6073,6121',
+        'northWest inside 6077,5922',
+      ],
+    ],
+  ])('end where the walls below join past the outline corner when %s', (_case, thickness, ends) => {
+    const node = nodeOnWalls(NEARLY_STRAIGHT_SHED, { inside: true, joined: true, thickness })
+    const triangles = drawn(node)
+    const faces = facesAt(['northEast', 'northWest'], { x: 5000, y: 6100 })
+
+    expect(faces.map((face) => endOfFace(triangles, node, face))).toEqual(ends)
   })
 })
