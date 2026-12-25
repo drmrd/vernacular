@@ -12,6 +12,7 @@ import {
   deriveRooms,
   ROOM_KIND_ID,
   ROOM_RECORD_ID_PREFIX,
+  UNSET_PERIOD,
   type Project,
   type Wall,
   type RoomOverride,
@@ -136,6 +137,23 @@ describe('Room editor inspector section', () => {
 
     const tags = screen.getAllByRole('listitem').map((tag) => tag.textContent)
     expect(tags).toEqual(['Victorian', 'Craftsman'])
+  })
+
+  it('tags a room with its style alone while its period is not set', () => {
+    renderRoom(square(0), {
+      periodOverride: UNSET_PERIOD,
+      styleOverride: { styleId: 'craftsman' },
+    })
+
+    const tags = screen.getAllByRole('listitem').map((tag) => tag.textContent)
+    expect(tags).toEqual(['Craftsman'])
+  })
+
+  it('shows no tag for a room that has no style while its period is not set', () => {
+    renderRoom(square(0), { periodOverride: UNSET_PERIOD })
+
+    expect(screen.getByLabelText('Period')).toBeInTheDocument()
+    expect(screen.queryAllByRole('listitem')).toEqual([])
   })
 
   it('shows nothing when the room has no node', () => {
