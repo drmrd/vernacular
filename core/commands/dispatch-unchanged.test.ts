@@ -4,16 +4,26 @@ import type { CommandHandler, CommandOf } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
 
+interface Tag {
+  a?: number | undefined
+  b?: number | undefined
+}
+
 interface Shelf {
   count: number
   items: number[]
+  tags: Tag[]
+  slots: (number | undefined)[]
 }
+
+type Contents = Partial<Pick<Shelf, 'tags' | 'slots'>>
 
 interface ShelfCommands {
   set: { value: number }
   nothing: Record<string, never>
   sameCount: Record<string, never>
   sameItemsInNewArray: Record<string, never>
+  put: Contents
 }
 
 const setHandler: CommandHandler<Shelf, { value: number }> = {
@@ -35,12 +45,19 @@ const sameItemsHandler: CommandHandler<Shelf, Record<string, never>> = {
   },
 }
 
+const putHandler: CommandHandler<Shelf, Contents> = {
+  apply(state, params) {
+    Object.assign(state, params)
+  },
+}
+
 function shelfRegistry(): CommandRegistry<Shelf, ShelfCommands> {
   return new CommandRegistry<Shelf, ShelfCommands>()
     .register('set', setHandler)
     .register('nothing', nothingHandler)
     .register('sameCount', sameCountHandler)
     .register('sameItemsInNewArray', sameItemsHandler)
+    .register('put', putHandler)
 }
 
 function setCount(value: number): CommandOf<ShelfCommands, 'set'> {
@@ -51,8 +68,12 @@ function command(type: 'nothing' | 'sameCount' | 'sameItemsInNewArray'): Command
   return { type, params: {}, description: type }
 }
 
-function shelf(): Shelf {
-  return { count: 3, items: [1, 2, 3] }
+function shelf(contents: Contents = {}): Shelf {
+  return { count: 3, items: [1, 2, 3], tags: [], slots: [], ...contents }
+}
+
+function put(contents: Contents): CommandOf<ShelfCommands, 'put'> {
+  return { type: 'put', params: contents, description: 'put' }
 }
 
 const NO_EFFECT = [
@@ -113,5 +134,41 @@ describe('a dispatch that leaves the document as it was', () => {
     expect(outcome).toEqual({ status: 'unchanged' })
     expect(dispatcher.history()).toHaveLength(1)
     expect(dispatcher.canRedo()).toBe(true)
+  })
+})
+
+const SAME_WITH_OTHER_KEYS: readonly (readonly [string, Tag, Tag])[] = [
+  ['gains a key with no value', { a: 1 }, { a: 1, b: undefined }],
+  ['loses a key with no value', { a: 1, b: undefined }, { a: 1 }],
+]
+
+const CHANGED_CONTENTS: readonly (readonly [string, Contents, Contents])[] = [
+  ['holds its value under another key', { tags: [{ a: 1 }] }, { tags: [{ b: 1 }] }],
+  ['gets a value under a key with none', { tags: [{ a: undefined }] }, { tags: [{ a: 1 }] }],
+  ['loses the value of a key', { tags: [{ a: 1 }] }, { tags: [{ a: undefined }] }],
+  ['gains a list item with no value', { slots: [] }, { slots: [undefined] }],
+]
+
+describe('a dispatch compared over keys and list items', () => {
+  it.each(SAME_WITH_OTHER_KEYS)('is unchanged when a record %s', (_what, from, to) => {
+    const state = shelf({ tags: [from] })
+    const dispatcher = new Dispatcher<Shelf, ShelfCommands>(state, shelfRegistry())
+
+    const outcome = dispatcher.dispatch(put({ tags: [to] }))
+
+    expect(outcome).toEqual({ status: 'unchanged' })
+    expect(dispatcher.history()).toHaveLength(0)
+    expect(state.tags).toStrictEqual([from])
+  })
+
+  it.each(CHANGED_CONTENTS)('is one step when the shelf %s', (_what, from, to) => {
+    const state = shelf(from)
+    const dispatcher = new Dispatcher<Shelf, ShelfCommands>(state, shelfRegistry())
+
+    const outcome = dispatcher.dispatch(put(to))
+
+    expect(outcome).toMatchObject({ status: 'applied' })
+    expect(dispatcher.history()).toHaveLength(1)
+    expect(state).toStrictEqual(shelf(to))
   })
 })
