@@ -7,8 +7,12 @@ import {
 } from '../index'
 import type { PorchMaterialEntry } from '../index'
 
-const WOOD: PorchMaterialEntry = { id: 'wood', name: 'Wood' }
-const MASONRY: PorchMaterialEntry = { id: 'masonry', name: 'Masonry' }
+const WOOD: PorchMaterialEntry = { id: 'wood', name: 'Wood', baseTakesTrimFinish: true }
+const MASONRY: PorchMaterialEntry = {
+  id: 'masonry',
+  name: 'Masonry',
+  baseTakesTrimFinish: false,
+}
 
 describe('the porch material registry', () => {
   it('lists wood and then masonry, the order in which a choice offers them', () => {
@@ -23,6 +27,14 @@ describe('the porch material registry', () => {
 
   it('takes wood as the default material', () => {
     expect(DEFAULT_PORCH_MATERIAL_ID).toBe('wood')
+  })
+
+  it.each([
+    ['wood', true],
+    ['masonry', false],
+    ['stone', true],
+  ])('says whether the base of a %s deck takes the trim finish: %s', (stored, takes) => {
+    expect(porchMaterialFor(stored).baseTakesTrimFinish).toBe(takes)
   })
 
   it.each([WOOD, MASONRY])('names the $id material $name', (entry) => {

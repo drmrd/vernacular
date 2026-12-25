@@ -72,7 +72,7 @@ describe('the scene node of a porch', () => {
     expect(node.columns.length).toBeGreaterThan(0)
   })
 
-  it('references the floor, the ceiling, and the five parts of the porch for paint', () => {
+  it('references the floor, the ceiling, and the six parts of the porch for paint', () => {
     const { surfaces } = porchSceneNode(roofless(), context)
 
     const porchId = 'porch-sample'
@@ -84,6 +84,7 @@ describe('the scene node of a porch', () => {
       steps: { kind: 'porch-part', porchId, part: 'steps' },
       railing: { kind: 'porch-part', porchId, part: 'railing' },
       trim: { kind: 'porch-part', porchId, part: 'trim' },
+      base: { kind: 'porch-part', porchId, part: 'base' },
     })
   })
 
