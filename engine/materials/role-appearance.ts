@@ -157,8 +157,8 @@ export function gutterFloorRole(liner: GutterLiner): SurfaceRole {
  * Glass is transparent and writes no depth so it blends without occluding the room behind it; the
  * fill parts are thin boxes whose face orientation depends on the opening normal sign, so leaf and
  * glass render double-sided rather than pinning a per-opening winding. The 'top', 'slabBase',
- * 'reveal', and gutter floor roles spread in their depth-bias offsets so the coincident faces they sit behind win the
- * depth contest.
+ * 'reveal', and gutter floor roles spread in their depth-bias offsets so the coincident faces they
+ * sit behind win the depth contest.
  * The depth-bias helpers are pure and constant-derived, so this table is evaluated once at load.
  */
 const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMaterialParameters>> =
