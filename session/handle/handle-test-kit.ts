@@ -5,7 +5,6 @@ import {
   InMemoryFolderAccess,
   InMemoryProjectIndex,
   InMemoryProjectLockPort,
-  InMemoryProjectStore,
   WorkspaceDocumentStore,
   WorkspaceFiles,
 } from '../../storage'
@@ -58,16 +57,18 @@ export interface TestPortsOptions {
   readonly durable?: boolean
   /** The index of another call (a second tab, or a reload), or one that misbehaves. */
   readonly index?: ProjectIndex
+  /** True when a store of this browser did not answer at the start. Default false. */
+  readonly mayMissProjects?: boolean
   /** The build of the ports. Default `TEST_BUILD`. */
   readonly build?: string
   /** The clock of the ports. Default the present time. */
   readonly now?: () => Date
 }
 
-/** The workspace over `root`: durable files when asked, otherwise the in-memory store. */
-function workspaceOver(root: InMemoryDirectory, durable: boolean): WorkspaceDocumentStore {
-  if (!durable) return new InMemoryProjectStore(root)
-  return new WorkspaceDocumentStore(new WorkspaceFiles(root, { durable: true }))
+/** The workspace over `root`, with the flags that `options` asks for. */
+function workspaceOver(root: InMemoryDirectory, options: TestPortsOptions): WorkspaceDocumentStore {
+  const { durable = false, mayMissProjects = false } = options
+  return new WorkspaceDocumentStore(new WorkspaceFiles(root, { durable, mayMissProjects }))
 }
 
 /**
@@ -78,7 +79,7 @@ export function createTestPorts(options: TestPortsOptions = {}): TestPorts {
   const root = options.root ?? new InMemoryDirectory()
   const lockRegistry = options.lockRegistry ?? new Set<string>()
   return {
-    workspace: workspaceOver(root, options.durable ?? false),
+    workspace: workspaceOver(root, options),
     locks: new InMemoryProjectLockPort(lockRegistry),
     folders: new InMemoryFolderAccess(),
     root,

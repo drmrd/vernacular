@@ -71,6 +71,7 @@ describe('stateLineText', () => {
     ['open-elsewhere', 'Already open in another tab.'],
     ['needs-permission', 'This folder needs permission again.'],
     ['second-file', 'This project has a second plan file.'],
+    ['unreachable', 'The storage of this project did not answer. Reload the page to try again.'],
   ]
 
   it.each(sentences)('says %s as a sentence', (line, sentence) => {

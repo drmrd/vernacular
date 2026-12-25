@@ -6,6 +6,7 @@
 import { vi } from 'vitest'
 import { deleteDatabaseNamed } from './indexeddb/legacy-records-test-kit'
 import { DEFAULT_PROJECT_DATABASE_NAME } from './indexeddb/indexeddb-project-store'
+import { PROJECT_INDEX_DATABASE_NAME } from './project-index/indexeddb-project-index'
 
 /** A version that no build of the application opens. */
 const NEWER_DATABASE_VERSION = 1000
@@ -35,6 +36,11 @@ export async function clearProjectStores(stored: {
   for (const id of stored.projectIds) await removeIfPresent(root, id)
   const assets = await root.getDirectoryHandle('assets', { create: true })
   for (const hash of stored.assetHashes) await removeIfPresent(assets, hash)
+}
+
+/** Deletes the database of the project index, so that no record of an earlier test stays. */
+export function clearProjectIndex(): Promise<void> {
+  return deleteDatabaseNamed(PROJECT_INDEX_DATABASE_NAME)
 }
 
 export async function projectDatabaseExists(): Promise<boolean> {
