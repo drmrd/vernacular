@@ -219,22 +219,33 @@ export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRe
 }
 
 /**
- * The images on the surfaces the floor, its elements, or its walls own (see `surfaceKeyOwnerId`; the
- * facet of a bay is a wall whose element is the bay), kept as the cached build's own object while
- * they draw the same, so a texture turning ready on another floor leaves this floor's build fresh.
+ * The ids whose surfaces a floor draws: the floor, its elements, its walls (the facet of a bay is
+ * a wall whose element is the bay), and the records of its rooms (see `surfaceKeyOwnerId`).
+ */
+function imageOwnersOf(floorNode: SceneNode, elements: readonly ElementSceneNode[]) {
+  return new Set([
+    floorIdOf(floorNode),
+    ...elements.map((node) => node.element.id),
+    ...elements
+      .filter((node) => node.kind === 'wall')
+      .map((node) => node.id.slice(WALL_NODE_PREFIX.length)),
+    ...elements
+      .filter((node) => node.kind === 'room')
+      .map((node) => (node as RoomSceneNode).recordId),
+  ])
+}
+
+/**
+ * The images on the surfaces the floor draws (imageOwnersOf), kept as the cached build's own
+ * object while they draw the same, so a texture turning ready on another floor leaves this floor's
+ * build fresh.
  */
 function floorImagesOf(
   images: SurfaceImages,
   floor: { floorNode: SceneNode; elements: readonly ElementSceneNode[] },
   cached: CachedFloorBuild | undefined,
 ): SurfaceImages {
-  const owners = new Set([
-    floorIdOf(floor.floorNode),
-    ...floor.elements.map((node) => node.element.id),
-    ...floor.elements
-      .filter((node) => node.kind === 'wall')
-      .map((node) => node.id.slice(WALL_NODE_PREFIX.length)),
-  ])
+  const owners = imageOwnersOf(floor.floorNode, floor.elements)
   const owned = Object.fromEntries(
     Object.entries(images).filter(([key]) => owners.has(surfaceKeyOwnerId(key))),
   )
