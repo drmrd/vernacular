@@ -5,10 +5,13 @@ import { PresetCamera, type PresetRequest } from './scene-camera-effects'
 import { SceneDepthRange } from './scene-depth-range'
 
 type Vec3Recorder = Mock<(x: number, y: number, z: number) => void>
+type FrameStep = (state: Record<string, unknown>, deltaSeconds: number) => void
 
 const collaborators = vi.hoisted(() => ({
   threeState: {} as Record<string, unknown>,
   invalidate: vi.fn(),
+  frameStep: undefined as FrameStep | undefined,
+  framePriority: undefined as number | undefined,
 }))
 
 // The 3D library's hooks are the only collaborator: a recording camera and a fixed viewport
@@ -16,6 +19,10 @@ const collaborators = vi.hoisted(() => ({
 vi.mock('@react-three/fiber', () => ({
   useThree: (select: (state: Record<string, unknown>) => unknown) =>
     select(collaborators.threeState),
+  useFrame: (step: FrameStep, priority?: number) => {
+    collaborators.frameStep = step
+    collaborators.framePriority = priority
+  },
 }))
 
 const PANE = { width: 800, height: 400 }
@@ -36,6 +43,7 @@ const QUARTER_OF_LOT = boxTo(12000, 2000, 9000)
 /** The viewport of `PANE` through the recording camera. */
 const PANE_VIEWPORT = { aspect: 2, fovRadians: (50 * Math.PI) / 180 }
 const ROUNDING = 1e-6
+const FRAME_SECONDS = 1 / 60
 
 function planesOf(box: Bounds3): { near: number; far: number } {
   return cameraDepthRange(Math.hypot(box.max.x, box.max.y, box.max.z))
@@ -52,6 +60,7 @@ function installRecordingCamera() {
     updateProjectionMatrix: vi.fn<() => void>(),
   }
   collaborators.invalidate.mockClear()
+  collaborators.frameStep = undefined
   collaborators.threeState = { camera, size: PANE, invalidate: collaborators.invalidate }
   return camera
 }
@@ -63,6 +72,10 @@ function renderSettled(bounds: Bounds3, walking: boolean) {
   camera.updateProjectionMatrix.mockClear()
   collaborators.invalidate.mockClear()
   return { camera, ...view }
+}
+
+function drawFrame(): void {
+  collaborators.frameStep?.(collaborators.threeState, FRAME_SECONDS)
 }
 
 function expectPlanes(
@@ -111,6 +124,35 @@ describe('SceneDepthRange', () => {
     expect(camera.position).toMatchObject(eye)
     expect(camera.position.set).not.toHaveBeenCalled()
     expect(camera.lookAt).not.toHaveBeenCalled()
+  })
+
+  it('follows a steered camera that moves farther out with no new render', () => {
+    const { camera, rerender } = renderSettled(LOT, false)
+    const eye = frameSceneCamera(LOT, PANE_VIEWPORT).position
+    Object.assign(camera.position, eye)
+    rerender(<SceneDepthRange bounds={QUARTER_OF_LOT} walking={false} />)
+    camera.updateProjectionMatrix.mockClear()
+    collaborators.invalidate.mockClear()
+    const center = { x: 6000, y: 1000, z: 4500 }
+    const fartherOut = {
+      x: center.x + (eye.x - center.x) * 1.2,
+      y: center.y + (eye.y - center.y) * 1.2,
+      z: center.z + (eye.z - center.z) * 1.2,
+    }
+
+    Object.assign(camera.position, fartherOut)
+    drawFrame()
+    drawFrame()
+
+    const toCenter = Math.hypot(eye.x - center.x, eye.y - center.y, eye.z - center.z) * 1.2
+    const halfDiagonal = Math.hypot(12000, 2000, 9000) / 2
+    expect(camera.far).toBeGreaterThanOrEqual(toCenter + halfDiagonal - ROUNDING)
+    expect(camera.updateProjectionMatrix).toHaveBeenCalledTimes(1)
+    expect(collaborators.invalidate).not.toHaveBeenCalled()
+    // Any other priority would turn off the automatic render.
+    expect(collaborators.framePriority ?? 0).toBe(0)
+    expect(camera.position).toMatchObject(fartherOut)
+    expect(camera.position.set).not.toHaveBeenCalled()
   })
 
   it('brings the near plane inside the stop distance when a walk starts', () => {
