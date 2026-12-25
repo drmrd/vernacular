@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { rejectionOf } from '../commands/rejection-of'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { Roof, RoofGutter } from '../model/roof'
-import { PORCH_GUTTER, withPorchGutters } from './porch-gutter-samples-test-support'
+import {
+  PORCH_GUTTER,
+  withPorchGutters,
+  withStoredValues,
+} from './porch-gutter-samples-test-support'
 import { entryBayPorch } from './porch-inside-corner-samples-test-support'
 import { isOpenEave, porchRoofEdge } from './porch-roof'
 import { porchRoofBodies } from './porch-roof-bodies'
@@ -21,11 +25,6 @@ const LATER_EDGE_OF_FRONT = 'front-east'
 
 function southEdge(values: Partial<PorchEdge>): PorchEdge {
   return { id: 'south', start: START, kind: 'open', ...values }
-}
-
-function withStoredRoofEdge(porch: Porch, edgeId: string, values: Partial<PorchEdge>): Porch {
-  const outline = porch.outline.map((edge) => (edge.id === edgeId ? { ...edge, ...values } : edge))
-  return { ...porch, outline }
 }
 
 function gutteredEdgesOf(bodies: readonly Roof[]) {
@@ -120,6 +119,20 @@ describe('porchRoofBodies of a porch with box gutters', () => {
     expect(gutteredEdgesOf(bodies)).toStrictEqual([])
   })
 
+  it('accepts a roof side whose two edges hold different gutters, and the first edge wins', () => {
+    const porch = withPorchGutters(entryBayPorch(), {
+      [FIRST_EDGE_OF_FRONT]: PORCH_GUTTER,
+      [LATER_EDGE_OF_FRONT]: { ...PORCH_GUTTER, width: TOO_WIDE_MM },
+    })
+
+    expect(checkedPorch(porch)).toEqual(porch)
+    const guttered = gutteredEdgesOf(porchRoofBodies(porch))
+    expect(guttered.length).toBeGreaterThan(0)
+    for (const edge of guttered) {
+      expect([edge.id, edge.gutter]).toStrictEqual([FIRST_EDGE_OF_FRONT, PORCH_GUTTER])
+    }
+  })
+
   it('has no body for a porch with gutters on its edges and no roof', () => {
     const porch = withPorchGutters(samplePorch(), { south: PORCH_GUTTER })
     delete porch.roof
@@ -146,7 +159,7 @@ describe('checkedPorch of a porch with a box gutter', () => {
     ['an attached edge', 'north', {}],
     ['an attached edge stored as an eave', 'north', { roofEdge: 'eave' }],
   ])('accepts a gutter too wide on %s, because it is not read', (_label, edgeId, stored) => {
-    const porch = withStoredRoofEdge(samplePorch(), edgeId, { ...stored, gutter: tooWide })
+    const porch = withStoredValues(samplePorch(), [edgeId], { ...stored, gutter: tooWide })
 
     expect(checkedPorch(porch)).toEqual(porch)
   })
