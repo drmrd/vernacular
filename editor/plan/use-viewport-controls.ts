@@ -8,8 +8,8 @@ import { wheelZoomFactor, zoomAtCursor, type Viewport, type ViewportSize } from 
 
 const FIT_TO_CONTENT_KEY = 'f'
 
-/** True when a keyboard target is a control that owns its own space/typing behavior. */
-export function isEditableTarget(target: EventTarget | null): boolean {
+/** True for a form control, a button, or an editable element, where the fit key stands down. */
+function isEditableTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(target.tagName))
