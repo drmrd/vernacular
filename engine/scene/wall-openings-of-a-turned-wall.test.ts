@@ -39,7 +39,7 @@ const stepFrom = (from: Point, degrees: number, distance: number): Point => ({
 })
 
 /** Wall `w` leaves {@link START} at `degrees`; windows stand at the stored `positions`. */
-function house(walls: Wall[], positions: readonly number[]): Project {
+function house(walls: Wall[], positions: readonly number[], width = WINDOW_WIDTH): Project {
   const project = createEmptyProject({
     name: 'House',
     units: 'metric',
@@ -47,7 +47,7 @@ function house(walls: Wall[], positions: readonly number[]): Project {
     appVersion: '0.0.0',
   })
   const openings = positions.map((position) =>
-    createOpening({ type: 'double-hung-window', hostWallId: 'w', position, width: WINDOW_WIDTH }),
+    createOpening({ type: 'double-hung-window', hostWallId: 'w', position, width }),
   )
   project.floors = [{ ...createFloor('Ground', { id: 'g', walls }), openings }]
   return project
@@ -106,23 +106,26 @@ describe('a window kept at an end of a shortened wall that is not parallel to an
   })
 
   it.each([
-    ['end', 35, STORED_PAST_THE_END],
-    ['start', 35, 0],
-  ])('is cut from both faces up to the miter of a corner on its %s', (end, degrees, stored) => {
-    const wall = turnedWall(degrees, LENGTH, CORNER_THICKNESS)
+    { end: 'end', stored: STORED_PAST_THE_END, length: LENGTH, width: WINDOW_WIDTH },
+    { end: 'start', stored: 0, length: LENGTH, width: WINDOW_WIDTH },
+    { end: 'end', stored: 9000, length: 4500, width: 600 },
+  ])('is cut from both faces up to the miter of a corner on its $end, $length long', (row) => {
+    const { end, stored, length, width } = row
+    const degrees = 35
+    const wall = turnedWall(degrees, length, CORNER_THICKNESS)
     const corner = end === 'end' ? wall.end : wall.start
     const next = createWall(corner, stepFrom(corner, degrees + 90, 2000), {
       id: 'next',
       thickness: CORNER_THICKNESS,
     })
 
-    const areas = areasOfTurnedWall(house([wall, next], [stored]), degrees)
+    const areas = areasOfTurnedWall(house([wall, next], [stored], width), degrees)
 
     // Each face ends where the miter puts it, half a wall short of the corner inside
     // and past it outside, and so does its hole.
     const faceUpToMiter = (reach: number) =>
-      closeTo((LENGTH + reach) * STORY - (WINDOW_WIDTH + reach) * WINDOW_HEIGHT)
-    const lined = (2 * WINDOW_WIDTH + WINDOW_HEIGHT) * CORNER_THICKNESS
+      closeTo((length + reach) * STORY - (width + reach) * WINDOW_HEIGHT)
+    const lined = (2 * width + WINDOW_HEIGHT) * CORNER_THICKNESS
     expect(areas).toEqual({
       interior: faceUpToMiter(-CORNER_THICKNESS / 2),
       exterior: faceUpToMiter(CORNER_THICKNESS / 2),
