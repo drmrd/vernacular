@@ -24,6 +24,7 @@ import {
   type WalkState,
 } from '../../core'
 import type { OpeningMotionRefs } from './use-opening-motion'
+import { takesLetters } from './text-entry'
 import { interactFromWalk } from './walk-interaction'
 
 // Maps a keyboard code to the movement flag it drives. A Map keeps the lookup result
@@ -34,6 +35,9 @@ const MOVEMENT_KEYS = new Map<string, 'forward' | 'back' | 'left' | 'right'>([
   ['KeyA', 'left'],
   ['KeyD', 'right'],
 ])
+
+// A key pressed with one of these belongs to a browser or system shortcut, not to the walk.
+const SHORTCUT_MODIFIER_KEYS: ReadonlySet<string> = new Set(['Meta', 'Control', 'Alt'])
 
 // The "use" key, the conventional first-person interact verb. It is read as a general
 // interact action so other interactables (lights, drawers) can hook in here later.
@@ -162,6 +166,17 @@ export interface WalkSession extends WalkRefs, WalkSessionHost {
   onOpenDoors: (openParts: OpenParts) => void
 }
 
+function releaseMovement(input: WalkInput): void {
+  for (const flag of MOVEMENT_KEYS.values()) input[flag] = false
+}
+
+// Whether a keydown is meant for something other than the walk: a field that takes letters, or a
+// shortcut.
+function belongsElsewhere(event: KeyboardEvent): boolean {
+  const { metaKey, ctrlKey, altKey, target } = event
+  return metaKey || ctrlKey || altKey || takesLetters(target)
+}
+
 // Builds the keydown and keyup handlers. Keydown routes the interact key to the
 // opening under the walker's gaze and every other code to its movement flag;
 // keyup clears the movement flag. The interact key takes no movement flag, so it
@@ -174,6 +189,9 @@ export function walkKeyHandlers(session: WalkSession): {
   const { state, input, openings, interaction, openness } = session
   const { onUserControl, onOpenDoors } = session
   const onKeyDown = (event: KeyboardEvent) => {
+    // A browser sends no release for a key let go while Command is held, so the walk stops here.
+    if (SHORTCUT_MODIFIER_KEYS.has(event.key)) releaseMovement(input.current)
+    if (belongsElsewhere(event)) return
     if (event.code === INTERACT_KEY) {
       // Pass the live openness so the ray reaches an opening at its swung or slid
       // position, letting the walker close a door that is already open. The openings

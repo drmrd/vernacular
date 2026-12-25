@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { isTextEntry, isToggleInput } from '../../bridge'
 import { isActivationKey, isActivationPressAlreadyHandled } from './activation-keys'
-
-// Fields that swallow whatever is typed into them: editing a name, a thickness,
-// or an angle, and choosing from a menu, all belong to the control rather than to
-// a tool shortcut.
-const TEXT_ENTRY_TAGS: ReadonlySet<string> = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
 // The keys a focused button answers to itself. The tool rail and the tools panel
 // are radiogroups built from buttons, so the arrows and Home/End rove between
@@ -18,40 +14,13 @@ const CONTROL_NAVIGATION_KEYS: ReadonlySet<string> = new Set([
   'End',
 ])
 
-// isContentEditable covers a keystroke anywhere inside an editable region, but
-// jsdom leaves the property undefined, which made the earlier guard answer
-// undefined instead of false. Reading the attribute off the nearest editable
-// ancestor gives the same answer under the test environment and the browser alike.
-const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])'
-
-function isEditableRegion(element: HTMLElement): boolean {
-  return element.isContentEditable === true || element.closest(EDITABLE_SELECTOR) !== null
-}
+export { isTextEntry }
 
 /** The keys with a modifier other than Shift belong to the browser and to assistive technology. */
 export function hasForeignModifier(
   event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey'>,
 ): boolean {
   return event.altKey || event.ctrlKey || event.metaKey
-}
-
-/**
- * True when the keystroke landed in a field that consumes everything typed into
- * it, so no tool shortcut hijacks a name, a thickness, or an angle being edited.
- * Buttons are deliberately absent: a focused button consumes only the keys it
- * navigates with, which is what `ownsKeystroke` answers.
- */
-export function isTextEntry(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false
-  }
-  return TEXT_ENTRY_TAGS.has(target.tagName) || isEditableRegion(target)
-}
-
-const TOGGLE_INPUT_TYPES: ReadonlySet<string> = new Set(['radio', 'checkbox'])
-
-function isToggleInput(target: EventTarget | null): target is HTMLInputElement {
-  return target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)
 }
 
 /** A field owns every key, except that a radio or checkbox has no use for Escape. */
