@@ -30,6 +30,9 @@ const NEIGHBOR_WIDTH_MM = 200
 // The neighbor's near edge is at 2800, so a door of 8 feet fits only with its middle moved back.
 const EIGHT_FEET_MM = 2438.4
 const SLID_BESIDE_NEIGHBOR_MM = 1580.8
+// Lower than 7 feet and higher than the usual door.
+const LOW_CEILING_MM = 2100
+const SEVEN_FEET_MM = 2133.6
 
 interface FloorSpec {
   id: string
@@ -134,6 +137,29 @@ describe('Opening editor inspector section', () => {
     const upper = session.getProject().floors.find((floor) => floor.id === 'u')
     expect(upper?.openings[0]?.width).toBeCloseTo(EIGHT_FEET_MM)
     expect(upper?.openings[0]?.position).toBeCloseTo(SLID_BESIDE_NEIGHBOR_MM)
+  })
+
+  it('notes a height typed above the walls of the story that holds the opening', async () => {
+    const user = userEvent.setup()
+    const project = projectOn([
+      { id: 'g', wall: wallOnFloor(), openings: [] },
+      floorWithDoor('u', THREE_FEET_MM),
+    ])
+    project.floors[1]!.defaultCeilingHeight = LOW_CEILING_MM
+    const { session } = renderElementInspector(openingEditor, {
+      project,
+      element: OPENING_REF,
+      activeFloorId: 'g',
+    })
+    expect(screen.getByLabelText('Height')).not.toHaveAccessibleDescription()
+
+    await user.clear(screen.getByLabelText('Height'))
+    await user.type(screen.getByLabelText('Height'), '7{Enter}')
+
+    expect(session.getProject().floors[1]?.openings[0]?.height).toBeCloseTo(SEVEN_FEET_MM)
+    expect(screen.getByLabelText('Height')).toHaveAccessibleDescription(
+      'The head is above the top of the wall, so the opening is cut off there.',
+    )
   })
 
   it('shows nothing when the document holds no opening with the id', () => {

@@ -47,13 +47,18 @@ describe('every place a handler checks a length', () => {
 // A rule that a command can break has a sample. Two rules are refused by a handle and no command
 // breaks them: session/closed (document-handle-refuse-edits) and session/transaction-ended
 // (dispatcher-transaction-interrupted). No command breaks bay/bow-size either: the bay inspector
-// refuses a typed length that no bow on the wall can have before it dispatches.
+// refuses a typed length that no bow on the wall can have before it dispatches. No command refuses
+// opening/head-below-wall-top, which only the project check reports.
 type SampledRule =
   | (typeof RULE_BREAKING_SAMPLES)[number]['rule']
   | (typeof LENGTH_RULE_SITES)[number]['rule']
 type RuleWithoutSample = Exclude<
   RuleName,
-  SampledRule | 'bay/bow-size' | 'session/closed' | 'session/transaction-ended'
+  | SampledRule
+  | 'bay/bow-size'
+  | 'opening/head-below-wall-top'
+  | 'session/closed'
+  | 'session/transaction-ended'
 >
 type NoRuleLacksASample = [RuleWithoutSample] extends [never] ? true : RuleWithoutSample
 
