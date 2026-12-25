@@ -179,8 +179,10 @@ function committingHandlers(entry: TextInUnit): LengthEntry['inputHandlers'] {
   return {
     onChange: (event) => entry.typeText(event.currentTarget.value),
     onKeyDown: (event) => {
-      // An Enter inside a text composition belongs to the input method.
-      if (event.key === 'Enter' && !isComposingKey(event)) commit()
+      // A key inside a text composition belongs to the input method.
+      if (isComposingKey(event)) return
+      if (event.key === 'Enter') commit()
+      if (event.key === 'Escape') entry.showStored()
     },
     onBlur: () => {
       if (edited) commit()

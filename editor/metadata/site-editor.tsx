@@ -40,7 +40,7 @@ function useCoordinateDraft(stored: number | undefined) {
   const showsStored = draft.text === shown
   const degrees = showsStored ? stored : parseCoordinate(draft.text)
   const endEdit = () => {
-    draft.settle()
+    draft.settleOn(shown)
     setError(null)
   }
   const shownError = degrees === undefined ? error : null
@@ -55,6 +55,10 @@ function LocationRefusal({ message }: { message: string }) {
       {message}
     </p>
   )
+}
+
+function draftProps({ text, error, typeText }: CoordinateDraft) {
+  return { text, error, onType: typeText }
 }
 
 /**
@@ -87,10 +91,12 @@ function LocationFields({ site, dispatch }: SiteFieldProps) {
     dispatch(setSiteLocation(location))
   }
   const fieldProps = (field: CoordinateDraft) => ({
-    text: field.text,
-    error: field.error,
-    onType: field.typeText,
+    ...draftProps(field),
     onCommit: () => commit(field),
+    onEscape: () => {
+      field.endEdit()
+      setRefusal(null)
+    },
   })
 
   return (
@@ -115,13 +121,21 @@ function NorthBearingField({ site, dispatch }: SiteFieldProps) {
 
 function TimezoneField({ site, dispatch }: SiteFieldProps) {
   const stored = site.timezone ?? ''
-  const { text, edited, typeText, settle } = useFollowingText(stored)
+  const { text, edited, typeText, settle, settleOn } = useFollowingText(stored)
   const commit = () => {
     if (!edited) return
     settle()
     if (text !== stored) dispatch(setSiteTimezone(text))
   }
-  return <SiteTextField label="Timezone" text={text} onType={typeText} onCommit={commit} />
+  return (
+    <SiteTextField
+      label="Timezone"
+      text={text}
+      onType={typeText}
+      onCommit={commit}
+      onEscape={() => settleOn(stored)}
+    />
+  )
 }
 
 function GroundLevelField({ site, units, dispatch }: SiteEditorProps) {

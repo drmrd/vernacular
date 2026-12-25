@@ -14,7 +14,7 @@ export default meta
 type Story = StoryObj<typeof SiteTextField>
 
 export const Default: Story = {
-  args: { label: 'Latitude', text: '41.5', onType: fn(), onCommit: fn() },
+  args: { label: 'Latitude', text: '41.5', onType: fn(), onCommit: fn(), onEscape: fn() },
   play: async ({ args, canvasElement }) => {
     const input = within(canvasElement).getByLabelText('Latitude')
     await expect(input).toHaveValue('41.5')
@@ -34,6 +34,7 @@ export const Refused: Story = {
     error: COORDINATE_HINT,
     onType: fn(),
     onCommit: fn(),
+    onEscape: fn(),
   },
   play: async ({ canvasElement }) => {
     const input = within(canvasElement).getByLabelText('Longitude')

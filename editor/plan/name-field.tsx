@@ -12,7 +12,7 @@ export interface NameFieldProps {
 
 /** The name field of an inspector. */
 export function NameField({ inputId, name, onCommit }: NameFieldProps): ReactElement {
-  const { text, edited, typeText, settle } = useFollowingText(name)
+  const { text, edited, typeText, settle, settleOn } = useFollowingText(name)
 
   function commit(): void {
     if (!edited) return
@@ -21,9 +21,9 @@ export function NameField({ inputId, name, onCommit }: NameFieldProps): ReactEle
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === 'Enter' && !isComposingKey(event)) {
-      commit()
-    }
+    if (isComposingKey(event)) return
+    if (event.key === 'Enter') commit()
+    if (event.key === 'Escape') settleOn(name)
   }
 
   return (

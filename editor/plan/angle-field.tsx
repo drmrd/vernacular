@@ -101,7 +101,7 @@ function useAngleEntry(props: AngleFieldProps) {
     settle()
   }
 
-  return { text, error, typeEntry, commit, blur, live }
+  return { text, error, typeEntry, commit, blur, showStored: draft.showStored, live }
 }
 
 /**
@@ -123,9 +123,9 @@ export function AngleField(props: AngleFieldProps): ReactElement {
   const errorRole = entry.error === null ? undefined : (entry.live.errorRole ?? 'alert')
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === 'Enter' && !isComposingKey(event)) {
-      entry.commit()
-    }
+    if (isComposingKey(event)) return
+    if (event.key === 'Enter') entry.commit()
+    if (event.key === 'Escape') entry.showStored()
   }
 
   return (

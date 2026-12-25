@@ -9,15 +9,19 @@ export interface SiteTextFieldProps {
   onType: (text: string) => void
   /** Called on Enter and on blur, edited or not. */
   onCommit: () => void
+  /** Called on Escape, to drop an edit that is not applied. */
+  onEscape: () => void
 }
 
 /** A text field of the Site section. Its owner holds the text and decides what a commit sends. */
 export function SiteTextField(props: SiteTextFieldProps): ReactElement {
-  const { label, text, error = null, onType, onCommit } = props
+  const { label, text, error = null, onType, onCommit, onEscape } = props
   const inputId = useId()
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (event.key === 'Enter' && !isComposingKey(event)) onCommit()
+    if (isComposingKey(event)) return
+    if (event.key === 'Enter') onCommit()
+    if (event.key === 'Escape') onEscape()
   }
 
   return (
