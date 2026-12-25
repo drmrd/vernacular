@@ -1,7 +1,6 @@
 import { type HalfPlane, halfPlaneLeftOf, signedDistance } from '../geometry/convex-clip'
 import { nextOf } from '../geometry/convex-loop-rules'
-import { type Segment, segmentPartsOutside } from '../geometry/segment-parts'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { liesOn, type Segment, segmentPartsOutside } from '../geometry/segment-parts'
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { atHeight, nextEdge, outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
@@ -21,10 +20,6 @@ interface OpenSide extends Segment {
   kind: RoofEaveEnd['kind']
   /** Whether the side starts at the end that is farther out from the wall. */
   startsOutside: boolean
-}
-
-function liesOn({ from, to }: Segment, line: HalfPlane): boolean {
-  return [from, to].every((point) => Math.abs(signedDistance(point, line)) <= LENGTH_TOLERANCE_MM)
 }
 
 /** The parts of a side on the plate line that run past an end of the wall. */

@@ -1,10 +1,16 @@
 import type { Point } from '../model/types'
+import { type HalfPlane, signedDistance } from './convex-clip'
 import { distance } from './point'
 import { LENGTH_TOLERANCE_MM, snappedPointBetween, snapToDerivedGrid } from './tolerance'
 
 export interface Segment {
   from: Point
   to: Point
+}
+
+/** Whether both ends of the segment are on the line that bounds the half plane. */
+export function liesOn({ from, to }: Segment, line: HalfPlane): boolean {
+  return [from, to].every((point) => Math.abs(signedDistance(point, line)) <= LENGTH_TOLERANCE_MM)
 }
 
 /** A part of a segment, as fractions of its length from its start. */
