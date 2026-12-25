@@ -102,6 +102,12 @@ describe('moving the start of a wall that has doors and windows', () => {
     dispatcher.dispatch(move('start', WEST))
     expect(positions(project)).toEqual(near(3000, 4800))
   })
+
+  it('adds no list of bays to a floor that has none', () => {
+    const project = moved(house(), 'start', { x: -1000, y: 0 })
+
+    expect('bays' in ground(project)).toBe(false)
+  })
 })
 
 describe('moving an end of a wall drawn from east to west', () => {
