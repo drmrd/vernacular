@@ -68,9 +68,13 @@ describe('a roof node with gable ends', () => {
         edgeId: expected[index]!.edgeId,
         from: expected[index]!.from,
         to: expected[index]!.to,
-        pieces: expected[index]!.pieces,
       })
+      expect(gable.parts).toHaveLength(expected[index]!.pieces.length)
     }
+  })
+
+  it('gives the shape of a gable wall by its parts alone', () => {
+    expect(eastGableOf([])).not.toHaveProperty('pieces')
   })
 
   it('gives a gable wall with no wall under it the default thickness, centered on the edge', () => {

@@ -151,8 +151,9 @@ describe('the house with a mansard main block and a gambrel wing of the scene ha
     const [gable, ...others] = roofNode(WING_ROOF_ID).gableWalls
 
     expect(others).toEqual([])
-    const pieces = gable?.pieces ?? []
-    const tops = [...pieces.map((piece) => piece.topAtFrom), pieces.at(-1)?.topAtTo]
+    const corners = gable?.parts.flatMap((part) => [...part.corners]) ?? []
+    const topsByX = new Map(corners.map(({ point, top }) => [Math.round(point.x), top]))
+    const tops = [...topsByX].sort(([a], [b]) => a - b).map(([, top]) => top)
     expect(tops).toEqual(WING_GABLE_CORNER_TOPS_MM)
   })
 })

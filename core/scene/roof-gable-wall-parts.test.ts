@@ -21,6 +21,7 @@ import {
   floorWith,
   hasTopsThatDifferAcross,
   nodeOf,
+  skewedGableRoof,
   strip,
   type Surface,
   wallOf,
@@ -98,12 +99,7 @@ describe('the gable wall of a square gable roof', () => {
 })
 
 describe('the gable wall of a gable roof whose eaves are not square to it', () => {
-  const skewed = roofOfCorners('roof-skewed', [
-    { point: { x: 0, y: 0 }, kind: 'eave' },
-    { point: { x: 10000, y: 0 }, kind: 'gable' },
-    { point: { x: 10000, y: 6000 }, kind: 'eave' },
-    { point: { x: 0, y: 4000 }, kind: 'gable' },
-  ])
+  const skewed = skewedGableRoof()
   const south: Surface = ({ y }) => 2700 + 0.5 * y
   const north: Surface = ({ x, y }) => 2700 + (0.5 * (x - 5 * y + 20000)) / Math.sqrt(26)
   /** The triangle of each strip, outside the edge line, where the north plane is under the plate. */

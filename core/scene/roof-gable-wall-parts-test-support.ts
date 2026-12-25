@@ -5,7 +5,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract, unit } from '../geometry/vector'
 import { createEmptyProject, createFloor } from '../model/factories'
 import type { Point, Project, Wall } from '../model/types'
-import { totalArea } from '../roof/joined-roof-samples-test-support'
+import { roofOfCorners, totalArea } from '../roof/joined-roof-samples-test-support'
 import { expectWellShapedFace } from '../roof/roof-samples-test-support'
 import type { GableWallCorner, GableWallNode, GableWallPart } from './roof-gable-walls'
 import { nodesOf } from './nodes-of'
@@ -25,6 +25,16 @@ export type Surface = (point: Point) => number
 export type CornerRow = [x: number, y: number, bottom: number, top: number]
 
 const rounded = (value: number): number => Math.round(value * HUNDREDTHS) / HUNDREDTHS + 0
+
+/** A gable roof whose eave on the north side is not square to its two gable sides. */
+export function skewedGableRoof() {
+  return roofOfCorners('roof-skewed', [
+    { point: { x: 0, y: 0 }, kind: 'eave' },
+    { point: { x: 10000, y: 0 }, kind: 'gable' },
+    { point: { x: 10000, y: 6000 }, kind: 'eave' },
+    { point: { x: 0, y: 4000 }, kind: 'gable' },
+  ])
+}
 
 export function floorWith(walls: Wall[] = [], elevation = 0) {
   return createFloor('Ground', { id: 'f1', elevation, defaultCeilingHeight: PLATE_MM, walls })
