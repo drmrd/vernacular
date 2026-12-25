@@ -18,11 +18,16 @@ const ROOF_REF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
 const DECK_REF: SurfaceRef = { kind: 'roof-deck', roofId: 'roof-1' }
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
 
+function registryFinish(registry: typeof builtinFloorPatterns, id: string) {
+  const entry = getEntry(registry, id)!
+  return patternTreatment(id, motifUnitSize(entry.motif), entry.colors)
+}
+
 afterEach(cleanup)
 
 describe('PatternPicker', () => {
   it('lists every seeded floor pattern for a floor under the Floor pattern legend', () => {
-    render(<PatternPicker surface={FLOOR_REF} patternId={undefined} dispatch={vi.fn()} />)
+    render(<PatternPicker surface={FLOOR_REF} treatment={undefined} dispatch={vi.fn()} />)
 
     const group = screen.getByRole('group', { name: 'Floor pattern' })
     const names = Object.values(builtinFloorPatterns.entries).map((pattern) => pattern.name)
@@ -33,7 +38,7 @@ describe('PatternPicker', () => {
   })
 
   it('lists the three roofing patterns by name for a roof plane under the Roofing legend', () => {
-    render(<PatternPicker surface={ROOF_REF} patternId={undefined} dispatch={vi.fn()} />)
+    render(<PatternPicker surface={ROOF_REF} treatment={undefined} dispatch={vi.fn()} />)
 
     const group = screen.getByRole('group', { name: 'Roofing' })
     expect(
@@ -47,7 +52,7 @@ describe('PatternPicker', () => {
   })
 
   it('lists the roofing patterns for the deck of a roof under the Roofing legend', () => {
-    render(<PatternPicker surface={DECK_REF} patternId={undefined} dispatch={vi.fn()} />)
+    render(<PatternPicker surface={DECK_REF} treatment={undefined} dispatch={vi.fn()} />)
 
     const group = screen.getByRole('group', { name: 'Roofing' })
     expect(
@@ -58,14 +63,26 @@ describe('PatternPicker', () => {
   })
 
   it('marks the active pattern as selected', () => {
-    render(<PatternPicker surface={ROOF_REF} patternId="slate" dispatch={vi.fn()} />)
+    render(
+      <PatternPicker
+        surface={ROOF_REF}
+        treatment={registryFinish(builtinRoofingPatterns, 'slate')}
+        dispatch={vi.fn()}
+      />,
+    )
 
     expect(screen.getByRole('radio', { name: 'Slate' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Wood shingles' })).not.toBeChecked()
   })
 
   it('marks the active floor pattern as selected', () => {
-    render(<PatternPicker surface={FLOOR_REF} patternId="tile-grid" dispatch={vi.fn()} />)
+    render(
+      <PatternPicker
+        surface={FLOOR_REF}
+        treatment={registryFinish(builtinFloorPatterns, 'tile-grid')}
+        dispatch={vi.fn()}
+      />,
+    )
 
     expect(screen.getByRole('radio', { name: 'Tile grid' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'Parquet' })).not.toBeChecked()
@@ -74,7 +91,7 @@ describe('PatternPicker', () => {
   it('assigns the chosen floor pattern with the motif unit size in millimeters and the registry colors', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<PatternPicker surface={FLOOR_REF} patternId={undefined} dispatch={dispatch} />)
+    render(<PatternPicker surface={FLOOR_REF} treatment={undefined} dispatch={dispatch} />)
 
     await user.click(screen.getByRole('radio', { name: 'Parquet' }))
 
@@ -92,7 +109,7 @@ describe('PatternPicker', () => {
   it('assigns slate to a roof plane with the motif unit size of the slate motif', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<PatternPicker surface={ROOF_REF} patternId={undefined} dispatch={dispatch} />)
+    render(<PatternPicker surface={ROOF_REF} treatment={undefined} dispatch={dispatch} />)
 
     await user.click(screen.getByRole('radio', { name: 'Slate' }))
 
@@ -111,7 +128,7 @@ describe('PatternPicker', () => {
 
   it('renders nothing for a surface kind that has no pattern family', () => {
     const { container } = render(
-      <PatternPicker surface={WALL_REF} patternId={undefined} dispatch={vi.fn()} />,
+      <PatternPicker surface={WALL_REF} treatment={undefined} dispatch={vi.fn()} />,
     )
 
     expect(container).toBeEmptyDOMElement()

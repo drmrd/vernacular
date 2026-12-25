@@ -2,16 +2,25 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  builtinRoofingPatterns,
+  colorFromHex,
+  getEntry,
+  motifUnitSize,
   patternFamilyFor,
-  rasterPatternSwatch,
+  patternTreatment,
+  solidTreatment,
   type ProjectCommand,
   type SurfacePattern,
   type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../core'
 import { PatternPicker } from './pattern-picker'
-import { recordSwatchPaints } from './pattern-swatch-test-support'
-
-const SWATCH_SIZE = { width: 192, height: 128 }
+import {
+  differingSwatchBytes,
+  recordSwatchPaints,
+  swatchPixelsIn,
+  type SwatchPaint,
+} from './pattern-swatch-test-support'
 
 const FLOOR_REF: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
 const SURFACES_WITH_PATTERNS: SurfaceRef[] = [
@@ -23,13 +32,38 @@ const SURFACES_WITHOUT_PATTERNS: SurfaceRef[] = [
   { kind: 'wall-face', wallId: 'wall-1', side: 'left' },
   { kind: 'ceiling', floorId: 'floor-1' },
 ]
+const ROOF_REF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
+const STORED_COLORS = [colorFromHex('#8a3b2e'), colorFromHex('#2f5d50')]
+const LATER_COLORS = [colorFromHex('#d9c27a'), colorFromHex('#3b2f5d')]
+const SLATE = getEntry(builtinRoofingPatterns, 'slate')!
+const SLATE_SCALE_MM = motifUnitSize(SLATE.motif)
+const NOTHING_CHOSEN: { finish: string; treatment: SurfaceTreatment | undefined }[] = [
+  { finish: 'no finish', treatment: undefined },
+  { finish: 'a solid finish', treatment: solidTreatment(STORED_COLORS[0]!, 'matte') },
+  {
+    finish: 'a pattern the family does not hold',
+    treatment: patternTreatment('no-such-pattern', SLATE_SCALE_MM, STORED_COLORS),
+  },
+]
 
 function entriesFor(surface: SurfaceRef): SurfacePattern[] {
   return Object.values(patternFamilyFor(surface.kind)?.entries ?? {})
 }
 
 function renderPicker(surface: SurfaceRef, dispatch: (command: ProjectCommand) => void = vi.fn()) {
-  return render(<PatternPicker surface={surface} patternId={undefined} dispatch={dispatch} />)
+  return render(<PatternPicker surface={surface} treatment={undefined} dispatch={dispatch} />)
+}
+
+function roofPicker(treatment: SurfaceTreatment | undefined) {
+  return <PatternPicker surface={ROOF_REF} treatment={treatment} dispatch={vi.fn()} />
+}
+
+function expectRegistryColors(paints: SwatchPaint[], entries: SurfacePattern[]) {
+  for (const entry of entries) {
+    expect(differingSwatchBytes(paints, radioFor(entry), swatchPixelsIn(entry, entry.colors))).toBe(
+      0,
+    )
+  }
 }
 
 function radioFor(entry: SurfacePattern): HTMLInputElement {
@@ -55,12 +89,10 @@ describe('PatternPicker swatches', () => {
 
       const entries = entriesFor(surface)
       expect(entries).not.toHaveLength(0)
+      expectRegistryColors(paints, entries)
       for (const entry of entries) {
         const swatches = swatchesFor(entry)
         expect(swatches).toHaveLength(1)
-        const painted = paints.filter((paint) => paint.canvas === swatches[0]).at(-1)
-        const expected = rasterPatternSwatch(entry.motif, entry.colors, SWATCH_SIZE)
-        expect(painted?.pixels).toEqual(expected.pixels)
         expect(swatches[0]?.compareDocumentPosition(radioFor(entry))).toBe(
           Node.DOCUMENT_POSITION_FOLLOWING,
         )
@@ -108,5 +140,55 @@ describe('PatternPicker swatches', () => {
     const { container } = renderPicker(surface)
 
     expect(container.querySelector('canvas')).not.toBeInTheDocument()
+  })
+})
+
+describe('PatternPicker swatches in the colors of the surface', () => {
+  it('checks the stored pattern and draws it alone in the stored colors', () => {
+    const paints = recordSwatchPaints()
+
+    render(roofPicker(patternTreatment('slate', SLATE_SCALE_MM, STORED_COLORS)))
+
+    expect(radioFor(SLATE)).toBeChecked()
+    expect(
+      differingSwatchBytes(paints, radioFor(SLATE), swatchPixelsIn(SLATE, STORED_COLORS)),
+    ).toBe(0)
+    const others = entriesFor(ROOF_REF).filter((entry) => entry.id !== SLATE.id)
+    expect(others).not.toHaveLength(0)
+    expectRegistryColors(paints, others)
+  })
+
+  it('draws the chosen pattern in its registry colors when no colors are stored', () => {
+    const paints = recordSwatchPaints()
+
+    render(roofPicker(patternTreatment('slate', SLATE_SCALE_MM, [])))
+
+    expect(radioFor(SLATE)).toBeChecked()
+    expectRegistryColors(paints, entriesFor(ROOF_REF))
+  })
+
+  it.each(NOTHING_CHOSEN)(
+    'checks no choice and keeps the registry colors with $finish',
+    ({ treatment }) => {
+      const paints = recordSwatchPaints()
+
+      render(roofPicker(treatment))
+
+      expect(screen.queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+      expectRegistryColors(paints, entriesFor(ROOF_REF))
+    },
+  )
+
+  it('paints the chosen swatch again when the stored colors change', () => {
+    const paints = recordSwatchPaints()
+    const { rerender } = render(
+      roofPicker(patternTreatment('slate', SLATE_SCALE_MM, STORED_COLORS)),
+    )
+
+    rerender(roofPicker(patternTreatment('slate', SLATE_SCALE_MM, LATER_COLORS)))
+
+    expect(differingSwatchBytes(paints, radioFor(SLATE), swatchPixelsIn(SLATE, LATER_COLORS))).toBe(
+      0,
+    )
   })
 })

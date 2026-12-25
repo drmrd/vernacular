@@ -4,6 +4,7 @@ import {
   assignSurfaceTreatment,
   builtinFloorPatterns,
   builtinRoofingPatterns,
+  colorFromHex,
   getEntry,
   motifUnitSize,
   patternTreatment,
@@ -25,8 +26,18 @@ type Story = StoryObj<typeof PatternPicker>
 const FLOOR: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
 const ROOF_PLANE: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
 
+function finishIn(registry: typeof builtinFloorPatterns, id: string, hexes?: string[]) {
+  const entry = getEntry(registry, id)!
+  const colors = hexes?.map((hex) => colorFromHex(hex)) ?? entry.colors
+  return patternTreatment(id, motifUnitSize(entry.motif), colors)
+}
+
 export const Floor: Story = {
-  args: { surface: FLOOR, patternId: 'plank', dispatch: fn() },
+  args: {
+    surface: FLOOR,
+    treatment: finishIn(builtinFloorPatterns, 'plank'),
+    dispatch: fn(),
+  },
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
 
@@ -45,7 +56,11 @@ export const Floor: Story = {
 }
 
 export const RoofPlane: Story = {
-  args: { surface: ROOF_PLANE, patternId: 'wood-shingles', dispatch: fn() },
+  args: {
+    surface: ROOF_PLANE,
+    treatment: finishIn(builtinRoofingPatterns, 'wood-shingles'),
+    dispatch: fn(),
+  },
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
 
@@ -60,5 +75,18 @@ export const RoofPlane: Story = {
     const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as ProjectCommand
     await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
+  },
+}
+
+export const RoofPlaneInStoredColors: Story = {
+  args: {
+    surface: ROOF_PLANE,
+    treatment: finishIn(builtinRoofingPatterns, 'slate', ['#8a3b2e', '#2f5d50']),
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+
+    await expect(screen.getByRole('radio', { name: 'Slate' })).toBeChecked()
   },
 }

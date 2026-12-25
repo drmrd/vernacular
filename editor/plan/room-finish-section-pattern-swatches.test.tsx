@@ -1,0 +1,46 @@
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
+import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../bridge'
+import {
+  builtinFloorPatterns,
+  colorFromHex,
+  getEntry,
+  motifUnitSize,
+  patternTreatment,
+} from '../../core'
+import {
+  differingSwatchBytes,
+  recordSwatchPaints,
+  swatchPixelsIn,
+} from '../paint/pattern-swatch-test-support'
+import { RoomFinishSection } from './room-finish-section'
+
+const PARQUET = getEntry(builtinFloorPatterns, 'parquet')!
+const FLOOR_COLORS = [colorFromHex('#8a3b2e'), colorFromHex('#2f5d50')]
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+describe('RoomFinishSection pattern swatches', () => {
+  it('draws the pattern of the floor in the colors stored with it', () => {
+    const paints = recordSwatchPaints()
+    const floorFinish = patternTreatment('parquet', motifUnitSize(PARQUET.motif), FLOOR_COLORS)
+
+    render(
+      <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+        <RoomFinishSection
+          floorId="g"
+          treatmentFor={(ref) => (ref.kind === 'floor' ? floorFinish : undefined)}
+          recent={[]}
+          dispatch={vi.fn()}
+        />
+      </SurfaceSelectionProvider>,
+    )
+
+    const parquet = screen.getByRole<HTMLInputElement>('radio', { name: PARQUET.name })
+    expect(parquet).toBeChecked()
+    expect(differingSwatchBytes(paints, parquet, swatchPixelsIn(PARQUET, FLOOR_COLORS))).toBe(0)
+  })
+})

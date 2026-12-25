@@ -1,8 +1,10 @@
 import { vi } from 'vitest'
+import { rasterPatternSwatch, type Color, type SurfacePattern } from '../../core'
 
 /** Stands in for the 2D context that jsdom lacks, and records what a pattern swatch paints. */
 
 const BYTES_PER_PIXEL = 4
+const SWATCH_SIZE = { width: 192, height: 128 }
 
 export interface SwatchPaint {
   canvas: HTMLCanvasElement
@@ -43,4 +45,22 @@ export function recordSwatchPaints(): SwatchPaint[] {
     return (contextId === '2d' ? recordingContext(this, paints) : null) as never
   })
   return paints
+}
+
+export function swatchPixelsIn(entry: SurfacePattern, colors: readonly Color[]): Uint8ClampedArray {
+  return rasterPatternSwatch(entry.motif, colors, SWATCH_SIZE).pixels
+}
+
+/**
+ * How many bytes of the swatch in the label of a pattern choice, as painted last, differ from the
+ * expected pixels. A count, since a failed comparison of the arrays takes minutes.
+ */
+export function differingSwatchBytes(
+  paints: SwatchPaint[],
+  radio: HTMLInputElement,
+  expected: Uint8ClampedArray,
+): number {
+  const canvas = radio.labels?.[0]?.querySelector('canvas')
+  const shown = paints.filter((paint) => paint.canvas === canvas).at(-1)?.pixels
+  return expected.filter((byte, index) => byte !== shown?.[index]).length
 }
