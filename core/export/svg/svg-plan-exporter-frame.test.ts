@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_IMPERIAL_PREFERENCES } from '../../'
 import { createDimension, createFloor, createWall } from '../../model/factories'
 import type { Dimension, Point, Project, Wall } from '../../model/types'
 import { createPlanPreview } from './plan-preview'
@@ -113,6 +114,10 @@ function sizeOf(document: Document): { width: number; height: number } {
   return { width: width ?? Number.NaN, height: height ?? Number.NaN }
 }
 
+function textsOf(document: Document): string[] {
+  return textBoxes(document).map((box) => box.what)
+}
+
 /** What of `boxes` reaches past the view box, after a check that there is something to hold. */
 function outsideTheView(document: Document, boxes: readonly Box[]): string[] {
   const { width, height } = sizeOf(document)
@@ -144,14 +149,29 @@ describe('the frame of the SVG plan export around text', () => {
   it('holds a room name that is wider than its room', () => {
     const document = exportOf(houseOf({ width: 1000, depth: 3000, name: LONG_NAME }))
 
-    expect(textBoxes(document).map((box) => box.what)).toContain(LONG_NAME)
+    expect(textsOf(document)).toContain(LONG_NAME)
     expect(outsideTheView(document, textBoxes(document))).toEqual([])
+  })
+
+  it('measures and draws its text in the units asked for, over those of the project', () => {
+    const house: House = { width: 10000, depth: 8000, dimensioned: ['east'] }
+
+    const asked = exportOf(houseOf(house), { preferences: DEFAULT_IMPERIAL_PREFERENCES })
+
+    const imperial = exportOf(houseOf({ ...house, units: 'imperial' }))
+    expect(textsOf(asked)).toEqual(textsOf(imperial))
+    expect(sizeOf(asked)).toEqual(sizeOf(imperial))
+    expect(textsOf(asked)).not.toEqual(textsOf(exportOf(houseOf(house))))
   })
 })
 
 describe('the frame of the SVG plan export around walls', () => {
   it.each([
-    { build: 'stone walls', wall: { constructionProfile: STONE_PROFILE }, thickness: 316 },
+    {
+      build: 'stone walls',
+      wall: { constructionProfile: STONE_PROFILE },
+      thickness: STONE_THICKNESS_MM,
+    },
     { build: 'walls 305 thick', wall: { thickness: 305 }, thickness: 305 },
   ])('leaves the margin outside the full thickness of $build', ({ wall, thickness }) => {
     const document = exportOf(houseOf({ width: 4000, depth: 3000, wall }))

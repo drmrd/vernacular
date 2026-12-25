@@ -79,6 +79,7 @@ describe('svgPlanLabelBounds', () => {
   it.each([
     { kind: 'wide characters', text: 'MWmw@%', ems: 6 },
     { kind: 'characters from U+2E80 up', text: '\u2e80\u6f22', ems: 2 },
+    { kind: 'a character outside the basic plane', text: '\u{1F3E0}', ems: 1 },
     { kind: 'other capitals', text: 'ABC', ems: 2.4 },
     { kind: 'other characters outside ASCII', text: '\u00e9\u00b2\u00c9', ems: 2.4 },
     { kind: 'the rest', text: "ab 1.'", ems: 3.9 },
