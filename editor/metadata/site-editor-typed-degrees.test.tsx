@@ -200,6 +200,20 @@ describe('a coordinate typed and then erased on a site with no location', () => 
     expect(field('Longitude')).not.toHaveAttribute('aria-invalid')
     expect(dispatch).not.toHaveBeenCalled()
   })
+
+  it('takes the mark off the other coordinate when its own edit is dropped with Escape', async () => {
+    const { dispatch, user } = renderSite({})
+    await user.type(field('Latitude'), '41')
+    await user.tab()
+    await user.tab({ shift: true })
+    expect(field('Longitude')).toHaveAttribute('aria-invalid', 'true')
+
+    await user.keyboard('{Escape}')
+
+    expect(field('Latitude')).not.toHaveAttribute('aria-invalid')
+    expect(field('Longitude')).not.toHaveAttribute('aria-invalid')
+    expect(dispatch).not.toHaveBeenCalled()
+  })
 })
 
 describe('a typed site location off the globe', () => {
