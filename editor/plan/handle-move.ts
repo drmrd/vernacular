@@ -1,6 +1,9 @@
 import {
   distance,
+  dot,
   LENGTH_TOLERANCE_MM,
+  subtract,
+  translatePoint,
   type ElementRef,
   type Point,
   type ProjectCommand,
@@ -48,6 +51,32 @@ export function parametersOf(command: ProjectCommand | undefined): string | unde
   return JSON.stringify(command?.params, (_key, value: unknown) =>
     typeof value === 'number' ? Math.round(value / LENGTH_TOLERANCE_MM) : value,
   )
+}
+
+/**
+ * The nearest point in reach that is level with a line of the element itself and that the rules
+ * allow, or undefined for none.
+ */
+export function nearestLevelPoint(
+  { editing, gesture }: HandleMove,
+  point: Point,
+  isInReach: (level: Point) => boolean,
+): Point | undefined {
+  return (editing.levelPoints?.(gesture, point) ?? [])
+    .filter(isInReach)
+    .sort((one, other) => distance(one, point) - distance(other, point))
+    .find((level) => editing.moveHandle(gesture, level) !== undefined)
+}
+
+/**
+ * Where a key press puts a handle that stands at `from`: one step on, or, where the rules refuse
+ * that, on to the next line of the element itself.
+ */
+export function pressedPoint(move: HandleMove, from: Point, step: Point): Point {
+  const point = translatePoint(from, step)
+  if (move.editing.moveHandle(move.gesture, point) !== undefined) return point
+  const isAhead = (level: Point): boolean => dot(subtract(level, point), step) > 0
+  return nearestLevelPoint(move, point, isAhead) ?? point
 }
 
 /**

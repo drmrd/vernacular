@@ -1,12 +1,16 @@
 import {
   acceptedPorch,
+  dot,
+  leftNormal,
   porchHandleChangeRefusal,
   porchHandles,
   porchResized,
   porchResizeRefusal,
   porchRuleRefusal,
   setPorchOutlineAndSteps,
+  shift,
   stepsAfterResize,
+  subtract,
   withResizedEdgesMarked,
   woundStoredPorch,
   type ProjectCommand,
@@ -96,6 +100,23 @@ function handleRefusal(gesture: HandleGesture, point: Point): string | undefined
   return refusal ? porchRefusalSentence(refusal) : porchRuleRefusal(porchAfter(change))
 }
 
+/**
+ * The point moved square to the grabbed edge onto the line of each other side parallel to it. The
+ * corners of a porch with handles are square, so every second side is parallel.
+ */
+function levelPoints(gesture: HandleGesture, point: Point): Point[] {
+  const grabbed = grabbedPorch(gesture)
+  if (grabbed?.handle.kind !== 'edge') return []
+  const { outline } = grabbed.porch
+  const index = outline.findIndex((edge) => edge.id === grabbed.handle.edgeId)
+  const [edge, next, ...others] = [...outline.slice(index), ...outline.slice(0, index)]
+  if (edge === undefined || next === undefined) return []
+  const normal = leftNormal(edge.start, next.start)
+  return others
+    .filter((_side, at) => at % 2 === 0)
+    .map((side) => shift(point, normal, dot(subtract(side.start, point), normal)))
+}
+
 /** The corner and edge handles of a right-angled porch, which keep its corners square. */
 export const porchHandleEditing: ElementHandles = {
   handlesOf: (project, ref) => {
@@ -114,6 +135,7 @@ export const porchHandleEditing: ElementHandles = {
     const change = grabbed && handleChange(grabbed, point)
     return change && !houseRefusal(gesture.project, change) ? resizeCommand(change) : undefined
   },
+  levelPoints,
   refusalSentence: handleRefusal,
   sizeSentence: (project, ref) => {
     const porch = hostedPorch(project, ref)?.porch
