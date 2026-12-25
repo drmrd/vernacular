@@ -69,7 +69,7 @@ function lowestAt(lines: readonly AlongEdge[], fraction: number): AlongEdge {
 }
 
 /** Whether the outline holds the point: inside it, or within the length tolerance of its edge. */
-function holds(outline: readonly Point[], point: Point): boolean {
+export function holds(outline: readonly Point[], point: Point): boolean {
   return hitNearPolygon(point, outline, LENGTH_TOLERANCE_MM) !== null
 }
 
@@ -187,7 +187,11 @@ function drawsSharedWall(placed: PlacedRoofBody, other: PlacedRoofBody): boolean
  * Whether the other body leaves the wall to this one: both stand on one floor and have a gable side
  * on the line of the wall, facing one way. The other body draws only what rises above it.
  */
-function leavesWallTo(placed: PlacedRoofBody, other: PlacedRoofBody, wall: GableEndWall): boolean {
+export function leavesWallTo(
+  placed: PlacedRoofBody,
+  other: PlacedRoofBody,
+  wall: GableEndWall,
+): boolean {
   const ownSide = { start: wall.from, end: wall.to }
   return (
     other.floorId === placed.floorId &&

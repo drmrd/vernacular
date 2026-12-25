@@ -19,6 +19,11 @@ export interface HeightPlane {
   gradient: Point
 }
 
+/** The world height of the plane at the plan point. */
+export function heightPlaneAt(plane: HeightPlane, point: Point): number {
+  return plane.base + dot(point, plane.gradient)
+}
+
 /** A surface of one body: its plane over the whole plan, and the body's place in the pass. */
 export interface OwnedSurface {
   plane: HeightPlane
@@ -36,7 +41,7 @@ export function eaveHeightPlane(placed: PlacedRoofBody, plane: RoofBodyPlane): H
 }
 
 /** Two planes to compare, and whether a surface they share counts as below (section 6.2). */
-interface HeightComparison {
+export interface HeightComparison {
   surface: HeightPlane
   ceiling: HeightPlane
   sharedIsBelow: boolean
@@ -61,7 +66,7 @@ export function sharesSurface(first: HeightPlane, second: HeightPlane): boolean 
  * within the length tolerance, and `sharedIsBelow` gives that band to the hidden or the visible
  * side. Planes that cross at a clear angle are cut at the crossing line.
  */
-function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
+export function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
   const tieLimit = comparison.sharedIsBelow ? LENGTH_TOLERANCE_MM : -LENGTH_TOLERANCE_MM
   const crossingLine = gapAtMost(comparison, 0)
   // Equal gradients: the gap is the same everywhere, and the clip cannot divide by a zero normal.

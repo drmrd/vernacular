@@ -2,14 +2,19 @@ import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
 import type { Floor, Point } from '../model/types'
 import type { GableEndWall, GableWallPiece } from '../roof/gable-end-walls'
+import { gableWallParts, type GableWallBodies, type GableWallPart } from '../roof/gable-wall-parts'
 import { edgeLineFrameBase, type SurfaceFrame } from './surface-frame'
 import { wallUnderEdge } from './wall-under-edge'
+
+export type { GableWallCorner, GableWallPart, GableWallSide } from '../roof/gable-wall-parts'
 
 export interface GableWallNode {
   edgeId: string
   from: Point
   to: Point
   pieces: readonly GableWallPiece[]
+  /** The shape of the wall across its thickness; the parts tile its ground strip. */
+  parts: readonly GableWallPart[]
   thickness: number
   /** Millimeters from the edge line to the wall's center line, positive toward the roof's inside. */
   centerOffset: number
@@ -28,16 +33,20 @@ function gableFrame(wall: GableEndWall, floor: Floor): SurfaceFrame {
   }
 }
 
-function gableWallNode(wall: GableEndWall, floor: Floor): GableWallNode {
+function gableWallNode(wall: GableEndWall, floor: Floor, bodies: GableWallBodies): GableWallNode {
   const { roofId, edgeId } = wall
   const under = wallUnderEdge(floor.walls, wall.from, wall.to)
+  const strip = {
+    thickness: under?.thickness ?? DEFAULT_WALL_THICKNESS_MM,
+    centerOffset: under?.centerOffset ?? 0,
+  }
   const node: GableWallNode = {
     edgeId,
     from: wall.from,
     to: wall.to,
     pieces: wall.pieces,
-    thickness: under?.thickness ?? DEFAULT_WALL_THICKNESS_MM,
-    centerOffset: under?.centerOffset ?? 0,
+    parts: gableWallParts(wall, strip, bodies),
+    ...strip,
     outside: { kind: 'gable-wall', roofId, edgeId, side: 'outside' },
     inside: { kind: 'gable-wall', roofId, edgeId, side: 'inside' },
     frame: gableFrame(wall, floor),
@@ -51,6 +60,7 @@ function gableWallNode(wall: GableEndWall, floor: Floor): GableWallNode {
 export function gableWallNodesOf(
   gableEndWalls: readonly GableEndWall[],
   floor: Floor,
+  bodies: GableWallBodies,
 ): GableWallNode[] {
-  return gableEndWalls.map((wall) => gableWallNode(wall, floor))
+  return gableEndWalls.map((wall) => gableWallNode(wall, floor, bodies))
 }

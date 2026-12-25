@@ -4,7 +4,7 @@ import type { GutterLiner, Roof } from '../model/roof'
 import type { Floor, Point } from '../model/types'
 import type { JoinedBodySet } from '../roof/joined-body-set'
 import { deriveJoinedRoofGeometry } from '../roof/joined-roof-geometry'
-import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
+import { placedRoofBodyOf, type PlacedRoofBody } from '../roof/placed-roof-bodies'
 import type { RoofPoint } from '../roof/roof-body'
 import type { RoofEaveEnd, RoofEaveEndCorners, RoofFascia, RoofSoffit } from '../roof/roof-eaves'
 import { deriveRoofGeometry, type RoofGeometry } from '../roof/roof-geometry'
@@ -137,6 +137,10 @@ function geometryAmong(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): Roo
 
 export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): RoofSceneNode {
   const geometry = geometryAmong(roof, floor, joined)
+  const bodies = joined ?? {
+    placed: placedRoofBodyOf({ source: roof, roof }, floor, 0),
+    others: [],
+  }
   const planes = roofPlanesOf(roof, geometry)
   const heights = planes.flatMap((plane) => plane.pieces.flat().map((point) => point.height))
   return {
@@ -147,7 +151,7 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     roofId: roof.id,
     plateHeight: geometry.plateHeight,
     planes,
-    gableWalls: gableWallNodesOf(geometry.gableEndWalls, floor),
+    gableWalls: gableWallNodesOf(geometry.gableEndWalls, floor, bodies),
     soffits: geometry.soffits.map(snappedLevelFace),
     fascias: geometry.fascias.map(snappedUprightFace),
     eaveEnds: geometry.eaveEnds.map(snappedEnd),

@@ -1272,7 +1272,12 @@ export { frameSurfaceUv } from './scene/surface-frame'
 export type { RoofPlaneNode, RoofSceneNode } from './scene/roof-scene-node'
 export { ROOF_NODE_PREFIX, isRoofSceneNode, roofSceneNode } from './scene/roof-scene-node'
 export { roofPlanesOf } from './scene/roof-planes'
-export type { GableWallNode } from './scene/roof-gable-walls'
+export type {
+  GableWallCorner,
+  GableWallNode,
+  GableWallPart,
+  GableWallSide,
+} from './scene/roof-gable-walls'
 export type { WallUnderEdge } from './scene/wall-under-edge'
 export { wallUnderEdge } from './scene/wall-under-edge'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
