@@ -1,5 +1,5 @@
 import type { ElementRef } from '../elements/element-ref'
-import type { PorchPart, SurfaceRef } from '../model/paint'
+import type { PorchPart, PorchSurfaceRef } from '../model/paint'
 
 export const PORCH_NODE_PREFIX = 'porch:'
 
@@ -14,11 +14,11 @@ export function porchElementRef(porchId: string): ElementRef {
 }
 
 /** The paint surface of one part of a porch. */
-export function porchPartSurface(porchId: string, part: PorchPart): SurfaceRef {
+export function porchPartSurface(porchId: string, part: PorchPart): PorchSurfaceRef {
   return { kind: 'porch-part', porchId, part }
 }
 
 /** The paint surface of one flight of the steps of a porch. */
-export function porchFlightSurface(porchId: string, stepsId: string): SurfaceRef {
+export function porchFlightSurface(porchId: string, stepsId: string): PorchSurfaceRef {
   return { kind: 'porch-part', porchId, part: 'steps', stepsId }
 }
