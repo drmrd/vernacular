@@ -18,6 +18,7 @@ import { sampleBay } from '../../core/bay/bay-test-support'
 import { createEditorSession } from '../../session/testing'
 import { renderElementInspector } from '../elements/element-editor-test-support'
 import { openingEditor } from '../elements/opening/opening-editor'
+import { clickTargetOver } from './click-target-test-support'
 import { placementWouldOverlap } from './place-opening'
 import { useOpeningEditing } from './use-opening-editing'
 import { useOpeningResizing } from './use-opening-resizing'
@@ -110,6 +111,7 @@ function doorAfterDrag(
       session,
       graph,
       selectedOpening,
+      clickTargetAt: clickTargetOver(graph, VIEWPORT),
       viewport: VIEWPORT,
       preferences: DEFAULT_METRIC_PREFERENCES,
       scope: { tool: 'select', activeFloorId: FLOOR_ID },

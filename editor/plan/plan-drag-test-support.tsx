@@ -57,6 +57,8 @@ const WALL_ID = 'wall-a'
 const DOOR_ID = 'door-a'
 const CHAIR_ID = 'chair-a'
 const STAIR_ID = 'stair-a'
+// The radius of a painted handle; the dot at the hinge of a door is smaller.
+const HANDLE_RADIUS_PX = 5
 
 function projectWithOneOfEach(): Project {
   const project = createEmptyProject({
@@ -142,12 +144,19 @@ function mouseHeldPointer(probed: Probed) {
     pointerId: MOUSE_POINTER_ID,
     ...options,
   })
-  return {
+  const mouse = {
     pressDown: (point: Point, options?: PressOptions) => held.pressDown(point, asMouse(options)),
     touchDown: (point: Point, options?: PressOptions) => held.touchDown(point, asMouse(options)),
     dragTo: (point: Point, options?: PressOptions) => held.dragTo(point, asMouse(options)),
     release: (point: Point, options?: PressOptions) => held.release(point, asMouse(options)),
   }
+  /** A press at `from`, a move, and a release at `to`. */
+  const drag = (from: Point, to: Point): void => {
+    mouse.pressDown(from)
+    mouse.dragTo(to)
+    mouse.release(to)
+  }
+  return { ...mouse, drag }
 }
 
 export type DraggableKind = 'wall' | 'opening' | 'furniture' | 'stair'
@@ -208,6 +217,31 @@ export interface DragPlanOptions {
   readonly project?: Project
 }
 
+/** Whether the last paint of the plan drew a handle mark centered at a canvas position. */
+function lastPaintedHandle(
+  recorder: ReturnType<typeof recordingContext>,
+  { clientX, clientY }: { clientX: number; clientY: number },
+): boolean {
+  const earlierPaints = recorder.ops.slice(0, recorder.ops.lastIndexOf('clearRect'))
+  const earlierArcs = earlierPaints.filter((op) => op === 'arc').length
+  return recorder.arcs
+    .slice(earlierArcs)
+    .some(
+      ({ x, y, radius }) => radius === HANDLE_RADIUS_PX && Math.hypot(x - clientX, y - clientY) < 1,
+    )
+}
+
+/** What the last paint of the plan shows. */
+function paintReaders(
+  recorder: ReturnType<typeof recordingContext>,
+  clientOf: ReturnType<typeof planPointer>['clientOf'],
+) {
+  return {
+    wallGuide: () => lastPaintedGuide(recorder),
+    handlePaintedAt: (point: Point) => lastPaintedHandle(recorder, clientOf(point)),
+  }
+}
+
 /**
  * The whole plan under the Select tool over the invented plan above, with the one element of
  * `kind` selected, snapping off, and a fixed zoom of 0.08 pixels to the millimeter, so a pointer
@@ -247,7 +281,7 @@ export function mountDragPlan(kind: DraggableKind, { beside, project }: DragPlan
     fire: (type: string, point: Point, who: Who) =>
       fireAtClient(type, pointer.clientOf(point), who),
     dispatchedTypes: sent.types,
-    wallGuide: () => lastPaintedGuide(recorder),
+    ...paintReaders(recorder, pointer.clientOf),
     project: () => session.getProject(),
     wallEnd: () => session.getProject().floors[0]!.walls[0]!.end,
     door: () => session.getProject().floors[0]!.openings[0]!,
