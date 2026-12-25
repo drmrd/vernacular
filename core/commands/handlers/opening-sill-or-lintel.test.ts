@@ -20,6 +20,8 @@ const WINDOW_ID = 'window-1'
 const DOOR_ID = 'door-1'
 const STONE_HEIGHT_MM = 150
 const EARLIER_PROJECTION_MM = 45
+const STONE_PROJECTION_MM = 45
+const STONE_EXTENSION_MM = 60
 
 const PARTS = ['sill', 'lintel'] as const
 type Part = (typeof PARTS)[number]
@@ -86,6 +88,20 @@ describe.each(PARTS)('setOpeningSillOrLintel on the %s', (part) => {
 
     expect(windowOf(project)[part]).toStrictEqual({ kind: 'stone', height: STONE_HEIGHT_MM })
     expect(OTHER_PART[part] in windowOf(project)).toBe(false)
+  })
+
+  it('stores all three sizes of the stone', () => {
+    const project = houseWithAWindowAndADoor()
+    const value = {
+      kind: 'stone',
+      height: STONE_HEIGHT_MM,
+      projection: STONE_PROJECTION_MM,
+      extension: STONE_EXTENSION_MM,
+    } as const
+
+    dispatcherFor(project).dispatch(setOnTheWindow(part, value))
+
+    expect(windowOf(project)[part]).toStrictEqual(value)
   })
 
   it('replaces the stored setting, keeping no size of it and the other part as it was', () => {
@@ -189,6 +205,7 @@ const REFUSED_SIZES: ReadonlyArray<[Size, number, 'length/positive' | 'length/no
   ['projection', Number.NaN, 'length/positive'],
   ['projection', MAX_LENGTH_MM + 1, 'length/positive'],
   ['extension', -1, 'length/non-negative'],
+  ['extension', Number.NaN, 'length/non-negative'],
   ['extension', MAX_LENGTH_MM + 1, 'length/non-negative'],
 ]
 
