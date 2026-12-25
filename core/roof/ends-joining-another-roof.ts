@@ -2,12 +2,18 @@ import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
 import { hitNearPolygon } from '../geometry/plan-hit'
 import { polygonArea, polygonPerimeter } from '../geometry/polygon'
-import { LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
+import { isDegenerateFace, LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Roof, RoofEdge } from '../model/roof'
 import type { Floor, Point } from '../model/types'
 import { joinedGableEndWalls } from './joined-gable-end-walls'
 import { placedRoofBodies } from './placed-roof-bodies'
-import { roofBody, roofBodyHeightAt, roofPlateHeight, type RoofBody } from './roof-body'
+import {
+  lowestEavePlaneHeightAt,
+  roofBody,
+  roofBodyPlanes,
+  roofPlateHeight,
+  type RoofBody,
+} from './roof-body'
 import { acceptedRoof } from './roof-rules'
 
 const FOUR_EDGES = 4
@@ -16,6 +22,7 @@ const OPPOSITE_OFFSET = 2
 interface Side {
   readonly edge: RoofEdge
   readonly end: Point
+  readonly isHeld: boolean
 }
 
 type RoofedFloor = Floor & { roofs: Roof[] }
@@ -25,23 +32,37 @@ function overlap(one: Roof, other: Roof): boolean {
     cornersOf(one.outline),
     insideHalfPlanes(cornersOf(other.outline)),
   )
-  return shared.length > 0
+  return !isDegenerateFace(polygonArea(shared), polygonPerimeter(shared), OUTLINE_TOLERANCE_MM)
 }
 
-/** The sides of a four-sided roof that lie within the other's outline while the opposite side does not. */
-function sidesRunningInto(roof: Roof, other: Roof): Side[] {
-  if (roof.outline.length !== FOUR_EDGES || !overlap(roof, other)) return []
+/** The sides of the roof, each held when both its ends lie within the other's outline. */
+function sidesAgainst(roof: Roof, other: Roof): Side[] {
   const otherCorners = cornersOf(other.outline)
   const holds = (point: Point): boolean =>
     hitNearPolygon(point, otherCorners, OUTLINE_TOLERANCE_MM) !== null
-  const sides = roof.outline.map((edge, index) => ({
-    edge,
-    end: nextOf(roof.outline, index, edge).start,
-  }))
-  const held = sides.map(({ edge, end }) => holds(edge.start) && holds(end))
+  return roof.outline.map((edge, index) => {
+    const end = nextOf(roof.outline, index, edge).start
+    return { edge, end, isHeld: holds(edge.start) && holds(end) }
+  })
+}
+
+/** Whether a side of the roof, of any kind, lies within the other's outline and the roof leaves it. */
+function runsInto(roof: Roof, other: Roof): boolean {
+  const sides = sidesAgainst(roof, other)
+  return (
+    overlap(roof, other) &&
+    sides.some(({ isHeld }) => isHeld) &&
+    !sides.every(({ isHeld }) => isHeld)
+  )
+}
+
+/** The sides of a four-sided roof that can take a gable where it runs into the other. */
+function sidesRunningInto(roof: Roof, other: Roof): Side[] {
+  if (roof.outline.length !== FOUR_EDGES || !overlap(roof, other)) return []
+  const sides = sidesAgainst(roof, other)
   return sides.filter(
-    ({ edge }, index) =>
-      edge.kind !== 'abutting' && held[index] && !held[(index + OPPOSITE_OFFSET) % FOUR_EDGES],
+    ({ edge, isHeld }, index) =>
+      edge.kind !== 'abutting' && isHeld && !sides[(index + OPPOSITE_OFFSET) % FOUR_EDGES]?.isHeld,
   )
 }
 
@@ -56,12 +77,13 @@ function isLarger(roof: Roof, other: Roof, listed: readonly Roof[]): boolean {
 }
 
 /**
- * Whether the surface of the body is at or above the height at both ends of the side. The surface is
- * the lowest of its planes, so it dips nowhere between the ends.
+ * Whether the surface of the body is at or above the height at both ends of the side, which the
+ * outline of the body holds. The surface is the lowest of its planes, so it dips nowhere between them.
  */
 function reachesHeightAlong(body: RoofBody, { edge, end }: Side, height: number): boolean {
+  const planes = roofBodyPlanes(body.roof)
   return [edge.start, end].every((point) => {
-    const surface = Math.max(body.plateHeight, roofBodyHeightAt(body, point) ?? body.plateHeight)
+    const surface = Math.max(body.plateHeight, lowestEavePlaneHeightAt(body, planes, point))
     return surface >= height - LENGTH_TOLERANCE_MM
   })
 }
@@ -99,7 +121,7 @@ export function endsJoiningAnotherRoof(roof: Roof, floor: Floor): ReadonlySet<st
   if (own === undefined) return new Set()
   const joined = roofs
     .filter((other) => other !== own)
-    .filter((other) => sidesRunningInto(other, own).length === 0 || !isLarger(own, other, roofs))
+    .filter((other) => !runsInto(other, own) || !isLarger(own, other, roofs))
     .flatMap((other) =>
       sidesRunningInto(own, other).filter((side) =>
         reachesHeightAlong(roofBody(other, floor), side, roofPlateHeight(own, floor)),
