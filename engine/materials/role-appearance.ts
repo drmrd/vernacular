@@ -27,7 +27,7 @@ export const FURNITURE_LOADING_OPACITY = 0.45
 export const ROOFING_COLOR = 0x5f5a55
 /** A warm off-white so eaves and fascia trim read as painted woodwork. */
 export const TRIM_COLOR = 0xece8df
-/** A muted brick red so chimney masonry reads as brick. */
+/** A muted brick red so masonry reads as brick. */
 export const MASONRY_COLOR = 0x8f5a48
 /** A light warm gray so a stone sill or lintel reads as cut stone against the wall around it. */
 export const STONE_TRIM_COLOR = 0xd9d2c0
