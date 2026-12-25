@@ -21,7 +21,8 @@ export type SurfaceRole =
   | 'furnitureFailed'
   // The role for a furniture massing box whose model is still loading.
   | 'furnitureLoading'
-  // The neutral roles for a roof covering, its trim, and chimney masonry.
+  // The neutral roles for a roof covering and its trim, and for masonry: chimneys, porch piers,
+  // and masonry porch decks and flights.
   | 'roofing'
   | 'trim'
   | 'masonry'
@@ -29,7 +30,7 @@ export type SurfaceRole =
   | 'stoneTrim'
   // The role for the top of such a stone where a roof lowers it to the height of the roofing.
   | 'stoneTopUnderRoof'
-  // The neutral role for the deck and steps of a porch.
+  // The neutral role for the wood deck and wood flights of a porch.
   | 'decking'
   // The neutral roles for the lining of a box gutter, one for each liner.
   | `gutterLining-${GutterLiner}`
