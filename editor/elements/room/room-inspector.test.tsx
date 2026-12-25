@@ -1,6 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {
+  builtinPalettes,
+  roomSurfaceKey,
+  solidTreatment,
+  surfaceKey,
   createEmptyProject,
   createFloor,
   createWall,
@@ -115,11 +120,12 @@ describe('Room editor inspector section', () => {
     expect(screen.getByLabelText('Style')).toHaveValue('craftsman')
   })
 
-  it('shows the finish section with the number of rooms on the floor of the room', () => {
+  it('shows the finish controls and no note on a floor of two rooms', () => {
     renderRoom([...square(0), ...square(SECOND_SQUARE_OFFSET_MM)])
 
-    expect(screen.getByText('Finish (all rooms on this floor)')).toBeInTheDocument()
-    expect(screen.getByText(/This floor holds 2 rooms/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Applies to' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Surface' })).toBeInTheDocument()
+    expect(screen.queryByText(/This floor holds/)).not.toBeInTheDocument()
   })
 
   it('names a built-in period and style in the tags', () => {
@@ -140,7 +146,63 @@ describe('Room editor inspector section', () => {
 
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
     expect(screen.queryByText('Character and period')).not.toBeInTheDocument()
-    expect(screen.queryByText('Finish (all rooms on this floor)')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Applies to' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Room editor finish of one room', () => {
+  const [storyColor, roomColor] = Object.values(builtinPalettes.entries)[0]!.colors
+  const storyKey = surfaceKey({ kind: 'floor', floorId: 'g' })
+  const roomKey = roomSurfaceKey('room-floor', SQUARE_RECORD_ID)
+
+  function renderSquareRoom(paint: NonNullable<Project['paint']>) {
+    const walls = square(0)
+    const room = derivedRoomOf(walls)
+    const record: RoomRecord = {
+      id: SQUARE_RECORD_ID,
+      floorId: 'g',
+      boundary: room.wallIds.map((wallId) => ({ wallId })),
+    }
+    const project = projectWith(walls, [record])
+    project.paint = paint
+    return renderElementInspector(roomEditor, {
+      project,
+      element: elementRefOf(ROOM_RECORD_ID_PREFIX + SQUARE_RECORD_ID),
+    })
+  }
+
+  function chip(name: string) {
+    return screen.getByRole('button', { name })
+  }
+
+  it('shows the finish of the story on a room that has none of its own', () => {
+    renderSquareRoom({ [storyKey]: solidTreatment(storyColor!.color, 'matte') })
+
+    expect(
+      screen.getByText('This room uses the finish of all rooms on this floor.'),
+    ).toBeInTheDocument()
+    expect(chip(storyColor!.name)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows the own finish of a room over that of its story', () => {
+    renderSquareRoom({
+      [storyKey]: solidTreatment(storyColor!.color, 'matte'),
+      [roomKey]: solidTreatment(roomColor!.color, 'matte'),
+    })
+
+    expect(screen.getByText('This room has its own floor finish.')).toBeInTheDocument()
+    expect(chip(roomColor!.name)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('gives a picked color to the room and not to its story', async () => {
+    const user = userEvent.setup()
+    const { session } = renderSquareRoom({})
+
+    await user.click(chip(storyColor!.name))
+
+    expect(session.getProject().paint).toEqual({
+      [roomKey]: solidTreatment(storyColor!.color, 'matte'),
+    })
   })
 })
 

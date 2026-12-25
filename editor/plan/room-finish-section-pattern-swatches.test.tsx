@@ -14,6 +14,7 @@ import {
   swatchPixelsIn,
 } from '../paint/pattern-swatch-test-support'
 import { RoomFinishSection } from './room-finish-section'
+import { RECORDED_ROOM } from './room-finish-section-fixtures-test-support'
 
 const PARQUET = getEntry(builtinFloorPatterns, 'parquet')!
 const FLOOR_COLORS = [colorFromHex('#8a3b2e'), colorFromHex('#2f5d50')]
@@ -31,8 +32,9 @@ describe('RoomFinishSection pattern swatches', () => {
     render(
       <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
         <RoomFinishSection
-          floorId="g"
-          treatmentFor={(ref) => (ref.kind === 'floor' ? floorFinish : undefined)}
+          room={RECORDED_ROOM}
+          treatmentFor={(ref) => (ref.kind === 'room-floor' ? floorFinish : undefined)}
+          ownTreatmentFor={() => undefined}
           recent={[]}
           dispatch={vi.fn()}
         />

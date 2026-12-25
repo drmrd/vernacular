@@ -73,7 +73,7 @@ describe('Inspector sections for one selected element', () => {
     for (const label of ['Name', 'Ceiling height', 'Purpose', 'Sub-purpose', 'Period', 'Style']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument()
     }
-    expect(screen.getByText('Finish (all rooms on this floor)')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Applies to' })).toBeInTheDocument()
   })
 
   it('shows the length of a selected dimension', () => {

@@ -91,7 +91,7 @@ describe('Inspector after an opening resize is undone', () => {
 })
 
 describe('Inspector with a room selected', () => {
-  it('shows a shared-floor note instead of the Floor chip when a selected room shares its floor with another room', () => {
+  it('shows the finish controls and no note for a room on a story of two rooms', () => {
     const walls = [
       createWall({ x: 0, y: 0 }, { x: 2000, y: 0 }),
       createWall({ x: 2000, y: 0 }, { x: 2000, y: 1000 }),
@@ -108,12 +108,9 @@ describe('Inspector with a room selected', () => {
       selection.select(elementRefOf(room.id))
     })
 
-    expect(
-      screen.getByText(
-        'This floor holds 2 rooms, so a finish here would repaint every one of them. Per-room floor and ceiling finishes are not available yet.',
-      ),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Floor' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Applies to' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Floor' })).toBeInTheDocument()
+    expect(screen.queryByText(/This floor holds/)).toBeNull()
   })
 })
 
