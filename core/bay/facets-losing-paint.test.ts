@@ -76,6 +76,20 @@ describe('the facets that lose their paint in other type changes', () => {
     expect(facetsLosingPaint(painted([bow], paint), bow, 'box-bay')).toBe(1)
   })
 
+  it('counts none when the front of a new bow of five shows every color of the old front', () => {
+    const bow = sampleBowBay({ segments: 7 })
+    const paint = facetPaint('bay-1', [
+      undefined,
+      both(SAGE),
+      both(BRICK),
+      both(CREAM),
+      both(SAGE),
+      both(BRICK),
+    ])
+
+    expect(facetsLosingPaint(painted([bow], paint), bow, 'bow-window')).toBe(0)
+  })
+
   it.each(['bow-window', 'box-bay'])('counts none when a canted bay becomes a %s', (type) => {
     const canted = sampleBay()
     const paint = facetPaint('bay-1', [both(SAGE), both(CREAM), both(BRICK)])
