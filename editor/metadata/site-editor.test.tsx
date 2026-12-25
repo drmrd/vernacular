@@ -21,8 +21,8 @@ afterEach(cleanup)
 describe('SiteEditor display', () => {
   it('shows the current latitude and longitude', () => {
     render(<SiteEditor units="metric" site={SITE} dispatch={vi.fn()} />)
-    expect(screen.getByLabelText(/latitude/i)).toHaveValue(42.36)
-    expect(screen.getByLabelText(/longitude/i)).toHaveValue(-71.06)
+    expect(screen.getByLabelText(/latitude/i)).toHaveValue('42.36')
+    expect(screen.getByLabelText(/longitude/i)).toHaveValue('-71.06')
   })
 
   it('shows the current north bearing in degrees', () => {
@@ -33,7 +33,7 @@ describe('SiteEditor display', () => {
         dispatch={vi.fn()}
       />,
     )
-    expect(screen.getByLabelText(/north bearing/i)).toHaveValue(90)
+    expect(screen.getByLabelText(/north bearing/i)).toHaveValue('90')
   })
 })
 
