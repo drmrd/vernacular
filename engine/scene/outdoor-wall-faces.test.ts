@@ -170,13 +170,13 @@ describe('a clad wall with a door and a window', () => {
   })
 })
 
-/** The house with a room against the middle of its east wall. */
+/** The house with a room against its east wall, nearer the south end. */
 function houseWithNeighbor() {
   const walls = [
     ...houseWalls(),
-    houseWall('neighbor-south', { x: EAST_MM, y: 1500 }, { x: 10_000, y: 1500 }),
-    houseWall('neighbor-east', { x: 10_000, y: 1500 }, { x: 10_000, y: 4500 }),
-    houseWall('neighbor-north', { x: 10_000, y: 4500 }, { x: EAST_MM, y: 4500 }),
+    houseWall('neighbor-south', { x: EAST_MM, y: 500 }, { x: 10_000, y: 500 }),
+    houseWall('neighbor-east', { x: 10_000, y: 500 }, { x: 10_000, y: 2500 }),
+    houseWall('neighbor-north', { x: 10_000, y: 2500 }, { x: EAST_MM, y: 2500 }),
   ]
   return houseFloor([], { walls })
 }
@@ -186,9 +186,9 @@ describe('a wall with a neighbor room along part of its side', () => {
     const group = cladWalls(houseWithNeighbor(), { paint: paintOn(STORY) })
     const at = (y: number) => seen(group, westward(EAST_MM + HALF_WALL_MM, y)).material
 
-    expect(at(700)).toBe(drawsOn('east', 'right', STORY))
-    expect(at(3000)).toBe(drawsOn('east', 'right'))
-    expect(at(5300)).toBe(drawsOn('east', 'right', STORY))
+    expect(at(250)).toBe(drawsOn('east', 'right', STORY))
+    expect(at(1500)).toBe(drawsOn('east', 'right'))
+    expect(at(4250)).toBe(drawsOn('east', 'right', STORY))
   })
 })
 
