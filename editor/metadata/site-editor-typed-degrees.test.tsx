@@ -117,6 +117,21 @@ describe('a refused coordinate dropped with Escape', () => {
 
     expect(dispatch.mock.calls).toEqual([[setSiteLocation({ latitude: 41, longitude: -71.06 })]])
   })
+
+  it('leaves the pending edit of the other coordinate to be sent', async () => {
+    const { dispatch, user } = renderSite()
+    await user.clear(field('Longitude'))
+    await user.type(field('Longitude'), '-')
+    await enter(user, 'Latitude', '41')
+    expect(dispatch).not.toHaveBeenCalled()
+
+    await user.click(field('Longitude'))
+    await user.keyboard('{Escape}')
+    expect(field('Latitude')).toHaveValue('41')
+    await user.tab()
+
+    expect(dispatch.mock.calls).toEqual([[setSiteLocation({ latitude: 41, longitude: -71.06 })]])
+  })
 })
 
 describe('a stored coordinate that is written with an exponent', () => {

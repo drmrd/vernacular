@@ -145,6 +145,19 @@ describe.each(FIELDS)('Escape in $field', ({ mount }) => {
     expect(input).toHaveValue(changed)
   })
 
+  it('keeps the typed text over another write, and shows that write at Escape', async () => {
+    const { input, sent, typed, changeStored, changed } = mount()
+    const user = await retype(input, typed)
+
+    changeStored()
+    expect(input).toHaveValue(typed)
+    await user.keyboard('{Escape}')
+    expect(input).toHaveValue(changed)
+    await user.tab()
+
+    expect(sent).not.toHaveBeenCalled()
+  })
+
   it('changes nothing inside a text composition', async () => {
     const { input, sent, typed } = mount()
     await retype(input, typed)
