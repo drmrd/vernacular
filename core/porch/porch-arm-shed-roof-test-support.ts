@@ -1,4 +1,4 @@
-import { setPorchOutline } from '../commands/handlers/porch-commands'
+import { setPorchOutline, setPorchOutlineAndSteps } from '../commands/handlers/porch-commands'
 import {
   porchDispatcher,
   projectWithPorches,
@@ -99,12 +99,28 @@ export function addArm(project: Project, arm: readonly Point[]) {
   return joined(porchArmPlacement(project, { floorId: GROUND_FLOOR_ID, porchId: PORCH_ID }, arm))
 }
 
-/** The arm added after the roof edges of the shed were set as the roof side buttons set them. */
-export function addArmAfterSetting(arm: readonly Point[], kinds: OpenKinds) {
+function projectWithShedSetTo(kinds: OpenKinds): Project {
   const project = projectWithShed()
   const { status } = porchDispatcher(project).dispatch(
     setPorchOutline(GROUND_FLOOR_ID, PORCH_ID, withOpenKinds(SHED, kinds)),
   )
   if (status !== 'applied') throw new Error(`Expected the roof edges to be set, got ${status}`)
-  return addArm(project, arm)
+  return project
+}
+
+/** The arm added after the roof edges of the shed were set as the roof side buttons set them. */
+export function addArmAfterSetting(arm: readonly Point[], kinds: OpenKinds) {
+  return addArm(projectWithShedSetTo(kinds), arm)
+}
+
+/** The second arm added once the first one is stored, on a shed whose roof edges were set. */
+export function addSecondArmAfterSetting(
+  [first, second]: readonly [readonly Point[], readonly Point[]],
+  kinds: OpenKinds,
+) {
+  const project = projectWithShedSetTo(kinds)
+  const storeFirst = setPorchOutlineAndSteps(GROUND_FLOOR_ID, PORCH_ID, addArm(project, first))
+  const { status } = porchDispatcher(project).dispatch(storeFirst)
+  if (status !== 'applied') throw new Error(`Expected the first arm to be stored, got ${status}`)
+  return addArm(project, second)
 }
