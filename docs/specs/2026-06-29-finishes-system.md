@@ -2,10 +2,11 @@
 
 Status: ratified by the owner on 2026-08-14 (ADR-0130). The exterior section was settled on
 2026-12-24 (ADR-0296), and its part on sills and lintels was refined the same day (ADR-0310). The
-section on finish regions was settled on 2026-12-25 (ADR-0326).
+interior wall section was settled on that day as well (ADR-0314), and the section on finish regions
+on 2026-12-25 (ADR-0326).
 Epic: #208. Children: #377 (floor, done), #378 (interior wall), #379 (exterior wall types and cladding).
-Architecture decisions: ADR-0130, ADR-0296 for exterior cladding, ADR-0310 for sills and lintels, and
-ADR-0326 for several finishes on one wall or ceiling.
+Architecture decisions: ADR-0130, ADR-0296 for exterior cladding, ADR-0310 for sills and lintels,
+ADR-0314 for interior walls, and ADR-0326 for several finishes on one wall or ceiling.
 
 ## Purpose
 
@@ -118,24 +119,70 @@ cross-cutting work below.
 
 ## Interior wall finishes (#378)
 
-Apply material finishes to interior wall faces: wallpaper, painted or stained surfaces,
-flat coverings. The target is the room-facing `wall-face` `SurfaceRef`, which already exists
-and is already paintable.
+ADR-0314 settled this section. A wall covering is plaster, paper, boards, or tile drawn flat on the
+inside of a wall. It is a finish, so it adds no geometry.
 
-- Reuse the non-solid treatment variants built by the floor slice (`pattern`, and
-  `tiled-image`, now built). A wallpaper is a `pattern` (a repeating drawn motif) or a
-  `tiled-image` (a photographic repeat); a flat covering is `solid`.
-- Add an interior-wall-finish registry (ADR-0006) where wall materials differ from floor
-  materials. Wall and floor registries stay separate so a wall material list is not polluted
-  by floor wearing surfaces and the reverse.
-- Render on the 2D plan wall band and the 3D wall face, both of which already read
-  `resolveSurfacePaint`. Expose the wall finish in the paint panel picker alongside color and
-  sheen.
-- A wall with a lower band and an upper band, such as a painted dado under a papered wall, is
-  made with finish regions. See "Finish regions: several finishes on one wall or ceiling"
-  (ADR-0326). An earlier version of this section used the `region` part of a `wall-face` ref
-  for bands. That part names a fixed part of one wall side and holds no height, so it stays as
-  it is and bands are regions.
+### The coverings
+
+`core/registries/interior-wall-coverings.ts` holds the family. It is a registry of its own (ADR-0006),
+so a list of wall coverings shows no floor surface and a list of floor surfaces no wall covering.
+Each entry has a `material`, which names its second color and its size. Sizes are in millimeters.
+The colors and the roughness are starting values and no test pins them.
+
+| Id                  | Name              | Material | Motif                                                | Second color           | Size field   |
+| ------------------- | ----------------- | -------- | ---------------------------------------------------- | ---------------------- | ------------ |
+| `plaster`           | Plaster           | plaster  | `plain`                                              | none                   | none         |
+| `striped-wallpaper` | Striped wallpaper | paper    | `seams`, spacing 90, seam 30                         | Pattern color          | Repeat       |
+| `diamond-wallpaper` | Diamond wallpaper | paper    | `diamonds`, repeat 100 by 100, figure 36 by 50       | Pattern color          | Repeat       |
+| `beadboard`         | Beadboard         | wood     | `seams`, spacing 38, seam 3                          | derived from the first | Bead spacing |
+| `horizontal-boards` | Horizontal boards | wood     | `laps`, exposure 140, shadow 3                       | derived from the first | Board width  |
+| `subway-tile`       | Subway tile       | tile     | `courses`, unit 152, course 76, stagger 0.5, joint 2 | Grout                  | Tile height  |
+| `square-wall-tile`  | Square wall tile  | tile     | `courses`, unit 108, course 108, stagger 0, joint 2  | Grout                  | Tile height  |
+
+A search of trade and restoration articles on 24 December 2026 gave bead spacings from 1-1/2 to 3
+inches for old beadboard; the entry takes the low end, 38 mm. The tile sizes are the nominal 3 by 6
+inches and 4-1/4 inches. No source was read for them, nor for the width of the boards or the
+repeats of the two papers, which are drawing choices. The size field changes any of them.
+
+`diamonds` is a motif kind with a figure of `figureWidth` by `figureHeight` in the middle of a cell
+of `repeatWidth` by `repeatHeight` and one more on its corners. Every second column of figures
+therefore stands half a repeat lower. Its unit size is `repeatHeight`. The figure takes the second
+color. A figured paper that needs more than this is an installed image (`tiled-image`).
+
+### Where a covering is stored
+
+| Surface                      | Ref                                           | Key                           |
+| ---------------------------- | --------------------------------------------- | ----------------------------- |
+| One side of one wall         | `wall-face` with no region                    | `wall-face:<wallId>:<side>`   |
+| The walls of one room        | `room-walls`, with the fields of `room-floor` | `room-walls:<room record id>` |
+| The walls of all story rooms | `{ kind: 'story-walls', floorId }`            | `story-walls:<floorId>`       |
+
+A stretch of a wall side toward a room draws the first of these that has an entry, in the order of
+the table, and else the neutral look. A stretch is toward a room when it is no outdoor face. The
+room along it comes from the face records of the plan geometry. Where these name none, for a wall
+that stands inside a room or the band over a bay, it is the roofed room that holds the middle of
+the stretch. `room-walls` follows the rules of the other finishes of a room (ADR-0298).
+
+A side has one entry of its own, so two rooms along one side share it. Their `room-walls` finishes
+can differ.
+
+### The controls
+
+- The room inspector: "Surface" reads Floor, Walls, Ceiling, and "Applies to" chooses this room or
+  every room of the story.
+- The wall inspector: the letter of a side toward a room shows what the face draws. A choice gives
+  the face its own entry, and "Same as the room" removes it.
+- Both use the picker with swatches and "Plain color", the color rule, the second color, the size
+  field, the sheen for a plain color, and the installed images.
+
+On the plan the band along a wall face takes the first color of whatever the stretch draws. The 3D
+view draws the pattern, anchored to the world, so courses are level around a room.
+
+A wall with a lower band and an upper band, such as a painted dado under a papered wall, is made
+with finish regions. See "Finish regions: several finishes on one wall or ceiling" (ADR-0326). An
+earlier version of this section used the `region` part of a `wall-face` ref for bands. That part
+names a fixed part of one wall side and holds no height, so it stays as it is and bands are regions.
+A covering reaches the full height of the wall until the views draw regions.
 
 ### Open question 1: wall covering finish versus modeled paneling feature
 
@@ -337,8 +384,8 @@ An outdoor face draws the first of these that has an entry:
 Step 3 keeps a project from before this work as it was. Its painted outside faces are whole-side
 entries, it has no story cladding, and so every face draws what it drew. No migration runs. Once
 a story has a cladding, that cladding outranks an old whole-side color, which is what a person
-who clads a story expects. The part of a side that faces a room draws the whole-side entry and
-nothing else, as today.
+who clads a story expects. The part of a side that faces a room draws the whole-side entry, then
+the finish of its room; see "Where a covering is stored" in the interior section.
 
 One function in `core/paint/` builds the list, so that no reader builds its own:
 

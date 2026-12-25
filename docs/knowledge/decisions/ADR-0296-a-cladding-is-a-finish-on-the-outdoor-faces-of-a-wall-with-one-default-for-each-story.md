@@ -654,3 +654,9 @@ Read on 24 December 2026. The quotes are in the "Sources" list of the spec secti
   the strip between stories that draws the wall above it.
 - [[ADR-0178-schema-version-and-revision]]: what a raised revision tells an older build.
 - [[ADR-0006-registry-pattern]]: the registry shape.
+
+## Update, 2026-12-24: a face toward a room has a list too
+
+ADR-0314 gives the walls of a room, and those of all rooms of a story, a finish. A stretch of a wall
+side toward a room draws its whole-side entry, then the walls of its room, then the walls of its
+story. The list of an outdoor face does not change, and no finish of a room reaches it.
