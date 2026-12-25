@@ -201,19 +201,25 @@ describe('a coordinate typed and then erased on a site with no location', () => 
     expect(dispatch).not.toHaveBeenCalled()
   })
 
-  it('takes the mark off the other coordinate when its own edit is dropped with Escape', async () => {
-    const { dispatch, user } = renderSite({})
-    await user.type(field('Latitude'), '41')
-    await user.tab()
-    await user.tab({ shift: true })
-    expect(field('Longitude')).toHaveAttribute('aria-invalid', 'true')
+  it.each([
+    { typed: 'Latitude', other: 'Longitude', backwards: false },
+    { typed: 'Longitude', other: 'Latitude', backwards: true },
+  ])(
+    'takes the mark off $other when the edit of $typed is dropped with Escape',
+    async ({ typed, other, backwards }) => {
+      const { dispatch, user } = renderSite({})
+      await user.type(field(typed), '41')
+      await user.tab({ shift: backwards })
+      await user.tab({ shift: !backwards })
+      expect(field(other)).toHaveAttribute('aria-invalid', 'true')
 
-    await user.keyboard('{Escape}')
+      await user.keyboard('{Escape}')
 
-    expect(field('Latitude')).not.toHaveAttribute('aria-invalid')
-    expect(field('Longitude')).not.toHaveAttribute('aria-invalid')
-    expect(dispatch).not.toHaveBeenCalled()
-  })
+      expect(field('Latitude')).not.toHaveAttribute('aria-invalid')
+      expect(field('Longitude')).not.toHaveAttribute('aria-invalid')
+      expect(dispatch).not.toHaveBeenCalled()
+    },
+  )
 })
 
 describe('a typed site location off the globe', () => {
