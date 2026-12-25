@@ -46,8 +46,9 @@ export function handleName(side: string): string {
   return `${side} of Porch 1`
 }
 
+/** Found by its label, because a search by role works out the name of every element of the shell. */
 export function handleButton(side: string): HTMLElement {
-  return screen.getByRole('button', { name: handleName(side) })
+  return screen.getByLabelText(handleName(side), { selector: 'button' })
 }
 
 /** The proxies of the handles that are on the plan right now, in document order. */

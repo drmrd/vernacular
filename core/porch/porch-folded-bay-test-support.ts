@@ -43,10 +43,36 @@ export const FOUR_FLIGHTS: PorchSteps[] = [
   bayFlight('bay-west', ON_THE_BAY_SIDE_MM),
 ]
 
-export function foldedBayPorch(steps: PorchSteps[] = FOUR_FLIGHTS): Porch {
+const FRONT_Y_MM = -2400
+const BAY_FRONT_Y_MM = -4400
+
+/** The y of the porch front on both sides of the bay and of the front of the bay. */
+export interface FoldedBayLines {
+  readonly front?: number
+  readonly bayFront?: number
+}
+
+function edgesAt({
+  front = FRONT_Y_MM,
+  bayFront = BAY_FRONT_Y_MM,
+}: FoldedBayLines): NewPorchEdge[] {
+  const lines = new Map([
+    [FRONT_Y_MM, front],
+    [BAY_FRONT_Y_MM, bayFront],
+  ])
+  return EDGES.map((edge) => {
+    const { x, y } = edge.start
+    return { ...edge, start: { x, y: lines.get(y) ?? y } }
+  })
+}
+
+export function foldedBayPorch(
+  steps: PorchSteps[] = FOUR_FLIGHTS,
+  lines: FoldedBayLines = {},
+): Porch {
   return createPorch({
     id: 'porch-folded-bay',
-    edges: EDGES,
+    edges: edgesAt(lines),
     deckDrop: DECK_DROP_MM,
     plateHeight: PLATE_HEIGHT_MM,
     supports: SAMPLE_SUPPORTS,
