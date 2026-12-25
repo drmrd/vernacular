@@ -8,6 +8,7 @@ import {
   projectWithBays,
   refusalOf,
 } from '../commands/handlers/bay-commands-test-support'
+import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Bay } from '../model/bay'
 import { HOUSE_WALL_THICKNESS_MM, southBay } from './bay-house-test-support'
 import { BAY_MESSAGES } from './bay-messages'
@@ -31,8 +32,13 @@ function box(depth: number, endDepth: number): Bay {
   return sampleBoxBay({ side: 'negative', depth, endDepth })
 }
 
+/** The canted bay on the south wall with both sides at 20 degrees and a depth at each. */
+function bayAt20Degrees(depth: number, endDepth: number): Bay {
+  return southBay({ sideAngle: 20, depth, endDepth })
+}
+
 describe('the least depth at the second side of a bay', () => {
-  it.each([149, NaN, Infinity])('refuses an end depth of %d as too shallow', (endDepth) => {
+  it.each([149, 149.99, NaN, Infinity])('refuses an end depth of %s as too shallow', (endDepth) => {
     expect(refusal(box(600, endDepth))).toBe(BAY_MESSAGES.depthTooSmall)
   })
 
@@ -79,18 +85,16 @@ describe('the front of a canted bay with two depths', () => {
 })
 
 describe('the turn of each side of a bay at its front corner', () => {
-  const flat = (depth: number, endDepth: number) => southBay({ sideAngle: 20, depth, endDepth })
-
   it.each([
     { corner: 'start', depth: 300, endDepth: 400 },
     { corner: 'end', depth: 400, endDepth: 300 },
   ])('is refused under 15 degrees at the $corner corner', ({ depth, endDepth }) => {
-    expect(refusal(flat(depth, endDepth))).toBe(FRONT_CORNER_TOO_FLAT)
+    expect(refusal(bayAt20Degrees(depth, endDepth))).toBe(FRONT_CORNER_TOO_FLAT)
     expect(Object.values(BAY_MESSAGES)).toContain(FRONT_CORNER_TOO_FLAT)
   })
 
   it('is accepted when both corners turn at least 15 degrees', () => {
-    expect(refusal(flat(300, 330))).toBeUndefined()
+    expect(refusal(bayAt20Degrees(300, 330))).toBeUndefined()
   })
 })
 
@@ -163,18 +167,20 @@ describe('the turn of each side of a bay with a side angle of its own', () => {
 })
 
 describe('the limits on the front of a bay with two depths', () => {
-  const shallowCorner = (endDepth: number) => southBay({ sideAngle: 20, depth: 300, endDepth })
-
   it.each([
     { limit: 'a front at 29.994 degrees to the wall', bay: box(600, 1639) },
-    { limit: 'a corner that turns 15.35 degrees', bay: shallowCorner(350) },
+    { limit: 'a corner that turns 15.35 degrees', bay: bayAt20Degrees(300, 350) },
   ])('accept $limit', ({ bay }) => {
     expect(refusal(bay)).toBeUndefined()
   })
 
   it.each([
     { limit: 'a front at 30.018 degrees', bay: box(600, 1640), message: FRONT_TOO_SKEWED },
-    { limit: 'a corner of 14.77 degrees', bay: shallowCorner(355), message: FRONT_CORNER_TOO_FLAT },
+    {
+      limit: 'a corner of 14.77 degrees',
+      bay: bayAt20Degrees(300, 355),
+      message: FRONT_CORNER_TOO_FLAT,
+    },
   ])('refuse $limit', ({ bay, message }) => {
     expect(refusal(bay)).toBe(message)
   })
@@ -238,19 +244,26 @@ describe('a stored bay that already breaks a rule of its second depth', () => {
   })
 })
 
-/** Far less than a user can type: the noise that a solved depth carries. */
-const ROUNDING_MM = 1e-9
 /** The end depth that puts the front of the box 600 deep at 30 degrees to the wall. */
 const END_DEPTH_AT_30_DEGREES = 600 + 1800 * Math.tan(Math.PI / 6)
 
+// A depth solve stops within DERIVED_COORDINATE_GRID_MM, so a solved depth can be off by that much.
 describe('a bay at a limit but for the rounding of a computed depth', () => {
-  const equalDepths = { sideAngle: 15, width: 4000, depth: 300, endDepth: 300.00000000000006 }
+  const equalDepths = {
+    sideAngle: 15,
+    width: 4000,
+    depth: 300,
+    endDepth: 300 + DERIVED_COORDINATE_GRID_MM,
+  }
 
   it.each([
     { limit: 'the least turn at a front corner', bay: southBay(equalDepths) },
-    { limit: 'the least depth at the end side', bay: box(150, 150 - ROUNDING_MM) },
-    { limit: 'the least depth at the start side', bay: box(150 - ROUNDING_MM, 150) },
-    { limit: 'the greatest front angle', bay: box(600, END_DEPTH_AT_30_DEGREES + ROUNDING_MM) },
+    { limit: 'the least depth at the end side', bay: box(150, 150 - DERIVED_COORDINATE_GRID_MM) },
+    { limit: 'the least depth at the start side', bay: box(150 - DERIVED_COORDINATE_GRID_MM, 150) },
+    {
+      limit: 'the greatest front angle',
+      bay: box(600, END_DEPTH_AT_30_DEGREES + DERIVED_COORDINATE_GRID_MM),
+    },
   ])('is accepted at $limit', ({ bay }) => {
     expect(refusal(bay)).toBeUndefined()
   })
