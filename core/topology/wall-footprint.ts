@@ -246,9 +246,9 @@ interface WedgeCorners {
 
 /**
  * Resolve a wedge: the shared miter point of its two bordering face lines, or each
- * wall's own face-offset point when the faces are parallel (collinear) or the miter
- * runs past the limit. The miter is the crossing of the counter-clockwise spoke's
- * `+leftPerp` face and the clockwise neighbor's `-leftPerp` face.
+ * wall's own corner when the faces are parallel (collinear) or the miter runs past the
+ * limit. The miter is the crossing of the counter-clockwise spoke's `+leftPerp` face and the
+ * clockwise neighbor's `-leftPerp` face.
  */
 function wedgeCorners(wedge: Wedge): WedgeCorners {
   const { vertex, spoke, neighbor } = wedge
@@ -256,16 +256,47 @@ function wedgeCorners(wedge: Wedge): WedgeCorners {
   const neighborFace = shift(vertex, leftPerp(neighbor.out), -neighbor.half)
   const miter = lineIntersection(spokeFace, spoke.out, neighborFace, neighbor.out)
   const shared = sharedMiterPoint(wedge, miter)
-  return { spokeCorner: shared ?? spokeFace, neighborCorner: shared ?? neighborFace }
+  if (shared !== null) return { spokeCorner: shared, neighborCorner: shared }
+  return {
+    spokeCorner: cornerOnThinnerWall(wedge, spoke) ?? spokeFace,
+    neighborCorner: cornerOnThinnerWall(wedge, neighbor) ?? neighborFace,
+  }
+}
+
+/**
+ * Where `wall` ends in a wedge without a shared corner when a thinner wall goes on from the other
+ * wall: on the face of that thinner wall. A square end there would leave a notch open beside the
+ * step. Null where no thinner wall goes on, where the crossing lies past the miter limit, and
+ * where `wall` is the thicker one of two that both go on thinner.
+ */
+function cornerOnThinnerWall(wedge: Wedge, wall: Spoke): Point | null {
+  const { vertex, spoke, neighbor } = wedge
+  const [other, side] = wall === spoke ? [neighbor, 1] : [spoke, -1]
+  const thinner = thinnerWallPast(wedge, other)
+  if (thinner === undefined) return null
+  if (wall.half > other.half && thinnerWallPast(wedge, wall) !== undefined) return null
+  const face = shift(vertex, leftPerp(wall.out), side * wall.half)
+  const thinnerFace = shift(vertex, leftPerp(thinner.out), side * thinner.half)
+  const corner = lineIntersection(face, wall.out, thinnerFace, thinner.out)
+  const limit = MITER_LIMIT * Math.max(wall.half, other.half)
+  if (corner === null || distance(vertex, corner) > limit) return null
+  return cornerWithinFreeEnds({ ...wedge, spoke: wall, neighbor: thinner }, corner)
+}
+
+/** The thinner wall that goes on from `spoke` in a straight line past the junction, if any. */
+function thinnerWallPast({ vertex, fan }: Wedge, wall: Spoke): Spoke | undefined {
+  return fan.find((other) => other.half < wall.half && isInLine(vertex, wall, other))
 }
 
 /**
  * The wedge's shared miter point when it is non-null and within the miter limit, else null.
  * The larger half-thickness sets the limit, so a thin wall reaches the corner of a thick one.
  * At a slight bend that no wall goes on from at its own thickness or more, the smaller one does:
- * a shared corner there would draw the step between the two faces as a long diagonal. Where only
- * two walls meet, a corner past the smaller limit is also dropped when it lies past a free end:
- * it would cut the end of the thick wall on a slant beside a thin wall too short to cover it.
+ * a shared corner there would draw the step between the two faces as a long diagonal. Where a
+ * thinner wall goes on there, the thick wall ends square and the partition ends on the face of the
+ * thinner wall. Where only two walls meet, a corner past the smaller limit is also dropped when it
+ * lies past a free end: it would cut the end of the thick wall on a slant beside a thin wall too
+ * short to cover it.
  */
 function sharedMiterPoint(wedge: Wedge, miter: Point | null): Point | null {
   if (miter === null) return null
@@ -312,16 +343,17 @@ function isSlightBend({ spoke, neighbor }: Wedge): boolean {
   return turnCosine > Math.cos(SLIGHT_BEND_RAD - ANGLE_TOLERANCE_RAD)
 }
 
-/**
- * Whether `spoke` goes on in a straight line past the junction, at its own thickness or more. A
- * junction on a wall can lie off its line by the length tolerance, so the same tolerance decides
- * here.
- */
+/** Whether `spoke` goes on in a straight line past the junction, at its own thickness or more. */
 function goesOn({ vertex, fan }: Wedge, spoke: Spoke): boolean {
-  return fan.some(
-    (other) =>
-      other.half >= spoke.half && pointOnSegment(vertex, spoke.far, other.far, LENGTH_TOLERANCE_MM),
-  )
+  return fan.some((other) => other.half >= spoke.half && isInLine(vertex, spoke, other))
+}
+
+/**
+ * Whether `other` leaves the junction opposite to `spoke`. A junction on a wall can lie off its
+ * line by the length tolerance, so the same tolerance decides here.
+ */
+function isInLine(vertex: Point, spoke: Spoke, other: Spoke): boolean {
+  return pointOnSegment(vertex, spoke.far, other.far, LENGTH_TOLERANCE_MM)
 }
 
 /** A corner to write: the side direction that selects `+normal`/`-normal`, and its point. */
