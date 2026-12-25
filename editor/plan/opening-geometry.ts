@@ -41,7 +41,7 @@ export interface SwingLeafGeometry {
   hinge: Point
   /** World-space open leaf tip; the arc start point. */
   leafEnd: Point
-  /** World-space closed-jamb target the arc sweeps toward; the arc end point. */
+  /** World-space tip of the closed leaf, which the arc sweeps toward; the arc end point. */
   closed: Point
   /** The canvas `arc` sweep flag, baked for the y-flipped screen projection, that yields the minor (<= 180 degree) arc. */
   counterclockwise: boolean
@@ -60,7 +60,8 @@ function leafSigns(node: OpeningSceneNode): { hinge: number; facing: number } {
 
 /**
  * The world-space leaf and arc primitives for one swing-door leaf. `hinge` is the
- * pivot jamb, `closed` is the opposite (closed-door) jamb the arc ends at, and
+ * pivot jamb, `closed` is where the arc ends (the opposite jamb, or the middle of
+ * the opening for a `double` door, whose leaves are each half its width), and
  * `leafEnd` is the open leaf tip on the facing side. The `counterclockwise` flag
  * is computed from world points with the y-axis negated, matching the screen-space
  * angles the plan renderer derives after `worldToScreen` (the ADR-0099 y-up flip),
@@ -71,7 +72,7 @@ function leafSigns(node: OpeningSceneNode): { hinge: number; facing: number } {
  */
 export function swingLeafGeometry(
   node: OpeningSceneNode,
-  options?: { leaf?: 'primary' | 'secondary' },
+  options?: { leaf?: 'primary' | 'secondary'; double?: boolean },
 ): SwingLeafGeometry {
   const leaf = options?.leaf ?? 'primary'
   const signs = leafSigns(node)
@@ -79,17 +80,19 @@ export function swingLeafGeometry(
   // The secondary leaf of a double door pivots from the opposite jamb, so its
   // pivot sign is the negation of the primary leaf's.
   const pivotSign = leaf === 'primary' ? signs.hinge : -signs.hinge
+  const leafWidth = options?.double ? width * HALF_WIDTH : width
+  const closedOffset = leafWidth - width * HALF_WIDTH
   const hinge: Point = {
     x: center.x + along.x * pivotSign * width * HALF_WIDTH,
     y: center.y + along.y * pivotSign * width * HALF_WIDTH,
   }
   const closed: Point = {
-    x: center.x + along.x * -pivotSign * width * HALF_WIDTH,
-    y: center.y + along.y * -pivotSign * width * HALF_WIDTH,
+    x: center.x + along.x * -pivotSign * closedOffset,
+    y: center.y + along.y * -pivotSign * closedOffset,
   }
   const leafEnd: Point = {
-    x: hinge.x + normal.x * signs.facing * width,
-    y: hinge.y + normal.y * signs.facing * width,
+    x: hinge.x + normal.x * signs.facing * leafWidth,
+    y: hinge.y + normal.y * signs.facing * leafWidth,
   }
   const startAngle = Math.atan2(-(leafEnd.y - hinge.y), leafEnd.x - hinge.x)
   const endAngle = Math.atan2(-(closed.y - hinge.y), closed.x - hinge.x)
