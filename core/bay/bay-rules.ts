@@ -1,4 +1,5 @@
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { toDegrees } from '../environment/angle-units'
+import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Floor, Wall } from '../model/types'
@@ -21,17 +22,18 @@ const MIN_SIDE_ANGLE_DEGREES = 15
 const MAX_SIDE_ANGLE_DEGREES = 89
 const MAX_FRONT_SKEW_DEGREES = 30
 const MIN_FRONT_CORNER_TURN_DEGREES = 15
+const ANGLE_TOLERANCE_DEGREES = toDegrees(ANGLE_TOLERANCE_RAD)
 export const MIN_BOW_SEGMENTS = 3
 export const MAX_BOW_SEGMENTS = 9
 
-function shortOfMinDepth(depth: number): number {
-  return Number.isFinite(depth) ? MIN_DEPTH_MM - depth : Infinity
-}
-
-/** How far the shallower side falls short. */
-function depthShortfall(bay: Bay): number {
-  const { start, end } = centerlineDepths(bay)
-  return Math.max(shortOfMinDepth(start), shortOfMinDepth(end))
+function depthRule(side: 'start' | 'end'): BayRule {
+  return {
+    message: BAY_MESSAGES.depthTooSmall,
+    shortfall: (bay) => {
+      const depth = centerlineDepths(bay)[side]
+      return Number.isFinite(depth) ? MIN_DEPTH_MM - LENGTH_TOLERANCE_MM - depth : Infinity
+    },
+  }
 }
 
 function sideAngleRule(side: 'start' | 'end'): BayRule {
@@ -69,7 +71,8 @@ function frontAngleRule(message: BayMessage, shortfall: (bay: Bay) => number): B
 /** The rules on what shapes the facets, in the order in which a bay is told of them. */
 const BAY_SIZE_RULES: readonly BayRule[] = [
   { message: BAY_MESSAGES.widthTooSmall, shortfall: (bay) => MIN_WIDTH_MM - bay.width },
-  { message: BAY_MESSAGES.depthTooSmall, shortfall: depthShortfall },
+  depthRule('start'),
+  depthRule('end'),
   sideAngleRule('start'),
   sideAngleRule('end'),
   sidedBayRule(
@@ -78,11 +81,11 @@ const BAY_SIZE_RULES: readonly BayRule[] = [
   ),
   frontAngleRule(
     BAY_MESSAGES.frontTooSkewed,
-    (bay) => Math.abs(frontSkew(bay)) - MAX_FRONT_SKEW_DEGREES,
+    (bay) => Math.abs(frontSkew(bay)) - MAX_FRONT_SKEW_DEGREES - ANGLE_TOLERANCE_DEGREES,
   ),
   frontAngleRule(BAY_MESSAGES.frontCornerTooFlat, (bay) => {
     const { start, end } = frontCornerTurns(bay)
-    return MIN_FRONT_CORNER_TURN_DEGREES - Math.min(start, end)
+    return MIN_FRONT_CORNER_TURN_DEGREES - ANGLE_TOLERANCE_DEGREES - Math.min(start, end)
   }),
   bowRule(BAY_MESSAGES.segmentsOutOfRange, ({ segments }) =>
     segments === undefined
