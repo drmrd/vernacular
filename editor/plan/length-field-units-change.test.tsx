@@ -133,7 +133,7 @@ describe('LengthField after the entry unit is picked', () => {
     expect(input).not.toHaveAttribute('aria-invalid')
   })
 
-  it('records no commit when focus leaves the field after a unit was picked over an edit', async () => {
+  it('commits the typed length when focus leaves the field after a unit was picked over it', async () => {
     const onCommitMm = vi.fn()
     const user = userEvent.setup()
     renderFollowingUnits(DEFAULT_METRIC_PREFERENCES, onCommitMm)
@@ -145,6 +145,6 @@ describe('LengthField after the entry unit is picked', () => {
     await user.click(input)
     await user.tab()
 
-    expect(onCommitMm).not.toHaveBeenCalled()
+    expect(onCommitMm.mock.calls).toEqual([[2000]])
   })
 })
