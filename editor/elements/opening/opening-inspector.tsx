@@ -63,11 +63,10 @@ export function OpeningInspector({
   const { opening } = selectedOpening
   return (
     <Stack gap="space-2">
-      {/* Key on the opening's editable values so the inspector remounts when the selected
-          opening changes or an undo restores different ones; its dimension fields seed from
-          the opening at mount and never re-read it afterwards. */}
+      {/* The key names the opening and none of its values: the fields follow those, and a
+          remount would drop the focus and the picked unit. */}
       <OpeningFieldsInspector
-        key={`${opening.id}:${opening.width}:${opening.height}:${opening.sillHeight}:${opening.type}`}
+        key={opening.id}
         {...selectedOpeningContext(selectedOpening, graph)}
         units={project.meta.units}
         siblingOpenings={floorOpenings(project, selectedOpening.floorId)}

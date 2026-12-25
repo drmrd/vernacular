@@ -161,6 +161,7 @@ function openingDimensions(opening: Opening): OpeningDimensions {
 }
 
 interface DimensionFieldProps {
+  opening: Opening
   inputId: string
   label: string
   valueMm: number
@@ -169,14 +170,23 @@ interface DimensionFieldProps {
   notice?: string | undefined
 }
 
+interface RefusedChip {
+  message: string
+  opening: Opening
+}
+
 /** One dimension, typed or, in an imperial project, set by a fraction chip. */
-function DimensionField({ notice, ...field }: DimensionFieldProps): ReactElement {
+function DimensionField({ opening, notice, ...field }: DimensionFieldProps): ReactElement {
   const { label, valueMm, preferences, onCommitMm } = field
-  // The text of the field stays valid when a chip is refused, so the reason goes in its notice.
-  const [chipRefusal, setChipRefusal] = useState<string | null>(null)
-  const explanation = chipRefusal ?? notice
-  const setFraction = (fraction: number): void =>
-    setChipRefusal(commitRefusal(() => onCommitMm(withFractionSetMm(valueMm, fraction))))
+  // The text of the field stays valid when a chip is refused, so the reason goes in its notice. It
+  // stands for the opening it was refused on: any change of that opening ends it.
+  const [refusedChip, setRefusedChip] = useState<RefusedChip | null>(null)
+  if (refusedChip !== null && refusedChip.opening !== opening) setRefusedChip(null)
+  const explanation = refusedChip?.message ?? notice
+  const setFraction = (fraction: number): void => {
+    const message = commitRefusal(() => onCommitMm(withFractionSetMm(valueMm, fraction)))
+    setRefusedChip(message === null ? null : { message, opening })
+  }
   return (
     <Stack gap="space-2">
       <LengthField {...field} {...(explanation !== undefined ? { notice: explanation } : {})} />
@@ -207,6 +217,7 @@ function DimensionFields({
       {DIMENSION_DESCRIPTORS.map(({ key, label }) => (
         <DimensionField
           key={key}
+          opening={opening}
           inputId={`opening-${kebabCase(key)}-${opening.id}`}
           label={label}
           valueMm={current[key]}

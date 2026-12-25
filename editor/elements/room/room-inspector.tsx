@@ -89,26 +89,15 @@ interface RoomBasicsEditorsProps {
   dispatch: (command: ProjectCommand) => void
 }
 
-// The name and ceiling-height editors of a room.
+// The name and ceiling-height editors of a room. They have no key: both follow their values, and the
+// id of a room can change while one of them is edited.
 function RoomBasicsEditors({ roomNode, target, project, dispatch }: RoomBasicsEditorsProps) {
-  const height = resolveCeilingHeight(roomNode)
   return (
     <>
-      {/* Key on the node id and name so the editor remounts when the selected room
-          changes or an undo restores a different name; the editor seeds its input
-          from the effective name at mount. */}
-      <RoomNameEditor
-        key={`${roomNode.id}:${roomNode.name ?? ''}`}
-        target={target}
-        name={roomNode.name ?? ''}
-        dispatch={dispatch}
-      />
-      {/* Key on the node id and resolved height so the editor remounts when the
-          selected room changes or an undo restores a different height. */}
+      <RoomNameEditor target={target} name={roomNode.name ?? ''} dispatch={dispatch} />
       <RoomCeilingHeightEditor
-        key={`${roomNode.id}:ceiling:${height}`}
         target={target}
-        ceilingHeight={height}
+        ceilingHeight={resolveCeilingHeight(roomNode)}
         dispatch={dispatch}
         preferences={preferencesForUnits(project.meta.units)}
       />
