@@ -1,0 +1,135 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+
+import {
+  createEmptyProject,
+  createFloor,
+  createOpening,
+  createWall,
+  deriveSceneGraph,
+  type Point,
+  type Project,
+  type Wall,
+} from '../../core'
+import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { buildFloorWalls } from './wall-builder'
+import { meshesOf } from './wall-test-support'
+import { roleTriangles, worldAt, worldDirection } from './wall-winding-test-support'
+
+const START = { x: 137.3, y: -55.1 }
+const THICKNESS = 114
+const CORNER_THICKNESS = 300
+const WINDOW_WIDTH = 900
+const WINDOW_HEIGHT = 1200
+const WINDOW_AREA = WINDOW_WIDTH * WINDOW_HEIGHT
+const STORY = 2438
+const ON_PLANE_MM = 0.01
+/** Areas in mm² agree to within 5: the vertices are single-precision floats. */
+const AREA_DIGITS = -1
+
+/** The unit plan direction `degrees` from the x axis. */
+const heading = (degrees: number): Point => ({
+  x: Math.cos((degrees * Math.PI) / 180),
+  y: Math.sin((degrees * Math.PI) / 180),
+})
+
+const stepFrom = (from: Point, degrees: number, distance: number): Point => ({
+  x: from.x + heading(degrees).x * distance,
+  y: from.y + heading(degrees).y * distance,
+})
+
+/** Wall `w` leaves {@link START} at `degrees`; windows stand at the stored `positions`. */
+function house(walls: Wall[], positions: readonly number[]): Project {
+  const project = createEmptyProject({
+    name: 'House',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.0.0',
+  })
+  const openings = positions.map((position) =>
+    createOpening({ type: 'double-hung-window', hostWallId: 'w', position, width: WINDOW_WIDTH }),
+  )
+  project.floors = [{ ...createFloor('Ground', { id: 'g', walls }), openings }]
+  return project
+}
+
+const turnedWall = (degrees: number, length: number, thickness: number): Wall =>
+  createWall(START, stepFrom(START, degrees, length), { id: 'w', thickness })
+
+/**
+ * What wall `w` of the built house draws: the area of each long face, and of all
+ * reveals. The end caps draw with a face role too, so a face is read off its plane.
+ */
+function areasOfTurnedWall(project: Project, degrees: number) {
+  const { walls, openings } = deriveSceneGraph(project)
+  const group = buildFloorWalls({ walls, openings, materials: new NeutralMaterialProvider() })
+  group.updateMatrixWorld(true)
+  const meshes = meshesOf(group).filter((mesh) => mesh.userData.entityId === 'wall:w')
+  const along = heading(degrees)
+  const across = worldDirection({ x: -along.y, y: along.x })
+  const origin = worldAt(START, 0)
+  const halfThickness = walls.find((wall) => wall.id === 'wall:w')!.thickness / 2
+  const offset = (corner: THREE.Vector3) => corner.clone().sub(origin).dot(across)
+  const areaOf = (role: string, onFaceOnly: boolean) =>
+    meshes
+      .flatMap((mesh) => roleTriangles(mesh, role))
+      .filter(({ corners }) => {
+        if (!onFaceOnly) return true
+        const first = offset(corners[0]!)
+        if (Math.abs(Math.abs(first) - halfThickness) > ON_PLANE_MM) return false
+        return corners.every((corner) => Math.abs(offset(corner) - first) < ON_PLANE_MM)
+      })
+      .reduce((sum, { corners: [a, b, c] }) => sum + new THREE.Triangle(a, b, c).getArea(), 0)
+  return {
+    interior: areaOf('interiorFace', true),
+    exterior: areaOf('exteriorFace', true),
+    reveal: areaOf('reveal', false),
+  }
+}
+
+const closeTo = (area: number) => expect.closeTo(area, AREA_DIGITS) as number
+
+describe('a window kept at an end of a shortened wall that is not parallel to an axis', () => {
+  const LENGTH = 2500
+  const STORED_PAST_THE_END = 4000
+
+  it.each([
+    ['end', 12, STORED_PAST_THE_END],
+    ['start', 35, 0],
+  ])('is cut from both faces of a lone wall at its %s', (_, degrees, stored) => {
+    const project = house([turnedWall(degrees, LENGTH, THICKNESS)], [stored])
+
+    const { interior, exterior } = areasOfTurnedWall(project, degrees)
+
+    const cut = closeTo(LENGTH * STORY - WINDOW_AREA)
+    expect({ interior, exterior }).toEqual({ interior: cut, exterior: cut })
+  })
+
+  it('is cut up to the miter of a corner on that end', () => {
+    const wall = turnedWall(35, LENGTH, CORNER_THICKNESS)
+    const next = createWall(wall.end, stepFrom(wall.end, 35 + 90, 2000), {
+      id: 'next',
+      thickness: CORNER_THICKNESS,
+    })
+
+    const { interior } = areasOfTurnedWall(house([wall, next], [STORED_PAST_THE_END]), 35)
+
+    // The inner face ends half a wall short of the corner, and so does its hole.
+    const innerLength = LENGTH - CORNER_THICKNESS / 2
+    const hole = (WINDOW_WIDTH - CORNER_THICKNESS / 2) * WINDOW_HEIGHT
+    expect(interior).toBeCloseTo(innerLength * STORY - hole, AREA_DIGITS)
+  })
+})
+
+describe('two windows that share a jamb on a wall that is not parallel to an axis', () => {
+  it('are cut as one hole, with no reveal between them', () => {
+    const LENGTH = 4000
+    const project = house([turnedWall(70, LENGTH, THICKNESS)], [1000, 1900])
+
+    const areas = areasOfTurnedWall(project, 70)
+
+    const face = closeTo(LENGTH * STORY - 2 * WINDOW_AREA)
+    const lined = (4 * WINDOW_WIDTH + 2 * WINDOW_HEIGHT) * THICKNESS
+    expect(areas).toEqual({ interior: face, exterior: face, reveal: closeTo(lined) })
+  })
+})
