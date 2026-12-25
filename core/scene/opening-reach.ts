@@ -13,7 +13,7 @@ import type { OpeningPose } from './opening-pose'
 import { planToWorld } from './plan-to-world'
 import type { OpeningSceneNode } from './scene-graph'
 import type { Vector3 } from './vector3'
-import { wallTopOf } from './wall-height'
+import { heightBelowWallTop } from './wall-height'
 
 /** How far the walker can reach to use an opening, in millimeters (about arm plus lean). */
 export const DEFAULT_INTERACT_REACH_MM = 1500
@@ -59,14 +59,6 @@ function rotateAboutAxis(v: Vector3, axis: Vector3, angle: number): Vector3 {
 interface ReachRay {
   origin: Vector3
   direction: Vector3
-}
-
-/**
- * Millimeters from the sill up to the head, or to the top of the wall where that is lower. Zero or
- * less when the sill is at or above the top of the wall.
- */
-function heightBelowWallTop(node: OpeningSceneNode): number {
-  return Math.min(node.height, wallTopOf(node) - node.sillHeight)
 }
 
 /**

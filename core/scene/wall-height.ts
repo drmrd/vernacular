@@ -14,3 +14,11 @@ export function wallHeight(node: WallSceneNode): number {
 export function wallTopOf(node: OpeningSceneNode): number {
   return node.hostHeight ?? Infinity
 }
+
+/**
+ * Millimeters from the sill up to the head, or to the top of the wall where that is lower. Zero or
+ * less when the sill is at or above the top of the wall.
+ */
+export function heightBelowWallTop(node: OpeningSceneNode): number {
+  return Math.min(node.height, wallTopOf(node) - node.sillHeight)
+}

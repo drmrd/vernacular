@@ -10,7 +10,7 @@ import { openingPlanEnds } from './opening-span-ends'
 import { planToWorld } from './plan-to-world'
 import type { OpeningSceneNode } from './scene-graph'
 import type { Vector3 } from './vector3'
-import { wallTopOf } from './wall-height'
+import { heightBelowWallTop } from './wall-height'
 
 /**
  * The part of an opening's fill that a motion drives. 'primary' is the whole fill (a door
@@ -176,8 +176,7 @@ function crankHinge(opening: OpeningSceneNode, edge: HingeEdge | undefined): Hin
  * The free edge cranks toward the opening's facing side.
  */
 function horizontalHinge(opening: OpeningSceneNode, edge: Exclude<HingeEdge, 'jamb'>): HingeMotion {
-  const headHeight = Math.min(opening.sillHeight + opening.height, wallTopOf(opening))
-  const height = edge === 'head' ? headHeight : opening.sillHeight
+  const height = opening.sillHeight + (edge === 'head' ? heightBelowWallTop(opening) : 0)
   const pivot = planToWorld({ x: opening.center.x, y: opening.center.y }, height)
   const facingSign = opening.orientation.facing === 'negative' ? -1 : 1
   const edgeSense = edge === 'head' ? -1 : 1
@@ -223,9 +222,8 @@ function alongWallSlide(opening: OpeningSceneNode, partCount: number): SlideMoti
  * at the sill.
  */
 function lowerSashRise(opening: OpeningSceneNode): SlideMotion {
-  const wallTopAboveSill = wallTopOf(opening) - opening.sillHeight
-  const roomUnderWallTop = Math.max(0, wallTopAboveSill - meetingRailTopMm(opening.height))
-  return verticalSlide('lower', Math.min(sashTravelMm(opening.height), roomUnderWallTop))
+  const rise = heightBelowWallTop(opening) - meetingRailTopMm(opening.height)
+  return verticalSlide('lower', Math.max(0, rise))
 }
 
 /** Millimeters up from a hung window's bottom to the top of its meeting rail, capped at the head. */
