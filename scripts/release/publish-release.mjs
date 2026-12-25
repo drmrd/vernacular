@@ -1,6 +1,17 @@
+#!/usr/bin/env node
+// Publishes the release of each merged release pull request that still waits for one, or rehearses
+// the release of one pull request with --rehearse <number> (ADR-0305).
+
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { GIT_OUTPUT_LIMIT_BYTES } from '../policy-check/git-input.mjs'
+import { DEFAULT_REPOSITORY, errorLine, jobSummaryWriter } from './command-output.mjs'
 import { prepareRelease } from './prepare-release.mjs'
+import { releaseGit } from './release-git.mjs'
+import { releaseGithub } from './release-github.mjs'
 import { describeNotesSize } from './release-notes.mjs'
 
+const ANNOTATION_TITLE = 'Release'
 const REHEARSE_FLAG = '--rehearse'
 const PULL_REQUEST_NUMBER = /^[1-9]\d*$/
 
@@ -128,5 +139,38 @@ function requireTagOnMergeCommit({ tag, tagCommit }, { number, mergeCommit }) {
     throw new Error(
       `The tag ${tag} is on commit ${tagCommit}, not on ${mergeCommit}, the merge commit of pull request #${number}`,
     )
+  }
+}
+
+/**
+ * @param {{ cwd: string, env: Record<string, string | undefined>, print: (text: string) => void }} input
+ * @returns {PublishDeps}
+ */
+export function defaultPublishDeps({ cwd, env, print }) {
+  const repository = env.GITHUB_REPOSITORY ?? DEFAULT_REPOSITORY
+  /** @param {readonly string[]} args */
+  const runGh = (args) =>
+    execFileSync('gh', args, { env, encoding: 'utf8', maxBuffer: GIT_OUTPUT_LIMIT_BYTES })
+  return {
+    github: releaseGithub({ runGh, repository }),
+    git: releaseGit({ cwd }),
+    repository,
+    writeNotes: jobSummaryWriter(env, print),
+    log: print,
+  }
+}
+
+const invokedPath = process.argv[1]
+const isDirectInvocation =
+  invokedPath !== undefined && fileURLToPath(import.meta.url) === invokedPath
+
+if (isDirectInvocation) {
+  const print = (text) => console.log(text)
+  try {
+    const deps = defaultPublishDeps({ cwd: process.cwd(), env: process.env, print })
+    runPublishRelease(process.argv.slice(2), deps)
+  } catch (error) {
+    print(errorLine(ANNOTATION_TITLE, error.message))
+    process.exitCode = 1
   }
 }
