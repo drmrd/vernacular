@@ -1,15 +1,25 @@
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { createEmptyProject, createFloor, type Project } from '../core'
-import type { DocumentHandle } from '../session'
-import { createTestPorts, openOrThrow, workspaceRequest } from '../session/handle/handle-test-kit'
+import { useAssetRegistry } from '../bridge'
+import { createEmptyProject, createFloor, encodeDocument, type Project } from '../core'
+import type { AssetService, DocumentHandle } from '../session'
+import {
+  createTestPorts,
+  IN_FOLDER,
+  openOrThrow,
+  rememberFolder,
+  workspaceRequest,
+} from '../session/handle/handle-test-kit'
+import { DirectoryAssetCache } from '../storage'
 import { AssetProviders } from './asset-providers'
 import { assetLibraryModule } from './asset-library-test-support'
 
 const PROJECT_ID = 'drafthouse'
 const SCOPE = 'pack:sample-pack@1.0.0'
 const FLOOR_HASH = 'b0'.repeat(32)
+const MODEL_HASH = 'a1'.repeat(32)
+const MODEL = Uint8Array.of(4, 5, 6)
 
 const handles: DocumentHandle[] = []
 
@@ -62,5 +72,65 @@ describe('AssetProviders', () => {
     expect(
       warn.mock.calls.filter(([message]) => String(message).includes('surfaceTextures')),
     ).toEqual([])
+  })
+})
+
+/** A project in a folder whose own pool holds a model that no library has. */
+async function openFolderWithModel(): Promise<DocumentHandle> {
+  const ports = createTestPorts()
+  const bytes = encodeDocument(drafthouse(), undefined).bytes
+  const directory = await rememberFolder(ports, PROJECT_ID, bytes)
+  await new DirectoryAssetCache(directory).put(MODEL_HASH, MODEL)
+  const handle = await openOrThrow(ports, { id: PROJECT_ID, location: IN_FOLDER })
+  handles.push(handle)
+  return handle
+}
+
+/** A library with an empty user library and packs that hold nothing. */
+async function emptyLibrary() {
+  const { createAssetLibrary } = await assetLibraryModule(() => Promise.resolve([]))
+  return createAssetLibrary()
+}
+
+/** The providers of `handle`, and each registry that a consumer below them was given. */
+async function renderWithRegistry(handle: DocumentHandle) {
+  const library = await emptyLibrary()
+  const given: AssetService[] = []
+  function Consumer() {
+    given.push(useAssetRegistry())
+    return null
+  }
+  const page = (open: DocumentHandle) => (
+    <AssetProviders handle={open} library={library}>
+      <Consumer />
+    </AssetProviders>
+  )
+  const { rerender } = render(page(handle))
+  return {
+    registry: () => given.at(-1)!,
+    show: (open: DocumentHandle) => rerender(page(open)),
+  }
+}
+
+describe('the asset registry of an open project', () => {
+  it('resolves a model that only the folder of the project holds', async () => {
+    const page = await renderWithRegistry(await openFolderWithModel())
+
+    const resolution = await page.registry().resolve({ scope: 'user', contentHash: MODEL_HASH })
+
+    expect(resolution).toMatchObject({ outcome: 'resolved', bytes: MODEL })
+  })
+
+  it('is the same object on a second render, and another one for another handle', async () => {
+    const handle = await openFolderWithModel()
+    const other = await openFolderWithModel()
+    const page = await renderWithRegistry(handle)
+    const first = page.registry()
+
+    page.show(handle)
+    expect(page.registry()).toBe(first)
+
+    page.show(other)
+    expect(page.registry()).not.toBe(first)
   })
 })

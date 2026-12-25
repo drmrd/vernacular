@@ -20,7 +20,12 @@ import {
   workspaceRequest,
   type TestPorts,
 } from '../session/handle/handle-test-kit'
-import type { LibraryItem, StorageCapabilities } from '../storage'
+import {
+  AssetRegistry,
+  type LibraryItem,
+  type StorageCapabilities,
+  type TextureItem,
+} from '../storage'
 import { projectReferring } from '../storage/zip/zip-test-kit'
 import {
   capableCapabilities,
@@ -218,7 +223,38 @@ export function furnitureItem(reference: AssetReference): LibraryItem {
 /** A library whose catalog holds one item for each of `references`. */
 export function packCatalogOf(...references: AssetReference[]): PackCatalog {
   const items = references.map(furnitureItem)
-  return { catalog: () => Promise.resolve(items) }
+  return { catalog: () => Promise.resolve(items), catalogTextures: () => Promise.resolve([]) }
+}
+
+/** A texture that a pack lists under `reference`. */
+function textureItem(reference: AssetReference): TextureItem {
+  return {
+    reference,
+    name: 'Mown grass',
+    categories: ['ground'],
+    tileSize: { width: 1000, height: 1000 },
+    eras: [],
+    license: 'CC0-1.0',
+    attribution: 'Vernacular project',
+    mediaType: 'image/png',
+  }
+}
+
+/**
+ * A library with one pack that holds the texture of `reference` and no model. The catalogs of an
+ * unlisted pack give the texture, and its lists do not.
+ */
+export function texturePackOf(
+  reference: AssetReference,
+  { listed }: { listed: boolean },
+): PackCatalog {
+  const source = {
+    id: reference.scope,
+    read: () => Promise.resolve(undefined),
+    list: () => Promise.resolve([]),
+    textures: () => Promise.resolve([textureItem(reference)]),
+  }
+  return new AssetRegistry([{ kind: 'pack', source, listed }])
 }
 
 /** A `.json` project file of `project`, as the application writes one. */

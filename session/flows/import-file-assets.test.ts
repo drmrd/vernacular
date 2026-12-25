@@ -1,10 +1,22 @@
 // @vitest-environment node
 // Reads .building archives; node aligns Uint8Array realms with fflate, and its digest is the real one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { encodeDocument, type AssetReference, type Project } from '../../core'
+import {
+  encodeDocument,
+  surfaceTint,
+  colorFromHex,
+  type AssetReference,
+  type Project,
+} from '../../core'
 import { collectReferencedAssets } from '../../storage'
 import { misnamedAssetEntry } from '../../storage/zip/zip-edges-test-kit'
-import { assetEntry, contentHashOf, projectArchive } from '../../storage/zip/zip-test-kit'
+import {
+  assetEntry,
+  contentHashOf,
+  projectArchive,
+  projectReferring,
+  withFloorFinish,
+} from '../../storage/zip/zip-test-kit'
 import { assetsOf } from '../handle/handle-assets'
 import {
   createTestPorts,
@@ -142,6 +154,44 @@ describe('an import of an archive with assets', () => {
     const { handle } = importedOf(result)
     expect(await assetsOf(handle).get(model)).toEqual(MODEL)
     expect(await assetsOf(handle).get(image)).toEqual(IMAGE)
+  })
+})
+
+const TEXTURE = new TextEncoder().encode('bytes of a lawn texture')
+
+/** A project whose floor has a texture from a pack that is not installed. */
+async function houseWithFinish() {
+  const texture: AssetReference = { scope: PACK_SCOPE, contentHash: await contentHashOf(TEXTURE) }
+  return { texture, project: withFloorFinish(projectReferring([]), texture) }
+}
+
+describe('an import of a finish from a pack that is not installed', () => {
+  const noPack = () => false
+
+  it('puts the bytes that the archive bundles into the pool and reports nothing', async () => {
+    const ports = createTestPorts()
+    const { texture, project } = await houseWithFinish()
+    const bytes = projectArchive(project, [await assetEntry(TEXTURE)])
+
+    const { handle, missingAssets } = importedOf(
+      await importFile(ports, undefined, { ...building(bytes), packSupplies: noPack }),
+    )
+
+    expect(missingAssets).toEqual([])
+    expect(await assetsOf(handle).get(texture.contentHash)).toEqual(TEXTURE)
+  })
+
+  it('names a texture that the archive lacks, and keeps the finish with its tint', async () => {
+    const ports = createTestPorts()
+    const { texture, project } = await houseWithFinish()
+    const file = { ...building(projectArchive(project)), packSupplies: noPack }
+
+    const { handle, missingAssets } = importedOf(await importFile(ports, undefined, file))
+
+    expect(missingAssets).toEqual([texture.contentHash])
+    const [finish] = Object.values(handle.session.getProject().paint ?? {})
+    expect(finish).toMatchObject({ kind: 'tiled-image', texture })
+    expect(surfaceTint(finish)).toEqual(colorFromHex('#5b7f3a'))
   })
 })
 

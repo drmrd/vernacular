@@ -17,6 +17,7 @@ import {
   renderActions,
   settleTheAction,
   shownWarnings,
+  texturePackOf,
   waitForOtherProject,
 } from './action-test-support'
 import { fakeNotifications, plantProject } from './app-test-support'
@@ -197,7 +198,10 @@ describe('the export actions on an open project', () => {
 
   it('shows no warning for a pack asset when the catalog of the library fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const failing = { catalog: () => Promise.reject(new Error(READ_FAILURE)) }
+    const failing = {
+      catalog: () => Promise.reject(new Error(READ_FAILURE)),
+      catalogTextures: () => Promise.resolve([]),
+    }
 
     const { warnings, exported } = await exportBundle({
       references: [PACK_REFERENCE],
@@ -206,6 +210,34 @@ describe('the export actions on an open project', () => {
 
     expect(warnings).toEqual([])
     expect(exported).toHaveLength(1)
+  })
+})
+
+describe('the export warning for a finish from a pack', () => {
+  stubTheDownload()
+
+  it.each([
+    { name: 'an installed pack', listed: true },
+    { name: 'an unlisted pack', listed: false },
+  ])('does not count the finish of $name', async ({ listed }) => {
+    const { warnings, exported } = await exportBundle({
+      references: [],
+      finish: PACK_REFERENCE,
+      packs: texturePackOf(PACK_REFERENCE, { listed }),
+    })
+
+    expect(warnings).toEqual([])
+    expect(exported).toHaveLength(1)
+  })
+
+  it('counts a finish that no pack has', async () => {
+    const { warnings } = await exportBundle({
+      references: [],
+      finish: UNLISTED_PACK_REFERENCE,
+      packs: texturePackOf(PACK_REFERENCE, { listed: true }),
+    })
+
+    expect(warnings).toEqual([ONE_LEFT_OUT_SENTENCE])
   })
 })
 
