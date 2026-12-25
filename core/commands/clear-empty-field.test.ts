@@ -91,13 +91,15 @@ describe('clearing a field that the record of a room does not hold', () => {
 describe('clearing a field that has a value', () => {
   it.each(CLEARS)('is one step that undo takes back, given $field', ({ field, held, clear }) => {
     const { project, target, dispatcher } = roomHolding({ name: 'Kitchen', ...held })
+    const before = structuredClone(recordsOf(project))
 
     dispatcher.dispatch(clear(target))
 
     expect(dispatcher.history()).toHaveLength(1)
+    expect(recordsOf(project)[0]).toMatchObject({ name: 'Kitchen' })
     expect(recordsOf(project)[0]?.[field]).toBeUndefined()
     dispatcher.undo()
-    expect(recordsOf(project)[0]?.[field]).toEqual(held[field])
+    expect(recordsOf(project)).toStrictEqual(before)
   })
 })
 

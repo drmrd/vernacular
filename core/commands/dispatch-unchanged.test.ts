@@ -147,6 +147,7 @@ const CHANGED_CONTENTS: readonly (readonly [string, Contents, Contents])[] = [
   ['gets a value under a key with none', { tags: [{ a: undefined }] }, { tags: [{ a: 1 }] }],
   ['loses the value of a key', { tags: [{ a: 1 }] }, { tags: [{ a: undefined }] }],
   ['gains a list item with no value', { slots: [] }, { slots: [undefined] }],
+  ['changes one of the two items of a list', { slots: [1, 2] }, { slots: [1, 3] }],
 ]
 
 describe('a dispatch compared over keys and list items', () => {
