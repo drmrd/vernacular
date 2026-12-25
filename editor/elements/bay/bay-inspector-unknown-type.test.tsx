@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { sideAngles, type Bay } from '../../../core'
 import { southBay } from '../../../core/bay/bay-house-test-support'
 import { SAMPLE_WINDOW } from '../../../core/bay/bay-test-support'
-import { enter, renderBayInspector, storedBay } from './bay-inspector-test-support'
+import { enter, lockButton, renderBayInspector, storedBay } from './bay-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -56,6 +56,17 @@ describe('the inspector of a bay of a type that the registry does not hold', () 
     expect(screen.getByLabelText('Left side angle')).toHaveValue('45')
     // The bay is on the negative side of its wall, so its left side is at the end of the wall.
     expect(sideAngles(storedBay(session) as Bay)?.end).toBe(45)
+  })
+
+  it('keeps the other side square when an angle is typed with the sides locked', async () => {
+    const { session } = renderBayInspector(unknownBayWithNoSideAngle())
+    await userEvent.setup().click(lockButton())
+
+    await enter('Left side angle', '45')
+
+    expect(screen.getByLabelText('Left side angle')).toHaveValue('45')
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('90')
+    expect(sideAngles(storedBay(session) as Bay)).toEqual({ start: 90, end: 45 })
   })
 
   it('stores a registered type chosen in the select as one undo step', async () => {

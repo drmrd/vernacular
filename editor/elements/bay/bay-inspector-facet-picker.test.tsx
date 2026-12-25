@@ -48,6 +48,17 @@ describe('the facet picker of a bay that loses facets', () => {
     expectPickedFacet('Facet 3')
   })
 
+  it('shows the picked facet again when an undo brings it back', async () => {
+    const { session } = renderBayInspector(sampleBowBay())
+    await choose('Facet', 'Facet 5')
+    await choose('Number of facets', '3')
+    expectPickedFacet('Facet 3')
+
+    act(() => session.undo())
+
+    expectPickedFacet('Facet 5')
+  })
+
   it('shows the last side when a bow with its fifth facet picked becomes a canted bay', async () => {
     renderBayInspector(sampleBowBay())
     await choose('Facet', 'Facet 5')
