@@ -10,6 +10,7 @@ related:
     decisions/ADR-0159-plan-ink-weight-hierarchy,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
+    decisions/ADR-0320-an-opening-keeps-its-place-when-its-wall-changes-and-a-wall-is-solid-where-it-is-drawn,
   ]
 sourceFiles:
   [
@@ -23,6 +24,7 @@ sourceFiles:
     editor/elements/bay/bay-inspector.tsx,
     editor/elements/bay/bay-facet-names.ts,
     core/topology/wall-footprint.ts,
+    core/topology/wall-face-offsets.ts,
     core/geometry/wall-face.ts,
   ]
 status: current
@@ -79,30 +81,23 @@ on the screen that the two mitered ends would cross, the strip ends in the point
 A jamb that is nearer to an inside corner than the reach of the strip cuts through the miter, and
 the stub of wall beside it keeps the part of the strip on its side.
 
-A wall footprint stays square at a corner whose miter would be longer than four half thicknesses
-of the thinner wall. A 114 mm partition on a 500 mm masonry wall is such a case. The strip takes
-that decision from the faces, for both of its lines. Judged by itself, the outer line would often
-pass the limit that the inner line fails, and the strip would paint a wedge over the masonry.
+The footprint of a wall decides how the strip ends, by the rules of
+[[ADR-0320-an-opening-keeps-its-place-when-its-wall-changes-and-a-wall-is-solid-where-it-is-drawn]].
+Both lines of the strip take the decision from the face. Judged by itself, the outer line could pass
+a miter limit that the face fails, and the strip would paint a wedge over the masonry.
 
-One rule covers every line that has no miter. It starts at the last point where it comes out of a
-wall of the junction that covers its face, and it is square where no wall does. The face decides
-which walls cover. Each line of the strip then leaves such a wall through its side, where it crosses
-the line at the same distance beside that wall, or through its end.
+- Where the face ends on the face of another wall, the two finishes share a miter. Each line of the
+  strip starts where it crosses the line at the same distance beside that wall. This holds inside
+  and outside a corner of a 500 mm and a 114 mm wall too.
+- Where the face ends square, the strip is square.
+- A corner that belongs to no other face, on the free end of a short wall, starts both lines at the
+  same distance along the wall.
 
-- A partition that tees into a thick wall at a slant starts outside all of that wall, also where the
-  other half of the wall lies over it.
-- On the inside of a corner past the limit, the strip starts where it crosses the side of the thick
-  wall, because the partition stands inside the thick wall up to that point.
-- A thin wall may leave the end of a thick one at a wide angle, such as a slight bend in a run of
-  wall. The faces then cross behind the square end of the thick wall and the ground past that end is
-  open, so the strip starts where its face comes out of the end. The outer line starts on the line of
-  that end too, unless it crosses the outer line of the thick wall ahead of the end. It then starts
-  at that crossing, so the two strips meet without a notch. Another wall of the junction that covers
-  this ground moves the start past itself.
-- On the outside of an acute corner the face of the thin wall can run into the thick wall. The strip
-  starts where the face comes out again, which for walls of 500 and 114 mm happens below about 77
-  degrees. At wider angles the face stays clear of the thick wall and the strip is square, like the
-  wall.
+Then one rule covers every line. If a wall of the junction still covers the face past that start, the
+strip begins at the last point where it comes out of that wall. A partition that tees into a thick
+wall at a slant therefore starts outside all of it, and a thin wall at a slight bend starts where it
+leaves the end of the thick one. A wall that reaches less than 5 mm over the face only touches it and
+does not count. A wall end that is buried in other walls has no strip.
 
 ### 2. Each edge shows what its face draws
 
