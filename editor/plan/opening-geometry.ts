@@ -80,15 +80,15 @@ export function swingLeafGeometry(
   // The secondary leaf of a double door pivots from the opposite jamb, so its
   // pivot sign is the negation of the primary leaf's.
   const pivotSign = leaf === 'primary' ? signs.hinge : -signs.hinge
-  const leafWidth = options?.double ? width * HALF_WIDTH : width
-  const closedOffset = leafWidth - width * HALF_WIDTH
+  const halfWidth = width * HALF_WIDTH
+  const leafWidth = options?.double ? halfWidth : width
   const hinge: Point = {
-    x: center.x + along.x * pivotSign * width * HALF_WIDTH,
-    y: center.y + along.y * pivotSign * width * HALF_WIDTH,
+    x: center.x + along.x * pivotSign * halfWidth,
+    y: center.y + along.y * pivotSign * halfWidth,
   }
   const closed: Point = {
-    x: center.x + along.x * -pivotSign * closedOffset,
-    y: center.y + along.y * -pivotSign * closedOffset,
+    x: hinge.x - along.x * pivotSign * leafWidth,
+    y: hinge.y - along.y * pivotSign * leafWidth,
   }
   const leafEnd: Point = {
     x: hinge.x + normal.x * signs.facing * leafWidth,
