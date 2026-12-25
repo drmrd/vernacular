@@ -1,6 +1,7 @@
 import {
   BAY_KIND_ID,
   CHIMNEY_NODE_PREFIX,
+  PORCH_NODE_PREFIX,
   ROOF_NODE_PREFIX,
   ROOM_ID_PREFIX,
   WALL_NODE_PREFIX,
@@ -45,12 +46,13 @@ export type PaintTargetChange =
  * targets the walls of the room on its left, or its left face when that has a finish of its own or
  * faces no room. One selected bay follows the same rule with the faces of its facets. One
  * selected room targets as `roomPaintTarget` says, one selected roof targets the whole roof unless a
- * surface of it is already the target, one selected chimney stack targets its one surface, and any
- * other single entity has no paintable face, so the target is cleared. An empty or multiple selection
- * clears the target too, because no inspector then shows it. A surface that already belongs to the
- * selected entity is kept, but a wall that is newly selected keeps the walls of a room that it faces
- * only when a side of it toward that room has no finish of its own. When each such side has one, the
- * wall targets the first of them. For a newly selected wall, an area that is only on the ceiling of a
+ * surface of it is already the target, one selected chimney stack targets its one surface, one
+ * selected porch targets its deck unless a surface of it is already the target, and any other single
+ * entity has no paintable face, so the target is cleared. An empty or multiple selection clears the
+ * target too, because no inspector then shows it. A surface that already belongs to the selected
+ * entity is kept, but a wall that is newly selected keeps the walls of a room that it faces only
+ * when a side of it toward that room has no finish of its own. When each such side has one, the wall
+ * targets the first of them. For a newly selected wall, an area that is only on the ceiling of a
  * room counts as the walls of that room. While a wall, a bay, or a room stays selected, a surface of
  * its whole story is kept too.
  */
@@ -73,14 +75,22 @@ export function paintTargetForSelection(
   if (entityId.startsWith(ROOM_ID_PREFIX)) {
     return roomPaintTarget(entityId, active, scene)
   }
+  if (entityId.startsWith(BAY_NODE_PREFIX)) {
+    return bayPaintTarget(entityId.slice(BAY_NODE_PREFIX.length), active, scene)
+  }
+  return paintTargetOfOneBody(entityId, active)
+}
+
+/** The target of a roof, a chimney stack, or a porch, which depends on nothing around it. */
+function paintTargetOfOneBody(entityId: string, active: SurfaceRef | null): PaintTargetChange {
   if (entityId.startsWith(ROOF_NODE_PREFIX)) {
     return roofPaintTarget(entityId.slice(ROOF_NODE_PREFIX.length), active)
   }
   if (entityId.startsWith(CHIMNEY_NODE_PREFIX)) {
     return chimneyPaintTarget(entityId.slice(CHIMNEY_NODE_PREFIX.length), active)
   }
-  if (entityId.startsWith(BAY_NODE_PREFIX)) {
-    return bayPaintTarget(entityId.slice(BAY_NODE_PREFIX.length), active, scene)
+  if (entityId.startsWith(PORCH_NODE_PREFIX)) {
+    return porchPaintTarget(entityId.slice(PORCH_NODE_PREFIX.length), active)
   }
   return { kind: 'clear' }
 }
@@ -106,6 +116,11 @@ function roofPaintTarget(roofId: string, active: SurfaceRef | null): PaintTarget
 function chimneyPaintTarget(chimneyId: string, active: SurfaceRef | null): PaintTargetChange {
   const activeIsOwn = active?.kind === 'chimney' && active.chimneyId === chimneyId
   return keepOwnOrSelect(activeIsOwn, { kind: 'chimney', chimneyId })
+}
+
+function porchPaintTarget(porchId: string, active: SurfaceRef | null): PaintTargetChange {
+  const activeIsOwn = active !== null && 'porchId' in active && active.porchId === porchId
+  return keepOwnOrSelect(activeIsOwn, { kind: 'porch-floor', porchId })
 }
 
 /** A selected bay keeps a face of any of its facets, as picked in 3D, or else has the target of its
