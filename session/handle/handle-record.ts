@@ -20,12 +20,14 @@ import type { SessionMark } from './session-mark'
 export { RECORD_WAIT_MS } from './record-wait'
 
 /** The ports that a record write needs. */
-export type RecordPorts = Pick<SessionPorts, 'index' | 'build' | 'now'>
+export type RecordPorts = Pick<SessionPorts, 'index' | 'build' | 'now' | 'requestLastingStorage'>
 
 /** Writes the record of one project into the index, one write at a time. */
 export interface RecordKeeper {
   /** A read found the stored project. Writes its record with a new time of use. */
   opened(mark: SessionMark, lastChangedAt: string | undefined, secondFile?: SecondFileState): void
+  /** A store save succeeded. In the browser store, asks to keep the storage; waits for no answer. */
+  stored(): void
   /** A write stored the project of the marked session. Writes its record with a new time of use. */
   saved(mark: SessionMark, report: SaveReport): void
   /**
@@ -222,6 +224,11 @@ export function createRecordKeeper(ports: RecordPorts, request: OpenRequest): Re
       const mark = whileLockHeld(asked, lockFreed)
       const moment = { mark, passedCheck: true, lastChangedAt, secondFile }
       askAt((lastUsedAt) => recordOfOpen(ports, request, { ...moment, lastUsedAt }))
+    },
+    stored() {
+      if (request.location.kind === 'workspace') {
+        void ports.requestLastingStorage()
+      }
     },
     saved(asked, report) {
       secondFile = secondFileAfterSave(secondFile, report)

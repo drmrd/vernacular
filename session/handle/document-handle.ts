@@ -123,6 +123,7 @@ function listenToWrites(parts: WriteListenerParts): WriteListeners {
   return {
     onReport(report) {
       lastReport = report
+      records.stored()
       status.noteFileWritten(report.secondFile !== undefined)
       reportNotices(report)
     },

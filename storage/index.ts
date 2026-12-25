@@ -33,6 +33,7 @@ export type { StorageCapabilities, StorageProbeHost } from './storage-capabiliti
 export type { SettingsPort } from './settings/settings-port'
 export { InMemorySettingsPort } from './settings/in-memory-settings-port'
 export { LocalStorageSettingsPort } from './settings/local-storage-settings-port'
+export { createLastingStorageRequest } from './lasting-storage'
 export { originPrivateRoot } from './opfs/origin-private-root'
 export { findOriginPrivateRoot } from './opfs/opfs-probe'
 export { registerServiceWorker } from './service-worker/register-service-worker'
