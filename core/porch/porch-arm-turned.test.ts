@@ -53,14 +53,43 @@ function turnedHouse(): Wall[] {
   )
 }
 
-function turnedProject(): Project {
-  const project = projectWithPorches({ ground: [turnedPorch()] })
-  project.floors[0]!.walls = turnedHouse()
+function projectWith(porch: Porch, walls: Wall[]): Project {
+  const project = projectWithPorches({ ground: [porch] })
+  project.floors[0]!.walls = walls
   return project
 }
 
-function addArm(arm: readonly Point[]) {
-  return porchArmPlacement(turnedProject(), { floorId: GROUND_FLOOR_ID, porchId: PORCH_ID }, arm)
+function addArm(arm: readonly Point[], project = projectWith(turnedPorch(), turnedHouse())) {
+  return porchArmPlacement(project, { floorId: GROUND_FLOOR_ID, porchId: PORCH_ID }, arm)
+}
+
+/** An L-shaped porch with no house: a leg 8000 east and a leg 8000 north, each 2400 wide. */
+function lShapedPorch(): Porch {
+  return createPorch({
+    id: PORCH_ID,
+    edges: [
+      { id: 'south', start: { x: 0, y: 0 } },
+      { id: 'east-end', start: { x: 8000, y: 0 } },
+      { id: 'notch-south', start: { x: 8000, y: 2400 } },
+      { id: 'notch-west', start: { x: 2400, y: 2400 } },
+      { id: 'north-end', start: { x: 2400, y: 8000 } },
+      { id: 'west', start: { x: 0, y: 8000 } },
+    ],
+    deckDrop: 450,
+    plateHeight: 2400,
+    supports: SAMPLE_SUPPORTS,
+    roof: { pitch: 0.25, overhang: 300 },
+  })
+}
+
+const ARM_SIZE_MM = 2000
+
+/** A square arm about (`x`, `y`), turned about that point, so it runs with no side of the L. */
+function skewedArm({ x, y }: Point): Point[] {
+  const half = ARM_SIZE_MM / 2
+  return turnedAboutTheOrigin(rectangle([-half, -half], [half, half]), TURN_DEGREES).map(
+    (corner) => ({ x: corner.x + x, y: corner.y + y }),
+  )
 }
 
 describe('porchArmPlacement of a rectangle that misses a porch at an angle', () => {
@@ -76,6 +105,17 @@ describe('porchArmPlacement of a rectangle that misses a porch at an angle', () 
     const narrow = turnedAboutTheOrigin(rectangle([6800, -5000], [7000, -1500]), TURN_DEGREES)
 
     expect(addArm(narrow)).toEqual({ refusal: 'no-porch-fits' })
+  })
+})
+
+describe('porchArmPlacement of a skewed arm beside an L-shaped porch', () => {
+  it.each([
+    ['in the notch, clear of both legs', { x: 6000, y: 6000 }, 'does-not-touch'],
+    ['over the deck of a leg', { x: 6000, y: 2400 }, 'no-porch-fits'],
+  ])('refuses one %s', (_place, center, refusal) => {
+    const project = projectWith(lShapedPorch(), [])
+
+    expect(addArm(skewedArm(center), project)).toEqual({ refusal })
   })
 })
 

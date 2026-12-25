@@ -1,10 +1,10 @@
 import { act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { createWall, type Point, type Wall } from '../../../core'
+import type { Point, Wall } from '../../../core'
 import { turnedAboutOrigin } from '../../../core/porch/porch-inside-corner-samples-test-support'
 import { liveRegionText, nudgeCandidateBy, press } from '../roof/roof-tool-plan-test-support'
-import { turned, turnedRectangleWalls, WALL_THICKNESS_MM } from '../roof/roof-tool-test-support'
+import { turned, turnedRectangleWalls, wallsAround } from '../roof/roof-tool-test-support'
 import {
   addArmButton,
   ARM_ADDED,
@@ -23,6 +23,7 @@ const inPlan = (point: Point): Point => turned(point, TURN_DEGREES)
 
 const CORNER_SET = 'Arm corner set'
 const CORNER_SET_ON_PORCH = 'Arm corner set on an edge of the porch'
+const CORNER_SET_ON_WALL_FACE = 'Arm corner set on a wall face'
 
 /** The middle of the far side of the porch. */
 const FAR_EDGE_MIDDLE: Point = { x: 4000, y: -2500 }
@@ -171,21 +172,12 @@ const CHAMFER_JOINED_CORNERS: readonly Point[] = [
   { x: 1000, y: -100 },
 ]
 
-function chamferedHouseWalls(): Wall[] {
-  const corners = CHAMFERED_HOUSE.map(inPlan)
-  return corners.map((corner, index) =>
-    createWall(corner, corners[(index + 1) % corners.length]!, {
-      id: `wall-${index}`,
-      thickness: WALL_THICKNESS_MM,
-    }),
-  )
-}
-
 describe('an arm started on a wall face that does not run with the porch', () => {
   it("still runs in the porch's directions", async () => {
-    const mounted = await mountTurnedAndArmed(chamferedHouseWalls())
+    const mounted = await mountTurnedAndArmed(wallsAround(CHAMFERED_HOUSE.map(inPlan)))
 
     mounted.pressAt(inPlan(ON_THE_SLANTED_FACE))
+    expect(liveRegionText()).toBe(CORNER_SET_ON_WALL_FACE)
     mounted.pressAt(inPlan(CHAMFER_ARM_OUT))
 
     expectTurnedCorners(storedCorners(mounted), CHAMFER_JOINED_CORNERS)

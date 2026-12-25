@@ -58,15 +58,25 @@ describe('the inspector of a bay of a type that the registry does not hold', () 
     expect(sideAngles(storedBay(session) as Bay)?.end).toBe(45)
   })
 
-  it('keeps the other side square when an angle is typed with the sides locked', async () => {
+  it('keeps the other side square when an angle is typed with the lock released', async () => {
     const { session } = renderBayInspector(unknownBayWithNoSideAngle())
     await userEvent.setup().click(lockButton())
+    expect(lockButton()).toHaveAttribute('aria-pressed', 'false')
 
     await enter('Left side angle', '45')
 
     expect(screen.getByLabelText('Left side angle')).toHaveValue('45')
     expect(screen.getByLabelText('Right side angle')).toHaveValue('90')
     expect(sideAngles(storedBay(session) as Bay)).toEqual({ start: 90, end: 45 })
+  })
+
+  it('turns both sides when an angle is typed with the sides locked', async () => {
+    const { session } = renderBayInspector(unknownBayWithNoSideAngle())
+
+    await enter('Left side angle', '45')
+
+    expect(screen.getByLabelText('Right side angle')).toHaveValue('45')
+    expect(sideAngles(storedBay(session) as Bay)).toEqual({ start: 45, end: 45 })
   })
 
   it('stores a registered type chosen in the select as one undo step', async () => {
