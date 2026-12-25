@@ -81,11 +81,16 @@ function matchedHoleLoops(frame: WallElevation, openings: EdgeOpening[]): THREE.
   return holeLoops
 }
 
-/** Whether a hole meets another one or the top line, which `triangulateShape` cannot cut. */
-function needsApertureUnion(holeLoops: THREE.Vector2[][], height: number): boolean {
+/**
+ * Whether a hole meets another one, the top line, or an end of the wall. `triangulateShape`
+ * cannot cut the first two, and at an end its triangles can fold over once the miter moves
+ * the points there.
+ */
+function needsApertureUnion(frame: WallElevation, holeLoops: THREE.Vector2[][]): boolean {
+  const ends = [0, frame.length]
   return holeLoops.some(
     (loop, index) =>
-      loop.some((point) => point.y >= height) ||
+      loop.some((point) => point.y >= frame.height || ends.includes(point.x)) ||
       holeLoops.slice(index + 1).some((other) => aperturesIntersect(loop, other)),
   )
 }
@@ -98,7 +103,7 @@ export function triangulatedWallOutline(
   const outline = outlineRectangle(frame)
   const clippedEnds = new Set(openings.flatMap((entry) => entry.clippedEnds))
   const holeLoops = matchedHoleLoops(frame, openings)
-  if (needsApertureUnion(holeLoops, frame.height)) {
+  if (needsApertureUnion(frame, holeLoops)) {
     const solid = wallOutsideApertures(outline, holeLoops)
     const topSegments = solid.reveals.filter((ends) =>
       ends.every((point) => point.y === frame.height),
