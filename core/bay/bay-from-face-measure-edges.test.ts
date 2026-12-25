@@ -46,6 +46,15 @@ describe('a measure typed on a bay with two depths that the bay cannot have', ()
     expect(checkBaySize(result, HOST_WALL)).toBe(BAY_MESSAGES.frontTooShort)
   })
 
+  it.each([
+    { ...SKEWED_CANTED, value: -1200 },
+    { ...SKEWED_BOX, value: -2000 },
+  ])('is refused for a front length below zero on $name', ({ bay, value }) => {
+    const result = bayFromFaceMeasure(bay, HOST, { face: 'outer', measure: 'front', value })
+
+    expect(checkBaySize(result, HOST_WALL)).toBeDefined()
+  })
+
   it.each([Number.NaN, Number.POSITIVE_INFINITY])(
     'gives a bay that the rules refuse for a side depth of %s, which never settles',
     (value) => {
