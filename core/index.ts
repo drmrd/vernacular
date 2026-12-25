@@ -180,6 +180,12 @@ export {
   boxGutterPresetFor,
   builtinBoxGutterPresets,
 } from './registries/box-gutter-presets'
+export type { SillOrLintelPart, SillOrLintelSizes } from './registries/sills-and-lintels'
+export {
+  SILL_AND_LINTEL_REGISTRY_VERSION,
+  builtinSillsAndLintels,
+  stoneSizesFor,
+} from './registries/sills-and-lintels'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
