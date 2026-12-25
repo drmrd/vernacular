@@ -171,8 +171,8 @@ describe('a chimney stack in the inside corner of walls that meet at other angle
   )
 })
 
-describe('a chimney stack outside a sharp corner', () => {
-  it.each([60, 75])(
+describe('a chimney stack outside a corner', () => {
+  it.each([60, 75, 135])(
     'keeps its end in line with the corner of the walls that meet at %i degrees',
     (degrees) => {
       const face = facesAt(degrees, -1)[0]
