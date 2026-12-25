@@ -8,6 +8,8 @@ import { othersOf } from '../roof/visible-roof-faces-test-support'
 import { roofSceneNode } from './roof-scene-node'
 
 const HIGH_PLATE_MM = 3300
+/** Half a micrometer under the sample plate, so within the length tolerance of it. */
+const NEARLY_EQUAL_PLATE_MM = 2699.9995
 /** Low enough that the slopes of a roof on the ground floor still rise above an upper plate. */
 const LOW_UPPER_ELEVATION_MM = 1000
 
@@ -59,13 +61,29 @@ function lowHip(): Roof {
   )
 }
 
-/** Gables on the long roof's slopes, one to each side of the line of its west gable. */
+/**
+ * A roof whose slopes lie in the planes of the long roof's slopes. Its gables stand on either side of
+ * the line of the long roof's west gable.
+ */
 function straddlingGable(): Roof {
   return rectangleRoof(
     'straddling',
     { southWest: { x: -3000, y: 0 }, northEast: { x: 3000, y: 8000 } },
     ['eave', 'gable', 'eave', 'gable'],
   )
+}
+
+/**
+ * A shed in the long roof's south slope that crosses the line of the west gables along only part of
+ * the short gable.
+ */
+function southShed(): Roof {
+  return rectangleRoof('shed', { southWest: { x: -3000, y: 0 }, northEast: { x: 3000, y: 2000 } }, [
+    'eave',
+    'gable',
+    'gable',
+    'gable',
+  ])
 }
 
 function edgesAboveAnotherRoof(project: Pick<Project, 'floors'>, roof: Roof): readonly string[] {
@@ -125,4 +143,22 @@ describe('the roof notice for two gables that share a line and face one way', ()
       expect(listedEdges(roofs).short).toEqual(['west'])
     },
   )
+
+  it.each<[string, Roof[]]>([
+    ['before', [southShed(), longGable(), shortGable(HIGH_PLATE_MM)]],
+    ['after', [longGable(), southShed(), shortGable(HIGH_PLATE_MM)]],
+  ])(
+    'lists a gable that shares a slope along only part of its wall with a roof that has no gable on its line, listed %s the roof that has one',
+    (_order, roofs) => {
+      expect(listedEdges(roofs).short).toEqual(['west'])
+    },
+  )
+
+  it('counts a slope a fraction of a millimeter lower as shared with the roof that has a gable on the line', () => {
+    const nearlyLevel = { ...straddlingGable(), plateHeight: NEARLY_EQUAL_PLATE_MM }
+
+    expect(listedEdges([nearlyLevel, longGable(), shortGable(HIGH_PLATE_MM)]).short).toEqual([
+      'west',
+    ])
+  })
 })
