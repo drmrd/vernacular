@@ -22,6 +22,7 @@
 - A `test:` commit changes tests, stories, and test support files; a `feat:` commit changes none of them; a `refactor:` commit never edits a test body. A test fix from review lands as `test:`.
 - ADR number: only ADR-0308. If a second record seems needed, stop and report.
 - If GREEN breaks a test that the cycle does not name, the implementer stops and reports.
+- The proof of a GREEN commit fails on every executable line the commit adds that its RED tests do not run, and only the `test:` commits before the GREEN commit count. So a cycle whose GREEN changes a line of a component or of a hook that composes others (`plan-view.tsx`, `inspector.tsx`) has a RED case that mounts that component. A test written after the GREEN commit cannot prove it.
 
 ## Facts this plan rests on (checked on this branch at `b66ed5ce7`, 2026-12-24)
 
@@ -133,7 +134,7 @@
 
 - **Behavior:** decision 3.
 - **Kind:** red-green-blue.
-- **Test files:** `editor/plan/room-fill-colors.test.ts` (new), `editor/plan/use-room-fill-colors.test.tsx` (new), `editor/plan/draw-plan-room-fill-colors.test.ts` (new), `tests/cross-layer/room-finish-in-every-view.test.ts` (new).
+- **Test files:** `editor/plan/room-fill-colors.test.ts` (new), `editor/plan/use-room-fill-colors.test.tsx` (new), `editor/plan/draw-plan-room-fill-colors.test.ts` (new), `editor/plan/plan-view-room-fill.test.tsx` (new), `tests/cross-layer/room-finish-in-every-view.test.ts` (new).
 - **Public signatures:**
 
   ```ts
@@ -158,10 +159,11 @@
   4. The hook gives the new map after a paint dispatch and after its undo, and the same map object across renders while the paint and the rooms array are the same objects.
   5. `usePlanRedraw` draws again when only `roomFillColors` changes (in `plan-scene-wall-graph.test.ts`, whose probe counts draws).
   6. Cross-layer: after commands that finish the left room and the story, the hex that `roomFillColors` gives each room equals the color of its 3D `top` material from `sceneOnce(deriveSceneGraph(project), { paint: project.paint })`.
+  7. The mounted plan view (`mountStory`, with `recordingContext` in place of the canvas context) fills the room with the hex of its own floor finish in the drawing after the dispatch, and with no such fill after the undo. No other case runs the two lines of `usePlanController` that give the map to the redraw, so this case is in its own `test:` commit before the GREEN commit.
 - **Sweeps and fixtures in the same step:** the old option in `editor/plan/draw-plan.test.ts` (lines 1288 and 1443), `editor/plan/plan-scene-test-support.ts`, `editor/plan/plan-scene-wall-graph.test.ts`, and `tests/performance/reference-plan-scene.ts` (its `floorFillColor` goes away; call `roomFillColors(project.paint, graph.rooms)`).
 - **Implementer may touch:** the two new modules, `editor/plan/use-surface-paint-layer.ts` (`useFloorFillColor` is deleted), `editor/plan/draw-plan.ts`, `editor/plan/plan-scene.ts`, `editor/plan/plan-view.tsx`.
 - **GREEN approach:** look up `paint[shownSurfaceKey(paint, roomSurfaceRef('room-floor', room))]` and take `surfaceTintHex`. The hook reads `useProjectPaint()` and memoizes on the paint and the rooms. The plan view passes `layers.graph.rooms`. `PlanScene.roomFillColors` goes straight into `buildDrawOptions`, not into `optionalDrawOptions`; correct the comment there.
-- **Commits:** `test: fill each room in the plan with the floor finish it shows`, `feat: tint the floor of each room in the plan by its own finish`.
+- **Commits:** `test: fill each room in the plan with the floor finish it shows`, `test: fill a room in the plan view with the floor finish it gets`, `feat: tint the floor of each room in the plan by its own finish`.
 - [ ] RED, GREEN, BLUE
 
 ## Part B: the controls
