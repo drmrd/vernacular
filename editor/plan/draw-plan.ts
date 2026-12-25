@@ -34,7 +34,12 @@ import { openingCorners, openingJambs } from './opening-geometry'
 import { inSelectedElement, selectedStretchFaces } from './selected-open-stretches'
 import { openingSpansAlong, type HostWallRun } from './opening-spans'
 import { visibleGridLines } from './grid'
-import { centerOf, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
+import {
+  centerOf,
+  layoutDimensionLabels,
+  layoutRoomLabels,
+  type RoomLabelLayout,
+} from './label-layout'
 import { roomFillRings, roomHoverRings } from './room-fill-rings'
 import { roomLabelContent, type RoomLabelOptions } from './room-label'
 import { drawRulers } from './ruler'
@@ -652,6 +657,7 @@ function drawRoomLabels(ctx: PlanDrawingContext, options: DrawPlanOptions): void
       preferences: roomLabels.preferences,
       label: palette.label,
       anchor: centerOf(layout.box),
+      kind: layout.kind,
     })
   })
 }
@@ -766,7 +772,7 @@ function drawEndpointHandle(
   ctx.fill()
 }
 
-/** Paint a room's name and area at its label anchor, or at a resolved screen anchor when given; the area drops below a present name. */
+/** Paint the label lines that `kind` allows, centered as a block on the label anchor or on a resolved screen anchor. */
 export function drawRoomLabel(
   ctx: PlanDrawingContext,
   room: RoomSceneNode,
@@ -774,10 +780,13 @@ export function drawRoomLabel(
     viewport: Viewport
     preferences: UnitPreferences
     label: string
-    /** The de-conflicted screen anchor for the name line; defaults to the projected label anchor. */
+    /** The de-conflicted screen center of the label; defaults to the projected label anchor. */
     anchor?: Point
+    /** Which lines the layout chose; absent paints all of them. */
+    kind?: RoomLabelLayout['kind']
   },
 ): void {
+  if (options.kind === 'hidden') return
   const content = roomLabelContent(room, { preferences: options.preferences })
   const anchor = options.anchor ?? worldToScreen(content.anchor, options.viewport)
   ctx.font = LABEL_FONT
@@ -788,8 +797,12 @@ export function drawRoomLabel(
     ctx.fillText(content.area, anchor.x, anchor.y)
     return
   }
-  ctx.fillText(content.name, anchor.x, anchor.y)
-  ctx.fillText(content.area, anchor.x, anchor.y + LABEL_LINE_HEIGHT)
+  if (options.kind === 'name-only') {
+    ctx.fillText(content.name, anchor.x, anchor.y)
+    return
+  }
+  ctx.fillText(content.name, anchor.x, anchor.y - LABEL_LINE_HEIGHT / 2)
+  ctx.fillText(content.area, anchor.x, anchor.y + LABEL_LINE_HEIGHT / 2)
 }
 
 /** Paint a ring marker at the snapped point so the user sees where the next click lands. */
