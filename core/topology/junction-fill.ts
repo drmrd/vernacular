@@ -1,5 +1,6 @@
 import { polygonPerimeter } from '../geometry/polygon'
-import { lineIntersection, pointOnSegment } from '../geometry/segment'
+import { type PlanEdge, ringEdges } from '../geometry/ring-edges'
+import { lineIntersection, pointOnSegment, segmentIntersection } from '../geometry/segment'
 import { FILL_CORNER_MATCH_MM, isDegenerateFace, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, negate, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -17,13 +18,14 @@ interface FillOptions extends FanOptions {
 }
 
 /**
- * The plan-space core a junction leaves uncovered, ready to be filled. Its `polygon`
- * is the closed ring of resolved wall-footprint corners around the junction vertex,
- * read off the same corners the walls stop at, and `edgeIndexes` lists the graph
- * edges incident to that vertex (its source walls), an edge that is buried there included.
+ * A part of the plan-space core a junction leaves uncovered, ready to be filled. The core is
+ * the ring of resolved wall-footprint corners around the junction vertex, read off the same
+ * corners the walls stop at. Where that ring crosses itself, the junction has one fill for each
+ * of its loops, and all of them list the same `edgeIndexes`: the graph edges incident to that
+ * vertex (its source walls), an edge that is buried there included.
  */
 export interface JunctionFill {
-  /** The closed ring of footprint corners enclosing the junction vertex. */
+  /** A closed ring that does not cross itself, of footprint corners and crossings of the core ring. */
   polygon: Point[]
   /**
    * Indices into {@link PlanarGraph.edges} of the walls meeting at the vertex, ascending.
@@ -49,7 +51,7 @@ interface Spoke {
 const MIN_FILL_INCIDENCE = 3
 
 /**
- * The plan-view fill polygon for every junction where three or more walls meet whose
+ * The plan-view fill polygons for every junction where three or more walls meet whose
  * uncovered core has area, read from the resolved corners the walls stop at. A free
  * end and a two-way corner yield no fill (the wall prisms already join those solid).
  * An edge that is buried in the other walls does not count as a wall there.
@@ -76,15 +78,15 @@ export function junctionFills(
   for (const [vertexIndex, edgeIndexes] of fans) {
     const standing = standingFan(context, vertexIndex, isBuried)
     if (standing.length < MIN_FILL_INCIDENCE) continue
-    const polygon = corePolygon(context, vertexIndex, standing)
-    if (!isDegenerateFace(Math.abs(signedArea(polygon)), polygonPerimeter(polygon))) {
+    for (const polygon of simpleLoops(coreRing(context, vertexIndex, standing))) {
+      if (isDegenerateFace(Math.abs(signedArea(polygon)), polygonPerimeter(polygon))) continue
       fills.push({ polygon, edgeIndexes: [...edgeIndexes].sort((left, right) => left - right) })
     }
   }
   return fills
 }
 
-/** Per-call lookups shared while reading every junction's core polygon. */
+/** Per-call lookups shared while reading every junction's core ring. */
 interface FillContext extends FanGraph {
   footprints: readonly WallFootprint[]
 }
@@ -94,8 +96,9 @@ interface FillContext extends FanGraph {
  * counterclockwise fan order, read each wall's near edge (cap) at the vertex, then
  * join each adjacent pair of caps. A pair adds one point where the caps meet and two
  * where they do not, so the ring runs along the caps and never past them.
+ * It can cross itself.
  */
-function corePolygon(
+function coreRing(
   context: FillContext,
   vertexIndex: number,
   members: readonly FanMember[],
@@ -104,10 +107,30 @@ function corePolygon(
   const caps = spokes.map((spoke) =>
     wallCap(context.footprints[spoke.edgeIndex] as WallFootprint, spoke),
   )
-  const polygon = caps.flatMap((cap, index) =>
+  return caps.flatMap((cap, index) =>
     pointsBetweenCaps(cap, caps[(index + 1) % caps.length] as WallCap),
   )
-  return dedupeAdjacent(polygon)
+}
+
+/**
+ * The loops of a ring, split where two of its edges cross. A triangulation drops a loop of a
+ * ring that crosses itself, and the signed areas of its loops can cancel.
+ */
+function simpleLoops(points: Point[]): Point[][] {
+  const ring = dedupeAdjacent(points)
+  const edges = ringEdges(ring)
+  for (const [index, edge] of edges.entries()) {
+    for (let later = index + 2; later < edges.length; later += 1) {
+      const other = edges[later] as PlanEdge
+      const areNeighbors = index === 0 && later === edges.length - 1
+      const crossing = segmentIntersection(edge.from, edge.to, other.from, other.to)
+      if (areNeighbors || crossing === null) continue
+      const loop = [crossing, ...ring.slice(index + 1, later + 1)]
+      const rest = [...ring.slice(0, index + 1), crossing, ...ring.slice(later + 1)]
+      return [loop, rest].flatMap(simpleLoops)
+    }
+  }
+  return [ring]
 }
 
 /**

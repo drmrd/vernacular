@@ -259,8 +259,8 @@ function wedgeCorners(wedge: Wedge): WedgeCorners {
   const shared = sharedMiterPoint(wedge, miter)
   if (shared !== null) {
     return {
-      spokeCorner: staysSquare(wedge, spoke) ? spokeFace : shared,
-      neighborCorner: staysSquare(wedge, neighbor) ? neighborFace : shared,
+      spokeCorner: staysSquare(wedge, spoke, shared) ? spokeFace : shared,
+      neighborCorner: staysSquare(wedge, neighbor, shared) ? neighborFace : shared,
     }
   }
   return {
@@ -270,16 +270,18 @@ function wedgeCorners(wedge: Wedge): WedgeCorners {
 }
 
 /**
- * Whether `wall` ends square although the wedge has a shared corner: it is the thicker one, a
- * thinner wall goes on from it, and the other wall leaves back along its side. That corner lies on
- * the face of `wall` past its end, so it would cut the end on a slant that no other wall covers. In
- * a wedge that is not acute the shared corner stays, because a square end would open a notch.
+ * Whether `wall` ends square although the wedge has a `shared` corner: it is at least as thick as
+ * the other, a thinner wall goes on from it, and the other wall leaves back along its side. That
+ * corner lies on the face of `wall` past its end, so it would cut the end on a slant that no other
+ * wall covers. In a wedge that is not acute the shared corner stays, because a square end would open
+ * a notch. It also stays where it lies past the free end of `wall`, a stub too short to reach it.
  */
-function staysSquare(wedge: Wedge, wall: Spoke): boolean {
+function staysSquare(wedge: Wedge, wall: Spoke, shared: Point): boolean {
   const { spoke, neighbor } = wedge
   const isAcute = dot(spoke.out, neighbor.out) > ANGLE_TOLERANCE_RAD
-  const isThicker = wall.half > Math.min(spoke.half, neighbor.half)
-  return isAcute && isThicker && thinnerWallPast(wedge, wall) !== undefined
+  const isAsThick = wall.half >= Math.max(spoke.half, neighbor.half)
+  if (!isAcute || !isAsThick || isPastFreeEnd(wall, shared)) return false
+  return thinnerWallPast(wedge, wall) !== undefined
 }
 
 /**
@@ -347,13 +349,16 @@ function isPastShortEnd({ vertex, spoke, neighbor }: Wedge, miter: Point): boole
  * cap of that end meets the face of the other wall. The miter stays where the cap misses that face.
  */
 function cornerWithinFreeEnds({ spoke, neighbor }: Wedge, miter: Point): Point {
-  const passes = ({ endsFree, far, out }: Spoke): boolean =>
-    endsFree && dot(subtract(miter, far), out) > LENGTH_TOLERANCE_MM
-  const passed = [spoke, neighbor].find(passes)
+  const passed = [spoke, neighbor].find((wall) => isPastFreeEnd(wall, miter))
   if (passed === undefined) return miter
   const face = passed === spoke ? neighbor : spoke
   const onCap = lineIntersection(passed.far, leftPerp(passed.out), miter, face.out)
   return onCap !== null && distance(onCap, passed.far) <= passed.half ? onCap : miter
+}
+
+/** Whether `point` lies farther out than the free end of `wall`. */
+function isPastFreeEnd({ endsFree, far, out }: Spoke, point: Point): boolean {
+  return endsFree && dot(subtract(point, far), out) > LENGTH_TOLERANCE_MM
 }
 
 /** Whether the wedge's two walls turn by less than the slight bend; a turn of exactly that joins. */
