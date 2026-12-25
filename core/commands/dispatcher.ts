@@ -4,7 +4,7 @@ import type { CommandOf } from './command'
 import type { CommandRegistry } from './command-registry'
 import type { DispatchOutcome } from './dispatch-outcome'
 import { restoreAfter, restoreBefore } from './document-patch'
-import type { DocumentPatch } from './document-patch'
+import type { DocumentPatch, SliceValue } from './document-patch'
 import { History } from './history'
 import type { HistoryEntry } from './history-entry'
 import { recordAssignments } from './inverse-capture'
@@ -135,6 +135,11 @@ export class Dispatcher<S extends object, Commands> {
   /** The steps that can be undone, the oldest first. */
   history(): readonly HistoryEntry<Commands>[] {
     return this.steps.entries()
+  }
+
+  /** The slices before and after each step that can be undone or redone. */
+  recordedValues(): readonly SliceValue[] {
+    return this.steps.recordedValues()
   }
 
   /** A command that leaves the content as it was is undone at once and is `unchanged`. */

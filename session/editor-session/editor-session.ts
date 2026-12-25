@@ -3,6 +3,7 @@ import {
   CommandRegistry,
   Dispatcher,
   NO_CHANGES,
+  contentHashesIn,
   createSceneGraphDeriver,
   projectChangeReader,
   registerAllProjectCommands,
@@ -55,6 +56,11 @@ export interface EditorSession {
    */
   getCommittedProject(): Readonly<Project>
   /**
+   * The content hash of every asset that the project names, with and without the open transaction,
+   * or that an undo or a redo can bring back.
+   */
+  heldAssetHashes(): ReadonlySet<string>
+  /**
    * Returns the derived scene graph, memoized by an internal version so the
    * reference is stable between mutations. This makes it safe to use directly
    * as a `useSyncExternalStore` snapshot.
@@ -106,9 +112,17 @@ export function createEditorSession(project: Project): EditorSession {
     forgetUndone: () => dispatcher.forgetUndone(),
     getProject: () => project,
     getCommittedProject: () => dispatcher.committed(),
+    heldAssetHashes: () => hashesHeldBy(project, dispatcher),
     getSceneGraph: sceneGraph.get,
     subscribe: notifier.subscribe,
   }
+}
+
+function hashesHeldBy(
+  project: Project,
+  dispatcher: Dispatcher<Project, ProjectCommandMap>,
+): ReadonlySet<string> {
+  return contentHashesIn([project, dispatcher.committed(), ...dispatcher.recordedValues()])
 }
 
 function createProjectDispatcher(project: Project): Dispatcher<Project, ProjectCommandMap> {

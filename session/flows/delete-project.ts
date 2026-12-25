@@ -3,7 +3,7 @@ import type { DocumentHandle } from '../handle/handle-types'
 import { UNREACHABLE_PROJECT } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import { isUnreachable } from '../projects/unreachable-project'
-import { type AssetUsers, removableAssets, type UsersResult, usersOf } from './asset-users'
+import { type AssetUsers, removableAssets, usersOf } from './asset-users'
 import { readRecord, storageFailureOf } from './card-flow-failures'
 import { hashesInCopies } from './copied-assets'
 import { freeLock, lockForDelete } from './project-lock-for'
@@ -30,37 +30,82 @@ type Removal =
   | { readonly ok: true; readonly removedAssets: readonly string[] }
   | { readonly ok: false; readonly failure: DeleteFailure }
 
+/** What can still need an asset of the deleted project, besides the library and the copies. */
+interface OtherUsers {
+  readonly users: AssetUsers
+  readonly current: DocumentHandle | undefined
+}
+
+/** The project that is open in this tab, and whether its changes are stored. */
+interface OpenProject {
+  readonly current: DocumentHandle | undefined
+  readonly currentSaved: boolean
+}
+
+/**
+ * Whether another tab has a project open besides the deleted one. Its undo steps cannot be read from
+ * here. True when the locks cannot be read. Never rejects.
+ */
+async function mayBeOpenInAnotherTab(
+  ports: SessionPorts,
+  current: DocumentHandle | undefined,
+  deletedId: string,
+): Promise<boolean> {
+  try {
+    const held = await ports.locks.heldIds()
+    return [...held].some((id) => id !== deletedId && id !== current?.id)
+  } catch {
+    return true
+  }
+}
+
+/** The assets that the open project holds, its undo and redo steps included. */
+function heldByOpenProject(
+  current: DocumentHandle | undefined,
+  deletedId: string,
+): ReadonlySet<string> {
+  return current === undefined || current.id === deletedId
+    ? new Set()
+    : current.session.heldAssetHashes()
+}
+
 /**
  * The assets that go with the project. No asset goes while the workspace may miss projects, since a
- * project that it does not list may use it. The copies of the others are read only when one could go.
+ * project that it does not list may use it. The locks and the copies of the others are read only
+ * when one could go.
  */
 async function assetsToRemove(
   ports: SessionPorts,
-  users: AssetUsers,
+  { users, current }: OtherUsers,
   { id, libraryHashes }: DeleteRequest,
 ): Promise<readonly string[]> {
   const candidates = ports.workspace.mayMissProjects
     ? []
     : removableAssets(id, users, libraryHashes)
-  if (candidates.length === 0) {
-    return candidates
+  if (candidates.length === 0 || (await mayBeOpenInAnotherTab(ports, current, id))) {
+    return []
   }
   const copied = await hashesInCopies(ports, id, users)
-  return copied === undefined ? [] : candidates.filter((hash) => !copied.has(hash))
+  if (copied === undefined) {
+    return []
+  }
+  const held = heldByOpenProject(current, id)
+  return candidates.filter((hash) => !copied.has(hash) && !held.has(hash))
 }
 
 /** The document, then the record, then the assets that only this project used. */
 async function removeProjectAndItsAssets(
   ports: SessionPorts,
-  read: UsersResult,
+  { current, currentSaved }: OpenProject,
   request: DeleteRequest,
 ): Promise<Removal> {
   try {
+    const read = await usersOf(ports, current, { currentSaved })
     if (!read.ok) {
       return read
     }
     const { id } = request
-    const removedAssets = await assetsToRemove(ports, read.users, request)
+    const removedAssets = await assetsToRemove(ports, { users: read.users, current }, request)
     await ports.workspace.delete(id)
     await ports.index.remove(id)
     if (removedAssets.length > 0) {
@@ -74,13 +119,14 @@ async function removeProjectAndItsAssets(
 
 /**
  * Deletes the workspace project of the id: its document, backups, snapshots, and record, and the
- * pool assets that no other project, no recovery copy or backup of one, and no library item uses.
- * The open project's pending changes are written first, and the handle of the open project ends
- * before anything is removed. When that write fails, the delete goes on: the changes of the deleted
- * project go with it, and those of another open project stay in its session and are written again
- * after the removal. A folder project is never deleted, nor is a project whose storage did not
- * answer. The lock is held from before the first removal and freed in every outcome. The promise
- * never rejects.
+ * pool assets that no other project, no recovery copy or backup of one, no undo or redo step of the
+ * open project, and no library item uses. While another tab has another project open, every asset
+ * stays. The open project's pending changes are written first, and the handle of the open project
+ * ends before anything is removed. When that write fails, the delete goes on: the changes of the
+ * deleted project go with it, and those of another open project stay in its session and are written
+ * again after the removal. A folder project is never deleted, nor is a project whose storage did
+ * not answer. The lock is held from before the first removal and freed in every outcome. The
+ * promise never rejects.
  */
 export async function deleteProject(
   ports: SessionPorts,
@@ -104,8 +150,7 @@ export async function deleteProject(
   }
   const { currentClosed, currentSaved } = locked
   try {
-    const users = await usersOf(ports, current, { currentSaved })
-    const removal = await removeProjectAndItsAssets(ports, users, request)
+    const removal = await removeProjectAndItsAssets(ports, { current, currentSaved }, request)
     if (!currentSaved) {
       await callGuardedAsync(async () => current?.flush())
     }

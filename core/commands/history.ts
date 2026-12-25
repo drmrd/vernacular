@@ -1,6 +1,6 @@
 import type { ChangeSet } from './change-set'
 import type { CommandOf } from './command'
-import type { DocumentPatch } from './document-patch'
+import type { DocumentPatch, SliceValue } from './document-patch'
 import type { HistoryEntry } from './history-entry'
 
 /** The undo steps of a document, and the steps that were undone and can be redone. */
@@ -13,6 +13,13 @@ export class History<Commands> {
   /** The steps that can be undone, the oldest first. */
   entries(): readonly HistoryEntry<Commands>[] {
     return [...this.done]
+  }
+
+  /** The slices before and after each step that can be undone or redone. */
+  recordedValues(): readonly SliceValue[] {
+    return [...this.done, ...this.undone]
+      .flatMap((entry) => entry.patch)
+      .flatMap(({ before, after }) => [before, after])
   }
 
   canUndo(): boolean {
