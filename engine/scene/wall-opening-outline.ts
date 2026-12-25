@@ -58,13 +58,27 @@ export interface TriangulatedOutline {
   clippedEnds: Set<number>
 }
 
-/** Puts the points of `loop` that match the top line of the wall exactly on it. */
-function matchedToTopLine(loop: THREE.Vector2[], height: number): THREE.Vector2[] {
-  return loop.map((point) =>
-    Math.abs(point.y - height) < WALL_BOUNDARY_MATCH_MM
-      ? new THREE.Vector2(point.x, height)
-      : point,
-  )
+/** The first of `lines` that `value` matches, or `value` itself where it matches none. */
+function matchedToLine(value: number, lines: number[]): number {
+  return lines.find((line) => Math.abs(value - line) < WALL_BOUNDARY_MATCH_MM) ?? value
+}
+
+/**
+ * The hole loop of each opening. A point that matches the top line or an end of the wall,
+ * or a jamb of an earlier hole, lies exactly on it: along a turned wall the two differ by
+ * rounding, which would leave a sliver of wall between them.
+ */
+function matchedHoleLoops(frame: WallElevation, openings: EdgeOpening[]): THREE.Vector2[][] {
+  const holeLoops: THREE.Vector2[][] = []
+  for (const { opening, positionAlongEdge, clippedEnds } of openings) {
+    const uprights = [0, frame.length, ...holeLoops.flat().map((point) => point.x)]
+    const loop = voidHoleLoop(openingVoidContour(opening), positionAlongEdge).map(
+      (point) =>
+        new THREE.Vector2(matchedToLine(point.x, uprights), matchedToLine(point.y, [frame.height])),
+    )
+    holeLoops.push(clippedEnds.reduce(clipAtRunEnd, loop))
+  }
+  return holeLoops
 }
 
 /** Whether a hole meets another one or the top line, which `triangulateShape` cannot cut. */
@@ -83,10 +97,7 @@ export function triangulatedWallOutline(
 ): TriangulatedOutline {
   const outline = outlineRectangle(frame)
   const clippedEnds = new Set(openings.flatMap((entry) => entry.clippedEnds))
-  const holeLoops = openings.map((entry) => {
-    const loop = voidHoleLoop(openingVoidContour(entry.opening), entry.positionAlongEdge)
-    return entry.clippedEnds.reduce(clipAtRunEnd, matchedToTopLine(loop, frame.height))
-  })
+  const holeLoops = matchedHoleLoops(frame, openings)
   if (needsApertureUnion(holeLoops, frame.height)) {
     const solid = wallOutsideApertures(outline, holeLoops)
     const topSegments = solid.reveals.filter((ends) =>
