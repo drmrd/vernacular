@@ -97,24 +97,6 @@ export function moveWallEndpoint(
   }
 }
 
-// Reassigns the whole floors slice, then maps the target floor's inner walls
-// array, so the inverse-capture proxy records the change and the dispatcher
-// captures the inverse for undo; only the target floor and target wall become
-// new objects while every untouched floor and wall keeps its reference.
-// eslint-disable-next-line max-params -- the floors slice plus the floor, wall, and per-wall update is the minimal signature for replacing one wall in place
-function updateWall(
-  floors: Floor[],
-  floorId: string,
-  wallId: string,
-  update: (wall: Wall) => Wall,
-): Floor[] {
-  return floors.map((floor) =>
-    floor.id === floorId
-      ? { ...floor, walls: floor.walls.map((wall) => (wall.id === wallId ? update(wall) : wall)) }
-      : floor,
-  )
-}
-
 // A position counts from the start of the wall. When the start moves, the positions change by the
 // change of the length, so that doors, windows, and bays keep their distance from the fixed end.
 function moveEndOnFloor(floor: Floor, { wallId, end, to }: MoveWallEndpointParams): Floor {
@@ -150,9 +132,11 @@ export function setWallThickness(
 const setWallThicknessHandler: CommandHandler<Project, SetWallThicknessParams> = {
   apply(state, params) {
     requireWallThickness(params.thickness)
-    state.floors = updateWall(state.floors, params.floorId, params.wallId, (wall) => ({
-      ...wall,
-      thickness: params.thickness,
+    mapTargetFloor(state, params.floorId, (floor) => ({
+      ...floor,
+      walls: floor.walls.map((wall) =>
+        wall.id === params.wallId ? { ...wall, thickness: params.thickness } : wall,
+      ),
     }))
   },
 }
