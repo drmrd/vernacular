@@ -135,7 +135,7 @@ function buildAuthoringTools(
 // An entity proxy selects on Enter or Space and prevents the default, so the tool
 // must not act on the same press. Other handled keys such as Escape still reach
 // the tool, because the tool must still cancel a run. A focused button owns Enter
-// (ADR-0155), except the armed tool's chip. A repeated Enter is claimed and dropped.
+// (ADR-0155), except the armed tool's chip.
 function listenForAuthoringKeys(tools: AuthoringTools): () => void {
   const listener = (event: KeyboardEvent): void => {
     if (fieldOwnsKey(event.target, event.key) || buttonOwnsEnter(event.target, event.key)) {
