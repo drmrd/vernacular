@@ -106,15 +106,16 @@ function useAngleEntry(props: AngleFieldProps) {
 
 /**
  * The shared free-angle entry field for an inspector: it renders an angle in
- * degrees, since that is what people type, and commits it back in radians, the
- * unit the model and the rotation commands carry. An entry that is no plain
- * decimal, an empty one included, commits nothing: the text stays, marked
- * invalid with a hint, and the last good angle stands. An entry that reads as
- * the angle shown commits nothing either: the text is rounded, so committing it
- * would shift a finer angle (30.46 typed over a shown 30.46 leaves 30.456
- * alone). An angle that a rule refuses stays in the field too, marked, with the
- * sentence of the rule. The text follows a new `rotation` unless an edit is pending, so a
- * half-typed entry survives an unrelated re-render.
+ * degrees, since that is what people type, but takes and gives radians. An owner
+ * whose model stores degrees converts on the way in with `DEG_TO_RAD` and on the
+ * way out with `storedDegrees`. An entry that is no plain decimal, an empty one
+ * included, commits nothing: the text stays, marked invalid with a hint, and the
+ * last good angle stands. An entry that reads as the angle shown commits nothing
+ * either: the text is rounded, so committing it would shift a finer angle (30.46
+ * typed over a shown 30.46 leaves 30.456 alone). An angle that a rule refuses
+ * stays in the field too, marked, with the sentence of the rule. The text follows
+ * a new `rotation` unless an edit is pending, so a half-typed entry survives an
+ * unrelated re-render.
  */
 export function AngleField(props: AngleFieldProps): ReactElement {
   const { inputId, label = 'Angle (deg)', notice, readOnly } = props
