@@ -6,7 +6,11 @@ import { addRoofs } from '../handlers/roof-commands'
 import { addChimney, setChimney } from '../handlers/chimney-commands'
 import { setSiteGradeElevation, setSiteLocation } from '../handlers/site-commands'
 import { translateElements } from '../handlers/element-commands'
-import { placeOpening, setOpeningProjection } from '../handlers/opening-commands'
+import {
+  placeOpening,
+  setOpeningProjection,
+  setOpeningSillOrLintel,
+} from '../handlers/opening-commands'
 import { addDimension } from '../handlers/dimension-commands'
 import { addStair } from '../handlers/stair-commands'
 import { renameProject, setFloorCeilingHeight, setStoryHeight } from '../handlers/project-commands'
@@ -127,6 +131,12 @@ export const OTHER_RULE_SAMPLES = [
   entry('site/ground-level', () => setSiteGradeElevation(Number.NaN)),
   entry('opening/not-on-floor', () =>
     setOpeningProjection(ids.groundFloor, 'opening-nobody', SAMPLE_PROJECTION_MM),
+  ),
+  entry('opening/not-on-floor', () =>
+    setOpeningSillOrLintel(ids.groundFloor, 'opening-nobody', {
+      part: 'sill',
+      value: { kind: 'none' },
+    }),
   ),
   entry('opening/host-wall', () => placeOpening(ids.groundFloor, OPENING_ON_NO_WALL)),
   entry('opening/no-overlap', () => placeOpening(ids.groundFloor, OPENING_IN_THE_BAY)),

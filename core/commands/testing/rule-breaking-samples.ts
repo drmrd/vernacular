@@ -9,6 +9,7 @@ import {
   resizeOpening,
   resizeOpeningEdge,
   setOpeningProjection,
+  setOpeningSillOrLintel,
 } from '../handlers/opening-commands'
 import { setRoomCeilingHeight } from '../handlers/room-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
@@ -62,7 +63,7 @@ function site(name: string, spec: SiteSpec, command: RuleBreakingSample): Length
   return { site: name, ...spec, valueMm, command }
 }
 
-/** Every handler check of a length: eleven of them, over wall, furniture, opening, and room. */
+/** Every handler check of a length: fourteen of them, over wall, furniture, opening, and room. */
 export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   site('set wall thickness', POSITIVE('Thickness'), () => setWallThickness(FLOOR, ids.mainWall, 0)),
   site('resize furniture, width', POSITIVE('Width'), () =>
@@ -91,6 +92,24 @@ export const LENGTH_RULE_SITES: readonly LengthRuleSite[] = [
   ),
   site('set opening projection', NON_NEGATIVE('Projection'), () =>
     setOpeningProjection(FLOOR, ids.mainOpening, NEGATIVE_MM),
+  ),
+  site('set opening sill or lintel, height', POSITIVE('Height'), () =>
+    setOpeningSillOrLintel(FLOOR, ids.mainOpening, {
+      part: 'sill',
+      value: { kind: 'stone', height: 0 },
+    }),
+  ),
+  site('set opening sill or lintel, projection', POSITIVE('Projection'), () =>
+    setOpeningSillOrLintel(FLOOR, ids.mainOpening, {
+      part: 'lintel',
+      value: { kind: 'stone', projection: 0 },
+    }),
+  ),
+  site('set opening sill or lintel, extension', NON_NEGATIVE('Extension'), () =>
+    setOpeningSillOrLintel(FLOOR, ids.mainOpening, {
+      part: 'sill',
+      value: { kind: 'stone', extension: NEGATIVE_MM },
+    }),
   ),
   site('set room ceiling height', POSITIVE('Ceiling height'), () => setRoomCeilingHeight(ROOM, 0)),
 ]
