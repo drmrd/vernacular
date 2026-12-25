@@ -172,6 +172,7 @@ describe.each(WEST_AND_EAST)('narrowing the $id piled up with another', ({ id, o
   it.each([
     ['it is widened', resizeOpeningEdge(FLOOR, id, 1000, 2000)],
     ['it is moved and still overlaps', moveOpening(FLOOR, id, 1800)],
+    ['it is moved to where it is already drawn', moveOpening(FLOOR, id, 2050)],
     ['it is narrowed outside where it was drawn', resizeOpeningEdge(FLOOR, id, 500, 1400)],
   ])('is still refused when %s', (_how, command) => {
     expectRefusedFor(piledUp(), command, other)
