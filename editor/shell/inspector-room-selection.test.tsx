@@ -139,3 +139,94 @@ describe('Inspector storage of a room sub-purpose typed without Enter', () => {
     expect(session.getProject().roomRecords ?? []).toEqual([])
   })
 })
+
+function renderUnrecordedRoom() {
+  const user = userEvent.setup()
+  return { ...renderWithGroundRoomSelected(twoLoopsWithoutRecords()), user }
+}
+
+function expectOneRecord(rendered: ReturnType<typeof renderInspectorOn>) {
+  expect(rendered.session.getProject().roomRecords).toHaveLength(1)
+}
+
+describe('Inspector focus when the first stored field gives a room its record', () => {
+  it.each([
+    { label: 'Name', typed: 'Scullery' },
+    { label: 'Sub-purpose', typed: 'Cold pantry' },
+    { label: 'Ceiling height', typed: '3' },
+  ])('stays in the same $label field after Enter', async ({ label, typed }) => {
+    const rendered = renderUnrecordedRoom()
+    const field = screen.getByLabelText(label)
+    await rendered.user.clear(field)
+
+    await rendered.user.type(field, `${typed}{Enter}`)
+
+    expectOneRecord(rendered)
+    expect(screen.getByLabelText(label)).toBe(field)
+    expect(field).toHaveFocus()
+  })
+
+  it.each([
+    { label: 'Purpose', value: 'kitchen' },
+    { label: 'Period', value: 'edwardian' },
+    { label: 'Style', value: 'craftsman' },
+  ])('stays on the same $label list after a choice', async ({ label, value }) => {
+    const rendered = renderUnrecordedRoom()
+    const list = screen.getByLabelText(label)
+
+    await rendered.user.selectOptions(list, value)
+
+    expectOneRecord(rendered)
+    expect(screen.getByLabelText(label)).toBe(list)
+    expect(list).toHaveFocus()
+  })
+
+  it.each([
+    { from: 'Name', to: 'Ceiling height' },
+    { from: 'Sub-purpose', to: 'Period' },
+  ])('moves to $to when Tab leaves $from', async ({ from, to }) => {
+    const rendered = renderUnrecordedRoom()
+    await rendered.user.type(screen.getByLabelText(from), 'Scullery')
+
+    await rendered.user.tab()
+
+    expectOneRecord(rendered)
+    expect(screen.getByLabelText(to)).toHaveFocus()
+  })
+
+  it.each(['Name', 'Sub-purpose'])('moves to Period on a click that leaves %s', async (from) => {
+    const rendered = renderUnrecordedRoom()
+    await rendered.user.type(screen.getByLabelText(from), 'Scullery')
+
+    await rendered.user.click(screen.getByLabelText('Period'))
+
+    expectOneRecord(rendered)
+    expect(screen.getByLabelText('Period')).toHaveFocus()
+  })
+
+  it('stays in the same field when an undo takes the record away again', async () => {
+    const rendered = renderUnrecordedRoom()
+    const field = screen.getByLabelText('Sub-purpose')
+    await rendered.user.type(field, 'Cold pantry{Enter}')
+
+    act(() => {
+      rendered.session.undo()
+    })
+
+    expect(rendered.session.getProject().roomRecords ?? []).toEqual([])
+    expect(screen.getByLabelText('Sub-purpose')).toBe(field)
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('')
+  })
+
+  it('gives another room its own fields, not the text half typed for this one', async () => {
+    const user = userEvent.setup()
+    const { selectSecond } = renderTwoRooms()
+    await user.type(screen.getByLabelText('Sub-purpose'), 'Cold pantry{Enter}')
+    await user.type(screen.getByLabelText('Sub-purpose'), ' shelves')
+
+    selectSecond()
+
+    expect(screen.getByLabelText('Sub-purpose')).toHaveValue('')
+  })
+})
