@@ -91,18 +91,6 @@ const middleOf = ({ from, along, length }: WallLine): Point => ({
 export const onMiter = (triangles: readonly Triangle[], meeting: Meeting): Triangle[] =>
   triangles.filter((each) => each.corners.every((spot) => isOnMiter(meeting, spot)))
 
-/** The triangles of each wall that stand upright over one end of its edge line. */
-export function squareEndsOf(triangles: readonly Triangle[], { walls }: Meeting): Triangle[] {
-  return walls.flatMap((wall) => {
-    const run = (spot: Spot): number => dot(minus(spot, wall.from), wall.along)
-    return ofWall(triangles, wall).filter(({ corners }) =>
-      [0, wall.length].some((end) =>
-        corners.every((spot) => Math.abs(run(spot) - end) < ON_LINE_MM),
-      ),
-    )
-  })
-}
-
 /** The wall of a triangle, and the way it looks in plan as a step of -1, 0, or 1 on each axis. */
 export function planFacing({ edgeId, corners }: Triangle): string {
   const normal = normalOf(corners)
@@ -192,6 +180,27 @@ export function uprightFacesAcross(triangles: readonly Triangle[], meeting: Meet
   )
 }
 
+/** Whether the point lies in the triangle or on its border, wound either way. */
+function encloses(corners: readonly Point[], point: Point): boolean {
+  const turns = corners.map((from, n) => {
+    const to = corners[(n + 1) % corners.length]!
+    return Math.sign(cross(minus(to, from), minus(point, from)))
+  })
+  return turns.every((turn) => turn >= 0) || turns.every((turn) => turn <= 0)
+}
+
+/** The walls whose tops lie over the plan point. */
+export function topOwnersAt(triangles: readonly Triangle[], point: Point): string[] {
+  const over = triangles.filter(
+    (each) =>
+      each.side === null &&
+      !isUpright(each) &&
+      normalOf(each.corners)[2] > 0 &&
+      encloses(each.corners, point),
+  )
+  return [...new Set(over.map((each) => each.edgeId))].sort()
+}
+
 /** Whether the triangle, which lies on the miter, holds the place `run` along it at height `h`. */
 function holds(
   { corners }: Triangle,
@@ -203,11 +212,7 @@ function holds(
     x: dot(minus(spot, meeting.inside), miter) / Math.hypot(miter.x, miter.y),
     y: spot.h,
   }))
-  const turns = flat.map((from, n) => {
-    const to = flat[(n + 1) % flat.length]!
-    return Math.sign(cross(minus(to, from), minus({ x: place.run, y: place.h }, from)))
-  })
-  return turns.every((turn) => turn >= 0) || turns.every((turn) => turn <= 0)
+  return encloses(flat, { x: place.run, y: place.h })
 }
 
 const SAMPLES = 6

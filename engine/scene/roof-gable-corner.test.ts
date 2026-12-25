@@ -17,7 +17,7 @@ import {
   onMiter,
   planFacing,
   spotsPastTheMiter,
-  squareEndsOf,
+  topOwnersAt,
   unreachedEnds,
   uprightFacesAcross,
 } from './roof-gable-corner-meeting-test-support'
@@ -83,8 +83,6 @@ function cornerOn({ roof, layout, edgeIds }: CornerCase) {
   return { triangles: wallsOfNode(node), meeting: meetingOf(node, edgeIds) }
 }
 
-const WHOLE_LENGTH_MM = 6000
-
 /** The square shed beside a gable roof over the rectangle, which raises the walls under it. */
 function shedBeside(southWest: Point, northEast: Point): RoofSceneNode {
   const beside = rectangleRoof('beside', { southWest, northEast }, [
@@ -116,6 +114,7 @@ describe('two gable walls that meet at a corner', () => {
       () => nodeOnWalls(squareShed(), { thickness: { north: THIN_WALL_MM } }),
     ],
     ['a shed whose corner another roof raises', bothRaised],
+    ['a shed where another roof raises one wall at the corner', eastRaised],
     ['a wall that a hip line divides 100 mm from the corner', () => nodeOnWalls(hipBesideCorner())],
   ])('draw no plane twice on %s', (_case, node) => {
     const triangles = wallsOfNode(node())
@@ -156,6 +155,38 @@ function faceSpots(
   return [...new Set(spots.map(spotName))].sort()
 }
 
+describe('two gable walls that start at different heights at a corner', () => {
+  it('run to the miter, each from its own bottom', () => {
+    const node = eastRaised()
+    const triangles = wallsOfNode(node)
+
+    const spotsOf = (edgeId: string, side: string, keep: (point: Point) => boolean): string[] =>
+      faceSpots(triangles, { edgeId, side }, keep)
+    const pastTheOutline = (point: Point): boolean => point.y > 6000
+    const northEnd = (point: Point): boolean => point.y > 6000 - WALL_MM
+    const eastEnd = (point: Point): boolean => point.x > 10000 - WALL_MM
+    expect(spotsOf('east', 'outside', pastTheOutline)).toEqual([
+      '10100,6100,3650',
+      '10100,6100,5750',
+    ])
+    expect(spotsOf('east', 'inside', northEnd)).toEqual(['9900,5900,3650', '9900,5900,5650'])
+    expect(spotsOf('north', 'outside', eastEnd)).toEqual(['10100,6100,2700', '10100,6100,5750'])
+    expect(spotsOf('north', 'inside', eastEnd)).toEqual(['9900,5900,2700', '9900,5900,5650'])
+    expect(spotsPastTheMiter(triangles, meetingOf(node, NORTH_EAST))).toEqual([])
+  })
+
+  it.each<[string, Point, string]>([
+    ['outside the outline, north of the miter', { x: 10025, y: 6075 }, 'north'],
+    ['outside the outline, east of the miter', { x: 10075, y: 6025 }, 'east'],
+    ['inside the outline, north of the miter', { x: 9925, y: 5975 }, 'north'],
+    ['inside the outline, east of the miter', { x: 9975, y: 5925 }, 'east'],
+  ])('have the top of one wall over the corner %s', (_case, point, owner) => {
+    const triangles = wallsOfNode(eastRaised())
+
+    expect(topOwnersAt(triangles, point)).toEqual([owner])
+  })
+})
+
 describe('a gable wall end where no miter is called for', () => {
   it.each<[string, string, string[]]>([
     ['east', 'outside', ['10100,0,2700']],
@@ -166,29 +197,6 @@ describe('a gable wall end where no miter is called for', () => {
     const triangles = wallsOfNode(nodeOnWalls(squareShed()))
 
     expect(faceSpots(triangles, { edgeId, side }, (point) => point.y < WALL_MM)).toEqual(expected)
-  })
-
-  it('stays square where another roof raises the bottom of one of the two walls', () => {
-    const triangles = wallsOfNode(eastRaised())
-
-    const northEnd = (point: Point): boolean => point.y > WHOLE_LENGTH_MM - WALL_MM
-    const eastEnd = (point: Point): boolean => point.x > 10000 - WALL_MM
-    expect(faceSpots(triangles, { edgeId: 'east', side: 'outside' }, northEnd)).toEqual([
-      '10100,6000,3700',
-      '10100,6000,5700',
-    ])
-    expect(faceSpots(triangles, { edgeId: 'east', side: 'inside' }, northEnd)).toEqual([
-      '9900,6000,3700',
-      '9900,6000,5700',
-    ])
-    expect(faceSpots(triangles, { edgeId: 'north', side: 'outside' }, eastEnd)).toEqual([
-      '10000,6100,2700',
-      '10000,6100,5750',
-    ])
-    expect(faceSpots(triangles, { edgeId: 'north', side: 'inside' }, eastEnd)).toEqual([
-      '10000,5900,2700',
-      '10000,5900,5650',
-    ])
   })
 
   it('leaves the walls of a plain gable roof where they were', () => {
@@ -236,8 +244,11 @@ describe('the end faces of two gable walls at a corner', () => {
     expect(facingTheirOwnWall(closing, meeting)).toEqual([])
   })
 
-  it('face away from their own wall on the miter where another roof raises both walls', () => {
-    const node = bothRaised()
+  it.each<[string, () => RoofSceneNode]>([
+    ['both walls', bothRaised],
+    ['one wall', eastRaised],
+  ])('face away from their own wall on the miter where another roof raises %s', (_case, raised) => {
+    const node = raised()
     const meeting = meetingOf(node, NORTH_EAST)
 
     const closing = onMiter(wallsOfNode(node), meeting)
@@ -252,13 +263,5 @@ describe('the end faces of two gable walls at a corner', () => {
     const facings = onMiter(triangles, meeting).map(planFacing)
 
     expect([...new Set(facings)].sort()).toEqual(['east -1,1', 'north 1,-1'])
-  })
-
-  it('look past the end of their own wall where the end stays square', () => {
-    const node = eastRaised()
-
-    const ends = squareEndsOf(wallsOfNode(node), meetingOf(node, NORTH_EAST))
-
-    expect([...new Set(ends.map(planFacing))].sort()).toEqual(['east 0,1', 'north 1,0'])
   })
 })
