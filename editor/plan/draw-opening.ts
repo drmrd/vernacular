@@ -314,7 +314,7 @@ function headSweepCounterclockwise(painter: OpeningPainter, arc: HeadArcWorld): 
 /** Stroke the opening's curved head: the arcs its head shape resolves to, springing from the jambs toward the facing side. */
 function drawHead(painter: OpeningPainter, opening: DrawableOpening): void {
   const node = opening.node
-  const arcs = openingHeadArcs(opening.head, node.width)
+  const arcs = openingHeadArcs(opening.head, node.width, node.height)
   if (arcs.length === 0) {
     return
   }
