@@ -53,9 +53,18 @@ describe('the build that encode names', () => {
 
 describe('the registry versions that encode records', () => {
   it.each([
-    ['is not named', {}, 2],
-    ['is behind', { finishes: 1 }, 2],
-    ['is stored above the build', { finishes: STORED_ABOVE_THE_BUILD }, STORED_ABOVE_THE_BUILD],
+    ['is not named', {}, { finishes: 2 }],
+    ['is behind', { finishes: 1 }, { finishes: 2 }],
+    [
+      'is stored above the build',
+      { finishes: STORED_ABOVE_THE_BUILD },
+      { finishes: STORED_ABOVE_THE_BUILD },
+    ],
+    [
+      'is named beside a registry without steps',
+      { exampleRegistry: 3 },
+      { exampleRegistry: 3, finishes: 2 },
+    ],
   ])(
     'writes the higher of the stored version and the current one for a registry that %s',
     (_case, stored, written) => {
@@ -64,7 +73,7 @@ describe('the registry versions that encode records', () => {
 
       const { bytes } = encodeDocument(project, undefined, WITH_FINISHES_STEPS)
 
-      expect(writtenMeta(bytes).registryVersions).toEqual({ finishes: written })
+      expect(writtenMeta(bytes).registryVersions).toEqual(written)
       expect(project).toEqual(before)
     },
   )

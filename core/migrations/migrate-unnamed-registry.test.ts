@@ -9,9 +9,14 @@ const STEP_FROM_ZERO: RegistryMigration[] = [
 
 /** A current document that says nothing of the registry `finishes`, which puts it at version 0. */
 describe.each([
-  ['that names no registry', { registryVersions: {} }],
-  ['without registryVersions', {}],
-])('a current document %s, when a registry has a step from 0', (_case, registries) => {
+  ['that names no registry', { registryVersions: {} }, { finishes: 1 }],
+  ['without registryVersions', {}, { finishes: 1 }],
+  [
+    'that names only another registry',
+    { registryVersions: { periods: 1 } },
+    { periods: 1, finishes: 1 },
+  ],
+])('a current document %s, when a registry has a step from 0', (_case, registries, recorded) => {
   const document = { meta: { schemaVersion: CURRENT_SCHEMA_VERSION, ...registries } }
 
   it('has a migration pending', () => {
@@ -22,6 +27,6 @@ describe.each([
     const migrated = migrateProject(document, { registryMigrations: STEP_FROM_ZERO })
 
     expect(migrated).toMatchObject({ stepRan: true })
-    expect(migrated.meta.registryVersions).toEqual({ finishes: 1 })
+    expect(migrated.meta.registryVersions).toEqual(recorded)
   })
 })
