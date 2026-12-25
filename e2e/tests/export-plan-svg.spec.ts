@@ -106,7 +106,9 @@ test.describe('Export plan download', () => {
       const idOf = (element: Element) => element.getAttribute('data-node-id') ?? ''
       const all = Array.from(document.querySelectorAll('[data-node-id]'))
       return {
-        southStrokes: all.filter((element) => idOf(element) === 'wall:south').length,
+        southStrokes: all.filter(
+          (element) => idOf(element) === 'wall:south' && element.tagName === 'line',
+        ).length,
         facets: [...new Set(all.map(idOf).filter((id) => id.startsWith('wall:bay:bay-1:facet:')))],
         headLines: all.filter(
           (element) =>
@@ -117,7 +119,8 @@ test.describe('Export plan download', () => {
       }
     }, exported)
 
-    // The host wall is two strokes with a gap where the bay opens it.
+    // The host wall is two strokes with a gap where the bay opens it. The discs that round its two
+    // ends carry its id as well, so only the lines count.
     expect(drawn.southStrokes).toBe(2)
     expect(drawn.facets).toHaveLength(3)
     expect(drawn.headLines).toBe(2)
@@ -139,12 +142,14 @@ test.describe('Export plan download', () => {
       const idOf = (element: Element) => element.getAttribute('data-node-id') ?? ''
       const all = Array.from(document.querySelectorAll('[data-node-id]'))
       return {
-        southStrokes: all.filter((element) => idOf(element) === 'wall:south').length,
+        southStrokes: all.filter(
+          (element) => idOf(element) === 'wall:south' && element.tagName === 'line',
+        ).length,
         facets: [...new Set(all.map(idOf).filter((id) => id.startsWith('wall:bay:bay-1:facet:')))],
       }
     }, exported)
 
-    // The host wall is two strokes with a gap where the bow opens it.
+    // The host wall is two strokes with a gap where the bow opens it, without the discs of its ends.
     expect(drawn.southStrokes).toBe(2)
     expect(drawn.facets).toHaveLength(5)
   })
