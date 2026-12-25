@@ -1,10 +1,11 @@
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { createWall, type ElementRef } from '../../core'
-import { mountPlan, point, press } from './plan-view-wall-test-support'
+import { addWall, createWall, type ElementRef } from '../../core'
+import { GROUND, mountPlan, point, press } from './plan-view-wall-test-support'
 
 const APART_MM = 2000
 const APART_SPAN = [5000, 6000]
+const ELSEWHERE_SPAN = [8000, 9000]
 const SELECTED: ElementRef = { kind: 'wall', id: 'apart' }
 
 afterEach(() => {
@@ -22,6 +23,13 @@ function mountBesideAWall() {
     /** A selection made outside the plan, as a click in the view beside it makes one. */
     selectTheWallApart() {
       act(() => plan.selection.select(SELECTED))
+    },
+    /** A change to the story that the run did not make. */
+    addAWallElsewhere() {
+      const [start, end] = ELSEWHERE_SPAN.map((x) => point(x, APART_MM))
+      act(() => {
+        plan.session.dispatch(addWall(GROUND, start!, end!))
+      })
     },
     xSpans: () => plan.walls().map((wall) => [Math.round(wall.start.x), Math.round(wall.end.x)]),
   }
@@ -48,6 +56,30 @@ it('ends a run that has no wall yet with Backspace and keeps the selected elemen
 
   expect(plan.xSpans()).toEqual([APART_SPAN])
   expect(plan.selection.getSelectedElements()).toEqual([SELECTED])
+})
+
+it('keeps the selected element when the open run cannot take its wall back', () => {
+  const plan = mountBesideAWall()
+  for (const x of [0, 1000]) plan.clickAt(x)
+  plan.addAWallElsewhere()
+  plan.selectTheWallApart()
+
+  press('Backspace')
+
+  expect(plan.xSpans()).toEqual([APART_SPAN, [0, 1000], ELSEWHERE_SPAN])
+  expect(plan.selection.getSelectedElements()).toEqual([SELECTED])
+})
+
+it('removes the selected element with a new press of Backspace after a run has ended', () => {
+  const plan = mountBesideAWall()
+  plan.clickAt(0)
+  plan.selectTheWallApart()
+  press('Backspace')
+
+  press('Backspace')
+
+  expect(plan.walls()).toEqual([])
+  expect(plan.selection.getSelectedElements()).toEqual([])
 })
 
 it('removes the selected element with Backspace when no run is open', () => {
