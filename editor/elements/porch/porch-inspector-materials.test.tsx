@@ -24,6 +24,7 @@ const WOOD_AND_MASONRY = [
 const UNKNOWN_STONE = 'Unknown material (stone), drawn as wood'
 const STONE_AND_THE_REGISTRY = [['stone', UNKNOWN_STONE], ...WOOD_AND_MASONRY]
 const NEW_DECK_DROP_MM = 600
+const NEW_FLIGHT_WIDTH_MM = 1500
 
 function deckSelect(): HTMLElement {
   return screen.getByRole('combobox', { name: 'Deck material' })
@@ -231,6 +232,20 @@ describe('Porch inspector flight "Material"', () => {
 
     expect(storedPorch(session)).toStrictEqual(withEastFlightOf(porch, 'wood'))
     expect(optionsOf(flightSelect('East steps'))).toStrictEqual(WOOD_AND_MASONRY)
+  })
+
+  it('keeps an unknown material through a change of the width of that flight', async () => {
+    const porch = porchWithAStoneEastFlight()
+    const { session } = renderPorch(porch)
+
+    await enterLength('Width', NEW_FLIGHT_WIDTH_MM, within(flightGroup('East steps')))
+
+    expect(storedPorch(session)).toStrictEqual({
+      ...porch,
+      steps: porch.steps.map((flight) =>
+        flight.edgeId === 'east' ? { ...flight, width: NEW_FLIGHT_WIDTH_MM } : flight,
+      ),
+    })
   })
 
   it('stands in the tab order between the fields of the flight and "Remove"', async () => {
