@@ -31,9 +31,10 @@ sourceFiles:
     session/projects/reconcile-index.ts,
     session/flows/delete-project.ts,
     session/autosave/autosave-write.ts,
+    tests/architecture/app-reaches-stores-through-flows.test.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0318: Stored projects stay reachable when a store or a write fails
@@ -98,6 +99,12 @@ Three facts shape the decisions:
    missing when that mark is there. Without a mark it looks at the index: a record of a project that
    IndexedDB does not hold gives the same answer, and otherwise the browser is marked as one that
    has never used the file system, until a start on it succeeds.
+
+   The index is the one that the session ports hold. The ports builder makes it first and gives it
+   to the lookup of the storage in `app/resolve-project-store.ts`, which passes it to `storage/` and
+   reads nothing from it. An index that fell back to memory at this start tells nothing about
+   earlier projects, so the workspace then says that projects may be missing. The lookup is the only
+   file of `app/` beside the ports builder that may name the type of the index (ADR-0212).
 
 5. **The IndexedDB store opens again when the browser closes its connection.** An operation whose
    transaction could not start runs once more on a new connection. A write that failed for another
