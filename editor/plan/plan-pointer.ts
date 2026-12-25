@@ -1,8 +1,14 @@
 import type { PointerEvent } from 'react'
 import type { Point } from '../../core'
+import { isMacPlatform } from '../commands/keybinding'
 import { screenToWorld, type ScreenPoint, type Viewport } from './viewport'
 
 export const PRIMARY_BUTTON = 0
+
+/** True for a press that may act on the plan. On a Mac, Control makes it a secondary click. */
+export function isPrimaryPress(event: { button: number; ctrlKey: boolean }): boolean {
+  return event.button === PRIMARY_BUTTON && !(event.ctrlKey && isMacPlatform())
+}
 
 /**
  * Position of a pointer or wheel event in the canvas backing-store coordinate

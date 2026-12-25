@@ -1,4 +1,5 @@
 import type { PointerEvent } from 'react'
+import { isPrimaryPress } from './plan-pointer'
 import type { ToolPointerHandlers } from '../tools/tool-entry'
 import type { DimensionTool } from './use-dimension-tool'
 import type { ElementHandleEditing } from './use-element-handles'
@@ -110,8 +111,8 @@ function entityPointerMove(
   )
 }
 
-// The pointer-down chain: a pan or endpoint/opening/move grab consumes the press;
-// otherwise calibration, the wall/dimension tools, the place-opening and
+// The pointer-down chain: a pan consumes the press, and no other member sees a press
+// that is not primary. An endpoint/opening/move grab consumes it next; otherwise calibration, the wall/dimension tools, the place-opening and
 // place-furniture tools, and the selection each see it, every one inert under the
 // others' tool.
 function composedPointerDown(
@@ -124,7 +125,8 @@ function composedPointerDown(
   // "Candidate at ..." in the live region over a refusal such as "Add a floor above
   // to place stairs", so clear it before any handler claims the press.
   sources.clearAuthoringAnnouncement()
-  if (controls.onPanPointerDown(event) || wallEditing.onPointerDown(event)) return
+  if (controls.onPanPointerDown(event) || !isPrimaryPress(event)) return
+  if (wallEditing.onPointerDown(event)) return
   if (entityPointerDown(sources, event) || selectionMove.onPointerDown(event)) return
   if (sources.underlayMove.onPointerDown(event)) return
   calibration.onPointerDown(event)
