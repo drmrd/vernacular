@@ -125,4 +125,26 @@ describe('a walker who is already too close on both sides', () => {
     expect(end.x).toBeCloseTo(350)
     expect(end.z).toBeCloseTo(1000)
   })
+  it('can walk from the middle of the gap past the end of a piece', () => {
+    const besideWall: FurnitureSceneNode = {
+      ...piece({ bottom: 0, top: 750 }),
+      footprintCorners: [
+        { x: 400, y: -1000 },
+        { x: 1300, y: -1000 },
+        { x: 1300, y: 1000 },
+        { x: 400, y: 1000 },
+      ],
+    }
+    const wall = { start: { x: 0, z: -5000 }, end: { x: 0, z: 5000 }, thickness: 200 }
+    const segments = [...furnitureSegmentsForWalk([besideWall]), wall]
+
+    let walker = { x: 250, z: 0 }
+    for (let sweep = 0; sweep < 60; sweep += 1) {
+      const ahead = { x: walker.x, z: walker.z + 50 }
+      walker = sweepWalkCollision(walker, ahead, { segments, radius: 250 })
+    }
+
+    expect(walker.z).toBeGreaterThan(1250)
+    expect(walker.x).toBeCloseTo(350)
+  })
 })
