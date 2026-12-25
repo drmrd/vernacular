@@ -156,6 +156,16 @@ describe('Room editor inspector section', () => {
     expect(screen.queryAllByRole('listitem')).toEqual([])
   })
 
+  it.each(['modern', 'constructor'])(
+    'shows no tag for the room period "%s", which the registry does not list',
+    (periodOverride) => {
+      renderRoom(square(0), { periodOverride })
+
+      expect(screen.getByLabelText('Period')).toBeInTheDocument()
+      expect(screen.queryAllByRole('listitem')).toEqual([])
+    },
+  )
+
   it('shows nothing when the room has no node', () => {
     renderElementInspector(roomEditor, {
       project: projectWith(square(0)),
