@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import type { ElementKindRegistry, SceneGraph } from '../../core'
 import { computeFitViewport, planFitBounds } from './fit'
-import { hasForeignModifier, keyBelongsElsewhere, wasKeystrokeClaimed } from './keyboard-guard'
+import { focusedControlOwnsKey, hasForeignModifier, wasKeystrokeClaimed } from './keyboard-guard'
 import { eventToCanvas } from './plan-pointer'
 import { usePanGesture, type PanGesture } from './use-pan-gesture'
 import { wheelZoomFactor, zoomAtCursor, type Viewport, type ViewportSize } from './viewport'
@@ -24,7 +24,9 @@ function useSpaceHeld(): RefObject<boolean> {
   const spaceHeld = useRef(false)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === 'Space' && !keyBelongsElsewhere(event)) {
+      // The armed tool may prevent the default of Space before this listener runs, and the hold
+      // starts all the same.
+      if (event.code === 'Space' && !focusedControlOwnsKey(event)) {
         spaceHeld.current = true
       }
     }

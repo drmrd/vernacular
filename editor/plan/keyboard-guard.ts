@@ -145,16 +145,20 @@ function isArmedToolToggle(target: EventTarget | null): boolean {
 }
 
 /**
- * Whether a key is not the armed tool's: a key the focused field owns, except Enter and
- * Backspace on a toggle of the tool's own options, a button's own Enter or Space, or a press an
- * entity proxy already handled.
+ * Whether the focused control keeps a key from the armed tool: a key the focused field owns,
+ * except Enter and Backspace on a toggle of the tool's own options, or a button's own Enter or
+ * Space.
  */
-export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
+export function focusedControlOwnsKey(event: KeyboardEvent): boolean {
   const { target, key } = event
   const toolKeepsKey = TOOL_KEYS_ON_OWN_TOGGLES.has(key) && isArmedToolToggle(target)
-  return (
-    (fieldOwnsKey(target, key) && !toolKeepsKey) ||
-    buttonOwnsActivation(event) ||
-    isActivationPressAlreadyHandled(event)
-  )
+  return (fieldOwnsKey(target, key) && !toolKeepsKey) || buttonOwnsActivation(event)
+}
+
+/**
+ * Whether a key is not the armed tool's: a key the focused control owns, or a press an entity
+ * proxy already handled.
+ */
+export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
+  return focusedControlOwnsKey(event) || isActivationPressAlreadyHandled(event)
 }
