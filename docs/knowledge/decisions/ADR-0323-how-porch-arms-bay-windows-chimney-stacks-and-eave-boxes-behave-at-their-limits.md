@@ -8,6 +8,7 @@ related:
     decisions/ADR-0150-slab-side-face-inset-off-shared-centerline,
     decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
     decisions/ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes,
+    decisions/ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle,
     decisions/ADR-0269-a-gable-end-notice-names-the-wall-by-the-compass-side-it-faces,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
     decisions/ADR-0281-a-porch-outline-may-have-inside-corners-and-its-roof-is-one-body-for-each-maximal-rectangle,
@@ -34,6 +35,7 @@ sourceFiles:
     core/chimney/wall-face-lines.ts,
     core/roof/gable-wall-miter.ts,
     core/roof/gable-wall-parts.ts,
+    core/roof/joined-roof-eaves.ts,
     core/roof/roof-eave-ends.ts,
     core/roof/roof-eaves.ts,
     core/roof/roof-notices.ts,
@@ -130,6 +132,12 @@ No correction changes the plan file.
     plate line beyond the ends of the wall. The eave line keeps its fascia, and a hip that two eaves
     share stays open inside the box. A truncated eave keeps its level soffit at the usual height,
     has no fascia, and is closed at its sides. This settles the design question of #1298.
+    Where roofs join, another body cuts such a face as it cuts a fascia, along its bottom edge and at
+    its middle height. The part past a house corner stays, and the part against the house wall goes,
+    at any angle of the building. Two bodies of one porch can have the same face at an outer corner.
+    The body that comes first in the pass order then keeps it whole, although the roof of the other
+    one covers it. This replaces the rule for eave ends in ruling 1 of ADR-0267, which kept or
+    dropped each face whole by the middle of its quad.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
     with a gable on the next edge. The faces of the two walls end where they cross. Where the faces
     cross farther from the crossing of the center lines than four times the smaller half thickness

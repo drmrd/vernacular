@@ -457,8 +457,11 @@ Each body is treated as a solid:
   of another body in the same plane are one surface, and the slope keeps it.
 
 A point of one body's roof plane is hidden when it lies inside the solid of another body. The
-visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits
-and the fascias, and an eave end is dropped when the middle of its quad lies inside another body.
+visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits,
+the fascias, and the eave ends. An eave end is cut along its bottom edge by the regions at its
+middle height, and a part on the side of another body stays unless that body holds the plan just
+outside it. When two bodies have the same eave end, as at an outer corner of an L-shaped porch, the
+one that comes first in the pass order keeps it (ADR-0323).
 The bodies of all floors and all porches go into the same pass, with their heights turned into
 world heights first. The pass order is the floor order, then the stored order of the roofs of a
 floor, then the porches of that floor.
