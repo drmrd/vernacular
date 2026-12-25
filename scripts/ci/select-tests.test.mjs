@@ -144,11 +144,11 @@ describe('runSelectTests', () => {
     })
   })
 
-  describe('the coverage policy checks that read files outside the layers', () => {
-    const realCoupling = JSON.parse(
-      readFileSync(resolve(import.meta.dirname, '../../ci-coupling.json'), 'utf8'),
-    )
+  const realCoupling = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../ci-coupling.json'), 'utf8'),
+  )
 
+  describe('the coverage policy checks that read files outside the layers', () => {
     // The policy names an e2e spec as the proof of an e2e-only exclusion and index.html as the page
     // that loads a build entry, so a change to either can break the policy without touching a layer.
     it.each([
@@ -177,6 +177,20 @@ describe('runSelectTests', () => {
       await runSelectTests(['--base', 'origin/main'], d)
 
       expect(d.outputs.mode).toBe('none')
+    })
+  })
+
+  describe('the release tests that read files outside the layers', () => {
+    it.each([
+      '.github/workflows/release-please.yml',
+      '.github/workflows/ci.yml',
+      'release-please-config.json',
+    ])('selects them when only %s changed', async (changedFile) => {
+      const d = { ...deps([changedFile]), readCoupling: () => realCoupling }
+
+      await runSelectTests(['--base', 'origin/main'], d)
+
+      expect(d.outputs).toMatchObject({ mode: 'some', paths: 'scripts/release/' })
     })
   })
 })
