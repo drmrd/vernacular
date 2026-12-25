@@ -117,6 +117,7 @@ describe('a bay whose sides cross before the front', () => {
       southBay({ width: 1500, depth: 1000, endDepth: 600 }),
       -104.036,
     ],
+    ['both sides have one depth', southBay({ width: 1000 }), 180],
   ])('has a front turned past a right angle when %s', (_, bay, skew) => {
     expect(frontSkew(bay)).toBeCloseTo(skew, DIGITS)
   })
