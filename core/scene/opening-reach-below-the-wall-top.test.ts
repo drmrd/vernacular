@@ -53,6 +53,10 @@ describe('the walk aim at a window whose head is above the top of its wall', () 
   it.each([900, 600])('finds nothing of a window on a sill of 900 in a wall of %i', (wallTop) => {
     expect(lookAt(tallWindowUnder(wallTop), 1200)).toBeNull()
   })
+
+  it('finds nothing for a level look along the top of a wall that ends at the sill', () => {
+    expect(lookAt(tallWindowUnder(900), 900)).toBeNull()
+  })
 })
 
 describe('the walk aim at a window that the top of its wall does not cut', () => {
