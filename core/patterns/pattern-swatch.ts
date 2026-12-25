@@ -3,11 +3,11 @@ import type { PatternMotif } from './pattern-motif'
 import { patternPixels } from './pattern-pixels'
 import { patternShape } from './pattern-shape'
 
-/** Millimeters: high enough to show several courses of a common board, shingle, or brick. */
-const SWATCH_HEIGHT = 320
+/** High enough to show several courses of a common board, shingle, or brick. */
+const SWATCH_HEIGHT_MM = 320
 
 /** A fraction of the height, not a pixel, so a denser screen does not draw thinner lines. */
-const LEAST_LINES_PER_HEIGHT = 64
+const HEIGHT_IN_LEAST_LINES = 64
 
 export interface PatternSwatchSize {
   /** Pixels. */
@@ -28,11 +28,11 @@ export function rasterPatternSwatch(
 ): PatternSwatchRaster {
   const { width, height } = size
   const { cell, lineTest } = patternShape(motif)
-  const leastLine = SWATCH_HEIGHT / LEAST_LINES_PER_HEIGHT
+  const leastLine = SWATCH_HEIGHT_MM / HEIGHT_IN_LEAST_LINES
   const isLine = lineTest({ width: leastLine, height: leastLine })
   const pixels = patternPixels(size, colors, (x, y) => {
-    const xMm = (x * SWATCH_HEIGHT) / height
-    const yMm = ((height - y) * SWATCH_HEIGHT) / height
+    const xMm = (x * SWATCH_HEIGHT_MM) / height
+    const yMm = ((height - y) * SWATCH_HEIGHT_MM) / height
     return isLine(xMm % cell.width, yMm % cell.height)
   })
   return { width, height, pixels }
