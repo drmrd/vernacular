@@ -56,6 +56,13 @@ describe('spanDirectories: a document store over an id that both stores hold', (
     expect(await stores[written].list(SECOND)).toEqual([])
   })
 
+  it('sizes a file under each name from the store of that name', async () => {
+    const { span } = await twoStores([[DOCUMENT, 1]], [[DOCUMENT, 2, 2]])
+
+    expect(await span.byteLengthOf(DOCUMENT)).toBe(1)
+    expect(await span.byteLengthOf(`${SECOND}/vernacular.json`)).toBe(2)
+  })
+
   it('deletes the second name from the other store only', async () => {
     const { primary, other, store } = await currentInBothStores()
 

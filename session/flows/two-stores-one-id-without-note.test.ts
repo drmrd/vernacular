@@ -42,7 +42,7 @@ describe('a start without the file system that cannot read which names are secon
     ['holds other text', () => garbleNotesBesideTheMark('{ not a note')],
     ['holds null', () => garbleNotesBesideTheMark('null')],
     ['holds a list', () => garbleNotesBesideTheMark('[]')],
-    ['holds a name that is no text', () => garbleNotesBesideTheMark(`{"${PLAIN_ID}":5}`)],
+    ['holds a name that is no text', () => garbleNotesBesideTheMark('{"another-house":5}')],
   ])('deletes nothing under the plain id when the note %s', async (_, harmTheNote) => {
     const browser = await browserWithOneIdTwice()
     await browser.goodStart()

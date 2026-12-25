@@ -41,6 +41,16 @@ describe('spanDirectories: the assets of the two stores', () => {
     for (const read of reads) expect(read).not.toHaveBeenCalled()
   })
 
+  it('asks the other store nothing about an asset that both stores hold', async () => {
+    const { other, span } = await twoStores([[ASSET, 1]], [[ASSET, 2, 2]])
+    const questions = [vi.spyOn(other, 'byteLengthOf'), vi.spyOn(other, 'readFile')]
+
+    const held = await new DirectoryAssetCache(span).has('aa')
+
+    expect(held).toBe(true)
+    for (const question of questions) expect(question).not.toHaveBeenCalled()
+  })
+
   it('takes an asset that both stores hold from the primary', async () => {
     const span = await datedStores([1, 1, 1])
 
