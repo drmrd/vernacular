@@ -197,6 +197,23 @@ describe('a width typed for a selected window, then a drag of one of its jambs',
   })
 })
 
+describe('a jamb drag of a window stored past an end of its wall', () => {
+  it.each([
+    { end: 'start', center: 100, from: 900, to: 2000, ends: [0, 2000] },
+    { end: 'far', center: 7900, from: 7100, to: 6000, ends: [6000, 8000] },
+  ])(
+    'keeps the other side at the wall $end, where the window is drawn',
+    ({ center, from, to, ends }) => {
+      const plan = mountPlanWithInspector({ openings: [windowAt(center)] })
+      plan.select(`${OPENING_NODE_PREFIX}${WINDOW_ID}`)
+
+      plan.dragFromTo({ x: from, y: 0 }, { x: to, y: 0 })
+
+      expect(jambsOf(plan.openings()[0]!)).toEqual(ends)
+    },
+  )
+})
+
 describe('a press on the plan while the focus is on a button', () => {
   it('leaves the focus there', () => {
     const plan = mountPlanWithInspector(TWO_PIECES)
