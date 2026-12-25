@@ -5,7 +5,7 @@ import type { Point, PorchSceneNode } from '../../core'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 
 import { buildPorchDeck } from './porch-deck-builder'
-import { PORCH_PART_ROLES } from './porch-part-roles'
+import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import {
   expectWallFaceUvs,
   meshesDrawnWith,
@@ -44,7 +44,7 @@ const TRIM_TILE: SurfaceImagePlacement = {
 /** A provider that lays a different tile on the deck role than on trim. */
 const tiledProvider = (): RecordingProvider =>
   new RecordingProvider((role: SurfaceRole) => {
-    if (role === PORCH_PART_ROLES.deck) return DECKING_TILE
+    if (role === PORCH_MATERIAL_ROLES.wood) return DECKING_TILE
     return role === 'trim' ? TRIM_TILE : undefined
   })
 
@@ -153,7 +153,7 @@ describe('buildPorchDeck', () => {
     const [top] = meshesOf(group)
 
     expect(
-      meshesDrawnWith(group, materialNameOf(PORCH_PART_ROLES.deck, node.surfaces.floor)),
+      meshesDrawnWith(group, materialNameOf(PORCH_MATERIAL_ROLES.wood, node.surfaces.floor)),
     ).toEqual([top])
     expect(top!.userData.surface).toEqual(node.surfaces.floor)
   })

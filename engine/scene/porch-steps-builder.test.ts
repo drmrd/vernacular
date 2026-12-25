@@ -20,7 +20,7 @@ import {
   triangleNormals,
   uvOfVertex,
 } from './porch-node-test-support'
-import { PORCH_PART_ROLES } from './porch-part-roles'
+import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import { buildPorchSteps } from './porch-steps-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { planSurfaceUvs } from './surface-uvs'
@@ -48,7 +48,7 @@ const STEPS_TILE: SurfaceImagePlacement = {
 /** A provider that lays a tile on the role of the steps and on no other role. */
 const tiledProvider = (): RecordingProvider =>
   new RecordingProvider((role: SurfaceRole) =>
-    role === PORCH_PART_ROLES.steps ? STEPS_TILE : undefined,
+    role === PORCH_MATERIAL_ROLES.wood ? STEPS_TILE : undefined,
   )
 
 const build = (node: PorchSceneNode): THREE.Group => buildPorchSteps(node, new RecordingProvider())
@@ -126,7 +126,7 @@ describe('buildPorchSteps', () => {
     const mesh = onlyMeshOf(build(node))
 
     expect((mesh.material as THREE.Material).name).toBe(
-      materialNameOf(PORCH_PART_ROLES.steps, node.surfaces.steps),
+      materialNameOf(PORCH_MATERIAL_ROLES.wood, node.surfaces.steps),
     )
     expect(mesh.userData.surface).toEqual(node.surfaces.steps)
   })
