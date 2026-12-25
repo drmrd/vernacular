@@ -25,6 +25,8 @@ describe('resolveHarnessPaint for a floor pattern', () => {
     ['no pattern id', 'floor-pattern:'],
     ['an unknown pattern id', 'floor-pattern:nonsense'],
     ['a roofing pattern', 'floor-pattern:slate'],
+    ['a pattern id under another prefix of the same length', 'floor:pattern:plank'],
+    ['a pattern id with no prefix', 'plank'],
   ])('gives no paint for %s', (_case, paintParam) => {
     expect(resolveHarnessPaint(paintParam)).toBeUndefined()
   })
