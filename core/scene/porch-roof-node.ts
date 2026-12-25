@@ -89,13 +89,13 @@ function porchBodyNodes(
   joined: readonly JoinedRoofBodies[],
 ): PorchBodyNode[] {
   const storedRoof = porchRoof(porch)
-  const grounds = joined.map((body) => porchBodyGround(body, porch, floor))
-  return grounds.map((own) => {
-    const { placed } = own.body
+  const bodies = joined.map((body) => porchBodyGround(body, porch, floor))
+  const grounds = bodies.map(({ ground }) => ground)
+  return bodies.map(({ body, limits }) => {
+    const { placed } = body
     const roof = storedRoof ?? placed.runOnOf ?? placed.body.roof
-    const node = roofSceneNode(roof, { ...floor, walls: [] }, own.body)
-    const otherGrounds = grounds.filter((other) => other !== own).map(({ ground }) => ground)
-    return { placed, node: { ...node, wallCover: wallCoverOf(node, own.limits, otherGrounds) } }
+    const node = roofSceneNode(roof, { ...floor, walls: [] }, body)
+    return { placed, node: { ...node, wallCover: wallCoverOf(node, limits, grounds) } }
   })
 }
 

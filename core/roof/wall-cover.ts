@@ -51,16 +51,16 @@ function heightOnFrame({ origin, vAxis }: SurfaceFrame, point: Point): number {
 }
 
 /**
- * The convex parts of the piece within the limits or on one of the other grounds. They do not
+ * The convex parts of the piece within the limits or on one of the grounds. They do not
  * overlap, and each corner of the piece that stays comes back as the same object.
  */
 function partsOnGround(
   piece: readonly Point[],
   limits: readonly HalfPlane[],
-  otherGrounds: readonly (readonly Point[])[],
+  grounds: readonly (readonly Point[])[],
 ): Point[][] {
   const beyondLimits = subtractConvexPolygon(piece, clipToHalfPlanes(piece, limits))
-  const offGround = beyondLimits.flatMap((part) => subtractConvexPolygons(part, otherGrounds))
+  const offGround = beyondLimits.flatMap((part) => subtractConvexPolygons(part, grounds))
   return subtractConvexPolygons(piece, offGround)
 }
 
@@ -78,25 +78,23 @@ function atDrawnHeights(
 
 /**
  * The surface a roof puts over walls (ADR-0297): what it draws facing up, which is its roofing and
- * the floors of its box gutters, within the limits. Beyond them it stays only on the other grounds,
- * where another body of the same roof carries it on. Two pieces can lie over one point, and the
- * lower one counts there.
+ * the floors of its box gutters, within the limits. Beyond them it stays only on the grounds, where
+ * a body of the same roof carries it on. Two pieces can lie over one point, and the lower one counts
+ * there.
  */
 export function wallCoverOf(
   { planes, gutters }: DrawnRoof,
   limits: readonly HalfPlane[],
-  otherGrounds: readonly (readonly Point[])[] = [],
+  grounds: readonly (readonly Point[])[] = [],
 ): WallCover {
   return [
     ...planes.flatMap(({ frame, pieces }) =>
       pieces.flatMap((piece) =>
-        partsOnGround(piece, limits, otherGrounds).map((part) =>
-          atDrawnHeights(part, piece, frame),
-        ),
+        partsOnGround(piece, limits, grounds).map((part) => atDrawnHeights(part, piece, frame)),
       ),
     ),
     ...gutters.floors.flatMap(({ corners, height }) =>
-      partsOnGround(corners, limits, otherGrounds).map((part) =>
+      partsOnGround(corners, limits, grounds).map((part) =>
         part.map((corner) => atHeight(corner, height)),
       ),
     ),

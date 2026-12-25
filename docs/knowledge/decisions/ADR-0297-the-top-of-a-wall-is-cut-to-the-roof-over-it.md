@@ -222,6 +222,14 @@ it answers for one point where a wall top needs areas.
    end of the next wall lies inside the wall the porch is attached to. And the eave of a bay roof
    runs past the ends of its abutting edge into the house wall beside the bay.
 
+   A porch roof has two exceptions. A porch with inside corners has several roof bodies, and only one
+   of them draws a surface that two of them share. So the strip beyond the wall face stays where
+   another body of the same porch roofs it, inside that body's footprint and short of the walls
+   that body ends against. And where the porch roof runs on over the house (ADR-0281), it passes
+   over the wall and does not end there: the far side of a run-on lies along no attached edge, so
+   it cuts nothing back, and the surface over the wall stays. A run-on has no eave overhangs, so
+   the overhangs at its low ends are still cut back at the wall face.
+
 7. **The top of a cut wall is a set of flat pieces.** Under one roof plane the top is one sloped
    face. Under a hip, a valley, a ridge, or the break of a two-plane roof it has one face for each
    plane, and the line between them lies under the roof line. The slope can change across the
