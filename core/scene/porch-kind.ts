@@ -2,10 +2,7 @@ import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Porch } from '../model/porch'
 import { resolveGradeElevation } from '../model/site'
 import { standsOverStory } from '../model/story-below'
-import type { Floor } from '../model/types'
 import { acceptedPorch } from '../porch/porch-rules'
-import { roofFootprint } from '../roof/roof-body'
-import { wallCoverLimits } from '../roof/wall-cover'
 import {
   placedBodiesOfContext,
   porchRoofSurroundingsOf,
@@ -16,8 +13,8 @@ import { porchHit } from './porch-hit'
 import { porchEdit } from './porch-edit'
 import { porchLabel } from './porch-label'
 import { porchPlanPrimitives } from './porch-plan-primitives'
+import { porchCoverLimits } from './porch-roof-node'
 import { porchSceneNodeOf, type PorchNodeContext, type PorchSceneNode } from './porch-scene-node'
-import type { JoinedRoofBodies } from './roof-scene-node'
 import { sameItems } from './same-items'
 
 export const PORCH_KIND_ID = 'porch'
@@ -41,15 +38,6 @@ interface PorchAmongBodies extends PorchNodeContext {
   overlapping: readonly OverlappingBody[]
   /** Where the walls of the floor end the surface that the porch roof puts over walls, as a key. */
   roofLimits: string
-}
-
-function roofLimitsOf(joined: readonly JoinedRoofBodies[], { walls }: Floor): string {
-  return JSON.stringify(
-    joined.map(({ placed }) => {
-      const { roof } = placed.body
-      return wallCoverLimits(roof, roofFootprint(roof), walls)
-    }),
-  )
 }
 
 /**
@@ -113,7 +101,7 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
           ...(floorAboveId === undefined ? {} : { floorAboveId }),
           joined,
           overlapping,
-          roofLimits: roofLimitsOf(joined, floor),
+          roofLimits: JSON.stringify(joined.map((body) => porchCoverLimits(body, floor.walls))),
         })
         if (entry === undefined) return []
         seen.set(porch.id, entry)

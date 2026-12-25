@@ -1,10 +1,12 @@
+import type { HalfPlane } from '../geometry/convex-clip'
 import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
-import type { Floor } from '../model/types'
+import type { Floor, Wall } from '../model/types'
 import { porchRoof } from '../porch/porch-roof'
 import { porchRoofBodies } from '../porch/porch-roof-bodies'
 import { acceptedPorch } from '../porch/porch-rules'
 import { placedRoofBodyOf } from '../roof/placed-roof-bodies'
+import { roofFootprint } from '../roof/roof-body'
 import { wallCoverLimits, wallCoverOf } from '../roof/wall-cover'
 import { mergedPorchRoof } from './merged-porch-roof'
 import { joinedBodiesOfEach, placedBodiesOfPass } from './overlapping-roof-bodies'
@@ -46,6 +48,15 @@ function joinedAlone(porch: Porch, floor: Floor): JoinedRoofBodies[] {
   return joinedBodiesOfEach(placedBodiesOfPass(placed), porch)
 }
 
+/** Where the walls end the surface that one body of a porch roof puts over walls. */
+export function porchCoverLimits(
+  { placed }: JoinedRoofBodies,
+  walls: readonly Wall[],
+): HalfPlane[] {
+  const { roof } = placed.body
+  return wallCoverLimits(roof, roofFootprint(roof), walls)
+}
+
 /**
  * The roof node of a porch that the rules accept, or undefined for a porch with no roof. `joined`
  * has each placed body of the porch with the bodies near it; left out, the bodies are joined with
@@ -63,7 +74,7 @@ export function acceptedPorchRoofNode(
       const { placed } = body
       const roof = storedRoof ?? placed.runOnOf ?? placed.body.roof
       const node = roofSceneNode(roof, { ...floor, walls: [] }, body)
-      const limits = wallCoverLimits(placed.body.roof, node.footprint, floor.walls)
+      const limits = porchCoverLimits(body, floor.walls)
       return { placed, node: { ...node, wallCover: wallCoverOf(node, limits) } }
     }),
   )
