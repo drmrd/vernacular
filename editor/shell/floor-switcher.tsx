@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactElement } from 'react'
+import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { planBasement, planUpperFloor, type PlannedFloor } from '../../core'
 import { Button, Field, isComposingKey, Segmented } from '../design-system'
 import './floor-switcher.css'
@@ -53,19 +53,57 @@ function FloorTabs({ floors, activeFloorId, onSelectFloor }: FloorTabsProps): Re
   )
 }
 
+interface FloorRename {
+  floorId: string
+  draft: string
+}
+
+// The open rename stays with the floor it was started for. When that floor stops
+// being the active one, the rename ends and a changed name is saved on it.
+function useFloorRename({
+  floors,
+  activeFloorId,
+  onRenameFloor,
+}: Pick<FloorSwitcherProps, 'floors' | 'activeFloorId'> & {
+  onRenameFloor: FloorSwitcherProps['onRenameFloor']
+}) {
+  const [rename, setRename] = useState<FloorRename | null>(null)
+  useEffect(() => {
+    if (rename === null) return
+    const renamed = floors.find((floor) => floor.id === rename.floorId)
+    if (renamed !== undefined && renamed.id === activeFloorId) return
+    setRename(null)
+    if (renamed !== undefined && renamed.name !== rename.draft) {
+      onRenameFloor?.(renamed.id, rename.draft)
+    }
+  }, [rename, floors, activeFloorId, onRenameFloor])
+  const commitRename = (): void => {
+    if (rename !== null) {
+      onRenameFloor?.(rename.floorId, rename.draft)
+    }
+    setRename(null)
+  }
+  return { rename, setRename, commitRename }
+}
+
 interface FloorRenameFormProps {
-  initialName: string
-  onCommit: (name: string) => void
+  draft: string
+  onDraftChange: (draft: string) => void
+  onCommit: () => void
   onCancel: () => void
 }
 
 // Inline editor for the active floor's name. Enter (form submit) commits the
 // draft; Escape abandons it and restores the read-only switcher controls.
-function FloorRenameForm({ initialName, onCommit, onCancel }: FloorRenameFormProps): ReactElement {
-  const [draft, setDraft] = useState(initialName)
+function FloorRenameForm({
+  draft,
+  onDraftChange,
+  onCommit,
+  onCancel,
+}: FloorRenameFormProps): ReactElement {
   const submit = (event: FormEvent): void => {
     event.preventDefault()
-    onCommit(draft)
+    onCommit()
   }
   return (
     <form className="floor-switcher__rename" onSubmit={submit}>
@@ -75,7 +113,7 @@ function FloorRenameForm({ initialName, onCommit, onCancel }: FloorRenameFormPro
           className="floor-switcher__rename-input"
           value={draft}
           autoFocus
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={(event) => {
             // An Escape that cancels an input method candidate is not a cancel of the rename.
             if (event.key === 'Escape' && !isComposingKey(event)) {
@@ -120,29 +158,30 @@ export function FloorSwitcher({
   onAddFloor,
   onRenameFloor,
 }: FloorSwitcherProps): ReactElement {
-  const [renaming, setRenaming] = useState(false)
+  const { rename, setRename, commitRename } = useFloorRename({
+    floors,
+    activeFloorId,
+    onRenameFloor,
+  })
   const activeFloor = floors.find((floor) => floor.id === activeFloorId)
-  const commitRename = (name: string): void => {
-    if (activeFloor !== undefined) {
-      onRenameFloor?.(activeFloor.id, name)
-    }
-    setRenaming(false)
-  }
   return (
     <nav className="floor-switcher" aria-label="Floors">
       <FloorTabs floors={floors} activeFloorId={activeFloorId} onSelectFloor={onSelectFloor} />
-      {renaming && activeFloor ? (
+      {rename && activeFloor ? (
         <FloorRenameForm
-          initialName={activeFloor.name}
+          draft={rename.draft}
+          onDraftChange={(draft) => setRename({ ...rename, draft })}
           onCommit={commitRename}
-          onCancel={() => setRenaming(false)}
+          onCancel={() => setRename(null)}
         />
       ) : (
         <FloorSwitcherActions
           floors={floors}
           canRename={onRenameFloor !== undefined && activeFloor !== undefined}
           onAddFloor={onAddFloor}
-          onStartRename={() => setRenaming(true)}
+          onStartRename={() => {
+            if (activeFloor) setRename({ floorId: activeFloor.id, draft: activeFloor.name })
+          }}
         />
       )}
     </nav>
