@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyProject } from '../../core'
 import { treeOf } from '../../storage/documents/document-store-test-kit'
-import { soundProject } from '../../tests/storage/conformance/conformance-documents'
+import { currentBytes, soundProject } from '../../tests/storage/conformance/conformance-documents'
 import { settle } from '../autosave/save-gate-test-kit'
 import { listRecoveryCopies } from '../flows/recovery-copies'
 import { restoreSnapshot } from '../flows/restore-snapshot'
 import { listProjectCards } from '../projects/project-cards'
 import {
+  IN_FOLDER,
+  createTestPorts,
   failureOf,
   handleOf,
   openOrThrow,
+  rememberFolder,
   storedProject,
   workspaceRequest,
 } from './handle-test-kit'
@@ -159,6 +162,20 @@ describe('a click on the card of a project whose first save was interrupted', ()
     const listed = await listRecoveryCopies(ports, INTERRUPTED_ID)
     expect(listed).toMatchObject({ ok: true, copies: [{ path: SNAPSHOT_PATH }] })
     expect(await treeOf(ports.root)).toEqual(before)
+  })
+})
+
+describe('a folder project with an empty plan file beside a snapshot', () => {
+  it('does not open for a request with create, and no file of the folder changes', async () => {
+    const ports = createTestPorts({ durable: true })
+    const folder = await rememberFolder(ports, INTERRUPTED_ID, new Uint8Array())
+    await folder.writeFile(SNAPSHOT_PATH, currentBytes())
+    const before = await treeOf(folder)
+
+    const failure = await failureOf(ports, { ...startRequest, location: IN_FOLDER })
+
+    expect(failure).toMatchObject({ kind: 'did-not-open' })
+    expect(await treeOf(folder)).toEqual(before)
   })
 })
 
