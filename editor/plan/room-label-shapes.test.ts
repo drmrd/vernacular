@@ -76,14 +76,16 @@ const U_OUTLINE: Point[] = [
   { x: 0, y: 5000 },
 ]
 
+const HALL: Plan = {
+  shape: 'hall',
+  name: 'Hall T',
+  outlines: [box(6000, 1200)],
+  probe: { x: 500, y: 500 },
+  turns: [30, 45, 60, 150],
+}
+
 const PLANS: readonly Plan[] = [
-  {
-    shape: 'hall',
-    name: 'Hall T',
-    outlines: [box(6000, 1200)],
-    probe: { x: 500, y: 500 },
-    turns: [30, 45, 60, 150],
-  },
+  HALL,
   {
     shape: 'L room',
     name: 'Hall',
@@ -120,7 +122,7 @@ function turned(point: Point, degrees: number): Point {
   return rotatePoint(point, ORIGIN, (degrees * Math.PI) / DEGREES_PER_HALF_TURN)
 }
 
-function roomOfPlan(plan: Plan, degrees: number): RoomSceneNode {
+function unnamedRoomOfPlan(plan: Plan, degrees: number): RoomSceneNode {
   const walls = plan.outlines.flatMap((outline, index) =>
     wallsAround(
       `outline-${index}`,
@@ -128,8 +130,11 @@ function roomOfPlan(plan: Plan, degrees: number): RoomSceneNode {
     ),
   )
   const project = projectOf([floorWithWalls(GROUND, 0, walls)], [...(plan.stacks ?? [])])
-  const room = roomAt(deriveSceneGraph(project), GROUND, turned(plan.probe, degrees))
-  return { ...room, name: plan.name }
+  return roomAt(deriveSceneGraph(project), GROUND, turned(plan.probe, degrees))
+}
+
+function roomOfPlan(plan: Plan, degrees: number): RoomSceneNode {
+  return { ...unnamedRoomOfPlan(plan, degrees), name: plan.name }
 }
 
 function shapedRooms(): ShapedRoom[] {
@@ -229,4 +234,23 @@ describe('the plan label of a room of any shape and direction', () => {
       expect(painted[1]!.y).toBeCloseTo(anchor.y + LINE_OFFSET_PX)
     },
   )
+})
+
+/** A zoom at which the floor of the hall turned by 30 degrees holds one label line and not two. */
+const ONE_LINE_SCALE = 0.033
+
+describe('the plan label of a turned hall too tight for two lines', () => {
+  const unnamed = unnamedRoomOfPlan(HALL, 30)
+
+  it.each([
+    { kind: 'named', room: roomOfPlan(HALL, 30), line: HALL.name },
+    { kind: 'unnamed', room: unnamed, line: areaTextOf(unnamed) },
+  ])('paints one line at the label anchor ($kind hall)', ({ room, line }) => {
+    const viewport = { scale: ONE_LINE_SCALE }
+    const anchor = worldToScreen(roomLabelAnchor(room), viewport)
+
+    const painted = paintedLines(room, viewport)
+
+    expect(painted).toEqual([expect.objectContaining({ text: line, x: anchor.x, y: anchor.y })])
+  })
 })
