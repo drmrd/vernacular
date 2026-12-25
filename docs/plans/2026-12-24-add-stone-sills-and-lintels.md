@@ -6,7 +6,7 @@ Each cycle runs as red-green-blue: a failing test, the least code that passes it
 
 **Design:** ADR-0310, and the section "Sills and lintels on openings (#1651)" of `docs/specs/2026-06-29-finishes-system.md`. Read ADR-0310 first; its decision numbers are cited below. The default rule itself is decision 12 of ADR-0296.
 
-**Architecture:** the model gains `Opening.sill` and `Opening.lintel` (a schema revision, no migration). A registry gives the sizes of a stone. Three `core/scene/` modules do the work with no Three.js: which parts an opening has, the box of each part in the frame of the opening, and the stones of a whole story from its outdoor faces and its paint store. The engine turns the boxes into meshes inside the group of the opening and does not touch the wall builder. The editor reads the same result for the inspector and the plan.
+**Architecture:** the model gains `Opening.sill` and `Opening.lintel` (a schema revision, no migration). A registry gives the sizes of a stone. Three `core/scene/` modules do the work with no Three.js: which parts an opening has, the box of each part in the frame of the opening, and the stones of a whole story from its outdoor faces and its paint store. The engine turns the boxes into meshes in the object of the opening, beside the group that a door or sash motion moves, and does not touch the wall builder. The editor reads the same result for the inspector and the plan.
 
 **Tech stack:** TypeScript, Vitest, Three.js (engine only), React with Testing Library (inspector), Playwright (two scene pictures and one journey, after the cycles).
 
@@ -16,7 +16,7 @@ Each cycle runs as red-green-blue: a failing test, the least code that passes it
 - The wall builder files (`engine/scene/wall-builder.ts`, `wall-prism.ts`, `wall-cut-top.ts`, `wall-opening-cut-top.ts`, `outdoor-wall-sections.ts`) are not touched in any cycle. A stone covers the wall face and cuts nothing.
 - Never edit a published schema folder (`schema/19/revision-0` to the highest one on the base branch). Only `pnpm schema:generate` writes the new folder and the generated files.
 - The revision number is named in few places: `core/model/factories.ts` (the constant and its comment), the reminder case of `tests/format/schema-drift.test.ts`, `schema/README.md`, and the generated folder. This plan writes "revision 7". If the base branch already has a revision 7 when cycle 2 starts, use the next free number in those places only.
-- ESLint: 40-line functions, 300-line files (blank lines and comments not counted), 3 parameters, complexity 10, no magic numbers, no nested ternary.
+- ESLint: 40-line functions, 300-line files (blank lines and comments not counted), 3 parameters, complexity 10, no magic numbers, no nested ternary. Three files of this plan are at or near the file limit; see fact 16.
 - US spelling, no em-dashes, invented buildings only, no names of other planner products.
 - `refactor:` commits never edit test bodies. No commit has a trailer. Never use `git stash`.
 
@@ -43,10 +43,16 @@ No prototype was built and no test was run for this plan; the owner's computer w
 7. `FloorBuildContext` has `planGeometry` (undefined for a scene graph that was not derived from a project), `paint`, `materials`, and `nodesOf(kind)`. A scene graph has `planGeometry`, one entry for each floor with a `floorId`.
 8. The schema generator reads number limits from JSDoc tags on model fields (`@exclusiveMinimum 0`, `@minimum 0`, as in `core/model/roof.ts`), and a union by `kind` is in the schema today (`SurfaceTreatment`).
 9. The last revision raise (commits 41f80e9dd and 1c4f8270d) is the model for cycle 2: the RED step added one codec test and changed the reminder case of `tests/format/schema-drift.test.ts`; the GREEN step changed `core/model/factories.ts`, `core/model/known-keys.json`, the two files of `core/format/generated/`, the new schema folder, `schema/README.md`, `core/index.ts`, and the model file.
-10. `LengthField` and `LiveLengthField` (`editor/plan/length-field.tsx`) take `onClear`; without it an empty entry is refused. The gutter fields (`editor/elements/roof/roof-gutter-fields.tsx`) are the model for a list with `Field` and a `select`, and for `LiveLengthField` with `onApplyMm`.
+10. `LengthField` (`editor/plan/length-field.tsx`) takes `onClear`; without it an empty entry is refused. `LiveLengthField` does not take it. A `LengthField` stores on Enter and when the field loses focus, and it stores nothing when its text still shows its value. `CommitOutcome` is `DispatchOutcome | void`: an `onCommitMm` or `onClear` that returns nothing has dispatched nothing, and the field then shows its value again (`editor/plan/use-length-entry.ts`). The "Head height" field of `editor/elements/bay/bay-inspector.tsx` is the model for `onClear`. The gutter fields (`editor/elements/roof/roof-gutter-fields.tsx`) are the model for a list with `Field` and a `select`.
 11. `editor/plan/draw-opening.ts` has 283 of its 300 counted lines. `core/model/types.ts` has 393 lines with comments, so the new model types go in a file of their own.
 12. `useOpeningLayer` (`editor/plan/use-opening-layer.ts`) has the session and the graph, so it can read the paint store without a change of `plan-view.tsx`.
 13. Existing tests find the field of the opening's bottom with `getByLabelText(/sill height/i)` (`editor/plan/opening-inspector.test.tsx`). No label of this plan may match that pattern, which is one reason for "Sill thickness".
+14. `applyOpeningPose` (`engine/scene/opening-motion.ts`) finds the object named `node.id` and turns or slides that whole object for a swing, fold, pivot, or slide door and for a crank or sliding window. Only a hung window moves single child meshes, and those must be direct children. Today that object is the group of `buildOpeningFill`, which sets `name` and `userData.entityId` to `node.id`. Anything added to that group moves with the leaf.
+15. The near-wall fade takes the first object whose `userData.entityId` is the id of the opening node and fades every mesh below it (`privatizeEntityMaterials`, `engine/scene/near-wall-transparency.ts`). A click resolves to the nearest ancestor with a `userData.entityId` (`engine/scene/entity-id.ts`). `perNodeBuilder` sets `userData.entityId` only when the built object has none, and its default is the key of `node.element`, which is the bay for a facet window.
+16. Counted lines against the limit of 300, from a script that skips blank and comment lines as the lint rule does (ESLint itself was not run): `core/scene/scene-graph.ts` 296, `app/harness-environment.ts` 300, `core/commands/testing/floor-command-samples.ts` 297, `core/commands/handlers/opening-commands.ts` 264. `scene-graph.ts` already imports `Opening`.
+17. `core/commands/handlers/opening-commands.ts` re-exports `SET_OPENING_PROJECTION`, `setOpeningProjection`, and `SetOpeningProjectionParams`. The structure test and the sample files read every opening command through that module (`import * as openings from './handlers/opening-commands'`).
+18. The dispatcher turns a broken rule into a rejected outcome. Any other error from a handler is rolled back and thrown again as `Command "<type>" failed and was rolled back` (`core/commands/dispatcher.ts`). A rejection needs a `RuleName` (`core/model/rejection.ts`), and `core/commands/rule-breaking-samples.test.ts` has a type check that every rule name has a sample.
+19. `scripts/story-coverage/story-coverage.test.ts` wants, for every `.tsx` under `app/`, `editor/`, or `bridge/` that exports a component, a story file with the same base name beside it, or an entry in `scripts/story-coverage/uncovered-components.ts`. The commit audit counts a `.stories.tsx` file as a test file, so it belongs to the RED commit.
 
 ## Review focus
 
@@ -55,7 +61,8 @@ No prototype was built and no test was run for this plan; the owner's computer w
 3. No stone on a face toward a room, on a curved head (lintel), past a corner, across a neighbor opening, or above the wall top (cycles 5, 6).
 4. A change of the rooms that makes a wall an inside wall removes the stones of its openings and rebuilds no other opening (cycle 7).
 5. A save and a reload keep the setting; a file with a damaged setting is refused; an older plan opens unchanged (cycle 2).
-6. The inspector stores nothing until the user changes a control (cycle 8).
+6. The inspector stores nothing until the user changes a control, and emptying a size that is not stored stores nothing (cycle 8).
+7. A door or a sash that moves leaves the stones where they are, and the stones fade with their wall (cycle 7).
 
 ---
 
@@ -155,7 +162,7 @@ export type OpeningLintel = NoSillOrLintel | StoneSillOrLintel
 
 **Test files:** new `core/commands/handlers/opening-sill-or-lintel.test.ts`, and the sweeps below.
 
-**Implementer may touch:** new `core/commands/handlers/opening-sill-or-lintel-command.ts`, `core/commands/handlers/opening-commands.ts` (the import, the entry of `OpeningCommands`, and the registration only; the file is long), `core/model/opening-length-rules.ts`, `core/index.ts`.
+**Implementer may touch:** new `core/commands/handlers/opening-sill-or-lintel-command.ts`, `core/commands/handlers/opening-commands.ts` (the import, the entry of `OpeningCommands`, the registration, and a re-export of `SET_OPENING_SILL_OR_LINTEL`, `setOpeningSillOrLintel`, and the params type, as for the projection command; nothing else, the file is long), `core/model/opening-length-rules.ts`, `core/index.ts`.
 
 **Public signatures:**
 
@@ -189,18 +196,20 @@ Take the exact return type from `setOpeningProjection` in `core/commands/handler
 - A value with a size that is `undefined` is stored without that key.
 - One dispatch is one undo step, and undo gives back the earlier opening.
 - Only the named opening changes.
-- Refused, with the project unchanged: an opening that is not on the floor; a `height` of 0, of -5, of `NaN`, and of more than `MAX_LENGTH_MM`; the same for `projection`; an `extension` of -1 and of more than `MAX_LENGTH_MM`; a `kind` that is neither `none` nor `stone` (cast in the test).
+- Refused, with the project unchanged: an opening that is not on the floor; a `height` of 0, of -5, of `NaN`, and of more than `MAX_LENGTH_MM`; the same for `projection`; an `extension` of -1 and of more than `MAX_LENGTH_MM`.
+- A `kind` that is neither `none` nor `stone` (cast in the test) is a fault and not a rejection: the dispatch throws (`toThrow(/rolled back/)`, as in `core/commands/handlers/room-commands.test.ts`) and the project is unchanged. It gets no rule name, so do not read it with `refusalOf` or `rejectionOfOutcome` (fact 18).
 - An `extension` of 0 is stored.
 - The description of the command names the part: "Set sill" and "Set lintel".
 
 **Sweeps in the same RED step:**
 
 - `core/commands/project-command-map-structure.test.ts`: the new type in the sorted list of opening command types, and the creator in the `expectTypeOf` list.
-- `core/commands/testing/floor-command-samples.ts`: one sample.
+- `core/commands/testing/floor-command-samples.ts`: one sample. The file has 297 of its 300 counted lines, and the sample does not fit on one line, so move `OPENING_SAMPLES`, with the constants that only it uses, to a new `core/commands/testing/opening-command-samples.ts`, as `bay-command-samples.ts` does. `floor-command-samples.ts` imports the list and spreads it as before.
 - `core/commands/testing/rule-breaking-samples.ts`: one `site` each for the height and the projection (positive) and the extension (not negative), in the form of the `'set opening projection'` entry.
 - `core/commands/testing/other-rule-samples.ts` and `core/commands/handlers/opening-not-on-floor.test.ts`: the new command among those that refuse an opening that is not on the floor.
+- These files read the command through `opening-commands.ts`, as they read the projection command (fact 17). No new rule name is added, so `core/model/rejection.ts` does not change.
 
-**GREEN:** the handler finds the opening with `requireOpening`, checks the sizes with `assertPositiveLength` and `assertNonNegativeLength` (labels "Height", "Projection", "Extension"), builds a clean value with only the keys that are set, and writes it with `mapTargetFloor`. A facet window of a bay is not in `floor.openings`, so it is refused as not on the floor.
+**GREEN:** the handler finds the opening with `requireOpening`, checks the sizes with `assertPositiveLength` and `assertNonNegativeLength` (labels "Height", "Projection", "Extension"), builds a clean value with only the keys that are set, and writes it with `mapTargetFloor`. A `kind` that is neither `none` nor `stone` throws a plain `Error`, which the dispatcher rolls back and throws again; the types rule that value out, so it gets no rule name. `opening-commands.ts` re-exports the constant, the creator, and the params type beside those of the projection command. A facet window of a bay is not in `floor.openings`, so it is refused as not on the floor.
 
 **Commits:** `test: set the sill or the lintel of an opening with one command` / `feat: set the sill or the lintel of an opening with one command`
 
@@ -208,16 +217,17 @@ Take the exact return type from `setOpeningProjection` in `core/commands/handler
 
 **Test files:** new `core/scene/opening-stone-choice.test.ts`, `core/scene/scene-graph-deriver-parity.test.ts` (one more sample), and the node cases in `core/scene/opening-projection.test.ts` or a new `core/scene/opening-node-sill-and-lintel.test.ts`.
 
-**Implementer may touch:** new `core/scene/opening-stone-choice.ts`, `core/scene/scene-graph.ts` (two optional fields on `OpeningSceneNode` and two spreads in `deriveOpeningNode`), `core/index.ts`.
+**Implementer may touch:** new `core/scene/opening-stone-choice.ts`, `core/scene/scene-graph.ts` (`export interface OpeningSceneNode extends ElementSceneNode, Pick<Opening, 'sill' | 'lintel'>`, which adds no field line and no import, and two spreads in `deriveOpeningNode`), `core/index.ts`. The file has 296 of its 300 counted lines, and the wall top work also adds a field to it. If the base branch has taken the rest, move `OpeningSceneNode` or `deriveOpeningNode` to a module of its own and re-export it from `scene-graph.ts`.
 
 **Public signatures:**
 
 ```ts
-// core/scene/scene-graph.ts: OpeningSceneNode gains
-//   /** The stored sill setting of the opening; absent when it follows the cladding. */
-//   sill?: OpeningSill
-//   /** The stored lintel setting of the opening; absent when it follows the cladding. */
-//   lintel?: OpeningLintel
+// core/scene/scene-graph.ts: OpeningSceneNode gains the optional `sill` and `lintel` of the
+// model, with their types and comments, through its `extends` clause. Absent: the part
+// follows the cladding.
+export interface OpeningSceneNode extends ElementSceneNode, Pick<Opening, 'sill' | 'lintel'> {
+  // the fields of today, unchanged
+}
 
 // core/scene/opening-stone-choice.ts
 export interface StoneSize {
@@ -269,7 +279,7 @@ export function openingStoneChoice(
 
 **Fixtures:** none expected. A test that compares a whole opening node with `toEqual` keeps passing, because the new keys are absent when nothing is stored.
 
-**GREEN:** `openingKindOfType` tells a door from a window; `builtinElementTypes` gives `scene3D.voidContour`. A part is stone when its stored kind is `stone`, or when it is absent and `masonry` is true and the type gives that part by default. The lintel is dropped last when `openingTakesLintel` is false.
+**GREEN:** `openingKindOfType` tells a door from a window; `builtinElementTypes` gives `scene3D.voidContour`. A part is stone when its stored kind is `stone`, or when it is absent and `masonry` is true and the type gives that part by default. The lintel is dropped last when `openingTakesLintel` is false. In `deriveOpeningNode`, spread each part only when it is stored, so that a node with nothing stored has neither key.
 
 **Commits:** `test: decide the stone sill and lintel of an opening from its setting and its type` / `feat: decide the stone sill and lintel of an opening from its setting and its type`
 
@@ -451,8 +461,11 @@ export function buildOpeningStones(
 - `buildOpeningStones` with `W` and the two plain boxes of cycle 5: two meshes, with `userData[OPENING_STONE_PART_KEY]` `sill` and `lintel`, each with the material that the provider gives for the role `stoneTrim` (read it with `RecordingProvider`). The bounding box of the sill mesh is the box of cycle 5 through `planToWorld`: plan x 2450 to 3550, plan y -90 to -50, height 765 to 900. No stones gives an empty array.
 - The role `stoneTrim` has the color `0xd9d2c0` and is double sided (one more row in the table of `role-appearance-roof.test.ts`).
 - Scene view, with one `createSceneGraphDeriver` for every graph of a case, in the form of `engine/scene-view/scene-view-outdoor-faces.test.ts` of the outdoor face work:
-  - A brick story: the object of the window holds its fill meshes and two stone meshes. The same house with a clapboard story, and with no paint: no stone mesh, and the same children as today.
-  - A click target: a stone mesh is a descendant of the object whose `userData.element` is the opening.
+  - A brick story: the object of the window holds the fill group and two stone meshes beside it. The fill group is the object that `getObjectByName(node.id)` finds from the root, it has the children of today, and no stone is below it. The same house with a clapboard story, and with no paint: the object of the window is the fill group itself, with the structure of today and no stone mesh.
+  - A click target: a stone mesh is a descendant of the object whose `userData.element` is the opening, and `entityIdOf` of the stone mesh and of a fill mesh is the id of the opening node.
+  - After `applyOpeningPose` with `primary: 1` on a brick-clad swing door (`single-swing-door`), pocket door (`pocket-door`), and casement window (`casement-window`), the bounding box of each stone is unchanged and the leaf or sash has moved.
+  - A brick-clad `double-hung-window` with `lower: 1`: the lower sash has moved and the stones have not.
+  - The stones fade with their host wall: after `enrollNearWallTargets` on the assembled root and an update with the camera outside that wall, each stone is faded like the fill of the same window (`isFaded` of `engine/scene/near-wall-transparency-test-support.ts` reads it). The same holds for a facet window of a bay under a brick story (`houseFloor([southBay()])`).
   - The paint changes from clapboard to brick: the window gets its stones.
   - A room is drawn against the outside of the window's wall, so that the face at the window is no longer outdoors, with the paint unchanged: the stones of that window go, and the object of a window on another wall is the same object as before.
   - A second window is placed 60 mm beside the first: the object of the first is rebuilt with shorter stones.
@@ -460,17 +473,38 @@ export function buildOpeningStones(
   - A scene graph with no `planGeometry` (a hand-built graph): fill only, and no error.
 - `surfaceTableOf` of the object of an opening lists no surface for a stone; a stone is not paintable.
 
-**Fixtures:** if a test counts the children of an opening object in a house with a masonry cladding, it changes here. None is known; `engine/scene-view/opening-element-builder.test.ts` uses no cladding.
+**Fixtures:** if a test counts the children of an opening object in a house with a masonry cladding, it changes here. None is known; `engine/scene-view/opening-element-builder.test.ts` uses no cladding. The motion tests and their support (`engine/scene/opening-motion-test-support.ts`, `bridge/react/use-opening-motion-floors-test-support.tsx`) find the group by its name and need no change.
 
-**GREEN:** split `boxPositions` of the fill builder into a part that takes the extents, export it, and build each stone from it with `computeVertexNormals`, as the fill parts are built. Add `STONE_TRIM_COLOR` and the role entry in `ROLE_MATERIAL_PARAMETERS`, double sided like `leaf` (fact 4). In the element builder, compute `openingStoneStates` once for each `FloorBuildContext` (a `WeakMap` by the context object; check in `engine/scene-view/floor-build.ts` that one context serves one reconcile of a floor, and key by `planGeometry` and `paint` if it does not). The input is `context.nodesOf('wall')`, `context.nodesOf('opening')`, `outdoorFaces(context.planGeometry)`, `context.paint`, and `node.floorId`. `build` adds the stone meshes to the group of `buildOpeningFill`. `stamp` returns a string of the stones of the node (`JSON.stringify`, or an empty string), so that fact 6 holds.
+**GREEN:** split `boxPositions` of the fill builder into a part that takes the extents, export it, and build each stone from it with `computeVertexNormals`, as the fill parts are built. Add `STONE_TRIM_COLOR` and the role entry in `ROLE_MATERIAL_PARAMETERS`, double sided like `leaf` (fact 4). In the element builder, compute `openingStoneStates` once for each `FloorBuildContext` (a `WeakMap` by the context object; check in `engine/scene-view/floor-build.ts` that one context serves one reconcile of a floor, and key by `planGeometry` and `paint` if it does not). The input is `context.nodesOf('wall')`, `context.nodesOf('opening')`, `outdoorFaces(context.planGeometry)`, `context.paint`, and `node.floorId`. With no stones, `build` returns the group of `buildOpeningFill` as today. With stones, it returns an outer group that holds that fill group, unchanged and still the only object named `node.id`, and the stone meshes beside it. The outer group has no name and sets `userData.entityId = node.id` itself. The near-wall fade looks up the first object with that id, and the default in `perNodeBuilder` would be the id of the bay for a facet window (facts 14 and 15). Do not add a stone to the fill group: a door would carry it along. `stamp` returns a string of the stones of the node (`JSON.stringify`, or an empty string), so that fact 6 holds.
 
 **Commits:** `test: build the stone sill and lintel of an opening in 3D and follow its outdoor face` / `feat: build the stone sill and lintel of an opening in 3D and follow its outdoor face`
 
 ## Cycle 8: the opening inspector sets the sill and the lintel
 
-**Test files:** new `editor/elements/opening/opening-sill-and-lintel-fields.test.tsx`.
+**Test files:** new `editor/elements/opening/opening-sill-and-lintel-fields.test.tsx`, and new `editor/elements/opening/opening-sill-and-lintel-fields.stories.tsx` in the same RED commit.
 
-**Implementer may touch:** new `editor/elements/opening/opening-sill-and-lintel-fields.tsx`, `editor/elements/opening/opening-inspector.tsx`, `editor/elements/opening/opening-inspector.stories.tsx` (one story, "With a stone sill and lintel").
+**Implementer may touch:** new `editor/elements/opening/opening-sill-and-lintel-fields.tsx`, `editor/elements/opening/opening-inspector.tsx`. Not the story file, and not `scripts/story-coverage/uncovered-components.ts`: the story covers the new component (fact 19).
+
+**Public signatures:**
+
+```ts
+// editor/elements/opening/opening-sill-and-lintel-fields.tsx
+export interface OpeningSillAndLintelFieldsProps {
+  floorId: string
+  opening: Opening
+  units: UnitSystem
+  /** The sill and lintel of the opening on its outdoor face; absent when it has no such face. */
+  state: OpeningStoneState | undefined
+  dispatch: (command: ProjectCommand) => CommitOutcome
+}
+
+/** The "Sill" and "Lintel" lists of an opening, and the sizes of each part that is stone. */
+export function OpeningSillAndLintelFields(
+  props: OpeningSillAndLintelFieldsProps,
+): ReactElement | null
+```
+
+**Story.** The story file has the title `Editor/Elements/OpeningSillAndLintelFields`, the decorators `atInspectorPanelWidth` and `inEditorSession`, and one story, "With a stone sill and lintel": a `double-hung-window` with nothing stored, metric units, a `dispatch` of `fn()`, and the hand-built state `{ side: 'right', masonry: true, choice: openingStoneChoice(window, true), stones: [] }`. Its play function checks that both lists show "Follow the cladding (stone)" and that "Sill thickness" and "Lintel height" show the registry sizes. `editor/elements/roof/roof-gutter-fields.stories.tsx` is the model. `opening-inspector.stories.tsx` does not change.
 
 **Public surface.** The test renders `OpeningInspector` with `ElementInspectorProps`, as `opening-projection-field.test.tsx` does, with a `dispatch` that applies commands to a project and renders again.
 
@@ -490,9 +524,11 @@ Each list has three entries with the values `follow`, `none`, and `stone`. Their
 - A door under a brick story: the sill list is on "Follow the cladding (none)" and the lintel list on "Follow the cladding (stone)".
 - Choosing "None" on the sill list dispatches `setOpeningSillOrLintel` with `{ part: 'sill', value: { kind: 'none' } }`; the list then shows "None" and the three sill fields are gone. "Stone" dispatches `{ kind: 'stone' }`. "Follow the cladding" dispatches `null`.
 - Choosing "Stone" keeps no size of an earlier stored stone, and choosing the entry that is already shown dispatches nothing.
-- Typing 150 mm in "Sill thickness" while the list is on "Follow the cladding (stone)" stores `{ kind: 'stone', height: 150 }`, and the list then shows "Stone".
-- Typing a projection on a stored `{ kind: 'stone', height: 150 }` keeps the height.
+- A size field stores on Enter and when it loses focus (fact 10). "Entering" below means typing and then pressing Enter; one case stores by leaving the field.
+- Entering 150 mm in "Sill thickness" while the list is on "Follow the cladding (stone)" stores `{ kind: 'stone', height: 150 }`, and the list then shows "Stone".
+- Entering a projection on a stored `{ kind: 'stone', height: 150 }` keeps the height.
 - Clearing "Sill thickness" on `{ kind: 'stone', height: 150, projection: 45 }` stores `{ kind: 'stone', projection: 45 }`, and the field shows 135 mm again.
+- Clearing a size field while nothing is stored for the part dispatches nothing. The list stays on "Follow the cladding (stone)" and the field shows the registry size again. The same holds on a stored stone that has no such size: clearing "Sill projection" on `{ kind: 'stone', height: 150 }` dispatches nothing and the stored value is unchanged. Test both by Enter and by leaving the field.
 - A thickness of 0 is refused with the message of the command, and the stored value is unchanged.
 - An `arched-window`: no lintel list and no lintel field; the sill list shows.
 - A door in a partition between two rooms: neither list shows.
@@ -501,7 +537,7 @@ Each list has three entries with the values `follow`, `none`, and `stone`. Their
 
 **Fixtures:** none expected in other inspector tests (fact 13). A test that counts the comboboxes of the opening inspector for an outer wall changes here; check `editor/plan/opening-inspector.test.tsx` and `editor/elements/opening/opening-inspector-beside-a-bay.test.tsx`.
 
-**GREEN:** the new component takes the floor id, the opening, the units, `dispatch`, and the state of the opening from `openingStoneStatesOfGraph(graph, project.paint)` (in a `useMemo` in the inspector, by the graph and the paint). It renders nothing without a state. The lists are `Field` with a `select`, as `LinerField` in `roof-gutter-fields.tsx`. The size fields are `LiveLengthField` with `onApplyMm` and `onClear`, shown for a part that is in `state.choice`; their values come from the choice, which already has the registry sizes filled in. `OpeningInspector` adds the component after `ProjectionField` in its `Stack`. Keep each function under 40 lines: one component for a part, used twice.
+**GREEN:** the new component takes the floor id, the opening, the units, `dispatch`, and the state of the opening from `openingStoneStatesOfGraph(graph, project.paint)` (in a `useMemo` in the inspector, by the graph and the paint). It is the exported `OpeningSillAndLintelFields` of the signatures above. It renders nothing without a state. The lists are `Field` with a `select`, as `LinerField` in `roof-gutter-fields.tsx`. The size fields are `LengthField` with `onCommitMm` and `onClear`, as `ProjectionField` uses it, shown for a part that is in `state.choice`; their values come from the choice, which already has the registry sizes filled in. `onCommitMm` stores `{ kind: 'stone' }` with the sizes that are stored today and the new one. `onClear` dispatches the stored value without that size only when the part has a stored stone with that size. In every other case it dispatches nothing and returns nothing, which is the unchanged outcome of a `CommitOutcome` (fact 10), so a part that follows the cladding keeps following it. `OpeningInspector` adds the component after `ProjectionField` in its `Stack`. Keep each function under 40 lines: one component for a part, used twice.
 
 **Commits:** `test: set the sill and the lintel of an opening in its inspector` / `feat: set the sill and the lintel of an opening in its inspector`
 
@@ -550,7 +586,7 @@ export function toDrawableOpenings(
 
 **Test files:** new `bridge/react/masonry-openings-harness-fixtures.test.ts`, `app/harness-paint.test.ts`, and the sweeps below.
 
-**Implementer may touch:** new `bridge/react/masonry-openings-harness-fixtures.ts`, `bridge/react/harness-fixtures.ts`, `bridge/react/scene-harness-camera-pose.ts`, `app/harness-paint.ts`, `app/harness-environment.ts`, and the type that lists the scene names (`HarnessScene`).
+**Implementer may touch:** new `bridge/react/masonry-openings-harness-fixtures.ts`, `bridge/react/harness-fixtures.ts`, `bridge/react/scene-harness-camera-pose.ts`, `app/harness-paint.ts`, `app/harness-environment.ts`, a new module for a block of scene keys beside it (see the GREEN step), and the type that lists the scene names (`HarnessScene`).
 
 **Public surface:** the scene name `masonry-openings` and the paint name `masonry-openings`, as `&scene=masonry-openings&paint=masonry-openings`. The module exports `masonryOpeningsProject(): Project`, in the form of `storyJointProject` of `bridge/react/story-joint-harness-fixtures.ts`.
 
@@ -563,7 +599,7 @@ export function toDrawableOpenings(
 
 **Sweeps in the same RED step:** the tests that list every scene name or every paint name (`bridge/react/scene-harness-view.test.ts`, `app/harness-paint.test.ts`, and any list in `app/harness-environment*.test.ts`) get the new name.
 
-**GREEN:** one fixture module with named sizes, one entry in `NAMED_PAINT_STORES` with its name in the comment of `resolveHarnessPaint`, one camera pose, one scene key. Derive the graph with `deriveSceneGraph(project, BUILTIN_ELEMENT_KINDS)` so that it has its plan geometry (fact 7).
+**GREEN:** one fixture module with named sizes, one entry in `NAMED_PAINT_STORES` with its name in the comment of `resolveHarnessPaint`, one camera pose, one scene key. `app/harness-environment.ts` is full: it has exactly 300 counted lines, so one more entry in `HARNESS_GEOMETRY_SCENE_KEYS` fails lint, and a new spread with its import adds two. Move a block of keys to a module of its own, as `app/harness-environment-story-joint.ts` does (the porch keys are such a block, for example as `app/harness-environment-porch.ts`), spread it in the place of those keys, and then add `masonry-openings` to the list. The other way is to put the new key in a list that the file already spreads. `STORY_JOINT_SCENE_KEYS` is the only one today and is the list of another house, so take that way only if the base branch has a list that fits. `HARNESS_GEOMETRY_SCENE_KEYS` keeps its name and its export, and loses no key. Derive the graph with `deriveSceneGraph(project, BUILTIN_ELEMENT_KINDS)` so that it has its plan geometry (fact 7).
 
 **Commits:** `test: add a house in brick below and clapboard above to the scene harness` / `feat: add a house in brick below and clapboard above to the scene harness`
 
@@ -575,7 +611,7 @@ The coordinator does these; they are not cycles.
 
 1. **Scene pictures.** Two new tests in `e2e/tests/scene-visual-regression.spec.ts` with `captureShell(page, '&scene=masonry-openings&paint=masonry-openings', snapshotOfPieces('masonry-openings.webgl.png'))`, and a second pose close to the ground window that shows the projection of the sill and the lintel. The darwin files come from a local run, the linux files from `refresh-scene-baselines.yml`, in one `test(e2e):` commit. The pictures show the two "done when" points of the issue: a window in brick with both stones, and windows in siding with neither.
 2. **No other picture moves.** No existing scene has a masonry cladding, so every existing scene baseline and every plan baseline must stay as it is. A moved picture is a defect of this work.
-3. **Story baseline.** The new story of the opening inspector gets its baseline on CI, before the PR opens.
+3. **Story baseline.** The story of the new component (`opening-sill-and-lintel-fields.stories.tsx`, written in the RED commit of cycle 8) gets its baseline on CI, before the PR opens. The `Default` story of the opening inspector shows a door in a wall that stands alone. If that wall has an outdoor face on the base branch, the story gains the two lists, and its baseline is refreshed in the same step.
 4. **Journey.** One browser journey in `e2e/tests`: open a plan with a window in an outer wall, give the story a brick cladding, select the window, see "Follow the cladding (stone)" in the "Sill" list, choose "None", save, reload, and see "None" again. If the cladding control of #1408 is not in the group branch yet, the journey starts from a plan file that has the story entry.
 5. **Format specification.** One sentence in section 4.1 of `docs/specs/2026-06-10-vernacular-floor-plan-format.md` for `sill` and `lintel`, with the final revision number, as a `docs:` commit under ADR-0310.
 6. **Checks.** The full chain, `pnpm green:proof` over the range, and `pnpm rgb:audit`, before the PR. Open a plan saved before this work and compare it in 3D and on the plan.
@@ -594,9 +630,9 @@ Each was taken without a ruling, for the best end state of someone who models an
 6. Stones go on one outdoor face. A wall that stands free gets them on the side away from the room side or the facing side. An opening with no outdoor face draws none and keeps what is stored.
 7. A stone ends at the end of the outdoor face, and halfway to a neighbor opening that is level with it. It is left out under a transom or over an opening below, and a lintel is cut at the wall top and left out when less than half remains.
 8. Facet windows of a bay follow the cladding and have no setting.
-9. The stones have one fixed color (role `stoneTrim`, `0xd9d2c0`) and are not paintable.
+9. The stones have one fixed color (role `stoneTrim`, `0xd9d2c0`) and are not paintable. They are in the object of the opening, beside the group that a door or sash motion moves, so they stay in place when a door opens.
 10. One command sets either part; `null` goes back to "follow the cladding".
-11. The inspector uses a list with three entries for each part, and the size labels "Sill thickness" and "Lintel height", because "Sill height" is taken.
+11. The inspector uses a list with three entries for each part, and the size labels "Sill thickness" and "Lintel height", because "Sill height" is taken. A size field stores on Enter or when it loses focus, and emptying a size that is not stored stores nothing.
 12. The plan draws the sill outline and no lintel. The exported plan draws neither.
 13. The lists show for every opening on an outdoor face, also in a sided wall.
 14. The harness scene is a new invented house, so that no existing picture moves.

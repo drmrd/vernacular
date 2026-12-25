@@ -193,10 +193,11 @@ every paint change, and a change of cladding would look like a change of the mod
 
 ### 8. In 3D the stones belong to the opening and have one fixed look
 
-The stone meshes are children of the group of the opening, so a click on one selects the
-opening. They use a new material role, `stoneTrim`, with one pale limestone color. They are not
-paintable surfaces in this change. The wall builder is not touched: the stones sit in front of
-the wall face and hide the part of it behind them.
+The stone meshes are in the object of the opening, beside the group that a door or sash motion
+moves, so a click on one selects the opening and a door swings without its lintel. They use a
+new material role, `stoneTrim`, with one pale limestone color. They are not paintable surfaces
+in this change. The wall builder is not touched: the stones sit in front of the wall face and
+hide the part of it behind them.
 
 The opening builder rebuilds an opening when its stones change, so a new cladding on a wall
 reaches the windows in it without rebuilding the others.
@@ -211,8 +212,9 @@ field says "thickness" because "Sill height" already names the bottom of the ope
 floor.
 
 A size typed while the part follows the cladding stores `stone` with that size. Clearing a size
-field removes the stored size, and the registry value shows again. The "Lintel" list is hidden
-for an opening with a curved head.
+field removes the stored size, and the registry value shows again. Clearing a field whose size
+is not stored changes nothing, so a part that follows the cladding keeps following it. The
+"Lintel" list is hidden for an opening with a curved head.
 
 A list was chosen over a checkbox because the setting has three states, and a checkbox cannot
 show the difference between "off" and "follow the cladding".
