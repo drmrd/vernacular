@@ -156,14 +156,14 @@ describe('buildPorchDeck', () => {
     expect(top!.userData.surface).toEqual(node.surfaces.floor)
   })
 
-  it('draws the sides and underside with the trim surface and carries that surface', () => {
+  it('draws the sides and underside of a wood deck in the trim role of the base surface and carries it', () => {
     const node = samplePorchNode()
 
     const group = buildPorchDeck(node, new RecordingProvider())
     const [, sides] = meshesOf(group)
 
-    expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))).toContain(sides)
-    expect(sides!.userData.surface).toEqual(node.surfaces.trim)
+    expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.base))).toContain(sides)
+    expect(sides!.userData.surface).toEqual(node.surfaces.base)
   })
 
   it('writes the texture coordinates of the top face as those of a floor facing up', () => {
@@ -224,14 +224,14 @@ describe('buildPorchDeck aprons', () => {
     }
   })
 
-  it('draws each apron with the trim surface and carries that surface', () => {
+  it('draws each apron of a wood deck in the trim role of the base surface and carries it', () => {
     const node = samplePorchNode()
     const group = buildPorchDeck(node, new RecordingProvider())
 
     for (const apron of node.aprons) {
       const mesh = apronMeshOf(group, apron)
-      expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))).toContain(mesh)
-      expect(mesh.userData.surface).toEqual(node.surfaces.trim)
+      expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.base))).toContain(mesh)
+      expect(mesh.userData.surface).toEqual(node.surfaces.base)
     }
   })
 

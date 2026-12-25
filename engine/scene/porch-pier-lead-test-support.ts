@@ -38,7 +38,7 @@ export const deckAndApronFacesOf = (node: PorchSceneNode): PlanTriangle[] =>
   uprightFacesOf(
     meshesDrawnWith(
       buildPorchDeck(node, new RecordingProvider()),
-      materialNameOf('trim', node.surfaces.trim),
+      materialNameOf('trim', node.surfaces.base),
     ),
   )
 
