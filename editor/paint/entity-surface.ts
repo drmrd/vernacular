@@ -6,7 +6,10 @@ import {
   WALL_NODE_PREFIX,
   facetWallId,
   facetWallIdPrefix,
+  isRoomSurface,
+  roomSurfaceRef,
   type RoomSceneNode,
+  type RoomSurfaceKind,
   type SceneGraph,
   type SurfaceRef,
   type WallSceneNode,
@@ -23,13 +26,13 @@ export type PaintTargetChange =
 
 /**
  * The paint target a selection implies. One selected wall targets a face of that wall,
- * one selected room targets its floor, one selected roof targets the whole roof unless a
- * plane, the deck, or the gutter lining of it is already the target, one selected chimney
- * stack targets its one surface, one selected bay targets the first face of its first facet
- * unless a face of one of its facets is already the target, and any other single entity has no
- * paintable face, so the target is cleared. An empty or multiple selection, and a room that the
- * scene graph does not hold, leave the active surface as it is. A surface that already belongs
- * to the selected entity is kept.
+ * one selected room targets its own floor, or its own ceiling when a ceiling of its story is
+ * already the target, one selected roof targets the whole roof unless a plane, the deck, or the
+ * gutter lining of it is already the target, one selected chimney stack targets its one surface,
+ * one selected bay targets the first face of its first facet unless a face of one of its facets is
+ * already the target, and any other single entity has no paintable face, so the target is cleared.
+ * An empty or multiple selection, and a room that the scene graph does not hold, leave the active
+ * surface as it is. A surface that already belongs to the selected entity is kept.
  */
 export function paintTargetForSelection(
   selectedIds: ReadonlySet<string>,
@@ -108,21 +111,37 @@ function roomPaintTarget(
   if (room === undefined) {
     return { kind: 'keep' }
   }
-  const activeIsOwn = active !== null && isSurfaceOfRoom(active, room)
-  return keepOwnOrSelect(activeIsOwn, { kind: 'floor', floorId: room.floorId })
-}
-
-function isSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
-  return (
-    (surface.kind === 'floor' || surface.kind === 'ceiling') && surface.floorId === room.floorId
+  return keepOwnOrSelect(
+    active !== null && isOwnSurfaceOfRoom(active, room),
+    roomSurfaceRef(targetKindForRoom(active, room), room),
   )
 }
 
+/** The ceiling when a ceiling on the story of the room is the target, so the ceilings of a story can
+ *  be finished one room after the other, or else the floor. */
+function targetKindForRoom(active: SurfaceRef | null, room: RoomSceneNode): RoomSurfaceKind {
+  const isCeilingOfStory =
+    (active?.kind === 'ceiling' || active?.kind === 'room-ceiling') &&
+    active.floorId === room.floorId
+  return isCeilingOfStory ? 'room-ceiling' : 'room-floor'
+}
+
+function isOwnSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
+  return isRoomSurface(surface) && surface.roomId === room.id
+}
+
+/** Whether a surface is one of the room itself or the floor or ceiling of its whole story. */
+function isSurfaceOfRoomOrItsStory(surface: SurfaceRef, room: RoomSceneNode): boolean {
+  const isOfStory =
+    (surface.kind === 'floor' || surface.kind === 'ceiling') && surface.floorId === room.floorId
+  return isOfStory || isOwnSurfaceOfRoom(surface, room)
+}
+
 /**
- * Whether a surface belongs to the one selected wall, room, or bay (a bay owns both faces of each
- * of its facets). An empty or multiple selection, any other entity, a wall or room that the scene
- * graph no longer holds, and a facet that the scene graph does not hold (as for a bay that does
- * not fit) own no surface.
+ * Whether a surface belongs to the one selected wall, room, or bay (a room also has the floor and
+ * the ceiling of its story, and a bay owns both faces of each of its facets). An empty or multiple
+ * selection, any other entity, a wall or room that the scene graph no longer holds, and a facet
+ * that the scene graph does not hold (as for a bay that does not fit) own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
@@ -135,7 +154,7 @@ export function isSurfaceOfSelection(
   }
   if (entityId.startsWith(ROOM_ID_PREFIX)) {
     const room = rooms.find((candidate) => candidate.id === entityId)
-    return room !== undefined && isSurfaceOfRoom(surface, room)
+    return room !== undefined && isSurfaceOfRoomOrItsStory(surface, room)
   }
   if (entityId.startsWith(BAY_NODE_PREFIX)) {
     const bayId = entityId.slice(BAY_NODE_PREFIX.length)
@@ -176,7 +195,7 @@ function wallIdOf(entityId: string): string | null {
  * Whether a paint surface is one of the surfaces of an entity, so a surface that a
  * 3D click already picked on the entity survives the selection change that follows
  * it. This check covers walls only, which own both of their faces; a room's surfaces are
- * matched in `isSurfaceOfRoom`.
+ * matched in `isSurfaceOfRoomOrItsStory`.
  */
 export function isSurfaceOfEntity(surface: SurfaceRef, entityId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId === wallIdOf(entityId)
