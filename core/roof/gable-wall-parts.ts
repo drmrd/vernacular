@@ -1,5 +1,9 @@
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
-import { LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
+import {
+  LENGTH_TOLERANCE_MM,
+  snapPointToDerivedGrid,
+  snapToDerivedGrid,
+} from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { GableEndWall, GableWallPiece } from './gable-end-walls'
@@ -185,7 +189,7 @@ export function gableWallParts(
       bodiesUnderPiece(wall, piece, bodies),
     ).map(({ region, top, bottom }) => ({
       corners: region.map((point) => ({
-        point,
+        point: snapPointToDerivedGrid(point),
         bottom: heightAt(bottom, point),
         top: heightAt(top, point),
       })),
