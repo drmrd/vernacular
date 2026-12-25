@@ -38,11 +38,8 @@ const FINISH_CONTRAST_HEX = '#808080'
 
 // A bare six-hex-digit `?paint=` value (e.g. `cc6633`), used by the color-accuracy gate
 // (`?fixture=scene-harness&scene=color-check&paint=<hex>`) to paint the harness floor an
-// arbitrary swatch color for sampling. After `exterior:` the same six digits paint the
-// exterior side of the four walls instead, the solid reference the image texture gate reads.
+// arbitrary swatch color for sampling.
 const SIX_HEX_DIGITS = /^[0-9a-fA-F]{6}$/
-const EXTERIOR_HEX_PREFIX = 'exterior:'
-const FLOOR_PATTERN_PREFIX = 'floor-pattern:'
 
 /**
  * The tint the harness gives every tiled-image finish. It is far from the neutral color a
@@ -189,12 +186,7 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
   ['story-joint', storyJointPaintStore],
 ])
 
-const TILED_IMAGE_PREFIX = 'tiled-image:'
-const STORY_JOINT_PAINTED_PREFIX = 'story-joint-painted:'
-
-function floorPatternPaintStore(paintParam: string): Record<string, SurfaceTreatment> | undefined {
-  if (!paintParam.startsWith(FLOOR_PATTERN_PREFIX)) return undefined
-  const patternId = paintParam.slice(FLOOR_PATTERN_PREFIX.length)
+function floorPatternPaintStore(patternId: string): Record<string, SurfaceTreatment> | undefined {
   const pattern = getEntry(builtinFloorPatterns, patternId)
   const floorKey = surfaceKey({ kind: 'floor', floorId: HARNESS_FLOOR_ID })
   return pattern && { [floorKey]: treatmentForPattern(pattern) }
@@ -223,6 +215,38 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
   return store
 }
 
+function tiledImageEntriesPaintStore(
+  entries: string,
+): Record<string, SurfaceTreatment> | undefined {
+  const { roles } = parseSurfaceTextureEntries(entries)
+  return Object.keys(roles).length === 0 ? undefined : tiledImagePaintStore(roles)
+}
+
+function storyJointEntriesPaintStore(
+  entries: string,
+): Record<string, SurfaceTreatment> | undefined {
+  const { exterior } = parseSurfaceTextureEntries(entries).roles
+  return exterior && storyJointPaintedStore(exterior)
+}
+
+// Six hex digits after `exterior:` paint the exterior side of the four walls instead of the
+// floor, the solid reference the image texture gate reads.
+function exteriorHexPaintStore(hex: string): Record<string, SurfaceTreatment> | undefined {
+  return SIX_HEX_DIGITS.test(hex) ? exteriorWallsPaintStore(`#${hex}`) : undefined
+}
+
+// The parameterized paint stores, by the `?paint=` text up to and including its first colon.
+// Each one reads the rest of the value.
+const PREFIXED_PAINT_STORES: ReadonlyMap<
+  string,
+  (value: string) => Record<string, SurfaceTreatment> | undefined
+> = new Map([
+  ['tiled-image:', tiledImageEntriesPaintStore],
+  ['story-joint-painted:', storyJointEntriesPaintStore],
+  ['exterior:', exteriorHexPaintStore],
+  ['floor-pattern:', floorPatternPaintStore],
+])
+
 /**
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
@@ -243,20 +267,8 @@ export function resolveHarnessPaint(
   if (paintParam === null) return undefined
   const named = NAMED_PAINT_STORES.get(paintParam)
   if (named !== undefined) return named()
-  if (paintParam.startsWith(TILED_IMAGE_PREFIX)) {
-    const { roles } = parseSurfaceTextureEntries(paintParam.slice(TILED_IMAGE_PREFIX.length))
-    return Object.keys(roles).length === 0 ? undefined : tiledImagePaintStore(roles)
-  }
-  if (paintParam.startsWith(STORY_JOINT_PAINTED_PREFIX)) {
-    const entries = paintParam.slice(STORY_JOINT_PAINTED_PREFIX.length)
-    const { exterior } = parseSurfaceTextureEntries(entries).roles
-    return exterior && storyJointPaintedStore(exterior)
-  }
-  if (paintParam.startsWith(EXTERIOR_HEX_PREFIX)) {
-    const hex = paintParam.slice(EXTERIOR_HEX_PREFIX.length)
-    return SIX_HEX_DIGITS.test(hex) ? exteriorWallsPaintStore(`#${hex}`) : undefined
-  }
-  return SIX_HEX_DIGITS.test(paintParam)
-    ? floorPaintStore(paintParam)
-    : floorPatternPaintStore(paintParam)
+  const prefixEnd = paintParam.indexOf(':') + 1
+  const prefixed = PREFIXED_PAINT_STORES.get(paintParam.slice(0, prefixEnd))
+  if (prefixed !== undefined) return prefixed(paintParam.slice(prefixEnd))
+  return SIX_HEX_DIGITS.test(paintParam) ? floorPaintStore(paintParam) : undefined
 }
