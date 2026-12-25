@@ -4,7 +4,7 @@ import { type PorchApron, type PorchDeck, type PorchSceneNode, type SurfaceRef }
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
 import { reversedVertexOrder } from './geometry-utils'
-import { PORCH_PART_ROLES } from './porch-part-roles'
+import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs } from './surface-uvs'
 import { levelFans, outlineSheets, sheetOf, sheetUvs, type Sheet } from './upright-sheets'
@@ -40,7 +40,7 @@ function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider
   const positions = levelFans(deck.parts, deck.top)
   return singleSurfaceMesh(
     {
-      role: PORCH_PART_ROLES.deck,
+      role: PORCH_MATERIAL_ROLES[deck.material],
       positions,
       ref: floor,
       uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement),

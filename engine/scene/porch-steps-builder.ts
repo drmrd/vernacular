@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { PorchFlight, PorchSceneNode } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { PORCH_PART_ROLES } from './porch-part-roles'
+import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { prismFaces, sheetOf, sheetUvs, type Sheet } from './upright-sheets'
 
@@ -35,7 +35,7 @@ function flightMesh(
   // The steps keep floor-group coordinates so their UVs anchor to the plan.
   return singleSurfaceMesh(
     {
-      role: PORCH_PART_ROLES.steps,
+      role: PORCH_MATERIAL_ROLES[flight.material],
       positions: [...treads, ...sheets].flatMap((faces) => faces.positions),
       ref: node.surfaces.steps,
       uvsFor: (placement) => [
