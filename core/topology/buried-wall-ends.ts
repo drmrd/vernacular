@@ -99,7 +99,10 @@ function isCapInside(site: EndSite, member: FanMember, bodies: readonly Point[][
     .every((point) => bodies.some((ring) => isInsideOrOn(point, ring)))
 }
 
-/** Whether `point` lies on the ring or the ring winds around it. */
+/**
+ * Whether `point` lies on the ring or the ring winds around it. The core ring of a junction can
+ * wind twice around a point, which the even-odd rule of `hitNearPolygon` calls outside.
+ */
 function isInsideOrOn(point: Point, ring: readonly Point[]): boolean {
   const sides = ringEdges(ring)
   if (sides.some(({ from, to }) => pointOnSegment(point, from, to, LENGTH_TOLERANCE_MM)))
