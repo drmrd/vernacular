@@ -10,17 +10,14 @@ import {
 import type { MaterialProvider } from '../materials/material-provider'
 
 import { PORCH_MATERIAL_ROLES } from './porch-material-roles'
-import { singleSurfaceMesh, type SingleSurface } from './single-surface-mesh'
+import { singleSurfaceMesh, type SurfaceLook } from './single-surface-mesh'
 import { prismFaces, sheetOf, sheetUvs, type PrismFaces, type Sheet } from './upright-sheets'
-
-/** How one flight is drawn and picked. */
-type FlightLook = Pick<SingleSurface, 'role' | 'ref' | 'pickRef'>
 
 function flightLookOf(
   flight: PorchFlight,
   { element, surfaces }: PorchSceneNode,
   paint: Project['paint'],
-): FlightLook {
+): SurfaceLook {
   const surface = porchFlightSurface(element.id, flight.stepsId)
   return {
     role: PORCH_MATERIAL_ROLES[flight.material],
