@@ -163,6 +163,18 @@ function storyJointPaintStore(): Record<string, SurfaceTreatment> {
   }
 }
 
+const STORY_JOINT_UPPER_FLOOR_ID = 'upper'
+
+// A cladding of its own on each story, so a frame tells the two apart.
+function storyCladdingPaintStore(): Record<string, SurfaceTreatment> {
+  const ground = { kind: 'story-exterior', floorId: STORY_JOINT_GROUND_FLOOR_ID } as const
+  const upper = { kind: 'story-exterior', floorId: STORY_JOINT_UPPER_FLOOR_ID } as const
+  return Object.fromEntries([
+    [surfaceKey(ground), builtinPatternTreatment('slate')],
+    [surfaceKey(upper), builtinPatternTreatment('wood-shingles')],
+  ])
+}
+
 // The two upper walls of the `story-joint-painted` scene that meet at its front west corner,
 // each on its outward side. The image shows how a finish runs on into the floor structure.
 const STORY_JOINT_IMAGED_FACE = { kind: 'wall-face', wallId: 'upper-0', side: 'right' } as const
@@ -184,6 +196,7 @@ const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatm
   ['drafting-charcoal', draftingCharcoalPaintStore],
   ['roof-finishes', roofFinishesPaintStore],
   ['story-joint', storyJointPaintStore],
+  ['story-cladding', storyCladdingPaintStore],
 ])
 
 function floorPatternPaintStore(patternId: string): Record<string, SurfaceTreatment> | undefined {
@@ -252,7 +265,8 @@ const PREFIXED_PAINT_STORES: ReadonlyMap<
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
  * base color with contrasting finishes, `'roof-finishes'` finishes the roof of a roof
  * harness scene in wood shingles with a slate south plane, `'story-joint'` paints the
- * ground-floor ceiling of the `story-joint` scene, `story-joint-painted:exterior:<asset
+ * ground-floor ceiling of the `story-joint` scene, `'story-cladding'` clads the ground story of
+ * that house in slate and the upper one in wood shingles, `story-joint-painted:exterior:<asset
  * reference>` puts that image and a solid color on two upper walls of that house, a bare
  * six-hex-digit value paints just the floor with that color, `exterior:` and six hex digits paint the exterior side of
  * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
