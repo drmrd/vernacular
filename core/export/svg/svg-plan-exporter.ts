@@ -2,21 +2,14 @@ import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
-import type { DimensionGeometry } from '../../geometry/dimension'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
-import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
+import { preferencesForUnits } from '../../units'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { openingProjectionBox } from '../../scene/opening-projection'
-import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
 import { scopeSceneGraph } from '../../scene/scene-scope'
-import type {
-  DimensionSceneNode,
-  OpeningSceneNode,
-  RoomSceneNode,
-  SceneGraph,
-} from '../../scene/scene-graph'
+import type { DimensionSceneNode, OpeningSceneNode, SceneGraph } from '../../scene/scene-graph'
 import {
   planPrimitivesWithoutLayer,
   planPrimitivesWithoutRoofLines,
@@ -24,6 +17,13 @@ import {
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_STROKE, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgText } from './svg-document'
+import {
+  SVG_PLAN_LABEL_FONT_SIZE_MM,
+  dimensionLabel,
+  roomLabels,
+  svgPlanLabels,
+} from './svg-plan-labels'
+import type { SvgPlanLabel } from './svg-plan-labels'
 import { SVG_PLAN_LAYER_STROKE_WIDTH_MM, SVG_PLAN_PALETTE } from './svg-plan-palette'
 import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
 import { svgRoomShape } from './svg-room-shape'
@@ -34,10 +34,6 @@ import { wallStrokes } from './svg-wall-strokes'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
-/** Room label font size in world millimeters. */
-const LABEL_FONT_SIZE = 280
-/** Vertical advance between the name and area label lines, in world millimeters. */
-const LABEL_LINE_HEIGHT = 320
 
 /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
 /** Stroke of the cap an opening leaves at each of its jambs. */
@@ -84,9 +80,9 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
       options,
     )
     const graph = narrowGraph(wholeGraph, options)
-    const bounds = planContentBounds(graph, drawn)
-    const view = createSvgView(bounds, options)
     const preferences = options?.preferences ?? preferencesForUnits(project.meta.units)
+    const labels = options?.annotations === false ? [] : svgPlanLabels(graph, preferences)
+    const view = createSvgView(planContentBounds(graph, drawn, labels), options)
     const context: SvgPlanContext = { view, preferences }
     const primitiveLayer = (layer: PlanLayer): string[] =>
       renderPlanPrimitiveLayer(drawn, layer, view)
@@ -225,28 +221,19 @@ function renderRooms(graph: SceneGraph, context: SvgPlanContext): string {
 
 /** Render every room's name and area labels, wrapped in a labels layer group painted last. */
 function renderRoomLabels(graph: SceneGraph, context: SvgPlanContext): string {
-  const labels = graph.rooms.flatMap((room) => renderRoomLabel(room, context))
+  const labels = graph.rooms
+    .flatMap((room) => roomLabels(room, context.preferences))
+    .map((label) => labelText(label, context))
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(labels, { 'data-layer': 'room-labels' })
 }
 
-/** Render one room's label: its name above its area, or just the area when unnamed. */
-function renderRoomLabel(room: RoomSceneNode, context: SvgPlanContext): string[] {
-  const anchor = context.view.project(roomLabelAnchor(room))
-  const areaText = formatArea(room.area, context.preferences)
-  if (room.name === undefined) {
-    return [labelText(areaText, anchor)]
-  }
-  const areaAnchor = { x: anchor.x, y: anchor.y + LABEL_LINE_HEIGHT }
-  return [labelText(room.name, anchor), labelText(areaText, areaAnchor)]
-}
-
 /** Emit a centered `<text>` line styled like the on-screen room label. */
-function labelText(text: string, position: { x: number; y: number }): string {
+function labelText({ text, at }: SvgPlanLabel, { view }: SvgPlanContext): string {
   /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return svgText(text, position, {
+  return svgText(text, view.project(at), {
     fill: LABEL_INK,
-    'font-size': LABEL_FONT_SIZE,
+    'font-size': SVG_PLAN_LABEL_FONT_SIZE_MM,
     'text-anchor': 'middle',
   })
   /* eslint-enable @typescript-eslint/naming-convention */
@@ -295,22 +282,9 @@ function renderDimension(dimension: DimensionSceneNode, context: SvgPlanContext)
       attributes: DIMENSION_STROKE,
     }),
     ...dimensionArrowheads(geom, context.view),
-    dimensionLabel(dimension, geom, context),
+    labelText(dimensionLabel(dimension, context.preferences), context),
   ]
   // dimension.id already carries the `dimension:` scene-node prefix (see scene-graph).
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(fragments, { 'data-node-id': dimension.id })
-}
-
-/** Emit the formatted length `<text>` centered at the projected dimension-line midpoint. */
-function dimensionLabel(
-  dimension: DimensionSceneNode,
-  geom: DimensionGeometry,
-  context: SvgPlanContext,
-): string {
-  const start = context.view.project(geom.lineStart)
-  const end = context.view.project(geom.lineEnd)
-  const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
-  const text = formatLength(dimension.length, lengthFormatOptions(context.preferences))
-  return labelText(text, midpoint)
 }
