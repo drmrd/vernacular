@@ -82,17 +82,27 @@ the stub of wall beside it keeps the part of the strip on its side.
 A wall footprint stays square at a corner whose miter would be longer than four half thicknesses
 of the thinner wall. A 114 mm partition on a 500 mm masonry wall is such a case. The strip takes
 that decision from the faces, for both of its lines. Judged by itself, the outer line would often
-pass the limit that the inner line fails, and the strip would paint a wedge over the masonry. On
-the outside of such a corner the strip is square, like the wall. On the inside it starts where the
-two faces cross, because the partition stands inside the thick wall up to that point.
+pass the limit that the inner line fails, and the strip would paint a wedge over the masonry.
 
-That reason holds while the faces cross on the thick wall. Where a thin wall leaves the end of a
-thick one at a wide angle, such as a slight bend in a run of wall, the faces cross behind the
-square end of the thick wall, and the ground between that end and the crossing is open. The strip
-of the thin wall then starts where its face comes out of the end of the thick wall, so the thin
-wall has its finish along all of the face that shows. The outer line of the strip starts on the
-line of that end too, with one exception. An outer line that crosses the outer line of the thick
-wall ahead of the end starts at that crossing, so the two strips meet without a notch.
+One rule covers every line that has no miter. It starts at the last point where it comes out of a
+wall of the junction that covers its face, and it is square where no wall does. The face decides
+which walls cover. Each line of the strip then leaves such a wall through its side, where it crosses
+the line at the same distance beside that wall, or through its end.
+
+- A partition that tees into a thick wall at a slant starts outside all of that wall, also where the
+  other half of the wall lies over it.
+- On the inside of a corner past the limit, the strip starts where it crosses the side of the thick
+  wall, because the partition stands inside the thick wall up to that point.
+- A thin wall may leave the end of a thick one at a wide angle, such as a slight bend in a run of
+  wall. The faces then cross behind the square end of the thick wall and the ground past that end is
+  open, so the strip starts where its face comes out of the end. The outer line starts on the line of
+  that end too, unless it crosses the outer line of the thick wall ahead of the end. It then starts
+  at that crossing, so the two strips meet without a notch. Another wall of the junction that covers
+  this ground moves the start past itself.
+- On the outside of an acute corner the face of the thin wall can run into the thick wall. The strip
+  starts where the face comes out again, which for walls of 500 and 114 mm happens below about 77
+  degrees. At wider angles the face stays clear of the thick wall and the strip is square, like the
+  wall.
 
 ### 2. Each edge shows what its face draws
 
