@@ -17,6 +17,7 @@
 - A test drives a field with the steps of a user (click, type, Tab, Enter) or sends a command. It does not read a ref, a key, or a hook's state.
 - New tests go in new files where the plan says so. `length-field.test.tsx` and `tool-rail.test.tsx` are near the file limit.
 - `Current` below lists existing tests that must stay green with the same expectations. Only the tests named under "Sweeps and fixtures" change.
+- `green:proof` counts only the test files that the RED commits of a cycle change (ADR-0225). Each line that GREEN adds or rewrites must be run by a test in one of those files, also a line of a path that only a `Current` test runs, such as the live branch of a handler. For such a path the RED step adds a case to a file that runs it. A test that comes out of the review of a cycle goes before the `fix:` commit of that cycle, not after its `refactor:`.
 - US spelling, no em-dashes, no names of other products, invented buildings only.
 - Conventional Commits, subject at most 100 characters, no trailers. Commit with `git commit --no-verify` after eslint, prettier, typecheck, and commitlint by hand; never `git stash`. Node v22 first on PATH (`$HOME/.nvm/versions/node/v22.22.3/bin`). Heavy commands go through `heavy.sh` with the sandbox off.
 - `refactor:` commits do not edit test bodies.
@@ -147,7 +148,7 @@
 
 - **Behavior:** decision 4. A length that was typed and not applied is still stored at the next blur or Enter, whatever the user did with the unit buttons.
 - **Kind:** red-green-blue. Hard. One cycle for two defects: both come from the flag `switchingUnit`.
-- **Test file:** `editor/plan/length-field-unit-press.test.tsx` (new), `editor/plan/length-field-units-change.test.tsx`.
+- **Test file:** `editor/plan/length-field-unit-press.test.tsx` (new), `editor/plan/length-field-units-change.test.tsx`, `editor/plan/length-field-live-end.test.tsx`.
 - **Public signatures:** `LengthField` with `LengthFieldProps` (unchanged: `inputId`, `label`, `valueMm`, `preferences`, `onCommitMm`, `onClear?`, `notice?`, `liveEdit?`, `readOnly?`). The unit buttons are in `role="group"` named `<label> unit`.
 - **RED cases** (metric, 1524 stored, unless named):
   1. Type 2, press `cm`: the text is "200", nothing is sent. Tab: one commit of 2000.
@@ -164,6 +165,10 @@
   12. An edit is pending after a unit change and `valueMm` changes from elsewhere: the text stays.
   13. Imperial, `in` picked: type `8 1/16`, press `ft` (shows "0.672"), press `in`, Tab: one commit of 204.7875.
   14. 1524 stored, `cm` picked: type 152.44, press `mm` (shows "1524", as the stored value would), Tab: one commit of 1524.4.
+  15. Case 12 goes on: Tab sends one commit of 2000. When the stored value changes to 2000 and not to 900, Tab sends nothing and the text stays "200".
+  16. Case 5 with an owner that refuses the length, and Enter in place of Tab: one commit of 204.7875 and the sentence of the rule. Press `in`: the sentence stays. Enter: a second commit of 204.7875.
+  17. Case 11: a press on a unit button with the focus in another field moves the focus to that button.
+  18. A live field: type 1.2, press the mouse on the group beside the buttons: 1200 is sent once and the live edit commits once. This file also runs the unit change of a live field, which GREEN rewrites.
 - **Sweeps and fixtures in the same step:** `length-field-units-change.test.tsx`, "records no commit when focus leaves the field after a unit was picked over an edit", pins the defect: rename it and expect one commit of 2000. `Current`: "re-expresses a freshly typed value on a unit change without committing", "shows the new value when it changes after the unit was switched following a rejected entry", "shows the stored length, not the rounded one, in another unit" in `length-field-shown-text.test.tsx`, and all `length-field-*.test.tsx`, the live ones above all.
 - **Implementer may touch:** `editor/plan/use-length-entry.ts`, `editor/plan/length-field.tsx`, one new module beside them for the pending length.
 - **GREEN approach:** remove the flag. In a field that is not live, the mouse press on the unit area calls `preventDefault` when the input of this field has the focus. `changeUnit` writes the length again in the new unit and keeps `edited`; it holds the exact millimeters together with the text it wrote. While the text is still that one, both the next `changeUnit` and a commit take those millimeters, and a commit does so before it asks `showsValue`. When they equal `valueMm`, nothing is sent and the stored text is shown: a user who typed the shown text again and picked another unit changed nothing. Typing, a settled commit, a change of the unit system, and anything else that shows the stored value clear them; a refused commit keeps them with the text. Unreadable text falls back to the stored value and ends the edit; an emptied field with `onClear` stays empty and edited. A live field calls `live.leave()` and does not prevent the press.
