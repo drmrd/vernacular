@@ -116,3 +116,25 @@ describe('the sashes of a hung window under the top of its wall', () => {
     })
   })
 })
+
+describe('the hinge of an awning window under the top of its wall', () => {
+  const AWNING = 'awning-window'
+  // The head of this window is 2100 above the floor.
+  const window = { type: AWNING, sillHeight: 1500, height: 600 }
+  const hingeAt = (y: number) => ({ kind: 'hinge', edge: 'head', pivot: { y } })
+
+  it.each([
+    { wallTop: 2000, pivot: 2000 },
+    { wallTop: WALL_TOP, pivot: 2100 },
+  ])('is $pivot mm up under a wall of $wallTop mm', ({ wallTop, pivot }) => {
+    const node = nodeUnder(wallTop, window)
+
+    expect(openingPartMotion(AWNING, node, 'primary')).toMatchObject(hingeAt(pivot))
+  })
+
+  it('is at the head on a hand-built node that carries no wall height', () => {
+    const node = { ...openingNode(AWNING, window.height), sillHeight: window.sillHeight }
+
+    expect(openingPartMotion(AWNING, node, 'primary')).toMatchObject(hingeAt(2100))
+  })
+})

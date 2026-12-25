@@ -76,3 +76,18 @@ describe('the raised lower sash of a hung window whose head is above the top of 
     expect(highest).toBeCloseTo(WALL_TOP, PRECISION)
   })
 })
+
+describe('the open sash of an awning window whose head is above the top of its wall', () => {
+  it('hangs level with the top of the wall', () => {
+    const type = 'awning-window'
+    const wallTop = 2000
+    const project = houseWith(wallTop, { type, height: 600, sillHeight: 1500 })
+    const node = deriveSceneGraph(project).openings[0]!
+    const fill = fillOf(node)
+
+    applyOpeningMotion(fill, openingPartMotion(type, node, 'primary'), 1)
+
+    const { min, max } = worldBoxOf(fill)
+    expect((min.y + max.y) / 2).toBeCloseTo(wallTop, PRECISION)
+  })
+})
