@@ -52,6 +52,21 @@ const CASES: Case[] = [
       [75, 525],
     ],
   },
+  {
+    name: 'a canted bay with one depth whose sides cross before the front',
+    // Each side takes 600 of the width of 1000, so the front runs 200 back over them.
+    bay: southBay({ width: 1000 }),
+    outer: [
+      [31.07, 879.59],
+      [-31.07, 231.07],
+      [-31.07, 817.46],
+    ],
+    inner: [
+      [-31.07, 817.46],
+      [31.07, 168.93],
+      [31.07, 879.59],
+    ],
+  },
 ]
 
 function spansOf(bay: Bay, face: 'outer' | 'inner'): Span[] {
