@@ -510,18 +510,19 @@ batten to the next.
 The starting entries follow. Sizes are in millimeters. The colors and the roughness are starting
 values and a matter of the picture, not a standard, so no test pins them.
 
-| Id                   | Name             | Material | Motif                                                  | Starting colors      | Roughness |
-| -------------------- | ---------------- | -------- | ------------------------------------------------------ | -------------------- | --------- |
-| `stucco`             | Stucco           | stucco   | `plain`                                                | `#d8d0c0`            | 0.95      |
-| `clapboard`          | Clapboard siding | wood     | `laps`, exposure 114, shadow 6                         | `#e8e4da`            | 0.6       |
-| `shingle-siding`     | Shingle siding   | wood     | `courses`, unit 150, course 140, stagger 0.5, joint 6  | `#7a5c42`            | 0.85      |
-| `board-and-batten`   | Board and batten | wood     | `battens`, spacing 254, batten 76, shadow 6            | `#e8e4da`            | 0.6       |
-| `coursed-stone`      | Coursed stone    | stone    | `courses`, unit 700, course 350, stagger 0.5, joint 10 | `#9a968c`, `#c9c4b6` | 0.9       |
-| `brick-running-bond` | Running bond     | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
-| `brick-common-bond`  | Common bond      | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
-| `brick-english-bond` | English bond     | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
-| `brick-flemish-bond` | Flemish bond     | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
-| `brick-stack-bond`   | Stack bond       | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
+| Id                             | Name                   | Material | Motif                                                  | Starting colors      | Roughness |
+| ------------------------------ | ---------------------- | -------- | ------------------------------------------------------ | -------------------- | --------- |
+| `stucco`                       | Stucco                 | stucco   | `plain`                                                | `#d8d0c0`            | 0.95      |
+| `clapboard`                    | Clapboard siding       | wood     | `laps`, exposure 114, shadow 6                         | `#e8e4da`            | 0.6       |
+| `shingle-siding`               | Shingle siding         | wood     | `courses`, unit 150, course 140, stagger 0.5, joint 6  | `#7a5c42`            | 0.85      |
+| `board-and-batten`             | Board and batten       | wood     | `battens`, spacing 254, batten 76, shadow 6            | `#e8e4da`            | 0.6       |
+| `coursed-stone`                | Coursed stone          | stone    | `courses`, unit 700, course 350, stagger 0.5, joint 10 | `#9a968c`, `#c9c4b6` | 0.9       |
+| `brick-running-bond`           | Running bond           | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
+| `brick-one-third-running-bond` | One-third running bond | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
+| `brick-common-bond`            | Common bond            | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
+| `brick-english-bond`           | English bond           | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
+| `brick-flemish-bond`           | Flemish bond           | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
+| `brick-stack-bond`             | Stack bond             | brick    | `bond`, see below                                      | `#8e4a3a`, `#cfc8b8` | 0.9       |
 
 `SurfacePattern.roughness` is a required field (`core/registries/surface-patterns.ts`), which is
 why the table gives one for every entry. Painted boards are the smoothest of these and stucco
@@ -607,8 +608,8 @@ test that the cell is seamless.
 export interface BondCourse {
   /** The bricks of the course in order. The list repeats along the course. */
   units: readonly ('stretcher' | 'header')[]
-  /** The course is moved along the wall by half of each of these. Empty means not moved. */
-  shift: readonly ('stretcher' | 'header')[]
+  /** The course is moved along the wall by the sum of these. Empty means not moved. */
+  shift: readonly ('half-stretcher' | 'half-header' | 'third-stretcher')[]
 }
 ```
 
@@ -629,19 +630,20 @@ export interface BondCourse {
   least common multiple of the lengths of its courses' unit lists, and `courses.length` courses
   high. The unit size is `courseHeight`.
 
-All five brick entries use `stretcherModule` 203.2, `headersPerStretcher` 2, `courseHeight` 67.7,
+All six brick entries use `stretcherModule` 203.2, `headersPerStretcher` 2, `courseHeight` 67.7,
 and `jointWidth` 9.5. That is the modular brick of the United States, 7-5/8 by 3-5/8 by 2-1/4
 inches (194 by 92 by 57 mm) with a 3/8 inch joint, which gives nominal sizes of 8 by 4 by 2-2/3
 inches. A surface can be laid in another brick, and the motif is then drawn with the numbers of
 that brick (see "The size of the brick").
 
-| Bond    | Courses of one repeat, bottom to top (units; shift)                                          | Cell width            | Cell height |
-| ------- | -------------------------------------------------------------------------------------------- | --------------------- | ----------- |
-| Running | stretcher; none, then stretcher; half a stretcher                                            | 1 module              | 2 courses   |
-| Common  | stretcher; none, then stretcher; one header; the pair twice more; then header; half a header | 1 module              | 7 courses   |
-| English | stretcher; none, then header; half a header                                                  | 1 module              | 2 courses   |
-| Flemish | stretcher and header; none, then stretcher and header; half a stretcher and half a header    | 1 module and 1 header | 2 courses   |
-| Stack   | stretcher; none                                                                              | 1 module              | 1 course    |
+| Bond              | Courses of one repeat, bottom to top (units; shift)                                          | Cell width            | Cell height |
+| ----------------- | -------------------------------------------------------------------------------------------- | --------------------- | ----------- |
+| Running           | stretcher; none, then stretcher; half a stretcher                                            | 1 module              | 2 courses   |
+| One-third running | stretcher; none, then stretcher; a third of a stretcher                                      | 1 module              | 2 courses   |
+| Common            | stretcher; none, then stretcher; one header; the pair twice more; then header; half a header | 1 module              | 7 courses   |
+| English           | stretcher; none, then header; half a header                                                  | 1 module              | 2 courses   |
+| Flemish           | stretcher and header; none, then stretcher and header; half a stretcher and half a header    | 1 module and 1 header | 2 courses   |
+| Stack             | stretcher; none                                                                              | 1 module              | 1 course    |
 
 The shifts follow the layouts as Wikipedia's "Brickwork" describes them. Running bond is
 "staggered by half a stretcher". English bond alternates stretching and heading courses "with
@@ -658,9 +660,21 @@ joint between two stretchers, and none sits over the middle of a stretcher. A sh
 header on a stretcher would put a joint over a joint. Common bond moves its stretcher courses by one
 header. That is the half brick of running bond for a modular brick and a third of a brick for a long
 one. Half a long brick would put a joint of the header course straight over a joint of the course
-below. Running bond stays at half a brick in every size, although Technical Note 10 of the Brick
-Industry Association says that a brick about three times as long as it is wide is usually laid in
-one-third running bond. That bond is left for later, as an entry of its own.
+below.
+
+Running bond is moved by half a brick in every size. Masons usually lay the long bricks with a shift
+of a third instead: Technical Note 10 of the Brick Industry Association says to "select one-third
+running bond when brick width is one-third of brick length". That is a pattern of its own in the
+list. The user chooses the pattern and the size separately, and neither choice changes the other.
+The notes of Norman and Roman name the usual pattern, and the user decides whether to follow them.
+
+In one-third running bond every second course is moved by a third of a brick, and the course after
+it is back in line with the first. Figure 3 of the association's Technical Note 30 draws it that
+way. The pattern looks the same from either side, so there is no direction to choose. The shift is a
+third of the module for any brick, which is one header of a Norman brick and two thirds of a header
+of a modular one. On a real wall every second course would start with a third of a brick at a corner
+or a door. This entry has no such piece, as the other bonds have no closers: the corner or the
+opening cuts the bricks where it falls.
 
 The texture of a pattern is 256 pixels square (`core/patterns/pattern-raster.ts`), so a joint
 thinner than the cell divided by 256 can vanish. In the modular brick the largest cell is the common
@@ -719,20 +733,20 @@ rarely the modular brick. Under the mortar color a bond has the list "Brick size
 "Brick length", "Course height", and "Joint width". The list fills the fields, and the user can
 type over any of them. When the lengths match no size in the list, the list says "Custom size".
 
-| Name                         | Actual length by height (in.) | Joint | Course               | Headers | Period, as the note under the list gives it                     |
-| ---------------------------- | ----------------------------- | ----- | -------------------- | ------- | --------------------------------------------------------------- |
-| Modular                      | 7-5/8 by 2-1/4                | 3/8   | 67.7 mm, 3 in 8 in.  | 2       | the usual brick of the United States today (nominal 8 by 2-2/3) |
-| Standard, 1920               | 8 by 2-1/4                    | 3/8   | 67.7 mm, 3 in 8 in.  | 2       | the United States standard from about 1920, still made          |
-| Engineer modular             | 7-5/8 by 2-13/16              | 3/8   | 81.3 mm, 5 in 16 in. | 2       | a taller brick of today                                         |
-| Norman                       | 11-5/8 by 2-1/4               | 3/8   | 67.7 mm, 3 in 8 in.  | 3       | as made today (nominal 12 by 2-2/3); 12 by 2-3/4 around 1920    |
-| Roman                        | 11-5/8 by 1-5/8               | 3/8   | 50.8 mm, 2 in 4 in.  | 3       | as made today (nominal 12 by 2)                                 |
-| UK metric                    | 215 by 65 mm                  | 10 mm | 75 mm                | 2       | the usual brick of the United Kingdom today                     |
-| Common brick, 1889           | 8-1/4 by 2-1/4                | 1/4   | 63.5 mm              | 2       | the United States trade standard by 1889                        |
-| Common brick, New England    | 7-3/4 by 2-1/4                | 1/4   | 63.5 mm              | 2       | about average there in the 1890s                                |
-| Common brick, Western States | 8-1/2 by 2-1/2                | 1/4   | 69.9 mm              | 2       | usual in most of the Western States in the 1890s                |
-| Pressed face brick           | 8-3/8 by 2-3/8                | 3/16  | 65.1 mm              | 2       | the smooth front brick of the 1890s                             |
-| Roman, 1889                  | 12 by 1-1/2                   | 1/4   | 44.5 mm              | 3       | the size the trade adopted in 1889                              |
-| Handmade, early 1700s        | 9 by 2-1/2                    | 1/2   | 76.2 mm              | 2       | set by law in 1703 and 1711; later bricks were often smaller    |
+| Name                         | Actual length by height (in.) | Joint | Course               | Headers | Period, as the note under the list gives it                                                          |
+| ---------------------------- | ----------------------------- | ----- | -------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| Modular                      | 7-5/8 by 2-1/4                | 3/8   | 67.7 mm, 3 in 8 in.  | 2       | the usual brick of the United States today (nominal 8 by 2-2/3)                                      |
+| Standard, 1920               | 8 by 2-1/4                    | 3/8   | 67.7 mm, 3 in 8 in.  | 2       | the United States standard from about 1920, still made                                               |
+| Engineer modular             | 7-5/8 by 2-13/16              | 3/8   | 81.3 mm, 5 in 16 in. | 2       | a taller brick of today                                                                              |
+| Norman                       | 11-5/8 by 2-1/4               | 3/8   | 67.7 mm, 3 in 8 in.  | 3       | as made today (nominal 12 by 2-2/3); 12 by 2-3/4 around 1920; usually laid in one-third running bond |
+| Roman                        | 11-5/8 by 1-5/8               | 3/8   | 50.8 mm, 2 in 4 in.  | 3       | as made today (nominal 12 by 2); usually laid in one-third running bond                              |
+| UK metric                    | 215 by 65 mm                  | 10 mm | 75 mm                | 2       | the usual brick of the United Kingdom today                                                          |
+| Common brick, 1889           | 8-1/4 by 2-1/4                | 1/4   | 63.5 mm              | 2       | the United States trade standard by 1889                                                             |
+| Common brick, New England    | 7-3/4 by 2-1/4                | 1/4   | 63.5 mm              | 2       | about average there in the 1890s                                                                     |
+| Common brick, Western States | 8-1/2 by 2-1/2                | 1/4   | 69.9 mm              | 2       | usual in most of the Western States in the 1890s                                                     |
+| Pressed face brick           | 8-3/8 by 2-3/8                | 3/16  | 65.1 mm              | 2       | the smooth front brick of the 1890s                                                                  |
+| Roman, 1889                  | 12 by 1-1/2                   | 1/4   | 44.5 mm              | 3       | the size the trade adopted in 1889                                                                   |
+| Handmade, early 1700s        | 9 by 2-1/2                    | 1/2   | 76.2 mm              | 2       | set by law in 1703 and 1711; later bricks were often smaller                                         |
 
 An actual size is the brick alone. A nominal size is the brick with its joint, and only modular
 bricks have one. Where a source gives the number of courses in a height, the course comes from that
@@ -1249,7 +1263,7 @@ Walls stay bare geometry with an optional construction-profile reference. A thir
 | 2    | new   | The 3D view draws an outdoor face by the list: the wall builder and the ref a click picks, the reuse check, the strip between stories, the gable list, the band over a bay left as it is, and a baseline of a tee on a clad wall.                                                                                                                                                                                                             |
 | 3    | #1408 | The registry with its entries other than brick, the `plain`, `laps`, and `battens` motifs, `patternFamilyFor(surface)`, the Outside option for one wall, the rows of the paint target table for a story that has cladding, the target cleared with the selection, the color rule, "Plain color" for every family, and the raise of the schema revision.                                                                                       |
 | 4    | #1618 | The swatches of the pattern pickers.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| 5    | #1410 | The `bond` motif, the five brick entries, the twelve brick sizes and the typed one, and the schema revision with `brick`.                                                                                                                                                                                                                                                                                                                     |
+| 5    | #1410 | The `bond` motif, the six brick entries, the twelve brick sizes and the typed one, and the schema revision with `brick`.                                                                                                                                                                                                                                                                                                                      |
 | 6    | #1409 | The band on the plan and the mark of the active outdoor faces.                                                                                                                                                                                                                                                                                                                                                                                |
 | 7    | #1412 | The rows of the paint target table for a story with no cladding, the target that stays while a wall or bay stays selected, "Applies to" with the story, the controls of a wall that shows the cladding of its story, "Use the story's cladding", "Remove the story's cladding", `paint/set-entries` with "Apply to every story" and a wall reset, the copy when a story is added, and the removal of the story entry when a story is deleted. |
 | 8    | new   | The Finish section of the bay inspector, with "Apply finish to all facets".                                                                                                                                                                                                                                                                                                                                                                   |
@@ -1285,7 +1299,7 @@ removal of the story entry in `removeFloorHandler` belongs to step 7, with the c
 - Corner boards, a water table, and other trim of a sided wall. These are modeled parts with
   geometry of their own.
 - A bond that turns a corner with closers.
-- One-third running bond, for long bricks.
+- A stretcher bond whose courses keep stepping in one direction (a raking bond).
 - A default brick size that follows the period of the project, and a bed joint of another width than
   the vertical joint, as some face brick of the 1890s has.
 - Claddings on porch piers, which need texture coordinates first.
@@ -1315,8 +1329,10 @@ Read on 24 December 2026:
   United States. It gives no date for it and no size for older American brick.
 - Brick Industry Association, Technical Note 10, "Dimensioning and Estimating Brick Masonry" (2009),
   Tables 1 and 2: the actual and nominal sizes, joints, and coursing of modular, engineer modular,
-  Norman, Roman, and standard brick. Read on 25 December 2026, as are the sources of brick sizes
-  that follow.
+  Norman, Roman, and standard brick, and the rule for one-half and one-third running bond. Read on
+  25 December 2026, as are the sources that follow, up to Preservation Brief 2.
+- Brick Industry Association, Technical Note 30, "Bonds and Patterns in Brickwork" (1999), Figure 3:
+  the drawing of "1/3 Running Bond" beside "Running Bond".
 - Brick Development Association, "Designing to Brickwork Dimensions" (2023): the United Kingdom
   brick of 215 by 102.5 by 65 mm, with 10 mm joints a coordinating size of 225 by 112.5 by 75 mm.
 - F. E. Kidder, "Building Construction and Superintendence", Part I (1898), sections 230 to 235: the

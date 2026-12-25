@@ -298,8 +298,8 @@ selects the bay.
 `core/registries/claddings.ts` holds `CladdingPattern`, a `SurfacePattern` with a `material` of
 `brick`, `stone`, `stucco`, or `wood`. It merges into `builtinSurfacePatterns`. The starting
 entries are stucco, clapboard, shingle siding, board and batten, coursed stone, and brick in
-running, common, English, Flemish, and stack bond. All are `pattern` treatments. An image texture
-stays available on the same addresses and has no material.
+running, one-third running, common, English, Flemish, and stack bond. All are `pattern` treatments.
+An image texture stays available on the same addresses and has no material.
 
 `patternFamilyFor` takes the surface ref and not the kind, because a `wall-face` lists claddings
 in its exterior region and interior patterns elsewhere. A `floor` or `room-floor` ref lists the
@@ -314,8 +314,9 @@ the entry.
 `plain` has no line. `laps` has one horizontal line for each exposure. `battens` has a thin
 vertical line along each edge of a batten, so that board and batten keeps one color with two
 shadow lines. `bond` lists the courses of one repeat, each a list of stretchers and headers with
-a shift in halves of those bricks. The five brick bonds are five values of `bond`. The cell and
-the line test of `bond` are the "layout of one repeat" that #1410 asks for.
+a shift made of half stretchers, half headers, and thirds of a stretcher. The six brick bonds are
+six values of `bond`. The cell and the line test of `bond` are the "layout of one repeat" that #1410
+asks for.
 
 A bond is laid in a brick that the user chooses. A second registry,
 `core/registries/brick-sizes.ts`, lists twelve sizes, each with a source and a note on its period.
@@ -333,6 +334,12 @@ because the course and the joint give it. A whole number of headers fills a stre
 in the listed sizes, as the width of the brick asks. So every bond closes on itself in every size.
 Choosing another size keeps the bond and the colors, and choosing another bond keeps the size and
 the colors. `brick` needs a schema revision.
+
+Running bond overlaps by half a brick in every size. Long bricks are usually laid with an overlap of
+a third, so one-third running bond is an entry of its own, and the notes of the Norman and Roman
+sizes name it. The owner ruled on 25 December 2026 that it should be in the list and should not
+change the half overlap of the other bricks. Its courses go to and fro, one in line and the next
+moved by a third, as Technical Note 30 of the Brick Industry Association draws them.
 
 ### 8. A color pick keeps the pattern
 
@@ -476,7 +483,10 @@ replace it without touching a saved plan.
   brick lengths within a course. A list of courses says this directly and leaves room for a
   bond with another count of stretcher courses.
 - **A registry entry for each bond in each brick size.** It needs no new field in the file. It
-  would list sixty radio buttons, and a typed size would have no home.
+  would list seventy-two radio buttons, and a typed size would have no home.
+- **A running bond that follows the length of the brick.** It would shift long bricks by a third and
+  the others by half, with one entry fewer. But a new size would then change the pattern of a wall,
+  and a user who has a Roman brick in half bond could not draw it.
 - **The name of the brick size in the file.** A reader that does not know the name could not draw
   the wall, a corrected size would change saved houses, and a typed size would need the lengths
   anyway.
@@ -523,9 +533,9 @@ replace it without touching a saved plan.
   stone, and the handmade brick of the early 1700s. Each is one line of a registry.
 - The older brick sizes are averages and trade standards. They get a wall closer than the modular
   brick does, and the user still has to measure the house.
-- Running bond overlaps by half a brick in every size. Technical Note 10 of the Brick Industry
-  Association says that long bricks are usually laid with an overlap of a third, which is left for
-  a later entry.
+- A wall that is changed from modular to Norman or Roman brick stays in running bond with an overlap
+  of half a brick, which is the less usual layout for them. The note under the size says so, and the
+  user has to choose the other bond.
 - The 3D view draws one texture for each brick size in use, where it drew one for each bond and
   pair of colors.
 - A build that does not know `brick` keeps it when it saves, unless the user gives the surface
@@ -610,6 +620,8 @@ Read on 24 December 2026. The quotes are in the "Sources" list of the spec secti
   "Building Construction and Superintendence" (1898), Hool and Johnson's "Handbook of Building
   Construction" (1920), Circular 109 of the Bureau of Standards (1921), and Preservation Brief 2 of
   the National Park Service. The spec section says which size comes from which.
+- For one-third running bond, read on the same day: Technical Note 10 again, and Figure 3 of
+  Technical Note 30 of the same association.
 - Western Red Cedar Lumber Association, the pages on bevel siding and on board and batten: the
   exposed face of bevel siding by nominal width, and the usual batten and board widths.
 - Wikipedia, "Ashlar": a block height of about 35 centimeters, marked there as needing a
