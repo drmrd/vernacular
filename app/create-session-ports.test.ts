@@ -59,7 +59,7 @@ describe('the ports that the builder gives', () => {
   it('the lookup of the storage gets the index that the durable ports hold', async () => {
     const { ports } = await createSessionPorts()
 
-    expect(resolveProjectStorage).toHaveBeenLastCalledWith(ports.index)
+    expect(vi.mocked(resolveProjectStorage).mock.lastCall?.[0]).toBe(ports.index)
   })
 
   it('rejects when the lookup of the storage rejects', async () => {
