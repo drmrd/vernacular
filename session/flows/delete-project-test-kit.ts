@@ -183,6 +183,11 @@ export function beforeStoreDelete(
   }
 }
 
+export async function expectNothingLeftOfTheFirstProject(ports: TestPorts): Promise<void> {
+  expect((await ports.workspace.storedFiles(FIRST_ID)).size).toBe(0)
+  expect(await ports.index.get(FIRST_ID)).toBeUndefined()
+}
+
 /** A step of the ports that a test can make fail once. */
 export type PortStep =
   | 'listStore'

@@ -9,7 +9,6 @@ import {
   storedName,
   workspaceRequest,
 } from '../handle/handle-test-kit'
-import type { TestPorts } from '../handle/handle-test-kit'
 import type { HandleNotice } from '../handle/handle-types'
 import { listProjectCards } from '../projects/project-cards'
 import { FIRST_ID, SECOND_ID, storedBytesOf } from './card-flows-test-kit'
@@ -18,6 +17,7 @@ import {
   EMPTY_LIBRARY,
   STEPS_OF_A_DELETE,
   everythingStored,
+  expectNothingLeftOfTheFirstProject,
   expectOnlyRecoveryFilesAdded,
   failOnce,
   fillStorageUntilADelete,
@@ -58,11 +58,6 @@ async function openFirstWithUnsavableChange() {
   rename(handle, UNSAVED_NAME)
   failSaves(ports.workspace)
   return { ports, handle }
-}
-
-async function expectNothingLeftOfTheFirstProject(ports: TestPorts): Promise<void> {
-  expect((await ports.workspace.storedFiles(FIRST_ID)).size).toBe(0)
-  expect(await ports.index.get(FIRST_ID)).toBeUndefined()
 }
 
 describe('a delete when the open project cannot be saved', () => {
