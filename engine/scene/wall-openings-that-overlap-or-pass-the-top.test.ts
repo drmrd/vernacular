@@ -80,6 +80,7 @@ describe('a door whose head reaches or passes the top of the wall', () => {
   it.each([
     ['passes', 2032],
     ['touches', WALL_TOP],
+    ['misses by a rounding error', WALL_TOP - 1e-7],
   ])('cuts both faces and the top cap open where the head %s the top', (_, height) => {
     const meshes = lone(WALL_TOP, [opening(2000, { width: DOOR_WIDTH, height })])
 
@@ -101,6 +102,20 @@ describe('a window whose head passes the top of the wall', () => {
     expect(topArea(meshes)).toBeCloseTo((LENGTH - WINDOW_WIDTH) * THICKNESS, AREA_DIGITS)
     const lined = (WINDOW_WIDTH + 2 * CUT_HEIGHT) * THICKNESS
     expect(revealArea(meshes)).toBeCloseTo(lined, AREA_DIGITS)
+    expect(highestPoint(meshes)).toBeCloseTo(STORY)
+  })
+})
+
+describe('a window that lies wholly above the top of the wall', () => {
+  it.each([
+    ['starts at the top', STORY],
+    ['starts over the top', STORY + 200],
+  ])('leaves the wall whole when its sill %s', (_, sillHeight) => {
+    const meshes = lone(STORY, [windowAt(2000, { sillHeight })])
+
+    expect(faceAreas(meshes)).toEqual(bothFaces(LENGTH * STORY))
+    expect(topArea(meshes)).toBeCloseTo(LENGTH * THICKNESS, AREA_DIGITS)
+    expect(trianglesOf(meshes, 'reveal')).toEqual([])
     expect(highestPoint(meshes)).toBeCloseTo(STORY)
   })
 })
