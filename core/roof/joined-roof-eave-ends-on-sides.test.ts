@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Point, Project } from '../model/types'
 import { eavesAlone, joinedEavesOf } from './joined-roof-eaves-test-support'
-import { bothOrders, turned } from './joined-roof-gutter-runs-test-support'
+import { bothOrders, buttJoint, turned } from './joined-roof-gutter-runs-test-support'
 import { oneStory, roofOfCorners } from './joined-roof-samples-test-support'
 import { expectEaveEnds, turnedBack } from './roof-eave-ends-test-support'
 import type { RoofEaveEnd, RoofEaves } from './roof-eaves'
@@ -37,13 +37,17 @@ describe('joinedRoofEaves a smaller gable roof that shares the east gable line o
 
 const EAST_RAKE_LINE_X_MM = 10300
 
+/** The open ends that lie wholly on the plan line at `x`, turned back by `degrees`. */
+function endsOnLine({ eaveEnds }: RoofEaves, x: number, degrees: number): RoofEaveEnd[] {
+  return turnedBack(eaveEnds, degrees).filter(({ corners }) =>
+    corners.every((corner) => Math.abs(corner.x - x) < 1),
+  )
+}
+
 /** The open ends of the south eave box on the east rake line, turned back by `degrees`. */
-function southEndsOnEastRake({ eaveEnds }: RoofEaves, degrees: number): RoofEaveEnd[] {
-  return turnedBack(eaveEnds, degrees).filter(
-    ({ edgeId, kind, corners }) =>
-      edgeId === 'south' &&
-      kind === 'end' &&
-      corners.every(({ x }) => Math.abs(x - EAST_RAKE_LINE_X_MM) < 1),
+function southEndsOnEastRake(eaves: RoofEaves, degrees: number): RoofEaveEnd[] {
+  return endsOnLine(eaves, EAST_RAKE_LINE_X_MM, degrees).filter(
+    ({ edgeId, kind }) => edgeId === 'south' && kind === 'end',
   )
 }
 
@@ -72,6 +76,63 @@ describe('joinedRoofEaves two gable roofs whose eave boxes end on one rake line 
       for (const project of bothOrders(turned(big, degrees), turned(other, degrees))) {
         expectOwnSouthEnd(project, big.id, degrees)
         expectOwnSouthEnd(project, other.id, degrees)
+      }
+    },
+  )
+})
+
+/** Expects the roof to keep its two ends on the gable line at `x` and to have no other end. */
+function expectOnlyEndsOnLine(
+  project: Pick<Project, 'floors'>,
+  { id }: { id: string },
+  { x, degrees }: { x: number; degrees: number },
+): void {
+  const outer = endsOnLine(eavesAlone(project, id), x, degrees)
+
+  expect(outer).toHaveLength(2)
+  expectEaveEnds(turnedBack(joinedEavesOf(project, id).eaveEnds, degrees), outer)
+}
+
+describe('joinedRoofEaves two equal flush gable roofs that meet end to end', () => {
+  it.each([0, 17])(
+    'leaves no end at the joint and keeps those on the outer gables, turned by %i degrees',
+    (degrees) => {
+      const { left, right } = buttJoint('gable')
+
+      for (const project of bothOrders(turned(left, degrees), turned(right, degrees))) {
+        expectOnlyEndsOnLine(project, left, { x: 0, degrees })
+        expectOnlyEndsOnLine(project, right, { x: 10000, degrees })
+      }
+    },
+  )
+})
+
+/** A roof with eaves to the east and west, whose returns past its wall ends lie on x = 0. */
+const under = roofOfCorners('roof-under', [
+  { point: { x: 0, y: 0 }, kind: 'gable' },
+  { point: { x: 4000, y: 0 }, kind: 'eave' },
+  { point: { x: 4000, y: 2000 }, kind: 'gable' },
+  { point: { x: 0, y: 2000 }, kind: 'eave' },
+])
+
+/** A taller, wider-eaved roof whose west rake line is x = 0, where its own eave ends face back. */
+const over = {
+  ...gableEndedRoof('roof-over', { x: 300, y: 0 }, { x: 4300, y: 2000 }),
+  overhang: 800,
+  plateHeight: 2900,
+}
+
+describe('joinedRoofEaves a roof whose returns another roof covers from a rake on their line', () => {
+  it.each([0, 17])(
+    'drops the returns although that roof has eave ends on their line, turned by %i degrees',
+    (degrees) => {
+      for (const project of bothOrders(turned(under, degrees), turned(over, degrees))) {
+        const own = endsOnLine(eavesAlone(project, under.id), 0, degrees)
+        const joined = endsOnLine(joinedEavesOf(project, under.id), 0, degrees)
+
+        expect(own.map(({ kind }) => kind)).toEqual(['return', 'return'])
+        expect(endsOnLine(eavesAlone(project, over.id), 0, degrees)).toHaveLength(2)
+        expect(joined, JSON.stringify(joined)).toEqual([])
       }
     },
   )
