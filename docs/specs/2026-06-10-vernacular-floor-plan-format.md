@@ -320,6 +320,8 @@ surface of the format.
   removes the `roomOverrides` map of version 18, which was keyed by the sorted ids of a room's
   bounding walls. The migration turns each entry into a record whose `id` is the old key and whose
   `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, so it takes the exact wall-set rule above, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
+  An empty `name`, or one of spaces only, is no name. A writer leaves it out, and a record that holds
+  such a name and no other field binds after every other record (ADR-0319).
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
   `colors`. `scale` is the motif unit size in millimeters: the plank width, the tile size, the

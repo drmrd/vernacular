@@ -11,6 +11,7 @@ related:
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0289-a-selected-element-shows-the-handles-its-element-editor-defines,
     decisions/ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below,
+    decisions/ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name,
   ]
 sourceFiles:
   [
@@ -110,6 +111,10 @@ touch screen, a second field with no blur of the first.
    Note, 2026-12-24: the ceiling height and the story height of a floor are live too. They stand in the
    inspector while nothing is selected
    ([[ADR-0295-the-floor-structure-of-a-story-reaches-down-to-the-wall-tops-of-the-story-below]]).
+
+   Note, 2026-12-24: [[ADR-0319-a-typed-entry-keeps-its-text-unit-and-focus-until-it-is-applied-and-an-empty-room-name-is-no-name]]
+   says how the fields that still apply at Enter or blur keep an entry: a picked unit does not drop it,
+   Escape gives back the stored value, and a press on the plan applies it first.
 
    Note, 2026-12-25: the opacity slider of an underlay uses `useLiveEdit` too, so one drag is one undo
    step. It has no typed text to wait for and applies each value at once, with no pause. The edit is

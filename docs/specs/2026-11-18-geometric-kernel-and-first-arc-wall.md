@@ -456,6 +456,7 @@ Design:
    - Admitted pairs are taken in order: highest score first, then the room that holds the record's anchor, then the larger room, then the earlier record. Each record gets at most one room and each room at most one record.
    - A record still without a room takes the room that holds its anchor, if that room has no record.
    - A record that is still left over is unbound. It is kept and listed.
+   - A record whose only field is an empty name is bound by the same steps, but only after every other record has been through them (ADR-0319).
 
    The owner decided on 2026-11-23: a score of at least one half admits a pair only when the room holds the record's anchor. The reason he accepted: a user's room name never moves silently to a neighbor, and an unbound name is kept and listed, which is easier to recover than a wrong name. Without the condition, a common edit names the wrong room: in a row of rooms under one long outside wall, deleting the end wall of a named room leaves its neighbor bounded by half of the record's faces (the long wall's inner face and the floor's other long wall), and an unnamed neighbor takes the name for good. He did not choose scoring by the length of the shared face stretches, which needs a new stored field, or keeping the rule without the condition.
 
