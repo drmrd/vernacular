@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Roof } from '../model/roof'
 import type { Project } from '../model/types'
 import { rectangleRoof } from '../roof/joined-gable-end-walls-test-support'
-import { oneStory, placedOf } from '../roof/joined-roof-samples-test-support'
+import { oneStory, placedOf, sampleFloor } from '../roof/joined-roof-samples-test-support'
 import { placedRoofBodies } from '../roof/placed-roof-bodies'
 import { othersOf } from '../roof/visible-roof-faces-test-support'
 import { roofSceneNode } from './roof-scene-node'
 
 const HIGH_PLATE_MM = 3300
+/** Low enough that the slopes of a roof on the ground floor still rise above an upper plate. */
+const LOW_UPPER_ELEVATION_MM = 1000
 
 /**
  * Gables to the west and the east. The west gable stands on x = 0 and faces west; at pitch 0.5 the
@@ -57,10 +59,20 @@ function lowHip(): Roof {
   )
 }
 
+/** Gables on the long roof's slopes, one to each side of the line of its west gable. */
+function straddlingGable(): Roof {
+  return rectangleRoof(
+    'straddling',
+    { southWest: { x: -3000, y: 0 }, northEast: { x: 3000, y: 8000 } },
+    ['eave', 'gable', 'eave', 'gable'],
+  )
+}
+
 function edgesAboveAnotherRoof(project: Pick<Project, 'floors'>, roof: Roof): readonly string[] {
   const placed = placedOf(project, roof.id)
   const joined = { placed, others: othersOf(placedRoofBodies(project), placed) }
-  return roofSceneNode(roof, project.floors[0]!, joined).edgesAboveAnotherRoof
+  const floor = project.floors.find(({ id }) => id === placed.floorId)!
+  return roofSceneNode(roof, floor, joined).edgesAboveAnotherRoof
 }
 
 /** The listed edges of each roof, by roof id, on one floor that holds the roofs in order. */
@@ -91,4 +103,26 @@ describe('the roof notice for two gables that share a line and face one way', ()
 
     expect(listed.facing).toEqual(['east'])
   })
+
+  it('still lists the gables that rise out of a roof of another floor on the same lines', () => {
+    const upper = shortGable()
+    const project = {
+      floors: [
+        sampleFloor('ground', 0, { roofs: [longGable()] }),
+        sampleFloor('upper', LOW_UPPER_ELEVATION_MM, { roofs: [upper] }),
+      ],
+    }
+
+    expect([...edgesAboveAnotherRoof(project, upper)].sort()).toEqual(['east', 'west'])
+  })
+
+  it.each<[string, Roof[]]>([
+    ['before', [straddlingGable(), longGable(), shortGable(HIGH_PLATE_MM)]],
+    ['after', [longGable(), straddlingGable(), shortGable(HIGH_PLATE_MM)]],
+  ])(
+    'lists a gable on a slope shared with a roof that has no gable on its line, listed %s the roof that has one',
+    (_order, roofs) => {
+      expect(listedEdges(roofs).short).toEqual(['west'])
+    },
+  )
 })
