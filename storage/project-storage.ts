@@ -1,5 +1,6 @@
 import type { WorkspaceDocumentStore } from './documents/document-store'
 import type { AssetCache } from './asset-cache'
+import { fileSystemMayHoldProjects, noteFileSystemUse } from './opfs/file-system-use'
 import { OpfsProjectStore } from './opfs/opfs-project-store'
 import type { DirectoryPort } from './fs/directory-port'
 import { FileSystemDirectory } from './fs/file-system-directory'
@@ -10,6 +11,8 @@ import {
   DEFAULT_PROJECT_DATABASE_NAME,
   IndexedDbProjectStore,
 } from './indexeddb/indexeddb-project-store'
+import { WorkspaceFiles } from './project-files/workspace-files'
+import type { ProjectIndex } from './project-index/project-index'
 
 /**
  * A durable project store paired with the asset cache that backs it. Resolved
@@ -68,11 +71,13 @@ async function withProjectDatabase(primary: DirectoryPort): Promise<ReachedDirec
  * DirectoryAssetCache over the same root stores asset bytes at `assets/<hash>`,
  * a sibling of the per-project folders so identical rasters deduplicate across
  * projects in the store. The projects that a start on IndexedDB left there are listed too, and
- * each stays in the database that holds it (ADR-0318).
+ * each stays in the database that holds it. The browser is marked as one that has used the file
+ * system, so that a later start that cannot reach it knows of the projects there (ADR-0318).
  */
 export async function createOpfsProjectStorage(
   root: FileSystemDirectoryHandle,
 ): Promise<ProjectStorage> {
+  noteFileSystemUse('used')
   const { directory, mayMissProjects } = await withProjectDatabase(new FileSystemDirectory(root))
   return {
     store: new OpfsProjectStore(directory, { mayMissProjects }),
@@ -89,6 +94,20 @@ export function createDefaultProjectStorage(): ProjectStorage {
   const directory = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
   return {
     store: new IndexedDbProjectStore(directory),
+    assets: new DirectoryAssetCache(directory),
+  }
+}
+
+/**
+ * The IndexedDB pair of a start whose probe of the file system failed. The store says that projects
+ * may be missing when the file system may hold some (ADR-0318).
+ */
+export async function createFallbackProjectStorage(index: ProjectIndex): Promise<ProjectStorage> {
+  const directory = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
+  const stored = new WorkspaceFiles(directory, { durable: true })
+  const mayMissProjects = await fileSystemMayHoldProjects(stored, index)
+  return {
+    store: new IndexedDbProjectStore(directory, { mayMissProjects }),
     assets: new DirectoryAssetCache(directory),
   }
 }

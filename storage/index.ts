@@ -15,7 +15,11 @@ export type { UserLibraryIndex, UserAssetMeta } from './assets/user-source'
 export { AssetRegistry } from './assets/asset-registry'
 export type { ScopedAssetSource, AssetRegistryOptions } from './assets/asset-registry'
 export type { ProjectStorage } from './project-storage'
-export { createOpfsProjectStorage, createDefaultProjectStorage } from './project-storage'
+export {
+  createOpfsProjectStorage,
+  createDefaultProjectStorage,
+  createFallbackProjectStorage,
+} from './project-storage'
 export { InMemoryProjectStore } from './in-memory-project-store'
 export { IndexedDbProjectStore } from './indexeddb/indexeddb-project-store'
 export { IndexedDbDirectory } from './indexeddb/indexeddb-directory'

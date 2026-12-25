@@ -18,8 +18,11 @@ export const DEFAULT_PROJECT_DATABASE_NAME = 'vernacular'
  * persisted.
  */
 export class IndexedDbProjectStore extends WorkspaceDocumentStore {
-  constructor(database: string | DirectoryPort = DEFAULT_PROJECT_DATABASE_NAME) {
+  constructor(
+    database: string | DirectoryPort = DEFAULT_PROJECT_DATABASE_NAME,
+    options: { mayMissProjects?: boolean } = {},
+  ) {
     const directory = typeof database === 'string' ? new IndexedDbDirectory(database) : database
-    super(new WorkspaceFiles(directory, { durable: true }))
+    super(new WorkspaceFiles(directory, { ...options, durable: true }))
   }
 }

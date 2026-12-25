@@ -44,11 +44,12 @@ function portsOver(stores: PortStores): BuiltSessionPorts {
  * The ports over the durable storage of this browser. Rejects when the storage does not resolve.
  */
 export async function createSessionPorts(): Promise<BuiltSessionPorts> {
-  const { store, assets } = await resolveProjectStorage()
+  const index = withMemoryFallback(new IndexedDbProjectIndex())
+  const { store, assets } = await resolveProjectStorage(index)
   return portsOver({
     workspace: store,
     assets,
-    index: withMemoryFallback(new IndexedDbProjectIndex()),
+    index,
   })
 }
 
