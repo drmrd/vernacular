@@ -162,7 +162,8 @@ Site settings." For a porch with steps it ends with "The steps have no risers." 
 A selected porch with a right-angled outline shows a handle at each corner and at the middle of each
 edge. A convex porch that is not a rectangle has none. An edge handle moves its edge in or out. A
 corner handle moves the two edges that meet at it. The corners stay square, and the handle snaps to
-wall faces as the tool's corners do. The porch editor defines the handles, and one plan hook that
+wall faces as the tool's corners do. A dragged edge handle also snaps to the line of a parallel side
+of the porch within the snap radius (ADR-0289). The porch editor defines the handles, and one plan hook that
 serves any element kind draws them and runs the drag (ADR-0289). A selected roof gets its handles
 the same way (#1552).
 
@@ -173,7 +174,8 @@ long as the overlap does not get larger (ADR-0289).
 
 The handles work from the keyboard. While the porch is selected, the accessible overlay has a
 button for each handle, such as "Northeast corner of Porch 1". An arrow key moves a focused
-handle 100 mm, and Shift with an arrow moves it 1000 mm. Then the live region says the size of
+handle 100 mm, and Shift with an arrow moves it 1000 mm. When the rules refuse that step, an edge
+handle goes on to the next line of a parallel side past it that they allow. Then the live region says the size of
 the porch in the units of the project, for example "Porch 6.00 m by 2.50 m". The buttons stand in
 one application element, "Handles of Porch 1", so that a screen reader passes the arrow keys to
 them, and each says what the arrow keys do.

@@ -76,6 +76,8 @@ roof would need a third copy.
 - `moveHandle(gesture, point)` gives the command that puts the handle at the point. The gesture
   holds the project as it stood when the drag began, the element reference, and the handle id. It
   may give nothing, and then nothing is sent.
+- `levelPoints(gesture, point)`, which is optional, gives the point moved onto each line of the
+  element itself that the handle can come level with.
 - `refusalSentence(gesture, point)`, which is optional, gives the reason when `moveHandle` gives
   nothing and the user should hear why.
 - `sizeSentence(project, ref)`, which is optional, gives what the live region says after a key moved
@@ -85,6 +87,8 @@ One hook in `editor/plan/`, `useElementHandles`, serves every kind. When exactly
 selected, its editor has `handles`, and Select is the active tool, the plan paints its handles with
 the endpoint handle style. In the pointer chain the hook runs ahead of the other element drags and
 the selection move. The dragged point snaps to wall faces as the corners of a drawn rectangle do.
+It also catches on a line from `levelPoints` within the snap radius, when the rules allow the point
+there and the line is at least as near as a wall face that the point snaps to.
 A press on a handle starts a gesture, and each pointer move sends the editor's command, so the 3D
 view follows the drag. A press off every handle falls through to the rest of the chain.
 `editor/plan/` names no kind.
@@ -146,12 +150,17 @@ described, through `aria-describedby` to one hidden text, as "Arrow keys move it
 more". The element has no style, so it changes neither the tab order nor the place of the buttons.
 
 An arrow key on a focused handle moves it 100 mm, and Shift with an arrow moves it 1000 mm, the steps
-of the selection nudge. The handle moves by the step exactly and does not snap. The button claims the
+of the selection nudge. The handle moves by the step exactly and does not snap. When the rules refuse
+that step, the press goes on to the next line of a parallel side past it that the rules allow. A porch
+edge handle can so fold an arm or an entry bay flat without a step that lands on the line. This note
+also explains the matching changes to the porch-views spec and the L-shaped porch spec. The button
+claims the
 keys (ADR-0155), so the element itself does not move. It leaves an arrow with Alt, Control, or
 Command to the browser.
 
 A key held down is one undo step, and each new press is another, also right after a drag of the same
-handle. A step along an edge moves no edge, and the rules can refuse a step. Neither sends a command.
+handle. A step along an edge moves no edge, and the rules can refuse a step with no such line past it.
+Neither sends a command.
 After every press the live region says the editor's size sentence, so a press that changed nothing
 says the size that still holds. A press that is refused with a sentence says that sentence in place
 of the size.

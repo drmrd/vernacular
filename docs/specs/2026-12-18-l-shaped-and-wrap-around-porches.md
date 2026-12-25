@@ -496,6 +496,8 @@ middle of each edge. A rectangle shows the eight handles of #1515. An L shows tw
 
 A drag keeps every corner square. A step that the rules refuse changes nothing: the porch stays at
 the last outline that held, as a rectangle does, and it is not moved on to the limit of the rules.
+An edge handle can still reach the line of a parallel side, which folds the arm away: a drag snaps
+to that line within the snap radius, and an arrow key goes on to it from a refused step (ADR-0289).
 So a drag cannot cross the outline over itself or squeeze an arm thinner than a pier. After each
 move the wall edges are marked again and the flights are fitted, as for a rectangle. An edge that
 the marks change from open to attached, or back, takes the default roof edge kind of its new state.
