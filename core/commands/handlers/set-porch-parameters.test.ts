@@ -40,6 +40,7 @@ const PARAMETERS: PorchParameters = {
   supports: { ...sampleSupports(), shape: 'round', pierHeight: 100 },
   railing: { height: NEW_RAILING_HEIGHT_MM },
   roof: { pitch: NEW_PITCH, overhang: NEW_OVERHANG_MM },
+  deckMaterial: 'masonry',
 }
 
 /** A porch with a name, a ledger tie, and extensions, so an edit can show what else stays. */
@@ -69,7 +70,7 @@ describe('setPorchParameters', () => {
     expect(command.description).toBe('Set porch parameters')
   })
 
-  it('replaces the six values and keeps the outline, steps, name, and extensions', () => {
+  it('replaces every parameter and keeps the outline, steps, name, and extensions', () => {
     const porch = namedPorch('porch-sample')
     const project = projectWithPorches({ ground: [porch] })
 
