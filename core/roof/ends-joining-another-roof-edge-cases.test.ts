@@ -68,6 +68,22 @@ const OUTLINE_AND_HEIGHT_PLANS: [string, Roof[], JoinedSides][] = [
       ['wing', ['south']],
     ],
   ],
+  [
+    'none for a side whose other end lies on the main eave, below the plate of the wing',
+    [mainRoof(), raised(hip('wing', [3000, 0, 14000, 3000]), 300)],
+    [
+      ['roof-sample', []],
+      ['wing', []],
+    ],
+  ],
+  [
+    'found for an end within the outline tolerance but just past the far eave',
+    [mainRoof(), hip('wing', [3000, -0.5, 7000, 10000])],
+    [
+      ['roof-sample', []],
+      ['wing', ['south']],
+    ],
+  ],
 ]
 
 const GABLE_TRIAL_PLANS: [string, Roof[], JoinedSides][] = [
