@@ -139,15 +139,22 @@ function gableEavePair(outline: readonly RoofEdge[], joinedEnds: ReadonlySet<str
   )
 }
 
+function gableKindsWithEavesOn(
+  outline: readonly RoofEdge[],
+  eavePair: number,
+  joinedEnds: ReadonlySet<string>,
+): Record<string, RoofEdgeKind> {
+  return kindsOfFreeEdges(outline, (index, edge) =>
+    pairOf(index) === eavePair || joinedEnds.has(edge.id) ? 'eave' : 'gable',
+  )
+}
+
 function gableKinds(
   outline: readonly RoofEdge[],
   joinedEnds: ReadonlySet<string>,
 ): Record<string, RoofEdgeKind> {
   if (outline.length !== FOUR_EDGES) throw new Error('A gable roof needs an outline of four edges')
-  const eavePair = gableEavePair(outline, joinedEnds)
-  return kindsOfFreeEdges(outline, (index, edge) =>
-    pairOf(index) === eavePair || joinedEnds.has(edge.id) ? 'eave' : 'gable',
-  )
+  return gableKindsWithEavesOn(outline, gableEavePair(outline, joinedEnds), joinedEnds)
 }
 
 function sumOf(values: readonly number[]): number {
@@ -233,9 +240,9 @@ function nextFreeIndex(outline: readonly RoofEdge[], from: number): number {
 }
 
 /**
- * The edge kinds after 'Turn ridge': a gable roof swaps its eaves and gables but keeps an eave on
- * each joined end, a shed roof moves its eave to the next edge that is not abutting, and any other
- * roof is returned unchanged. So is a gable roof that the turn would leave without a gable.
+ * The edge kinds after 'Turn ridge'. A gable roof swaps its eaves and gables but keeps an eave on
+ * each joined end. A shed roof moves its eave to the next edge that is not abutting. Any other roof
+ * is returned unchanged, and so is a gable roof whose turn would leave no gable.
  */
 export function edgeKindsWithRidgeTurned(
   outline: readonly RoofEdge[],
@@ -244,9 +251,7 @@ export function edgeKindsWithRidgeTurned(
   const form = roofFormOf(outline, joinedEnds)
   if (form === 'gable' && countOf(outline, 'abutting') === 0) {
     const eavePair = pairOf(outline.findIndex((edge) => edge.kind === 'gable'))
-    const turnedKinds = kindsByIndex(outline, (edge, index) =>
-      pairOf(index) === eavePair || joinedEnds.has(edge.id) ? 'eave' : 'gable',
-    )
+    const turnedKinds = gableKindsWithEavesOn(outline, eavePair, joinedEnds)
     if (Object.values(turnedKinds).includes('gable')) return turnedKinds
   }
   if (form === 'shed') {
