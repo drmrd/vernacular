@@ -4,6 +4,7 @@ import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 import {
   linePath,
   colorFromHex,
+  exteriorRegionRef,
   planToWorld,
   type FurnitureSceneNode,
   type RoomSceneNode,
@@ -13,7 +14,7 @@ import { createPerceivedColorStore } from '../perceived-color/perceived-color-st
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
-import { CANVAS_CENTER, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
+import { CANVAS_CENTER, centerClick, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
@@ -286,5 +287,53 @@ describe('commitSelectionAt on a junction fill and on empty space', () => {
 
     expect(session.selection.getSelectedIds()).toEqual(new Set())
     expect(session.surfaceSelection.getActiveSurface()).toEqual(LEFT_FACE)
+  })
+})
+
+/** A click whose pick gives the far wall and `surface`, as a click on that face of it does. */
+function clickOnFarWall(surface: SurfaceRef) {
+  const selection = createSelectionStore()
+  const surfaceSelection = createSurfaceSelectionStore()
+  const perceivedColor = createPerceivedColorStore()
+  const run = (): void =>
+    commitSelectionAt(centerClick(), {
+      domElement: stubCanvas(),
+      camera: lookingDownAt(CLEAR_SPOT),
+      raycaster: new Raycaster(),
+      pick: () => ({ element: elementRefOf('wall:far'), surface }),
+      selection,
+      surfaceSelection,
+      perceivedColor,
+    })
+  return { selection, surfaceSelection, perceivedColor, run }
+}
+
+describe('commitSelectionAt on an outdoor face of a wall', () => {
+  it.each([
+    { when: 'on the first click', selected: [] },
+    { when: 'on a click on the already selected wall', selected: ['wall:far'] },
+  ])('makes the whole side active and samples it, $when', ({ selected }) => {
+    const session = clickOnFarWall(exteriorRegionRef('far', 'left'))
+    for (const key of selected) session.selection.select(elementRefOf(key))
+
+    session.run()
+
+    expect(session.surfaceSelection.getActiveSurface()).toEqual(LEFT_FACE)
+    expect(session.perceivedColor.getRequest()).toEqual({ surface: LEFT_FACE, ndc: CENTRE_NDC })
+  })
+
+  it('keeps a region of a wall face that is not the outdoor one', () => {
+    const lowerBand: SurfaceRef = {
+      kind: 'wall-face',
+      wallId: 'far',
+      side: 'left',
+      region: 'wainscot',
+    }
+    const session = clickOnFarWall(lowerBand)
+
+    session.run()
+
+    expect(session.surfaceSelection.getActiveSurface()).toEqual(lowerBand)
+    expect(session.perceivedColor.getRequest()).toEqual({ surface: lowerBand, ndc: CENTRE_NDC })
   })
 })
