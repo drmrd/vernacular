@@ -242,13 +242,13 @@ export function walkBlurHandler({ input }: WalkSession): () => void {
 }
 
 // The static collision inputs for the active floor: its walls and openings, the
-// precomputed furniture perimeter segments, and the walker's radius. The per-frame
+// precomputed furniture and chimney perimeter segments, and the walker's radius. The per-frame
 // step combines these with the live open-door set to build the collision world, so
 // these need rebuild only when the scene graph or active floor changes.
 export interface WalkCollisionInputs {
   walls: readonly WallSceneNode[]
   openings: readonly OpeningSceneNode[]
-  furnitureSegments: WallSegment[]
+  solidSegments: WallSegment[]
   radius: number
   /** The active floor's elevation, in millimeters; 0 when no floor is active. */
   floorElevationMm: number
@@ -262,16 +262,19 @@ export interface WalkFrameContext extends WalkRefs {
 }
 
 // Builds this frame's collision world from the static inputs and the open doors, pruned
-// again here as a defense (the follow in useOpeningMotionRefs is the source): passable openings cut gaps in their host walls and furniture footprints always
-// block. passableDoorIds decides what counts as passable, which is open doors plus
-// leafless doorways that have nothing to open; shut doors and windows stay solid.
+// again here as a defense (the follow in useOpeningMotionRefs is the source): passable
+// openings cut gaps in their host walls and solid footprints always block.
+// passableDoorIds decides what counts as passable, which is open doors plus leafless
+// doorways that have nothing to open; shut doors and windows stay solid. The walls come
+// last, because a later segment corrects an earlier one: a piece or a stack near a wall
+// must not push the walker through that wall.
 function frameCollisionWorld(ctx: WalkFrameContext): WalkCollisionWorld {
-  const { walls, openings, furnitureSegments, radius } = ctx.collisionInputs
+  const { walls, openings, solidSegments, radius } = ctx.collisionInputs
   // A defense: covers a state the follow has not yet reached after a retype.
   const openParts = keepOpenPartsOfTypes(ctx.interaction.current.openParts, openings)
   const passable = passableDoorIds(openings, openOpeningIds(openParts))
   return {
-    segments: [...wallSegmentsForWalk(walls, openings, passable), ...furnitureSegments],
+    segments: [...solidSegments, ...wallSegmentsForWalk(walls, openings, passable)],
     radius,
   }
 }

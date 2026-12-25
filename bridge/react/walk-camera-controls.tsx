@@ -2,7 +2,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import {
   accumulatePointerLook,
+  chimneyKind,
+  chimneySegmentsForWalk,
   furnitureSegmentsForWalk,
+  nodesOf,
   sceneGraphForFloor,
   type OpenParts,
   type WalkInput,
@@ -94,7 +97,10 @@ function useWalkCollisionInputs(): WalkCollisionInputs {
     return {
       walls: graph.walls,
       openings: graph.openings,
-      furnitureSegments: furnitureSegmentsForWalk(graph.furniture),
+      solidSegments: [
+        ...furnitureSegmentsForWalk(graph.furniture),
+        ...chimneySegmentsForWalk(nodesOf(graph, chimneyKind)),
+      ],
       radius: WALK_RADIUS_MM,
       floorElevationMm: walkFloorElevationMm(graph),
     }

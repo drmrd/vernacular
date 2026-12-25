@@ -2,6 +2,7 @@ import { WALK_CONTACT_MM } from '../geometry/tolerance'
 import { pathEnd, pathLength, pathStart } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import { openingKindOfType, openingTypeHasFill } from '../registries/opening-kind'
+import type { ChimneySceneNode } from './chimney-scene-node'
 import { effectiveWallThickness } from './construction-profile'
 import { openingPlanEnds } from './opening-span-ends'
 import { planToWorld } from './plan-to-world'
@@ -14,6 +15,9 @@ import {
 
 /** Clear height above the floor, in millimeters, that a piece's underside must reach for the walker to pass under it. */
 const WALK_HEADROOM_MM = 2000
+
+/** Highest top above the floor, in millimeters, that the walker steps over: about one stair riser. */
+export const WALK_STEP_HEIGHT_MM = 200
 
 /**
  * A point in the world horizontal plane (X, Z), in millimeters. Walk collision
@@ -307,8 +311,13 @@ export function passableDoorIds(
   return passable
 }
 
+/** Whether a body from `bottom` to `top`, in millimeters above the floor, stands in the walker's way. */
+function blocksWalker(bottom: number, top: number): boolean {
+  return bottom < WALK_HEADROOM_MM && top > WALK_STEP_HEIGHT_MM
+}
+
 /** The four perimeter segments of a footprint, traced as a closed loop. */
-function footprintSegments(corners: FurnitureSceneNode['footprintCorners']): WallSegment[] {
+function footprintSegments(corners: readonly [Point, Point, Point, Point]): WallSegment[] {
   const [first, second, third, fourth] = corners
   return [
     { start: planPointToPlanar(first), end: planPointToPlanar(second) },
@@ -322,11 +331,19 @@ function footprintSegments(corners: FurnitureSceneNode['footprintCorners']): Wal
  * Builds the collision segments a walker is blocked by from furniture footprints.
  * Each piece contributes the four perimeter segments of its footprint as a closed
  * loop, so the walker cannot step into a piece of furniture from any side. A piece
- * raised to the headroom or above contributes none, so the walker passes under it. Plan x
- * maps to world X and plan north to world -Z, matching the wall mapping.
+ * raised to the headroom or above contributes none, so the walker passes under it, and
+ * neither does a piece no higher than a step, such as a rug. Plan x maps to world X and
+ * plan north to world -Z, matching the wall mapping.
  */
 export function furnitureSegmentsForWalk(furniture: readonly FurnitureSceneNode[]): WallSegment[] {
   return furniture
-    .filter((node) => node.elevationZ < WALK_HEADROOM_MM)
+    .filter((node) => blocksWalker(node.elevationZ, node.elevationZ + node.height))
     .flatMap((node) => footprintSegments(node.footprintCorners))
+}
+
+/** The footprint perimeters of the chimney stacks in the walker's way, by the rule for furniture. */
+export function chimneySegmentsForWalk(chimneys: readonly ChimneySceneNode[]): WallSegment[] {
+  return chimneys
+    .filter((node) => blocksWalker(node.bottom, node.top))
+    .flatMap((node) => footprintSegments(node.corners))
 }

@@ -735,6 +735,8 @@ export {
 } from './scene/walk-camera'
 export type { PlanarPoint, WallSegment, WalkCollisionWorld } from './scene/walk-collision'
 export {
+  WALK_STEP_HEIGHT_MM,
+  chimneySegmentsForWalk,
   furnitureSegmentsForWalk,
   passableDoorIds,
   resolveWalkCollision,
