@@ -74,7 +74,7 @@ function checkProfile(roof: Roof): void {
   }
 }
 
-function checkGutterSize({ width, depth }: RoofGutter): void {
+export function checkGutterSize({ width, depth }: RoofGutter): void {
   checkNumber(width, (value) => value > 0 && value <= MAXIMUM_GUTTER_WIDTH_MM, {
     rule: 'roof/gutter-width',
     message: `Gutter width must be above 0 and at most ${MAXIMUM_GUTTER_WIDTH_MM} mm`,

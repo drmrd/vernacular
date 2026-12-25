@@ -85,6 +85,8 @@ type PorchRuleName =
   | 'porch/outline-crossing'
   | 'porch/outline-square-corners'
   | 'porch/roof-side-kind'
+  | 'porch/roof-gutters-empty'
+  | 'porch/no-such-roof-side'
   | 'porch/roof-cover'
   | 'porch/supported-extent'
 

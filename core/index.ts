@@ -424,6 +424,7 @@ export type {
   SetPorchOutlineParams,
   SetPorchParametersParams,
   SetPorchRoofFormParams,
+  SetPorchRoofGuttersParams,
   SetPorchStepsParams,
 } from './commands/handlers/porch-commands'
 export {
@@ -434,6 +435,7 @@ export {
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
   SET_PORCH_ROOF_FORM,
+  SET_PORCH_ROOF_GUTTERS,
   SET_PORCH_STEPS,
   addPorch,
   addPorchSteps,
@@ -443,6 +445,7 @@ export {
   setPorchOutlineAndSteps,
   setPorchParameters,
   setPorchRoofForm,
+  setPorchRoofGutters,
   setPorchSteps,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
@@ -1664,6 +1667,7 @@ export type { PorchGeometry } from './porch/porch-geometry'
 export { derivePorchGeometry } from './porch/porch-geometry'
 export type { PorchRailingRun } from './porch/porch-railing'
 export { porchRailing } from './porch/porch-railing'
+export { porchGutterSides, porchWithGutters } from './porch/porch-gutters'
 export { porchRoof } from './porch/porch-roof'
 export type { PorchRoofSide } from './porch/porch-roof-bodies'
 export { porchRoofBodies, porchRoofSides } from './porch/porch-roof-bodies'

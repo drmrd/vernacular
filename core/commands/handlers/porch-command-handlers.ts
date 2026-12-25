@@ -3,6 +3,8 @@ import { requireRule } from '../../model/require-rule'
 import { requireNoPorchIdTaken } from '../../model/taken-ids'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
+import { porchWithGutters, roofSidesOfOutline, withoutPorchGutter } from '../../porch/porch-gutters'
+import { isOpenEave } from '../../porch/porch-roof'
 import { woundStoredPorch } from '../../porch/porch-winding'
 import {
   checkedPorch,
@@ -12,6 +14,7 @@ import {
   porchWithSteps,
   requirePierBelowBeam,
 } from '../../porch/porch-rules'
+import { checkGutterSize } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -23,6 +26,7 @@ import {
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
   SET_PORCH_ROOF_FORM,
+  SET_PORCH_ROOF_GUTTERS,
   SET_PORCH_STEPS,
   type AddPorchParams,
   type AddPorchStepsParams,
@@ -31,6 +35,7 @@ import {
   type SetPorchOutlineParams,
   type SetPorchParametersParams,
   type SetPorchRoofFormParams,
+  type SetPorchRoofGuttersParams,
   type SetPorchStepsParams,
   type PorchCommands,
 } from './porch-commands'
@@ -121,6 +126,46 @@ const setPorchRoofFormHandler: CommandHandler<Project, SetPorchRoofFormParams> =
   },
 }
 
+// The size is checked here too, because a porch whose roof is off has no roof body to check it.
+function checkGuttersOfSides(porch: Porch, gutters: SetPorchRoofGuttersParams['gutters']): void {
+  const sides = roofSidesOfOutline(porch)
+  for (const [sideId, gutter] of Object.entries(gutters)) {
+    const side = sides.find(({ edgeIds }) => edgeIds[0] === sideId)
+    requireRule(
+      side !== undefined,
+      'porch/no-such-roof-side',
+      `Porch ${porch.id} has no roof side ${sideId}`,
+    )
+    if (gutter === null) continue
+    requireRule(side?.kind === 'eave', 'roof/gutter-on-eave', 'Only an eave can have a gutter')
+    checkGutterSize(gutter)
+  }
+}
+
+function withoutStrayGutters(porch: Porch): Porch {
+  return {
+    ...porch,
+    outline: porch.outline.map((edge) => (isOpenEave(edge) ? edge : withoutPorchGutter(edge))),
+  }
+}
+
+// Stray gutters go after the write, which also gives the gutter to a later edge of the side that is
+// no eave.
+const setPorchRoofGuttersHandler: CommandHandler<Project, SetPorchRoofGuttersParams> = {
+  apply(state, params) {
+    const { gutters } = params
+    replacePorchOnFloor(state, params, (porch) => {
+      requireRule(
+        Object.keys(gutters).length > 0,
+        'porch/roof-gutters-empty',
+        'A set-porch-roof-gutters command needs a roof side',
+      )
+      checkGuttersOfSides(porch, gutters)
+      return checkedPorch(withoutStrayGutters(porchWithGutters(porch, gutters)))
+    })
+  },
+}
+
 const setPorchStepsHandler: CommandHandler<Project, SetPorchStepsParams> = {
   apply(state, params) {
     replacePorchOnFloor(state, params, (porch) => porchWithSteps(porch, params.steps))
@@ -168,5 +213,6 @@ export function registerPorchCommands(registry: CommandRegistrar<Project, PorchC
   registry.register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
   registry.register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
   registry.register(SET_PORCH_ROOF_FORM, setPorchRoofFormHandler)
+  registry.register(SET_PORCH_ROOF_GUTTERS, setPorchRoofGuttersHandler)
   registry.register(SET_PORCH_STEPS, setPorchStepsHandler)
 }
