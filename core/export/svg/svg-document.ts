@@ -17,9 +17,37 @@ interface Replacement {
   to: string
 }
 
-/** Apply an ordered list of literal replacements to a string. */
+/** Control characters below this code point are forbidden, apart from the whitespace ones. */
+const FIRST_PRINTABLE_CODE_POINT = 0x20
+const XML_WHITESPACE_CONTROLS: ReadonlySet<string> = new Set(['\t', '\n', '\r'])
+const FIRST_SURROGATE = 0xd800
+const LAST_SURROGATE = 0xdfff
+const BYTE_ORDER_NONCHARACTER = 0xfffe
+const LAST_BASIC_PLANE_CODE_POINT = 0xffff
+const NONCHARACTERS: ReadonlySet<number> = new Set([
+  BYTE_ORDER_NONCHARACTER,
+  LAST_BASIC_PLANE_CODE_POINT,
+])
+
+/** Whether XML 1.0 forbids the character, which no entity reference can work around. */
+function isForbiddenInXml(character: string): boolean {
+  const codePoint = character.codePointAt(0) ?? 0
+  if (codePoint < FIRST_PRINTABLE_CODE_POINT) return !XML_WHITESPACE_CONTROLS.has(character)
+  // Iteration joins a surrogate pair into one code point, so only a lone surrogate is in range.
+  const isLoneSurrogate = codePoint >= FIRST_SURROGATE && codePoint <= LAST_SURROGATE
+  return isLoneSurrogate || NONCHARACTERS.has(codePoint)
+}
+
+function spaceForbiddenCharacters(value: string): string {
+  return Array.from(value, (character) => (isForbiddenInXml(character) ? ' ' : character)).join('')
+}
+
+/** Apply an ordered list of literal replacements to a string XML can hold. */
 function escapeWith(value: string, replacements: readonly Replacement[]): string {
-  return replacements.reduce((escaped, { from, to }) => escaped.split(from).join(to), value)
+  return replacements.reduce(
+    (escaped, { from, to }) => escaped.split(from).join(to),
+    spaceForbiddenCharacters(value),
+  )
 }
 
 const TEXT_REPLACEMENTS: readonly Replacement[] = [
