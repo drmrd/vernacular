@@ -59,6 +59,7 @@ function placeViewport(view: ViewportValue | undefined): ViewportValue {
 
 function wallQueries(session: EditorSession) {
   return {
+    session,
     walls(): readonly Wall[] {
       return session.getProject().floors[0]?.walls ?? []
     },
@@ -126,8 +127,8 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
 }
 
 /** Presses a key and reports whether the window listeners left it unclaimed. */
-export function press(key: string): boolean {
-  return fireEvent.keyDown(window, { key })
+export function press(key: string, init: KeyboardEventInit = {}): boolean {
+  return fireEvent.keyDown(window, { ...init, key })
 }
 
 export function announcementRegion(): HTMLElement {

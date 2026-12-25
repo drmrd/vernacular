@@ -1,0 +1,94 @@
+import { act, cleanup } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import {
+  createWall,
+  deriveFloorPlanGeometry,
+  roomTarget,
+  setRoomName,
+  type Project,
+  type Wall,
+} from '../../core'
+import { mountPlan, point, press } from './plan-view-wall-test-support'
+
+const ROOM_WIDTH_MM = 3000
+const ROOM_HALF_DEPTH_MM = 1500
+const WALL_LENGTH_MM = 1000
+const UNDO = { ctrlKey: true }
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+function mountOn(walls: Wall[]) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  return mountPlan(walls)
+}
+
+function xSpans(plan: ReturnType<typeof mountOn>): number[][] {
+  return plan.walls().map((wall) => [Math.round(wall.start.x), Math.round(wall.end.x)])
+}
+
+function roomsOf(project: Readonly<Project>) {
+  const [ground] = project.floors
+  return deriveFloorPlanGeometry(ground!, { records: project.roomRecords }).rooms
+}
+
+/** A closed room that a wall along the line the pointer clicks on would split. */
+function roomWalls(): Wall[] {
+  const corners = [
+    point(0, -ROOM_HALF_DEPTH_MM),
+    point(ROOM_WIDTH_MM, -ROOM_HALF_DEPTH_MM),
+    point(ROOM_WIDTH_MM, ROOM_HALF_DEPTH_MM),
+    point(0, ROOM_HALF_DEPTH_MM),
+  ]
+  return corners.map((start, index) =>
+    createWall(start, corners[(index + 1) % corners.length]!, { id: `room-${index}` }),
+  )
+}
+
+it('draws on from the corner beneath after the undo key took a wall away', () => {
+  const plan = mountOn([])
+  for (const corner of [0, 1, 2]) plan.clickAt(corner * WALL_LENGTH_MM)
+
+  press('z', UNDO)
+  plan.clickAt(3 * WALL_LENGTH_MM)
+
+  expect(xSpans(plan)).toEqual([
+    [0, WALL_LENGTH_MM],
+    [WALL_LENGTH_MM, 3 * WALL_LENGTH_MM],
+  ])
+})
+
+it('takes a split room back with Backspace, name included, and the undo key splits it again', () => {
+  const plan = mountOn(roomWalls())
+  const { session } = plan
+  const target = roomTarget(roomsOf(session.getProject())[0]!)
+  act(() => void session.dispatch(setRoomName(target, 'Pantry')))
+  const before = structuredClone(session.getProject())
+  plan.clickAt(0)
+  plan.clickAt(ROOM_WIDTH_MM)
+  const after = structuredClone(session.getProject())
+  expect(roomsOf(after)).toHaveLength(2)
+
+  press('Backspace')
+  expect(session.getProject()).toStrictEqual(before)
+  press('z', UNDO)
+
+  expect(session.getProject()).toStrictEqual(after)
+})
+
+it('takes back a wall for each repeat of a held Backspace, and undo brings them back singly', () => {
+  const plan = mountOn([])
+  for (const corner of [0, 1, 2, 3]) plan.clickAt(corner * WALL_LENGTH_MM)
+
+  press('Backspace')
+  press('Backspace', { repeat: true })
+  press('Backspace', { repeat: true })
+  expect(plan.walls()).toHaveLength(0)
+
+  for (const count of [1, 2, 3]) {
+    press('z', UNDO)
+    expect(plan.walls()).toHaveLength(count)
+  }
+})
