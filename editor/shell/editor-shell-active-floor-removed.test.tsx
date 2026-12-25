@@ -9,6 +9,7 @@ import { ceilingField } from './floor-heights-test-support'
 
 const REMOVED_MESSAGE = 'The floor you were on was removed. Now showing Ground.'
 const SEVEN_FEET_MM = 2133.6
+const STORY_MM = 3000
 
 /** What the alert and status regions of the page hold, which is what a screen reader is told. */
 function toldToTheUser(): string {
@@ -25,6 +26,8 @@ function releaseFocus() {
 
 /**
  * The shell with a ground floor wall on the clipboard, on the last of the floors added above it.
+ * Each floor is a story above the one before, as "Add floor" places it: floors at one elevation
+ * would tie for the place of a removed one.
  */
 async function renderOnTheLastAddedFloor(...names: string[]) {
   const user = userEvent.setup()
@@ -36,7 +39,9 @@ async function renderOnTheLastAddedFloor(...names: string[]) {
   })
   await user.keyboard('{Control>}c{/Control}')
   act(() => {
-    for (const name of names) session.dispatch(addFloor(name))
+    names.forEach((name, index) => {
+      session.dispatch(addFloor(name, { elevation: (index + 1) * STORY_MM }))
+    })
   })
   const lastTab = floorTab(new RegExp(names.at(-1)!))
   await user.click(lastTab)
