@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createFloor } from '../model/factories'
-import type { Floor, Point } from '../model/types'
+import type { Floor } from '../model/types'
 import { wrapAroundPorch } from '../porch/porch-inside-corner-samples-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
 import { crossGableRoof, mainRoof, oneStory } from '../roof/joined-roof-samples-test-support'
-import { atHeight, type RoofPoint } from '../roof/roof-body'
 import { gutteredHipRoof } from '../roof/roof-gutter-samples-test-support'
 import { GABLE_KINDS, HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
 import {
@@ -18,10 +17,15 @@ import { projectOf } from './overlapping-roof-bodies-test-support'
 import { roofOfPorchBeside } from './porch-roof-node-test-support'
 import { porchSceneNode } from './porch-scene-node'
 import { roofKind } from './roof-kind'
+import {
+  coverOf,
+  drawnRoofing,
+  heightsOver,
+  keysOf,
+  troughFloors,
+} from './roof-wall-cover-test-support'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
 import { deriveSceneGraph } from './scene-graph'
-
-type Cover = readonly (readonly RoofPoint[])[]
 
 const UPPER_ELEVATION_MM = 3000
 const CEILING_MM = 2700
@@ -32,55 +36,6 @@ function floorAt(elevation: number, defaultCeilingHeight: number): Floor {
 }
 
 const upperFloor = floorAt(UPPER_ELEVATION_MM, CEILING_MM)
-
-function coverOf(node: RoofSceneNode | undefined): Cover {
-  if (node?.wallCover === undefined) throw new Error(`no wall cover on ${node?.id ?? 'no node'}`)
-  return node.wallCover
-}
-
-function drawnRoofing(node: RoofSceneNode): Cover {
-  return node.planes.flatMap((plane) => plane.pieces)
-}
-
-function troughFloors(node: RoofSceneNode): Cover {
-  return node.gutters.floors.map((floor) =>
-    floor.corners.map((corner) => atHeight(corner, floor.height)),
-  )
-}
-
-/** The same text for the same pieces, whatever the order of the pieces or of their corners. */
-function keysOf(pieces: Cover): string[] {
-  return pieces
-    .map((piece) =>
-      piece
-        .map(({ x, y, height }) => `${x},${y},${height}`)
-        .sort()
-        .join(' '),
-    )
-    .sort()
-}
-
-function holds(piece: readonly RoofPoint[], { x, y }: Point): boolean {
-  const turns = piece.map((from, index) => {
-    const to = piece[(index + 1) % piece.length] as RoofPoint
-    return (to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x)
-  })
-  return turns.every((turn) => turn > 0) || turns.every((turn) => turn < 0)
-}
-
-/** The height at the point of the plane through three corners of a piece. */
-function heightIn(piece: readonly RoofPoint[], { x, y }: Point): number {
-  const [a, b, c] = piece as [RoofPoint, RoofPoint, RoofPoint]
-  const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-  const u = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / area
-  const v = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / area
-  return Math.round(a.height + u * (b.height - a.height) + v * (c.height - a.height))
-}
-
-/** One height for each piece of the cover that lies over the point. */
-function heightsOver(cover: Cover, point: Point): number[] {
-  return cover.filter((piece) => holds(piece, point)).map((piece) => heightIn(piece, point))
-}
 
 describe('the wall cover of a roof node', () => {
   it.each([
