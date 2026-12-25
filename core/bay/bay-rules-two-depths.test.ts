@@ -237,3 +237,38 @@ describe('a stored bay that already breaks a rule of its second depth', () => {
     expect(project).toEqual(before)
   })
 })
+
+/** Far less than a user can type: the noise that a solved depth carries. */
+const ROUNDING_MM = 1e-9
+/** The end depth that puts the front of the box 600 deep at 30 degrees to the wall. */
+const END_DEPTH_AT_30_DEGREES = 600 + 1800 * Math.tan(Math.PI / 6)
+
+describe('a bay at a limit but for the rounding of a computed depth', () => {
+  const equalDepths = { sideAngle: 15, width: 4000, depth: 300, endDepth: 300.00000000000006 }
+
+  it.each([
+    { limit: 'the least turn at a front corner', bay: southBay(equalDepths) },
+    { limit: 'the least depth at the end side', bay: box(150, 150 - ROUNDING_MM) },
+    { limit: 'the least depth at the start side', bay: box(150 - ROUNDING_MM, 150) },
+    { limit: 'the greatest front angle', bay: box(600, END_DEPTH_AT_30_DEGREES + ROUNDING_MM) },
+  ])('is accepted at $limit', ({ bay }) => {
+    expect(refusal(bay)).toBeUndefined()
+  })
+})
+
+describe('a stored bay with one side already too shallow', () => {
+  it.each([
+    { good: 'start', depth: 600, endDepth: 100, change: { depth: 120 } },
+    { good: 'end', depth: 100, endDepth: 600, change: { endDepth: 120 } },
+  ])('may not make the $good side too shallow as well', ({ depth, endDepth, change }) => {
+    const stored = sampleBoxBay({ depth, endDepth, facets: [] })
+    const { project, dispatcher } = dispatcherWith(stored)
+    const before = structuredClone(project)
+
+    const rejection = refusalOf(dispatcher, setBay(GROUND_FLOOR_ID, 'bay-1', change))
+
+    expect(rejection.rule).toBe('bay/depth')
+    expectMessage(rejection, BAY_MESSAGES.depthTooSmall)
+    expect(project).toEqual(before)
+  })
+})
