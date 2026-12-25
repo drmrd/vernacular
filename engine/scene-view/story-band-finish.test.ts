@@ -20,6 +20,7 @@ import { LOWER, UPPER } from '../../core/scene/sides-over-ceiling-test-support'
 import {
   ABOVE_THE_FLOOR_MM,
   FACET_SIGHTS,
+  FACET_WALL_IDS,
   IN_THE_BAND_MM,
   IN_THE_ORIEL_BAND_MM,
   SIDES_OF_ONE_ROOM,
@@ -49,7 +50,6 @@ const YELLOW = '#ccaa22'
 
 const STORY: SurfaceRef = { kind: 'story-exterior', floorId: UPPER }
 const STORY_BELOW: SurfaceRef = { kind: 'story-exterior', floorId: LOWER }
-const BAY_WALLS = ['bay:bay-1:facet:0', 'bay:bay-1:facet:1', 'bay:bay-1:facet:2']
 
 const FIRST = {
   x: 750,
@@ -144,7 +144,7 @@ describe('the pattern on the band', () => {
 
   it.each(FACET_SIGHTS)('runs on from $facet of a bay', ({ sight }) => {
     const images = imageOn(
-      BAY_WALLS.flatMap((wall) => [faceOf(wall, 'left'), faceOf(wall, 'right')]),
+      FACET_WALL_IDS.flatMap((wall) => [faceOf(wall, 'left'), faceOf(wall, 'right')]),
       new THREE.Texture(),
     )
     const { root } = sceneOfHouse(houseWithOriel(), withPaintEntries(images))
