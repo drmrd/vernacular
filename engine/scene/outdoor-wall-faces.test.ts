@@ -20,6 +20,7 @@ import {
 import {
   STORY,
   cladWalls,
+  clicked,
   eastward,
   houseWithSouthTurned,
   northward,
@@ -33,7 +34,6 @@ import {
 } from './outdoor-wall-faces-test-support'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { buildFloorWalls } from './wall-builder'
-import { surfaceTableOf } from './wall-surface-table'
 import { worldAt } from './wall-winding-test-support'
 
 const faceOf = (wallId: string, side: 'left' | 'right'): SurfaceRef => ({
@@ -217,21 +217,22 @@ describe('a partition stub and a free-standing wall in a room', () => {
   })
 })
 
+const OVER_THE_HEAD_MM = 2400
+/** Starts inside the bay, past its front wall, to see the outer face of the band. */
+const FROM_THE_BAY: Look = {
+  from: { x: 4000, y: -300 },
+  toward: { x: 0, y: 1 },
+  height: OVER_THE_HEAD_MM,
+}
+
 describe('the band over a bay', () => {
   it('draws the whole side on both faces, between clad pieces of its wall', () => {
     const floor = houseFloor([southBay({ headHeight: 2200 })])
     const group = cladWalls(floor, { paint: paintOn(STORY) })
-    const overTheHead = 2400
-    // Start inside the bay, past its front wall, to see the outer face of the band.
-    const fromTheBay: Look = {
-      from: { x: 4000, y: -300 },
-      toward: { x: 0, y: 1 },
-      height: overTheHead,
-    }
 
     expect(seen(group, OUTSIDE_SOUTH).material).toBe(drawsOn('south', 'right', STORY))
-    expect(seen(group, fromTheBay).material).toBe(drawsOn('south', 'right'))
-    expect(seen(group, southward(4000, HALF_WALL_MM, overTheHead)).material).toBe(
+    expect(seen(group, FROM_THE_BAY).material).toBe(drawsOn('south', 'right'))
+    expect(seen(group, southward(4000, HALF_WALL_MM, OVER_THE_HEAD_MM)).material).toBe(
       drawsOn('south', 'left'),
     )
   })
@@ -268,19 +269,62 @@ describe('a tee on a clad wall', () => {
   })
 })
 
-describe('the address of a face of a clad house', () => {
-  it('still gives the whole side for every face', () => {
-    const group = cladWalls(houseFloor(), { paint: paintOn(STORY) })
+describe.each(SOUTH_WALLS)('a click on a house wall $drawn', ({ floor, out, room }) => {
+  it.each([
+    ['nothing is painted', []],
+    ['the story entry draws it', [STORY]],
+    ['the side entry draws it', [faceOf('south', out)]],
+  ])('picks the outdoor face of the wall when %s', (_, entries) => {
+    const group = cladWalls(floor, { paint: paintOn(...entries) })
 
-    const outside = seen(group, OUTSIDE_SOUTH)
-    const addresses = group.children.flatMap((mesh) => surfaceTableOf(mesh) ?? [])
+    expect(clicked(group, OUTSIDE_SOUTH).surface).toEqual(exteriorRegionRef('south', out))
+  })
 
-    expect(outside.material).toBe(drawsOn('south', 'right', STORY))
-    expect(outside.address).toEqual(faceOf('south', 'right'))
-    for (const address of addresses.filter((ref) => ref !== null)) {
-      expect(address).toMatchObject({ kind: 'wall-face' })
-      expect(address).not.toHaveProperty('region')
-    }
+  it('picks the whole side of the wall on its room face', () => {
+    const group = cladWalls(floor, { paint: paintOn(STORY) })
+
+    expect(clicked(group, INSIDE_SOUTH).surface).toEqual(faceOf('south', room))
+  })
+})
+
+describe('a click beside, above, and below a door and a window', () => {
+  it.each(AROUND_THE_OPENINGS)('picks the outdoor face $place', ({ x, height }) => {
+    const group = cladWalls(houseWithOpenings())
+
+    const picked = clicked(group, northward(x, -HALF_WALL_MM, height))
+
+    expect(picked.surface).toEqual(exteriorRegionRef('south', 'right'))
+  })
+})
+
+describe('a click along a wall with a neighbor room on part of its side', () => {
+  const picked = (look: Look) => clicked(cladWalls(houseWithNeighbor()), look).surface
+
+  it.each([250, 4250])('picks the outdoor face beside the neighbor, at y %i', (y) => {
+    expect(picked(westward(EAST_MM + HALF_WALL_MM, y))).toEqual(exteriorRegionRef('east', 'right'))
+  })
+
+  it('picks the whole side from both rooms where the wall stands between them', () => {
+    expect(picked(westward(EAST_MM + HALF_WALL_MM, 1500))).toEqual(faceOf('east', 'right'))
+    expect(picked(eastward(EAST_MM - HALF_WALL_MM, 1500))).toEqual(faceOf('east', 'left'))
+  })
+})
+
+describe('a click on a wall that stands inside a room', () => {
+  it.each(INNER_FACES)('picks the whole side of the %s on its %s face', (wallId, side, look) => {
+    const group = cladWalls(houseWithInnerWalls())
+
+    expect(clicked(group, look).surface).toEqual(faceOf(wallId, side))
+  })
+})
+
+describe('a click on the band over a bay', () => {
+  it('picks the whole side from the bay and from the room', () => {
+    const group = cladWalls(houseFloor([southBay({ headHeight: 2200 })]))
+    const picked = (look: Look) => clicked(group, look).surface
+
+    expect(picked(FROM_THE_BAY)).toEqual(faceOf('south', 'right'))
+    expect(picked(southward(4000, HALF_WALL_MM, OVER_THE_HEAD_MM))).toEqual(faceOf('south', 'left'))
   })
 })
 

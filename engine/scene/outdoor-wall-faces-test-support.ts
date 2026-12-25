@@ -20,6 +20,7 @@ import {
 } from '../../core/bay/bay-house-test-support'
 import { materialGroups } from '../testing'
 
+import { pickScene, type ScenePick } from './pick-scene'
 import { buildFloorWalls } from './wall-builder'
 import { RecordingProvider } from './recording-provider-test-support'
 import { surfaceTableOf } from './wall-surface-table'
@@ -87,11 +88,19 @@ export const westward = (faceX: number, y: number): Look => ({
   toward: { x: -1, y: 0 },
 })
 
+const rayAlong = ({ from, toward, height = EYE_MM }: Look) =>
+  new THREE.Raycaster(worldAt(from, height), worldDirection(toward))
+
+/** What a click along the look picks: the element to select and the surface to paint. */
+export const clicked = (group: THREE.Group, look: Look): ScenePick =>
+  pickScene(rayAlong(look), group)
+
 /** What the nearest wall along the look draws there: its material name, address, and coordinates. */
-export function seen(group: THREE.Group, { from, toward, height = EYE_MM }: Look) {
-  const ray = new THREE.Raycaster(worldAt(from, height), worldDirection(toward))
-  const [hit] = ray.intersectObject(group, true)
-  if (hit === undefined) throw new Error(`expected a wall from ${from.x}, ${from.y} at ${height}`)
+export function seen(group: THREE.Group, look: Look) {
+  const [hit] = rayAlong(look).intersectObject(group, true)
+  if (hit === undefined) {
+    throw new Error(`expected a wall from ${look.from.x}, ${look.from.y}`)
+  }
   const mesh = hit.object as THREE.Mesh
   const index = hit.face!.materialIndex
   return {

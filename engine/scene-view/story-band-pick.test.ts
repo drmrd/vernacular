@@ -1,7 +1,13 @@
 import type * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { deriveSceneGraph, type Project, type RoomSceneNode } from '../../core'
+import {
+  deriveSceneGraph,
+  exteriorRegionRef,
+  type Project,
+  type RoomSceneNode,
+  type SurfaceRef,
+} from '../../core'
 import { roomTarget, setRoomCustomPolygon } from '../../core/commands/handlers/room-commands'
 import { projectDispatcher } from '../../core/commands/testing/sample-results'
 import {
@@ -27,7 +33,6 @@ import {
   SIDES_OF_ONE_ROOM,
   TWO_WALLS_IN_LINE,
   drawnAt,
-  faceOf,
   fromMinusX,
   fromMinusY,
   houseWithOriel,
@@ -45,16 +50,16 @@ const NOTHING = { element: null, surface: null }
 const pickAt = (root: THREE.Object3D, sight: Sight, height: number) =>
   pickScene(level(sight, height), root)
 
-/** Checks that a click on the band picks what a click on that face of the wall above picks. */
-function expectBandToPickTheWall(
-  root: THREE.Object3D,
-  sight: Sight,
-  face: ReturnType<typeof faceOf>,
-) {
+/** Checks that a click on the band picks the wall above and that face of it, as a click on it does. */
+function expectBandToPickTheWall(root: THREE.Object3D, sight: Sight, face: SurfaceRef) {
   const above = pickAt(root, sight, ABOVE_THE_FLOOR_MM)
   const where = `from ${sight.from.x}, ${sight.from.y}`
 
   expect(above.surface, where).toEqual(face)
+  expect(above.element, where).toEqual({
+    kind: 'wall',
+    id: face.kind === 'wall-face' && face.wallId,
+  })
   expect(pickAt(root, sight, IN_THE_BAND_MM), where).toEqual(above)
 }
 
@@ -67,19 +72,24 @@ describe('a click on the band of an upper room', () => {
   it.each(SIDES_OF_ONE_ROOM)('picks $wall and its outer face below it', ({ wall, sights }) => {
     const { root } = sceneOfHouse(house)
 
-    for (const sight of sights) expectBandToPickTheWall(root, sight, faceOf(wall, 'right'))
+    for (const sight of sights)
+      expectBandToPickTheWall(root, sight, exteriorRegionRef(wall, 'right'))
   })
 
   it('picks the wall on a side that stands over the ceiling below', () => {
     const { graph, root } = sceneOfHouse(house)
 
     expect(upperRoomAt(graph, MIDDLE).sidesOverCeiling).toBeDefined()
-    expectBandToPickTheWall(root, SIDES_OF_ONE_ROOM[1]!.sights[0], faceOf('upper-1', 'right'))
+    expectBandToPickTheWall(
+      root,
+      SIDES_OF_ONE_ROOM[1]!.sights[0],
+      exteriorRegionRef('upper-1', 'right'),
+    )
   })
 
   it.each([
-    ['the first', 750, faceOf('upper-0', 'right')],
-    ['the one drawn backward', 2250, faceOf('upper-1', 'left')],
+    ['the first', 750, exteriorRegionRef('upper-0', 'right')],
+    ['the one drawn backward', 2250, exteriorRegionRef('upper-1', 'left')],
   ])('picks, of two walls in line, %s where it stands', (_name, x, face) => {
     const { root } = sceneOfHouse(houseUnder(TWO_WALLS_IN_LINE))
 
@@ -114,7 +124,7 @@ describe('the band of a wall that a chimney cuts in two', () => {
 
     expect(upperRoomAt(graph, MIDDLE).cut).toBeDefined()
     for (const x of [750, 2500]) {
-      expectBandToPickTheWall(root, fromMinusY(x), faceOf('upper-0', 'right'))
+      expectBandToPickTheWall(root, fromMinusY(x), exteriorRegionRef('upper-0', 'right'))
     }
     expect(meshAt(root, fromMinusY(2500))).toBe(meshAt(root, fromMinusY(750)))
     expect(meshAt(root, fromMinusX(1500))).not.toBe(meshAt(root, fromMinusY(750)))
@@ -127,7 +137,7 @@ describe('the band of two upper rooms side by side', () => {
   it.each([750, 4500])('picks the wall that runs past both rooms at x %i', (x) => {
     const { root } = sceneOfHouse(house)
 
-    expectBandToPickTheWall(root, fromMinusY(x), faceOf('upper-0', 'right'))
+    expectBandToPickTheWall(root, fromMinusY(x), exteriorRegionRef('upper-0', 'right'))
   })
 
   it('has nothing along the side that the rooms share', () => {
@@ -157,13 +167,14 @@ describe('the band of a room inside an upper room', () => {
 })
 
 describe('the band under the bay of an upper story', () => {
-  it.each(FACET_SIGHTS)('picks the bay and the face of $facet', ({ sight }) => {
+  it.each(FACET_SIGHTS)('picks the bay and the outdoor face of $facet', ({ sight }) => {
     const { root } = sceneOfHouse(houseWithOriel())
 
     const above = pickAt(root, sight, ABOVE_THE_FLOOR_MM)
 
     expect(above.element).toEqual({ kind: 'bay', id: 'bay-1' })
     expect(FACET_WALL_IDS).toContain(above.surface?.kind === 'wall-face' && above.surface.wallId)
+    expect(above.surface).toMatchObject({ kind: 'wall-face', region: 'exterior' })
     expect(pickAt(root, sight, IN_THE_ORIEL_BAND_MM)).toEqual(above)
   })
 
