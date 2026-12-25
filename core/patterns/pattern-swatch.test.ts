@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { rasterPatternSwatch, type PatternSwatchRaster, type PatternSwatchSize } from '../index'
 import type { PatternMotif } from './pattern-motif'
-import { BYTES_PER_PIXEL, colorBytes, indices, FIELD, LINE } from './pattern-raster-test-support'
+import { BYTES_PER_PIXEL, colorBytes, FIELD, LINE } from './pattern-raster-test-support'
+import { allPixels, lineColumnsInRow, lineRowsInColumn } from './pattern-swatch-test-support'
 
 // The cell is 100 mm wide and 160 mm high: two courses, the second shifted by 25 mm.
 const MOTIF: PatternMotif = {
@@ -17,6 +18,7 @@ const THIN_JOINTS: PatternMotif = { ...MOTIF, jointWidth: 1 }
 // The picture is 320 mm high, so a pixel is 5 mm at this size and 2.5 mm at twice this size.
 const SIZE: PatternSwatchSize = { width: 96, height: 64 }
 const DOUBLE_SIZE: PatternSwatchSize = { width: 192, height: 128 }
+const SQUARE_SIZE: PatternSwatchSize = { width: 64, height: 64 }
 
 // A column clear of every end joint, and one row inside each course, counted from the top.
 const CLEAR_COLUMN = 12
@@ -27,29 +29,6 @@ const FOURTH_COURSE_ROW = 7
 
 function draw(motif = MOTIF, size = SIZE): PatternSwatchRaster {
   return rasterPatternSwatch(motif, [FIELD, LINE], size)
-}
-
-function pixelAt(raster: PatternSwatchRaster, column: number, row: number): string {
-  const start = (row * raster.width + column) * BYTES_PER_PIXEL
-  return raster.pixels.slice(start, start + BYTES_PER_PIXEL).join()
-}
-
-function pixelsInRow(raster: PatternSwatchRaster, row: number): string[] {
-  return Array.from({ length: raster.width }, (_, column) => pixelAt(raster, column, row))
-}
-
-function lineRowsInColumn(raster: PatternSwatchRaster, column: number): number[] {
-  const line = colorBytes(LINE).join()
-  return indices.slice(0, raster.height).filter((row) => pixelAt(raster, column, row) === line)
-}
-
-function lineColumnsInRow(raster: PatternSwatchRaster, row: number): number[] {
-  const line = colorBytes(LINE).join()
-  return pixelsInRow(raster, row).flatMap((pixel, column) => (pixel === line ? [column] : []))
-}
-
-function allPixels(raster: PatternSwatchRaster): Set<string> {
-  return new Set(indices.slice(0, raster.height).flatMap((row) => pixelsInRow(raster, row)))
 }
 
 describe('rasterPatternSwatch', () => {
@@ -74,6 +53,20 @@ describe('rasterPatternSwatch', () => {
     expect(lineColumnsInRow(picture, SECOND_COURSE_ROW)).toEqual(second)
     expect(lineColumnsInRow(picture, THIRD_COURSE_ROW)).toEqual(first)
     expect(lineColumnsInRow(picture, FOURTH_COURSE_ROW)).toEqual(second)
+  })
+
+  it('repeats the cell across, so there is a seam at every spacing', () => {
+    const picture = draw({ kind: 'seams', seamSpacing: 100, seamWidth: 10 })
+
+    expect(lineColumnsInRow(picture, FIRST_COURSE_ROW)).toEqual([
+      0, 1, 20, 21, 40, 41, 60, 61, 80, 81,
+    ])
+  })
+
+  it('takes its scale from the height, so a narrower picture shows less of the pattern', () => {
+    const picture = draw(MOTIF, SQUARE_SIZE)
+
+    expect(lineColumnsInRow(picture, FIRST_COURSE_ROW)).toEqual([0, 1, 20, 21, 40, 41, 60, 61])
   })
 
   it('draws a joint thinner than a pixel one pixel wide, across and up', () => {
