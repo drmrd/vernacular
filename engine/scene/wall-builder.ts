@@ -111,9 +111,10 @@ export function buildFloorWalls({ walls, openings, materials }: FloorWallsInput)
 }
 
 /**
- * One junction-fill mesh per junction where three or more walls meet, each rising
- * to the tallest wall incident to that junction. A fill whose incident walls all
- * resolve to no wall node is skipped (no height to rise to).
+ * One mesh for each junction fill, rising to the tallest wall incident to its
+ * junction; a junction where three or more walls meet can have more than one fill.
+ * A fill whose incident walls all resolve to no wall node is skipped (no height to
+ * rise to).
  */
 function buildJunctionFills(
   input: WallBuildInput,
