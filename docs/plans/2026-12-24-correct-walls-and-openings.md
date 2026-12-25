@@ -1,0 +1,320 @@
+# Correct Walls and Openings Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. In this repository each cycle runs as red-green-blue: `/test-first` (test-author), `/implement` (implementer), `/clean-code-review`, then `/refactor` or an empty marker commit. The coordinator proves each `feat:` and `fix:` commit.
+
+**Goal:** Doors, windows, and bays keep their place when their wall changes; no two of them are drawn or placed on one spot without a word; and a wall is solid, clickable, and passable exactly where it is drawn, whatever its thickness.
+
+**Architecture:** Place rules live in `core/commands`, `core/topology`, and `core/model`; every check reads the place where an opening is drawn, through one core function. Body rules live in `core/topology/wall-footprint.ts`, `core/scene/wall-hit.ts`, and `core/scene/walk-collision.ts`; the plan and the 3D view read them. The engine only cuts the wall face. Nothing new is stored, so the schema revision stays at 6 and no schema folder changes.
+
+**Tech Stack:** TypeScript, Vitest, Three.js (engine only), React (one field notice).
+
+**Design:** `docs/knowledge/decisions/ADR-0320-an-opening-keeps-its-place-and-a-wall-is-solid-where-it-is-drawn.md`. Read it first; "rule N" below means its numbered rules.
+
+## Global Constraints
+
+- `core/` imports no React and no Three.js; `engine/` is the only Three.js importer; every change of the project goes through `dispatch(command)`.
+- ESLint limits: 40-line functions, 300-line files (blank lines and comments not counted), 3 parameters, complexity 10, no magic numbers, no nested ternary. `engine/scene/wall-builder.ts` has 292 counted lines: new engine code goes into new modules, and that file only shrinks or delegates.
+- No em-dashes in new text; US spelling; no names of other planner products; invented test buildings only.
+- Conventional Commits, subject at most 100 characters, no trailers. Author `Dan Moore <9156191+drmrd@users.noreply.github.com>`. Commit with `git commit --no-verify` after eslint, `prettier --check`, `pnpm typecheck`, and commitlint by hand. Never `git stash`. Node v22 first on PATH (`$HOME/.nvm/versions/node/v22.22.3/bin`). Heavy commands go through the `heavy.sh` of the lane brief.
+- `refactor:` commits never edit test bodies. A test fix from review lands as `test:`.
+- Decision record number: only ADR-0320. If a second record seems needed, stop and report.
+- RED reproduces the defect with a command, a drag, a click, or a walk, or with the public derivation that a view calls. It never reads a private function.
+
+## Order and rebase
+
+Two other lanes change the wall builders and land first: `fix/cut-wall-tops-to-the-roof` (worktree `wall-tops-under-roofs`, ADR-0297) and the outdoor faces lane (worktree `cladding-faces`, ADR-0296). Rebase on `main` after both have landed and before Tasks 2, 6, and 7. If one is late, do the other seven tasks first in their order; none of them touches a file of those lanes. After the rebase check these places:
+
+- `engine/scene/wall-opening-cut-top.ts` (the opening path of a wall with a cut top) follows the rule of Task 2 too.
+- `wallTopCut` in `core/scene/wall-top-cut.ts` lengthens its region by `MITER_LIMIT` times half the wall's own thickness. Task 6 lets a thin wall reach further.
+- `engine/scene/junction-fill-builder.ts` may hold `buildJunctionFills` and `fillHeight`, which this plan names in `wall-builder.ts`.
+
+## Review Focus
+
+1. A wall end that does not move leaves every opening and bay object reference-equal (Task 1); a drag out and back stays `unchanged`.
+2. The place rules compare drawn with drawn. One missed reader of `floor.openings` brings the defect back in one gesture only (Task 3).
+3. Walls whose openings lie apart and below the top keep today's triangles, vertex for vertex (Task 2). Walls of one thickness keep today's footprints (Tasks 6 and 7).
+4. A junction fill keeps the key of its fade group: `edgeIndexes` lists all incident edges, also the buried ones (Task 7).
+5. `bounds` of a wall does not change (Task 8). Fit, marquee containment, the overlay, and the move ghost read it.
+6. The walker cannot enter the wall beside a door, at any frame rate and from any angle (Task 9).
+
+---
+
+### Task 1: Doors, windows, and bays stay in place when either end of their wall moves
+
+- **Defect:** `start-handle-moves-openings.md`. Rules 1 and 2.
+- **Behavior:** Moving the start of a wall adds `newLength - oldLength` to `position` of each opening and each bay on that wall, on that floor. Moving the end changes no position. All other openings, bays, and walls stay reference-equal. The command is one undo step.
+- **Test file:** new `core/commands/handlers/move-a-wall-end-with-openings.test.ts`.
+- **Implementer may touch:** `core/commands/handlers/wall-commands.ts`; new `core/commands/handlers/hosted-positions.ts` if it helps.
+- **Public signatures (unchanged):** `moveWallEndpoint(floorId: string, wallId: string, end: 'start' | 'end', to: Point)`; `Opening.position` and `Bay.position` in millimeters from the start of the wall to the center; `deriveOpeningGeometry(opening, hostWall)` gives the plan place.
+- **RED cases** (6000 mm wall from (0,0) to (6000,0), door 813 at 3000, window 900 at 4800; compare positions with `toBeCloseTo`):
+  1. start to (-1000,0): positions 4000 and 5800, plan centers still x = 3000 and x = 4800;
+  2. start to (1000,0): positions 2000 and 3800, plan centers unchanged;
+  3. end to (7000,0): positions unchanged and the openings array elements are the same objects;
+  4. a wall that turns: start to (0,-4500), new length 7500, positions 4500 and 6300, so the distances to the end stay 3000 and 1200;
+  5. a wall drawn the other way, from (6000,0) to (0,0): dragging the visible left end keeps the plan centers as well;
+  6. start dragged inward past the door, to (4000,0): the door's position is -1000; dragged back to (0,0) as a second command, it is 3000 again;
+  7. a bay 2400 wide at 3000 on the wall keeps its plan center for a start drag in line;
+  8. openings and bays on other walls and on another floor with the same wall id do not change;
+  9. undo restores the wall and all positions in one step, and redo repeats them;
+  10. a drag as one transaction, three `replace` steps, ends in the same state as one command, and out and back gives `unchanged`.
+- **Sweeps and fixtures in the same RED step:** `core/commands/handlers/wall-commands.test.ts` and `core/commands/dispatcher-transaction-out-and-back.test.ts` hold for the end and need no change; read `core/commands/room-record-edit-table.test.ts`, `core/daylight/room-validation.test.ts`, and `core/daylight/cells-under-walls-order.test.ts` for a start move on a wall with openings, and change an expected position only where the rule asks for it.
+- **GREEN approach:** In the handler, take the old and the new wall, `requireWallLength(moved)`, and the change of `pathLength(wallPath(...))`. If the end is `start` and the change is not 0, map `floor.openings` and `floor.bays` of that floor. Leave an absent `bays` absent. No clamp here: derivation clamps.
+- [ ] RED: `test: expect doors, windows, and bays to stay in place when the start of their wall moves`
+- [ ] GREEN: `fix: keep doors, windows, and bays in place when the start of their wall moves`
+- [ ] BLUE
+
+### Task 2: The wall face is cut wherever its openings overlap or pass the wall top
+
+- **Defects:** `windows-clamped-onto-each-other.md` (3D part) and `opening-head-above-wall-top.md` (3D part). One cause: `triangulateShape` gets holes that overlap or leave the outline, which it cannot cut. Rules 4 and 5.
+- **Behavior:** The long faces of a wall cover the wall rectangle minus the union of its voids. The top cap covers only the stretches where the wall is solid up to its top, also under a void that ends exactly at the top. Reveals line the inner edges only: none on the outline and none inside a union. Nothing of the wall lies above its height.
+- **Test file:** new `engine/scene/wall-openings-that-overlap-or-pass-the-top.test.ts`.
+- **Implementer may touch:** new `engine/scene/wall-opening-outline.ts` (move `triangulatedWallOutline`, `voidHoleLoop`, `outlineRectangle` and the top cap there); `engine/scene/wall-builder.ts` (delegation, must not grow); `engine/scene/wall-aperture-union.ts`; after the rebase `engine/scene/wall-opening-cut-top.ts`.
+- **Public signatures:** `buildFloorWalls({ walls, openings, materials }): THREE.Group`; test helpers `roleArea(mesh, role)`, `meshesOf(group)`, `maxAxisOfRole(mesh, role, axis)` in `engine/scene/wall-test-support.ts`; roles `interiorFace`, `exteriorFace`, `top`, `base`, `reveal` (read the exact names from `wall-prism.ts`); `deriveSceneGraph(project)` gives the nodes for the command cases.
+- **RED cases** (thickness 114 unless named):
+  1. wall 4000 by 2000 high, door 813 by 2032 at 2000: each long face has an area of 6,374,000 mm²; the top cap has an area of (4000 - 813) · 114; no vertex lies above 2000;
+  2. the same door 2000 high in the same wall (it touches the top): the same areas;
+  3. window 900 by 1500, sill 1200, in a wall 2438 high: cut to the wall top, sill reveal present, two jamb reveals of 1238;
+  4. a round-top window whose crown passes the top: face area equals the wall minus the part of the void below the top, and there is no reveal on the top line;
+  5. command to mesh: 5000 wall, two 900 windows at 3000 and 4300, `moveWallEndpoint` to a length of 2500, derive, build: one 900 wide hole at 2050 through both faces;
+  6. two windows of one wall that overlap in part (stored centers 1000 and 1500, width 900): one hole 1400 wide and no reveal inside it;
+  7. two windows that share a jamb exactly: a hole 1800 wide with no reveal between them;
+  8. pin inside the same RED commit: one window clear of all edges gives the same position array as before (compare with the areas and triangle count that `wall-builder.test.ts` already fixes).
+- **Sweeps and fixtures:** `wall-builder.test.ts`, `wall-builder-bays.test.ts`, `wall-builder-bay-head.test.ts`, `wall-face-uvs.test.ts`, `wall-face-winding-shapes.test.ts`, `wall-direction-output.test.ts`: change an expected cap or reveal area only where an opening reaches the top or touches another one.
+- **GREEN approach:** Use `wallOutsideApertures(outline, holes)` when any two holes intersect, whatever wall hosts them, or when a hole reaches `frame.height` within `WALL_BOUNDARY_MATCH_MM`; keep `triangulateShape` for all other walls. `wallOutsideApertures` works with winding numbers, so holes past the outline and holes that coincide are cut correctly. Build the top cap from the `u` intervals that no hole covers at the top line.
+- [ ] RED: `test: expect a wall face cut where its openings overlap or pass the wall top`
+- [ ] GREEN: `fix: cut the wall face where its openings overlap or pass the wall top`
+- [ ] BLUE
+
+### Task 3: An opening is refused where another one is drawn, and the project check reports the pair
+
+- **Defects:** `opening-on-drawn-opening.md` and the last point of `windows-clamped-onto-each-other.md`. Rule 3.
+- **Behavior:** Every check of an opening against its neighbors compares the opening as drawn with openings and bays as drawn. The project check reports two openings that are drawn in one place.
+- **Test files:** new `core/commands/handlers/opening-on-a-drawn-opening.test.ts`; new `core/model/openings-drawn-in-one-place.test.ts`; new `editor/plan/opening-edits-on-a-shortened-wall.test.tsx`; cases in `core/topology/opening-room.test.ts` and `editor/plan/place-opening.test.ts`.
+- **Implementer may touch:** `core/topology/openings.ts`, `core/topology/require-clear-wall.ts`, `core/topology/opening-room.ts`, `core/bay/bay-placement.ts` (`drawnOpenings` may call the new function), `core/model/hosted-rule-breaks.ts`, `core/index.ts`, `editor/plan/opening-inspector-context.ts`, `editor/plan/place-opening.ts`, `editor/plan/use-opening-editing.ts`, `editor/plan/use-opening-resizing.ts`, `editor/plan/opening-width-limits.ts`.
+- **Public signatures:** new `openingsAsDrawn(openings: readonly Opening[], walls: readonly Wall[]): Opening[]` in `core/topology/openings.ts`, exported from `core/index.ts`; each opening kept on its host wall by `keptOnHostWall`, in order; an opening with no wall stays as it is. Unchanged: `requireClearWall(opening, floor)`, `roomOfOpening(opening, surroundings)`, `positionForWidth(opening, width, surroundings)`, `floorOpenings(project, floorId)` (now gives the drawn openings), `ruleBreaksOf(project)`; commands `placeOpening(floorId, opening)`, `moveOpening(floorId, openingId, position)`, `resizeOpening(floorId, openingId, dimensions)`, `resizeOpeningEdge(floorId, openingId, width, position)`.
+- **RED cases** (6000 wall, window 900 at 5000, end dragged to a length of 3000, so the window is drawn from 2100 to 3000):
+  1. `placeOpening` of an 813 door at 2550: `rejected`, rule `opening/no-overlap`, detail names the window, project unchanged;
+  2. a door at 1000 moved to 2400 by command: rejected; to 1690 (right jamb 2096.5): applied;
+  3. a door at 1500 made 1400 wide by `resizeOpening`, and one whose end jamb `resizeOpeningEdge` sets at 2200: rejected with the same rule (both stay within the wall);
+  4. a door drag toward the window stops with its jamb at 2100; a jamb drag stops at 2100; the typed width notice gives the room up to 2100;
+  5. the Door tool shows the refusal at 2550 (`placementOverlap` gives `opening-overlap`);
+  6. two windows piled up on a wall shortened to 2500: one can be dragged to a clear stretch, either can be deleted, and a height typed for either is applied;
+  7. a wall lengthened again to 6000: the window is drawn at 5000 and a door at 2550 is accepted;
+  8. `ruleBreaksOf`: windows at 3000 and 4300 on a wall of 2500 give one `opening/no-overlap` that names both, and two `opening/within-wall`;
+  9. on walls long enough for all, results equal today's.
+- **Sweeps and fixtures:** `core/model/stored-other-breaks-test-support.ts`: the entry "an opening past the end of its wall" at 5000 is now also drawn on the main bay and would give two breaks; store it before the start of the wall at -500, where it is drawn clear of the main door. `core/commands/handlers/opening-overlap-rule.test.ts`, `editor/plan/opening-kept-on-its-wall.test.tsx`, `editor/elements/opening/widest-opening-width.test.tsx`, and `core/bay/bays-stored-where-they-are-not-drawn.test.ts`: read for stored places past a wall end.
+- **GREEN approach:** `requireClearWall` calls `openingOverlapRejection(keptOnHostWall(opening, walls), openingsAsDrawn(openings, walls), drawnBays(floor))`. The callers already ask `opening/within-wall` first; keep that order, so an opening past the wall end gets that message. `roomOfOpening` maps its neighbors with the same function. The editor takes neighbors from `floorOpenings`. The model that a jamb drag starts from is the drawn one.
+- [ ] RED: `test: expect an opening to be refused where another one is drawn`
+- [ ] GREEN: `fix: refuse an opening where another one is drawn, and report openings drawn in one place`
+- [ ] BLUE
+
+### Task 4: An opening whose head is above the wall top says so
+
+- **Defect:** `opening-head-above-wall-top.md`. Rule 5.
+- **Behavior:** The project check reports `opening/head-below-wall-top` for an opening with `sillHeight + height` above the story's wall height by more than `LENGTH_TOLERANCE_MM`. The Height field of the opening inspector shows a notice in the same case. No command refuses it.
+- **Test files:** new `core/model/opening-head-above-the-wall.test.ts`; new `editor/plan/opening-inspector-head-above-the-wall.test.tsx`; one case in `editor/elements/opening/opening-inspector.test.tsx` for the wiring.
+- **Implementer may touch:** `core/model/rejection.ts`, `core/model/opening-length-rules.ts`, `core/model/hosted-rule-breaks.ts`, `core/index.ts`, `editor/plan/opening-inspector.tsx`, `editor/plan/opening-inspector-context.ts`, `editor/elements/opening/opening-inspector.tsx`.
+- **Public signatures:** new rule name `opening/head-below-wall-top` in `RuleNameWithoutDetail`; new `openingHeadIsAboveWall(opening: Pick<Opening, 'height' | 'sillHeight'>, wallHeightMm: number): boolean`, exported from `core/index.ts`; new optional prop `wallHeightMm?: number` of the `OpeningInspector` in `editor/plan/opening-inspector.tsx` (absent: no notice). The wall height is the floor's `defaultCeilingHeight`.
+- **Texts:** project check message "The head of the opening is above the top of the wall". Notice under Height: "The head is above the top of the wall, so the opening is cut off there."
+- **RED cases:** 2032 door on a floor with walls of 2000: one break that names the door, and the notice; head exactly at the wall top: neither; head 1 mm above: both; sill 1200 and height 1500 under 2438: both; `setFloorCeilingHeight(floorId, height)` to a height below a door's head is still applied, and the notice is there afterward; typing a height above the wall is applied and gives the notice; a refused fraction chip shows its refusal in place of the notice; the width notice is unchanged; the notice is the described-by hint of the Height input, as the width notice is of its input.
+- **Sweeps and fixtures in the same RED step:** an entry in `stored-other-breaks-test-support.ts` (an added opening 3000 high at 500, one break); `core/commands/rule-breaking-samples.test.ts`: add the name to the `Exclude` list of `RuleWithoutSample` and to its comment, because no command refuses it; `core/model/rule-breaks-of-each-rule.test.ts` needs no excuse, since the rule can be stored. Grep test projects that go through `ruleBreaksOf` or a document handle for openings above 2438 mm or with a lowered story.
+- **GREEN approach:** `requireOpeningHeadWithinWall(opening, wallHeightMm)` beside `requireOpeningHeights`, called in `openingBreaks` with `floor.defaultCeilingHeight`. `DimensionFields` gets a `heightNotice` next to `widthNotice`. Same field, same hint style.
+- [ ] RED: `test: expect a note on an opening whose head is above the top of its wall`
+- [ ] GREEN: `fix: note an opening whose head is above the top of its wall`
+- [ ] BLUE
+
+### Task 5: A curved head never starts below the sill
+
+- **Defect:** `low-curved-head-window.md`. Rule 6.
+- **Behavior:** The rise of a curved head is at most the height of the opening. Size and sill stay. The plan symbol and the void use the same arcs.
+- **Test files:** new `core/scene/low-curved-opening-heads.test.ts`; cases in `core/scene/opening-head.test.ts`, `core/scene/opening-void.test.ts`, `editor/plan/draw-opening.test.ts`.
+- **Implementer may touch:** `core/scene/opening-head.ts`, `core/scene/opening-void.ts`, `editor/plan/draw-opening.ts`.
+- **Public signatures:** `openingHeadArcs(shape: VoidContourKind | undefined, width: number, highestRise?: number): OpeningHeadArc[]` (`highestRise` defaults to `Infinity`); `openingVoidContour(node, elementTypes?): Contour`; `OpeningHeadArc { center, from, to, crown }`; `setOpeningType(floorId, openingId, type)`; `resizeOpening(...)`.
+- **Geometry:** with half width `h` and rise `r`: a round or segmental head with `r` below its normal rise is the arc through both springing points and `(0, r)`. A lancet with `h <= r < √3·h` is two arcs with centers at `(±c, 0)`, `c = (r² - h²) / (2h)`, each through its springing point and the apex `(0, r)`. A lancet with `r < h` is the segmental arc of that rise; both forms are the same semicircle at `r = h`. With `r >= √3·h` nothing changes.
+- **RED cases:**
+  1. awning window 900 by 600, sill 1500, `setOpeningType` to `lancet-window`, derive: no contour point below 1500 or above 2100, the apex is at 2100, the loop does not cross itself (sample the arcs), width 900 at the sill;
+  2. transom 900 by 400 to `round-top-window`: springing at the sill, crown at sill + 400;
+  3. arched window 900 wide and 150 high: rise 150;
+  4. width typed from 900 to 1600 on a lancet 1000 high: rise at most 1000;
+  5. property: for heights of 50 to 3000, widths of 50 to 3000, and the three shapes, all points lie within the rectangle of the opening and the highest one is on its top edge;
+  6. `openingHeadArcs(shape, width)` with no third value gives today's arcs, and a tall window's contour is unchanged;
+  7. a contour with the springing at the sill has no line segment of zero length;
+  8. the plan symbol of the window of case 1 has the arcs of the limited head;
+  9. engine: `buildFloorWalls` with the window of case 1 gives a face area equal to the wall minus the area inside the contour, within 0.5 percent.
+- **Sweeps and fixtures:** none expected; grep test windows of the round-top, arched, and lancet types that are lower than their rise.
+- **GREEN approach:** Pass `node.height` in `curvedVoidContour` and in `drawHead`. Drop jamb segments whose two ends are equal within the point tolerance that `opening-void.ts` already uses.
+- [ ] RED: `test: expect the curved head of a low opening to start at or above the sill`
+- [ ] GREEN: `fix: flatten the curved head of an opening that is too low for it`
+- [ ] BLUE
+
+### Task 6: A thick and a thin wall join at a corner and at a T
+
+- **Defect:** `thick-and-thin-wall-corner.md`. Rule 8.
+- **Behavior:** Two neighbors at a junction share their corner point when it lies within `MITER_LIMIT` times the larger of their half thicknesses.
+- **Test files:** new `core/topology/thick-and-thin-wall-junctions.test.ts`; after the rebase, a case in the test of `wallTopCut`.
+- **Implementer may touch:** `core/topology/wall-footprint.ts`; after the rebase `core/scene/wall-top-cut.ts` and its caller, for the length of the region only.
+- **Public signatures (unchanged):** `buildWallGraph([{ id, start, end, thickness }])`, `wallFootprints(graph, thicknessByEdge): WallFootprint[]`, `junctionFills(graph, thicknessByEdge)`, `deriveRooms` for `clearPolygon` and `outerPolygon`.
+- **RED cases:**
+  1. right-angle corner of 610 and 114: both walls share the inner corner, 305 from one centerline and 57 from the other, and the outer corner opposite to it, with no gap or overlap: the summed area of the two footprints equals the area of the drawn L;
+  2. the outer and inner corner equal the corners of the room outline (`outerPolygon`, `clearPolygon`) of a room with one 610 wall and three 114 walls;
+  3. a 114 partition with a T on a 610 wall: the partition's corners lie on the near face of the thick wall, the fill closes the core, and the areas add up;
+  4. a 610 wall with a T on a 114 wall: same;
+  5. 45 degrees with 450 and 100: joined; 5 degrees with 450 and 100: square fallback, as today;
+  6. order of the walls and their direction do not change the outline;
+  7. `buildFloorWalls` of case 1: the bounding box of the group reaches the outer corner of the L in both axes;
+  8. after the rebase: `wallTopCut` of the 114 wall of case 1 covers its footprint up to the reach of 305 along the wall.
+- **Sweeps and fixtures:** `wall-footprint.test.ts`, `junction-fill.test.ts`, `derivation-properties.test.ts` with `wall-junction-arbitraries-test-support.ts`: tests with unequal thickness may name the old limit; correct only those.
+- **GREEN approach:** `Math.max` in place of `Math.min` in `sharedMiterPoint`, and its comment. For `wallTopCut`, lengthen the region by `MITER_LIMIT` times half the thickest wall of the floor, passed in by the caller; the region only has to contain the footprint.
+- [ ] RED: `test: expect a thick and a thin wall to join at a corner and at a T`
+- [ ] GREEN: `fix: join a thick and a thin wall at a corner and at a T`
+- [ ] BLUE
+
+### Task 7: A partition that ends inside a wall leaves the far face of the wall whole
+
+- **Defect:** `partition-end-past-centerline.md`. Rule 9.
+- **Behavior:** An edge with a free end is buried at its other junction when the free end's cap lies inside or on the bodies of the other wall pieces there, and at least two of those remain. A buried edge gets a footprint of one point (as an edge from a junction to itself has), takes no part in the fan, and is not drawn in the plan or in 3D. The other walls and the fill are built as if it were not there.
+- **Test files:** new `core/topology/partition-ends-inside-a-wall.test.ts`; new `editor/plan/partition-end-in-plan.test.ts`; new `engine/scene/partition-end-inside-a-wall.test.ts`.
+- **Implementer may touch:** new `core/topology/buried-wall-ends.ts`; `core/topology/wall-footprint.ts`, `core/topology/junction-fill.ts`, `core/topology/wall-network.ts`; `editor/plan/draw-plan.ts` and `engine/scene/wall-builder.ts` only if they fail on a footprint of one point.
+- **Public signatures:** `wallFootprints(graph, thicknessByEdge, options?)` and `junctionFills(graph, thicknessByEdge, options?)` keep their form; `JunctionFill.edgeIndexes` keeps all incident edges, in ascending order.
+- **RED cases** (300 wall from (-4000,0) to (4000,0), 114 partition from (0,-3000)):
+  1. partition end at (0,0): footprints as today (a pin);
+  2. at (0,100), at (0,20), and at (0,150), the last on the far face: the far face runs from -4000 to 4000 with no break, the near face is broken only by the partition, the fill has the same polygon as in case 1, the end piece has no area;
+  3. at (0,170): the partition stands out 20 mm on the far side and still cuts the face; at (0,600): as today;
+  4. short of the centerline, at (0,-100): unchanged;
+  5. a slanted partition at 45 degrees that ends 60 mm past the centerline: buried; one whose cap straddles the far face: no footprint edge crosses another, no gap in the far face outside the partition's own width, and no corner lies past the free end;
+  6. a corner where both walls run 40 mm past each other, 114 thick: the outline is the plain corner, with neither end piece drawn;
+  7. two partitions, one from each side, both ending 50 mm past the centerline of the 300 wall: both faces whole except for the partitions;
+  8. a wall of two pieces with a bend and one free end: nothing is buried;
+  9. a short free wall of 100 mm that alone meets a corner from the outside and reaches past the faces: not buried;
+  10. plan: `drawPlan` onto the recording context strokes the far face without a gap and with no short ticks;
+  11. 3D: `buildFloorWalls` gives no mesh with area for the end piece, the far face area is 8000 by the height, and the fill mesh carries the key that `junctionFadeGroups` gives for that junction;
+  12. command: `moveWallEndpoint` of the partition from (0,0) to (0,100) leaves `outerPolygon` and `clearPolygon` of the rooms as they were;
+  13. a door in the 300 wall across the junction is cut as before.
+- **Sweeps and fixtures:** `derivation-properties.test.ts` (its shared-corner property has to leave out buried ends; the generator can make them), `wall-network.test.ts`, `floor-plan-geometry.test.ts`, `near-wall-transparency-conditional-fill.test.ts`. A fade group with no fill has to stay harmless: two walls that both run past each other form a junction of four edges with two left, so there is no fill.
+- **GREEN approach:** For each junction, take as candidates the edges whose far vertex has one incident edge and whose length is at most `MITER_LIMIT` times the largest half thickness of the others. If fewer than two other edges remain, stop. Resolve the fan of the rest, form their bodies (the footprint quads and the core ring), and test both cap corners and the middle of the cap of each candidate with the plan tolerance. Those that pass are buried; the rest go back into the fan. For a candidate that is not buried, a shared corner that lies past its free end is replaced by the point where the line of its end cap meets the neighbor's face. `junctionFills` counts and crosses the edges that are not buried, and reports all of them. `deriveWallNetwork` already derives footprints once and hands them on; keep it so.
+- [ ] RED: `test: expect a wall face to stay whole where a partition ends inside the wall`
+- [ ] GREEN: `fix: keep a wall face whole where a partition ends inside the wall`
+- [ ] BLUE
+
+### Task 8: A click anywhere on the body of a wall hits it
+
+- **Defect:** `thick-wall-click.md`, and the same fault in `hitTestWalls`, `hitTestWallFace`, and the selection rectangle. Rule 10.
+- **Behavior:** Between its faces, and up to half a thickness past each end, a wall is hit at distance 0. Outside the body, a point within `tolerance` of the centerline is hit at its distance to the body. Nothing else hits. Of two walls hit at the same distance, the later one wins, as today.
+- **Test files:** `core/scene/wall-hit.test.ts`, `editor/plan/hit-test.test.ts`, `editor/plan/hit-test-wall-face.test.ts`; new `editor/plan/click-on-a-thick-wall.test.ts`.
+- **Implementer may touch:** `core/scene/wall-hit.ts`, `core/elements/element-hit.ts`, `core/index.ts`, `editor/plan/plan-hit-test.ts`, `editor/plan/hit-test.ts`, `editor/plan/hit-test-wall-face.ts`.
+- **Public signatures:** new `distanceToWallBody(node: WallSceneNode, point: Point, tolerance: number): number | null` in `core/scene/wall-hit.ts`, exported from `core/index.ts`; new optional field of `ElementHitFields`: `hitBounds?(node: Node): PlanBounds`, "the box around every point that `hitTest` can hit, without the tolerance; absent when that is `bounds`". Unchanged: `planClickTarget(selectables, world)`, `hitTestWalls(walls, point, tolerance): string | null`, `hitTestWallFace(walls, point, tolerance): WallFaceHit | null`, `placeOpeningTarget(scene, world, tolerance)`, `DEFAULT_HIT_TOLERANCE_MM = 150`.
+- **RED cases:**
+  1. 600 wall along x from (0,0) to (4000,0): `planClickTarget` at (2000, 290) and at (2000, -290) gives the wall and not the room; at (2000, 310) the room;
+  2. a masonry construction profile thicker than 300: the outer band by `effectiveWallThickness`, not by the stored thickness;
+  3. 114 partition: 140 mm from the centerline hits, 160 mm misses, as today;
+  4. an outside corner of two 600 walls, clicked at (-250, -250): one of them;
+  5. a free end of the 600 wall: 290 past the end hits, 310 misses;
+  6. a door in a thick wall still wins over the wall on its whole footprint;
+  7. `placeOpeningTarget` at (2000, 290) gives position 2000, so the Door and Window tools place on the outer band;
+  8. `hitTestWallFace` at (2000, 10) and (2000, -10) on the 600 wall gives `left` and `right`; beyond a face, the band of `tolerance` stays;
+  9. a crossing selection rectangle over the outer band only, y from 200 to 280: the wall is selected; a rectangle beside the body is not; a slanted wall whose box alone overlaps is not;
+  10. `bounds(node)` is unchanged, and `hitBounds(node)` contains every point that `hitTest` hits at tolerance 0;
+  11. a wall of no length still hits near its point.
+- **Sweeps and fixtures in the same RED step:** in `wall-hit.test.ts` the cases "hits at the distance to the centerline", "hits at the tolerance", "misses beyond the tolerance", and "measures from the path end past either end" use a wall 200 thick with a tolerance of 50: state the new distances. `core/elements/element-kind-test-support.ts` (`expectKindToCarry`) also compares `hitBounds`; `wallKind` spreads `wallHit`, so it carries the field. `wall-picking-geometry.test.ts`: "does not hit the wall line far before the start" and "finds no face beyond either end" stay true.
+- **GREEN approach:** Work in the frame of the wall: `along` past the ends and `across` from the centerline. The body is a rectangle of `length + thickness` by `thickness`. `planHitTest` builds its index from `kind.hitBounds?.(node) ?? kind.bounds(node)`. `crossesRect` uses `polygonCrossesBounds` with the body, without the added ends, so a rectangle beside a free end selects nothing. `hitTestWalls` calls `distanceToWallBody`.
+- [ ] RED: `test: expect a click anywhere on the body of a wall to hit it`
+- [ ] GREEN: `fix: hit a wall anywhere on its body`
+- [ ] BLUE
+
+### Task 9: The walker passes an open door in a thick wall
+
+- **Defect:** `walk-through-thick-wall-door.md`. Rule 11.
+- **Behavior:** A wall piece that ends at a passable door or at the open stretch of a bay ends flat at the jamb. The walker keeps its radius from the flat end and from the jamb corners. Both ends of the wall itself keep the round cap. Furniture is unchanged.
+- **Test files:** new `core/scene/walk-through-a-thick-wall-door.test.ts`; cases in `core/scene/walk-collision-bays.test.ts`.
+- **Implementer may touch:** `core/scene/walk-collision.ts`; new `core/scene/walk-solid-end.ts` if the file gets long.
+- **Public signatures:** `WallSegment` gains optional `squareStart?: boolean` and `squareEnd?: boolean` ("the wall is cut flat at this end"); `wallSegmentsForWalk(walls, openings, passableOpeningIds?)`, `resolveWalkCollision(position, segments, radius)`, `sweepWalkCollision(from, to, { segments, radius })`, and `advanceWalk(state, input, dtSeconds, collision?)` keep their form. Walker radius 250, speed 3000 mm/s.
+- **RED cases** (wall along x, door in the middle, the walker starts 2000 before the wall):
+  1. `advanceWalk` forward for 2 s at 30, 60, and 120 frames per second passes doors of 610, 813, and 864 in walls of 450 and 600, on the centerline of the door, and ends past the wall;
+  2. the same with a stone and a brick construction profile;
+  3. aimed 50 mm beside the center of the 813 door: passes, x moves by no more than the correction needs;
+  4. aimed at the wall beside the door: stopped at 250 from the face; aimed at the jamb corner: slides or stops, and is never nearer than 250 to the solid piece;
+  5. from inside the doorway, walking sideways: stopped at 250 from the jamb;
+  6. a shut door blocks, at 250 from the face;
+  7. no path of 200 seeded random moves ends inside a solid piece;
+  8. a 200 mm partition: a 610 door passes there as well;
+  9. the open stretch of a bay between 600 walls passes with the same clearance;
+  10. two doors with a pier of 300 between them in a 600 wall: both pass and the pier blocks;
+  11. the free end of a wall with no door is rounded, as today.
+- **Sweeps and fixtures:** `walk-collision.test.ts` and `walk-collision-bays.test.ts` compare `start` and `end` of the segments only; if one uses `toEqual` on a whole segment, add the flags.
+- **GREEN approach:** `solidSubsegments` sets the flag at each cut end. In `pushOutOfSegment`, a point whose projection lies past a square end is measured to the rectangle of the piece (half the thickness across): the nearest point of the rectangle, with a clearance of `radius` alone. A point beside the piece, or past an end without the flag, takes today's path. A point inside the rectangle is pushed out across the wall. Check the change from one region to the other at the jamb line: both give `radius` from the face there.
+- [ ] RED: `test: expect the walker to pass an open door in a thick wall`
+- [ ] GREEN: `fix: let the walker pass an open door in a thick wall`
+- [ ] BLUE
+
+### Task 10: A wall whose bay was set aside can be copied, cut, and pasted
+
+- **Defect:** `paste-wall-with-set-aside-bay.md`. Rule 7.
+- **Behavior:** Pasted openings are checked against the openings and the drawn bays that were on the floor before the paste, at their drawn places, and against the other pasted openings by their stored stretches. Pasted bays block no pasted opening.
+- **Test files:** new `core/commands/handlers/paste-a-wall-with-a-set-aside-bay.test.ts`; the table in `core/commands/handlers/transform-commands.test.ts`.
+- **Implementer may touch:** `core/commands/handlers/transform-commands.ts`; `core/topology/require-clear-wall.ts` only for a second named check of stored stretches.
+- **Public signatures (unchanged):** `pasteEntities(floorId, { walls, openings, dimensions, bays, ids })`; the copy and cut functions that `core/clipboard/clipboard-bays.test.ts` uses; `expandBays(floor).setAsideBayIds` and `drawnBays(floor)`.
+- **RED cases:**
+  1. 6000 wall, door 813 at 1500, canted bay 2400 wide at 3500, end dragged to 3800 (the bay is set aside), copy, paste 3000 mm lower: `applied`, the new wall has the door and a stored bay, and that bay is set aside too;
+  2. the same with a window 900 in place of the door;
+  3. cut, then paste: wall, door, and bay are back, one undo step each;
+  4. the pasted wall lengthened to 6000 again: its bay is drawn;
+  5. two 900 windows at 3000 and 4300 on a wall shortened to 2500, copy and paste: applied (needs the stored comparison after Task 3);
+  6. two pasted openings that overlap in the clipboard's stored places: still `opening/no-overlap`, and nothing changes;
+  7. a pasted opening over one that stands on the floor, and one over a bay that is drawn on the floor: still refused;
+  8. a wall with a drawn bay beside a door pastes as before.
+- **Sweeps and fixtures in the same RED step:** the row "a pasted opening inside a pasted bay" leaves the refusal table of `transform-commands.test.ts`; its paste is now applied and the bay is set aside. The other two rows stay.
+- **GREEN approach:** Check every pasted opening with `requireClearWall(opening, floor)` where `floor` has the pasted walls but neither the pasted openings nor the pasted bays. Then check each pair of pasted openings with `openingOverlapRejection(one, [other], [])` on stored values. Build the floor once, with no `reduce` that checks as it goes.
+- [ ] RED: `test: expect a wall whose bay was set aside to be copied and pasted`
+- [ ] GREEN: `fix: paste a wall whose bay was set aside for a door or a window`
+- [ ] BLUE
+
+---
+
+## After the cycles (coordinator)
+
+**Scene baselines.** Run the scene-webgl project once and look at each difference before a refresh.
+
+- Expected to move: scenes with an opening whose head is at or above the wall top (the strip of wall top over it goes); scenes with two openings that share a jamb; scenes where walls of clearly different thickness meet; the bay and thick masonry scenes if a wall there ends inside another one.
+- Not expected to move: scenes with walls of one thickness and openings clear of each other and of the top. A difference there is a defect.
+- Refresh darwin with `pnpm build && pnpm e2e --project=scene-webgl --update-snapshots=all`, and linux through `refresh-scene-baselines.yml`.
+
+**Plan and story baselines.** Plan pictures of thick and thin junctions and of partitions that run past a centerline may move. Add an opening inspector story with a head above the wall top (story file `editor/elements/opening/opening-inspector.stories.tsx`) and take its baseline through `refresh-story-baselines.yml` before the pull request opens.
+
+**Browser journeys.** One spec, one house with 600 mm outside walls and 114 mm partitions, imperial units:
+
+1. Drag the start handle of a wall with a door. The door stays; one undo restores both.
+2. Click the outer band of the outside wall. The wall is selected. With the Door tool, place a door there.
+3. Shorten the wall past a window and try to place a door on the window. The refusal shows.
+4. Type a height above the wall. The note shows under Height.
+5. Open the door in the 600 mm wall and walk through it.
+6. Shorten a wall until its bay is set aside, cut it, and paste it.
+
+**Documents.** ADR-0320, the dated notes in ADR-0077, 0080, 0122, 0125, 0135, and 0280, and the row in section 5.3 of the bay specification are committed with this plan. If a cycle changes a rule, change ADR-0320 in the same pull request.
+
+**Whole check chain** once at the end: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build`.
+
+## Drafts checked against the code
+
+All ten drafts are right about the code and about the wanted behavior; none is left out. Three points differ from their wording:
+
+- `partition-end-past-centerline.md` names the export. The SVG export strokes centerlines and shows no gap, so no export code changes.
+- `opening-head-above-wall-top.md` and `windows-clamped-onto-each-other.md` share one cause in 3D, so Task 2 corrects both; their messages are in Tasks 4 and 3.
+- `thick-wall-click.md` names the click only. The placing tools, the face picker, and the crossing rectangle have the same fault and are part of Task 8.
+
+## Open questions and their defaults
+
+1. Does a bay follow the same rule as a door when the start of its wall moves? Default: yes, and the bay specification says so now.
+2. What do doors and windows do when the wall turns while its start is dragged? Default: they keep their distance from the fixed end, as they do for the other end.
+3. What does a wall show that is too short for its openings? Default: all openings, each at its nearest place, cut as one hole where they overlap, and reported by the project check. No mark in the plan during the drag.
+4. Is a head above the wall refused? Default: no; it is cut off at the top, noted at the Height field, and reported by the project check.
+5. What becomes of a lancet that is too low? Default: a flatter pointed arch, and below half its width a segmental arch. The size stays.
+6. Which wall is selected where two bodies overlap at a corner or a T? Default: the one drawn later, as today for equal distances.
+7. How far past a free end does a wall catch a click? Default: half its thickness, so that outside corners work.
+
+## Left out
+
+- A catch distance in screen pixels in place of 150 mm.
+- The corner notch in the SVG export, and the round line cap there that can pass the far face of a wall by a few millimeters. Both belong to the export drafts.
+- The rounded end of a thick wall that stands beside a doorway of another wall and narrows it for the walker.
+- A bevel for very acute corners.
+- A typed length for a wall in the inspector.
