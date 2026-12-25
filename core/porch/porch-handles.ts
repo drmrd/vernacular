@@ -127,7 +127,7 @@ function withoutFoldedArms(outline: readonly PorchEdge[]): PorchEdge[] | undefin
  * and before any porch rule is asked. It is undefined when a side would flip, when the handle names
  * no edge, and for an outline with no handles.
  */
-function movedOutline(
+export function movedOutline(
   porch: Porch,
   handle: Pick<PorchHandle, 'kind' | 'edgeId'>,
   point: Point,

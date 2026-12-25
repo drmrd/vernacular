@@ -1454,6 +1454,8 @@ export type { PorchPlacement, PorchPlacementRefusal } from './porch/porch-placem
 export { porchPlacement } from './porch/porch-placement'
 export { acceptedPorch, checkedPorch, porchRuleRefusal } from './porch/porch-rules'
 export { woundStoredPorch } from './porch/porch-winding'
+export type { PorchResize } from './porch/porch-resized-steps'
+export { stepsAfterResize } from './porch/porch-resized-steps'
 export type { PorchFlight, PorchTread } from './porch/porch-steps'
 export { porchFlights } from './porch/porch-steps'
 export { stepsFittedTo } from './porch/porch-steps-fit'

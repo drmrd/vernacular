@@ -6,7 +6,7 @@ import {
   porchResizeRefusal,
   porchRuleRefusal,
   setPorchOutlineAndSteps,
-  stepsFittedTo,
+  stepsAfterResize,
   withResizedEdgesMarked,
   woundStoredPorch,
   type ProjectCommand,
@@ -50,17 +50,15 @@ function grabbedPorch({ project, ref, handleId: id }: HandleGesture): GrabbedPor
   return handle && { ...hosted, handle }
 }
 
-interface HandleChange extends HostedPorch {
+interface HandleChange extends GrabbedPorch {
+  readonly point: Point
   readonly resized: PorchEdge[]
 }
 
-/** The porch at the gesture's start and the outline that the handle at the point gives it. */
-function handleChange(
-  { floor, porch, handle }: GrabbedPorch,
-  point: Point,
-): HandleChange | undefined {
-  const resized = porchResized(porch, handle, point)
-  return resized && { floor, porch, resized }
+/** The grabbed porch, the point of its handle, and the outline that the handle there gives it. */
+function handleChange(grabbed: GrabbedPorch, point: Point): HandleChange | undefined {
+  const resized = porchResized(grabbed.porch, grabbed.handle, point)
+  return resized && { ...grabbed, point, resized }
 }
 
 /** Why the house does not allow the change, if it does not. */
@@ -69,9 +67,9 @@ function houseRefusal(project: Project, { floor, porch, resized }: HandleChange)
 }
 
 /** The porch with the resized outline, its edges marked again and the steps fitted to it. */
-function porchAfter({ floor, porch, resized }: HandleChange): Porch {
+function porchAfter({ floor, porch, handle, point, resized }: HandleChange): Porch {
   const outline = withResizedEdgesMarked(porch, resized, floor.walls)
-  return { ...porch, outline, steps: stepsFittedTo(porch, outline) }
+  return { ...porch, outline, steps: stepsAfterResize(porch, { handle, point, outline }) }
 }
 
 /**
