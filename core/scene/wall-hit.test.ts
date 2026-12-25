@@ -116,6 +116,14 @@ describe('distanceToWallBody', () => {
     expect(distanceToWallBody(level, { x: 2000, y: 99 }, 1)).toBe(0)
   })
 
+  it('is 0 exactly on a face', () => {
+    expect(distanceToWallBody(level, { x: 2000, y: 100 }, 1)).toBe(0)
+  })
+
+  it('is 0 exactly half a thickness past an end', () => {
+    expect(distanceToWallBody(level, { x: 4100, y: 0 }, TOLERANCE)).toBe(0)
+  })
+
   it('hits a wall of no length within the tolerance of its point, with no NaN', () => {
     const near = distanceToWallBody(speck, { x: 520, y: 500 }, TOLERANCE)
 

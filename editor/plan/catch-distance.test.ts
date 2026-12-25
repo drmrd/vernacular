@@ -17,6 +17,10 @@ const CLOSE_CATCH_MM = 3
 
 const thickWall = wall(600)
 const masonryWall: WallSceneNode = { ...wall(114), constructionProfile: 'solid-masonry-brick' }
+const slantedWall: WallSceneNode = {
+  ...thickWall,
+  path: linePath({ x: 0, y: 0 }, { x: 3000, y: 3000 }),
+}
 
 function wall(thickness: number): WallSceneNode {
   return sceneNode<WallSceneNode>({
@@ -68,6 +72,14 @@ describe('a click beside the body of a wall', () => {
     const graph = sceneGraph({ walls: [thickWall] })
 
     expect(targetIn(graph, at, CLOSE_CATCH_MM)).toBeNull()
+  })
+
+  // This corner of the body is farther from the centerline's box than half the thickness.
+  it('holds the corner past the end of a slanted wall', () => {
+    const graph = sceneGraph({ walls: [slantedWall] })
+
+    expect(targetIn(graph, { x: 3000, y: 3410 }, CLOSE_CATCH_MM)).toEqual({ kind: 'wall', id: 'a' })
+    expect(targetIn(graph, { x: 3000, y: 3440 }, CLOSE_CATCH_MM)).toBeNull()
   })
 
   it('goes by the effective thickness of a masonry wall', () => {
