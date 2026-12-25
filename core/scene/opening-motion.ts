@@ -172,10 +172,12 @@ function crankHinge(opening: OpeningSceneNode, edge: HingeEdge | undefined): Hin
 
 /**
  * A hinge about a horizontal axis running along the wall, at the opening head or
- * sill. The free edge cranks toward the opening's facing side.
+ * sill. A head above the top of the wall hinges at that top, where its sash is cut.
+ * The free edge cranks toward the opening's facing side.
  */
 function horizontalHinge(opening: OpeningSceneNode, edge: Exclude<HingeEdge, 'jamb'>): HingeMotion {
-  const height = edge === 'head' ? opening.sillHeight + opening.height : opening.sillHeight
+  const headHeight = Math.min(opening.sillHeight + opening.height, wallTopOf(opening))
+  const height = edge === 'head' ? headHeight : opening.sillHeight
   const pivot = planToWorld({ x: opening.center.x, y: opening.center.y }, height)
   const facingSign = opening.orientation.facing === 'negative' ? -1 : 1
   const edgeSense = edge === 'head' ? -1 : 1
