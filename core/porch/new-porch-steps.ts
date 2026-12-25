@@ -31,7 +31,10 @@ function newFlightOn(edge: PorchEdge, placement: Placement, id: string): PorchSt
   }
 }
 
-/** The material a new flight takes from the deck: the stored id, unless it is the default. */
+/**
+ * Copies the stored id, not the one `porchMaterialFor` resolves, so that a build that knows an id
+ * this one does not shows the flight in the material of its deck.
+ */
 function materialFromDeck({ deckMaterial }: Porch): Pick<PorchSteps, 'material'> {
   return deckMaterial === undefined || deckMaterial === DEFAULT_PORCH_MATERIAL_ID
     ? {}
@@ -130,8 +133,9 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
  * when the place is too close. On a tie in distance, the gap earlier along the counterclockwise
  * edge wins. Flights already on the edge stay where they are. The porch is wound counterclockwise
  * first, so the list is in the frame `setPorchSteps` expects, whichever way the outline is stored.
- * The new flight gets a fresh random id; the function is otherwise pure. Undefined when the edge
- * is unknown or attached, or no gap holds the flight.
+ * The new flight stores the material the deck stores, and none when that is wood or absent. It
+ * gets a fresh random id; the function is otherwise pure. Undefined when the edge is unknown or
+ * attached, or no gap holds the flight.
  */
 export function withNewPorchSteps(porch: Porch, at: NewFlightPlace): PorchSteps[] | undefined {
   return withNewPorchStepsAt(woundStoredPorch(porch), at)
