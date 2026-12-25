@@ -833,6 +833,12 @@ click on the lining of a roof that is already selected targets the lining. The p
 when the last gutter of the roof is removed, so a gutter added later shows the same finish. It is
 removed with the roof.
 
+The Finish section also lists each gable wall by its compass side, and "Trim", under "Applies to"
+(ADR-0314). A gable wall has an outside, which takes claddings, and an inside, which takes interior
+wall coverings. The trim takes a color. The first click on a gable wall or on the trim targets that
+part, because the treatment of the whole roof does not reach either of them. The inside of a gable
+wall and the trim stay neutral until they have a treatment of their own.
+
 Roofing materials get their own registry, as the finishes specification sets out for each surface
 family: wood shingles, slate, and standing-seam metal to start, built as `pattern` entries with a
 motif each (`courses` for shingles and slate, `seams` for metal), and as `tiled-image` entries
