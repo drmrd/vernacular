@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { Bounds3 } from './vector3'
+import type { Bounds3, Vector3 } from './vector3'
 import {
   frameSceneCamera,
   withDepthRangeOf,
@@ -174,6 +174,13 @@ describe('withDepthRangeOf', () => {
     withDepthRangeOf(pose, DRAWN)
     expect(pose.far).toBeCloseTo(UPPER_FAR, PRECISION)
   })
+
+  it('reaches past the depth box from a pose that stands far from it', () => {
+    const position = { x: 5000, y: 2850, z: 104000 }
+    const pose = { ...frameSceneCamera(UPPER), position }
+    const halfDiagonal = Math.hypot(10000, 5700, 8000) / 2
+    expect(withDepthRangeOf(pose, DRAWN).far).toBeCloseTo(100000 + halfDiagonal, PRECISION)
+  })
 })
 
 /** A box with no height or width in one axis, so its diagonal is exactly `diagonal`. */
@@ -181,14 +188,19 @@ function boxWithDiagonal(diagonal: number): Bounds3 {
   return { min: { x: 0, y: 0, z: 0 }, max: { x: diagonal * 0.6, y: 0, z: diagonal * 0.8 } }
 }
 
+/** The point `offset` away from the center of `boxWithDiagonal(diagonal)`. */
+function fromCenter(diagonal: number, offset: Vector3): Vector3 {
+  return { x: diagonal * 0.3 + offset.x, y: offset.y, z: diagonal * 0.4 + offset.z }
+}
+
 describe('sceneDepthRange', () => {
   const STOP_DISTANCE = 250
   const EYE_FOV_RADIANS = (50 * Math.PI) / 180
   const LARGE_DIAGONAL = 40000
   const SMALL_DIAGONAL = 5000
-  const clearanceAt = (aspect: number) => ({
-    distance: STOP_DISTANCE,
-    viewport: { aspect, fovRadians: EYE_FOV_RADIANS },
+  const eyeWithin = (diagonal: number, aspect: number) => ({
+    position: fromCenter(diagonal, { x: 0, y: 0, z: 0 }),
+    clearance: { distance: STOP_DISTANCE, viewport: { aspect, fovRadians: EYE_FOV_RADIANS } },
   })
 
   it('gives the planes of the box diagonal when no clearance is asked for', () => {
@@ -202,28 +214,47 @@ describe('sceneDepthRange', () => {
     const empty = { min: point, max: point }
     expect(sceneDepthRange(null)).toBeNull()
     expect(sceneDepthRange(empty)).toBeNull()
-    expect(sceneDepthRange(null, clearanceAt(2))).toBeNull()
-    expect(sceneDepthRange(empty, clearanceAt(2))).toBeNull()
+    expect(sceneDepthRange(null, eyeWithin(0, 2))).toBeNull()
+    expect(sceneDepthRange(empty, eyeWithin(0, 2))).toBeNull()
   })
 
   it('brings the near plane of a large model inside the clearance and keeps its far plane', () => {
-    const range = sceneDepthRange(boxWithDiagonal(LARGE_DIAGONAL), clearanceAt(2))
+    const range = sceneDepthRange(boxWithDiagonal(LARGE_DIAGONAL), eyeWithin(LARGE_DIAGONAL, 2))
     expect(range?.near).toBeCloseTo(155.7, 1)
     expect(range?.far).toBe(160000)
   })
 
   it('keeps the near plane of a small model, which is already inside the clearance', () => {
-    const range = sceneDepthRange(boxWithDiagonal(SMALL_DIAGONAL), clearanceAt(2))
+    const range = sceneDepthRange(boxWithDiagonal(SMALL_DIAGONAL), eyeWithin(SMALL_DIAGONAL, 2))
     expect(range).toEqual(cameraDepthRange(SMALL_DIAGONAL))
   })
 
   it.each([0.5, 1, 2, 3])(
     'keeps the corner of the near plane closer than the clearance at aspect %s',
     (aspect) => {
-      const range = sceneDepthRange(boxWithDiagonal(LARGE_DIAGONAL), clearanceAt(aspect))
+      const range = sceneDepthRange(
+        boxWithDiagonal(LARGE_DIAGONAL),
+        eyeWithin(LARGE_DIAGONAL, aspect),
+      )
       const halfHeight = Math.tan(EYE_FOV_RADIANS / 2)
       const cornerPerNear = Math.hypot(1, halfHeight, halfHeight * aspect)
       expect((range?.near ?? Number.NaN) * cornerPerNear).toBeLessThan(STOP_DISTANCE)
     },
   )
+})
+
+describe('sceneDepthRange from where the eye stands', () => {
+  const DIAGONAL = 10000
+  const rangeFrom = (offset: Vector3) =>
+    sceneDepthRange(boxWithDiagonal(DIAGONAL), { position: fromCenter(DIAGONAL, offset) })
+
+  it('reaches past the far side of the box for an eye farther off than four diagonals', () => {
+    const range = rangeFrom({ x: 20000, y: 30000, z: 60000 })
+    expect(range?.far).toBeCloseTo(70000 + DIAGONAL / 2)
+    expect(range?.near).toBe(cameraDepthRange(DIAGONAL).near)
+  })
+
+  it('keeps the far plane at four diagonals for an eye close by', () => {
+    expect(rangeFrom({ x: 18000, y: 0, z: 24000 })).toEqual(cameraDepthRange(DIAGONAL))
+  })
 })

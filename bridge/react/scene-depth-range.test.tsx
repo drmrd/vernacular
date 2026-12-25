@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
-import { cameraDepthRange, type Bounds3 } from '../../core'
+import { cameraDepthRange, frameSceneCamera, type Bounds3 } from '../../core'
 import { PresetCamera, type PresetRequest } from './scene-camera-effects'
 import { SceneDepthRange } from './scene-depth-range'
 
@@ -31,6 +31,11 @@ function boxTo(x: number, y: number, z: number): Bounds3 {
 const ONE_FLOOR = boxTo(10000, 2700, 8000)
 const TEN_TIMES_AS_LONG = boxTo(100000, 2700, 8000)
 const LARGE = boxTo(32000, 7000, 24000)
+const LOT = boxTo(48000, 8000, 36000)
+const QUARTER_OF_LOT = boxTo(12000, 2000, 9000)
+/** The viewport of `PANE` through the recording camera. */
+const PANE_VIEWPORT = { aspect: 2, fovRadians: (50 * Math.PI) / 180 }
+const ROUNDING = 1e-6
 
 function planesOf(box: Bounds3): { near: number; far: number } {
   return cameraDepthRange(Math.hypot(box.max.x, box.max.y, box.max.z))
@@ -41,7 +46,7 @@ function installRecordingCamera() {
     fov: 50,
     near: 1,
     far: 2,
-    position: { set: vi.fn() as Vec3Recorder },
+    position: { x: 0, y: 0, z: 0, set: vi.fn() as Vec3Recorder },
     up: { set: vi.fn() as Vec3Recorder },
     lookAt: vi.fn() as Vec3Recorder,
     updateProjectionMatrix: vi.fn<() => void>(),
@@ -90,6 +95,22 @@ describe('SceneDepthRange', () => {
     expect(camera.position.set).not.toHaveBeenCalled()
     expect(camera.lookAt).not.toHaveBeenCalled()
     expect(camera.up.set).not.toHaveBeenCalled()
+  })
+
+  it('still reaches past a model that shrank far from the eye of a steered camera', () => {
+    const { camera, rerender } = renderSettled(LOT, false)
+    const eye = frameSceneCamera(LOT, PANE_VIEWPORT).position
+    Object.assign(camera.position, eye)
+
+    rerender(<SceneDepthRange bounds={QUARTER_OF_LOT} walking={false} />)
+
+    const toCenter = Math.hypot(eye.x - 6000, eye.y - 1000, eye.z - 4500)
+    const halfDiagonal = Math.hypot(12000, 2000, 9000) / 2
+    expect(camera.far).toBeGreaterThanOrEqual(toCenter + halfDiagonal - ROUNDING)
+    expect(camera.near).toBeCloseTo(planesOf(QUARTER_OF_LOT).near, 1)
+    expect(camera.position).toMatchObject(eye)
+    expect(camera.position.set).not.toHaveBeenCalled()
+    expect(camera.lookAt).not.toHaveBeenCalled()
   })
 
   it('brings the near plane inside the stop distance when a walk starts', () => {
