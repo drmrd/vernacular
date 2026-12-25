@@ -1,7 +1,7 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
-import { pointOnSegment } from '../geometry/segment'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { distanceToSegment } from '../geometry/segment'
+import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
 
@@ -15,16 +15,19 @@ export function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): numb
   return distance(edge.start, edgeEnd(outline, edge))
 }
 
-/** The first open edge of the outline that runs through the point, within the tolerance. */
+/**
+ * The edge of the outline nearest the point, when it is open and the point lies within the joining
+ * distance of it. A point can lie a little off its own edge, and near a corner also within that
+ * distance of the next edge.
+ */
 export function openEdgeThrough(
   outline: readonly PorchEdge[],
   point: Point,
-  tolerance: number,
 ): PorchEdge | undefined {
-  return outline.find(
-    (edge) =>
-      edge.kind === 'open' && pointOnSegment(point, edge.start, edgeEnd(outline, edge), tolerance),
-  )
+  const [nearest] = outline
+    .map((edge) => ({ edge, gap: distanceToSegment(point, edge.start, edgeEnd(outline, edge)) }))
+    .sort((first, second) => first.gap - second.gap)
+  return nearest?.edge.kind === 'open' && nearest.gap <= JOIN_DISTANCE_MM ? nearest.edge : undefined
 }
 
 /** The longest of the candidate edges, the first of them on a tie in length; undefined when none. */

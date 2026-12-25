@@ -1,5 +1,4 @@
 import { distance } from '../geometry/point'
-import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import { pointAtPlace } from './new-porch-steps'
 import { openEdgeThrough } from './porch-flight-span'
@@ -12,7 +11,7 @@ import { stepsFittedTo } from './porch-steps-fit'
 export function flightsLeftBy(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[] {
   const standing = porch.steps.flatMap((flight) => {
     const center = pointAtPlace(porch.outline, flight)
-    const edge = center && openEdgeThrough(outline, center, JOIN_DISTANCE_MM)
+    const edge = center && openEdgeThrough(outline, center)
     if (center === undefined || edge === undefined) return []
     return [{ ...flight, edgeId: edge.id, position: distance(edge.start, center) }]
   })
