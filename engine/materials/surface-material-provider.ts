@@ -15,7 +15,7 @@ import { HeldMaterialCache } from './held-material-cache'
 import { PatternTextureCache } from './pattern-texture'
 import type { MaterialProvider, SurfaceImagePlacement, SurfaceRole } from './material-provider'
 import type { SurfaceImage, SurfaceImages } from './surface-image'
-import { roleMaterialParameters, slabTopDepthBiasParameters } from './role-appearance'
+import { roleMaterialParameters } from './role-appearance'
 
 /** The slab base is part of the floor's surface, but the finish of a floor covers only the top. */
 const UNFINISHED_ROLE: SurfaceRole = 'slabBase'
@@ -98,8 +98,9 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   }
 
   private imageMaterial(role: SurfaceRole, key: string, image: SurfaceImage): THREE.Material {
-    // Keyed by surface alone. The roles of one surface (a gutter lining has one for each liner) differ
-    // only in name once an image or a finish covers them, so the first role's build serves all.
+    // Keyed by surface alone. The first role's build serves every role of one surface (a gutter
+    // lining has one for each liner), so those roles may differ only in name and color: they have
+    // to agree in sides, depth bias, and blending.
     return this.surfaceByKey.get(key, () => {
       const material = this.createPaintedMaterial(role, IMAGE_BASE_TREATMENT)
       material.map = image.appearance.texture
@@ -166,9 +167,9 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
 }
 
 /**
- * The parameters every painted surface shares: the treatment tint as the albedo, the
- * role name, and the slab-top depth bias for a painted floor top so the coincident wall
- * base still wins the depth contest. The finish- or pattern-specific fields spread on top.
+ * The parameters every painted surface shares: the role's appearance (the sides that show,
+ * the depth bias, the blending) with the treatment tint as the albedo and the role name.
+ * The finish- or pattern-specific fields spread on top.
  * Shared with PhysicalMaterialProvider so both paths resolve the albedo the same way.
  */
 export function basePaintedParameters(
@@ -176,7 +177,7 @@ export function basePaintedParameters(
   treatment: SurfaceTreatment,
 ): Omit<THREE.MeshStandardMaterialParameters, 'color'> & { color: THREE.Color } {
   return {
-    ...(role === 'top' ? slabTopDepthBiasParameters() : {}),
+    ...roleMaterialParameters(role),
     color: new THREE.Color(surfaceTintHex(treatment)),
     name: role,
   }
