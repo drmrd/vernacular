@@ -25,6 +25,8 @@ import type { TestPorts } from '../handle/handle-test-kit'
 import { createNewProject } from './create-new-project'
 import { importFile } from './import-file'
 import { openFolder } from './open-folder'
+import { restoreSnapshot } from './restore-snapshot'
+import { PROJECT_ID, snapshotRecovered } from './restore-snapshot-test-kit'
 
 const STORED_ID = 'a'
 
@@ -95,6 +97,20 @@ describe('the first save into the browser store', () => {
     expect(storage.persist).toHaveBeenCalledTimes(1)
   })
 
+  it('of a restore of a recovery copy asks, and opening the project does not', async () => {
+    const { ports, storage } = portsAsking()
+    await placeDocument(ports, PROJECT_ID, currentBytes())
+    const handle = await openOrThrow(ports, workspaceRequest(PROJECT_ID))
+    await snapshotRecovered(handle)
+    await settle()
+    expect(storage.persist).not.toHaveBeenCalled()
+
+    handleOf(await restoreSnapshot(handle))
+    await settle()
+
+    expect(storage.persist).toHaveBeenCalledTimes(1)
+  })
+
   it('is the only one that asks: not a later save, nor the save of a second project', async () => {
     const { ports, storage } = portsAsking()
     const first = await newProject(ports)
@@ -155,5 +171,7 @@ describe('a save while the browser is asked to keep the storage', () => {
     expect(saved()).toEqual({ status: 'resolved', outcome: { ok: true } })
     expect(handle.saveStatus()).toBe('saved')
     expect(storage.persisted).toHaveBeenCalledTimes(1)
+    expect(console.error).not.toHaveBeenCalled()
+    expect(console.warn).not.toHaveBeenCalled()
   })
 })
