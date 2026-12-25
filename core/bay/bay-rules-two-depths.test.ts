@@ -140,3 +140,100 @@ describe('a stored bay whose sides cross', () => {
     expect(groundBays(project)?.[0]).toEqual({ ...stored, ...change })
   })
 })
+
+describe('the turn of each side of a bay with a side angle of its own', () => {
+  const at20And60 = (depth: number, endDepth: number) =>
+    southBay({ sideAngle: 20, endSideAngle: 60, depth, endDepth })
+  const at60And20 = (depth: number, endDepth: number) =>
+    southBay({ sideAngle: 60, endSideAngle: 20, depth, endDepth })
+
+  it.each([
+    { angles: '20 and 60', deeper: 'start', bay: at20And60(450, 300) },
+    { angles: '60 and 20', deeper: 'end', bay: at60And20(300, 450) },
+  ])('is enough at $angles degrees with the $deeper side deeper', ({ bay }) => {
+    expect(refusal(bay)).toBeUndefined()
+  })
+
+  it.each([
+    { angles: '20 and 60', deeper: 'end', bay: at20And60(300, 450) },
+    { angles: '60 and 20', deeper: 'start', bay: at60And20(450, 300) },
+  ])('is too little at $angles degrees with the $deeper side deeper', ({ bay }) => {
+    expect(refusal(bay)).toBe(FRONT_CORNER_TOO_FLAT)
+  })
+})
+
+describe('the limits on the front of a bay with two depths', () => {
+  const shallowCorner = (endDepth: number) => southBay({ sideAngle: 20, depth: 300, endDepth })
+
+  it.each([
+    { limit: 'a front at 29.994 degrees to the wall', bay: box(600, 1639) },
+    { limit: 'a corner that turns 15.35 degrees', bay: shallowCorner(350) },
+  ])('accept $limit', ({ bay }) => {
+    expect(refusal(bay)).toBeUndefined()
+  })
+
+  it.each([
+    { limit: 'a front at 30.018 degrees', bay: box(600, 1640), message: FRONT_TOO_SKEWED },
+    { limit: 'a corner of 14.77 degrees', bay: shallowCorner(355), message: FRONT_CORNER_TOO_FLAT },
+  ])('refuse $limit', ({ bay, message }) => {
+    expect(refusal(bay)).toBe(message)
+  })
+})
+
+/** Stored bays that each break one rule of the second depth, though their sides do not cross. */
+const SKEWED_BOX = sampleBoxBay({ depth: 600, endDepth: 1700, facets: [] })
+const FLAT_CANTED_BAY = sampleBay({ sideAngle: 20, depth: 300, endDepth: 400, facets: [] })
+const SHALLOW_BOX = sampleBoxBay({ depth: 600, endDepth: 100, facets: [] })
+
+function dispatcherWith(stored: Bay) {
+  const project = projectWithBays({ ground: [stored] })
+  return { project, dispatcher: bayDispatcher(project) }
+}
+
+describe('a stored bay that already breaks a rule of its second depth', () => {
+  it.each([
+    { broken: 'a skewed front', stored: SKEWED_BOX, change: { endDepth: 1690 } },
+    { broken: 'a skewed front', stored: SKEWED_BOX, change: { headHeight: 2200 } },
+    { broken: 'a flat corner', stored: FLAT_CANTED_BAY, change: { endDepth: 390 } },
+    { broken: 'a shallow side', stored: SHALLOW_BOX, change: { endDepth: 120 } },
+  ])('with $broken takes the change $change', ({ stored, change }) => {
+    const { project, dispatcher } = dispatcherWith(stored)
+
+    dispatcher.dispatch(setBay(GROUND_FLOOR_ID, 'bay-1', change))
+
+    expect(groundBays(project)?.[0]).toEqual({ ...stored, ...change })
+  })
+
+  it.each([
+    {
+      broken: 'a skewed front',
+      stored: SKEWED_BOX,
+      change: { endDepth: 1750 },
+      rule: 'bay/front',
+      message: FRONT_TOO_SKEWED,
+    },
+    {
+      broken: 'a flat corner',
+      stored: FLAT_CANTED_BAY,
+      change: { endDepth: 410 },
+      rule: 'bay/front',
+      message: FRONT_CORNER_TOO_FLAT,
+    },
+    {
+      broken: 'a shallow side',
+      stored: SHALLOW_BOX,
+      change: { endDepth: 90 },
+      rule: 'bay/depth',
+      message: BAY_MESSAGES.depthTooSmall,
+    },
+  ])('with $broken may not break it further', ({ stored, change, rule, message }) => {
+    const { project, dispatcher } = dispatcherWith(stored)
+    const before = structuredClone(project)
+
+    const rejection = refusalOf(dispatcher, setBay(GROUND_FLOOR_ID, 'bay-1', change))
+
+    expect(rejection.rule).toBe(rule)
+    expectMessage(rejection, message)
+    expect(project).toEqual(before)
+  })
+})
