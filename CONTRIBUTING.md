@@ -220,7 +220,19 @@ Husky installs three git hooks at `pnpm install` time via the `prepare` script:
 
 If you need to bypass a hook in a clean-up situation, use `git commit --no-verify`. This is allowed but discouraged; CI will catch most issues that the hook would have.
 
-`release-please` watches `main` and opens release PRs as Conventional Commits accumulate. Merging a release PR cuts a tag and refreshes `CHANGELOG.md`. The current version is tracked in `.release-please-manifest.json` and mirrored in the package.json `version` field.
+`release-please` watches `main` and keeps a release PR up to date as Conventional Commits accumulate. The PR raises the version in `package.json` and `.release-please-manifest.json` and adds a section to `CHANGELOG.md`. After it is merged, `scripts/release/publish-release.mjs` creates the tag and the GitHub release. The release notes list the breaking changes, features, bug fixes, and performance changes; the full list of changes is a file attached to the release. [ADR-0305](docs/knowledge/decisions/ADR-0305-a-release-publishes-short-notes-with-the-full-list-attached.md) has the reasons.
+
+The notes can open with a summary written by hand. It goes in `docs/release-notes/<version>.md`, for example `docs/release-notes/0.6.0.md`. Use full `https://` links there, because a release page does not resolve relative ones. A release without a summary still publishes, and CI shows a warning on the release PR.
+
+To make a release:
+
+1. Merge the summary to `main` in its own PR. Do not write it on the release branch, which `release-please` rewrites on each push to `main`.
+2. Wait for `release-please` to update the release PR.
+3. Push an empty commit to the release branch to start its CI. The updates that `release-please` pushes do not start it.
+4. Read the preview of the notes in the summary of the "Repository policy" CI job. `pnpm release:notes` prints the same preview when you have the release branch checked out.
+5. Merge the release PR. The "Release Please" workflow then publishes the release.
+
+If the publish job stops with an error, fix the cause and run the job again. It finds the merged PR by its `autorelease: pending` label and does not publish a release twice.
 
 ## Storybook
 

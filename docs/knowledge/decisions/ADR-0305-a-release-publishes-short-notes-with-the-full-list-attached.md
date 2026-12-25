@@ -12,6 +12,14 @@ sourceFiles:
     CHANGELOG.md,
     ci-coupling.json,
     package.json,
+    scripts/release/changelog-section.mjs,
+    scripts/release/release-notes.mjs,
+    scripts/release/prepare-release.mjs,
+    scripts/release/preview-release-notes.mjs,
+    scripts/release/publish-release.mjs,
+    scripts/release/release-github.mjs,
+    scripts/release/release-git.mjs,
+    scripts/release/command-output.mjs,
   ]
 status: current
 updated: 2026-12-24
