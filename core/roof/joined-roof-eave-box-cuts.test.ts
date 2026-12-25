@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { eavesAlone, fasciasOn, joinedEavesOf } from './joined-roof-eaves-test-support'
+import {
+  eavesAlone,
+  fasciasOn,
+  joinedEavesOf,
+  rectangleRoofWithPlate,
+} from './joined-roof-eaves-test-support'
+import { bothOrders, turned } from './joined-roof-gutter-runs-test-support'
 import {
   crossGableRoof,
   mainRoof,
@@ -8,7 +14,7 @@ import {
   sampleFloor,
   UPPER_FLOOR_ELEVATION_MM,
 } from './joined-roof-samples-test-support'
-import { expectEaveEnds } from './roof-eave-ends-test-support'
+import { expectEaveEnds, turnedBack } from './roof-eave-ends-test-support'
 
 const at = (x: number, y: number, height: number) => ({ x, y, height })
 
@@ -93,4 +99,53 @@ describe('joinedRoofEaves one eave end that roofs of two floors have at one worl
     expect(first.eaveEnds).toHaveLength(8)
     expect(joinedEavesOf(project, crossGableRoof().id).eaveEnds).toEqual([])
   })
+})
+
+/** A gable roof whose west rake line is x = -300, with eaves to the south and north. */
+const gabled = roofOfCorners('roof-gabled', [
+  { point: { x: 0, y: 0 }, kind: 'eave' },
+  { point: { x: 10000, y: 0 }, kind: 'gable' },
+  { point: { x: 10000, y: 8000 }, kind: 'eave' },
+  { point: { x: 0, y: 8000 }, kind: 'gable' },
+])
+
+/** A tall body outside that rake line, against the middle of the south eave end. */
+const post = {
+  ...rectangleRoofWithPlate(
+    'roof-post',
+    { southWest: { x: -3000, y: -300 }, northEast: { x: -300, y: -100 } },
+    4000,
+  ),
+  overhang: 0,
+}
+
+/** The part of the south end of the gabled roof from `northY` to `southY`, seen from the west. */
+function westEndPart(northY: number, southY: number) {
+  const top = (y: number): number => 2700 + y / 2
+  return {
+    edgeId: 'south',
+    kind: 'end' as const,
+    corners: [
+      at(-300, northY, 2300),
+      at(-300, southY, 2300),
+      at(-300, southY, top(southY)),
+      at(-300, northY, top(northY)),
+    ],
+  }
+}
+
+describe('joinedRoofEaves a tall body against the middle part of an eave end', () => {
+  it.each([0, 17])(
+    'keeps the parts of the end on both sides of the body, turned by %i degrees',
+    (degrees) => {
+      for (const project of bothOrders(turned(gabled, degrees), turned(post, degrees))) {
+        const ends = turnedBack(joinedEavesOf(project, gabled.id).eaveEnds, degrees)
+
+        expectEaveEnds(
+          ends.filter(({ corners }) => corners.every(({ x, y }) => x < 0 && y < 100)),
+          [westEndPart(0, -100), westEndPart(-300, -400)],
+        )
+      }
+    },
+  )
 })
