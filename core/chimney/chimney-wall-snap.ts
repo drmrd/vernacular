@@ -81,16 +81,29 @@ function facesWithinTolerance(raw: Point, query: ChimneyWallSnapQuery): readonly
     .filter((entry) => entry.distanceMm <= query.toleranceMm)
 }
 
-/** True when `other` meets `face` at an angle, with one of its ends at `end`. */
-function meetsAtAngle(end: Point, face: WallFaceLine, other: WallFaceLine): boolean {
-  if (areParallel(face.start, face.end, other.start, other.end)) return false
-  return [other.start, other.end].some((otherEnd) => distance(end, otherEnd) <= JOIN_DISTANCE_MM)
-}
-
 /** One end of a face, with the end at the other side of the face. */
 interface FaceEnd {
   readonly near: Point
   readonly far: Point
+}
+
+function endsOf(face: WallFaceLine): readonly FaceEnd[] {
+  return [
+    { near: face.start, far: face.end },
+    { near: face.end, far: face.start },
+  ]
+}
+
+/** The ends of `others` that lie at `end`, of the faces that meet `face` at an angle there. */
+function endsMeetingAt(
+  end: Point,
+  face: WallFaceLine,
+  others: readonly WallFaceLine[],
+): readonly FaceEnd[] {
+  return others
+    .filter((other) => !areParallel(face.start, face.end, other.start, other.end))
+    .flatMap(endsOf)
+    .filter((otherEnd) => distance(end, otherEnd.near) <= JOIN_DISTANCE_MM)
 }
 
 /** The faces around the pointer, and how near an end of one must lie to count as its corner. */
@@ -99,23 +112,25 @@ interface CornerSearch {
   readonly radiusMm: number
 }
 
+/** An end of a face at a corner, with the ends of the other faces that meet it there. */
+interface FaceCorner {
+  readonly end: FaceEnd
+  readonly otherEnds: readonly FaceEnd[]
+}
+
 /** The end of `face` nearest `raw` within the radius where another nearby face turns a corner. */
-function cornerEnd(raw: Point, face: WallFaceLine, search: CornerSearch): FaceEnd | undefined {
-  const ends: readonly FaceEnd[] = [
-    { near: face.start, far: face.end },
-    { near: face.end, far: face.start },
-  ]
-  return ends
-    .map((end) => ({ end, reachMm: distance(raw, end.near) }))
-    .filter(
-      ({ end, reachMm }) =>
-        reachMm <= search.radiusMm &&
-        search.nearbyFaces.some((other) => meetsAtAngle(end.near, face, other)),
-    )
-    .reduce<{ end: FaceEnd; reachMm: number } | undefined>(
-      (best, end) => (best === undefined || end.reachMm < best.reachMm ? end : best),
+function faceCorner(raw: Point, face: WallFaceLine, search: CornerSearch): FaceCorner | undefined {
+  return endsOf(face)
+    .map((end) => ({
+      end,
+      otherEnds: endsMeetingAt(end.near, face, search.nearbyFaces),
+      reachMm: distance(raw, end.near),
+    }))
+    .filter(({ otherEnds, reachMm }) => reachMm <= search.radiusMm && otherEnds.length > 0)
+    .reduce<(FaceCorner & { reachMm: number }) | undefined>(
+      (best, corner) => (best === undefined || corner.reachMm < best.reachMm ? corner : best),
       undefined,
-    )?.end
+    )
 }
 
 /** The stack flush against `face` on its open side, centered on `pointOnFace`. */
@@ -126,10 +141,25 @@ function poseFlushOn(face: WallFaceLine, pointOnFace: Point): ChimneyPose {
   }
 }
 
-/** The stack flush against `face`, with one end at the corner end of that face. */
-function poseInCorner(face: WallFaceLine, corner: FaceEnd): ChimneyPose {
-  const towardFarEnd = unit(subtract(corner.far, corner.near))
-  return poseFlushOn(face, shift(corner.near, towardFarEnd, DEFAULT_CHIMNEY_WIDTH_MM / 2))
+/**
+ * How far along `face` the stack moves from the corner to stay clear of the face that ends at
+ * `otherEnd`. It is zero unless that face leans over the stack on the open side of `face`, and it
+ * stops at the far end of a face too short to reach the far side of the stack.
+ */
+function clearanceMm(face: WallFaceLine, alongFace: Point, otherEnd: FaceEnd): number {
+  const other = subtract(otherEnd.far, otherEnd.near)
+  const runMm = dot(other, alongFace)
+  const riseMm = dot(other, leftNormal(face.start, face.end))
+  if (riseMm <= 0) return 0
+  return Math.max(0, runMm * Math.min(1, DEFAULT_CHIMNEY_DEPTH_MM / riseMm))
+}
+
+/** The stack flush against `face`, as near the corner as the other faces that meet there let it. */
+function poseInCorner(face: WallFaceLine, { end, otherEnds }: FaceCorner): ChimneyPose {
+  const alongFace = unit(subtract(end.far, end.near))
+  const clearances = otherEnds.map((otherEnd) => clearanceMm(face, alongFace, otherEnd))
+  const reachMm = DEFAULT_CHIMNEY_WIDTH_MM / 2 + Math.max(...clearances)
+  return poseFlushOn(face, shift(end.near, alongFace, reachMm))
 }
 
 /**
@@ -152,9 +182,9 @@ function halfTurnRotation(face: WallFaceLine): number {
 
 /**
  * The pose of a stack flush against the wall face nearest `raw`, on that face's open side, set into
- * a corner at an end of that face when the corner lies within the tolerance; undefined when no
- * face lies within the tolerance. The rotation is the face direction folded into at least zero and
- * less than a half turn.
+ * a corner at an end of that face when the corner lies within the tolerance, and clear of the other
+ * wall where that corner is sharp; undefined when no face lies within the tolerance. The rotation is
+ * the face direction folded into at least zero and less than a half turn.
  */
 export function chimneyPoseAgainstWall(
   raw: Point,
@@ -164,7 +194,7 @@ export function chimneyPoseAgainstWall(
   const preferred = preferredCandidate(nearby)
   if (preferred === undefined) return undefined
   const { face, foot } = preferred
-  const corner = cornerEnd(raw, face, {
+  const corner = faceCorner(raw, face, {
     nearbyFaces: nearby.map((entry) => entry.face),
     radiusMm: query.toleranceMm,
   })

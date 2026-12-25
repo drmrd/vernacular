@@ -1,9 +1,8 @@
-import type { Project, Wall } from '../../../core'
+import type { BayFloor, Project } from '../../../core'
 
-/** The walls of a floor, or none when the project has no such floor. */
-export function wallsOfFloor(
-  project: Pick<Project, 'floors'>,
-  floorId: string | null,
-): readonly Wall[] {
-  return project.floors.find((floor) => floor.id === floorId)?.walls ?? []
+const FLOOR_WITHOUT_WALLS: BayFloor = { walls: [], openings: [], bays: [] }
+
+/** The floor whose drawn walls a stack stands beside, or one without walls when none has the id. */
+export function floorOfWalls(project: Pick<Project, 'floors'>, floorId: string | null): BayFloor {
+  return project.floors.find((floor) => floor.id === floorId) ?? FLOOR_WITHOUT_WALLS
 }

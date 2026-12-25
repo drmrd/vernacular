@@ -2,18 +2,18 @@ import { useCallback, useRef } from 'react'
 import {
   chimneyPoseAgainstWall,
   wallFaceLines,
+  type BayFloor,
   type ChimneyPose,
   type Point,
-  type Wall,
   type WallFaceLine,
 } from '../../../core'
 import { useActiveFloorId, useEditorSession } from '../../../bridge'
 import { useSnapToleranceMm } from '../../plan/use-snap-tolerance'
 import { useChimneyToolRotation } from './chimney-tool-rotation'
-import { wallsOfFloor } from './floor-walls'
+import { floorOfWalls } from './floor-walls'
 
 interface FaceLineCache {
-  walls: readonly Wall[]
+  floor: BayFloor
   faces: readonly WallFaceLine[]
 }
 
@@ -37,8 +37,8 @@ export function useChimneyPose(): ChimneyPoseAt {
   const cache = useRef<FaceLineCache | null>(null)
 
   const faceLines = useCallback((): readonly WallFaceLine[] => {
-    const walls = wallsOfFloor(session.getProject(), floorId)
-    if (cache.current?.walls !== walls) cache.current = { walls, faces: wallFaceLines(walls) }
+    const floor = floorOfWalls(session.getProject(), floorId)
+    if (cache.current?.floor !== floor) cache.current = { floor, faces: wallFaceLines(floor) }
     return cache.current.faces
   }, [session, floorId])
 
