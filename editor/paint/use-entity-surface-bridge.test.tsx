@@ -13,6 +13,8 @@ import {
   createEmptyProject,
   createFloor,
   createWall,
+  roomSurfaceRef,
+  type RoomSurfaceKind,
   type SurfaceRef,
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
@@ -68,7 +70,8 @@ function mountBridge() {
   )
   const [room] = session.getSceneGraph().rooms
   if (room === undefined) throw new Error('expected the closed square of walls to derive a room')
-  return { selection, surfaceSelection, session, roomId: room.id }
+  const ownSurface = (kind: RoomSurfaceKind) => roomSurfaceRef(kind, room)
+  return { selection, surfaceSelection, session, roomId: room.id, ownSurface }
 }
 
 describe('useEntitySurfaceBridge when a wall becomes the selection', () => {
@@ -111,13 +114,13 @@ describe('useEntitySurfaceBridge when a wall becomes the selection', () => {
 describe('useEntitySurfaceBridge when a floor surface is active', () => {
   const floorSurface: SurfaceRef = { kind: 'floor', floorId: FLOOR_ID }
 
-  it('leaves the floor surface alone when the room of that floor becomes the selection', () => {
-    const { selection, surfaceSelection, roomId } = mountBridge()
+  it("sets the room's own floor when the room of that floor becomes the selection", () => {
+    const { selection, surfaceSelection, roomId, ownSurface } = mountBridge()
     surfaceSelection.select(floorSurface)
 
     act(() => selection.select(elementRefOf(roomId)))
 
-    expect(surfaceSelection.getActiveSurface()).toEqual(floorSurface)
+    expect(surfaceSelection.getActiveSurface()).toEqual(ownSurface('room-floor'))
   })
 
   it('sets the left face when a wall becomes the selection', () => {
@@ -132,30 +135,29 @@ describe('useEntitySurfaceBridge when a floor surface is active', () => {
 
 describe('useEntitySurfaceBridge when a room becomes the selection', () => {
   it('makes the floor of that room the active surface when there is none', () => {
-    const { selection, surfaceSelection, roomId } = mountBridge()
+    const { selection, surfaceSelection, roomId, ownSurface } = mountBridge()
 
     act(() => selection.select(elementRefOf(roomId)))
 
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: FLOOR_ID })
+    expect(surfaceSelection.getActiveSurface()).toEqual(ownSurface('room-floor'))
   })
 
-  it('keeps the ceiling of that room when it is already the active surface', () => {
-    const { selection, surfaceSelection, roomId } = mountBridge()
-    const ceiling: SurfaceRef = { kind: 'ceiling', floorId: FLOOR_ID }
-    surfaceSelection.select(ceiling)
+  it('makes the ceiling of that room the active surface when the story ceiling was active', () => {
+    const { selection, surfaceSelection, roomId, ownSurface } = mountBridge()
+    surfaceSelection.select({ kind: 'ceiling', floorId: FLOOR_ID })
 
     act(() => selection.select(elementRefOf(roomId)))
 
-    expect(surfaceSelection.getActiveSurface()).toEqual(ceiling)
+    expect(surfaceSelection.getActiveSurface()).toEqual(ownSurface('room-ceiling'))
   })
 
   it('makes the floor of that room the active surface when a wall face was active', () => {
-    const { selection, surfaceSelection, roomId } = mountBridge()
+    const { selection, surfaceSelection, roomId, ownSurface } = mountBridge()
     surfaceSelection.select(wallFace('w1', 'right'))
 
     act(() => selection.select(elementRefOf(roomId)))
 
-    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: FLOOR_ID })
+    expect(surfaceSelection.getActiveSurface()).toEqual(ownSurface('room-floor'))
   })
 
   it('keeps the active surface when the room is not in the scene graph', () => {

@@ -5,6 +5,7 @@ import {
   assignSurfaceTreatment,
   builtinPalettes,
   colorFromHex,
+  roomSurfaceRef,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
@@ -191,5 +192,34 @@ describe('PaintPanel', () => {
     await user.click(screen.getByRole('button', { name: chosen.name }))
 
     expect(project.paint?.[surfaceKey(WALL_REF)]).toEqual(solidTreatment(chosen.color, 'matte'))
+  })
+})
+
+describe("PaintPanel with a room's floor active", () => {
+  it("paints a room's own floor without pressing the floor or ceiling of the story", async () => {
+    const user = userEvent.setup()
+    const room = { id: 'room:record:parlor', floorId: 'floor-1', recordId: 'parlor' }
+    const ceiling: SurfaceRef = { kind: 'ceiling', floorId: 'floor-1' }
+    const surfaces: readonly PaintableSurface[] = [
+      ...SURFACES,
+      { ref: ceiling, label: 'Ceiling', group: 'floor-ceiling' },
+    ]
+    const chosen = Object.values(builtinPalettes.entries)[0]!.colors[0]!
+    const { dispatch } = renderPanel({
+      surfaces,
+      activeSurface: roomSurfaceRef('room-floor', room),
+    })
+
+    await user.click(screen.getByRole('button', { name: chosen.name }))
+
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'paint/assign',
+        params: expect.objectContaining({ room: { roomId: room.id, recordId: room.recordId } }),
+      }),
+    )
+    for (const name of ['Floor', 'Ceiling']) {
+      expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).not.toBe('true')
+    }
   })
 })

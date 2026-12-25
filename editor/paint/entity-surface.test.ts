@@ -3,6 +3,7 @@ import {
   CHIMNEY_NODE_PREFIX,
   ROOF_NODE_PREFIX,
   WALL_NODE_PREFIX,
+  roomSurfaceRef,
   type RoomSceneNode,
   type SurfaceRef,
 } from '../../core'
@@ -97,21 +98,27 @@ describe('paintTargetForSelection', () => {
     },
   )
 
-  it.each([
-    ['floor', floorOfG],
-    ['ceiling', ceilingOfG],
-  ])('keeps the %s of the one selected room when that surface is active', (_, active) => {
-    const change = paintTargetForSelection(new Set([room.id]), active, rooms)
-    expect(change).toEqual({ kind: 'keep' })
-  })
+  it.each(['room-floor', 'room-ceiling'] as const)(
+    'keeps the %s of the one selected room when that surface is active',
+    (kind) => {
+      const change = paintTargetForSelection(new Set([room.id]), roomSurfaceRef(kind, room), rooms)
+      expect(change).toEqual({ kind: 'keep' })
+    },
+  )
 
   it.each([
     ['no surface', null],
     ['a wall face', leftOfW1],
+    ['the floor of its storey', floorOfG],
     ['the floor of another storey', floorOfUpper],
   ])('selects the floor of the one selected room when the active surface is %s', (_, active) => {
     const change = paintTargetForSelection(new Set([room.id]), active, rooms)
-    expect(change).toEqual({ kind: 'select', surface: floorOfG })
+    expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-floor', room) })
+  })
+
+  it('selects the ceiling of the one selected room when the ceiling of its storey is active', () => {
+    const change = paintTargetForSelection(new Set([room.id]), ceilingOfG, rooms)
+    expect(change).toEqual({ kind: 'select', surface: roomSurfaceRef('room-ceiling', room) })
   })
 
   it('keeps the active surface when the one selected room is not in the scene graph', () => {
