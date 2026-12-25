@@ -219,6 +219,27 @@ describe('Inspector focus when the first stored field gives a room its record', 
     expect(field).toHaveValue('')
   })
 
+  it('stays in the same field when a wall divides the room and its record then goes', async () => {
+    const rendered = renderUnrecordedRoom()
+    const field = screen.getByLabelText('Sub-purpose')
+    await rendered.user.type(field, 'Cold pantry{Enter}')
+
+    act(() => {
+      rendered.session.dispatch(drawPartition())
+    })
+
+    expect(groundRoomIds(rendered.session.getProject())).toHaveLength(2)
+    expect(screen.getByLabelText('Sub-purpose')).toBe(field)
+    expect(field).toHaveFocus()
+
+    await rendered.user.clear(field)
+    await rendered.user.type(field, '{Enter}')
+
+    expect(rendered.session.getProject().roomRecords ?? []).toEqual([])
+    expect(screen.getByLabelText('Sub-purpose')).toBe(field)
+    expect(field).toHaveFocus()
+  })
+
   it('gives another room its own fields, not the text half typed for this one', async () => {
     const user = userEvent.setup()
     const { selectSecond } = renderTwoRooms()
