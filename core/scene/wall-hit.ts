@@ -1,55 +1,72 @@
-import { segmentHitFields, type ElementHitFields } from '../elements/element-hit'
-import { expandBounds } from '../geometry/plan-bounds'
-import { distanceToSegment } from '../geometry/segment'
-import { pathEnd, pathLength, pathStart, projectOntoPath } from '../geometry/wall-path'
+import type { ElementHitFields } from '../elements/element-hit'
+import { requiredPlanBounds } from '../geometry/plan-bounds'
+import { hitNearSegments, polygonCrossesBounds } from '../geometry/plan-hit'
+import { dot, subtract } from '../geometry/vector'
+import {
+  normalAlong,
+  offsetPath,
+  pathBounds,
+  pathEnd,
+  pathLength,
+  pathStart,
+  subPath,
+  tangentAlong,
+} from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import { effectiveWallThickness } from './construction-profile'
 import type { WallSceneNode } from './scene-graph'
 
 export const WALL_HIT_PRIORITY = 700
 
-const HALF = 0.5
-
 function halfThickness(node: WallSceneNode): number {
-  return effectiveWallThickness(node) * HALF
+  return effectiveWallThickness(node) / 2
 }
 
-/** True between the faces of the wall and up to half a thickness past each end. */
-function isOnBody(node: WallSceneNode, point: Point, toCenterline: number): boolean {
-  // A wall of no length has no direction, so it has no faces.
-  if (pathLength(node.path) === 0) {
-    return false
-  }
-  const { offset } = projectOntoPath(node.path, point)
+/** The corners of the body, `pastEnds` longer at each end. A wall of no length gives its point. */
+function bodyOutline(node: WallSceneNode, pastEnds: number): Point[] {
+  const { path } = node
+  const length = pathLength(path)
+  if (length === 0) return [pathStart(path)]
+  const reached = subPath(path, -pastEnds, length + pastEnds)
+  const left = offsetPath(reached, halfThickness(node))
+  const right = offsetPath(reached, -halfThickness(node))
+  return [pathStart(left), pathEnd(left), pathEnd(right), pathStart(right)]
+}
+
+/** Millimeters from the point to the body of a wall that has a length, 0 inside the body. */
+function distanceOutsideBody(node: WallSceneNode, point: Point): number {
+  const { path } = node
   const half = halfThickness(node)
-  const pastEndSquared = toCenterline ** 2 - offset ** 2
-  return Math.abs(offset) <= half && pastEndSquared <= half ** 2
+  const fromStart = subtract(point, pathStart(path))
+  const along = dot(fromStart, tangentAlong(path, 0))
+  const across = dot(fromStart, normalAlong(path, 0))
+  const pastEnd = Math.max(-along, along - pathLength(path)) - half
+  const pastFace = Math.abs(across) - half
+  return Math.hypot(Math.max(0, pastEnd), Math.max(0, pastFace))
 }
 
 /**
- * 0 on the body of the wall; elsewhere the distance to its centerline when that is within
- * `tolerance`; otherwise `null`.
+ * Millimeters from the point to the body of the wall: 0 between its faces and up to half its
+ * thickness past each end. Outside the body only a point within `tolerance` of the centerline
+ * hits, so a thin wall stays easy to pick; any other point gives `null`. A wall of no length has
+ * no body and is measured from its point.
  */
 export function distanceToWallBody(
   node: WallSceneNode,
   point: Point,
   tolerance: number,
 ): number | null {
-  const toCenterline = distanceToSegment(point, pathStart(node.path), pathEnd(node.path))
-  if (isOnBody(node, point, toCenterline)) {
-    return 0
-  }
-  return toCenterline <= tolerance ? toCenterline : null
+  const { path } = node
+  const toCenterline = hitNearSegments(point, [[pathStart(path), pathEnd(path)]], tolerance)
+  if (pathLength(path) === 0) return toCenterline
+  const toBody = distanceOutsideBody(node, point)
+  return toBody === 0 || toCenterline !== null ? toBody : null
 }
-
-const centerlineHit = segmentHitFields<WallSceneNode>((node) => [
-  [pathStart(node.path), pathEnd(node.path)],
-])
 
 export const wallHit: ElementHitFields<WallSceneNode> = {
   hitPriority: WALL_HIT_PRIORITY,
-  ...centerlineHit,
-  // A corner of the body lies this far from the end of the centerline, whichever way the wall runs.
-  hitBounds: (node) => expandBounds(centerlineHit.bounds(node), halfThickness(node) * Math.SQRT2),
+  bounds: (node) => pathBounds(node.path),
+  hitBounds: (node) => requiredPlanBounds(bodyOutline(node, halfThickness(node))),
   hitTest: distanceToWallBody,
+  crossesRect: (node, rect) => polygonCrossesBounds(bodyOutline(node, 0), rect),
 }

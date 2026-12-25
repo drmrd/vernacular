@@ -25,7 +25,7 @@ export interface ElementHitFields<Node extends ElementSceneNode = ElementSceneNo
    */
   bounds(node: Node): PlanBounds
   /**
-   * The box around everything `hitTest` hits with no tolerance, for a kind where that reaches past
+   * The box around every point that `hitTest` can hit, without the tolerance; absent when that is
    * `bounds`.
    */
   hitBounds?(node: Node): PlanBounds
