@@ -136,4 +136,6 @@ kind (ADR-0270) and dispatches `assignSurfaceTreatment`.
 ADR-0314 lists the gable walls and the trim under "Applies to", after the planes, the deck, and the
 gutter lining. A selected roof keeps any surface that carries its id as the paint target. The first
 click on a gable wall or on the trim targets that part, because the finish of the whole roof does
-not reach it.
+not reach it. A click on the selected roof targets one plane only while the roof covering, or a part
+of it, is the target. After a gable wall or the trim, the first click on a plane targets the whole
+roof again.

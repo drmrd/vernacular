@@ -172,6 +172,9 @@ can differ.
   every room of the story.
 - The wall inspector: the letter of a side toward a room shows what the face draws. A choice gives
   the face its own entry, and "Same as the room" removes it.
+- "Same as the room", and "Reset them" in the room inspector, keep the outside of the house as it
+  looks. When an outdoor part of the same side draws the entry that goes, the command stores the
+  treatment under the exterior region of the side.
 - Both use the picker with swatches and "Plain color", the color rule, the second color, the size
   field, the sheen for a plain color, and the installed images.
 

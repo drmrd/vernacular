@@ -106,17 +106,19 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
 6. The room inspector's "Surface" switch reads Floor, Walls, Ceiling. "Applies to" works for the
    walls as it does for the other two. A room that is open to the sky has no Walls option, since its
    walls are clad. While faces of the room have a finish of their own, a line gives their number and
-   a button "Reset them" removes those finishes in one undo step.
+   a button "Reset them" removes those finishes in one undo step. Where such a finish also shows
+   outdoors, the same step stores it as the wall's own cladding, so the outside keeps its look.
 7. The wall inspector keeps one face as the paint target of a click on a wall. A face with no finish
    of its own shows the finish of its room and says so. A choice there gives the face its own entry,
-   and "Same as the room" removes it.
+   and "Same as the room" removes it, under the same rule for the outdoors.
 8. The Finish section of a roof lists its gable walls by compass side and its trim, after the planes
    and the gutter lining. A gable has a second switch, "Gable side", with Outside and Inside. The
    outside offers claddings and the inside offers the interior coverings. The trim takes a color and
    a sheen.
 9. A selected roof owns every surface that carries its id. The first click on a gable wall or on the
    trim therefore targets that part, not the whole roof, because the roof covering does not reach
-   either of them.
+   either of them. A click on a plane after that targets the whole roof, although the roof is
+   selected already, and a second click targets the plane.
 10. With no finish of its own the outside of a gable shows the cladding of the wall under it and then
     that of the story (ADR-0296). The inside and the trim show the neutral look of their role.
 11. The two faces of a gable wall have a texture frame each, and each reads from its own side.
@@ -133,6 +135,12 @@ on the inside face would be mirrored, and stripes would not meet those of the wa
   is outdoors along one part and toward a room along another, a paper put on the face shows outside
   too while the story has no cladding. The finish of the room does not have this effect, and neither
   does a face once the story is clad.
+- The outer side of a wall can be in the weather along one part and in a room along another, as
+  the host wall of a bay is. In a project from before the claddings, its outside color is a
+  whole-side entry, which the room inspector counts among the faces with a finish of their own.
+  "Reset them" and "Same as the room" turn that entry into the wall's own cladding, unless the wall
+  or its story has a cladding already. From then on the story counts as clad, and a story cladding
+  chosen later does not cover that side until the user gives it back to the story.
 - The document gets two new forms of paint key. No field is added and nothing is migrated. An older
   build keeps the entries and draws the walls neutral.
 - The plan draws a covering as its first color, in the band along the wall face. It draws no hatch
