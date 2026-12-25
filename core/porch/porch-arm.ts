@@ -77,9 +77,8 @@ function porchWithArm(porch: Porch, corners: readonly Point[], walls: Floor['wal
 /**
  * The outline and the steps of a porch with a drawn rectangle joined to it as an arm, or the reason
  * that none fits. The house is cut out of the arm at the outer faces of its walls. An edge that the
- * arm leaves keeps its id, its roof edge kind, and its flights, but the open edges of a shed porch
- * take the kinds that a new one with the joined outline starts with, except on the line of an edge
- * whose kind the user had changed (ADR-0323). A flight under the arm is dropped.
+ * arm leaves keeps its id, its roof edge kind, and its flights, but `withShedRoofEdgeKindsKept`
+ * sets the open edges of a shed porch (ADR-0323). A flight under the arm is dropped.
  */
 export function porchArmPlacement(
   project: Project,
