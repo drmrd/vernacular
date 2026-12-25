@@ -141,9 +141,11 @@ No correction changes the plan file.
 
 ### Notices
 
-14. **A gable wall that shares its line with another does not raise the notice.** Two bodies whose
-    gables stand on one line and face one way draw one wall between them, and the upper part of it
-    starts above the plate by design. The notice stays for a gable that comes out of another roof.
+14. **A gable wall that shares its line with another does not raise the notice.** Two bodies of
+    one floor whose gables stand on one line and face one way draw one wall between them, and the
+    upper part of it starts above the plate by design. The notice stays for a gable that comes out
+    of another roof. It also stays where a roof without a gable on that line gives the same bottom,
+    whatever the order of the roofs.
 15. **The porch inspector says when the ground hides the deck.** Until now it spoke only of steps
     without risers. The notice now stands in the deck fields of any porch whose deck is at or below
     the ground: "The deck is at or below the ground, so the ground hides it. Lower the ground level in
