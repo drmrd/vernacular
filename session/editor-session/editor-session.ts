@@ -49,7 +49,10 @@ export interface EditorSession {
    * must not mutate it; all changes flow through dispatch.
    */
   getProject(): Readonly<Project>
-  /** The project without the open transaction: what a save, an export, and a record read. */
+  /**
+   * The project without the open transaction. While none is open this is the live object of
+   * `getProject`, so a caller that keeps it across a wait takes `committedSnapshot` instead.
+   */
   getCommittedProject(): Readonly<Project>
   /**
    * Returns the derived scene graph, memoized by an internal version so the
