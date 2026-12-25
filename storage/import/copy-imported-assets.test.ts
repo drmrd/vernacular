@@ -16,6 +16,8 @@ const STRAY_BYTES = Uint8Array.of(8)
 /** A value that a hand-edited document can hold for a hash: an array with one text of 64 hexadecimal characters. */
 const ARRAY_HASH = JSON.parse(JSON.stringify([ABSENT])) as unknown
 const NOT_CONTENT_HASHES = ['../../outside', '', 'A'.repeat(64), `${MODEL}/x`]
+/** The result of a copy after which the pool holds every needed asset. */
+const ALL_HELD = { notSupplied: [], notStored: [] }
 
 /** Which calls of the pool reject, by method and content hash. */
 interface PoolFaults {
@@ -79,7 +81,7 @@ describe('copyImportedAssets', () => {
     const pool = recordingPool()
     const assets = supplied([MODEL, MODEL_BYTES], [IMAGE, IMAGE_BYTES])
 
-    expect(await copyImportedAssets(pool, assets, [MODEL, IMAGE])).toEqual([])
+    expect(await copyImportedAssets(pool, assets, [MODEL, IMAGE])).toEqual(ALL_HELD)
 
     expect(puts(pool)).toEqual([`put:${MODEL}`, `put:${IMAGE}`])
     expect(pool.entries).toEqual(
@@ -118,7 +120,9 @@ describe('copyImportedAssets', () => {
     const pool = recordingPool()
     pool.entries.set(MODEL, STRAY_BYTES)
 
-    expect(await copyImportedAssets(pool, supplied([MODEL, MODEL_BYTES]), [MODEL])).toEqual([])
+    expect(await copyImportedAssets(pool, supplied([MODEL, MODEL_BYTES]), [MODEL])).toEqual(
+      ALL_HELD,
+    )
 
     expect(puts(pool)).toEqual([])
     expect(pool.entries.get(MODEL)).toEqual(STRAY_BYTES)
@@ -129,7 +133,9 @@ describe('copyImportedAssets', () => {
     await directory.writeFile(`${ASSET_DIRECTORY_PREFIX}/${MODEL}`, new Uint8Array(0))
     const pool = new DirectoryAssetCache(directory)
 
-    expect(await copyImportedAssets(pool, supplied([MODEL, MODEL_BYTES]), [MODEL])).toEqual([])
+    expect(await copyImportedAssets(pool, supplied([MODEL, MODEL_BYTES]), [MODEL])).toEqual(
+      ALL_HELD,
+    )
 
     expect(await pool.get(MODEL)).toEqual(MODEL_BYTES)
   })
@@ -139,7 +145,7 @@ describe('copyImportedAssets', () => {
 
     const missing = await copyImportedAssets(pool, supplied([MODEL, MODEL_BYTES]), [MODEL, ABSENT])
 
-    expect(missing).toEqual([ABSENT])
+    expect(missing).toEqual({ notSupplied: [ABSENT], notStored: [] })
     expect(puts(pool)).toEqual([`put:${MODEL}`])
   })
 
@@ -147,26 +153,30 @@ describe('copyImportedAssets', () => {
     const pool = recordingPool()
     pool.entries.set(IMAGE, IMAGE_BYTES)
 
-    expect(await copyImportedAssets(pool, supplied(), [IMAGE])).toEqual([])
+    expect(await copyImportedAssets(pool, supplied(), [IMAGE])).toEqual(ALL_HELD)
   })
 })
 
 describe('copyImportedAssets when the pool fails or a value is no content hash', () => {
-  it('a put that rejects names that hash, and the copy goes on', async () => {
+  it('a put that rejects names that supplied hash as not stored, and the copy goes on', async () => {
     const pool = recordingPool({ put: [MODEL] })
     const assets = supplied([MODEL, MODEL_BYTES], [IMAGE, IMAGE_BYTES])
 
-    expect(await copyImportedAssets(pool, assets, [MODEL, IMAGE])).toEqual([MODEL])
+    const result = await copyImportedAssets(pool, assets, [MODEL, IMAGE])
+
+    expect(result).toEqual({ notSupplied: [], notStored: [MODEL] })
 
     expect(pool.entries.get(IMAGE)).toEqual(IMAGE_BYTES)
     expect(console.warn).toHaveBeenCalled()
   })
 
-  it('a has that rejects names that hash, and the copy goes on', async () => {
+  it('a has that rejects names that supplied hash as not stored, and the copy goes on', async () => {
     const pool = recordingPool({ has: [MODEL] })
     const assets = supplied([MODEL, MODEL_BYTES], [IMAGE, IMAGE_BYTES])
 
-    expect(await copyImportedAssets(pool, assets, [MODEL, IMAGE])).toEqual([MODEL])
+    const result = await copyImportedAssets(pool, assets, [MODEL, IMAGE])
+
+    expect(result).toEqual({ notSupplied: [], notStored: [MODEL] })
 
     expect(pool.entries.get(IMAGE)).toEqual(IMAGE_BYTES)
     expect(console.warn).toHaveBeenCalled()
@@ -178,18 +188,29 @@ describe('copyImportedAssets when the pool fails or a value is no content hash',
 
     const missing = await copyImportedAssets(pool, assets, [...NOT_CONTENT_HASHES, ABSENT])
 
-    expect(missing).toEqual([...NOT_CONTENT_HASHES, ABSENT])
+    expect(missing).toEqual({ notSupplied: [...NOT_CONTENT_HASHES, ABSENT], notStored: [] })
     expect(new Set(hashesAsked(pool))).toEqual(new Set([ABSENT]))
   })
 
-  it('the result keeps the order of needed', async () => {
-    const pool = recordingPool({ put: [IMAGE] })
+  it('a has that rejects names a hash that the file did not supply as not supplied', async () => {
+    const pool = recordingPool({ has: [ABSENT] })
+
+    const result = await copyImportedAssets(pool, supplied(), [ABSENT])
+
+    expect(result).toEqual({ notSupplied: [ABSENT], notStored: [] })
+  })
+
+  it('each list keeps the order of needed', async () => {
+    const pool = recordingPool({ put: [MODEL, IMAGE] })
     const assets = supplied([MODEL, MODEL_BYTES], [IMAGE, IMAGE_BYTES])
     const needed = [ABSENT, MODEL, NOT_CONTENT_HASHES[0]!, IMAGE]
 
     const missing = await copyImportedAssets(pool, assets, needed)
 
-    expect(missing).toEqual([ABSENT, NOT_CONTENT_HASHES[0], IMAGE])
+    expect(missing).toEqual({
+      notSupplied: [ABSENT, NOT_CONTENT_HASHES[0]],
+      notStored: [MODEL, IMAGE],
+    })
   })
 })
 
@@ -208,6 +229,8 @@ describe('copyImportedAssets when a needed value is not text', () => {
     const pool = recordingPool()
     const needed = [ABSENT, ARRAY_HASH]
 
-    expect(await copyImportedAssets(pool, supplied(), needed)).toEqual([ABSENT])
+    const result = await copyImportedAssets(pool, supplied(), needed)
+
+    expect(result).toEqual({ notSupplied: [ABSENT], notStored: [] })
   })
 })
