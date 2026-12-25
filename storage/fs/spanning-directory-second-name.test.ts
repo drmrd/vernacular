@@ -4,7 +4,12 @@ import { createEmptyProject } from '../../core'
 import { isValidProjectId } from '../active-project/project-id'
 import { readProject, storeOver } from '../documents/document-store-test-kit'
 import { spanDirectories } from './spanning-directory'
-import { WriteRefusingDirectory, namesUnder, twoStores } from './spanning-directory-test-support'
+import {
+  WriteRefusingDirectory,
+  bytes,
+  namesUnder,
+  twoStores,
+} from './spanning-directory-test-support'
 import type { Files } from './spanning-directory-test-support'
 
 const DOCUMENT = 'current/vernacular.json'
@@ -86,6 +91,14 @@ describe('spanDirectories: a document store over an id that both stores hold', (
     expect((await restarted.list()).map((summary) => summary.id)).toEqual([SECOND])
     expect((await readProject(restarted, SECOND)).meta.name).toBe('Database house')
     expect(await restarted.read('current')).toEqual({ ok: false, failure: { kind: 'not-found' } })
+  })
+
+  it('leaves an empty file that keeps the deleted name taken in the primary', async () => {
+    const { primary, store } = await currentInBothStores()
+
+    await store.delete('current')
+
+    expect(await primary.readFile('current/.kept-for-other-store')).toEqual(bytes())
   })
 
   it('deletes the first name when the primary refuses every write', async () => {
