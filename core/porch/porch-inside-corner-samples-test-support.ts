@@ -172,6 +172,13 @@ export function bayAndArmPorch(bayStartX: number, overrides: Partial<Porch> = {}
   )
 }
 
+/** The entry bay porch with no roof stored. */
+export function entryBayWithoutRoof(): Porch {
+  const porch = entryBayPorch()
+  delete porch.roof
+  return porch
+}
+
 function straightWall(id: string, from: [number, number], to: [number, number]): Wall {
   return createWall(
     { x: from[0], y: from[1] },

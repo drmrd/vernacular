@@ -5,7 +5,7 @@ import { solidTreatment, surfaceKey } from '../../model/paint'
 import type { RoofGutter } from '../../model/roof'
 import { PORCH_GUTTER, withStoredValues } from '../../porch/porch-gutter-samples-test-support'
 import { entryBayPorch } from '../../porch/porch-inside-corner-samples-test-support'
-import { samplePorch } from '../../porch/porch-samples-test-support'
+import { clockwiseForm, samplePorch } from '../../porch/porch-samples-test-support'
 import { SET_PORCH_ROOF_GUTTERS, setPorchRoofGutters } from './porch-commands'
 import { GROUND_FLOOR_ID } from './porch-commands-test-support'
 import {
@@ -92,6 +92,17 @@ describe('setPorchRoofGutters', () => {
     dispatcher.dispatch(setGutters({ [FRONT_WEST]: null }, 'porch-entry-bay'))
 
     expect(storedPorch(project)).toStrictEqual(entryBayPorch())
+  })
+
+  it('writes to both edges of a side of a porch stored clockwise', () => {
+    const { project, dispatcher } = houseWithPorch(clockwiseForm(entryBayPorch()))
+
+    dispatcher.dispatch(setGutters({ [FRONT_WEST]: PORCH_GUTTER }, 'porch-entry-bay'))
+
+    expect(storedGutters(project)).toStrictEqual({
+      [FRONT_WEST]: PORCH_GUTTER,
+      [FRONT_EAST]: PORCH_GUTTER,
+    })
   })
 
   it('accepts null for a gable side and changes nothing on it', () => {
