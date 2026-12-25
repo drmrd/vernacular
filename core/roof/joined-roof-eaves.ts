@@ -101,11 +101,11 @@ function extentAlong(fascia: RoofFascia, other: RoofFascia): SegmentSpan | undef
   return { from: Math.min(...ends), to: Math.max(...ends) }
 }
 
-type HeightRange = Pick<RoofFascia, 'bottom' | 'top'>
-
-/** Whether the two faces share more than the tolerance of height; touching end to end is not. */
-function overlapInHeight(face: HeightRange, other: HeightRange): boolean {
-  return Math.min(face.top, other.top) - Math.max(face.bottom, other.bottom) > LENGTH_TOLERANCE_MM
+/** Whether the two fascias share more than the tolerance of height; touching end to end is not. */
+function overlapInHeight(fascia: RoofFascia, other: RoofFascia): boolean {
+  return (
+    Math.min(fascia.top, other.top) - Math.max(fascia.bottom, other.bottom) > LENGTH_TOLERANCE_MM
+  )
 }
 
 /** The parts of the span where the body has a fascia of its own on the fascia's line and height. */
@@ -177,22 +177,14 @@ function footOf({ corners: [first, second, third, fourth] }: RoofEaveEnd): Segme
   return first.height < third.height ? { from: first, to: second } : { from: third, to: fourth }
 }
 
-function heightRangeOf({ corners }: RoofEaveEnd): HeightRange {
-  const heights = corners.map((corner) => corner.height)
-  return { bottom: Math.min(...heights), top: Math.max(...heights) }
-}
-
 /**
- * Where the body has an eave end of its own on the foot's line that shares height with the eave
- * end. An end of the body that faces the other way gives a reversed span.
+ * Where the body has an eave end of its own on the foot's line. An end of the body that faces the
+ * other way gives a reversed span.
  */
-function spansWithOwnEnd(eaveEnd: RoofEaveEnd, body: HidingBody): SegmentSpan[] {
-  const foot = footOf(eaveEnd)
-  const heights = heightRangeOf(eaveEnd)
+function spansWithOwnEnd(foot: Segment, body: HidingBody): SegmentSpan[] {
   return body
     .boxFacesInCutFrame()
-    .eaveEnds.filter((other) => overlapInHeight(heights, heightRangeOf(other)))
-    .flatMap((other) => fractionsAlong(foot, footOf(other)) ?? [])
+    .eaveEnds.flatMap((other) => fractionsAlong(foot, footOf(other)) ?? [])
 }
 
 /**
@@ -218,7 +210,7 @@ function footSpansHiddenBy(
       { from: span.to, to: 1 },
     ]
     // A reversed span takes nothing away here, so an end that faces the other way keeps nothing.
-    return spansOutside(foot, [...outsideSpan, ...spansWithOwnEnd(eaveEnd, body)])
+    return spansOutside(foot, [...outsideSpan, ...spansWithOwnEnd(foot, body)])
   }
   return body.regions
     .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
