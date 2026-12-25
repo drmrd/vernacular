@@ -1,8 +1,8 @@
 import {
   createDefaultProjectStorage,
   createOpfsProjectStorage,
+  findOriginPrivateRoot,
   isStorageDegraded,
-  opfsUsable,
   probeStorageCapabilities,
   selectProjectStoreBackend,
   type ProjectStorage,
@@ -11,8 +11,8 @@ import {
 /**
  * Probe storage capabilities once and construct the durable {store, assets} pair
  * the app should boot against: the OPFS store paired with a directory-backed
- * asset cache when available and usable, otherwise the IndexedDB default paired
- * with an in-memory cache. The file-system-folder and zip-bundle backends need a
+ * asset cache when its root opens within a few attempts, otherwise the IndexedDB default paired
+ * with a cache over the same database. The file-system-folder and zip-bundle backends need a
  * user gesture, so they are not constructed at default boot; an unexpected backend
  * value falls back to the default. The selection decision
  * lives in the pure `selectProjectStoreBackend`; this seam only constructs the
@@ -24,8 +24,11 @@ export async function resolveProjectStorage(): Promise<ProjectStorage> {
   if (isStorageDegraded(capabilities)) {
     throw new Error('This browser offers neither the origin private file system nor IndexedDB.')
   }
-  if (selectProjectStoreBackend(capabilities) === 'opfs' && (await opfsUsable())) {
-    return createOpfsProjectStorage()
+  if (selectProjectStoreBackend(capabilities) === 'opfs') {
+    const root = await findOriginPrivateRoot()
+    if (root !== undefined) {
+      return createOpfsProjectStorage(root)
+    }
   }
   return createDefaultProjectStorage()
 }

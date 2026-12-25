@@ -20,11 +20,9 @@ import type {
 import { ProjectNotFoundError } from '../project-store'
 import { keepUnreadablePrevious, writeBackup, storedVersionOf } from './document-backups'
 import { warnAboutEncodeProblems } from './open-decoded'
-import { createProjectSnapshots } from './project-snapshots'
-import type { ProjectSnapshots } from './project-snapshots'
+import { createProjectSnapshots, type ProjectSnapshots } from './project-snapshots'
 import { hashesToCopy, replaceStoredDocument } from './replace-stored'
-import { encodeForSave } from './save-target'
-import type { SecondFileWritten } from './save-target'
+import { encodeForSave, type SecondFileWritten } from './save-target'
 import {
   latestChangeOf,
   listSecondFiles,
@@ -117,12 +115,18 @@ function toStoreRead(stored: StoredRead | undefined): StoreRead {
  */
 export class DocumentStore {
   readonly durable: boolean
+  /**
+   * A store of this browser did not answer at the start, so projects can exist that this one does
+   * not list.
+   */
+  readonly mayMissProjects: boolean
 
   constructor(
     protected readonly files: ProjectFiles,
     private readonly options?: CodecOptions,
   ) {
     this.durable = files.durable
+    this.mayMissProjects = files.mayMissProjects
   }
 
   /**

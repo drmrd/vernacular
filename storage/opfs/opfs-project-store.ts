@@ -10,8 +10,8 @@ import { originPrivateRoot } from './origin-private-root'
  * wrapper and not from this class.
  */
 export class OpfsProjectStore extends WorkspaceDocumentStore {
-  constructor(root: DirectoryPort) {
-    super(new WorkspaceFiles(root, { durable: true }))
+  constructor(root: DirectoryPort, options: { mayMissProjects?: boolean } = {}) {
+    super(new WorkspaceFiles(root, { ...options, durable: true }))
   }
 }
 

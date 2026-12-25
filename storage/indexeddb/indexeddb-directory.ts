@@ -20,7 +20,7 @@ import {
 
 const DATABASE_VERSION = 2
 /** An open normally arrives in a few milliseconds; this is long enough for a slow start. */
-const DEFAULT_OPEN_WAIT_MILLISECONDS = 3000
+export const DEFAULT_OPEN_WAIT_MILLISECONDS = 3000
 /** The call that starts an open request rejects as soon as the browser reports a block. */
 const NO_WAIT_AFTER_BLOCK_MILLISECONDS = 0
 /** What a call that finds the open request pending waits, with or without a report of a block. */

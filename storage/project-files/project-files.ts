@@ -8,6 +8,11 @@ import type { DirectoryPort } from '../fs/directory-port'
 export interface ProjectFiles {
   /** True when the bytes survive a reload of the page. */
   readonly durable: boolean
+  /**
+   * A store of this browser did not answer at the start, so projects can exist that this one does
+   * not list.
+   */
+  readonly mayMissProjects: boolean
   /** The ids that hold a document file. Never reads the file. */
   ids(): Promise<string[]>
   /**

@@ -17,13 +17,15 @@ const DIRECTORY_LISTING_FAILED = 'Could not list the files of project directory'
  */
 export class WorkspaceFiles implements RemovableProjectFiles {
   readonly durable: boolean
+  readonly mayMissProjects: boolean
   private readonly sharedAssets: AssetCache
 
   constructor(
     private readonly root: DirectoryPort,
-    options: { durable: boolean },
+    options: { durable: boolean; mayMissProjects?: boolean },
   ) {
     this.durable = options.durable
+    this.mayMissProjects = options.mayMissProjects ?? false
     this.sharedAssets = new DirectoryAssetCache(root)
   }
 

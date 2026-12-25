@@ -1,10 +1,11 @@
 import type { WorkspaceDocumentStore } from './documents/document-store'
 import type { AssetCache } from './asset-cache'
 import { OpfsProjectStore } from './opfs/opfs-project-store'
-import { originPrivateRoot } from './opfs/origin-private-root'
+import type { DirectoryPort } from './fs/directory-port'
 import { FileSystemDirectory } from './fs/file-system-directory'
+import { spanDirectories } from './fs/spanning-directory'
 import { DirectoryAssetCache } from './directory-asset-cache'
-import { IndexedDbDirectory } from './indexeddb/indexeddb-directory'
+import { DEFAULT_OPEN_WAIT_MILLISECONDS, IndexedDbDirectory } from './indexeddb/indexeddb-directory'
 import {
   DEFAULT_PROJECT_DATABASE_NAME,
   IndexedDbProjectStore,
@@ -20,17 +21,61 @@ export interface ProjectStorage {
   assets: AssetCache
 }
 
+/** The directory that a start works on, and whether a store of this browser is missing from it. */
+interface ReachedDirectory {
+  readonly directory: DirectoryPort
+  readonly mayMissProjects: boolean
+}
+
+/**
+ * Whether an earlier start may have left projects in IndexedDB. A browser that cannot say which
+ * databases exist, or does not answer in time, counts as one that has the database.
+ */
+async function mayHaveProjectDatabase(): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') {
+    return false
+  }
+  const noAnswer = new Promise<undefined>((resolve) => {
+    setTimeout(resolve, DEFAULT_OPEN_WAIT_MILLISECONDS)
+  })
+  try {
+    const databases = await Promise.race([indexedDB.databases(), noAnswer])
+    return (
+      databases === undefined ||
+      databases.some(({ name }) => name === DEFAULT_PROJECT_DATABASE_NAME)
+    )
+  } catch {
+    return true
+  }
+}
+
+/** `primary` with the projects of IndexedDB beside its own, or alone when those cannot be listed. */
+async function withProjectDatabase(primary: DirectoryPort): Promise<ReachedDirectory> {
+  if (!(await mayHaveProjectDatabase())) {
+    return { directory: primary, mayMissProjects: false }
+  }
+  try {
+    const other = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
+    return { directory: await spanDirectories(primary, other), mayMissProjects: false }
+  } catch {
+    return { directory: primary, mayMissProjects: true }
+  }
+}
+
 /**
  * Build the OPFS-backed pair from one origin-private-file-system directory: the
  * OpfsProjectStore writes each project under its id-named subdirectory, and a
  * DirectoryAssetCache over the same root stores asset bytes at `assets/<hash>`,
  * a sibling of the per-project folders so identical rasters deduplicate across
- * projects in the store.
+ * projects in the store. The projects that a start on IndexedDB left there are listed too, and
+ * each stays in the database that holds it (ADR-0318).
  */
-export async function createOpfsProjectStorage(): Promise<ProjectStorage> {
-  const directory = new FileSystemDirectory(await originPrivateRoot())
+export async function createOpfsProjectStorage(
+  root: FileSystemDirectoryHandle,
+): Promise<ProjectStorage> {
+  const { directory, mayMissProjects } = await withProjectDatabase(new FileSystemDirectory(root))
   return {
-    store: new OpfsProjectStore(directory),
+    store: new OpfsProjectStore(directory, { mayMissProjects }),
     assets: new DirectoryAssetCache(directory),
   }
 }
