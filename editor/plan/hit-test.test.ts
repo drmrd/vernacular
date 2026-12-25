@@ -41,3 +41,20 @@ describe('hitTestWalls', () => {
     expect(hitTestWalls(walls, { x: 5000, y: 0 }, DEFAULT_HIT_TOLERANCE_MM)).toBeNull()
   })
 })
+
+describe('hitTestWalls on a thick wall with a small tolerance', () => {
+  const thick: WallSceneNode = {
+    ...wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 }),
+    thickness: 600,
+  }
+
+  it('returns the wall between its faces and up to half a thickness past its ends', () => {
+    expect(hitTestWalls([thick], { x: 500, y: 290 }, 3)).toBe('wall:a')
+    expect(hitTestWalls([thick], { x: 1290, y: 0 }, 3)).toBe('wall:a')
+  })
+
+  it('returns null beyond the faces and the ends', () => {
+    expect(hitTestWalls([thick], { x: 500, y: 310 }, 3)).toBeNull()
+    expect(hitTestWalls([thick], { x: 1310, y: 0 }, 3)).toBeNull()
+  })
+})

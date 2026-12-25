@@ -3,9 +3,11 @@ import { linePath } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import type { WallSceneNode } from './scene-graph'
 import { around, sceneNode } from './scene-node-test-support'
-import { WALL_HIT_PRIORITY, wallHit } from './wall-hit'
+import { distanceToWallBody, WALL_HIT_PRIORITY, wallHit } from './wall-hit'
 
 const TOLERANCE = 50
+// Wider than half the thickness of these walls, so that it reaches past their faces.
+const WIDE_TOLERANCE = 150
 
 function wall(start: Point, end: Point): WallSceneNode {
   return sceneNode<WallSceneNode>({
@@ -46,24 +48,36 @@ describe('wallHit', () => {
     expect(wallHit.hitTest(level, { x: 2000, y: 0 }, TOLERANCE)).toBe(0)
   })
 
-  it('hits at the distance to the centerline, measured at right angles to a slanted wall', () => {
-    expect(wallHit.hitTest(slanted, besideSlanted(40), TOLERANCE)).toBeCloseTo(40, 6)
-    expect(wallHit.hitTest(reversed, besideSlanted(-40), TOLERANCE)).toBeCloseTo(40, 6)
+  it('hits at distance 0 between the faces of a slanted wall, whichever way it was drawn', () => {
+    expect(wallHit.hitTest(slanted, besideSlanted(40), TOLERANCE)).toBe(0)
+    expect(wallHit.hitTest(reversed, besideSlanted(-99), TOLERANCE)).toBe(0)
+  })
+
+  it('hits outside the body at the distance to the centerline, at right angles to it', () => {
+    expect(wallHit.hitTest(slanted, besideSlanted(120), WIDE_TOLERANCE)).toBeCloseTo(120, 6)
+    expect(wallHit.hitTest(reversed, besideSlanted(-120), WIDE_TOLERANCE)).toBeCloseTo(120, 6)
   })
 
   it('hits at the tolerance exactly at the tolerance', () => {
-    expect(wallHit.hitTest(level, { x: 2000, y: TOLERANCE }, TOLERANCE)).toBe(TOLERANCE)
+    const at = { x: 2000, y: WIDE_TOLERANCE }
+
+    expect(wallHit.hitTest(level, at, WIDE_TOLERANCE)).toBe(WIDE_TOLERANCE)
   })
 
-  it('misses beyond the tolerance', () => {
-    expect(wallHit.hitTest(slanted, besideSlanted(60), TOLERANCE)).toBeNull()
-    expect(wallHit.hitTest(level, { x: 2000, y: TOLERANCE + 1 }, TOLERANCE)).toBeNull()
+  it('misses outside the body beyond the tolerance', () => {
+    expect(wallHit.hitTest(slanted, besideSlanted(110), TOLERANCE)).toBeNull()
+    expect(wallHit.hitTest(level, { x: 2000, y: 101 }, TOLERANCE)).toBeNull()
   })
 
-  it('measures from the path end past either end, not from the line it lies on', () => {
-    expect(wallHit.hitTest(level, { x: 4030, y: 0 }, TOLERANCE)).toBeCloseTo(30, 6)
-    expect(wallHit.hitTest(level, { x: -30, y: 0 }, TOLERANCE)).toBeCloseTo(30, 6)
-    expect(wallHit.hitTest(level, { x: 4060, y: 0 }, TOLERANCE)).toBeNull()
+  it('reaches half a thickness past either end at distance 0', () => {
+    expect(wallHit.hitTest(level, { x: 4090, y: 90 }, TOLERANCE)).toBe(0)
+    expect(wallHit.hitTest(level, { x: -90, y: -90 }, TOLERANCE)).toBe(0)
+  })
+
+  it('measures from the path end beyond the body, not from the line it lies on', () => {
+    expect(wallHit.hitTest(level, { x: 4130, y: 0 }, WIDE_TOLERANCE)).toBeCloseTo(130, 6)
+    expect(wallHit.hitTest(level, { x: -130, y: 0 }, WIDE_TOLERANCE)).toBeCloseTo(130, 6)
+    expect(wallHit.hitTest(level, { x: 4110, y: 0 }, TOLERANCE)).toBeNull()
     expect(wallHit.hitTest(slanted, { x: 400, y: 200 }, TOLERANCE)).toBeNull()
   })
 
@@ -94,5 +108,31 @@ describe('wallHit', () => {
 
   it('has the wall hit priority', () => {
     expect(wallHit.hitPriority).toBe(WALL_HIT_PRIORITY)
+  })
+})
+
+describe('distanceToWallBody', () => {
+  it('is 0 between the faces, however small the tolerance', () => {
+    expect(distanceToWallBody(level, { x: 2000, y: 99 }, 1)).toBe(0)
+  })
+
+  it('hits a wall of no length within the tolerance of its point, with no NaN', () => {
+    const near = distanceToWallBody(speck, { x: 520, y: 500 }, TOLERANCE)
+
+    expect(distanceToWallBody(speck, { x: 500, y: 500 }, TOLERANCE)).toBe(0)
+    expect(near).toBeGreaterThanOrEqual(0)
+    expect(near).toBeLessThanOrEqual(20)
+    expect(distanceToWallBody(speck, { x: 900, y: 500 }, TOLERANCE)).toBeNull()
+  })
+})
+
+describe('the hit bounds of a wall', () => {
+  it('hold its whole body, past both faces and both ends', () => {
+    const box = wallHit.hitBounds?.(level)
+
+    expect(box?.min.x).toBeLessThanOrEqual(-100)
+    expect(box?.min.y).toBeLessThanOrEqual(-100)
+    expect(box?.max.x).toBeGreaterThanOrEqual(4100)
+    expect(box?.max.y).toBeGreaterThanOrEqual(100)
   })
 })

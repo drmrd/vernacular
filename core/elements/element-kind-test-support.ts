@@ -36,7 +36,7 @@ export function testElementKind<Node extends ElementSceneNode = ElementSceneNode
 
 /**
  * Asserts that `kind` gives, for every node, what the hit object and the label function of the
- * same element give: the priority, the bounds, a hit at the center and at a far point, a
+ * same element give: the priority, the bounds and the hit bounds, a hit at the center and at a far point, a
  * rectangle over the bounds and a far one, and the label at its index among its siblings. It
  * also asserts that the kind carries the `remove` and the `translate` of `edit`, or neither
  * function when `edit` is absent.
@@ -62,6 +62,7 @@ export function expectKindToCarry<Node extends ElementSceneNode>(parts: {
     }
     const far = { x: FAR_RECT.min.x, y: FAR_RECT.min.y }
     expect(kind.bounds(node)).toEqual(bounds)
+    expect(kind.hitBounds?.(node)).toEqual(hit.hitBounds?.(node))
     expect(kind.hitTest(node, center, PROBE_TOLERANCE_MM)).toEqual(
       hit.hitTest(node, center, PROBE_TOLERANCE_MM),
     )

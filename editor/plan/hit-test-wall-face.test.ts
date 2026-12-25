@@ -84,3 +84,20 @@ describe('hitTestWallFace on a wall with a construction profile', () => {
     expect(hit).toEqual({ wallId: 'w1', side: 'left' })
   })
 })
+
+describe('hitTestWallFace between the faces of a thick wall', () => {
+  const thick: WallSceneNode = { ...horizontalWall(), thickness: 600 }
+
+  it.each([
+    { offset: 10, side: 'left' },
+    { offset: -10, side: 'right' },
+    { offset: 302, side: 'left' },
+    { offset: -302, side: 'right' },
+  ])('gives the $side face at $offset mm from the centerline', ({ offset, side }) => {
+    expect(hitTestWallFace([thick], { x: 500, y: offset }, 3)).toEqual({ wallId: 'w1', side })
+  })
+
+  it.each([304, -304])('gives no face at %s mm from the centerline', (offset) => {
+    expect(hitTestWallFace([thick], { x: 500, y: offset }, 3)).toBeNull()
+  })
+})

@@ -187,15 +187,21 @@ function lastPaintedGuide(recorder: ReturnType<typeof recordingContext>) {
     .filter(({ style }) => style === DEFAULT_PLAN_PALETTE.preview)
 }
 
+export interface DragPlanOptions {
+  readonly beside?: ReactNode
+  /** A plan to show in place of the invented one, with the element ids of that one. */
+  readonly project?: Project
+}
+
 /**
  * The whole plan under the Select tool over the invented plan above, with the one element of
  * `kind` selected, snapping off, and a fixed zoom of 0.08 pixels to the millimeter, so a pointer
  * event lands on a known plan point. `dispatchedTypes` lists the commands sent since the mount,
  * whether by `dispatch` or in a transaction that committed (a discarded one sends none).
  */
-export function mountDragPlan(kind: DraggableKind, { beside }: { beside?: ReactNode } = {}) {
+export function mountDragPlan(kind: DraggableKind, { beside, project }: DragPlanOptions = {}) {
   const recorder = recordThePaint()
-  const session = createEditorSession(projectWithOneOfEach())
+  const session = createEditorSession(project ?? projectWithOneOfEach())
   const sent = recordSentCommands(session)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(GROUND)

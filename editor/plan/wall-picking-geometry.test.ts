@@ -18,7 +18,7 @@ import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const TOLERANCE_MM = 50
 const WITHIN_TOLERANCE_OFFSET_MM = 40
-const BEYOND_TOLERANCE_OFFSET_MM = 60
+const BEYOND_TOLERANCE_OFFSET_MM = 110
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
   return sceneNode<WallSceneNode>({
