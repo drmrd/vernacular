@@ -9,6 +9,7 @@ import {
   takeForClipboard,
   translatableElements,
   translateElements,
+  withoutMissingElements,
   type ClipboardTake,
   type ElementKindRegistry,
   type Floor,
@@ -102,13 +103,15 @@ function cutLeftOutNotice(count: number): string {
 }
 
 // Writes what the selection gives to both clipboards and returns it. A selection that gives
-// nothing leaves the clipboards as they were, and a notice says why.
+// nothing leaves the clipboards as they were, and a notice says why. An undo leaves the elements it
+// removes in the selection, where the user no longer sees them, so they do not count here.
 function takeSelection(
   ctx: SelectionKeyContext,
 ): Extract<ClipboardTake, { status: 'taken' }> | undefined {
-  const elements = ctx.selection.getSelectedElements()
+  const project = ctx.session.getProject()
+  const elements = withoutMissingElements(project, ctx.kinds, ctx.selection.getSelectedElements())
   if (elements.length === 0) return undefined
-  const take = takeForClipboard(ctx.session.getProject(), ctx.kinds, elements)
+  const take = takeForClipboard(project, ctx.kinds, elements)
   if (take.status !== 'taken') {
     ctx.showRefusal?.(
       take.status === 'several-stories' ? SEVERAL_STORIES_NOTICE : NOTHING_TO_COPY_NOTICE,
