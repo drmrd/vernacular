@@ -1,18 +1,16 @@
 import { cornersOf } from '../geometry/convex-loop-rules'
-import { distance, midpoint } from '../geometry/point'
+import { midpoint } from '../geometry/point'
 import { rightAngleRegionOutline } from '../geometry/right-angle-region'
-import { pointOnSegment } from '../geometry/segment'
 import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
 import { withAttachedEdges, withDefaultKindsWhereChanged } from './porch-attachment'
 import { edgeEnd, longestEdge } from './porch-flight-span'
-import { pointAtPlace } from './new-porch-steps'
+import { flightsLeftBy } from './porch-flights-left'
 import { houseOutlines } from './porch-house-overlap'
 import { porchOutlineCarriedOver } from './porch-outline-carried-over'
 import { isWithinAJoin } from './porch-placement'
 import { acceptedPorch } from './porch-rules'
-import { stepsFittedTo } from './porch-steps-fit'
 import { woundStoredPorch } from './porch-winding'
 
 export type PorchArmRefusal = 'no-floor' | 'no-porch' | 'does-not-touch' | 'no-porch-fits'
@@ -27,25 +25,6 @@ export function middleOfLongestOpenEdge(porch: Porch): Point | undefined {
   const open = outline.filter(({ kind }) => kind === 'open')
   const longest = longestEdge(outline, open)
   return longest && midpoint(longest.start, edgeEnd(outline, longest))
-}
-
-/**
- * The flights that still stand on an open edge of the new outline, each in its place in plan on the
- * edge that is there now, which is another edge where the arm splits the old one.
- */
-function flightsLeftBy(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[] {
-  const standing = porch.steps.flatMap((flight) => {
-    const center = pointAtPlace(porch.outline, flight)
-    const edge = outline.find(
-      (candidate) =>
-        candidate.kind === 'open' &&
-        center !== undefined &&
-        pointOnSegment(center, candidate.start, edgeEnd(outline, candidate), JOIN_DISTANCE_MM),
-    )
-    if (center === undefined || edge === undefined) return []
-    return [{ ...flight, edgeId: edge.id, position: distance(edge.start, center) }]
-  })
-  return stepsFittedTo({ ...porch, outline: [...outline], steps: standing }, outline)
 }
 
 /** The corners of the porch and the arm together, less the part inside the house. */
