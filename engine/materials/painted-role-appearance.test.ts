@@ -1,4 +1,4 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import type { SurfaceRef } from '../../core'
@@ -27,6 +27,12 @@ const finished = (kind: FinishKind, role: SurfaceRole, ref: SurfaceRef) =>
 
 const unfinished = (role: SurfaceRole) => new PhysicalMaterialProvider({}).material(role)
 
+const blendingOf = ({ transparent, opacity, depthWrite }: THREE.Material) => ({
+  transparent,
+  opacity,
+  depthWrite,
+})
+
 const depthBiasOf = (material: THREE.Material) => ({
   polygonOffset: material.polygonOffset,
   factor: material.polygonOffsetFactor,
@@ -35,11 +41,18 @@ const depthBiasOf = (material: THREE.Material) => ({
 
 describe.each(FINISH_KINDS)('a surface with $name', (kind) => {
   it.each(TWO_SIDED)('shows both sides of %s, as it does unfinished', (role, ref) => {
-    expect(finished(kind, role, ref).side).toBe(unfinished(role).side)
+    expect(unfinished(role).side).toBe(THREE.DoubleSide)
+    expect(finished(kind, role, ref).side).toBe(THREE.DoubleSide)
   })
 
   it('keeps an exterior face front-sided', () => {
-    expect(finished(kind, 'exteriorFace', WALL_REF).side).toBe(unfinished('exteriorFace').side)
+    expect(finished(kind, 'exteriorFace', WALL_REF).side).toBe(THREE.FrontSide)
+  })
+
+  it('keeps the blending of the glass role', () => {
+    const material = finished(kind, 'glass', WALL_REF)
+
+    expect(blendingOf(material)).toEqual(blendingOf(unfinished('glass')))
   })
 
   it.each(DEPTH_ROLES)('keeps the depth bias of the %s role', (role, ref) => {
