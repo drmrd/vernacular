@@ -26,6 +26,7 @@ export function activeStore(active?: SurfaceRef): SurfaceSelectionStore {
 
 interface SectionOptions {
   porch?: Porch
+  northBearing?: number
   store?: SurfaceSelectionStore
   dispatch?: (command: ProjectCommand) => void
   treatmentFor?: (ref: SurfaceRef) => SurfaceTreatment | undefined
@@ -33,6 +34,7 @@ interface SectionOptions {
 
 export function renderSection({
   porch = samplePorch(),
+  northBearing,
   store = createSurfaceSelectionStore(),
   dispatch = vi.fn(),
   treatmentFor = () => undefined,
@@ -43,6 +45,7 @@ export function renderSection({
       <PorchFinishSection
         porch={porch}
         node={node}
+        northBearing={northBearing}
         treatmentFor={treatmentFor}
         recent={[]}
         dispatch={dispatch}
@@ -74,4 +77,22 @@ export function expectOneCommand(dispatch: ReturnType<typeof vi.fn>, expected: P
   const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
   expect(sent.type).toBe(expected.type)
   expect(sent.params).toEqual(expected.params)
+}
+
+function planeButtons(): HTMLElement[] {
+  return within(screen.getByRole('group', { name: 'Roof plane' })).getAllByRole('button')
+}
+
+export function planeLabels(): (string | null)[] {
+  return planeButtons().map((button) => button.textContent)
+}
+
+export function pressedPlanes(): (string | null)[] {
+  return planeButtons()
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent)
+}
+
+export function planeButton(name: string): HTMLElement {
+  return within(screen.getByRole('group', { name: 'Roof plane' })).getByRole('button', { name })
 }
