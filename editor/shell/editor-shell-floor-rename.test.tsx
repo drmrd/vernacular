@@ -101,6 +101,23 @@ describe('a change of the active floor while a floor is being renamed', () => {
     expect(renaming.dispatch).not.toHaveBeenCalled()
   })
 
+  it('keeps an undo made during the rename when nothing was typed', async () => {
+    const renaming = await startRenameWithTwoFloors()
+    await typeName(renaming, 'Main')
+    await renaming.user.keyboard('{Enter}')
+    await renaming.user.click(screen.getByRole('button', { name: /rename floor/i }))
+    expect(nameField()).toHaveValue('Main')
+    renaming.dispatch.mockClear()
+
+    await renaming.user.click(screen.getByRole('button', { name: 'Undo' }))
+    await chooseOtherTab(renaming)
+
+    expect(renaming.dispatch).not.toHaveBeenCalled()
+    expect(floorNames(renaming)).toEqual(['Ground', '2nd Floor'])
+    expect(renaming.session.canRedo()).toBe(true)
+    expect(nameField()).not.toBeInTheDocument()
+  })
+
   it('closes the rename and renames no floor when the field was cleared', async () => {
     const renaming = await startRenameWithTwoFloors()
     await renaming.user.clear(screen.getByRole('textbox', { name: /floor name/i }))
