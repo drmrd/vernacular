@@ -53,6 +53,7 @@ const FROM_THE_SETTING: readonly Case[] = [
   ['a window with no sill, in masonry', inMasonry(WINDOW, { sill: NONE }), { lintel: LINTEL }],
   ['a window with no lintel, in masonry', inMasonry(WINDOW, { lintel: NONE }), { sill: SILL }],
   ['a stone sill outside masonry', notInMasonry(WINDOW, { sill: STONE }), { sill: SILL }],
+  ['a stone lintel outside masonry', notInMasonry(WINDOW, { lintel: STONE }), { lintel: LINTEL }],
   [
     'a stone sill of its own height',
     notInMasonry(WINDOW, { sill: TALL_SILL }),
