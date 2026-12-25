@@ -98,7 +98,7 @@ describe('a room record through the edits of the room records table', () => {
   it('stays on its room when the whole plan is turned a quarter turn', () => {
     const project = twoLoopsWithOneRecord()
 
-    dispatcherFor(project).dispatch(rotateEntities(GROUND_FLOOR_ID, WALL_IDS, ORIGIN, QUARTER_TURN))
+    dispatcherFor(project).dispatch(rotateEntities(WALL_IDS, ORIGIN, QUARTER_TURN))
 
     expectParlorOnTheOnlyRoom(project)
   })

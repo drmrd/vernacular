@@ -68,7 +68,7 @@ describe('rotateEntities', () => {
     const project = projectWithMixedEntities()
     const dispatcher = dispatcherFor(project)
 
-    dispatcher.dispatch(rotateEntities(FLOOR_ID, ['w1'], { x: 0, y: 0 }, Math.PI / 2))
+    dispatcher.dispatch(rotateEntities(['w1'], { x: 0, y: 0 }, Math.PI / 2))
 
     const rotated = floorOf(project).walls[0]
     expect(rotated?.start.x).toBeCloseTo(0)
@@ -82,7 +82,7 @@ describe('rotateEntities', () => {
     const dimension = floorOf(project).dimensions[0]
     const dispatcher = dispatcherFor(project)
 
-    dispatcher.dispatch(rotateEntities(FLOOR_ID, ['w1'], { x: 0, y: 0 }, Math.PI / 2))
+    dispatcher.dispatch(rotateEntities(['w1'], { x: 0, y: 0 }, Math.PI / 2))
 
     expect(floorOf(project).dimensions[0]).toBe(dimension)
   })
@@ -92,7 +92,7 @@ describe('rotateEntities', () => {
     const before = structuredClone(floorOf(project))
     const dispatcher = dispatcherFor(project)
 
-    dispatcher.dispatch(rotateEntities(FLOOR_ID, ['w1'], { x: 0, y: 0 }, Math.PI / 2))
+    dispatcher.dispatch(rotateEntities(['w1'], { x: 0, y: 0 }, Math.PI / 2))
     dispatcher.undo()
 
     const after = floorOf(project)
@@ -102,7 +102,7 @@ describe('rotateEntities', () => {
   })
 
   it('carries a stable command type', () => {
-    expect(rotateEntities(FLOOR_ID, ['w1'], { x: 0, y: 0 }, Math.PI / 2).type).toBe(ROTATE_ENTITIES)
+    expect(rotateEntities(['w1'], { x: 0, y: 0 }, Math.PI / 2).type).toBe(ROTATE_ENTITIES)
   })
 })
 
@@ -249,12 +249,12 @@ describe('selectionCenter', () => {
   it('returns the midpoint of the selected entity bounding box', () => {
     const floor = floorOf(projectWithMixedEntities())
 
-    expect(selectionCenter(floor, ['w1'])).toEqual({ x: 500, y: 0 })
+    expect(selectionCenter([floor], ['w1'])).toEqual({ x: 500, y: 0 })
   })
 
   it('returns the origin for an empty selection', () => {
     const floor = floorOf(projectWithMixedEntities())
 
-    expect(selectionCenter(floor, [])).toEqual({ x: 0, y: 0 })
+    expect(selectionCenter([floor], [])).toEqual({ x: 0, y: 0 })
   })
 })
