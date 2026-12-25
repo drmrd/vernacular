@@ -48,6 +48,13 @@ describe('standsOverStory', () => {
     expect(standsOverStory([basement, ground], ground, -500)).toBe(false)
   })
 
+  it('measures the rise to the floor above with the ceiling height of the lower floor', () => {
+    const lower = floorAt(0, 2400)
+    const upper = floorAt(3000, 6000)
+
+    expect(standsOverStory([lower, upper], upper, 0)).toBe(true)
+  })
+
   it('does not depend on the order of the floors in the list', () => {
     const lower = floorAt(0)
     const upper = floorAt(3000)
