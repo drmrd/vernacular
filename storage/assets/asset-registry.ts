@@ -31,11 +31,14 @@ export interface ScopedAssetSource {
 /**
  * Aggregates asset sources. `resolve` follows the graceful-degradation
  * precedence of design specification section 4.2: the exactly-requested scope
- * first, then a hash match in another source by precedence. `describe` asks the
- * sources by the same precedence and returns at once the description from the
- * source named by the reference scope, else the first description found. `list`
- * concatenates every listed source in scope precedence order and skips
- * unlisted sources. A source that fails to list is skipped with a warning.
+ * first, then a hash match in another source by precedence. A source whose read
+ * fails does not end the search, but when no source has the bytes, `resolve`
+ * rejects with the first read error: the asset is then not known to be missing.
+ * `describe` asks the sources by the same precedence and returns at once the
+ * description from the source named by the reference scope, else the first
+ * description found. `list` concatenates every listed source in scope precedence
+ * order and skips unlisted sources. A source that fails to list is skipped with
+ * a warning.
  * `catalog` concatenates every source, listed or not, in the same order, and
  * rejects when any source fails, so a caller can tell a partial catalog from a
  * full one. A caller that must keep every asset the library holds, such as a
@@ -54,12 +57,18 @@ export class AssetRegistry {
 
   async resolve(reference: AssetReference): Promise<AssetResolution> {
     const kinds = orderScopesByPrecedence(reference, this.availableKinds())
+    const readErrors: unknown[] = []
     for (const scoped of this.sourcesInOrder(kinds)) {
-      const bytes = await scoped.source.read(reference.contentHash)
-      if (bytes !== undefined) {
-        return resolvedAsset(bytes, resolvedScopeFor(scoped, reference))
+      try {
+        const bytes = await scoped.source.read(reference.contentHash)
+        if (bytes !== undefined) {
+          return resolvedAsset(bytes, resolvedScopeFor(scoped, reference))
+        }
+      } catch (error) {
+        readErrors.push(error)
       }
     }
+    if (readErrors.length > 0) throw readErrors[0]
     return this.notResolved(reference)
   }
 
