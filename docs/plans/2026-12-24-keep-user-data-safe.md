@@ -38,6 +38,7 @@ No draft is left out. Three are wrong in a detail, and the plan differs from the
 - The command handlers replace top-level slices of the project, so a shallow copy keeps the document as it was.
 - Older builds stored a project under the id `current` in IndexedDB, and later ones stored `current` in the origin private file system. One id can be in both stores.
 - Probe of the folded bay (throwaway test, not committed). Porch 10000 x 2400, bay from x = 3000 to 6000, 2000 deep, flights 1200 wide on `west-front` (1500), `bay-front` (1500), `east-front` (2000) and on the bay side `bay-west` (1000). Moving `bay-front` flat gives one front edge `west-front`, 10000 long. Today only the `west-front` flight stays. Fitted to the moved outline before the fold, the first three stay and only the `bay-west` flight goes, because its edge has no length.
+- Second probe of the same porch (2026-12-25). A drag of `bay-west` onto `bay-east` is no fold. `porchResized` gives nothing from x = 5500 on, and `porchResizeRefusal` says "The column line must keep every porch edge at least one pier width long", then "Every porch edge must be at least 1 mm long" at x = 6000. A drag of `east-front` level with `bay-front` (y = -4400) is a fold through a side: `bay-east` has no length left, and `bay-front` and `east-front` become one edge with the id `bay-front`. Today the `east-front` flight goes with its id.
 - Some hosts have `getDirectory` and reject it at every start (the comment in `storage/opfs/opfs-probe.ts`; ADR-0003 accepts IndexedDB for them). A rule for "one bad start" must not hold on them for good.
 - A project id has letters, digits and hyphens only, and at most 64 characters (`storage/active-project/project-id.ts`). `app/address.ts` reads any other id as the start.
 - `ProjectSnapshots.isRecoverable()` looks at the names of rolling snapshots and does not decode them. `SnapshotStore.hasRestorableCopy()` decodes.
@@ -276,11 +277,11 @@ No draft is left out. Three are wrong in a detail, and the plan differs from the
   )
   ```
 
-- **Test files:** `core/porch/porch-resized-steps.test.ts` (new), `editor/elements/porch/porch-handles-flights.test.tsx`.
+- **Test files:** `core/porch/porch-resized-steps.test.ts` (new), `editor/elements/porch/porch-handles-flights.test.tsx`. The porch of the probe is `foldedBayPorch()` in `core/porch/porch-folded-bay-test-support.ts` (new).
 - **RED cases** (the porch of the probe above):
   1. Editor: drag `bay-front` flat, apply the command. The stored porch has one front edge and flights centered at x = 1500, 4500 and 8000; the flight on `bay-west` is gone. Undo brings back the bay and four flights.
-  2. The same through a side: drag `bay-west` onto `bay-east`. The bay is gone; flights on `west-front` and `east-front` keep their places in plan.
-  3. The merged edge would hold two flights that overlap: they slide apart by the rules that hold today.
+  2. The same through a side, with a fifth flight on `bay-east`: drag `east-front` level with `bay-front`. `bay-east` has no length left, and `bay-front` and `east-front` become one edge. The flights on `west-front`, `bay-west`, `bay-front` and `east-front` keep their places in plan; only the flight on `bay-east` goes. A drag of `bay-west` onto `bay-east` is not a case: the porch rules refuse a bay that narrow and say why, and this cycle leaves that refusal as it is.
+  3. Two flights that meet at the old corner of the bay (`west-front` at 2400, `bay-front` at 600) stay where they are on the merged edge. Flights of two edges cannot overlap after a fold, because each is fitted within its own stretch of the front first, so no slide happens; the second fit must leave flights that touch alone, as the rules of today do.
   4. A mirrored bay on another side of the porch, a porch stored clockwise, and a slanted (rotated by 30 degrees) porch give the same places.
   5. No fold: the same result as `stepsFittedTo`, and the stored array itself when nothing changes.
 - **Same RED step:** none. `stepsFittedTo` and its tests stay.
