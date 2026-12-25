@@ -2,11 +2,13 @@ import {
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
   isDatedPeriod,
-  periodName,
   ownSurfacePaint,
+  periodName,
   preferencesForUnits,
+  resolvePeriod,
   resolveSurfacePaint,
   roomTarget,
+  type PeriodId,
   type ProjectCommand,
   type Project,
   type RoomOverride,
@@ -43,18 +45,29 @@ export function PeriodTags({ periodName, styleName }: PeriodTagsProps) {
 interface RoomMetadataEditorsProps {
   target: RoomTarget
   fields: RoomOverride | undefined
+  inheritedPeriod: PeriodId
   dispatch: (command: ProjectCommand) => void
 }
 
 // The old-house vocabulary editors (purpose, sub-purpose, period) for a room,
 // each reading its value from the room's record.
-function RoomMetadataEditors({ target, fields, dispatch }: RoomMetadataEditorsProps) {
+function RoomMetadataEditors({
+  target,
+  fields,
+  inheritedPeriod,
+  dispatch,
+}: RoomMetadataEditorsProps) {
   return (
     <section className="inspector__character">
       <SectionLabel>Character and period</SectionLabel>
       <RoomPurposeEditor target={target} purpose={fields?.purpose} dispatch={dispatch} />
       <RoomSubPurposeEditor target={target} subPurpose={fields?.subPurpose} dispatch={dispatch} />
-      <RoomPeriodEditor target={target} period={fields?.periodOverride} dispatch={dispatch} />
+      <RoomPeriodEditor
+        target={target}
+        period={fields?.periodOverride}
+        inherited={inheritedPeriod}
+        dispatch={dispatch}
+      />
       <RoomStyleEditor target={target} style={fields?.styleOverride} dispatch={dispatch} />
     </section>
   )
@@ -116,7 +129,12 @@ export function RoomInspector({ nodes, project, activeFloorId, dispatch }: Eleme
         project={project}
         dispatch={dispatch}
       />
-      <RoomMetadataEditors target={target} fields={fields} dispatch={dispatch} />
+      <RoomMetadataEditors
+        target={target}
+        fields={fields}
+        inheritedPeriod={resolvePeriod(project, roomNode.floorId)}
+        dispatch={dispatch}
+      />
       <RoomFinishSection
         room={roomNode}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
