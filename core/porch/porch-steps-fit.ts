@@ -28,7 +28,11 @@ function directionOf(outline: readonly PorchEdge[], edge: PorchEdge): Point {
 }
 
 /** The flight's center in plan, carried from the stored edge onto the line of the new edge. */
-function positionCarriedTo(flight: PorchSteps, edge: PorchEdge, change: OutlineChange): number {
+export function positionCarriedTo(
+  flight: PorchSteps,
+  edge: PorchEdge,
+  change: OutlineChange,
+): number {
   const stored = change.before.find((candidate) => candidate.id === flight.edgeId)
   if (stored === undefined) return flight.position
   if (edgeLength(change.before, stored) <= LENGTH_TOLERANCE_MM) return flight.position

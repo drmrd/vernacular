@@ -8,8 +8,7 @@ import { stepsFittedTo } from './porch-steps-fit'
 
 /**
  * The flights that still stand on an open edge of the new outline, each in its place in plan on the
- * edge that is there now. That is another edge where an arm splits the old one, or where a resize
- * folds two into one.
+ * edge that is there now. That is another edge where an arm splits the old one.
  */
 export function flightsLeftBy(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[] {
   const standing = porch.steps.flatMap((flight) => {
