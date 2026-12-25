@@ -62,11 +62,14 @@ const ASSUMED_UNIT_CONVERTERS: Record<AssumedUnit, (value: number) => Millimeter
 // "6'8\"" all match; the caller requires at least one to have matched. The order is
 // significant: the feet component must precede the inch component if both are present,
 // so reversed input like "8\" 6'" is rejected by design (it falls through to the throw).
+// A hyphen after the feet unit separates the feet from the inches ("6'-8\""), so it is
+// not a sign and is read only when an inch value follows it.
 // The inch group captures raw text non-greedily (digits, dots, slashes, spaces, hyphens)
 // because the inch value may be a decimal or a mixed/bare fraction; parseInchValueText
-// interprets that text separately. Feet stays a plain decimal number.
+// interprets that text separately. It starts with a digit or a dot, so the only sign is
+// the leading one. Feet stays a plain decimal number.
 const IMPERIAL_PATTERN =
-  /^(-?)\s*(?:(\d+(?:\.\d+)?)\s*(?:feet|foot|ft|'))?\s*(?:([\d./\s-]+?)\s*(?:inches|inch|in|"))?$/i
+  /^(-?)\s*(?:(\d+(?:\.\d+)?)\s*(?:feet|foot|ft|')(?:\s*-(?=\s*[\d.]))?)?\s*(?:([\d.][\d./\s-]*?)\s*(?:inches|inch|in|"))?$/i
 
 function buildMetric(match: RegExpMatchArray): Millimeters {
   // Both capture groups are mandatory in METRIC_PATTERN, so the undefined branch is
