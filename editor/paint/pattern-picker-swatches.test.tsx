@@ -191,4 +191,14 @@ describe('PatternPicker swatches in the colors of the surface', () => {
       0,
     )
   })
+
+  it('does not paint again while the finish stays the same', () => {
+    const paints = recordSwatchPaints()
+    const treatment = patternTreatment('slate', SLATE_SCALE_MM, STORED_COLORS)
+    const { rerender } = render(roofPicker(treatment))
+
+    rerender(roofPicker(treatment))
+
+    expect(paints).toHaveLength(entriesFor(ROOF_REF).length)
+  })
 })
