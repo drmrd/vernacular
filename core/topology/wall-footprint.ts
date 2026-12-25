@@ -248,7 +248,8 @@ interface WedgeCorners {
  * Resolve a wedge: the shared miter point of its two bordering face lines, or each
  * wall's own corner when the faces are parallel (collinear) or the miter runs past the
  * limit. The miter is the crossing of the counter-clockwise spoke's `+leftPerp` face and the
- * clockwise neighbor's `-leftPerp` face.
+ * clockwise neighbor's `-leftPerp` face. A thick wall that `staysSquare` keeps its own corner
+ * beside a miter.
  */
 function wedgeCorners(wedge: Wedge): WedgeCorners {
   const { vertex, spoke, neighbor } = wedge
@@ -256,11 +257,29 @@ function wedgeCorners(wedge: Wedge): WedgeCorners {
   const neighborFace = shift(vertex, leftPerp(neighbor.out), -neighbor.half)
   const miter = lineIntersection(spokeFace, spoke.out, neighborFace, neighbor.out)
   const shared = sharedMiterPoint(wedge, miter)
-  if (shared !== null) return { spokeCorner: shared, neighborCorner: shared }
+  if (shared !== null) {
+    return {
+      spokeCorner: staysSquare(wedge, spoke) ? spokeFace : shared,
+      neighborCorner: staysSquare(wedge, neighbor) ? neighborFace : shared,
+    }
+  }
   return {
     spokeCorner: cornerOnThinnerWall(wedge, spoke) ?? spokeFace,
     neighborCorner: cornerOnThinnerWall(wedge, neighbor) ?? neighborFace,
   }
+}
+
+/**
+ * Whether `wall` ends square although the wedge has a shared corner: it is the thicker one, a
+ * thinner wall goes on from it, and the other wall leaves back along its side. That corner lies on
+ * the face of `wall` past its end, so it would cut the end on a slant that no other wall covers. In
+ * a wedge that is not acute the shared corner stays, because a square end would open a notch.
+ */
+function staysSquare(wedge: Wedge, wall: Spoke): boolean {
+  const { spoke, neighbor } = wedge
+  const isAcute = dot(spoke.out, neighbor.out) > ANGLE_TOLERANCE_RAD
+  const isThicker = wall.half > Math.min(spoke.half, neighbor.half)
+  return isAcute && isThicker && thinnerWallPast(wedge, wall) !== undefined
 }
 
 /**

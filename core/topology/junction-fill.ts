@@ -1,7 +1,6 @@
-import { distance, midpoint } from '../geometry/point'
 import { polygonPerimeter } from '../geometry/polygon'
-import { lineIntersection } from '../geometry/segment'
-import { FILL_CORNER_MATCH_MM, isDegenerateFace } from '../geometry/tolerance'
+import { lineIntersection, pointOnSegment } from '../geometry/segment'
+import { FILL_CORNER_MATCH_MM, isDegenerateFace, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, negate, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { signedArea } from '../scene/winding'
@@ -9,6 +8,7 @@ import { signedArea } from '../scene/winding'
 import { type FanGraph, type FanMember, standingFan } from './buried-wall-ends'
 import type { GraphEdge, PlanarGraph } from './wall-graph'
 import { type FanOptions, junctionFans } from './junction-fans'
+import { projectOntoLine } from './overlapping-endpoints'
 import { isPointFootprint, type WallFootprint, wallFootprints } from './wall-footprint'
 
 /** Optional input of `junctionFills`: fans and footprints a caller has already derived. */
@@ -47,14 +47,6 @@ interface Spoke {
 
 /** A junction gets a fill only where this many or more walls meet. */
 const MIN_FILL_INCIDENCE = 3
-
-/**
- * How many bounding-corner spans a cap crossing may stray from its midpoint fallback
- * before it counts as the near-parallel runaway and is clamped back to that midpoint.
- * Clean miters, tees, and acute bays cross within a fraction of a span of the midpoint;
- * the near-parallel runaway lands many spans away, so this sits comfortably between them.
- */
-const MAX_CROSSING_SPANS = 4
 
 /**
  * The plan-view fill polygon for every junction where three or more walls meet whose
@@ -100,9 +92,8 @@ interface FillContext extends FanGraph {
 /**
  * The uncovered core ring around a junction vertex: take its incident spokes in
  * counterclockwise fan order, read each wall's near edge (cap) at the vertex, then
- * cross each adjacent pair of cap lines. For a clean wedge this crossing is the walls'
- * shared miter; for an acute wedge where the walls overlap it is the near-vertex
- * crossing, so the ring stays simple with one vertex per incident wall.
+ * join each adjacent pair of caps. A pair adds one point where the caps meet and two
+ * where they do not, so the ring runs along the caps and never past them.
  */
 function corePolygon(
   context: FillContext,
@@ -113,8 +104,8 @@ function corePolygon(
   const caps = spokes.map((spoke) =>
     wallCap(context.footprints[spoke.edgeIndex] as WallFootprint, spoke),
   )
-  const polygon = caps.map((cap, index) =>
-    capCrossing(cap, caps[(index + 1) % caps.length] as WallCap),
+  const polygon = caps.flatMap((cap, index) =>
+    pointsBetweenCaps(cap, caps[(index + 1) % caps.length] as WallCap),
   )
   return dedupeAdjacent(polygon)
 }
@@ -137,31 +128,37 @@ function wallCap(footprint: WallFootprint, spoke: Spoke): WallCap {
 }
 
 /**
- * Where the cap lines of two angularly-adjacent spokes cross, with `a` the
- * counter-clockwise-earlier spoke and `b` its counter-clockwise neighbor: the shared
- * miter for a clean wedge, the near-vertex crossing for an acute overlapping wedge.
+ * The ring points that join the caps of two angularly-adjacent spokes, with `a` the
+ * counter-clockwise-earlier spoke and `b` its counter-clockwise neighbor.
  *
- * The crossing falls back to the midpoint of the two corners that bound this wedge
- * (`a`'s counter-clockwise-side corner and `b`'s clockwise-side corner) in two cases:
- * when the cap lines are parallel (collinear walls, no crossing), and when they
- * are near-parallel (a very wide wedge between two nearly-collinear walls, close to 180
- * degrees) so the crossing runs away far from the vertex. The runaway is detected by the
- * crossing landing more than {@link MAX_CROSSING_SPANS} bounding-corner spans from that
- * midpoint, which clamps it back inside the junction. Clean miters and acute overlaps
- * cross near the vertex and well within the bound, so they keep their exact corners.
+ * Where the two caps meet, that is their one common point: the shared miter for a clean
+ * wedge, the near-vertex crossing for an acute wedge where the walls overlap. Cap lines
+ * that cross only past the end of a cap would take the fill outside the walls. The ring
+ * then goes to a corner that bounds this wedge (`a`'s counter-clockwise-side corner or
+ * `b`'s clockwise-side corner) straight from the cap of the other wall, or from corner to
+ * corner where neither corner lies square to the other cap.
  */
-function capCrossing(a: WallCap, b: WallCap): Point {
-  const fallback = midpoint(a.ccwCorner, b.cwCorner)
-  const crossing = lineIntersection(
-    a.ccwCorner,
-    subtract(a.cwCorner, a.ccwCorner),
-    b.ccwCorner,
-    subtract(b.cwCorner, b.ccwCorner),
-  )
-  if (crossing === null) return fallback
-  const span = distance(a.ccwCorner, b.cwCorner)
-  if (distance(crossing, fallback) > span * MAX_CROSSING_SPANS) return fallback
-  return crossing
+function pointsBetweenCaps(a: WallCap, b: WallCap): Point[] {
+  const crossing = lineIntersection(a.ccwCorner, capLine(a), b.ccwCorner, capLine(b))
+  if (crossing !== null && isOnCap(crossing, a) && isOnCap(crossing, b)) return [crossing]
+  const footOnA = footOnCap(b.cwCorner, a)
+  if (footOnA !== null) return [footOnA, b.cwCorner]
+  return [a.ccwCorner, footOnCap(a.ccwCorner, b) ?? b.cwCorner]
+}
+
+/** The direction of a cap, from its counter-clockwise-side corner to the other one. */
+function capLine(cap: WallCap): Point {
+  return subtract(cap.cwCorner, cap.ccwCorner)
+}
+
+function isOnCap(point: Point, cap: WallCap): boolean {
+  return pointOnSegment(point, cap.ccwCorner, cap.cwCorner, LENGTH_TOLERANCE_MM)
+}
+
+/** The foot of the perpendicular from `point` to the line of `cap`, or null where it misses the cap. */
+function footOnCap(point: Point, cap: WallCap): Point | null {
+  const foot = projectOntoLine(point, { start: cap.ccwCorner, end: cap.cwCorner })
+  return isOnCap(foot, cap) ? foot : null
 }
 
 /** Build one spoke: the edge's outgoing direction from the vertex and its global normal. */
