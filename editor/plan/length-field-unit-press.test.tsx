@@ -19,7 +19,7 @@ const DIGITS = 9
 
 interface Options {
   preferences?: UnitPreferences
-  onCommitMm?: (mm: number) => DispatchOutcome | void
+  onCommitMm?: ((mm: number) => DispatchOutcome | void) | undefined
   onClear?: () => void
 }
 
@@ -53,8 +53,8 @@ function renderField({ preferences = DEFAULT_METRIC_PREFERENCES, ...options }: O
   return { user, input, picker, unitButton, retype, press, sent, changeStoredTo }
 }
 
-async function renderTypedInches() {
-  const field = renderField({ preferences: DEFAULT_IMPERIAL_PREFERENCES })
+async function renderTypedInches(onCommitMm?: Options['onCommitMm']) {
+  const field = renderField({ preferences: DEFAULT_IMPERIAL_PREFERENCES, onCommitMm })
   await field.press('in')
   await field.retype('8 1/16"')
   return field
@@ -112,13 +112,28 @@ describe('LengthField with a typed length and a press on the unit buttons', () =
   })
 
   it('keeps an entry that waits when the stored length changes elsewhere', async () => {
-    const { input, retype, press, changeStoredTo } = renderField()
+    const { user, input, retype, press, sent, changeStoredTo } = renderField()
 
     await retype('2')
     await press('cm')
     changeStoredTo(900)
 
     expect(input).toHaveValue('200')
+    await user.tab()
+
+    expect(sent()).toEqual([2000])
+  })
+
+  it('sends nothing for a waiting entry once the stored length has become the typed one', async () => {
+    const { user, input, retype, press, sent, changeStoredTo } = renderField()
+
+    await retype('2')
+    await press('cm')
+    changeStoredTo(2000)
+    await user.tab()
+
+    expect(input).toHaveValue('200')
+    expect(sent()).toEqual([])
   })
 })
 
@@ -163,6 +178,27 @@ describe('LengthField with the exact length behind a rounded text', () => {
     await user.tab()
 
     expect(sent()).toEqual([expect.closeTo(213.36, DIGITS)])
+  })
+
+  it('keeps the length as typed and the sentence of a refusal through a unit change', async () => {
+    const refuse = () =>
+      rejectedOutcome({
+        rule: 'chimney/footprint-measure',
+        message: REFUSAL_SENTENCE,
+        detail: null,
+      })
+    const { user, input, press, sent } = await renderTypedInches(refuse)
+    const typed = expect.closeTo(TYPED_INCHES_MM, DIGITS)
+
+    await press('ft')
+    await user.keyboard('{Enter}')
+    expect(sent()).toEqual([typed])
+    expect(input).toHaveAccessibleDescription(REFUSAL_SENTENCE)
+    await press('in')
+    expect(input).toHaveAccessibleDescription(REFUSAL_SENTENCE)
+    await user.keyboard('{Enter}')
+
+    expect(sent()).toEqual([typed, typed])
   })
 })
 
@@ -241,6 +277,7 @@ describe('LengthField unit buttons and the focus', () => {
     await press('cm')
 
     expect(unitButton('cm')).toHaveAttribute('aria-pressed', 'true')
+    expect(unitButton('cm')).toHaveFocus()
   })
 
   it('picks the unit with Space on a focused unit button', async () => {
