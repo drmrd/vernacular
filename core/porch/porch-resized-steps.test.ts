@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { createPorch } from './create-porch'
+import { dragged, draggedCorner } from './porch-drag-test-support'
 import {
   bayFlight,
   flightPlace,
@@ -9,10 +10,8 @@ import {
   FOUR_FLIGHTS,
   foldedBayPorch,
 } from './porch-folded-bay-test-support'
-import { porchResized } from './porch-handles'
 import { SAMPLE_SUPPORTS } from './porch-inside-corner-samples-test-support'
 import { turned } from './porch-outline-carried-over-test-support'
-import { stepsAfterResize, type PorchResize } from './porch-resized-steps'
 import { clockwiseForm } from './porch-samples-test-support'
 import { stepsFittedTo } from './porch-steps-fit'
 
@@ -20,23 +19,6 @@ const BAY_FRONT_FLAT: Point = { x: 4500, y: -2400 }
 const EAST_FRONT_LEVEL_WITH_BAY: Point = { x: 8000, y: -4400 }
 const BAY_FRONT_SHALLOWER: Point = { x: 4500, y: -3900 }
 const BAY_FRONT_DEEPER: Point = { x: 4500, y: -4900 }
-
-/** The porch with the outline and the flights that a drag of one handle gives it. */
-function draggedBy(porch: Porch, handle: PorchResize['handle'], point: Point): Porch {
-  const outline = porchResized(porch, handle, point)
-  if (outline === undefined) throw new Error(`The drag of ${handle.edgeId} was refused`)
-  return { ...porch, outline, steps: stepsAfterResize(porch, { handle, point, outline }) }
-}
-
-const dragged = (porch: Porch, edgeId: string, point: Point): Porch =>
-  draggedBy(porch, { kind: 'edge', edgeId }, point)
-
-/** The porch after a drag of the corner handle that stands at `corner`. */
-function draggedCorner(porch: Porch, corner: Point, point: Point): Porch {
-  const edge = porch.outline.find(({ start }) => start.x === corner.x && start.y === corner.y)
-  if (edge === undefined) throw new Error(`No corner at ${corner.x}, ${corner.y}`)
-  return draggedBy(porch, { kind: 'corner', edgeId: edge.id }, point)
-}
 
 const BAY_FRONT_WEST_CORNER: Point = { x: 3000, y: -4400 }
 const EAST_END_CORNER: Point = { x: 10000, y: -2400 }
@@ -67,11 +49,16 @@ const ARM_END_ON_THE_FRONT_WALL: Point = { x: 11200, y: 0 }
 /** A turn at which the merge leaves the old bay front a little over 0.001 mm off the new front. */
 const TURN_THAT_BENDS_THE_MERGE_DEGREES = (0.7749561846325901 * 180) / Math.PI
 const toThousandth = (value: number): number => Math.round(value * 1000) / 1000
-const bentTurn = (point: Point): Point => turned([point], TURN_THAT_BENDS_THE_MERGE_DEGREES)[0]!
-const bentTurnAsAFileHoldsIt = (point: Point): Point => {
-  const { x, y } = bentTurn(point)
-  return { x: toThousandth(x), y: toThousandth(y) }
-}
+const turnedBy =
+  (degrees: number) =>
+  (point: Point): Point =>
+    turned([point], degrees)[0]!
+const turnedAsAFileHoldsIt =
+  (degrees: number) =>
+  (point: Point): Point => {
+    const { x, y } = turnedBy(degrees)(point)
+    return { x: toThousandth(x), y: toThousandth(y) }
+  }
 
 /** A porch that wraps the south and east faces of a building whose corner is at (10000, 0). */
 function wrappingPorch(): Porch {
@@ -170,7 +157,9 @@ describe('stepsAfterResize of a drag that folds an entry bay flat', () => {
   })
 
   it('keeps each flight of the front on a turned porch stored to 0.001 mm', () => {
-    const porch = variantOf(foldedBayPorch(), { map: bentTurnAsAFileHoldsIt, reversed: false })
+    const bentTurn = turnedBy(TURN_THAT_BENDS_THE_MERGE_DEGREES)
+    const map = turnedAsAFileHoldsIt(TURN_THAT_BENDS_THE_MERGE_DEGREES)
+    const porch = variantOf(foldedBayPorch(), { map, reversed: false })
 
     const after = dragged(porch, 'bay-front', bentTurn(BAY_FRONT_FLAT))
 
@@ -260,6 +249,30 @@ describe('stepsAfterResize of a corner drag that folds an entry bay flat', () =>
     expect(flightPlaces(after)).toEqual(
       FRONT_CENTERS.map(([id, center]) => flightPlace(id, map(center))),
     )
+  })
+})
+
+/** A turn at which a collapsed bay side, stored to 0.001 mm, keeps a little more than that. */
+const TURN_THAT_LEAVES_A_SLIVER_DEGREES = 25
+
+describe('stepsAfterResize on a turned porch that keeps a sliver of the folded bay side', () => {
+  const turn = turnedBy(TURN_THAT_LEAVES_A_SLIVER_DEGREES)
+  const asStored = turnedAsAFileHoldsIt(TURN_THAT_LEAVES_A_SLIVER_DEGREES)
+  const porch = variantOf(foldedBayPorch(), { map: asStored, reversed: false })
+  const frontFlights = FRONT_CENTERS.map(([id, center]) => flightPlace(id, turn(center)))
+
+  it('drops the flight of that side after a drag of the bay front', () => {
+    const after = dragged(porch, 'bay-front', turn(BAY_FRONT_FLAT))
+
+    expect(flightPlaces(after)).toEqual(frontFlights)
+  })
+
+  it('drops the flight of that side after a drag of the corner of the bay front', () => {
+    const corner = asStored(BAY_FRONT_WEST_CORNER)
+
+    const after = draggedCorner(porch, corner, turn({ x: 5000, y: -2400 }))
+
+    expect(flightPlaces(after)).toEqual(frontFlights)
   })
 })
 
