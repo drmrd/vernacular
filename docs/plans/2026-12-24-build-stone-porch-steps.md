@@ -43,24 +43,26 @@ This is the only place that names the number. `CURRENT_SCHEMA_REVISION` of versi
 
 At `3ccbd79c9` on this branch, and at `191ab1778` on `feat/choose-porch-materials`.
 
-| Claim                                  | What the code says                                                                                                                                                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Steps are drawn as solid steps         | `porchFlights` (`core/porch/porch-steps.ts`) gives each tread four corners and a top. `buildPorchSteps` draws `prismFaces(corners, flight.bottom, tread.top)` for each, all in one mesh.                                  |
-| The ghost has code of its own          | `flightGhostPrisms` (`core/porch/flight-ghost-prisms.ts`) maps the treads to prisms again. `placement-ghost-matches-placed-flight.test.ts` compares only the bounding boxes, so it would not see a missing slab.          |
-| A floating ghost moves its points      | `movedBy` in `core/porch/flight-candidate.ts` moves only `tread.corners` and the span.                                                                                                                                    |
-| Order of the corners of a tread        | Near corner on the edge-start side, far corner on that side, far corner on the edge-end side, near corner on that side. Counterclockwise. The plan arrow reads the first and the last.                                    |
-| The lowest riser with a tread          | `countToCover(rise, 190)` rounds up, so two risers need a rise over 190 mm, and each is then over 95 mm. A slab of 75 mm fits under every tread.                                                                          |
-| Who reads the stored width             | `porch-flight-span.ts`, `porch-steps-slide.ts`, `porch-steps-fit.ts`, `new-porch-steps.ts`, `porch-stations.ts`, `porch-rules.ts`. None of them changes (decision 6).                                                     |
-| Who copies a flight                    | All of them spread it, so a new optional field survives. The material branch pins this for `material`.                                                                                                                    |
-| A click on the steps in the plan       | `porchHit` tests the deck outline and the tread corners.                                                                                                                                                                  |
-| A hidden line in the plan              | `{ stroke: 'hiddenLine', dash: 'hidden' }`, as in `core/scene/bay-plan-primitives.ts`. "Roof lines" filters the layer `aboveWalls` only, so a hidden line below the walls stays.                                          |
-| The plan ghost                         | `porchStepsGhost` maps the plan primitives of the flight to points and `closed`, and drops the style. Hidden lines show solid there (decision 9).                                                                         |
-| Every rule needs samples               | `core/commands/testing/porch-rule-samples.ts` and `core/model/stored-porch-breaks-test-support.ts` hold one break for each rule, and `rule-breaks-of-each-rule.test.ts` fails when a rule has one and not the other.      |
-| Sentences with no ids                  | `fix/correct-gable-ends-and-roof-plan-fill` adds a test that no refusal sentence of a porch holds an id. The sentences of Cycle 6 hold none.                                                                              |
-| A part with a checkbox                 | `PorchPartGroup` is a group with a label and a checkbox, then a `Segmented` and `LiveLengthField`s ("Supports", "Shape"). It works on `PorchParameters` and not on a flight, so its look is reused and not the component. |
-| A note under a length field            | `LiveLengthField` takes `notice`.                                                                                                                                                                                         |
-| Camera of a harness scene with no pose | `frameSceneCamera` looks from the south-east and above, so the south and the east side of a porch show.                                                                                                                   |
-| `stone` as an example of an unknown id | The tests of the material branch use it in eight or more files. See Cycle 1.                                                                                                                                              |
+| Claim                                       | What the code says                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Steps are drawn as solid steps              | `porchFlights` (`core/porch/porch-steps.ts`) gives each tread four corners and a top. `buildPorchSteps` draws `prismFaces(corners, flight.bottom, tread.top)` for each, all in one mesh.                                                                                                                                                                    |
+| The ghost has code of its own               | `flightGhostPrisms` (`core/porch/flight-ghost-prisms.ts`) maps the treads to prisms again. `placement-ghost-matches-placed-flight.test.ts` compares only the bounding boxes, so it would not see a missing slab.                                                                                                                                            |
+| A floating ghost moves its points           | `movedBy` in `core/porch/flight-candidate.ts` moves only `tread.corners` and the span.                                                                                                                                                                                                                                                                      |
+| Order of the corners of a tread             | Near corner on the edge-start side, far corner on that side, far corner on the edge-end side, near corner on that side. Counterclockwise. The plan arrow reads the first and the last.                                                                                                                                                                      |
+| The lowest riser with a tread               | `countToCover(rise, 190)` rounds up, so two risers need a rise over 190 mm, and each is then over 95 mm. A slab of 75 mm fits under every tread.                                                                                                                                                                                                            |
+| Who reads the stored width                  | `porch-flight-span.ts`, `porch-steps-slide.ts`, `porch-steps-fit.ts`, `new-porch-steps.ts`, `porch-stations.ts`, `porch-rules.ts`. None of them changes (decision 6).                                                                                                                                                                                       |
+| Who copies a flight                         | All of them spread it, so a new optional field survives. The material branch pins this for `material`.                                                                                                                                                                                                                                                      |
+| A click on the steps in the plan            | `porchHit` tests the deck outline and the tread corners.                                                                                                                                                                                                                                                                                                    |
+| The solid deck can stand behind the outline | With raised piers (`columnsStandOnPiers`), `porchDeck` sets the edge of the solid deck back by `PORCH_DECK_SETBACK_MM` (10 mm, or half the pier width if less) on the open edges. `deck.edge[i]` belongs to `porch.outline[i]`. A flight starts at the outline. The presets of three periods have raised piers. `samplePorch()` has none (`pierHeight: 0`). |
+| A pier at a corner                          | Its outer faces lie on the outline, so a flight that reaches the corner has a side in the plane of a pier face (`porchColumnPositions` keeps the corner stations).                                                                                                                                                                                          |
+| A hidden line in the plan                   | `{ stroke: 'hiddenLine', dash: 'hidden' }`, as in `core/scene/bay-plan-primitives.ts`. "Roof lines" filters the layer `aboveWalls` only, so a hidden line below the walls stays.                                                                                                                                                                            |
+| The plan ghost                              | `porchStepsGhost` maps the plan primitives of the flight to points and `closed`, and drops the style. Hidden lines show solid there (decision 9).                                                                                                                                                                                                           |
+| Every rule needs samples                    | `core/commands/testing/porch-rule-samples.ts` and `core/model/stored-porch-breaks-test-support.ts` hold one break for each rule, and `rule-breaks-of-each-rule.test.ts` fails when a rule has one and not the other.                                                                                                                                        |
+| Sentences with no ids                       | `fix/correct-gable-ends-and-roof-plan-fill` adds a test that no refusal sentence of a porch holds an id. The sentences of Cycle 6 hold none.                                                                                                                                                                                                                |
+| A part with a checkbox                      | `PorchPartGroup` is a group with a label and a checkbox, then a `Segmented` and `LiveLengthField`s ("Supports", "Shape"). It works on `PorchParameters` and not on a flight, so its look is reused and not the component.                                                                                                                                   |
+| A note under a length field                 | `LiveLengthField` takes `notice`.                                                                                                                                                                                                                                                                                                                           |
+| Camera of a harness scene with no pose      | `frameSceneCamera` looks from the south-east and above, so the south and the east side of a porch show.                                                                                                                                                                                                                                                     |
+| `stone` as an example of an unknown id      | The tests of the material branch use it in eight or more files. See Cycle 1.                                                                                                                                                                                                                                                                                |
 
 ## The sample flight in numbers
 
@@ -76,6 +78,8 @@ As stone (slab 75, nosing 30):
 
 With default cheek walls (sloped, height 200, thickness 200) the walls stand at x 2400 to 2600 and 3400 to 3600, and every tread, slab, and base runs from x = 2600 to 3400. The top line of each wall is (y 0, height -450), (y -298.667, height -450), (y -840, height -812.5).
 
+With `pierHeight: 750` the edge of the solid deck is at y = 10. Each top line then starts with one more point, (y 10, height -450), and the points above follow it. The treads do not change. With a flight over the whole south edge as well (position 3000, width 6000, walls of 200), the four top lines start at (10, 10), (200, 10), (5800, 10), and (5990, 10): the outer ones stop at the corners of the solid deck.
+
 ## Review Focus
 
 1. A wood flight and a plain masonry flight are the same as before, vertex for vertex and line for line (Cycles 2, 3, 7, 9).
@@ -83,8 +87,9 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
 3. The ghost and the placed flight have the same blocks, and a floating stone ghost moves its slabs and bases with its treads (Cycle 4).
 4. The faces of a slab and its base never overlap in one plane on the outside: they meet at the slab bottom and stand one above the other (Cycle 3).
 5. A wood flight that stores cheek walls draws none, keeps them in the file, and is held to the two rules (Cycles 6, 7).
-6. A cheek wall narrower than its stored thickness is never silent in the inspector (Cycle 10).
+6. A cheek wall drawn narrower than its stored thickness, or a level wall that the deck height caps, is never silent in the inspector (Cycle 10).
 7. No place outside "The schema revision" names N.
+8. On a porch with raised piers the cheek walls reach the solid deck, with no slit at the deck top and no face in the plane of a corner pier (Cycles 7, 8).
 
 ---
 
@@ -125,7 +130,7 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
 
 - **Behavior:** each tread of a stone flight has a slab with a nosing and a base that stands one nosing back. The corners and the top of the tread stay those of a wood tread. `flightBlocks` gives the upright blocks of any flight (decisions 2, 3, 8).
 - **Hard:** yes (geometry).
-- **Test file:** new `core/porch/porch-stone-treads.test.ts` (uses `samplePorch`, `sampleFlight`, `SAMPLE_PORCH_CONTEXT`, `porchLevels`, `polygonArea`).
+- **Test files:** `core/registries/porch-materials.test.ts`; new `core/porch/porch-stone-treads.test.ts` (uses `samplePorch`, `sampleFlight`, `SAMPLE_PORCH_CONTEXT`, `porchLevels`, `polygonArea`).
 - **Implementer may touch:** `core/registries/porch-materials.ts`; `core/porch/porch-steps.ts`; new `core/porch/porch-flight-frame.ts` (the private frame of `porch-steps.ts` moves there, because Cycle 7 needs it too); new `core/porch/porch-flight-blocks.ts`; `core/index.ts`.
 - **Public signatures:**
 
@@ -184,7 +189,7 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
   - `flightBlocks` of the wood sample gives three blocks: the corners of each tread, from the bottom of the flight to the top of the tread;
   - `flightBlocks` of the stone sample gives six: slab 0 (`corners`, -712.5 to -637.5), base 0 (`base`, -1200 to -712.5), and so on;
   - the blocks of a stone flight do not share plan area at one height: for each two blocks, their height ranges or their footprints do not overlap by more than the tolerance.
-- **Sweeps and fixtures in the same RED step:** none expected. `core/registries/porch-materials.test.ts` has an exact `toEqual` on an entry only if the material branch wrote one; grep it.
+- **Sweeps and fixtures in the same RED step:** `core/registries/porch-materials.test.ts` compares whole entries with `toEqual`. In this RED step the STONE constant of that file gains `treadSlab: { thickness: 75, nosing: 30 }`; WOOD and MASONRY stay without the key.
 - **GREEN approach:** move `FlightFrame` and `flightFrame` to `porch-flight-frame.ts` with one function that gives the point at a side and a depth. In `flightOnEdge`, take `treadSlab` from `porchMaterialFor(flight.material)`. For tread `index` with depth `d` and nosing `n = min(nosing, d / 2)`: the slab runs from `index === 0 ? 0 : index * d - n` to `(index + 1) * d`, and the base from the same start to `(index + 1) * d - n`. `flightBlocks` reads only the treads and the bottom.
 - **Commit subjects:**
   - `test: pin the slab and the base of each tread of a stone flight of porch steps`
@@ -307,10 +312,10 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
 
 ### Cycle 7: The cheek walls of a flight derive inside its width
 
-- **Behavior:** a flight whose material takes cheek walls and which stores them derives one wall for each side, and its treads run between them. A sloped wall follows the front edges of the treads, a level wall keeps one height, and neither stands above the deck (decisions 2, 4 to 7).
+- **Behavior:** a flight whose material takes cheek walls and which stores them derives one wall for each side, and its treads run between them. A sloped wall follows the front edges of the treads, a level wall keeps one height, and neither stands above the deck. On a porch whose columns stand on raised piers the deck end of each wall reaches back over the outline to the edge of the solid deck. The treads, slabs, and bases do not move (decisions 2, 4 to 7).
 - **Hard:** yes (geometry).
-- **Test file:** new `core/porch/porch-cheek-walls.test.ts`.
-- **Implementer may touch:** `core/registries/porch-materials.ts`; `core/porch/porch-steps.ts`; `core/porch/porch-flight-frame.ts`; new `core/porch/porch-cheek-walls.ts`; `core/index.ts`.
+- **Test files:** `core/registries/porch-materials.test.ts`; new `core/porch/porch-cheek-walls.test.ts`.
+- **Implementer may touch:** `core/registries/porch-materials.ts`; `core/porch/porch-steps.ts`; `core/porch/porch-flight-frame.ts`; `core/porch/porch-deck.ts` (one function comes out of `porchDeck`); new `core/porch/porch-cheek-walls.ts`; `core/index.ts`.
 - **Public signatures:**
 
   ```ts
@@ -321,19 +326,25 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
   // core/porch/porch-cheek-walls.ts, exported from core/index.ts
   /** One low wall along a side of a flight, solid from the bottom of the flight up to its top. */
   export interface PorchCheekWall {
-    /** The top line of the face nearer the start of the edge, from the deck to the foot. */
+    /** The top line of the face nearer the start of the edge, from the solid deck out to the foot. */
     startFace: RoofPoint[]
     /** The top line of the other face. Point by point it is across the wall from `startFace`. */
     endFace: RoofPoint[]
     bottom: number
+    /**
+     * The four corners in plan, counterclockwise, from the outline of the porch to the foot: what
+     * the plan draws and a click hits. The top lines can start behind it, at a set-back deck.
+     */
+    footprint: Point[]
   }
   /** How thick each wall is drawn: the stored thickness, and at most a quarter of the flight's width. */
   export function cheekWallThickness(
     flight: Pick<PorchSteps, 'width'>,
     walls: PorchCheekWalls,
   ): number
-  /** The four corners of a wall in plan, counterclockwise. */
-  export function cheekWallFootprint(wall: PorchCheekWall): Point[]
+
+  // core/porch/porch-deck.ts, what `porchDeck` gives as `edge`
+  export function solidDeckEdge(porch: Porch, levels: PorchLevels): Point[]
 
   // core/porch/porch-steps.ts
   export interface PorchFlight {
@@ -352,14 +363,17 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
   - a sloped wall of height 600 has two points, both at -450, because it is above the deck line down to the foot;
   - a level wall of height 100 has two points at -537.5; one of height 200 has two at -450;
   - `bottom` is the bottom of the flight;
+  - with `pierHeight: 750` the first point of each top line is at y = 10 and height -450, on the line of `porchDeck(...).edge`, and the points of the porch with `pierHeight: 0` follow it, the first of them at y = 0. The tread, slab, and base corners and the `footprint` of each wall are the same in both;
+  - with `pierHeight: 750` a sloped wall of height 0 has three points (heights -450, -450, -1012.5), and a level wall of height 100 has three, all at -537.5;
+  - with `pierHeight: 750` and a flight over the whole south edge, the top lines start at the four points of that section, so no face of a wall lies in the plane of the outer face of a corner pier behind the outline;
   - a width of 600 with a stored thickness of 200 gives walls of 150, and `cheekWallThickness` says 150; with a stored thickness of 100 it says 100;
   - a masonry flight with stored walls gives two walls and treads with no slab;
   - a wood flight, and one of an unknown material, with stored walls gives an empty list and treads over the whole width;
   - a stone flight that stores no walls gives an empty list, and so does one with no tread;
-  - on the west edge and on a slanted edge every `cheekWallFootprint` has a positive `polygonArea`, and the walls and the treads tile the footprint of the flight: their areas add up to width times run;
+  - on the west edge and on a slanted edge every `footprint` of a wall has a positive `polygonArea`, and the walls and the treads tile the footprint of the flight: their areas add up to width times run;
   - `flightFoot` and the outline of the stations (`porchEdgeStations`) are the same with walls and without.
-- **Sweeps and fixtures in the same RED step:** grep `riserCount:` and `treads:` in tests and test-support files for a `PorchFlight` literal; one found gains `cheekWalls: []`. A test that lists an entry of the registry whole gains `takesCheekWalls`.
-- **GREEN approach:** in `flightOnEdge`, read the walls when the entry takes them and there is a tread. The clear width is `width - 2 * cheekWallThickness(...)`, and the treads use it. The line through the front edges goes from the deck top down one riser for each tread depth, so the top of a sloped wall at depth `d` is `min(deckTop, deckTop - riserHeight * d / treadDepth + height)`. It is level up to `height / riserHeight * treadDepth` and then runs straight to the foot. Leave out the middle point when it is within `LENGTH_TOLERANCE_MM` of either end or past the foot. A level wall is at `min(deckTop, top of the first tread + height)`. Snap plan points as the tread corners are.
+- **Sweeps and fixtures in the same RED step:** grep `riserCount:` and `treads:` in tests and test-support files for a `PorchFlight` literal; one found gains `cheekWalls: []`. In `core/registries/porch-materials.test.ts` WOOD gains `takesCheekWalls: false`, and MASONRY and STONE gain `takesCheekWalls: true`.
+- **GREEN approach:** in `flightOnEdge`, read the walls when the entry takes them and there is a tread. The clear width is `width - 2 * cheekWallThickness(...)`, and the treads use it. The line through the front edges goes from the deck top down one riser for each tread depth, so the top of a sloped wall at depth `d` is `min(deckTop, deckTop - riserHeight * d / treadDepth + height)`. It is level up to `height / riserHeight * treadDepth` and then runs straight to the foot. Leave out the middle point when it is within `LENGTH_TOLERANCE_MM` of either end or past the foot. A level wall is at `min(deckTop, top of the first tread + height)`. Snap plan points as the tread corners are. For the deck end, take `solidDeckEdge` out of `porchDeck` and carry its side for this edge (corner `index` to the next) in the frame object, because `flightOnEdge` already has three parameters. The deck end of a face is the nearest point of that side to the point of the face at depth 0 (`nearestPointOnSegment`). When it is farther than `LENGTH_TOLERANCE_MM` from that point, it goes in front of the top line at the height of the first point. The nearest point gives the setback on the plain part of an edge and the corner of the solid deck at its end, so no case for either is needed.
 - **Commit subjects:**
   - `test: pin the cheek walls of a flight and the treads between them`
   - `feat: derive the cheek walls of a flight of porch steps inside its width`
@@ -386,16 +400,16 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
 
 - **RED cases:**
   - the stone sample with sloped 200 by 200 walls is still one mesh in the `stone` role with the surface of the flight, and its vertices lie on the corners of the six blocks and of the two walls;
-  - `cheekWallFaces` of a three-point wall: every vertex is a point of a top line or that point at the bottom; the top triangles look up and cover the footprint once; the underside covers it once and looks down; every other face is upright;
+  - `cheekWallFaces` of a three-point wall: every vertex is a point of a top line or that point at the bottom; the top triangles look up and cover the strip between the two top lines once; the underside covers it once and looks down; every other face is upright;
   - the mesh of one wall is closed: every edge of a triangle belongs to exactly one other triangle, in the other direction (compare positions rounded to 0.01 mm);
   - the volume by the signed sum over the triangles is positive and equals the length profile times the thickness, for a sloped and for a level wall;
-  - a wall with two points gives a closed wall too;
+  - a wall with two points gives a closed wall too, and so do both walls of the flight over the whole south edge with `pierHeight: 750`, whose deck ends stand behind the outline;
   - a wall on the west edge faces outward as one on the south edge does;
   - with a tile on the role, upright faces take wall-face coordinates and tops take plan coordinates;
   - a masonry flight with walls is drawn in the `masonry` role with its three tread blocks and two walls;
   - a flight with no walls has the mesh of Cycle 3.
 - **Sweeps and fixtures in the same RED step:** none.
-- **GREEN approach:** for each pair of neighbors along the top lines build a top quad and one upright quad on each long face with `quadPositions` (its corners may have two different heights), then one quad at the deck end, one at the foot, and one underside over the footprint, split at the same points as the long faces so that the wall closes. Texture with `wallFaceUvs` and `planSurfaceUvs`. The steps builder joins the faces of the blocks and the walls.
+- **GREEN approach:** for each pair of neighbors along the top lines build a top quad and one upright quad on each long face with `quadPositions` (its corners may have two different heights), then one quad at the deck end, one at the foot, and one underside between the bottom lines, split at the same points as the long faces so that the wall closes. Texture with `wallFaceUvs` and `planSurfaceUvs`. The steps builder joins the faces of the blocks and the walls.
 - **Commit subjects:**
   - `test: pin that the 3D view draws the cheek walls of a flight as closed solids`
   - `feat: draw the cheek walls of a flight of porch steps in the 3D view`
@@ -409,12 +423,13 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
 - **Hard:** no.
 - **Test files:** new `core/scene/porch-stone-flight-primitives.test.ts`; `core/scene/porch-hit.test.ts`.
 - **Implementer may touch:** `core/scene/porch-plan-lines.ts`; `core/scene/porch-hit.ts`.
-- **Public signatures (unchanged):** `porchFlightPrimitives(flight: PorchFlight): PlanPrimitive[]`; `porchStepPrimitives(node: PorchSceneNode): readonly PlanPrimitive[]`; `porchHit: ElementHitFields<PorchSceneNode>`; `cheekWallFootprint(wall)`.
+- **Public signatures (unchanged):** `porchFlightPrimitives(flight: PorchFlight): PlanPrimitive[]`; `porchStepPrimitives(node: PorchSceneNode): readonly PlanPrimitive[]`; `porchHit: ElementHitFields<PorchSceneNode>`; `PorchCheekWall.footprint`.
 - **RED cases:**
   - the stone sample gives, in order: three tread polygons on `tread.corners`, three hidden riser lines, the shaft of the arrow, and its arrowhead;
   - each riser line is a polyline from the second to the third corner of `slab.base`, layer `belowWalls`, style `{ stroke: 'hiddenLine', dash: 'hidden' }`;
-  - with cheek walls, two polygons on `cheekWallFootprint` come after the riser lines and before the arrow, layer `belowWalls`, style `{ stroke: 'outline' }`;
+  - with cheek walls, two polygons on the `footprint` of each wall come after the riser lines and before the arrow, layer `belowWalls`, style `{ stroke: 'outline' }`;
   - the barbs of the arrow follow the width between the walls;
+  - with `pierHeight: 750` the flight gives the same primitives, because the plan draws the outline of the deck and not its set-back edge;
   - a wood flight gives the list of today, and so does a masonry flight without walls; a masonry flight with walls gives its treads, the two walls, and the arrow;
   - a stone flight with no tread gives nothing;
   - `porchHit.hitTest` is 0 at (2500, -420), inside the start wall of the sample with walls; `crossesRect` is true for a rectangle inside that wall alone; the bounds of the porch with walls equal the bounds without.
@@ -429,8 +444,8 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
 
 - **Behavior:** a flight of a material that takes cheek walls shows a checkbox "Cheek walls" after its "Material". Checked, it shows "Cheek wall top" (Sloped, Level), "Cheek wall height", and "Cheek wall thickness". Checking it stores the default walls, unchecking it removes the field, and each is one undo step (decisions 4 to 7).
 - **Hard:** no.
-- **Test files:** new `editor/elements/porch/porch-inspector-cheek-walls.test.tsx` (uses `renderPorch`, `storedPorch`, `enterLength`, `samplePorch`, `sampleFlight`); `core/porch/porch-cheek-walls.test.ts` for the default.
-- **Implementer may touch:** new `editor/elements/porch/porch-cheek-wall-fields.tsx`; `editor/elements/porch/porch-steps-list.tsx`; `editor/elements/porch/porch-steps-list.stories.tsx`; `core/porch/porch-cheek-walls.ts`; `core/index.ts`.
+- **Test files:** new `editor/elements/porch/porch-inspector-cheek-walls.test.tsx` (uses `renderPorch`, `storedPorch`, `enterLength`, `samplePorch`, `sampleFlight`); `core/porch/porch-cheek-walls.test.ts` for the default; `editor/elements/porch/porch-steps-list.test.tsx` (its props fixture).
+- **Implementer may touch:** new `editor/elements/porch/porch-cheek-wall-fields.tsx`; `editor/elements/porch/porch-steps-list.tsx`; `editor/elements/porch/porch-steps-list.stories.tsx`; `editor/elements/porch/porch-steps-props.ts`; `core/porch/porch-cheek-walls.ts`; `core/index.ts`.
 - **Public signatures:**
 
   ```ts
@@ -442,6 +457,8 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
     porchId: string
     flight: PorchSteps
     units: UnitSystem
+    /** The height of one riser, which is all the room a level wall has below the deck. */
+    riserHeight: number
     /** A value of a field, sent through `apply`, the live edit of that field. */
     onCommitFlight: (flight: PorchSteps, apply: ApplyCommand) => CommitOutcome
     /** A press of the checkbox or of a choice. Never throws. */
@@ -449,6 +466,12 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
   }
   /** Nothing for a flight whose material takes no cheek walls. */
   export function PorchCheekWallFields(props: PorchCheekWallFieldsProps): ReactElement | null
+  // editor/elements/porch/porch-steps-list.tsx
+  export interface PorchStepsListProps {
+    // the props so far
+    /** The height of one riser, the same for every flight of a porch. 0 with no riser. */
+    riserHeight: number
+  }
   ```
 
   Tests find the controls inside the group of the flight (`getByRole('group', { name: 'South steps' })`): `getByRole('checkbox', { name: 'Cheek walls' })`, the group `Cheek wall top` with the buttons `Sloped` and `Level`, and the fields `Cheek wall height` and `Cheek wall thickness` by label. The input ids are `porch-steps-${porchId}-${flight.id}-cheek-wall-height` and `...-cheek-wall-thickness`.
@@ -462,10 +485,12 @@ With default cheek walls (sloped, height 200, thickness 200) the walls stand at 
   - a typed height and a typed thickness each store that number and keep the rest;
   - a thickness of 0 leaves the porch as it was and shows "The cheek wall thickness must be above 0" on that field;
   - with a width of 600 and a thickness of 200 the thickness field shows the note "Each wall takes at most a quarter of the width of the steps"; with a width of 1200 it does not;
+  - with `top: 'level'` and a height of 200 the height field shows the note "A level wall stands no higher than the deck"; with a height of 100, and with a sloped wall of 200, it does not (risers of 187.5);
+  - with a grade of -641 (two risers of 95.5) a level wall of height 100 shows that note, because the riser of this porch is the limit and not the tallest riser allowed;
   - choosing "Wood" for a stone flight with walls hides the controls and keeps `cheekWalls` in the project, and choosing "Stone" again shows the same values;
   - with two stone flights, a change in one leaves the other as it was.
-- **Sweeps and fixtures in the same RED step:** grep the tests of `editor/elements/porch` that count or order the controls of a flight group; a masonry flight now has one checkbox more.
-- **GREEN approach:** the layout of `PorchPartGroup` (`<div role="group">`, `Stack` with `space-2`, a `<label>` around a checkbox) and the controls of `PorchSupportsGroup` (`Segmented` with `changedChoice`, `LiveLengthField` from a small list of keys). The gate is `porchMaterialFor(flight.material).takesCheekWalls`. The note is the `notice` of the thickness field, shown when `cheekWallThickness(flight, walls)` is less than the stored thickness by more than the length tolerance. Remove the field by copying the flight and deleting the key, as `porchParametersWithout` does. `PorchFlightGroup` gets one more line, below `PorchMaterialField`; if it passes 40 lines, split it. Add a story of the steps list with a stone flight and level cheek walls.
+- **Sweeps and fixtures in the same RED step:** grep the tests of `editor/elements/porch` that count or order the controls of a flight group; a masonry flight now has one checkbox more. The props fixture of `porch-steps-list.test.tsx` gains `riserHeight: 187.5`, and the args of its stories gain it in the GREEN step.
+- **GREEN approach:** the layout of `PorchPartGroup` (`<div role="group">`, `Stack` with `space-2`, a `<label>` around a checkbox) and the controls of `PorchSupportsGroup` (`Segmented` with `changedChoice`, `LiveLengthField` from a small list of keys). The gate is `porchMaterialFor(flight.material).takesCheekWalls`. The note is the `notice` of the thickness field, shown when `cheekWallThickness(flight, walls)` is less than the stored thickness by more than the length tolerance. The `notice` of the height field is shown when the top is `level` and the stored height is more than `riserHeight` by more than that tolerance. `porchStepsListProps` already derives the flights for `noRisers`: derive them once there and take both values from them (every flight of a porch has the same `riserHeight`; 0 when there is none). Remove the field by copying the flight and deleting the key, as `porchParametersWithout` does. `PorchFlightGroup` gets one more line, below `PorchMaterialField`; if it passes 40 lines, split it. Add a story of the steps list with a stone flight and level cheek walls.
 - **Commit subjects:**
   - `test: pin that the porch inspector turns the cheek walls of a flight on and sets them`
   - `feat: set the cheek walls of a flight of porch steps in the inspector`
@@ -495,6 +520,7 @@ The coordinator does these. They are not red-green-blue cycles; `test(e2e):` and
 - [ ] Add a fixture to `bridge/react/porch-harness-fixtures.ts`, key `porch-stone-steps`: a deck 3600 by 1800 mm on the south wall with `deckMaterial: 'stone'` and `deckDrop: 0` (4 risers of 150 mm and 3 treads above the grade of the fixtures), a stone flight 1500 mm wide on the south edge with the default sloped cheek walls, and a stone flight 1200 mm wide on the east edge with level ones. The camera of the harness looks from the south-east, so both show. If the file passes 300 lines, put the fixture in a file of its own, as the mansard porches have.
 - [ ] Add the key to `HARNESS_GEOMETRY_SCENE_KEYS` in `app/harness-environment.ts` and a capture to `e2e/tests/scene-visual-regression.spec.ts` beside `scene-porch-stoop-webgl.png`, named `scene-porch-stone-steps-webgl.png`. Commit as `test(e2e): render a stone deck with two stone flights and their cheek walls in the scene harness`.
 - [ ] Look at the picture before it becomes a baseline: the nosing throws a shadow line on each riser, no face flickers where a slab meets its base or a wall, and the stone reads apart from the white trim and the ground. If the color does not, change `STONE_COLOR` and its test in a `test:` and a `feat:` commit.
+- [ ] The fixture has no piers, so its picture cannot show the deck end of a wall behind raised piers. Look at that once in the app: a porch of the Victorian preset, a stone flight with a level wall at the deck height, once in the middle of its side and once over the whole side. There is no slit between a wall and the deck top, and nothing flickers at a corner pier.
 - [ ] **New baselines (2 files):** `e2e/tests/scene-visual-regression.spec.ts-snapshots/scene-porch-stone-steps-webgl-scene-webgl-darwin.png` and `-linux.png`.
 - [ ] **Expected not to move:** every existing scene baseline, the wood, masonry, and ghost porch pictures included. One that moves is a defect of Cycle 3, 4, or 8.
 - [ ] darwin, on the development Mac with its real GPU (ADR-0149), one playwright run at a time: `pnpm build && pnpm e2e --project=scene-webgl --update-snapshots=all`. Review `git status` and restore any file that is not listed.
