@@ -35,20 +35,45 @@ export function runPublishRelease(argv, deps) {
  * @param {MergedPullRequest} pullRequest
  * @param {PublishDeps} deps
  */
-function publishPullRequest({ number, mergeCommit }, { github, git, repository, log }) {
-  const { tag, notes, fullList } = prepareRelease({
-    readFile: (path) => git.readFileAt(mergeCommit, path),
+function publishPullRequest(pullRequest, deps) {
+  const { number, mergeCommit } = pullRequest
+  const { release, published } = readRelease(pullRequest, deps)
+  const { tag, notes, fullList } = release
+  if (!published) {
+    deps.github.publishRelease({ tag, commit: mergeCommit, notes, fullList })
+  }
+  deps.github.markReleased(number)
+  deps.log(
+    published ? `${tag} is already published` : `Published ${tag} from pull request #${number}`,
+  )
+}
+
+/**
+ * Everything a run finds out about a release before it writes anything.
+ *
+ * @param {MergedPullRequest} pullRequest
+ * @param {PublishDeps} deps
+ */
+function readRelease(pullRequest, { github, git, repository }) {
+  const release = prepareRelease({
+    readFile: (path) => git.readFileAt(pullRequest.mergeCommit, path),
     repository,
   })
-  const { published, tagCommit } = github.findRelease(tag)
+  const { published, tagCommit } = github.findRelease(release.tag)
+  requireTagOnMergeCommit({ tag: release.tag, tagCommit }, pullRequest)
+  return { release, published }
+}
+
+/**
+ * A tag that does not exist yet passes: publishing the release makes it.
+ *
+ * @param {{ tag: string, tagCommit: string | undefined }} found
+ * @param {MergedPullRequest} pullRequest
+ */
+function requireTagOnMergeCommit({ tag, tagCommit }, { number, mergeCommit }) {
   if (tagCommit !== undefined && tagCommit !== mergeCommit) {
     throw new Error(
       `The tag ${tag} is on commit ${tagCommit}, not on ${mergeCommit}, the merge commit of pull request #${number}`,
     )
   }
-  if (!published) {
-    github.publishRelease({ tag, commit: mergeCommit, notes, fullList })
-  }
-  github.markReleased(number)
-  log(published ? `${tag} is already published` : `Published ${tag} from pull request #${number}`)
 }
