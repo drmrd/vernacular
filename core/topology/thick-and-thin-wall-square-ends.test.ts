@@ -101,16 +101,16 @@ describe('a short thin end at the corner of a thick wall', () => {
 const PARTITION_DEGREES = 150
 
 /**
- * A wall that runs east from the origin, another that continues it west, and a 114 partition that
+ * A wall that runs east from the origin, another that continues it west, and a partition that
  * leaves the origin at 150 degrees, a bend of 30 degrees from the first wall.
  */
-function continued(east: number, west: number): Wall[] {
+function continued(east: number, west: number, partition = THIN): Wall[] {
   const angle = (PARTITION_DEGREES * Math.PI) / 180
   const far = { x: RUN_MM * Math.cos(angle), y: RUN_MM * Math.sin(angle) }
   return [
     wall('east', [ORIGIN, { x: RUN_MM, y: 0 }], east),
     wall('west', [{ x: -RUN_MM, y: 0 }, ORIGIN], west),
-    wall('partition', [ORIGIN, far], THIN),
+    wall('partition', [ORIGIN, far], partition),
   ]
 }
 
@@ -136,4 +136,34 @@ describe('a thick wall that another wall continues in a straight line', () => {
       { x: 0, y: -thickness / 2 },
     ])
   })
+})
+
+/** Where the two faces of the partition of `continued` cross the line at `y`. */
+function onFaceAt(y: number, partition: number): [Point, Point] {
+  const angle = (PARTITION_DEGREES * Math.PI) / 180
+  const middle = y / Math.tan(angle)
+  const reach = partition / 2 / Math.sin(angle)
+  return [
+    { x: middle + reach, y },
+    { x: middle - reach, y },
+  ]
+}
+
+describe('a partition where a thinner wall continues a thick wall', () => {
+  it.each([
+    { east: 450, west: 448, partition: THIN },
+    { east: THICK, west: 450, partition: THIN },
+    { east: THIN, west: 100, partition: THICK },
+  ])(
+    'ends a $partition mm partition on the face of the $west mm wall and leaves the $east mm wall square',
+    ({ east, west, partition }) => {
+      const walls = continued(east, west, partition)
+
+      expectPoints(cornersAtOrigin(walls, 'partition'), onFaceAt(west / 2, partition))
+      expectPoints(cornersAtOrigin(walls, 'east'), [
+        { x: 0, y: east / 2 },
+        { x: 0, y: -east / 2 },
+      ])
+    },
+  )
 })
