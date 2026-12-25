@@ -44,7 +44,6 @@ function joined(chunks: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
 
 class FakeWritable {
   private readonly chunks: Uint8Array[] = []
-  private errored = false
 
   constructor(
     private readonly faults: Faults,
@@ -52,27 +51,13 @@ class FakeWritable {
   ) {}
 
   async write(data: Uint8Array): Promise<void> {
-    this.attempt('write')
+    this.faults.check('write')
     this.chunks.push(Uint8Array.from(data))
   }
 
   async close(): Promise<void> {
-    this.attempt('close')
+    this.faults.check('close')
     this.commit(joined(this.chunks))
-  }
-
-  /** A stream that failed cannot be aborted, as in a browser. */
-  async abort(): Promise<void> {
-    if (this.errored) throw new TypeError('the stream is errored')
-  }
-
-  private attempt(step: FailingStep): void {
-    try {
-      this.faults.check(step)
-    } catch (error) {
-      this.errored = true
-      throw error
-    }
   }
 }
 
@@ -142,20 +127,8 @@ class FakeDirectory {
     this.children.delete(name)
   }
 
-  async *entries(): AsyncGenerator<[string, FakeEntry]> {
-    yield* [...this.children]
-  }
-
   async *keys(): AsyncGenerator<string> {
     yield* [...this.children.keys()]
-  }
-
-  async *values(): AsyncGenerator<FakeEntry> {
-    yield* [...this.children.values()]
-  }
-
-  [Symbol.asyncIterator](): AsyncGenerator<[string, FakeEntry]> {
-    return this.entries()
   }
 
   private lookUp(name: string, options: LookupOptions, make: () => FakeEntry): FakeEntry {
