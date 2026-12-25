@@ -246,6 +246,13 @@ describe('junctionFills beside a short wall with a free end', () => {
     expect(Math.min(...polygon.map((point) => point.x))).toBeGreaterThanOrEqual(-100 - 0.01)
   })
 
+  it('steps from the corner of the thinner wall square to the cap of the thick wall', () => {
+    const polygon = fillBesideShortWall([114, 100, 200], 45, 300)
+
+    expect(polygon).toContainEqual(near(0, -100 / 2))
+    expect(polygon).toContainEqual(near(3.02, -55.26))
+  })
+
   it('runs from corner to corner where neither corner lies square to the other cap', () => {
     const origin = { x: 0, y: 0 }
     const turn = (200 * Math.PI) / 180

@@ -215,3 +215,29 @@ describe('a partition at an acute angle beside a thick wall that goes on thinner
     expect(cornersAtOrigin(walls, 'partition')).toContainEqual(near(onNearFace))
   })
 })
+
+describe('the shared corner of a wall that a thinner wall or its like continues', () => {
+  it.each([120, 90])(
+    'stays on the thick wall at %s degrees, where the wedge is not acute',
+    (degrees) => {
+      const walls = continued(450, THIN, { degrees })
+      const [onNearFace] = onFaceAt(450 / 2, THIN, degrees)
+
+      expectPoints(cornersAtOrigin(walls, 'east'), [onNearFace, { x: 0, y: -450 / 2 }])
+    },
+  )
+
+  it('stays on a wall that is thinner than the partition, though a thinner wall goes on', () => {
+    const walls = continued(300, THIN, { partition: 450, degrees: 45 })
+    const [onNearFace] = onFaceAt(300 / 2, 450, 45)
+
+    expectPoints(cornersAtOrigin(walls, 'east'), [onNearFace, { x: 0, y: -300 / 2 }])
+  })
+
+  it('stays on a thick wall at an acute wedge where no thinner wall goes on', () => {
+    const walls = continued(450, 450, { degrees: 45 })
+    const [onNearFace] = onFaceAt(450 / 2, THIN, 45)
+
+    expectPoints(cornersAtOrigin(walls, 'east'), [onNearFace, { x: 0, y: -450 / 2 }])
+  })
+})
