@@ -1,4 +1,4 @@
-import type { Floor } from '../../core'
+import { floorAbove, floorBelow, type Floor } from '../../core'
 import type { EditorSession } from '../../session'
 import type { ActiveFloorStore } from './active-floor-store'
 
@@ -7,11 +7,11 @@ import type { ActiveFloorStore } from './active-floor-store'
  * it. The first in the list wins a tie.
  */
 function floorInPlaceOf(removed: Floor, floors: readonly Floor[]): Floor | undefined {
-  // The sort is stable, so floors at one elevation keep their list order.
-  const downwards = [...floors].sort((one, other) => other.elevation - one.elevation)
-  const below = downwards.find((floor) => floor.elevation <= removed.elevation)
-  const upwards = [...floors].sort((one, other) => one.elevation - other.elevation)
-  return below ?? upwards[0]
+  return (
+    floors.find((floor) => floor.elevation === removed.elevation) ??
+    floorBelow(floors, removed) ??
+    floorAbove(floors, removed)
+  )
 }
 
 /**
