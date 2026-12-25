@@ -23,7 +23,7 @@ const SEEDED_PERIOD = 'victorian'
 const CHOSEN_PERIOD = 'edwardian'
 
 export const Default: Story = {
-  args: { target: TARGET, period: SEEDED_PERIOD, dispatch: fn() },
+  args: { target: TARGET, period: SEEDED_PERIOD, inherited: SEEDED_PERIOD, dispatch: fn() },
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
 

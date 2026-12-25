@@ -13,6 +13,7 @@ import {
   ROOM_KIND_ID,
   ROOM_RECORD_ID_PREFIX,
   UNSET_PERIOD,
+  type PeriodId,
   type Project,
   type Wall,
   type RoomOverride,
@@ -232,6 +233,34 @@ describe('Room editor finish of one room', () => {
       [roomKey]: solidTreatment(storyColor!.color, 'matte'),
     })
   })
+})
+
+function renderRoomOnVictorianFloor(floorPeriod?: PeriodId) {
+  const floor = loopFloor('g')
+  const project = projectWith(floor.walls)
+  project.meta.period = 'victorian'
+  project.floors = [{ ...floor, ...(floorPeriod !== undefined && { periodOverride: floorPeriod }) }]
+  project.roomRecords = [{ ...recordOfLoopRoom(floor), periodOverride: 'interwar' }]
+
+  renderElementInspector(roomEditor, {
+    project,
+    element: elementRefOf(ROOM_RECORD_ID_PREFIX + PARLOR_RECORD_ID),
+  })
+}
+
+describe('Room editor inherited period', () => {
+  it.each([
+    ['edwardian', 'Inherit (Edwardian)'],
+    [undefined, 'Inherit (Victorian)'],
+  ])(
+    'names what a room would inherit on a floor with the period override %s',
+    (floorPeriod, inherit) => {
+      renderRoomOnVictorianFloor(floorPeriod)
+
+      expect(screen.getByLabelText('Period')).toHaveValue('interwar')
+      expect(screen.getByRole('option', { name: inherit })).toHaveValue('')
+    },
+  )
 })
 
 describe('PeriodTags', () => {
