@@ -381,7 +381,7 @@ All ten drafts are right about the code and about the wanted behavior; none is l
 3. What does a wall show that is too short for its openings? Default: all openings, each at its nearest place, cut as one hole where they overlap, and reported by the project check. No mark in the plan during the drag.
 4. Is a head above the wall refused? Default: no; it is cut off at the top, noted at the Height field, and reported by the project check.
 5. What becomes of a lancet that is too low? Default: a flatter pointed arch, and below half its width a segmental arch. The size stays.
-6. Which wall is selected where two bodies overlap at a corner or a T? Default: the one whose nearer end is farther from the click, and on a tie the one drawn later.
+6. Which wall is selected where two bodies overlap at a corner or a T? Default: the one whose nearer end is farther from the click, and on a tie the one drawn later. A shorter wall wholly inside a longer one and clear of its ends therefore loses the clicks inside both bodies; a selection rectangle drawn around it still selects it.
 7. How far past a free end does a wall catch a click? Default: half its thickness, so that outside corners work.
 8. How do a thick and a thin wall meet where they bend by less than 45 degrees? Default: with a plain step at the junction, as today. A shared corner would make a diagonal up to 1.9 m long out of the step.
 9. Can the walker pass a doorway narrower than 500 mm? Default: no, whatever the thickness of the wall.

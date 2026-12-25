@@ -120,14 +120,16 @@ centerline of an outside wall cut a hole in the outer face.
    from that end, it takes the place of the buried piece and stops at the face. Two partitions drawn
    past each other inside an outside wall come out as a plain cross that way. A wall that passes the
    far face still cuts it.
-10. **A click on the body of a wall hits the wall.** The distance is 0 between the two faces. Outside
-    the body, the band of 150 mm around the centerline stays, so a thin partition is as easy to pick
-    as before. The body reaches half a thickness past each end, which covers corners. A click there
-    counts its distance past the end, so a wall whose own body holds the click wins over the added
-    end of another wall. Where the bodies of two walls both hold the click, the wall whose nearer end
-    is farther from it wins, and on a tie the later wall. A thick wall that ends on the centerline of
-    a partition therefore leaves the clicks there to the partition. The Door and Window tools, the face picker of the plan, and the selection
-    rectangle use the same body.
+10. **A click on the body of a wall hits the wall.** The distance is 0 between the two faces.
+    Outside the body, the band of 150 mm around the centerline stays, so a thin partition is as easy
+    to pick as before. The body reaches half a thickness past each end, which covers corners. A
+    click there counts its distance past the end, so a wall whose own body holds the click wins over
+    the added end of another wall. Where the bodies of two walls both hold the click, the wall whose
+    nearer end is farther from it wins, and on a tie the later wall. A thick wall that ends on the
+    centerline of a partition therefore leaves the clicks there to the partition. A shorter wall
+    that lies wholly inside a longer one, clear of its ends, gives the clicks inside both bodies to
+    the longer one; a selection rectangle drawn around the shorter wall still selects it. The Door
+    and Window tools, the face picker of the plan, and the selection rectangle use the same body.
 11. **A wall is square at a doorway for the walker.** The collision body ends flat at each jamb, and
     the walker keeps its own radius from it. The wall's own two ends keep the round cap of today. A
     doorway narrower than the walker, which is 500 mm wide, stays shut to it in a wall of any
