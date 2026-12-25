@@ -24,6 +24,7 @@ import {
   walkBlurHandler,
   walkInputActive,
   walkKeyHandlers,
+  WALK_RADIUS_MM,
   type WalkCollisionInputs,
   type WalkRefs,
   type WalkSession,
@@ -31,11 +32,6 @@ import {
 } from './walk-session'
 
 const LOOK_SENSITIVITY_RAD_PER_PX = 0.0025
-
-// The walker's horizontal collision radius, in millimeters: how far the eye stays
-// clear of any wall. About half a person's shoulder width, wide enough to keep the
-// camera off the wall surface yet narrow enough to step through a doorway.
-const WALK_RADIUS_MM = 250
 
 // Resumes the walk state (or seeds it from the camera the first time), takes control of the
 // camera, and wires the keyboard, click-to-capture, and pointer-look listeners. A walk

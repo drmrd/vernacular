@@ -42,6 +42,11 @@ const INTERACT_KEY = 'KeyE'
 // A floor's own frame measures height from its datum, which is 0 there.
 export const FLOOR_DATUM_MM = 0
 
+// The walker's horizontal collision radius, in millimeters: how far the eye stays
+// clear of any wall. About half a person's shoulder width, wide enough to keep the
+// camera off the wall surface yet narrow enough to step through a doorway.
+export const WALK_RADIUS_MM = 250
+
 // The reset key: clears every opened opening so they animate shut.
 const RESET_KEY = 'KeyR'
 

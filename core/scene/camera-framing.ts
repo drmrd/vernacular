@@ -15,6 +15,8 @@ export interface CameraPose {
 const NEAR_FRACTION = 0.01
 const FAR_MULTIPLE = 4
 const DEFAULT_DIAGONAL = 10000
+/** The part of the eye's clearance that the corner of the near plane may use; the rest is spare. */
+const NEAR_CLEARANCE_FRACTION = 0.9
 /** Backs the camera off ~10% beyond the exact fit so the model has a thin border
  *  rather than touching the frustum edge. Kept small so the model still fills the
  *  pane (a larger margin would leave it tiny). */
@@ -25,6 +27,12 @@ export interface CameraViewport {
   aspect: number
   fovRadians: number
   margin?: number
+}
+
+/** How close the eye can come to a surface, and the picture it looks through. */
+export interface EyeClearance {
+  distance: number
+  viewport: CameraViewport
 }
 
 /** Distance from a sphere of `radius` so it fits the perspective frustum, limited
@@ -107,14 +115,33 @@ export function cameraDepthRange(diagonal: number): { near: number; far: number 
   return { near: diagonal * NEAR_FRACTION, far: diagonal * FAR_MULTIPLE }
 }
 
+/** The planes for a scene box; null for no box or one with no size. With a clearance, the near
+ *  plane also stays closer to the eye than the clearance distance, out to its corners. */
+export function sceneDepthRange(
+  bounds: Bounds3 | null,
+  clearance?: EyeClearance,
+): { near: number; far: number } | null {
+  if (bounds === null) return null
+  const { diagonal } = centerAndDiagonal(bounds)
+  if (diagonal === 0) return null
+  const range = cameraDepthRange(diagonal)
+  if (clearance === undefined) return range
+  return { ...range, near: Math.min(range.near, nearPlaneWithin(clearance)) }
+}
+
+/** The near distance that puts the corner of the near plane, its point farthest from the eye,
+ *  just inside the clearance. */
+function nearPlaneWithin({ distance, viewport }: EyeClearance): number {
+  const halfHeight = Math.tan(viewport.fovRadians / 2)
+  const cornerPerNear = Math.hypot(1, halfHeight, halfHeight * viewport.aspect)
+  return (NEAR_CLEARANCE_FRACTION * distance) / cornerPerNear
+}
+
 /** The pose with its near and far planes taken from the diagonal of `depthBounds`,
  *  for a view that frames one box but must still reach everything in another.
  *  Null or zero-size `depthBounds` leave the pose unchanged. */
 export function withDepthRangeOf(pose: CameraPose, depthBounds: Bounds3 | null): CameraPose {
-  if (depthBounds === null) return pose
-  const { diagonal } = centerAndDiagonal(depthBounds)
-  if (diagonal === 0) return pose
-  return { ...pose, ...cameraDepthRange(diagonal) }
+  return { ...pose, ...sceneDepthRange(depthBounds) }
 }
 
 /** The per-axis distance from the target along the (1, 1, 1) view direction.

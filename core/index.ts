@@ -662,11 +662,12 @@ export {
   FADE_START_DIAGONALS,
 } from './scene/fade-by-distance'
 export type { RunRectangle } from './scene/fade-by-distance'
-export type { CameraPose, CameraViewport } from './scene/camera-framing'
+export type { CameraPose, CameraViewport, EyeClearance } from './scene/camera-framing'
 export {
   cameraDepthRange,
   cameraFitDistance,
   frameSceneCamera,
+  sceneDepthRange,
   withDepthRangeOf,
   DEFAULT_CAMERA_POSE,
 } from './scene/camera-framing'
