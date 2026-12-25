@@ -5,6 +5,7 @@ import { rejectedOutcome, SETTLED_OUTCOME } from './rejected-outcome-test-suppor
 import type { AssetCache, EditorSession } from '../../bridge'
 
 const FLOOR_ID = 'f'
+const OTHER_FLOOR_ID = 'g'
 const IMAGE_BYTES = new Uint8Array([137, 80, 78, 71])
 const DECODED_SIZE = { width: 10, height: 10 }
 const SHA256_HEX = /^[0-9a-f]{64}$/
@@ -28,7 +29,7 @@ interface LoadSetup {
 }
 
 interface PlaceCommand {
-  params: { underlay: Underlay }
+  params: { floorId: string; underlay: Underlay }
 }
 
 // Holds what was put, as the browser's asset store does, so a failed put leaves
@@ -45,26 +46,29 @@ function assetStore({ put, has }: LoadSetup): AssetCache {
   }
 }
 
-// Sets up loading the picked image against a project holding the named floor (or
-// no floor at all when it is null). Every load shares one session, bitmap cache,
-// and asset store, as the loads in one editor do, and the floor keeps what each
-// accepted placement put on it.
+// Sets up loading the picked image against a project holding the named floor and
+// one other (or no floor at all when it is null). Every load shares one session,
+// bitmap cache, and asset store, as the loads in one editor do, and each floor
+// keeps what each accepted placement put on it.
 function imageLoader(activeFloorId: string | null, setup: LoadSetup = {}) {
-  const underlays: Underlay[] = []
+  const floorIds = activeFloorId === null ? [] : [activeFloorId, OTHER_FLOOR_ID]
+  const floors = floorIds.map((id) => ({ id, underlays: [] as Underlay[] }))
   const answer = setup.outcome ?? (() => SETTLED_OUTCOME)
   const dispatch = vi.fn((command: unknown) => {
     const outcome = answer(command)
-    if (outcome === SETTLED_OUTCOME) underlays.push((command as PlaceCommand).params.underlay)
+    const { floorId, underlay } = (command as PlaceCommand).params
+    if (outcome === SETTLED_OUTCOME)
+      floors.find((floor) => floor.id === floorId)?.underlays.push(underlay)
     return outcome
   })
   const notify = vi.fn()
-  const floors = activeFloorId === null ? [] : [{ id: activeFloorId, underlays }]
   const session = { dispatch, getProject: () => ({ floors }) } as unknown as EditorSession
   const assets = assetStore(setup)
   const cache = new Map<string, ImageBitmap>()
-  const load = () => loadImageFile(pickedImage(), { session, cache, assets, activeFloorId, notify })
+  const load = (floorId = activeFloorId) =>
+    loadImageFile(pickedImage(), { session, cache, assets, activeFloorId: floorId, notify })
 
-  return { load, dispatch, notify, underlays, cache }
+  return { load, dispatch, notify, underlays: floors[0]?.underlays ?? [], cache }
 }
 
 // Loads one picked image and hands back the two effects a user can observe: what
@@ -229,19 +233,31 @@ describe('loadImageFile when an image on the floor is loaded again', () => {
     const { load, dispatch, underlays } = imageLoader(FLOOR_ID, { put: putThatFailsOnce() })
 
     await load()
-    underlays.length = 0
+    const image: AssetReference = { scope: 'project', contentHash: 'another-image' }
+    underlays[0] = { ...underlays[0]!, source: { kind: 'raster', image } }
     await load()
 
     expect(dispatch).toHaveBeenCalledTimes(2)
   })
 
+  it('places it on another floor that does not hold the first copy', async () => {
+    const { load, dispatch } = imageLoader(FLOOR_ID, { put: putThatFailsOnce() })
+
+    await load()
+    await load(OTHER_FLOOR_ID)
+
+    expect(dispatch).toHaveBeenCalledTimes(2)
+    expect(dispatch.mock.lastCall![0]).toMatchObject({ params: { floorId: OTHER_FLOOR_ID } })
+  })
+
   it('shows no notice when the store cannot tell whether it holds the image', async () => {
     const has = vi.fn().mockRejectedValue(new Error('the store did not answer'))
-    const { load, notify } = imageLoader(FLOOR_ID, { has })
+    const { load, dispatch, notify } = imageLoader(FLOOR_ID, { has })
 
     await load()
     await load()
 
+    expect(dispatch).toHaveBeenCalledTimes(2)
     expect(notify).not.toHaveBeenCalled()
   })
 })
