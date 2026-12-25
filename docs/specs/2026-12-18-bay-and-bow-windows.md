@@ -537,16 +537,18 @@ width (empty means the window fills the facet), the height, the sill height, and
 The position is the distance from the left end of the facet to the near edge of the window, along
 the chosen face. It is read from the window as drawn, so a window that was moved or narrowed to fit
 shows where it is. The stored width and offset stay. A typed position sets the offset of the drawn
-window, and the field is blank when the facet draws none. A separate group holds the default window
-of the bay (type, height, sill height, and jamb) with the action that applies it to all facets.
+window. One that the drawn window cannot take is refused. The field is blank when the facet draws no
+window. A separate group holds the default window of the bay (type, height, sill height, and jamb)
+with the action that applies it to all facets.
 
 The last fields are the type, the support, and the head height. Lengths show in the units of the
 project. A value that a rule refuses leaves the bay as it was and shows the message of the rule. A
 length typed for a bow that no size of the bow reads within 1 mm is refused with "No bow window on
 this wall can have that size".
 
-A bay of a type that is not registered opens in the inspector as a canted bay, as it is laid out. The
-type list shows its stored id until another type is chosen (ADR-0323).
+A bay of a type that is not registered opens in the inspector as a canted bay, as it is laid out. A
+side with no stored angle shows 90 degrees. The type list shows its stored id until another type is
+chosen (ADR-0323).
 
 ## 10. The Bay window tool
 

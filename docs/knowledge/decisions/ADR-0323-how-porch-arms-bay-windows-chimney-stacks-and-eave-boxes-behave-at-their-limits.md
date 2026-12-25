@@ -83,12 +83,14 @@ No correction changes the plan file.
    A window that is too wide for its facet may get another height, type, or sill, or be made
    narrower in steps.
 6. **The position field reads the window that is drawn.** The stored width and offset stay, so a
-   wider bay brings the window back. A typed position sets the offset of the drawn window. When the
-   drawn window has no room to move, another position is refused. When nothing is drawn, the field
-   is blank.
+   wider bay brings the window back. A typed position sets the offset of the drawn window. The
+   field refuses a position that the drawn window cannot take, also when the stored offset is already
+   too large, so an accepted position always reads back as typed. When nothing is drawn, the field is
+   blank and refuses every position.
 7. **A bay of an unknown type can be selected.** The layout already treats it as a canted bay, so
-   the inspector does too. The type list shows the stored id as its current entry. Commands that
-   need the type still refuse it.
+   the inspector does too. A side with no stored angle stands square to the wall and shows 90
+   degrees. The type list shows the stored id as its current entry. Commands that need the type
+   still refuse it.
 8. **The facet picker never names a facet that is gone.** When the count drops, the picker shows
    the last facet that is left.
 
@@ -101,7 +103,8 @@ No correction changes the plan file.
     stack would stand inside the other wall. The stack moves along its own face by its depth divided
     by the tangent of the angle, less where the other wall is too short to be in the way. A default
     stack of 610 by 610 mm in a 60 degree corner has its center 657 mm from the corner, measured
-    along the face. From 90 degrees up, nothing changes.
+    along the face. The angle is the one on the open side of the walls. From 90 degrees up nothing
+    changes, and so a stack outside a sharp corner of the house stays where it was.
 
 ### Roof edges
 
@@ -112,8 +115,10 @@ No correction changes the plan file.
     has no fascia, and is closed at its sides. This settles the design question of #1298.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
     with a gable on the next edge. When both walls have the same bottom and top at the corner, their
-    faces end where they cross and no end face is drawn there. Otherwise each wall keeps its square
-    end.
+    faces end where they cross. The top of the side wall slopes and the top of the high wall is level,
+    so on the miter each wall is a little higher than the other on one side of the corner. The higher
+    wall keeps that part of its end face, and the rest is left out. If the heights differ at the
+    corner itself, each wall keeps its square end.
 13. **The back of a gutter lining stands 1 mm inside the trough.** The front and the ends already
     did. When the gutter is as wide as the overhang, the back lies in the plane of the house wall
     and the two faces fight. The rule is the same for every width.
