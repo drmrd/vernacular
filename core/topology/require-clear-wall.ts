@@ -17,3 +17,12 @@ export function requireClearWall(opening: Opening, floor: Floor): void {
   )
   if (rejection !== null) throw new RuleError(rejection)
 }
+
+/**
+ * Requires that the opening shares no stretch of its wall with the others where they are stored. On a
+ * wall too short for them, openings stored clear of each other can be drawn on one spot.
+ */
+export function requireClearOfStored(opening: Opening, others: readonly Opening[]): void {
+  const rejection = openingOverlapRejection(opening, others, [])
+  if (rejection !== null) throw new RuleError(rejection)
+}

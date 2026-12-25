@@ -4,7 +4,7 @@ import { rotatePoint } from '../../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Bay } from '../../model/bay'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
-import { requireClearWall } from '../../topology/require-clear-wall'
+import { requireClearOfStored, requireClearWall } from '../../topology/require-clear-wall'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
@@ -91,24 +91,28 @@ export function pasteEntities(
   }
 }
 
-function withPastedOpening(floor: Floor, opening: Opening): Floor {
-  requireClearWall(opening, floor)
-  return { ...floor, openings: [...floor.openings, withoutEntranceMark(opening)] }
+/**
+ * The pasted openings keep clear of what the floor held before the paste. Among themselves only their
+ * stored places count, so a wall too short for its openings can be pasted. No rule refuses a pasted
+ * bay or lets it block a pasted opening: derivation sets aside one that does not fit on its new wall.
+ */
+function withPasted(floor: Floor, pasted: PasteEntitiesParams): Floor {
+  const withWalls = { ...floor, walls: [...floor.walls, ...pasted.walls] }
+  for (const opening of pasted.openings) {
+    requireClearWall(opening, withWalls)
+    requireClearOfStored(opening, pasted.openings)
+  }
+  return {
+    ...withWalls,
+    openings: [...floor.openings, ...pasted.openings.map(withoutEntranceMark)],
+    dimensions: [...floor.dimensions, ...pasted.dimensions],
+    ...(pasted.bays && { bays: [...(floor.bays ?? []), ...pasted.bays] }),
+  }
 }
 
-// The openings come last, one by one, so each has to keep clear of the pasted bays and of the
-// openings pasted before it. No rule refuses a pasted bay: derivation sets aside one that does not
-// fit on its new wall.
 const pasteEntitiesHandler: CommandHandler<Project, PasteEntitiesParams> = {
   apply(state, params) {
-    mapTargetFloor(state, params.floorId, (floor) =>
-      params.openings.reduce(withPastedOpening, {
-        ...floor,
-        walls: [...floor.walls, ...params.walls],
-        dimensions: [...floor.dimensions, ...params.dimensions],
-        ...(params.bays && { bays: [...(floor.bays ?? []), ...params.bays] }),
-      }),
-    )
+    mapTargetFloor(state, params.floorId, (floor) => withPasted(floor, params))
   },
 }
 
