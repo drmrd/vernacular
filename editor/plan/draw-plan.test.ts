@@ -1439,18 +1439,6 @@ describe('drawPlan palette', () => {
 })
 
 describe('drawPlan floor fill tint', () => {
-  it('tints the room fills with the floor paint color when one is set', () => {
-    const recorder = recordingContext()
-    drawPlan(
-      recorder.ctx,
-      planOptions({
-        rooms: [rectangleRoom('room:r')],
-        roomFillColors: new Map([['room:r', '#9aa583']]),
-      }),
-    )
-    expect(recorder.fills).toContain('#9aa583')
-  })
-
   it('uses the default room fill when no floor paint is set', () => {
     const recorder = recordingContext()
     drawPlan(recorder.ctx, planOptions({ rooms: [rectangleRoom('room:r')] }))

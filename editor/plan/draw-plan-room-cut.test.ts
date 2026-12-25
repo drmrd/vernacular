@@ -1,25 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { deriveSceneGraph } from '../../core'
-import type { Chimney, Point, RoomSceneNode } from '../../core'
+import type { RoomSceneNode } from '../../core'
 import {
   DIVIDER_CENTER,
   DIVIDER_SIZE,
-  GROUND,
   NARROW_ROOM,
   WIDE_ROOM,
   WIDE_ROOM_CENTER,
-  floorWithWalls,
-  projectOf,
   rectangleWalls,
-  roomAt,
   stackAt,
 } from '../../core/scene/room-cut-test-support'
 import { drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
-import { DEFAULT_PLAN_SCALE, worldToScreen } from './viewport'
+import { VIEWPORT, onScreen, ringsOfCut, roomOf } from './room-rings-test-support'
 
-const VIEWPORT = { scale: DEFAULT_PLAN_SCALE, offset: { x: 0, y: 0 } }
 const PALETTE = DEFAULT_PLAN_PALETTE
 
 type Pass = 'fill' | 'selection' | 'hover'
@@ -36,15 +30,6 @@ const PASSES: readonly PassPaint[] = [
   { pass: 'selection', label: 'selection stroke', paint: 'stroke', style: PALETTE.selection },
   { pass: 'hover', label: 'hover outline', paint: 'stroke', style: PALETTE.hover },
 ]
-
-function roomOf(
-  walls: ReturnType<typeof rectangleWalls>,
-  stacks: Chimney[],
-  inside: Point,
-): RoomSceneNode {
-  const project = projectOf([floorWithWalls(GROUND, 0, walls)], stacks)
-  return roomAt(deriveSceneGraph(project), GROUND, inside)
-}
 
 function drawnRoom(room: RoomSceneNode, pass: Pass) {
   const recorder = recordingContext()
@@ -64,20 +49,6 @@ function ringsOfPass(room: RoomSceneNode, { pass, paint, style }: PassPaint): [n
   return drawnRoom(room, pass)
     .paintedPaths.filter((painted) => painted.paint === paint && painted.style === style)
     .flatMap((painted) => painted.rings)
-}
-
-function onScreen(rings: readonly (readonly Point[])[]): [number, number][][] {
-  return rings.map((ring) =>
-    ring.map((point) => {
-      const { x, y } = worldToScreen(point, VIEWPORT)
-      return [x, y]
-    }),
-  )
-}
-
-/** The rings of the floor that is left: each piece's outline, then its holes, as the cut gives them. */
-function ringsOfCut(room: RoomSceneNode): [number, number][][] {
-  return onScreen(room.cut!.plan.flatMap(({ outline, holes }) => [outline, ...holes]))
 }
 
 describe('drawPlan of a room with a stack through its middle', () => {
