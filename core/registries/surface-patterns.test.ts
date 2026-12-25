@@ -53,6 +53,7 @@ describe('patternFamilyFor', () => {
   it.each<SurfaceRef>([
     { kind: 'floor', floorId },
     { kind: 'room-floor', ...room },
+    { kind: 'porch-floor', porchId },
   ])('offers floor patterns for a $kind', (surface) => {
     expect(patternFamilyFor(surface)).toBe(builtinFloorPatterns)
   })
@@ -60,6 +61,8 @@ describe('patternFamilyFor', () => {
   it.each<SurfaceRef>([
     { kind: 'roof-plane', roofId },
     { kind: 'roof-deck', roofId },
+    { kind: 'porch-roof', porchId },
+    { kind: 'porch-roof-deck', porchId },
   ])('offers roofing patterns for a $kind', (surface) => {
     expect(patternFamilyFor(surface)).toBe(builtinRoofingPatterns)
   })
@@ -96,10 +99,7 @@ describe('patternFamilyFor', () => {
     ['the ceiling of a room', { kind: 'room-ceiling', ...room }],
     ['the trim of a roof', { kind: 'roof-trim', roofId }],
     ['the gutter of a roof', { kind: 'roof-gutter', roofId }],
-    ['the floor of a porch', { kind: 'porch-floor', porchId }],
     ['the ceiling of a porch', { kind: 'porch-ceiling', porchId }],
-    ['the roof of a porch', { kind: 'porch-roof', porchId }],
-    ['the roof deck of a porch', { kind: 'porch-roof-deck', porchId }],
     ['the gutter lining of a porch', { kind: 'porch-gutter', porchId }],
     ['the columns of a porch', { kind: 'porch-part', porchId, part: 'columns' }],
     ['the piers of a porch', { kind: 'porch-part', porchId, part: 'piers' }],
