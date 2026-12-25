@@ -41,20 +41,25 @@ interface LoadImageDeps extends LoadImageOptions {
 // The two reasons a picked image never reaches the floor, in the words the user reads.
 const MISSING_FLOOR_MESSAGE = 'Add a floor before loading an underlay.'
 const UNREADABLE_IMAGE_MESSAGE = 'That image could not be loaded. Choose a PNG or JPEG file.'
+const UNSTORED_IMAGE_MESSAGE =
+  'This image could not be stored, so it will be missing after a reload. ' +
+  'Free some storage space, then load the image again.'
 
 // Persist the underlay's source bytes through the asset cache, best-effort: a
-// failed put is logged but does not block placing the underlay (the in-memory
-// bitmap still renders for this session). The durable write closes the
+// failed put is logged and answered with false but does not block placing the
+// underlay (the in-memory bitmap still renders for this session). The durable write closes the
 // "zero state loss" gap when the backend persists assets (ADR-0042).
 async function persistUnderlayBytes(
   assets: AssetCache,
   contentHash: string,
   bytes: ArrayBuffer,
-): Promise<void> {
+): Promise<boolean> {
   try {
     await assets.put(contentHash, new Uint8Array(bytes))
+    return true
   } catch (error) {
     console.error('Failed to persist underlay image bytes', error)
+    return false
   }
 }
 
@@ -65,7 +70,7 @@ async function persistUnderlayBytes(
 // is told to add one. The image bytes are read once: the same buffer feeds the
 // content hash, the bitmap decode, and the durable write. A failed read, hash, or
 // decode is logged and reported to the user through notify, and so is the sentence of a rule
-// that refuses the placement.
+// that refuses the placement. A placed image whose bytes were not stored is reported too.
 export async function loadImageFile(file: File, deps: LoadImageDeps): Promise<void> {
   const floorId = deps.activeFloorId ?? deps.session.getProject().floors[0]?.id
   if (floorId === undefined) {
@@ -77,11 +82,12 @@ export async function loadImageFile(file: File, deps: LoadImageDeps): Promise<vo
     const contentHash = await sha256Hex(bytes)
     const bitmap = await createImageBitmap(new Blob([bytes], { type: file.type }))
     deps.cache.set(contentHash, bitmap)
-    await persistUnderlayBytes(deps.assets, contentHash, bytes)
+    const isStored = await persistUnderlayBytes(deps.assets, contentHash, bytes)
     const image: AssetReference = { scope: 'project', contentHash }
     const underlay = createUnderlay({ image, width: bitmap.width, height: bitmap.height })
     const refusal = rejectionMessage(deps.session.dispatch(placeUnderlay(floorId, underlay)))
     if (refusal !== null) deps.notify(refusal)
+    else if (!isStored) deps.notify(UNSTORED_IMAGE_MESSAGE)
   } catch (error) {
     console.error('Failed to load underlay image', error)
     deps.notify(UNREADABLE_IMAGE_MESSAGE)
