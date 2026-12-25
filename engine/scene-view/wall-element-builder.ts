@@ -16,14 +16,6 @@ interface WallBuildRecord {
   faces: readonly OutdoorFace[]
 }
 
-interface ReuseCheck {
-  record: WallBuildRecord | undefined
-  nodes: readonly WallSceneNode[]
-  openings: readonly OpeningSceneNode[]
-  materials: MaterialProvider
-  faces: readonly OutdoorFace[]
-}
-
 const records = new WeakMap<KindBuild, WallBuildRecord>()
 
 function hostedOpenings(openings: readonly OpeningSceneNode[]): OpeningSceneNode[] {
@@ -45,12 +37,12 @@ function sameFaces(a: readonly OutdoorFace[], b: readonly OutdoorFace[]): boolea
   )
 }
 
-function isReusable({ record, nodes, openings, materials, faces }: ReuseCheck): boolean {
+function isReusable(record: WallBuildRecord | undefined, next: WallBuildRecord): boolean {
   return (
-    record?.materials === materials &&
-    sameRefs(record.walls, nodes) &&
-    sameRefs(record.openings, openings) &&
-    sameFaces(record.faces, faces)
+    record?.materials === next.materials &&
+    sameRefs(record.walls, next.walls) &&
+    sameRefs(record.openings, next.openings) &&
+    sameFaces(record.faces, next.faces)
   )
 }
 
@@ -68,13 +60,13 @@ export const wallBuilder: ElementBuilder<WallSceneNode> = {
     const openings = hostedOpenings(context.nodesOf<OpeningSceneNode>('opening'))
     const { materials, paint, planGeometry } = context
     const faces = planGeometry ? outdoorFaces(planGeometry) : []
-    const record = previous && records.get(previous)
-    if (previous && isReusable({ record, nodes, openings, materials, faces })) return previous
-    const walls = [...nodes]
+    const inputs = { materials, walls: [...nodes], openings, faces }
+    if (previous && isReusable(records.get(previous), inputs)) return previous
+    const { walls } = inputs
     const group = buildFloorWalls({ walls, openings, materials, outdoor: { faces, paint } })
     tagElements(group, walls)
     const result: KindBuild = { group, retired: previous ? [previous.group] : [], top: 0 }
-    records.set(result, { materials, walls, openings, faces })
+    records.set(result, inputs)
     return result
   },
 }
