@@ -24,8 +24,8 @@ const IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE: CameraPose = {
 
 // The floor-pattern-close state looks almost straight down from 150 mm above the middle of the
 // room, so the joints of a fine floor pattern stay visible. A floor texture starts at the plan
-// origin, so an end joint of a strip floor lies at x 3600. The frame shows about 350 by 240 mm of
-// floor, clear of the walls.
+// origin, so every second course of the strip floor has an end joint at x 3600. The frame shows
+// about 310 by 240 mm of floor, clear of the walls.
 const FLOOR_PATTERN_CLOSE_CAMERA_POSE: CameraPose = {
   position: { x: 3600, y: 150, z: -2000 },
   target: { x: 3600, y: 0, z: -2024 },
@@ -38,36 +38,13 @@ export function imageTexturesEnvironmentStates(
   site: Site,
   observedAt: ObservationInstant,
 ): [string, HarnessEnvironmentState][] {
+  const shared = { site, observedAt, realistic: true, scene: 'image-textures' } as const
   return [
-    [
-      'image-textures-interior',
-      {
-        site,
-        observedAt,
-        realistic: true,
-        scene: 'image-textures',
-        cameraPose: IMAGE_TEXTURES_INTERIOR_CAMERA_POSE,
-      },
-    ],
+    ['image-textures-interior', { ...shared, cameraPose: IMAGE_TEXTURES_INTERIOR_CAMERA_POSE }],
     [
       'image-textures-exterior-close',
-      {
-        site,
-        observedAt,
-        realistic: true,
-        scene: 'image-textures',
-        cameraPose: IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE,
-      },
+      { ...shared, cameraPose: IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE },
     ],
-    [
-      'floor-pattern-close',
-      {
-        site,
-        observedAt,
-        realistic: true,
-        scene: 'image-textures',
-        cameraPose: FLOOR_PATTERN_CLOSE_CAMERA_POSE,
-      },
-    ],
+    ['floor-pattern-close', { ...shared, cameraPose: FLOOR_PATTERN_CLOSE_CAMERA_POSE }],
   ]
 }
