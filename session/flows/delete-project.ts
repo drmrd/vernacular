@@ -1,3 +1,4 @@
+import type { ProjectRecord } from '../../storage'
 import { callGuardedAsync } from '../guarded-call'
 import type { DocumentHandle } from '../handle/handle-types'
 import { UNREACHABLE_PROJECT } from '../handle/thrown-failures'
@@ -121,6 +122,18 @@ async function removeProjectAndItsAssets(
   }
 }
 
+/** Whether the id may mean a project whose storage did not answer. Never rejects. */
+async function mayBeUnreached(
+  ports: SessionPorts,
+  id: string,
+  record: ProjectRecord | undefined,
+): Promise<boolean> {
+  return (
+    ports.workspace.mayMeanUnreachedProject(id) ||
+    (record !== undefined && (await isUnreachable(ports, record)))
+  )
+}
+
 /**
  * Deletes the workspace project of the id: its document, backups, snapshots, and record, and the
  * pool assets that no other project, no recovery copy or backup of one, no undo or redo step of the
@@ -129,8 +142,8 @@ async function removeProjectAndItsAssets(
  * ends before anything is removed. When that write fails, the delete goes on: the changes of the
  * deleted project go with it, and those of another open project stay in its session and are written
  * again after the removal. A folder project is never deleted, nor is a project whose storage did
- * not answer. The lock is held from before the first removal and freed in every outcome. The
- * promise never rejects.
+ * not answer or may be the one that did not. The lock is held from before the first removal and
+ * freed in every outcome. The promise never rejects.
  */
 export async function deleteProject(
   ports: SessionPorts,
@@ -145,7 +158,7 @@ export async function deleteProject(
     return { ok: false, failure: { kind: 'folder-project' }, currentClosed: false }
   }
   const isOpen = current?.id === request.id
-  if (!isOpen && read.record !== undefined && (await isUnreachable(ports, read.record))) {
+  if (await mayBeUnreached(ports, request.id, isOpen ? undefined : read.record)) {
     return { ok: false, failure: storageFailureOf(UNREACHABLE_PROJECT), currentClosed: false }
   }
   const locked = await lockForDelete(ports, current, request.id)

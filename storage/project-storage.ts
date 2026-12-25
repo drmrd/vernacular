@@ -3,8 +3,10 @@ import type { WorkspaceDocumentStore } from './documents/document-store'
 import type { AssetCache } from './asset-cache'
 import { fileSystemMayHoldProjects, noteFileSystemUse } from './opfs/file-system-use'
 import { OpfsProjectStore } from './opfs/opfs-project-store'
+import { idsOfFileSystem, noteSecondNames, readSecondNames } from './opfs/second-names-note'
 import type { DirectoryPort } from './fs/directory-port'
 import { FileSystemDirectory } from './fs/file-system-directory'
+import { SecondNamesDirectory } from './fs/second-names-directory'
 import { spanDirectories } from './fs/spanning-directory'
 import { DirectoryAssetCache } from './directory-asset-cache'
 import { DEFAULT_OPEN_WAIT_MILLISECONDS, IndexedDbDirectory } from './indexeddb/indexeddb-directory'
@@ -61,7 +63,8 @@ async function withProjectDatabase(primary: DirectoryPort): Promise<ReachedDirec
   }
   try {
     const other = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
-    return { directory: await spanDirectories(primary, other), mayMissProjects: false }
+    const directory = await spanDirectories(primary, other, noteSecondNames)
+    return { directory, mayMissProjects: false }
   } catch {
     return { directory: primary, mayMissProjects: true }
   }
@@ -74,7 +77,8 @@ async function withProjectDatabase(primary: DirectoryPort): Promise<ReachedDirec
  * a sibling of the per-project folders so identical rasters deduplicate across
  * projects in the store. The projects that a start on IndexedDB left there are listed too, and
  * each stays in the database that holds it. The browser is marked as one that has used the file
- * system, so that a later start that cannot reach it knows of the projects there (ADR-0318).
+ * system, so that a later start that cannot reach it knows of the projects there, and the second
+ * names of the projects in the database are noted for such a start (ADR-0318).
  */
 export async function createOpfsProjectStorage(
   root: FileSystemDirectoryHandle,
@@ -110,14 +114,19 @@ export function createDefaultProjectStorage(options?: CodecOptions): ProjectStor
 
 /**
  * The IndexedDB pair of a start whose probe of the file system failed. The store says that projects
- * may be missing when the file system may hold some (ADR-0318).
+ * may be missing when the file system may hold some. A project that the last start on both stores
+ * listed under a second name keeps it, and no delete goes through under an id that can mean a
+ * project of the file system (ADR-0318).
  */
 export async function createFallbackProjectStorage(
   index: ProjectIndex,
   options?: CodecOptions,
 ): Promise<ProjectStorage> {
-  const directory = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
+  const names = readSecondNames()
+  const database = new IndexedDbDirectory(DEFAULT_PROJECT_DATABASE_NAME)
+  const directory = new SecondNamesDirectory(database, names ?? {})
   const stored = new WorkspaceFiles(directory, { durable: true })
   const mayMissProjects = await fileSystemMayHoldProjects(stored, index)
-  return databaseStorage(directory, { ...options, mayMissProjects })
+  const unreachedIds = mayMissProjects ? idsOfFileSystem(names) : []
+  return databaseStorage(directory, { ...options, mayMissProjects, unreachedIds })
 }

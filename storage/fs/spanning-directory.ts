@@ -1,5 +1,6 @@
 import { ASSET_DIRECTORY_PREFIX } from '../directory-asset-cache'
 import type { DirectoryPort } from './directory-port'
+import type { SecondNames } from './second-names-directory'
 
 /** Ends the second name of a project whose own name the primary store holds too. */
 export const OTHER_STORE_SUFFIX = '-other-store'
@@ -44,10 +45,13 @@ class SpanningDirectory implements DirectoryPort {
    * stays while the page lives, so an open project never moves to another store.
    */
   private routes: ReadonlyMap<string, string> = new Map()
+  /** How many second names the last report had; undefined before the first one. */
+  private reportedCount: number | undefined
 
   constructor(
     private readonly primary: DirectoryPort,
     private readonly other: DirectoryPort,
+    private readonly onSecondNames?: (names: SecondNames) => void,
   ) {}
 
   async readFile(path: string): Promise<Uint8Array | undefined> {
@@ -115,6 +119,7 @@ class SpanningDirectory implements DirectoryPort {
   private async listRoot(): Promise<string[]> {
     const [primaryNames, otherNames] = await this.listBoth('')
     this.addRoutes(primaryNames, otherNames)
+    this.reportSecondNames()
     const held = new Set(otherNames)
     const routed = [...this.routes].filter(([, name]) => held.has(name)).map(([listed]) => listed)
     const pool = otherNames.filter((name) => name === ASSET_DIRECTORY_PREFIX)
@@ -135,6 +140,15 @@ class SpanningDirectory implements DirectoryPort {
       routes.set(isFree ? name : secondNameFor(name, taken), name)
     }
     this.routes = routes
+  }
+
+  /** Reports after the first listing, and after each later one that gave another second name. */
+  private reportSecondNames(): void {
+    const renamed = [...this.routes].filter(([listed, name]) => listed !== name)
+    if (renamed.length !== this.reportedCount) {
+      this.reportedCount = renamed.length
+      this.onSecondNames?.(Object.fromEntries(renamed.map(([listed, name]) => [name, listed])))
+    }
   }
 
   /** The place of a project path, or the place in the primary store for any other path. */
@@ -183,12 +197,16 @@ class SpanningDirectory implements DirectoryPort {
  * project id. The same contents give the same names each time, and a delete of the first project
  * leaves its name taken in `primary`, so that the second name outlasts it. The shared asset pool is
  * one pool: writes go to `primary`, reads fall back to `other`, and a removal takes both copies.
+ *
+ * `onSecondNames` gets every second name once before this resolves, also when there is none, and
+ * again whenever a later listing of the root gives another one.
  */
 export async function spanDirectories(
   primary: DirectoryPort,
   other: DirectoryPort,
+  onSecondNames?: (names: SecondNames) => void,
 ): Promise<DirectoryPort> {
-  const directory = new SpanningDirectory(primary, other)
+  const directory = new SpanningDirectory(primary, other, onSecondNames)
   await directory.list('')
   return directory
 }

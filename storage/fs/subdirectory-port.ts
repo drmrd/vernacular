@@ -1,4 +1,5 @@
 import type { DirectoryPort } from './directory-port'
+import { ForwardingDirectory } from './forwarding-directory'
 
 /**
  * A DirectoryPort view rooted at `prefix` inside another DirectoryPort. Every
@@ -6,41 +7,15 @@ import type { DirectoryPort } from './directory-port'
  * against the root path `vernacular.json` reads and writes `prefix/vernacular.json`.
  * This lets one project store operate inside a per-project subdirectory.
  */
-export class SubdirectoryPort implements DirectoryPort {
+export class SubdirectoryPort extends ForwardingDirectory {
   constructor(
-    private readonly root: DirectoryPort,
+    root: DirectoryPort,
     private readonly prefix: string,
-  ) {}
+  ) {
+    super(root)
+  }
 
-  private prefixed(path: string): string {
+  protected override prefixed(path: string): string {
     return path === '' ? this.prefix : `${this.prefix}/${path}`
-  }
-
-  readFile(path: string): Promise<Uint8Array | undefined> {
-    return this.root.readFile(this.prefixed(path))
-  }
-
-  writeFile(path: string, bytes: Uint8Array): Promise<void> {
-    return this.root.writeFile(this.prefixed(path), bytes)
-  }
-
-  removeFile(path: string): Promise<void> {
-    return this.root.removeFile(this.prefixed(path))
-  }
-
-  removeTree(prefix: string): Promise<void> {
-    return this.root.removeTree(this.prefixed(prefix))
-  }
-
-  list(prefix: string): Promise<string[]> {
-    return this.root.list(this.prefixed(prefix))
-  }
-
-  modifiedAt(path: string): Promise<string | undefined> {
-    return this.root.modifiedAt(this.prefixed(path))
-  }
-
-  byteLengthOf(path: string): Promise<number | undefined> {
-    return this.root.byteLengthOf(this.prefixed(path))
   }
 }

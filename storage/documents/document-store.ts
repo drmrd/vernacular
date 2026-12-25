@@ -11,6 +11,7 @@ import type { AssetCache } from '../asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
 import { InvalidProjectIdError } from '../project-files/project-id-guard'
 import { listsDocumentFile, PROJECT_FILE } from '../project-files/project-file-name'
+import type { WorkspaceStoreOptions } from '../project-files/workspace-store-options'
 import type {
   ProjectFiles,
   RecoverableProject,
@@ -368,11 +369,22 @@ export class DocumentStore {
 
 /** A DocumentStore over files that can delete a whole project. */
 export class WorkspaceDocumentStore extends DocumentStore {
+  private readonly unreachedIds: ReadonlySet<string>
+
   constructor(
     private readonly removableFiles: RemovableProjectFiles,
-    options?: CodecOptions,
+    options?: WorkspaceStoreOptions,
   ) {
     super(removableFiles, options)
+    this.unreachedIds = new Set(options?.unreachedIds)
+  }
+
+  /**
+   * Whether the id means, or may mean, a project of a store that did not answer at the start, so a
+   * delete under it could take another project than the user sees.
+   */
+  mayMeanUnreachedProject(id: string): boolean {
+    return this.unreachedIds.has(id)
   }
 
   /** Removes the project's document, backups, and snapshots, and nothing else. */
