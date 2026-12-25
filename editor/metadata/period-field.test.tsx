@@ -2,9 +2,9 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { periodLabel, UNSET_PERIOD, type PeriodId } from '../../core'
-import { PeriodField } from './period-field'
+import { PeriodField, PeriodOverrideField } from './period-field'
 
-const LABEL = 'Project period'
+const LABEL = 'Period'
 const HINT = 'Sets how new roofs and porches start. The ones already drawn stay as they are.'
 const DATED_PERIODS: PeriodId[] = [
   'colonial',
@@ -16,10 +16,28 @@ const DATED_PERIODS: PeriodId[] = [
   'postwar',
   'contemporary',
 ]
-const OFFERED_OPTIONS = ['Not set', ...DATED_PERIODS.map((period) => periodLabel(period))]
+const DATED_OPTIONS = DATED_PERIODS.map((period) => periodLabel(period))
+const OFFERED_OPTIONS = ['Not set', ...DATED_OPTIONS]
+const INHERIT_VICTORIAN = 'Inherit (Victorian)'
 
 function field(period: PeriodId, onPick: (period: PeriodId) => void = vi.fn()) {
   return <PeriodField inputId="project-period" label={LABEL} period={period} onPick={onPick} />
+}
+
+function overrideField(
+  override: PeriodId | undefined,
+  inherited: PeriodId = 'victorian',
+  onPick: (period: PeriodId | undefined) => void = vi.fn(),
+) {
+  return (
+    <PeriodOverrideField
+      inputId="floor-period"
+      label={LABEL}
+      override={override}
+      inherited={inherited}
+      onPick={onPick}
+    />
+  )
 }
 
 function periodSelect(): HTMLElement {
@@ -121,5 +139,81 @@ describe('PeriodField hint', () => {
     render(field('victorian'))
 
     expect(periodSelect()).not.toHaveAccessibleDescription()
+  })
+})
+
+describe('PeriodOverrideField while it inherits', () => {
+  it('selects Inherit, naming the inherited period, before the dated periods', () => {
+    render(overrideField(undefined))
+
+    expect(selectedText()).toBe(INHERIT_VICTORIAN)
+    expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS])
+  })
+
+  it.each([
+    [UNSET_PERIOD, 'Inherit (Not set)'],
+    ['modern', 'Inherit (modern)'],
+  ])('names the inherited period %s without offering it as a choice', (inherited, first) => {
+    render(overrideField(undefined, inherited))
+
+    expect(selectedText()).toBe(first)
+    expect(optionTexts()).toEqual([first, ...DATED_OPTIONS])
+  })
+})
+
+describe('PeriodOverrideField with a period of its own', () => {
+  it('selects its own period and still names the inherited one', () => {
+    render(overrideField('edwardian'))
+
+    expect(periodSelect()).toHaveValue('edwardian')
+    expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS])
+  })
+
+  it('keeps an unlisted period selected as a last choice', () => {
+    render(overrideField('modern'))
+
+    expect(selectedText()).toBe('modern (not listed)')
+    expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS, 'modern (not listed)'])
+  })
+
+  it('keeps a stored unset period selected as a last Not set choice without writing it', () => {
+    const onPick = vi.fn()
+
+    render(overrideField(UNSET_PERIOD, 'victorian', onPick))
+
+    expect(selectedText()).toBe('Not set')
+    expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS, 'Not set'])
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
+  it.each(['edwardian', undefined])(
+    'drops the Not set choice once the stored period is %s',
+    (next) => {
+      const { rerender } = render(overrideField(UNSET_PERIOD))
+
+      rerender(overrideField(next))
+
+      expect(optionTexts()).toEqual([INHERIT_VICTORIAN, ...DATED_OPTIONS])
+    },
+  )
+})
+
+describe('PeriodOverrideField picking', () => {
+  it('picks the chosen dated period', async () => {
+    const onPick = vi.fn()
+    render(overrideField(undefined, 'victorian', onPick))
+
+    await choose('Edwardian, c. 1901-1918')
+
+    expect(onPick.mock.calls).toEqual([['edwardian']])
+  })
+
+  it('picks no period when Inherit is chosen', async () => {
+    const onPick = vi.fn()
+    render(overrideField('edwardian', 'victorian', onPick))
+
+    await choose(INHERIT_VICTORIAN)
+
+    expect(onPick.mock.calls).toEqual([[undefined]])
   })
 })

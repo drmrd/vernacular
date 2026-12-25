@@ -4,7 +4,7 @@ import {
   atInspectorContentWidth,
   expectPanelNotToScrollSideways,
 } from '../elements/inspector-panel-width-story-support'
-import { PeriodField } from './period-field'
+import { PeriodField, PeriodOverrideField } from './period-field'
 
 const LABEL = 'Project period'
 const HINT = 'Sets how new roofs and porches start. The ones already drawn stay as they are.'
@@ -42,6 +42,26 @@ export const NotListed: Story = {
     await expect(screen.getByRole('combobox', { name: LABEL })).toHaveValue('modern')
     await expect(screen.getByRole('option', { selected: true })).toHaveTextContent(
       'modern (not listed)',
+    )
+    await expectPanelNotToScrollSideways(canvasElement)
+  },
+}
+
+export const Inherited: Story = {
+  render: () => (
+    <PeriodOverrideField
+      inputId="floor-period"
+      label="Floor period"
+      override={undefined}
+      inherited="victorian"
+      onPick={fn()}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('combobox', { name: 'Floor period' })).toHaveValue('')
+    await expect(screen.getByRole('option', { selected: true })).toHaveTextContent(
+      'Inherit (Victorian)',
     )
     await expectPanelNotToScrollSideways(canvasElement)
   },
