@@ -65,8 +65,8 @@ function hidingBodiesAtLevel(
   }))
 }
 
-/** Whether the body holds the plan just outside the face, to the right of it, at the span's middle. */
-function holdsOutside(body: HidingBody, { from, to }: Segment, span: SegmentSpan): boolean {
+/** Whether the body holds the plan just outside the fascia, to the right of it, at the span's middle. */
+function holdsOutside(body: HidingBody, { from, to }: RoofFascia, span: SegmentSpan): boolean {
   const middle = pointBetween(from, to, (span.from + span.to) / 2)
   const outside = shift(middle, leftNormal(from, to), -ROOF_LINE_SAMPLE_MM)
   return body.regions.some((region) => pointInPolygon(outside, region))
@@ -140,9 +140,12 @@ function once<Value>(compute: () => Value): () => Value {
   }
 }
 
-/** The height halfway up the eave end, the mean of its corners. */
-function middleHeight({ corners }: RoofEaveEnd): number {
-  return corners.reduce((sum, corner) => sum + corner.height, 0) / corners.length
+/**
+ * The height halfway up the lower upright side of the eave end. It is under the roof surface along
+ * the whole end, however steep the roof is.
+ */
+function halfwayUpLowerSide({ corners: [first, second, third, fourth] }: RoofEaveEnd): number {
+  return Math.min(first.height + fourth.height, second.height + third.height) / 2
 }
 
 /** Whether the two eave ends are one face, corner for corner. */
@@ -161,9 +164,10 @@ interface EaveEndOnFoot {
 }
 
 /**
- * The spans of the foot that the body hides: those inside its regions, and those on a side of a
- * region where the body holds the plan outside the end. An end that both bodies have closes one box
- * under both roofs, so the body with the lower order keeps it whole and the other gives it up.
+ * The spans of the foot that the body hides: those inside its regions and those on a side of one.
+ * On a side, the body either closes the end from outside or has removed the box behind it. An end
+ * that both bodies have closes one box under both roofs, so the body with the lower order keeps it
+ * whole and the other gives it up.
  */
 function footSpansHiddenBy(
   { eaveEnd, foot }: EaveEndOnFoot,
@@ -173,9 +177,7 @@ function footSpansHiddenBy(
   if (body.boxFacesInCutFrame().eaveEnds.some((other) => isSameFace(eaveEnd, other))) {
     return keepsShared(body.order, ownOrder) ? [{ from: 0, to: 1 }] : []
   }
-  return body.regions
-    .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
-    .filter((span) => !span.onSide || holdsOutside(body, foot, span))
+  return body.regions.flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
 }
 
 /**
@@ -245,7 +247,7 @@ export function joinedRoofEaves(
       cutFascia(fascia, bodiesAt(fascia.top), placed.order),
     ),
     eaveEnds: eaves.eaveEnds.flatMap((eaveEnd) =>
-      cutEaveEnd(eaveEnd, bodiesAt(middleHeight(eaveEnd)), placed.order),
+      cutEaveEnd(eaveEnd, bodiesAt(halfwayUpLowerSide(eaveEnd)), placed.order),
     ),
   }
 }

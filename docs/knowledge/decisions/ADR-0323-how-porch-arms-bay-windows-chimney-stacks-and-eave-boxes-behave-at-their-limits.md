@@ -132,11 +132,12 @@ No correction changes the plan file.
     plate line beyond the ends of the wall. The eave line keeps its fascia, and a hip that two eaves
     share stays open inside the box. A truncated eave keeps its level soffit at the usual height,
     has no fascia, and is closed at its sides. This settles the design question of #1298.
-    Where roofs join, another body cuts such a face as it cuts a fascia, along its bottom edge and at
-    its middle height. The part past a house corner stays, and the part against the house wall goes,
-    at any angle of the building. Two bodies of one porch can have the same face at an outer corner.
-    The body that comes first in the pass order then keeps it whole, although the roof of the other
-    one covers it. This replaces the rule for eave ends in ruling 1 of ADR-0267, which kept or
+    Where roofs join, another body cuts such a face along its bottom edge, at the height halfway up
+    its lower upright side. A part on the side of the other body goes too, because that body either
+    closes the box there or has replaced it. The part past a house corner stays, and the part against
+    the house wall goes, at any angle of the building. Two bodies of one porch can have the same face
+    at an outer corner. The body that comes first in the pass order then keeps it whole, although the
+    roof of the other one covers it. This replaces the rule for eave ends in ruling 1 of ADR-0267, which kept or
     dropped each face whole by the middle of its quad.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
     with a gable on the next edge. The faces of the two walls end where they cross. Where the faces
