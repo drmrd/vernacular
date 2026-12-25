@@ -2,7 +2,12 @@ import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { distance, pointBetween } from '../geometry/point'
 import { pointInPolygon } from '../geometry/polygon'
 import { spanInside, type ConvexRegionSpan } from '../geometry/segment-convex-span'
-import { segmentPartsOutside, type Segment, type SegmentSpan } from '../geometry/segment-parts'
+import {
+  segmentPartsOutside,
+  spansOutside,
+  type Segment,
+  type SegmentSpan,
+} from '../geometry/segment-parts'
 import { LENGTH_TOLERANCE_MM, onOneLine } from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -73,24 +78,34 @@ function holdsOutside(body: HidingBody, { from, to }: RoofFascia, span: SegmentS
 }
 
 /**
+ * The other segment's ends as fractions along the segment, when the two lie on one line. `from` is
+ * more than `to` when they run in opposite directions.
+ */
+function fractionsAlong(segment: Segment, other: Segment): SegmentSpan | undefined {
+  if (!onOneLine(segment.from, segment.to, other.from, other.to)) return undefined
+  const direction = subtract(segment.to, segment.from)
+  const fractionAt = (point: Point): number =>
+    dot(subtract(point, segment.from), direction) / dot(direction, direction)
+  return { from: fractionAt(other.from), to: fractionAt(other.to) }
+}
+
+/**
  * The other fascia's ends as fractions along the fascia's line, when the two lie on one line. The
  * extent may lie wholly outside 0..1. Direction does not matter: a fascia facing the other way is
  * dealt with by `holdsOutside` before the extent is read.
  */
 function extentAlong(fascia: RoofFascia, other: RoofFascia): SegmentSpan | undefined {
-  if (!onOneLine(fascia.from, fascia.to, other.from, other.to)) return undefined
-  const direction = subtract(fascia.to, fascia.from)
-  const fractionAt = (point: Point): number =>
-    dot(subtract(point, fascia.from), direction) / dot(direction, direction)
-  const ends = [fractionAt(other.from), fractionAt(other.to)]
+  const fractions = fractionsAlong(fascia, other)
+  if (fractions === undefined) return undefined
+  const ends = [fractions.from, fractions.to]
   return { from: Math.min(...ends), to: Math.max(...ends) }
 }
 
-/** Whether the two fascias share more than the tolerance of height; touching end to end is not. */
-function overlapInHeight(fascia: RoofFascia, other: RoofFascia): boolean {
-  return (
-    Math.min(fascia.top, other.top) - Math.max(fascia.bottom, other.bottom) > LENGTH_TOLERANCE_MM
-  )
+type HeightRange = Pick<RoofFascia, 'bottom' | 'top'>
+
+/** Whether the two faces share more than the tolerance of height; touching end to end is not. */
+function overlapInHeight(face: HeightRange, other: HeightRange): boolean {
+  return Math.min(face.top, other.top) - Math.max(face.bottom, other.bottom) > LENGTH_TOLERANCE_MM
 }
 
 /** The parts of the span where the body has a fascia of its own on the fascia's line and height. */
@@ -157,27 +172,57 @@ function isSameFace(first: RoofEaveEnd, second: RoofEaveEnd): boolean {
   })
 }
 
-/** An eave end with its bottom edge, which has the outside of the box to its right. */
-interface EaveEndOnFoot {
-  eaveEnd: RoofEaveEnd
-  foot: Segment
+/** The bottom edge of the eave end, which has the outside of the box to its right. */
+function footOf({ corners: [first, second, third, fourth] }: RoofEaveEnd): Segment {
+  return first.height < third.height ? { from: first, to: second } : { from: third, to: fourth }
+}
+
+function heightRangeOf({ corners }: RoofEaveEnd): HeightRange {
+  const heights = corners.map((corner) => corner.height)
+  return { bottom: Math.min(...heights), top: Math.max(...heights) }
 }
 
 /**
- * The spans of the foot that the body hides: those inside its regions and those on a side of one.
- * On a side, the body either closes the end from outside or has removed the box behind it. An end
- * that both bodies have closes one box under both roofs, so the body with the lower order keeps it
- * whole and the other gives it up.
+ * Where the body has an eave end of its own on the foot's line that shares height with the eave
+ * end. An end of the body that faces the other way gives a reversed span.
+ */
+function spansWithOwnEnd(eaveEnd: RoofEaveEnd, body: HidingBody): SegmentSpan[] {
+  const foot = footOf(eaveEnd)
+  const heights = heightRangeOf(eaveEnd)
+  return body
+    .boxFacesInCutFrame()
+    .eaveEnds.filter((other) => overlapInHeight(heights, heightRangeOf(other)))
+    .flatMap((other) => fractionsAlong(foot, footOf(other)) ?? [])
+}
+
+/**
+ * The spans of the eave end's foot that the body hides: those inside its regions and those on a
+ * side of one. On a side, the body either closes the end from outside or has removed the box behind
+ * it, except where it has an end of its own there at another height. The two ends then close one
+ * opening together, so neither hides the other. An end that both bodies have closes one box under
+ * both roofs, so the body with the lower order keeps it whole and the other gives it up.
  */
 function footSpansHiddenBy(
-  { eaveEnd, foot }: EaveEndOnFoot,
+  eaveEnd: RoofEaveEnd,
   body: HidingBody,
   ownOrder: number,
 ): SegmentSpan[] {
   if (body.boxFacesInCutFrame().eaveEnds.some((other) => isSameFace(eaveEnd, other))) {
     return keepsShared(body.order, ownOrder) ? [{ from: 0, to: 1 }] : []
   }
-  return body.regions.flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
+  const foot = footOf(eaveEnd)
+  const hiddenParts = (span: ConvexRegionSpan): SegmentSpan[] => {
+    if (!span.onSide) return [span]
+    const outsideSpan = [
+      { from: 0, to: span.from },
+      { from: span.to, to: 1 },
+    ]
+    // A reversed span takes nothing away here, so an end that faces the other way keeps nothing.
+    return spansOutside(foot, [...outsideSpan, ...spansWithOwnEnd(eaveEnd, body)])
+  }
+  return body.regions
+    .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
+    .flatMap(hiddenParts)
 }
 
 /**
@@ -196,9 +241,9 @@ function cutEaveEnd(
   ownOrder: number,
 ): RoofEaveEnd[] {
   const [first, second, third, fourth] = eaveEnd.corners
-  const startsAtFoot = first.height < third.height
-  const foot = startsAtFoot ? { from: first, to: second } : { from: third, to: fourth }
-  const hidden = bodies.flatMap((body) => footSpansHiddenBy({ eaveEnd, foot }, body, ownOrder))
+  const foot = footOf(eaveEnd)
+  const startsAtFoot = foot.from === first
+  const hidden = bodies.flatMap((body) => footSpansHiddenBy(eaveEnd, body, ownOrder))
   return segmentPartsOutside(foot, hidden).map(({ from, to }) => {
     const [start, end] = startsAtFoot ? [from, to] : [to, from]
     return {

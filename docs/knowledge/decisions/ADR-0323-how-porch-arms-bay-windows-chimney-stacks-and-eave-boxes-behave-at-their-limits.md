@@ -134,10 +134,14 @@ No correction changes the plan file.
     has no fascia, and is closed at its sides. This settles the design question of #1298.
     Where roofs join, another body cuts such a face along its bottom edge, at the height halfway up
     its lower upright side. A part on the side of the other body goes too, because that body either
-    closes the box there or has replaced it. The part past a house corner stays, and the part against
-    the house wall goes, at any angle of the building. Two bodies of one porch can have the same face
-    at an outer corner. The body that comes first in the pass order then keeps it whole, although the
-    roof of the other one covers it. This replaces the rule for eave ends in ruling 1 of ADR-0267, which kept or
+    closes the box there or has replaced it. The exception is where the other body has its own such
+    face on the same line, facing the same way, and the two share some height without being the same
+    face. This happens when two roofs with slightly different plates or pitches stop on one rake
+    line. Both faces stay there and overlap for part of their height, because neither covers the
+    whole opening alone. The part past a house corner stays, and the part against the house wall
+    goes, at any angle of the building. Two bodies of one porch can have the same face at an outer
+    corner. The body that comes first in the pass order then keeps it whole, although the roof of
+    the other one covers it. This replaces the rule for eave ends in ruling 1 of ADR-0267, which kept or
     dropped each face whole by the middle of its quad.
 12. **Two gable walls that meet at a corner are mitered.** This happens on the high side of a shed
     with a gable on the next edge. The faces of the two walls end where they cross. Where the faces

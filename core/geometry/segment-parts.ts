@@ -23,7 +23,10 @@ export interface SegmentSpan {
  * The spans of the segment outside the hidden spans. A span within the tolerance, measured on the
  * derived grid the cut ends snap to, is ignored: a corner that grazes the line does not cut it.
  */
-function spansOutside({ from, to }: Segment, hiddenSpans: readonly SegmentSpan[]): SegmentSpan[] {
+export function spansOutside(
+  { from, to }: Segment,
+  hiddenSpans: readonly SegmentSpan[],
+): SegmentSpan[] {
   const length = distance(from, to)
   const longerThanTolerance = (span: SegmentSpan): boolean =>
     snapToDerivedGrid((span.to - span.from) * length) > LENGTH_TOLERANCE_MM
