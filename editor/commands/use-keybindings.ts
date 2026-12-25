@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 
-import { ownsKeystroke } from '../plan/keyboard-guard'
+import { ownsKeystroke, wasKeystrokeClaimed } from '../plan/keyboard-guard'
 import { type CommandContext, type EditorCommand, resolveCommandForEvent } from './command'
 import { useOptionalCommandPalette } from './command-context'
 import { isMacPlatform } from './keybinding'
 
 /**
  * Run the matching enabled command on keydown, ignoring keystrokes a focused
- * control owns. The browser default of a matched keystroke is prevented in the
+ * control owns or an armed tool has already claimed. The browser default of a matched keystroke is prevented in the
  * capture phase on the window, so a chord the editor binds never reaches the
  * browser even when an open dialog holds the keystroke back; the command itself
  * runs in the bubble phase, where such a dialog can stop it. A keystroke the
@@ -42,6 +42,9 @@ export function useKeybindings(commands: EditorCommand[], context: CommandContex
       }
     }
     function runBoundCommand(event: KeyboardEvent): void {
+      if (wasKeystrokeClaimed(event)) {
+        return
+      }
       findCommand(event)?.run(contextRef.current)
     }
     window.addEventListener('keydown', preventBoundDefault, true)

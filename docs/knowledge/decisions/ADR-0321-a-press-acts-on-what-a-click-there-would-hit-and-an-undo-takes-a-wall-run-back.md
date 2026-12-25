@@ -28,6 +28,7 @@ sourceFiles:
     editor/plan/use-selection-move.ts,
     editor/plan/use-underlay-move.ts,
     editor/plan/use-wall-run.ts,
+    editor/plan/use-claim-backspace-for-wall-run.ts,
     editor/plan/use-plan-authoring.ts,
     editor/plan/use-viewport-controls.ts,
     editor/plan/selection-key-actions.ts,
@@ -40,7 +41,7 @@ sourceFiles:
     session/editor-session/editor-session.ts,
   ]
 status: current
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ADR-0321: A press acts on what a click there would hit, and an undo takes a wall run back
@@ -126,6 +127,9 @@ any other edit.
 
 A corner that added no wall stored nothing, so Backspace only takes the run back over it. At the
 first corner Backspace ends the run. Neither one adds a step, and the redo steps stay.
+
+While a run is open, Backspace belongs to the run, so an element that is selected at the same time,
+for example by a click in the 3D view beside the plan, stays where it is.
 
 The editor session does the work for every kind of step, not only for a wall. It can take back the
 newest step that still stands, and it records that as a new step. A step stands while it is in the
