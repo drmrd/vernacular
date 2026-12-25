@@ -7,8 +7,15 @@ import { crossGableRoof, mainRoof, oneStory } from '../roof/joined-roof-samples-
 import { atHeight, type RoofPoint } from '../roof/roof-body'
 import { gutteredHipRoof } from '../roof/roof-gutter-samples-test-support'
 import { GABLE_KINDS, HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
+import {
+  MANSARD_BREAK_HEIGHT_MM,
+  MANSARD_PLATE_HEIGHT_MM,
+  mansardDeckRoof,
+  mansardRoof,
+} from '../roof/two-plane-roof-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { projectOf } from './overlapping-roof-bodies-test-support'
+import { roofOfPorchBeside } from './porch-roof-node-test-support'
 import { porchSceneNode } from './porch-scene-node'
 import { roofKind } from './roof-kind'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
@@ -77,12 +84,22 @@ function heightsOver(cover: Cover, point: Point): number[] {
 
 describe('the wall cover of a roof node', () => {
   it.each([
-    ['hip', HIP_KINDS],
-    ['gable', GABLE_KINDS],
-  ])('is the drawn roofing of a %s roof, with no eave trim or gable wall in it', (_, kinds) => {
-    const node = roofSceneNode(sampleRoof(kinds), upperFloor)
+    ['hip', sampleRoof(HIP_KINDS)],
+    ['gable', sampleRoof(GABLE_KINDS)],
+    ['mansard', mansardRoof()],
+    ['mansard deck', mansardDeckRoof()],
+  ])('is the drawn roofing of a %s roof, with no eave trim or gable wall in it', (_, roof) => {
+    const node = roofSceneNode(roof, upperFloor)
 
     expect(keysOf(coverOf(node))).toEqual(keysOf(drawnRoofing(node)))
+  })
+
+  it('holds the level deck of a mansard at the break height above the plate', () => {
+    const node = roofSceneNode(mansardDeckRoof(), upperFloor)
+
+    expect(heightsOver(coverOf(node), { x: 3100, y: 2900 })).toEqual([
+      MANSARD_PLATE_HEIGHT_MM + MANSARD_BREAK_HEIGHT_MM,
+    ])
   })
 
   it('has heights above the host floor, from the eave line to the ridge', () => {
@@ -125,5 +142,14 @@ describe('the wall cover of a roof node', () => {
     const roof = node.roof as RoofSceneNode
 
     expect(keysOf(coverOf(roof))).toEqual(keysOf(drawnRoofing(roof)))
+  })
+
+  it('covers a porch roof that runs on over the roof of the house, past the wall line', () => {
+    const roof = roofOfPorchBeside([mainRoof()], wrapAroundPorch())
+
+    const cover = coverOf(roof)
+
+    expect(keysOf(cover)).toEqual(keysOf(drawnRoofing(roof)))
+    expect(heightsOver(cover, { x: 4000, y: 400 })).toEqual([3000])
   })
 })
