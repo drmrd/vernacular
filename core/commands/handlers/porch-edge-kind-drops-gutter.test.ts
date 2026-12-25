@@ -12,7 +12,8 @@ import { porchResized } from '../../porch/porch-handles'
 import { porchOutlineCarriedOver } from '../../porch/porch-outline-carried-over'
 import { BAY_NEAR_WEST_END, RECTANGLE } from '../../porch/porch-outline-carried-over-test-support'
 import { porchParametersOf, porchParametersWithout } from '../../porch/porch-parameters'
-import { porchRoofFormChange } from '../../porch/porch-roof-form'
+import { porchRoofSides, type PorchRoofSide } from '../../porch/porch-roof-bodies'
+import { porchOutlineWithSideKind, porchRoofFormChange } from '../../porch/porch-roof-form'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { porchRoofNodeOf } from '../../scene/porch-reuse-test-support'
 import { porchRoofNode } from '../../scene/porch-roof-node'
@@ -40,6 +41,12 @@ function gutteredPorch(overrides: Partial<Porch> = {}): Porch {
 
 function troughEdgeIds(porch: Porch): string[] {
   return porchRoofNodeOf(porch).gutters.floors.map((trough) => trough.edgeId)
+}
+
+function eastSideOf(porch: Porch): PorchRoofSide {
+  const side = porchRoofSides(porch).find(({ edgeIds }) => edgeIds[0] === 'east')
+  if (side === undefined) throw new Error('The porch has no east side')
+  return side
 }
 
 describe('a porch edge that an outline command makes a gable', () => {
@@ -86,6 +93,38 @@ describe('a porch edge that the roof form command makes a gable end', () => {
     dispatcher.dispatch(setPorchRoofForm(GROUND_FLOOR_ID, PORCH_ID, change))
 
     expect(storedGutters(project)).toStrictEqual({ east: PORCH_GUTTER, west: PORCH_GUTTER })
+
+    dispatcher.undo()
+
+    expect(storedPorch(project)).toStrictEqual(porch)
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+})
+
+describe('a gutter left on a porch gable, which a command then makes an eave', () => {
+  it.each([
+    {
+      command: 'the roof form command',
+      send: (porch: Porch) =>
+        setPorchRoofForm(GROUND_FLOOR_ID, PORCH_ID, porchRoofFormChange(porch, 'hip', 'victorian')),
+    },
+    {
+      command: 'the outline command with the kind of one side',
+      send: (porch: Porch) =>
+        setPorchOutline(
+          GROUND_FLOOR_ID,
+          PORCH_ID,
+          porchOutlineWithSideKind(porch, eastSideOf(porch), 'eave'),
+        ),
+    },
+  ])('does not come back through $command, and one undo gives the porch back', ({ send }) => {
+    const porch = withStoredValues(gutteredPorch(), ['east'], { roofEdge: 'gable' })
+    const { project, dispatcher } = houseWithPorch(porch)
+
+    dispatcher.dispatch(send(porch))
+
+    const kept = withPorchGutters(samplePorch(), { south: PORCH_GUTTER, west: PORCH_GUTTER })
+    expect(storedPorch(project).outline).toStrictEqual(kept.outline)
 
     dispatcher.undo()
 
