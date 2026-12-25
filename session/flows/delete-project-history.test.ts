@@ -96,6 +96,17 @@ describe('a delete while the open project has steps in its history', () => {
     expect(await poolHashes(ports)).toEqual([model])
     await handle.close()
   })
+
+  it('removes the unused asset that the undo steps of the deleted project hold', async () => {
+    const { ports, own, model } = await scenario({ secondUsesModel: true })
+    const handle = await openOrThrow(ports, workspaceRequest(FIRST_ID))
+    placeFurnitureUsing(handle, model)
+
+    const result = await deleteFirst(ports, handle)
+
+    expect(result).toEqual({ ok: true, currentClosed: true, removedAssets: [own] })
+    expect(await poolHashes(ports)).toEqual([model])
+  })
 })
 
 describe('a delete while projects are locked', () => {
@@ -107,6 +118,18 @@ describe('a delete while projects are locked', () => {
     expect(hold).toBeDefined()
 
     await expectNoAssetRemoved(ports)
+  })
+
+  it('removes no asset when a second tab holds a third project beside the open one', async () => {
+    const { ports } = await scenario({ secondUsesModel: false })
+    await storeUsing(ports, THIRD_ID, [])
+    const handle = await openOrThrow(ports, workspaceRequest(SECOND_ID))
+    const secondTab = createTestPorts({ root: ports.root, lockRegistry: ports.lockRegistry })
+    const hold = await secondTab.locks.tryAcquire(THIRD_ID)
+    expect(hold).toBeDefined()
+
+    await expectNoAssetRemoved(ports, handle)
+    await handle.close()
   })
 
   it('removes the unused assets while only the deleted and the open project are locked', async () => {
