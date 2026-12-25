@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Roof } from '../model/roof'
 import {
+  entryBayPorch,
   exampleBuildingWalls,
   teePorch,
   wrapAroundPorch,
@@ -29,6 +30,10 @@ import { projectOf } from './porch-reuse-test-support'
 import { roofKind } from './roof-kind'
 import { coverOf, drawnRoofing, heightsOver, keysOf } from './roof-wall-cover-test-support'
 import { deriveSceneGraph } from './scene-graph'
+
+const raisedHip = sampleRoof(HIP_KINDS, { overhang: 300, plateHeight: 2885 })
+const flushHip = sampleRoof(HIP_KINDS, { overhang: 0 })
+const inset = straightPorch(1000, 9000)
 
 describe('the wall cover of a roof that ends against a wall', () => {
   it.each([
@@ -204,6 +209,22 @@ describe('the wall cover of a porch or bay roof at the house walls', () => {
 
       expect(heightsOver(drawnRoofing(roof), point)).toEqual([height])
       expect(heightsOver(coverOf(roof), point)).toEqual([height])
+    },
+  )
+
+  it.each([
+    { porch: 'with a bay', stored: entryBayPorch(), house: raisedHip, x: 7503, height: 2524 },
+    { porch: 'with a bay', stored: entryBayPorch(), house: raisedHip, x: 7953, height: 2412 },
+    { porch: 'short of the corners', stored: inset, house: raisedHip, x: 853, height: 2363 },
+    { porch: 'short of the corners', stored: inset, house: raisedHip, x: 1053, height: 2413 },
+    { porch: 'with a long run-on', stored: inset, house: flushHip, x: 1553, height: 2538 },
+  ])(
+    'leaves the wall uncovered at x = $x, where a porch roof $porch still ends against it',
+    ({ house, stored, x, height }) => {
+      const roof = porchRoofOnHouse(house, stored, [wall({ x: 0, y: 0 }, { x: 10000, y: 0 })])
+      expect(heightsOver(drawnRoofing(roof), { x, y: -53 })).toEqual([height])
+      expect(heightsOver(drawnRoofing(roof), { x, y: 3 })).toEqual([])
+      expectUncovered(coverOf(roof), [{ x, y: -53 }])
     },
   )
 
