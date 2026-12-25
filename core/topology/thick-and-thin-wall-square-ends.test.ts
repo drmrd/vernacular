@@ -25,13 +25,14 @@ function cornersAtOrigin(walls: readonly Wall[], wallId: string): Point[] {
   return cornersAtVertex(graph, footprints, { edgeIndex, vertexIndex })
 }
 
+function near({ x, y }: Point): Point {
+  return { x: expect.closeTo(x, 2) as number, y: expect.closeTo(y, 2) as number }
+}
+
 function expectPoints(actual: readonly Point[], expected: readonly Point[]): void {
   expect(actual).toHaveLength(expected.length)
-  for (const { x, y } of expected) {
-    expect(actual).toContainEqual({
-      x: expect.closeTo(x, 2) as number,
-      y: expect.closeTo(y, 2) as number,
-    })
+  for (const point of expected) {
+    expect(actual).toContainEqual(near(point))
   }
 }
 
@@ -100,17 +101,25 @@ describe('a short thin end at the corner of a thick wall', () => {
 
 const PARTITION_DEGREES = 150
 
+/** The point `RUN_MM` from the origin at `degrees`. */
+function farAt(degrees: number): Point {
+  const angle = (degrees * Math.PI) / 180
+  return { x: RUN_MM * Math.cos(angle), y: RUN_MM * Math.sin(angle) }
+}
+
 /**
  * A wall that runs east from the origin, another that continues it west, and a partition that
- * leaves the origin at 150 degrees, a bend of 30 degrees from the first wall.
+ * leaves the origin at `degrees`; at 150 it bends 30 degrees from the first wall.
  */
-function continued(east: number, west: number, partition = THIN): Wall[] {
-  const angle = (PARTITION_DEGREES * Math.PI) / 180
-  const far = { x: RUN_MM * Math.cos(angle), y: RUN_MM * Math.sin(angle) }
+function continued(
+  east: number,
+  west: number,
+  { partition = THIN, degrees = PARTITION_DEGREES, westLength = RUN_MM } = {},
+): Wall[] {
   return [
     wall('east', [ORIGIN, { x: RUN_MM, y: 0 }], east),
-    wall('west', [{ x: -RUN_MM, y: 0 }, ORIGIN], west),
-    wall('partition', [ORIGIN, far], partition),
+    wall('west', [{ x: -westLength, y: 0 }, ORIGIN], west),
+    wall('partition', [ORIGIN, farAt(degrees)], partition),
   ]
 }
 
@@ -157,7 +166,7 @@ describe('a partition where a thinner wall continues a thick wall', () => {
   ])(
     'ends a $partition mm partition on the face of the $west mm wall and leaves the $east mm wall square',
     ({ east, west, partition }) => {
-      const walls = continued(east, west, partition)
+      const walls = continued(east, west, { partition })
 
       expectPoints(cornersAtOrigin(walls, 'partition'), onFaceAt(west / 2, partition))
       expectPoints(cornersAtOrigin(walls, 'east'), [
@@ -166,4 +175,29 @@ describe('a partition where a thinner wall continues a thick wall', () => {
       ])
     },
   )
+
+  it('holds a corner on the cap of a thinner wall that is too short to reach it', () => {
+    const walls = continued(450, 448, { westLength: 200 })
+    const angle = (PARTITION_DEGREES * Math.PI) / 180
+    const onCap = (THIN / 2 / Math.sin(angle) + 200) * -Math.tan(angle)
+
+    expect(cornersAtOrigin(walls, 'partition')).toContainEqual(near({ x: -200, y: onCap }))
+  })
+
+  it('ends on the face of a thinner wall where both walls of the wedge go on thinner', () => {
+    const walls = [...continued(THICK, 450), wall('on', [ORIGIN, farAt(330)], 100)]
+    const [onWestFace] = onFaceAt(450 / 2, THIN)
+
+    expect(cornersAtOrigin(walls, 'east')).toContainEqual(near({ x: 0, y: THICK / 2 }))
+    expect(cornersAtOrigin(walls, 'partition')).toContainEqual(near(onWestFace))
+  })
+
+  it('keeps the partition end square where the thinner face lies past the miter limit', () => {
+    const degrees = 175
+    const walls = continued(THIN, 100, { partition: THICK, degrees })
+    const angle = (degrees * Math.PI) / 180
+    const across = { x: (THICK / 2) * Math.sin(angle), y: (-THICK / 2) * Math.cos(angle) }
+
+    expectPoints(cornersAtOrigin(walls, 'partition'), [across, { x: -across.x, y: -across.y }])
+  })
 })
