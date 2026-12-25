@@ -1,7 +1,7 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { addFloor, addWall, elementKey, WALL_KIND_ID } from '../../core'
+import { addFloor, addWall } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { GROUND, mountPlan, point } from '../plan/plan-view-wall-test-support'
 import { addGroundWall, renderEditorShell } from './editor-shell-test-support'
@@ -96,16 +96,13 @@ describe('EditorShell when the active floor is removed', () => {
     act(() => {
       session.dispatch(addWall(upperId, point(0), point(1000)))
     })
-    const wallId = session.getProject().floors[1]!.walls[0]!.id
+    expect(session.getProject().floors[1]!.walls).toHaveLength(1)
 
     act(() => {
       session.undo()
     })
 
-    const walls = session.getProject().floors[1]!.walls
-    expect(walls.map((wall) => elementKey({ kind: WALL_KIND_ID, id: wall.id }))).not.toContain(
-      elementKey({ kind: WALL_KIND_ID, id: wallId }),
-    )
+    expect(session.getProject().floors[1]!.walls).toHaveLength(0)
     expect(floorTab(/Upper/)).toHaveAttribute('aria-pressed', 'true')
     expect(toldToTheUser()).not.toContain('was removed')
   })
