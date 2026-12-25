@@ -55,15 +55,19 @@ function createdProject(create: () => Project): ReadForOpen {
 }
 
 /**
- * The start of a project whose first save was interrupted: its plan file is empty and a copy of it
- * restores. The empty file goes, so that a discarded recovery leaves no project that cannot open.
+ * The start of a workspace project whose first save was interrupted: its plan file is empty and a
+ * copy of it restores. The empty file goes, so that a discarded recovery leaves no project that
+ * cannot open. A folder belongs to the user, so nothing in it is removed.
  */
 async function createdOverEmptyFile(
   store: DocumentStore,
   request: OpenRequest,
 ): Promise<ReadForOpen | undefined> {
-  const { id, create } = request
-  if (create === undefined || !(await store.snapshots(id).hasRestorableCopy())) {
+  const { id, location, create } = request
+  if (location.kind !== 'workspace' || create === undefined) {
+    return undefined
+  }
+  if (!(await store.snapshots(id).hasRestorableCopy())) {
     return undefined
   }
   await callGuardedAsync(() => store.removeEmptyPlanFile(id))
@@ -90,10 +94,10 @@ async function readStored(store: DocumentStore, request: OpenRequest): Promise<R
 }
 
 /**
- * Reads the project once, and starts from `create` when the store does not hold it, or holds an
- * empty plan file beside a copy that restores. In the second case it removes that file, so a
- * caller that sets `create` must hold the project's lock. An id that cannot name a project is not
- * found. It never rejects.
+ * Reads the project once, and starts from `create` when the store does not hold it, or when the
+ * workspace holds an empty plan file beside a copy that restores. In the second case it removes
+ * that file, so a caller that sets `create` must hold the project's lock. An id that cannot name a
+ * project is not found. It never rejects.
  */
 export async function readForOpen(
   store: DocumentStore,
