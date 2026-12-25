@@ -1176,7 +1176,7 @@ describe('drawRoomLabel', () => {
     return { ...rectangleRoom('room:r'), ...overrides }
   }
 
-  it('paints the name then the area below it at the projected centroid for a named room', () => {
+  it('centers the name above the area on the projected centroid for a named room', () => {
     const recorder = recordingContext()
 
     drawRoomLabel(recorder.ctx, room({ name: 'Parlor' }), {
@@ -1192,11 +1192,11 @@ describe('drawRoomLabel', () => {
     const [nameLine, areaLine] = fillTexts
     expect(nameLine?.text).toBe('Parlor')
     expect(nameLine?.x).toBe(centroid.x)
-    expect(nameLine?.y).toBe(centroid.y)
+    expect(nameLine?.y).toBe(centroid.y - 7)
 
-    // The area is a second line below the name: same x, greater y.
+    expect(areaLine?.text).not.toBe('Parlor')
     expect(areaLine?.x).toBe(centroid.x)
-    expect(areaLine?.y).toBeGreaterThan(centroid.y)
+    expect(areaLine?.y).toBe(centroid.y + 7)
   })
 
   it('paints only the area at the projected centroid for an unnamed room', () => {
