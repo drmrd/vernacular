@@ -48,6 +48,11 @@ export interface CodecOptions {
    * `targetVersion` of its own.
    */
   readonly migration?: MigrateOptions
+  /**
+   * The version of the application that writes the document, stamped into `meta.appVersion`.
+   * Without it, encode writes the project's own value.
+   */
+  readonly appVersion?: string
 }
 
 /** Every way that stored bytes can fail to be read, before the schema check runs. */

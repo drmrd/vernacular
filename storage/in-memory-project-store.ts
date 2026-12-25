@@ -1,3 +1,4 @@
+import type { CodecOptions } from '../core'
 import { WorkspaceDocumentStore } from './documents/document-store'
 import type { DirectoryPort } from './fs/directory-port'
 import { InMemoryDirectory } from './fs/in-memory-directory'
@@ -10,7 +11,7 @@ import { WorkspaceFiles } from './project-files/workspace-files'
  * share the same bytes (tests use this).
  */
 export class InMemoryProjectStore extends WorkspaceDocumentStore {
-  constructor(root: DirectoryPort = new InMemoryDirectory()) {
-    super(new WorkspaceFiles(root, { durable: false }))
+  constructor(root: DirectoryPort = new InMemoryDirectory(), options?: CodecOptions) {
+    super(new WorkspaceFiles(root, { durable: false }), options)
   }
 }

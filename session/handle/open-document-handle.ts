@@ -128,6 +128,7 @@ export async function openDocumentHandle(
   const result = await openUnderLock({
     request,
     store: found.store,
+    build: ports.build,
     hold: lock.hold,
     records,
     ...options,

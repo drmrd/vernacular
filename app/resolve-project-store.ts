@@ -1,3 +1,4 @@
+import type { CodecOptions } from '../core'
 import {
   createDefaultProjectStorage,
   createFallbackProjectStorage,
@@ -20,16 +21,22 @@ import {
  * lives in the pure `selectProjectStoreBackend`; this seam only constructs the
  * chosen pair (ADR-0042). A host with neither OPFS nor IndexedDB has nothing durable to
  * construct, so the lookup rejects. When the root does not open, `index` helps to tell whether the
- * file system may hold projects that this start cannot reach (ADR-0318).
+ * file system may hold projects that this start cannot reach (ADR-0318). The store hands `options`
+ * to the codec on every write.
  */
-export async function resolveProjectStorage(index: ProjectIndex): Promise<ProjectStorage> {
+export async function resolveProjectStorage(
+  index: ProjectIndex,
+  options?: CodecOptions,
+): Promise<ProjectStorage> {
   const capabilities = await probeStorageCapabilities()
   if (isStorageDegraded(capabilities)) {
     throw new Error('This browser offers neither the origin private file system nor IndexedDB.')
   }
   if (selectProjectStoreBackend(capabilities) === 'opfs') {
     const root = await findOriginPrivateRoot()
-    return root === undefined ? createFallbackProjectStorage(index) : createOpfsProjectStorage(root)
+    return root === undefined
+      ? createFallbackProjectStorage(index, options)
+      : createOpfsProjectStorage(root, options)
   }
-  return createDefaultProjectStorage()
+  return createDefaultProjectStorage(options)
 }

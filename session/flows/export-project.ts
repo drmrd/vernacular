@@ -109,14 +109,21 @@ async function exportOpenProject(
   return { ok: true, kind: 'archive', bytes, fileName, missingAssets }
 }
 
+/** A project that the read opened, the store it came from, and the version of the application. */
+interface StoredProject {
+  readonly store: DocumentStore
+  readonly project: Project
+  readonly build: string
+}
+
 /** Packs a project that the read opened, from the assets of its store. */
 async function archiveOfStored(
-  store: DocumentStore,
-  project: Project,
+  { store, project, build }: StoredProject,
   { id, onProgress, packSupplies }: LoadedRequest,
 ): Promise<ExportProjectResult> {
   const { bytes, missingAssets } = await exportProjectBundle(id, project, {
     assets: store.assets(id),
+    codec: { appVersion: build },
     ...(onProgress === undefined ? {} : { onProgress }),
     ...(packSupplies === undefined ? {} : { packSupplies }),
   })
@@ -161,7 +168,10 @@ async function exportStoredProject(
   }
   const read = await readForOpen(found.store, target.request)
   if (read.ok) {
-    return archiveOfStored(found.store, read.opened.project, await withLoadedSupplies(request))
+    return archiveOfStored(
+      { store: found.store, project: read.opened.project, build: ports.build },
+      await withLoadedSupplies(request),
+    )
   }
   if (read.failure.kind === 'did-not-open') {
     return uncheckedCopyOf(ports, found.store, request.id)

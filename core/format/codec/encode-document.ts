@@ -1,4 +1,5 @@
-import type { Floor, Project } from '../../model/types'
+import { withCurrentRegistryVersions } from '../../migrations/migrate'
+import type { Floor, Project, ProjectMeta } from '../../model/types'
 import { checkCurrentSchema } from '../current-schema'
 import type { CodecOptions, EncodedDocument, GraftDropped } from './codec-types'
 import { serializeDocumentJson } from './document-json'
@@ -42,24 +43,34 @@ function withoutEmptyFloorLists(floor: Floor): Floor {
   return copy
 }
 
+/** The meta that names what writes the document: the application, the registries, the revision. */
+function stampedMeta(
+  meta: ProjectMeta,
+  schemaRevision: number,
+  options: CodecOptions,
+): ProjectMeta {
+  const { appVersion = meta.appVersion, migration } = options
+  return { ...withCurrentRegistryVersions(meta, migration), appVersion, schemaRevision }
+}
+
 /**
- * A copy of the project with the revision stamped, and an empty `chimneys` list and each floor's
+ * A copy of the project with its meta stamped, and an empty `chimneys` list and each floor's
  * empty `bays`, `porches`, and `roofs` lists left out (ADR-0254).
  */
-function stampedForWrite(project: Project, schemaRevision: number): Project {
-  const copy: Project = { ...project, meta: { ...project.meta, schemaRevision } }
+function stampedForWrite(project: Project, meta: ProjectMeta): Project {
+  const copy: Project = { ...project, meta }
   if (copy.chimneys?.length === 0) delete copy.chimneys
   copy.floors = copy.floors.map(withoutEmptyFloorLists)
   return copy
 }
 
 /**
- * Encode a document: graft the unknown data of the previous stored document, write
- * `meta.schemaRevision`, check the document that is written against the current schema, and
- * serialize (ADR-0178). A document written at a higher revision than the build's is checked
- * tolerantly. An empty chimney list, and an empty bay, porch, or roof list of a floor, are dropped
- * from the written document (ADR-0254). A failed check never blocks a save: the faults are
- * reported and the bytes still hold the document. Pure: no I/O.
+ * Encode a document: write the revision, the application version, and the registry versions into
+ * `meta`, graft the unknown data of the previous stored document, check the document that is
+ * written against the current schema, and serialize (ADR-0178). A document written at a higher
+ * revision than the build's is checked tolerantly. An empty chimney list, and an empty bay, porch,
+ * or roof list of a floor, are dropped from the written document (ADR-0254). A failed check never
+ * blocks a save: the faults are reported and the bytes still hold the document. Pure: no I/O.
  */
 export function encodeDocument(
   project: Project,
@@ -68,7 +79,7 @@ export function encodeDocument(
 ): EncodedDocument {
   const { document, graftDropped } = readPrevious(previous, options)
   const schemaRevision = revisionToWrite(project, document)
-  const stamped = stampedForWrite(project, schemaRevision)
+  const stamped = stampedForWrite(project, stampedMeta(project.meta, schemaRevision, options))
   const written = document === undefined ? stamped : preserveUnknown(document, stamped)
   const faults = checkCurrentSchema(written, checkModeFor(schemaRevision))
   const bytes = serializeDocumentJson(written)

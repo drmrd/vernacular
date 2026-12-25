@@ -88,12 +88,13 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
   if (!handedOver.ok) {
     return flushFailed()
   }
-  const { request, store, records } = internals
+  const { request, store, build, records } = internals
   let handle: DocumentHandle
   try {
     handle = createDocumentHandle({
       request,
       store,
+      build,
       hold: handedOver.hold,
       opened,
       session,

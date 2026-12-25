@@ -2,6 +2,7 @@ import { bundleFilename, exportProjectBundle } from '../../storage'
 import type { PackSupplies } from '../../storage'
 import { committedSnapshot } from '../editor-session/committed-snapshot'
 import { assetsOf } from '../handle/handle-assets'
+import { internalsOf } from '../handle/handle-internals'
 import type { DocumentHandle } from '../handle/handle-types'
 import { messageOf } from '../handle/thrown-failures'
 
@@ -49,6 +50,7 @@ export async function exportArchive(
     const project = committedSnapshot(handle.session)
     const { bytes, missingAssets } = await exportProjectBundle(handle.id, project, {
       assets,
+      codec: { appVersion: internalsOf(handle).build },
       ...(options.onProgress === undefined ? {} : { onProgress: options.onProgress }),
       ...(options.packSupplies === undefined ? {} : { packSupplies: options.packSupplies }),
     })

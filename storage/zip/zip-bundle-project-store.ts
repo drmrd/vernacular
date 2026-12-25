@@ -1,3 +1,4 @@
+import type { CodecOptions } from '../../core'
 import { DocumentStore } from '../documents/document-store'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
 import type { DirectoryPort } from '../fs/directory-port'
@@ -17,8 +18,9 @@ export class ZipBundleProjectStore extends DocumentStore {
   constructor(
     private readonly bundleId: string,
     private readonly directory: DirectoryPort = new InMemoryDirectory(),
+    options?: CodecOptions,
   ) {
-    super(new FolderFiles(bundleId, directory, { durable: false }))
+    super(new FolderFiles(bundleId, directory, { durable: false }), options)
   }
 
   static async fromBundle(id: string, bytes: Uint8Array): Promise<ZipBundleProjectStore> {

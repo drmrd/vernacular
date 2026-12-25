@@ -11,6 +11,8 @@ export type HandOver =
 export interface HandleInternals {
   readonly request: OpenRequest
   readonly store: DocumentStore
+  /** The version of the application, which an export of the handle writes into its archive. */
+  readonly build: string
   /** The record writes of the handle, which a restore passes on to the handle after it. */
   readonly records: RecordKeeper
   /** Ends the handle as a close does, keeps the lock, and gives it to the caller. */
