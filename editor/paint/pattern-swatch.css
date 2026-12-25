@@ -1,5 +1,6 @@
 .pattern-swatch {
   display: block;
+  box-sizing: border-box;
   width: 100%;
   aspect-ratio: 3 / 2;
   border: 1px solid var(--color-border);
