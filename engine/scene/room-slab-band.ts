@@ -9,12 +9,14 @@ import {
   type OutlineWallFace,
   type PlanEdge,
   type Point,
+  type Project,
   type RoomSceneNode,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
 import { omitFromEdgeOverlay } from './edge-overlay'
 import type { GeometrySection } from './geometry-utils'
+import { outdoorFaceSection } from './outdoor-wall-sections'
 import {
   FLOOR_DATUM_Y,
   insetEdge,
@@ -57,15 +59,22 @@ function groupByElement(parts: readonly BandPart[]): BandPart[][] {
   return [...groups.values()]
 }
 
-/** A part as the wall face above it draws and is painted, or in the neutral look under none. */
-function bandSection(
-  { face, sides }: BandPart,
-  thickness: number,
-  materials: MaterialProvider,
-): GeometrySection {
+/** The materials of a story, and the paint that says what its outdoor faces draw. */
+export interface StoryFinishes {
+  readonly materials: MaterialProvider
+  readonly paint: Project['paint']
+}
+
+/**
+ * A part as the wall face above it draws and is painted, or in the neutral look under none. No room
+ * lies on the other side of the face, so it stands outdoors and draws the cladding.
+ */
+function bandSection({ face, sides }: BandPart, band: Band): GeometrySection {
+  const { thickness, floorId, materials, paint } = band
   const positions = slabSidePositions(sides, thickness)
   if (face === undefined) return { role: 'exteriorFace', positions }
-  const section = wallFaceSection(face.wallId, face.side, positions)
+  const plain = wallFaceSection(face.wallId, face.side, positions)
+  const section = outdoorFaceSection(plain, { ...face, floorId }, paint)
   // The room lies to the left of the stretch, so the way back has the outside on its left.
   return withWallFaceUv(section, leftNormal(face.to, face.from), materials)
 }
@@ -124,12 +133,12 @@ function splitOverCeilings(part: BandPart, ceilingSides: readonly PlanEdge[]): S
 }
 
 /** What the meshes of one band have in common. */
-interface Band {
+interface Band extends StoryFinishes {
+  readonly floorId: string
   readonly thickness: number
   readonly corners: BandCorners
   /** The sides of the outline that lie over a ceiling of the story below. */
   readonly ceilingSides: readonly PlanEdge[]
-  readonly materials: MaterialProvider
 }
 
 /** The lines of one mesh of the band that the edge overlay leaves out. */
@@ -146,7 +155,7 @@ function omittedLinePositions(
 /** The mesh of the parts that stand under one element, or under none. */
 function buildBandMesh(group: readonly BandPart[], band: Band): THREE.Mesh {
   const split = group.map((part) => splitOverCeilings(part, band.ceilingSides))
-  const sections = split.map((part) => bandSection(part, band.thickness, band.materials))
+  const sections = split.map((part) => bandSection(part, band))
   const mesh = buildSectionMesh(sections, band.materials)
   const face = group[0]?.face
   if (face !== undefined) mesh.userData.element = wallElementRef(face.wallId)
@@ -168,14 +177,15 @@ function buildBandMesh(group: readonly BandPart[], band: Band): THREE.Mesh {
 export function buildBandMeshes(
   sides: readonly PlanEdge[],
   node: RoomSceneNode,
-  materials: MaterialProvider,
+  finishes: StoryFinishes,
 ): THREE.Mesh[] {
   const parts = partsUnderFaces(sides, node.outerWallFaces ?? [])
   const band: Band = {
+    ...finishes,
+    floorId: node.floorId,
     thickness: roomSlabThickness(node),
     corners: bandCorners(parts),
     ceilingSides: node.sidesOverCeiling ?? [],
-    materials,
   }
   return groupByElement(parts).map((group) => buildBandMesh(group, band))
 }

@@ -10,6 +10,7 @@ import {
   splitEdgesAlongRing,
   type PlanRegion,
   type Point,
+  type Project,
   type RoomSceneNode,
   type SurfaceRef,
 } from '../../core'
@@ -23,7 +24,7 @@ import {
   type GeometrySection,
   type Triangle,
 } from './geometry-utils'
-import { buildBandMeshes } from './room-slab-band'
+import { buildBandMeshes, type StoryFinishes } from './room-slab-band'
 import { FLOOR_DATUM_Y, pushWorldPoint, slabSidePositions } from './room-slab-sides'
 import { withPlanUvs } from './surface-uvs'
 
@@ -197,23 +198,20 @@ function buildBaseMesh(
  * The base cap is a mesh of its own, and the band has meshes of its own, if the slab has one.
  * A room that a stack covers whole has no slab.
  */
-function buildSlabMeshes(
-  node: RoomSceneNode,
-  materials: MaterialProvider,
-  floorId: string,
-): THREE.Mesh[] {
+function buildSlabMeshes(node: RoomSceneNode, finishes: StoryFinishes): THREE.Mesh[] {
+  const { materials } = finishes
   const caps = slabCaps(node)
   if (caps.length === 0) return []
   const thickness = roomSlabThickness(node)
   const sides = slabSideEdges(node, caps)
-  const surface: SurfaceRef = { kind: 'floor', floorId }
+  const surface: SurfaceRef = { kind: 'floor', floorId: node.floorId }
   const floorSections = floorSurfaceSections(caps, slabSidePositions(sides.floor, thickness))
   const base = buildBaseMesh(caps, thickness, materials)
   base.userData.surface = surface
   return [
     buildFloorSurfaceMesh(floorSections, materials, surface),
     base,
-    ...buildBandMeshes(sides.band, node, materials),
+    ...buildBandMeshes(sides.band, node, finishes),
   ]
 }
 
@@ -249,14 +247,18 @@ function buildCeilingMesh(
  * room's id and carrying `userData.entityId`, so a raycaster walks up to the
  * room. The group holds the floor slab meshes and the ceiling above them. A
  * mesh of the band that stands under a wall names that wall or bay itself, so
- * a click there stops at the mesh.
+ * a click there stops at the mesh. The `paint` says which cladding the band draws.
  */
-export function buildRoomShell(node: RoomSceneNode, materials: MaterialProvider): THREE.Group {
+export function buildRoomShell(
+  node: RoomSceneNode,
+  materials: MaterialProvider,
+  paint?: Project['paint'],
+): THREE.Group {
   const { floorId } = node
   const group = new THREE.Group()
   group.name = node.id
   group.userData.entityId = node.id
-  for (const mesh of buildSlabMeshes(node, materials, floorId)) group.add(mesh)
+  for (const mesh of buildSlabMeshes(node, { materials, paint })) group.add(mesh)
   const ceiling = node.openToSky === true ? undefined : buildCeilingMesh(node, materials, floorId)
   if (ceiling !== undefined) group.add(ceiling)
   return group

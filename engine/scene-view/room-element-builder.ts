@@ -6,6 +6,6 @@ import { roomSceneNodeEqual } from './room-scene-node-equal'
 
 export const roomBuilder: ElementBuilder<RoomSceneNode> = perNodeBuilder<RoomSceneNode>({
   kind: 'room',
-  build: (node, context) => buildRoomShell(node, context.materials),
+  build: (node, context) => buildRoomShell(node, context.materials, context.paint),
   same: roomSceneNodeEqual,
 })
