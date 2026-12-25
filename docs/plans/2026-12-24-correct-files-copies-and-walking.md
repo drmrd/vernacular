@@ -35,7 +35,7 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
 
 1. Every path that is unsure keeps the asset: a rejected read or listing, a copy that is not JSON, a never-saved project that this build cannot restore, a held lock (Tasks 1 and 2).
 2. A copy at an older schema version still names its images (Task 1).
-3. A paste inside one project of a newer revision still keeps its unknown fields. A project at this build's own revision never takes one, whatever the source says (Task 3).
+3. A paste inside one project of a newer revision still keeps its unknown fields. A project at this build's own revision never takes one, whatever the source says, and a copy that names this build's revision or a lower one never gives one (Task 3).
 4. The registry that `AssetProviders` gives keeps its identity across renders, or every model loads again (Task 4).
 5. An undo that does not touch the active floor leaves it active, and gives no message (Task 6).
 6. No write path is left that does not stamp the build, the handle that a restore gives included (Task 7).
@@ -116,7 +116,7 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
   export function preparePaste(snapshot: ClipboardSnapshot, target: Project): PreparedPaste
   ```
 
-  `project.meta.schemaRevision` is not the revision that a save writes: `createEmptyProject` sets none, and `encodeDocument` stamps a copy, so the open project never gets it. `preparePaste` therefore takes the same maximum for the target. Unknown fields stay only when all three hold: the source is known, the target's value is at least the source's, and the target's value is above `CURRENT_SCHEMA_REVISION`. In every other case they are left out and the check is strict, because the next open is strict too.
+  `project.meta.schemaRevision` is not the revision that a save writes: `createEmptyProject` sets none, and `encodeDocument` stamps a copy, so the open project never gets it. `preparePaste` therefore takes the same maximum for the target. Unknown fields stay only when all three hold: the source is known, the source's value is above `CURRENT_SCHEMA_REVISION`, and the target's value is at least the source's. The target is then above `CURRENT_SCHEMA_REVISION` as well, so the rule does not test that separately. A source at or below `CURRENT_SCHEMA_REVISION` cannot hold a field of the format that this build does not know, so such a field is left out of a newer target too: the build at the target's revision would refuse it. In every other case than the one that keeps them, the fields are left out and the check is strict, so the pasted entities hold only what this build knows.
 
   The sentences, shown through `showRefusal` of the key context:
   - fields left out: "Some details of the copied elements come from a newer version of Vernacular and were left out."
@@ -135,6 +135,7 @@ A throwaway change (not committed, and removed) put `source` on each copy, stamp
   8. A copy from a project with no `schemaRevision`, or with a lower one, names `CURRENT_SCHEMA_REVISION`.
   9. A snapshot whose source is at or below this build's revision but holds an unknown field, pasted into an ordinary project (once without a stored revision, once at this build's): the field is left out, the sentence is shown, and the saved project opens.
   10. A source at a higher revision than the newer target loses its unknown field.
+  11. A snapshot whose source is at this build's revision, or one below it, but holds an unknown field, pasted into a newer project: the field is left out (`prepare-paste.test.ts` only).
 - **Fixtures to update in the RED step:** the copy now carries `source`, so these exact comparisons expect it: `editor/plan/selection-key-actions-clipboard.test.ts:47`, `editor/plan/selection-key-actions-cut.test.ts:56`, `editor/plan/use-selection-keyboard-clipboard.test.ts:44` (three key cases) and `:87` (the cut). `buildClipboardSnapshot` itself stays as it is, so the tests in `core/clipboard/` do not change.
 - **Implementer may touch:** `core/clipboard/clipboard.ts` (the type and the read of `source`), new `core/clipboard/prepare-paste.ts`, `core/repairs/undefined-fields.ts` (export the key rule), `core/format/codec/revision.ts` and `core/format/codec/encode-document.ts` (one shared function for the maximum), `core/index.ts`, `editor/plan/selection-key-actions.ts`.
 - **GREEN approach:** put the entities on the one floor of an otherwise empty project, run `removeFromKnownObjects` with the rule of the `undefined-fields` repair, and check the result with `checkCurrentSchema`. The check is tolerant when the rule above keeps unknown fields, and strict otherwise. The probe project holds nothing of the target, so a fault of the target does not refuse a paste.

@@ -86,10 +86,13 @@ name. The first registry migration would have skipped every project made before 
    project can hold a lower one or none, because a save stamps only the bytes it writes. A
    clipboard text without them counts as one whose revision is not known.
 7. A paste keeps fields that this build does not know only when three things hold: the revision of
-   the source is known, the project that receives them is at that revision or a higher one, and it is
-   above this build's own revision. The revision of the receiving project is also the one that a save
-   would write. ADR-0178 allows unknown fields only above the build's revision; at or below it, the
-   next open refuses them. Copying within one newer project therefore loses nothing.
+   the source is known, it is above this build's own revision, and the project that receives the
+   fields is at the source's revision or a higher one. The revision of the receiving project is also
+   the one that a save would write. ADR-0178 allows unknown fields only above the build's revision;
+   at or below it, the next open refuses them. A copy that names this build's revision or a lower one
+   cannot have got such a field from the format, so the field is left out even when the receiving
+   project is newer: the build that knows that project's revision would refuse it. A project at this
+   build's own revision never takes one, and copying within one newer project loses nothing.
 8. Otherwise the paste leaves those fields out and says so in one sentence (default). Refusing the
    paste would cost the user the whole wall for a field that this build cannot show. Data under
    `extensions` is always kept.
