@@ -262,7 +262,9 @@ set again while that wall or bay stays selected. A person who clicks a wall on a
 tries brick and then clapboard changes the story both times, although the first choice has
 already clad the story. A new target comes with a click on a face in 3D, with a wall or bay that
 becomes the selection, or with a choice in the inspector ("Wall face", the facet of a bay, or
-"Applies to"). Undo, redo, and removing a cladding do not set it.
+"Applies to"). Undo, redo, and removing a cladding do not set it, with one exception: when a room
+beside the selected wall comes or goes and the "Wall face" switch loses the active option, the
+section makes active the surface of the option that this side has now.
 
 Sides are read left before right. The floor id of the story ref comes from the scene node of the
 wall. A wall or bay with an outdoor face owns the story ref of its story at a selection change in

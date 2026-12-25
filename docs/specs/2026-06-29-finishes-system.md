@@ -760,7 +760,10 @@ must not get an entry of its own. A new target comes only with a click on a face
 wall or bay that becomes the selection, or with a choice in the inspector ("Wall face", the facet
 of a bay, or "Applies to"). A wall that is selected again after the selection was empty or held
 several becomes the selection anew. Undo, redo, and removing a cladding do not set the target,
-even when the story is bare again. "Applies to" shows what the next choice changes.
+even when the story is bare again. There is one exception. When a room beside the selected wall
+comes or goes, by an undo for example, the "Wall face" switch can lose the option that is active.
+The section then makes active the surface of the option that this side has now. "Applies to" shows
+what the next choice changes.
 
 "Applies to" is the way back to the story. On a clad story every wall starts on "This wall".
 Choosing "This story" on any wall or bay with an outdoor face makes the story the target, and
