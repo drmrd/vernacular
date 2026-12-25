@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClipboardStore } from '../../bridge'
-import { WALL_NODE_PREFIX, addFloor } from '../../core'
+import {
+  CURRENT_SCHEMA_REVISION,
+  CURRENT_SCHEMA_VERSION,
+  WALL_NODE_PREFIX,
+  addFloor,
+} from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import {
   buildEditorWithoutFloor,
@@ -44,7 +49,12 @@ describe('copying and pasting through the selection key action', () => {
 
     const { clipboard } = pressOn(editor, 'c')
 
-    expect(clipboard.read()).toEqual({ walls: [firstWall(editor)], openings: [], dimensions: [] })
+    expect(clipboard.read()).toEqual({
+      walls: [firstWall(editor)],
+      openings: [],
+      dimensions: [],
+      source: { schemaVersion: CURRENT_SCHEMA_VERSION, schemaRevision: CURRENT_SCHEMA_REVISION },
+    })
   })
 
   it('dispatches one paste and selects the pasted wall, opening, and dimension', async () => {

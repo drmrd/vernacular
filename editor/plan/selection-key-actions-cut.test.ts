@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClipboardStore } from '../../bridge'
 import {
+  CURRENT_SCHEMA_REVISION,
+  CURRENT_SCHEMA_VERSION,
   WALL_NODE_PREFIX,
   addFloor,
   addRoofs,
@@ -53,7 +55,12 @@ describe('cutting a selection through the element remove command', () => {
 
     const { clipboard } = cut(editor)
 
-    expect(clipboard.read()).toEqual({ walls, openings, dimensions })
+    expect(clipboard.read()).toEqual({
+      walls,
+      openings,
+      dimensions,
+      source: { schemaVersion: CURRENT_SCHEMA_VERSION, schemaRevision: CURRENT_SCHEMA_REVISION },
+    })
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(dispatch).toHaveBeenCalledWith(
       removeElements(
