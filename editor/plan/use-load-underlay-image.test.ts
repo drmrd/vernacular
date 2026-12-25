@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { loadImageFile } from './use-load-underlay-image'
-import type { AssetReference, DispatchOutcome } from '../../core'
+import type { AssetReference, DispatchOutcome, Underlay } from '../../core'
 import { rejectedOutcome, SETTLED_OUTCOME } from './rejected-outcome-test-support'
 import type { AssetCache, EditorSession } from '../../bridge'
 
@@ -24,24 +24,47 @@ function pickedImage(): File {
 interface LoadSetup {
   outcome?: (command: unknown) => DispatchOutcome
   put?: AssetCache['put']
+  has?: AssetCache['has']
+}
+
+interface PlaceCommand {
+  params: { underlay: Underlay }
+}
+
+// Holds what was put, as the browser's asset store does, so a failed put leaves
+// nothing behind.
+function assetStore({ put, has }: LoadSetup): AssetCache {
+  const stored = new Set<string>()
+  return {
+    has: has ?? (async (contentHash) => stored.has(contentHash)),
+    get: async () => undefined,
+    put: async (contentHash, bytes) => {
+      await put?.(contentHash, bytes)
+      stored.add(contentHash)
+    },
+  }
 }
 
 // Sets up loading the picked image against a project holding the named floor (or
 // no floor at all when it is null). Every load shares one session, bitmap cache,
-// and asset store, as the loads in one editor do.
+// and asset store, as the loads in one editor do, and the floor keeps what each
+// accepted placement put on it.
 function imageLoader(activeFloorId: string | null, setup: LoadSetup = {}) {
-  const dispatch = vi.fn<(command: unknown) => DispatchOutcome>(
-    setup.outcome ?? (() => SETTLED_OUTCOME),
-  )
+  const underlays: Underlay[] = []
+  const answer = setup.outcome ?? (() => SETTLED_OUTCOME)
+  const dispatch = vi.fn((command: unknown) => {
+    const outcome = answer(command)
+    if (outcome === SETTLED_OUTCOME) underlays.push((command as PlaceCommand).params.underlay)
+    return outcome
+  })
   const notify = vi.fn()
-  const floors = activeFloorId === null ? [] : [{ id: activeFloorId }]
+  const floors = activeFloorId === null ? [] : [{ id: activeFloorId, underlays }]
   const session = { dispatch, getProject: () => ({ floors }) } as unknown as EditorSession
-  const put = setup.put ?? vi.fn().mockResolvedValue(undefined)
-  const assets = { put } as unknown as AssetCache
+  const assets = assetStore(setup)
   const cache = new Map<string, ImageBitmap>()
   const load = () => loadImageFile(pickedImage(), { session, cache, assets, activeFloorId, notify })
 
-  return { load, dispatch, notify }
+  return { load, dispatch, notify, underlays, cache }
 }
 
 // Loads one picked image and hands back the two effects a user can observe: what
@@ -59,6 +82,11 @@ function fullStorageError(): DOMException {
 // Stands in for the browser's raster decoder, which jsdom does not provide.
 function stubDecoder(decode: ReturnType<typeof vi.fn>) {
   vi.stubGlobal('createImageBitmap', decode)
+}
+
+// A put that finds the storage full once and works from then on.
+function putThatFailsOnce() {
+  return vi.fn().mockRejectedValueOnce(fullStorageError()).mockResolvedValue(undefined)
 }
 
 function refusedPlacement(): DispatchOutcome {
@@ -114,7 +142,8 @@ describe('loadImageFile', () => {
   })
 })
 
-describe('loadImageFile when the image cannot be stored', () => {
+// A decoder that works and a silent error log, for the loads whose storage fails.
+function stubForStorageFailures() {
   beforeEach(() => {
     stubDecoder(vi.fn().mockResolvedValue(DECODED_SIZE))
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -124,6 +153,10 @@ describe('loadImageFile when the image cannot be stored', () => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
+}
+
+describe('loadImageFile when the image cannot be stored', () => {
+  stubForStorageFailures()
 
   it('places the underlay and tells the user once that it will be missing after a reload', async () => {
     const error = fullStorageError()
@@ -137,12 +170,13 @@ describe('loadImageFile when the image cannot be stored', () => {
   })
 
   it('stores the bytes with no further notice when the same image is loaded again', async () => {
-    const put = vi.fn().mockRejectedValueOnce(fullStorageError()).mockResolvedValue(undefined)
-    const { load, notify } = imageLoader(FLOOR_ID, { put })
+    const put = putThatFailsOnce()
+    const { load, dispatch, notify } = imageLoader(FLOOR_ID, { put })
 
     await load()
     await load()
 
+    expect(dispatch).toHaveBeenCalledTimes(1)
     expect(put).toHaveBeenCalledTimes(2)
     expect(put).toHaveBeenLastCalledWith(expect.stringMatching(SHA256_HEX), IMAGE_BYTES)
     expect(notify.mock.calls).toEqual([[NOT_STORED_NOTICE]])
@@ -154,5 +188,60 @@ describe('loadImageFile when the image cannot be stored', () => {
     const { notify } = await loadPickedImage(FLOOR_ID, { put, outcome: refusedPlacement })
 
     expect(notify.mock.calls).toEqual([[`Floor ${FLOOR_ID} does not exist`]])
+  })
+})
+
+describe('loadImageFile when an image on the floor is loaded again', () => {
+  stubForStorageFailures()
+
+  it('tells the user again, and places no second copy, when the bytes still cannot be stored', async () => {
+    const put = vi.fn().mockRejectedValue(fullStorageError())
+    const { load, dispatch, notify } = imageLoader(FLOOR_ID, { put })
+
+    await load()
+    await load()
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(notify.mock.calls).toEqual([[NOT_STORED_NOTICE], [NOT_STORED_NOTICE]])
+  })
+
+  it('places a second copy of an image that is already stored', async () => {
+    const { load, dispatch, notify } = imageLoader(FLOOR_ID)
+
+    await load()
+    await load()
+
+    expect(dispatch).toHaveBeenCalledTimes(2)
+    expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('places it again when the editor no longer holds its bitmap, so that it is drawn', async () => {
+    const { load, dispatch, cache } = imageLoader(FLOOR_ID, { put: putThatFailsOnce() })
+
+    await load()
+    cache.clear()
+    await load()
+
+    expect(dispatch).toHaveBeenCalledTimes(2)
+  })
+
+  it('places it again when the floor no longer holds the first copy', async () => {
+    const { load, dispatch, underlays } = imageLoader(FLOOR_ID, { put: putThatFailsOnce() })
+
+    await load()
+    underlays.length = 0
+    await load()
+
+    expect(dispatch).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows no notice when the store cannot tell whether it holds the image', async () => {
+    const has = vi.fn().mockRejectedValue(new Error('the store did not answer'))
+    const { load, notify } = imageLoader(FLOOR_ID, { has })
+
+    await load()
+    await load()
+
+    expect(notify).not.toHaveBeenCalled()
   })
 })
