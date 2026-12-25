@@ -65,11 +65,30 @@ function edgesWithAChosenKind(outline: readonly PorchEdge[]): PorchEdge[] {
   return outline.filter((edge, index) => porchRoofEdge(edge).kind !== starting[index]?.roofEdge)
 }
 
+/** The edges, with the kind of each kept edge on every open edge of its roof side. */
+function withKindsKeptByRoofSide(
+  edges: readonly PorchEdge[],
+  kept: readonly PorchEdge[],
+): PorchEdge[] {
+  const roofSides = openEdgesByRoofSide(porchRoofPieces(edges))
+  return edges.map((edge) => {
+    const roofSide = roofSides.find((side) => side.some(({ id }) => id === edge.id))
+    const keptEdge = kept.find(({ id }) => roofSide?.some((sideEdge) => sideEdge.id === id))
+    return keptEdge === undefined ? edge : { ...edge, roofEdge: porchRoofEdge(keptEdge).kind }
+  })
+}
+
+function hasEave(outline: readonly PorchEdge[]): boolean {
+  return outline.some((edge) => porchRoofEdge(edge).kind === 'eave')
+}
+
 /**
  * The joined outline of a porch and an arm. When the porch had a shed roof, each open edge takes
  * the kind that a new shed porch starts with, but for an edge that lies on the line of an old one
- * whose kind the user had changed, or that is that old one moved with its id (ADR-0323). The edges
- * of any other porch, and a joined outline with no open edge to give an eave to, stay as they are.
+ * whose kind the user had changed, or that is that old one moved with its id. Such an edge keeps its
+ * kind and gives it to its whole roof side. When no eave is left, the joined outline stays as it is,
+ * or takes the starting kinds when it has no eave either (ADR-0323). The edges of any other porch,
+ * and a joined outline with no open edge to give an eave to, stay as they are.
  */
 export function withShedRoofEdgeKindsKept(
   previous: readonly PorchEdge[],
@@ -77,12 +96,12 @@ export function withShedRoofEdgeKindsKept(
 ): PorchEdge[] {
   if (!readsAsShed(previous) || joined.every(({ kind }) => kind === 'attached')) return joined
   const chosen = edgesWithAChosenKind(previous)
-  const starting = withStartingRoofEdgeKinds(joined, 'shed')
-  return joined.map((edge, index) => {
+  const kept = joined.filter((edge) => {
     const side = stretchOf(joined, edge)
-    const isKept =
-      edge.kind === 'attached' ||
-      chosen.some((old) => old.id === edge.id || liesAlong(side, stretchOf(previous, old)))
-    return isKept ? edge : (starting[index] ?? edge)
+    return chosen.some((old) => old.id === edge.id || liesAlong(side, stretchOf(previous, old)))
   })
+  const starting = withStartingRoofEdgeKinds(joined, 'shed').map((edge, index) =>
+    edge.kind === 'attached' ? (joined[index] ?? edge) : edge,
+  )
+  return [withKindsKeptByRoofSide(starting, kept), joined].find(hasEave) ?? starting
 }
