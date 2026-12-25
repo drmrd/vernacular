@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { DirectoryAssetCache } from '../directory-asset-cache'
 import { spanDirectories } from './spanning-directory'
 import { bytes, holding, namesUnder, twoStores } from './spanning-directory-test-support'
 
@@ -25,6 +26,19 @@ describe('spanDirectories: the assets of the two stores', () => {
     expect(await span.readFile(ASSET)).toEqual(bytes(2, 2))
     expect(await span.byteLengthOf(ASSET)).toBe(2)
     expect(await span.modifiedAt(ASSET)).toBe(OTHER_TIME)
+  })
+
+  // A size question to IndexedDB, the other store of the application, reads the whole file.
+  it('asks the other store one time whether it holds an asset, and reads no file', async () => {
+    const { primary, other, span } = await twoStores([], [[ASSET, 2, 2]])
+    const sizes = vi.spyOn(other, 'byteLengthOf')
+    const reads = [vi.spyOn(primary, 'readFile'), vi.spyOn(other, 'readFile')]
+
+    const held = await new DirectoryAssetCache(span).has('aa')
+
+    expect(held).toBe(true)
+    expect(sizes).toHaveBeenCalledTimes(1)
+    for (const read of reads) expect(read).not.toHaveBeenCalled()
   })
 
   it('takes an asset that both stores hold from the primary', async () => {
