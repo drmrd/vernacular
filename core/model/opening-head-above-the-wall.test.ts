@@ -60,6 +60,12 @@ describe('whether the head of an opening is above the wall', () => {
       wall: DOOR_HEAD_MM - LENGTH_TOLERANCE_MM / 2,
       above: false,
     },
+    {
+      what: 'a head above it by twice the length tolerance',
+      opening: door(),
+      wall: DOOR_HEAD_MM - 2 * LENGTH_TOLERANCE_MM,
+      above: true,
+    },
     { what: 'a head 1 mm above it', opening: door(), wall: DOOR_HEAD_MM - 1, above: true },
     {
       what: 'a sill and a height that pass it together',
