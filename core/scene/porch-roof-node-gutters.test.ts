@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createElementKindRegistry } from '../elements/element-kind'
-import type { Porch, PorchEdge } from '../model/porch'
-import { PORCH_GUTTER, withPorchGutters } from '../porch/porch-gutter-samples-test-support'
+import {
+  PORCH_GUTTER,
+  withPorchGutters,
+  withStoredValues,
+} from '../porch/porch-gutter-samples-test-support'
 import { BOTH_WINDINGS, samplePorch } from '../porch/porch-samples-test-support'
 import {
   edgeIdsOf,
@@ -28,13 +31,6 @@ const MANSARD_PROFILE = { breaks: [{ height: 600, pitchAbove: 0.25 }] }
 const DOWN_THE_PORCH_END = { x: 0, y: -1, z: 0 }
 
 const EAVES = { south: PORCH_GUTTER, east: PORCH_GUTTER, west: PORCH_GUTTER }
-
-function withStoredValues(porch: Porch, edgeIds: string[], values: Partial<PorchEdge>): Porch {
-  const outline = porch.outline.map((edge) =>
-    edgeIds.includes(edge.id) ? { ...edge, ...values } : edge,
-  )
-  return { ...porch, outline }
-}
 
 describe.each(BOTH_WINDINGS)(
   'the roof node of a porch with box gutters on its three eaves, stored %s',
