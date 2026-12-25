@@ -19,7 +19,7 @@ interface RefusedPress {
   records: readonly object[]
 }
 
-function sameRecords(before: readonly object[], after: readonly object[]): boolean {
+export function sameRecords(before: readonly unknown[], after: readonly unknown[]): boolean {
   return before.length === after.length && before.every((record, index) => record === after[index])
 }
 
