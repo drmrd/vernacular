@@ -3,9 +3,11 @@ import { requireRule } from '../../model/require-rule'
 import { requireNoPorchIdTaken } from '../../model/taken-ids'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
-import { porchWithGutters, roofSidesOfOutline } from '../../porch/porch-gutters'
-import { withoutGutter } from '../../roof/stray-gutters'
-import { isOpenEave } from '../../porch/porch-roof'
+import {
+  porchWithGutters,
+  roofSidesOfOutline,
+  withoutStrayPorchGutters,
+} from '../../porch/porch-gutters'
 import { woundStoredPorch } from '../../porch/porch-winding'
 import {
   checkedPorch,
@@ -99,7 +101,8 @@ function replacePorchOnFloor(
 // with the same id gets its paint back. Only removing the porch cleans them.
 const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
   apply(state, params) {
-    const { outline, steps } = params
+    const { steps } = params
+    const outline = withoutStrayPorchGutters(params.outline)
     replacePorchOnFloor(state, params, (porch) =>
       steps === undefined
         ? porchWithOutline(porch, outline)
@@ -122,7 +125,7 @@ const setPorchParametersHandler: CommandHandler<Project, SetPorchParametersParam
 const setPorchRoofFormHandler: CommandHandler<Project, SetPorchRoofFormParams> = {
   apply(state, params) {
     replacePorchOnFloor(state, params, (porch) =>
-      porchWithOutline({ ...porch, roof: params.roof }, params.outline),
+      porchWithOutline({ ...porch, roof: params.roof }, withoutStrayPorchGutters(params.outline)),
     )
   },
 }
@@ -143,13 +146,6 @@ function checkGuttersOfSides(porch: Porch, gutters: SetPorchRoofGuttersParams['g
   }
 }
 
-function withoutStrayGutters(porch: Porch): Porch {
-  return {
-    ...porch,
-    outline: porch.outline.map((edge) => (isOpenEave(edge) ? edge : withoutGutter(edge))),
-  }
-}
-
 // Stray gutters go after the write, which also gives the gutter to a later edge of the side that is
 // no eave.
 const setPorchRoofGuttersHandler: CommandHandler<Project, SetPorchRoofGuttersParams> = {
@@ -162,7 +158,8 @@ const setPorchRoofGuttersHandler: CommandHandler<Project, SetPorchRoofGuttersPar
         'A set-porch-roof-gutters command needs a roof side',
       )
       checkGuttersOfSides(porch, gutters)
-      return checkedPorch(withoutStrayGutters(porchWithGutters(porch, gutters)))
+      const updated = porchWithGutters(porch, gutters)
+      return checkedPorch({ ...updated, outline: withoutStrayPorchGutters(updated.outline) })
     })
   },
 }
