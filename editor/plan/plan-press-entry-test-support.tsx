@@ -17,6 +17,7 @@ import {
   createFloor,
   createFurnitureInstance,
   createWall,
+  type Chimney,
   type FurnitureInstance,
   type Opening,
   type Point,
@@ -42,6 +43,7 @@ const WALL_LENGTH_MM = 8000
 export interface Story {
   readonly furniture?: FurnitureInstance[]
   readonly openings?: Opening[]
+  readonly chimneys?: Chimney[]
 }
 
 export function pieceAt(id: string, name: string, position: Point): FurnitureInstance {
@@ -54,7 +56,7 @@ export function pieceAt(id: string, name: string, position: Point): FurnitureIns
   })
 }
 
-function inventedProject({ furniture = [], openings = [] }: Story): Project {
+function inventedProject({ furniture = [], openings = [], chimneys }: Story): Project {
   const project = createEmptyProject({
     name: 'Sample plan',
     period: 'modern',
@@ -64,6 +66,7 @@ function inventedProject({ furniture = [], openings = [] }: Story): Project {
   const wall = createWall({ x: 0, y: 0 }, { x: WALL_LENGTH_MM, y: 0 }, { id: WALL_ID })
   const floor = createFloor('Ground', { id: GROUND, walls: [wall] })
   project.floors = [{ ...floor, furniture, openings }]
+  if (chimneys !== undefined) project.chimneys = chimneys
   return project
 }
 
@@ -119,6 +122,8 @@ export function mountPlanWithInspector(story: Story = {}) {
     field,
     pieces: () => floor().furniture,
     openings: () => floor().openings,
+    walls: () => floor().walls,
+    selectedIds: () => [...selection.getSelectedIds()],
     select: (entityId: string) => act(() => selection.select(elementRefOf(entityId))),
     undo: () => act(() => void session.undo()),
     /** Types `text` over the content of a field and leaves the focus there, with no Enter. */
