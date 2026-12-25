@@ -56,6 +56,15 @@ function withThickerSouthWall(project: Project): Project {
   }
 }
 
+/** The project with a second, shorter wall that runs on from the pulled back east wall to the join. */
+function withEastSideClosed(project: Project): Project {
+  const closing = createWall(PULLED_BACK, JOIN, { id: 'wall-east-closing', thickness: 200 })
+  return {
+    ...project,
+    floors: project.floors.map((floor) => ({ ...floor, walls: [...floor.walls, closing] })),
+  }
+}
+
 /** The plan points where the gable wall under an edge ends toward the top corner. */
 function topEndOf(node: RoofSceneNode | undefined, edgeId: string): string[] {
   const gable = node?.gableWalls.find((wall) => wall.edgeId === edgeId)
@@ -91,5 +100,21 @@ describe('the roof node after a wall that stands under no gable edge changes', (
 
     expect(first?.gableWalls).toHaveLength(2)
     expect(second).toBe(first)
+  })
+})
+
+describe('the roof node after a shorter wall closes the side below a gable edge up to the corner', () => {
+  it('is new, with gable walls that end where the walls below now join', () => {
+    const derive = createSceneGraphDeriver()
+    const project = projectWithEastWallTo(PULLED_BACK)
+    const [first] = nodesOf(derive(project), roofKind)
+
+    const [second] = nodesOf(derive(withEastSideClosed(project)), roofKind)
+
+    expect(second).not.toBe(first)
+    expect(topEndOf(first, 'east')).toEqual(['1000,6000', '803,5967'])
+    expect(topEndOf(first, 'west')).toEqual(['1000,6000', '1197,5967'])
+    expect(topEndOf(second, 'east')).toEqual(['1099,5408', '901,5375'])
+    expect(topEndOf(second, 'west')).toEqual(['1099,5375', '901,5408'])
   })
 })

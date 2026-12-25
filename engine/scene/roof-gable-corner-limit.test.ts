@@ -127,12 +127,25 @@ const wallsInside = (layout: WallLayout = {}): Wall[] =>
 const sharpOn = (walls: Wall[]): RoofSceneNode =>
   roofSceneNode(SHARP_SHED, createFloor('Ground', { id: 'f1', elevation: 0, walls }))
 
+/** The joined walls with the east side drawn as two walls in line, the shorter one at the apex. */
+function wallsWithEastSideInTwo(): Wall[] {
+  const [south, east, west] = wallsInside({ joined: true })
+  const { start, end } = east!
+  const split = { x: start.x + 0.6 * (end.x - start.x), y: start.y + 0.6 * (end.y - start.y) }
+  const longer = { ...east!, end: split }
+  const atApex = { ...east!, id: 'wall-east-at-apex', start: split }
+  return [south!, longer, atApex, west!]
+}
+
 const APEX: Point = { x: 1000, y: 6000 }
 const SHARP_FACES = facesAt(['east', 'west'], APEX)
 
 describe('two gable walls past the miter limit over walls inside the outline', () => {
-  it('end where the walls below end, at the crossing of their center lines', () => {
-    const node = sharpOn(wallsInside({ joined: true }))
+  it.each<[string, () => Wall[]]>([
+    ['each side is one wall', () => wallsInside({ joined: true })],
+    ['one side is two walls in line and the shorter one joins', wallsWithEastSideInTwo],
+  ])('end where the walls below end, at their center line crossing, when %s', (_case, walls) => {
+    const node = sharpOn(walls())
     const triangles = drawn(node)
 
     expect(SHARP_FACES.map((face) => endOfFace(triangles, node, face))).toEqual([
