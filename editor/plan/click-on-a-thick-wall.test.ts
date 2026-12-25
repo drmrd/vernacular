@@ -126,6 +126,26 @@ describe('a click past the end of a thick wall', () => {
   })
 })
 
+/** A second thick wall that goes on where the first one ends. */
+const nextInLine = wall('b', [at(4000, 0), at(8000, 0)])
+
+/** A partition across the start of the thick wall along the x axis. */
+const partition = wall('p', [at(0, -3000), at(0, 3000)], { thickness: PARTITION_MM })
+
+describe('a click on one wall where the end of another reaches', () => {
+  it('takes the wall under the pointer over the next wall in line', () => {
+    const graph = sceneGraph({ walls: [alongX(), nextInLine] })
+
+    expect(clickedOn(graph, at(3800, 0))).toEqual(WALL_A)
+  })
+
+  it('takes a partition over a later thick wall that ends on it', () => {
+    const graph = sceneGraph({ walls: [partition, alongX()] })
+
+    expect(clickedOn(graph, at(-30, 250))).toEqual({ kind: 'wall', id: 'p' })
+  })
+})
+
 describe('a door in a thick wall', () => {
   const graph = sceneGraph({ walls: [alongX()], openings: [door] })
 
@@ -149,6 +169,16 @@ describe('placing an opening on a thick wall', () => {
       floorId: 'g',
       hostWallId: 'a',
       position: 2000,
+    })
+  })
+
+  it('takes the wall under the pointer near its joint with the next wall in line', () => {
+    const graph = sceneGraph({ walls: [alongX(), nextInLine] })
+
+    expect(placeOpeningTarget(graph, at(3800, 0), DEFAULT_HIT_TOLERANCE_MM)).toEqual({
+      floorId: 'g',
+      hostWallId: 'a',
+      position: 3800,
     })
   })
 })

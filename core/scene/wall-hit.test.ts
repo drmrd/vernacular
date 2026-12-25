@@ -90,25 +90,25 @@ describe('wallHit', () => {
   })
 
   it('reaches half a thickness past either end at the corners of the body', () => {
-    expect(wallHit.hitTest(level, { x: 4090, y: 90 }, TOLERANCE)).toBe(0)
-    expect(wallHit.hitTest(level, { x: -90, y: -90 }, TOLERANCE)).toBe(0)
+    expect(wallHit.hitTest(level, { x: 4090, y: 90 }, TOLERANCE)).toBeCloseTo(90, 6)
+    expect(wallHit.hitTest(level, { x: -90, y: -90 }, TOLERANCE)).toBeCloseTo(90, 6)
   })
 
   it('measures from the path end beyond the body, not from the line it lies on', () => {
-    expect(wallHit.hitTest(level, { x: 4130, y: 0 }, WIDE_TOLERANCE)).toBeCloseTo(30, 6)
-    expect(wallHit.hitTest(level, { x: -130, y: 0 }, WIDE_TOLERANCE)).toBeCloseTo(30, 6)
+    expect(wallHit.hitTest(level, { x: 4130, y: 0 }, WIDE_TOLERANCE)).toBeCloseTo(130, 6)
+    expect(wallHit.hitTest(level, { x: -130, y: 0 }, WIDE_TOLERANCE)).toBeCloseTo(130, 6)
   })
 
-  it('reaches half a thickness past either end, not along the line the wall lies on', () => {
-    expect(wallHit.hitTest(level, { x: 4100, y: 0 }, TOLERANCE)).toBe(0)
-    expect(wallHit.hitTest(level, { x: -100, y: 0 }, TOLERANCE)).toBe(0)
+  it('reaches half a thickness past either end, at the distance past that end', () => {
+    expect(wallHit.hitTest(level, { x: 4100, y: 0 }, TOLERANCE)).toBeCloseTo(100, 6)
+    expect(wallHit.hitTest(level, { x: -100, y: 0 }, TOLERANCE)).toBeCloseTo(100, 6)
     expect(wallHit.hitTest(level, { x: 4110, y: 0 }, TOLERANCE)).toBeNull()
     expect(wallHit.hitTest(slanted, { x: 400, y: 200 }, TOLERANCE)).toBeNull()
   })
 
-  it('measures past the end of a thin wall from its body', () => {
-    expect(wallHit.hitTest(thin, { x: 4040, y: 0 }, TOLERANCE)).toBeCloseTo(10, 6)
-    expect(wallHit.hitTest(thin, { x: -40, y: 0 }, TOLERANCE)).toBeCloseTo(10, 6)
+  it('measures past the end of a thin wall from its body, without what the end adds', () => {
+    expect(wallHit.hitTest(thin, { x: 4040, y: 0 }, TOLERANCE)).toBeCloseTo(40, 6)
+    expect(wallHit.hitTest(thin, { x: -40, y: 0 }, TOLERANCE)).toBeCloseTo(40, 6)
     expect(wallHit.hitTest(thin, { x: 4051, y: 0 }, TOLERANCE)).toBeNull()
     expect(wallHit.hitTest(thin, { x: 4040, y: 35 }, TOLERANCE)).toBeNull()
   })
