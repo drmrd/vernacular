@@ -81,6 +81,19 @@ describe('roofShapeOf a roof without a profile', () => {
   })
 })
 
+describe('roofShapeOf a roof with one end that joins another roof', () => {
+  const joinedWest: ReadonlySet<string> = new Set(['west'])
+
+  it('reads a gable on the free end as a gable, and as a gambrel with a profile', () => {
+    expect(roofShapeOf(sampleRoof({ east: 'gable' }), joinedWest)).toBe('gable')
+    expect(roofShapeOf(profiled({ east: 'gable' }), joinedWest)).toBe('gambrel')
+  })
+
+  it('still reads four eaves with a profile as a mansard', () => {
+    expect(roofShapeOf(profiled(HIP_KINDS), joinedWest)).toBe('mansard')
+  })
+})
+
 describe('roofFormOf the outline of a roof with a profile', () => {
   it('is unchanged by the profile, so the edge-kind rules keep reading hip and gable', () => {
     expect(roofFormOf(mansardRoof().outline)).toBe('hip')
