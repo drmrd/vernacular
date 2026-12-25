@@ -12,7 +12,7 @@ import {
 import { porchResized } from './porch-handles'
 import { SAMPLE_SUPPORTS } from './porch-inside-corner-samples-test-support'
 import { turned } from './porch-outline-carried-over-test-support'
-import { stepsAfterResize } from './porch-resized-steps'
+import { stepsAfterResize, type PorchResize } from './porch-resized-steps'
 import { clockwiseForm } from './porch-samples-test-support'
 import { stepsFittedTo } from './porch-steps-fit'
 
@@ -21,13 +21,29 @@ const EAST_FRONT_LEVEL_WITH_BAY: Point = { x: 8000, y: -4400 }
 const BAY_FRONT_SHALLOWER: Point = { x: 4500, y: -3900 }
 const BAY_FRONT_DEEPER: Point = { x: 4500, y: -4900 }
 
-/** The porch with the outline and the flights that a drag of one edge handle gives it. */
-function dragged(porch: Porch, edgeId: string, point: Point): Porch {
-  const handle = { kind: 'edge', edgeId } as const
+/** The porch with the outline and the flights that a drag of one handle gives it. */
+function draggedBy(porch: Porch, handle: PorchResize['handle'], point: Point): Porch {
   const outline = porchResized(porch, handle, point)
-  if (outline === undefined) throw new Error(`The drag of ${edgeId} was refused`)
+  if (outline === undefined) throw new Error(`The drag of ${handle.edgeId} was refused`)
   return { ...porch, outline, steps: stepsAfterResize(porch, { handle, point, outline }) }
 }
+
+const dragged = (porch: Porch, edgeId: string, point: Point): Porch =>
+  draggedBy(porch, { kind: 'edge', edgeId }, point)
+
+/** The porch after a drag of the corner handle that stands at `corner`. */
+function draggedCorner(porch: Porch, corner: Point, point: Point): Porch {
+  const edge = porch.outline.find(({ start }) => start.x === corner.x && start.y === corner.y)
+  if (edge === undefined) throw new Error(`No corner at ${corner.x}, ${corner.y}`)
+  return draggedBy(porch, { kind: 'corner', edgeId: edge.id }, point)
+}
+
+const BAY_FRONT_WEST_CORNER: Point = { x: 3000, y: -4400 }
+/** Both fold the bay front away and leave only 1000 mm or 100 mm of it before the merge. */
+const CORNER_FOLDS: readonly Point[] = [
+  { x: 5000, y: -2400 },
+  { x: 5900, y: -2400 },
+]
 
 /** Where the flights of the front lie along the line the folded bay front leaves them on. */
 const FRONT_CENTERS: readonly [string, Point][] = [
@@ -138,6 +154,38 @@ describe('stepsAfterResize of a drag that folds an entry bay flat', () => {
     const porch = variantOf(foldedBayPorch(), { map, reversed })
 
     const after = dragged(porch, 'bay-front', map(BAY_FRONT_FLAT))
+
+    expect(flightPlaces(after)).toEqual(
+      FRONT_CENTERS.map(([id, center]) => flightPlace(id, map(center))),
+    )
+  })
+})
+
+describe('stepsAfterResize of a corner drag that folds an entry bay flat', () => {
+  it.each(CORNER_FOLDS)('keeps every flight of the front whole with the corner at x = $x', (to) => {
+    const after = draggedCorner(foldedBayPorch(), BAY_FRONT_WEST_CORNER, to)
+
+    expect(flightPlaces(after)).toEqual(
+      FRONT_CENTERS.map(([id, center]) => flightPlace(id, center)),
+    )
+  })
+
+  it('keeps both flights of the bay front, for which the merged edge has room', () => {
+    const second = { ...bayFlight('bay-front', 2100), id: 'bay-front-steps-second' }
+    const porch = foldedBayPorch([bayFlight('bay-front', 700), second])
+
+    const after = draggedCorner(porch, BAY_FRONT_WEST_CORNER, { x: 5000, y: -2400 })
+
+    expect(flightPlaces(after)).toEqual([
+      flightPlace('bay-front-steps', { x: 3700, y: -2400 }),
+      flightPlace('bay-front-steps-second', { x: 5100, y: -2400 }),
+    ])
+  })
+
+  it.each(VARIANTS)('keeps the same places on a porch $form', ({ map, reversed }) => {
+    const porch = variantOf(foldedBayPorch(), { map, reversed })
+
+    const after = draggedCorner(porch, map(BAY_FRONT_WEST_CORNER), map({ x: 5000, y: -2400 }))
 
     expect(flightPlaces(after)).toEqual(
       FRONT_CENTERS.map(([id, center]) => flightPlace(id, map(center))),
