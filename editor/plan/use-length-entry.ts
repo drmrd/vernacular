@@ -1,6 +1,6 @@
 import { useState, type InputHTMLAttributes } from 'react'
 import { parseLength, type AssumedUnit, type UnitSystem } from '../../core'
-import { isComposingKey } from '../design-system'
+import { answerEntryKey } from '../design-system'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
 import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import { commitRefusal, rejectionMessage, type CommitOutcome } from './rejection-message'
@@ -166,7 +166,7 @@ function useLiveLengthEntry(
   })
 }
 
-// The handlers of a field that commits its entry on Enter and on blur.
+// The handlers of a field that commits its entry on Enter and on blur, and drops it on Escape.
 function committingHandlers(entry: TextInUnit): LengthEntry['inputHandlers'] {
   const { text, entryUnit, edited, exactMm, setError, settle, commitMm, clearValue } = entry
   const commit = (): void => {
@@ -178,12 +178,7 @@ function committingHandlers(entry: TextInUnit): LengthEntry['inputHandlers'] {
   }
   return {
     onChange: (event) => entry.typeText(event.currentTarget.value),
-    onKeyDown: (event) => {
-      // A key inside a text composition belongs to the input method.
-      if (isComposingKey(event)) return
-      if (event.key === 'Enter') commit()
-      if (event.key === 'Escape') entry.showStored()
-    },
+    onKeyDown: (event) => answerEntryKey(event, { enter: commit, escape: entry.showStored }),
     onBlur: () => {
       if (edited) commit()
       settle()

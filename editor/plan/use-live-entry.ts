@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
-import { isComposingKey } from '../design-system'
+import { answerEntryKey } from '../design-system'
 import { commitRefusal, type CommitOutcome } from './rejection-message'
 import type { LiveEdit } from './use-live-edit'
 
@@ -224,12 +224,7 @@ export function useLiveEntry(options: LiveEntryOptions): LiveEntry {
     },
     onCompositionStart: () => setComposing(true),
     onCompositionEnd: () => setComposing(false),
-    onKeyDown: (event) => {
-      // A key inside a text composition belongs to the input method.
-      if (isComposingKey(event)) return
-      if (event.key === 'Enter') enter()
-      if (event.key === 'Escape') escape()
-    },
+    onKeyDown: (event) => answerEntryKey(event, { enter, escape }),
     onBlur: leave,
   }
   return {

@@ -57,16 +57,13 @@ function LocationRefusal({ message }: { message: string }) {
   )
 }
 
-function draftProps({ text, error, typeText }: CoordinateDraft) {
-  return { text, error, onType: typeText }
-}
-
 /**
  * Latitude and longitude are one value of the site, so they are sent together, once both can be
  * read. Until then the edits stay pending, and leaving either field judges its text again. Typing
- * both back to their stored text ends the edits.
+ * both back to their stored text ends the edits. Escape gives its own field the stored text back
+ * and clears the refusal of the pair; the edit of the other field stays pending.
  */
-function LocationFields({ site, dispatch }: SiteFieldProps) {
+function useLocationEntry({ site, dispatch }: SiteFieldProps) {
   const latitude = useCoordinateDraft(site.latLong?.latitude)
   const longitude = useCoordinateDraft(site.latLong?.longitude)
   const [refusal, setRefusal] = useState<string | null>(null)
@@ -91,7 +88,9 @@ function LocationFields({ site, dispatch }: SiteFieldProps) {
     dispatch(setSiteLocation(location))
   }
   const fieldProps = (field: CoordinateDraft) => ({
-    ...draftProps(field),
+    text: field.text,
+    error: field.error,
+    onType: field.typeText,
     onCommit: () => commit(field),
     onEscape: () => {
       field.endEdit()
@@ -99,10 +98,15 @@ function LocationFields({ site, dispatch }: SiteFieldProps) {
     },
   })
 
+  return { latitude: fieldProps(latitude), longitude: fieldProps(longitude), refusal }
+}
+
+function LocationFields(props: SiteFieldProps) {
+  const { latitude, longitude, refusal } = useLocationEntry(props)
   return (
     <>
-      <SiteTextField label="Latitude" {...fieldProps(latitude)} />
-      <SiteTextField label="Longitude" {...fieldProps(longitude)} />
+      <SiteTextField label="Latitude" {...latitude} />
+      <SiteTextField label="Longitude" {...longitude} />
       {refusal !== null ? <LocationRefusal message={refusal} /> : null}
     </>
   )

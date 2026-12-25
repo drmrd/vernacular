@@ -1,5 +1,5 @@
-import type { KeyboardEvent, ReactElement } from 'react'
-import { Field, isComposingKey } from '../design-system'
+import type { ReactElement } from 'react'
+import { answerEntryKey, Field } from '../design-system'
 import { useErrorUntilFollow } from '../elements/use-error-until-follow'
 import { useFollowingText } from '../elements/use-following-text'
 import { useTurnedReadOnly } from '../elements/use-turned-read-only'
@@ -113,20 +113,15 @@ function useAngleEntry(props: AngleFieldProps) {
  * last good angle stands. An entry that reads as the angle shown commits nothing
  * either: the text is rounded, so committing it would shift a finer angle (30.46
  * typed over a shown 30.46 leaves 30.456 alone). An angle that a rule refuses
- * stays in the field too, marked, with the sentence of the rule. The text follows
- * a new `rotation` unless an edit is pending, so a half-typed entry survives an
- * unrelated re-render.
+ * stays in the field too, marked, with the sentence of the rule. Escape drops an
+ * entry that is not applied, with its hint, and shows the stored angle. The text
+ * follows a new `rotation` unless an edit is pending, so a half-typed entry
+ * survives an unrelated re-render.
  */
 export function AngleField(props: AngleFieldProps): ReactElement {
   const { inputId, label = 'Angle (deg)', notice, readOnly } = props
   const entry = useAngleEntry(props)
   const errorRole = entry.error === null ? undefined : (entry.live.errorRole ?? 'alert')
-
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (isComposingKey(event)) return
-    if (event.key === 'Enter') entry.commit()
-    if (event.key === 'Escape') entry.showStored()
-  }
 
   return (
     <Field htmlFor={inputId} label={label} hint={entry.error ?? notice} hintRole={errorRole}>
@@ -137,7 +132,9 @@ export function AngleField(props: AngleFieldProps): ReactElement {
         readOnly={readOnly}
         aria-invalid={entry.error === null ? undefined : 'true'}
         onChange={(event) => entry.typeEntry(event.target.value)}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(event) =>
+          answerEntryKey(event, { enter: entry.commit, escape: entry.showStored })
+        }
         onBlur={entry.blur}
         {...entry.live.inputHandlers}
       />

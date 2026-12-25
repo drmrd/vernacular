@@ -1,5 +1,5 @@
-import { useId, type KeyboardEvent, type ReactElement } from 'react'
-import { Field, isComposingKey } from '../design-system'
+import { useId, type ReactElement } from 'react'
+import { answerEntryKey, Field } from '../design-system'
 
 export interface SiteTextFieldProps {
   label: string
@@ -18,12 +18,6 @@ export function SiteTextField(props: SiteTextFieldProps): ReactElement {
   const { label, text, error = null, onType, onCommit, onEscape } = props
   const inputId = useId()
 
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (isComposingKey(event)) return
-    if (event.key === 'Enter') onCommit()
-    if (event.key === 'Escape') onEscape()
-  }
-
   return (
     <Field htmlFor={inputId} label={label} hint={error} hintRole="alert">
       <input
@@ -32,7 +26,7 @@ export function SiteTextField(props: SiteTextFieldProps): ReactElement {
         value={text}
         aria-invalid={error === null ? undefined : 'true'}
         onChange={(event) => onType(event.target.value)}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(event) => answerEntryKey(event, { enter: onCommit, escape: onEscape })}
         onBlur={onCommit}
       />
     </Field>

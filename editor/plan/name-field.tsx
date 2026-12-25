@@ -1,5 +1,5 @@
-import type { KeyboardEvent, ReactElement } from 'react'
-import { Field, isComposingKey } from '../design-system'
+import type { ReactElement } from 'react'
+import { answerEntryKey, Field } from '../design-system'
 import { useFollowingText } from '../elements/use-following-text'
 
 export interface NameFieldProps {
@@ -20,12 +20,6 @@ export function NameField({ inputId, name, onCommit }: NameFieldProps): ReactEle
     onCommit(text)
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-    if (isComposingKey(event)) return
-    if (event.key === 'Enter') commit()
-    if (event.key === 'Escape') settleOn(name)
-  }
-
   return (
     <Field htmlFor={inputId} label="Name">
       <input
@@ -33,7 +27,9 @@ export function NameField({ inputId, name, onCommit }: NameFieldProps): ReactEle
         type="text"
         value={text}
         onChange={(event) => typeText(event.target.value)}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(event) =>
+          answerEntryKey(event, { enter: commit, escape: () => settleOn(name) })
+        }
         onBlur={commit}
       />
     </Field>
