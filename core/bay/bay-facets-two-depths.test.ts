@@ -23,6 +23,11 @@ function expectCorners(bay: Bay, corners: Corners): void {
   })
 }
 
+/** How much of the width a side at 45 degrees takes: a little over its depth in floating point. */
+function reachAt45(depth: number): number {
+  return depth / Math.tan(Math.PI / 4)
+}
+
 function expectLengths(bay: Bay, lengths: readonly number[]): void {
   const actual = facetLengths(bay)
   expect(actual).toHaveLength(lengths.length)
@@ -91,6 +96,12 @@ describe('a canted bay with two depths', () => {
     ])
     expectLengths(bay, [848.528, 1399.432, 808.29])
     expect(frontSkew(bay)).toBeCloseTo(4.098, DIGITS)
+  })
+
+  it('has a front as long as the depth difference when its sides take exactly the width', () => {
+    const width = reachAt45(600) + reachAt45(700)
+
+    expect(frontLength(southBay({ width, endDepth: 700 }))).toBeCloseTo(100, DIGITS)
   })
 
   it('has a negative front length when the sides cross before the front', () => {
