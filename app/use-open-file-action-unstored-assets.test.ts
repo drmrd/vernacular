@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, cleanup, waitFor } from '@testing-library/react'
-import { house, IMAGE, MODEL, POOL_FOLDER } from '../session/flows/import-file-test-kit'
+import { failPoolWrites, house, IMAGE, MODEL } from '../session/flows/import-file-test-kit'
 import type { TestPorts } from '../session/handle/handle-test-kit'
 import { assetEntry, projectArchive } from '../storage/zip/zip-test-kit'
 import {
@@ -23,11 +23,7 @@ afterEach(async () => {
 
 /** From now on the storage has no room for an asset. Other writes, the document included, work. */
 function fillTheStorageForAssets(ports: TestPorts): void {
-  const write = ports.root.writeFile.bind(ports.root)
-  ports.root.writeFile = (path, bytes) =>
-    path.startsWith(POOL_FOLDER)
-      ? Promise.reject(new DOMException('the storage is full', 'QuotaExceededError'))
-      : write(path, bytes)
+  failPoolWrites(ports, new DOMException('the storage is full', 'QuotaExceededError'))
 }
 
 /** A `.building` file of a project that uses a model and an image, with the assets of `carried`. */
