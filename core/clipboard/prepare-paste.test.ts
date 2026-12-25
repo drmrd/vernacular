@@ -101,6 +101,19 @@ describe('preparing a paste of fields this build does not know', () => {
     expect(prepared).toEqual({ walls: [PLAIN_WALL], droppedFields: 1 })
   })
 
+  it('keeps a source that went through the clipboard text, and the fields it vouches for', () => {
+    const source = sourceAt(NEWER_REVISION)
+    const text = serializeClipboard(snapshotOf(WALL_WITH_UNKNOWN_FIELD, source))
+
+    const read = deserializeClipboard(text)!
+
+    expect(read.source).toEqual(source)
+    expect(preparedFor(read, projectAt(NEWER_REVISION))).toEqual({
+      walls: [WALL_WITH_UNKNOWN_FIELD],
+      droppedFields: 0,
+    })
+  })
+
   it.each([
     {
       name: 'a version that is text',

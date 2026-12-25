@@ -21,7 +21,6 @@ import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { createEditorSession } from '../../session/testing'
 import {
   buildEditorWithSelectedWall,
-  firstWall,
   pressOn,
   settlePendingPaste,
   type Editor,
@@ -220,14 +219,16 @@ describe('a paste that is refused', () => {
     { name: 'a wall without an end', build: snapshotOfAWallWithoutAnEnd, sentence: NOT_VALID },
   ])('says why for $name, and changes nothing', async ({ build, sentence }) => {
     const target = buildEditorWithSelectedWall()
-    const project = target.session.getProject()
+    const before = structuredClone(target.session.getProject())
     const selected = [...target.selection.getSelectedIds()]
+    const changed = vi.fn()
+    target.session.subscribe(changed)
 
     const showRefusal = await paste(target, clipboardHolding(build()))
 
     expect(showRefusal.mock.calls).toEqual([[sentence]])
-    expect(target.session.getProject()).toBe(project)
-    expect(firstWall(target)).toBeDefined()
+    expect(changed).not.toHaveBeenCalled()
+    expect(target.session.getProject()).toEqual(before)
     expect([...target.selection.getSelectedIds()]).toEqual(selected)
   })
 })
