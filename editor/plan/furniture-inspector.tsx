@@ -19,6 +19,7 @@ import {
 } from '../../core'
 import { Field, isComposingKey, Segmented, Stack } from '../design-system'
 import { AngleField } from './angle-field'
+import { DEG_TO_RAD, storedDegrees } from './angles'
 import { LengthField } from './length-field'
 import type { CommitOutcome } from './rejection-message'
 
@@ -163,8 +164,10 @@ export function FurnitureInspector({
       />
       <AngleField
         inputId={`furniture-angle-${furniture.id}`}
-        rotation={furniture.rotation}
-        onCommit={(rotation) => dispatch(rotateFurniture(floorId, furniture.id, rotation))}
+        rotation={furniture.rotation * DEG_TO_RAD}
+        onCommit={(radians) =>
+          dispatch(rotateFurniture(floorId, furniture.id, storedDegrees(radians)))
+        }
       />
       <FootprintFields
         furniture={furniture}

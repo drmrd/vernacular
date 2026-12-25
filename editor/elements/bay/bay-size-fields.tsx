@@ -15,7 +15,7 @@ import {
 } from '../../../core'
 import { Field } from '../../design-system'
 import { AngleField, type AngleFieldProps } from '../../plan/angle-field'
-import { DEG_TO_RAD, RAD_TO_DEG } from '../../plan/angles'
+import { DEG_TO_RAD, storedDegrees } from '../../plan/angles'
 import { LengthField, type LengthFieldProps } from '../../plan/length-field'
 import type { CommitOutcome } from '../../plan/rejection-message'
 import type { PressOptions } from '../use-press-refusal'
@@ -36,9 +36,6 @@ export interface BaySizeFieldsProps {
   onPress: (changes: BayChanges, options?: PressOptions) => void
 }
 
-// Enough places to keep any angle a person types, and few enough to drop the noise of the radians.
-const STORED_DEGREE_PLACES = 9
-
 const SIDE_MEASURE = { start: 'startSide', end: 'endSide' } as const
 
 function sizeChanges({ width, depth, sideAngle, endSideAngle }: Bay): BayChanges {
@@ -54,7 +51,7 @@ type AngleFieldsProps = Pick<BaySizeFieldsProps, 'bay' | 'onChange'> & { lock: B
 function BaySideAngleFields({ bay, onChange, lock }: AngleFieldsProps): ReactElement {
   const stored = { sideAngle: angleOf(bay, 'start'), endSideAngle: angleOf(bay, 'end') }
   const typeAngle = (end: BaySideEnd) => (radians: number) => {
-    const degrees = Number((radians * RAD_TO_DEG).toFixed(STORED_DEGREE_PLACES))
+    const degrees = storedDegrees(radians)
     return onChange(lock.locked ? { sideAngle: degrees } : { ...stored, [ANGLE_KEY[end]]: degrees })
   }
   const angleField = (label: string, end: BaySideEnd): AngleFieldProps => ({
