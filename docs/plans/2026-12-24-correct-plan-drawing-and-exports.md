@@ -69,7 +69,7 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 - **RED cases:**
   1. `drawPlan` with a 6000 x 1200 room named "Hall" at scale 0.02: the texts painted are exactly `['Hall']`.
   2. The same room at 0.08: name and area.
-  3. A sweep over scales 0.01 to 0.2 for three named rooms, each alone in its scene and each at least 1300 deep: 6000 x 1300, 4000 x 3000, 10000 x 4000. The texts painted agree with `kind` of `layoutRoomLabels`, and each text, taken as 12 px high around its y, lies inside the footprint of its room on the screen. A lower room is no case here: the layout tests only the width of a name, so a name of 12 px stays in a room 9 px high.
+  3. A sweep over scales 0.01 to 0.2 for three named rooms, each alone in its scene and each at least 1300 deep: 6000 x 1300, 4000 x 3000, 10000 x 4000. The texts painted agree with `kind` of `layoutRoomLabels`, and each text, taken as 12 px high around its y, lies inside the footprint of its room on the screen. A lower room is no case here. In one, no line shows, because each line shows only where its whole text box is on the floor.
   4. A room at the lowest scale that gives name and area: the area line is not on the south wall.
   5. An unnamed room paints its area at the anchor. A hidden label paints nothing.
   6. Two labels pushed apart by the declutter keep both lines centered in the boxes that `layoutRoomLabels` gives.
@@ -271,6 +271,6 @@ A throwaway version of cycles 1 to 4, 7, 8, and the ruler part of 9 ran against 
 
 - Mitered wall faces in the export (#1477, #1501) and dimensions and openings in the shared drawing model (#1502): a new export drawing, planned separately. The discs and stated widths go away with it.
 - Declutter of room labels in the export: labels there have a fixed size in millimeters, and a rule for paper scale needs its own design.
-- A name in a room that is lower than one line of text on the screen still paints: the layout tests only the width of the name.
+- A new floor test for a label that was pushed apart from another: each line shows only where its whole text box is on the floor, tested where the label stands before the push.
 - Letters for the tools (rest of #1687): new controls.
 - Minor ruler ticks in inches: the minor ticks share the metric grid by an earlier decision.

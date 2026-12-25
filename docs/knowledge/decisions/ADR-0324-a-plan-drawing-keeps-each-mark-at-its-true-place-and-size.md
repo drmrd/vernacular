@@ -87,8 +87,13 @@ cut by a stack now serves every room.
 
 A label placed as "name only" is one line at the anchor. A label of two lines is centered on the
 anchor as a block, because the layout measures it that way. Before this change the area line hung
-7 px lower than the space that the layout had checked. The layout still tests only the width of a
-name, so a name can stand taller than a room that is under 12 px high on the screen.
+7 px lower than the space that the layout had checked.
+
+A line shows only where its whole text box is on the floor: inside the wall faces and outside voids
+and chimney stacks, measured where the line is painted. This holds in a turned room, in the leg of
+an L or U room, and in a ring around a court. The box is as high as the font, and its width is an
+estimate from the number of characters. The layout tests a label where it stands before two labels
+are pushed apart, so a label that was pushed is not tested again.
 
 ### 3. A pattern raster has enough pixels for its finest line
 
