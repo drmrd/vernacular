@@ -17,12 +17,20 @@ const PAINT = facetPaint('bay-1', [both(SAGE), both(CREAM), both(BRICK), both(CR
 /** Where the second bay with the id `bay-1` stands: on its own wall, `north`. */
 const ON_THE_NORTH_WALL = { hostWallId: 'north', position: 2000 }
 
-/**
- * The project after a file that holds two bays with one id has the type of the first, a bow window
- * of five facets on the ground floor, changed to a box bay.
- */
-function afterTypeChangeOfTheFirst(second: Bay, secondFloorId = GROUND_FLOOR_ID): Project {
-  const first = sampleBowBay()
+interface TwoBaysWithOneId {
+  first?: Bay
+  second: Bay
+  secondFloorId?: string
+  type?: string
+}
+
+/** Changes the type of the first of two bays with one id, and gives the project after it. */
+function afterTypeChangeOfTheFirst({
+  first = sampleBowBay(),
+  second,
+  secondFloorId = GROUND_FLOOR_ID,
+  type = 'box-bay',
+}: TwoBaysWithOneId): Project {
   const project = projectWithBays(
     secondFloorId === GROUND_FLOOR_ID
       ? { ground: [first, second] }
@@ -33,29 +41,43 @@ function afterTypeChangeOfTheFirst(second: Bay, secondFloorId = GROUND_FLOOR_ID)
     floor.id === secondFloorId ? { ...floor, walls: [...floor.walls, north] } : floor,
   )
   project.paint = { ...PAINT }
-  bayDispatcher(project).dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', 'box-bay'))
+  bayDispatcher(project).dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', type))
   return project
 }
 
 describe('a type change of one of two bays with one id', () => {
   it('leaves every paint entry where it is while the other bay has the facet', () => {
-    const project = afterTypeChangeOfTheFirst(sampleBowBay(ON_THE_NORTH_WALL))
+    const project = afterTypeChangeOfTheFirst({ second: sampleBowBay(ON_THE_NORTH_WALL) })
 
     expect(project.floors[0]?.bays?.[0]?.type).toBe('box-bay')
     expect(project.paint).toEqual(PAINT)
   })
 
   it('removes only the paint of the facets that neither bay has any longer', () => {
-    const project = afterTypeChangeOfTheFirst(sampleBay(ON_THE_NORTH_WALL))
+    const project = afterTypeChangeOfTheFirst({ second: sampleBay(ON_THE_NORTH_WALL) })
 
     expect(project.floors[0]?.bays?.[0]?.type).toBe('box-bay')
     expect(project.paint).toEqual(facetPaint('bay-1', [both(SAGE), both(CREAM), both(BRICK)]))
   })
 
   it('leaves the paint where it is when the other bay stands on another floor', () => {
-    const project = afterTypeChangeOfTheFirst(sampleBowBay(ON_THE_NORTH_WALL), UPPER_FLOOR_ID)
+    const project = afterTypeChangeOfTheFirst({
+      second: sampleBowBay(ON_THE_NORTH_WALL),
+      secondFloorId: UPPER_FLOOR_ID,
+    })
 
     expect(project.floors[0]?.bays?.[0]?.type).toBe('box-bay')
+    expect(project.paint).toEqual(PAINT)
+  })
+
+  it('leaves the paint where it is when the bay that changes gains facets', () => {
+    const project = afterTypeChangeOfTheFirst({
+      first: sampleBay(),
+      second: sampleBowBay(ON_THE_NORTH_WALL),
+      type: 'bow-window',
+    })
+
+    expect(project.floors[0]?.bays?.[0]?.type).toBe('bow-window')
     expect(project.paint).toEqual(PAINT)
   })
 })
