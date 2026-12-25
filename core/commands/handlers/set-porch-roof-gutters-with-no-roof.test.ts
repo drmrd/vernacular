@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Porch } from '../../model/porch'
 import { PORCH_GUTTER, withStoredValues } from '../../porch/porch-gutter-samples-test-support'
-import { entryBayPorch } from '../../porch/porch-inside-corner-samples-test-support'
+import { entryBayWithoutRoof } from '../../porch/porch-inside-corner-samples-test-support'
 import { DEFAULT_PORCH_ROOF, porchParametersOf } from '../../porch/porch-parameters'
 import { porchWithoutRoof } from '../../porch/porch-samples-test-support'
 import { porchRoofNodeOf } from '../../scene/porch-reuse-test-support'
@@ -18,12 +17,6 @@ import {
 const BAY_ID = 'porch-entry-bay'
 const FRONT_WEST = 'front-west'
 const FRONT_EAST = 'front-east'
-
-function entryBayWithoutRoof(): Porch {
-  const porch = entryBayPorch()
-  delete porch.roof
-  return porch
-}
 
 describe('setPorchRoofGutters on a porch whose roof is off', () => {
   it('stores the gutter, which shows once the roof is back', () => {

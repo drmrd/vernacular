@@ -8,8 +8,8 @@ import {
   withPorchGutters,
   withStoredValues,
 } from './porch-gutter-samples-test-support'
-import { entryBayPorch } from './porch-inside-corner-samples-test-support'
-import { porchWithoutRoof, samplePorch } from './porch-samples-test-support'
+import { entryBayPorch, entryBayWithoutRoof } from './porch-inside-corner-samples-test-support'
+import { clockwiseForm, porchWithoutRoof, samplePorch } from './porch-samples-test-support'
 
 const OTHER_GUTTER: RoofGutter = { kind: 'box', width: 200, depth: 125, liner: 'copper' }
 const FRONT_WEST = 'front-west'
@@ -26,12 +26,6 @@ function eaveOver(porch: Porch, edgeId: string, gutter?: RoofGutter): RoofEdge {
   if (edge === undefined) throw new Error(`The porch has no edge ${edgeId}`)
   const eave: RoofEdge = { id: edgeId, start: edge.start, kind: 'eave' }
   return gutter === undefined ? eave : { ...eave, gutter }
-}
-
-function entryBayWithoutRoof(): Porch {
-  const porch = entryBayPorch()
-  delete porch.roof
-  return porch
 }
 
 /** The edges that the write returned as new objects. */
@@ -75,6 +69,24 @@ describe('the eave sides of a porch roof that can have a gutter', () => {
 
   it('name a side of two edges under one slope by its first edge only', () => {
     expect(idsOf(porchGutterSides(entryBayPorch()))).toEqual(ENTRY_BAY_SIDES)
+  })
+
+  it('take the gutter of the first edge of a side whose edges store different gutters', () => {
+    const porch = withPorchGutters(entryBayPorch(), {
+      [FRONT_WEST]: PORCH_GUTTER,
+      [FRONT_EAST]: OTHER_GUTTER,
+    })
+
+    const front = porchGutterSides(porch).filter(({ id }) => id.startsWith('front-'))
+
+    expect(front).toStrictEqual([eaveOver(porch, FRONT_WEST, PORCH_GUTTER)])
+  })
+
+  it.each([
+    { label: 'the sample porch', porch: samplePorch() },
+    { label: 'a porch with a bay', porch: entryBayPorch() },
+  ])('are the same for $label stored clockwise', ({ porch }) => {
+    expect(porchGutterSides(clockwiseForm(porch))).toStrictEqual(porchGutterSides(porch))
   })
 
   it.each([
