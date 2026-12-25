@@ -53,7 +53,6 @@ export interface SelectionKeyContext {
   session: EditorSession
   selection: SelectionStore
   clipboard: ClipboardStore
-  selectedIds: ReadonlySet<string>
   kinds: ElementKindRegistry
   /** The floor a paste goes to; null before any floor is selected. */
   activeFloorId: string | null

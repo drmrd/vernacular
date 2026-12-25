@@ -319,7 +319,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     session,
     selection,
     clipboard,
-    selectedIds,
     tool,
     activeFloorId,
   })
