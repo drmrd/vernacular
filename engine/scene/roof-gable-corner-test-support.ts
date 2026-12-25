@@ -20,6 +20,7 @@ import {
   sampleRoof,
 } from '../../core/roof/roof-samples-test-support'
 import { othersOf } from '../../core/roof/visible-roof-faces-test-support'
+import { lineIntersection } from '../../core/geometry/segment'
 import { materialGroups } from '../testing'
 
 import { surfaceTableOf } from './wall-surface-table'
@@ -146,18 +147,33 @@ export function coplanarOverlaps(triangles: readonly Triangle[]): string[] {
 export interface WallLayout {
   /** True puts each outside face on the roof outline; false centers each wall on it. */
   inside?: boolean
+  /** True ends inside walls where their center lines cross, so that they join there. */
+  joined?: boolean
   thickness?: Partial<Record<string, number>>
 }
 
-function wallsUnder(roof: Roof, { inside = false, thickness = {} }: WallLayout): Wall[] {
-  return roof.outline.map((edge, n) => {
-    const [from, to] = [edge.start, roof.outline[(n + 1) % roof.outline.length]!.start]
-    const width = thickness[edge.id] ?? WALL_MM
-    const shift = inside ? width / 2 : 0
-    const length = Math.hypot(to.x - from.x, to.y - from.y)
-    const left = { x: (from.y - to.y) / length, y: (to.x - from.x) / length }
-    const moved = ({ x, y }: Point): Point => ({ x: x + shift * left.x, y: y + shift * left.y })
-    return createWall(moved(from), moved(to), { id: `wall-${edge.id}`, thickness: width })
+/** The center line of the wall under an edge, run from corner to corner of the outline. */
+function centerLineUnder(roof: Roof, n: number, { inside, thickness }: WallLayout) {
+  const edge = roof.outline[n]!
+  const [from, to] = [edge.start, roof.outline[(n + 1) % roof.outline.length]!.start]
+  const width = thickness?.[edge.id] ?? WALL_MM
+  const shift = inside ? width / 2 : 0
+  const length = Math.hypot(to.x - from.x, to.y - from.y)
+  const along = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
+  const moved = ({ x, y }: Point): Point => ({ x: x - shift * along.y, y: y + shift * along.x })
+  return { id: edge.id, width, along, from: moved(from), to: moved(to) }
+}
+
+function wallsUnder(roof: Roof, layout: WallLayout): Wall[] {
+  const lines = roof.outline.map((_, n) => centerLineUnder(roof, n, layout))
+  const starts = lines.map((line, n) => {
+    const before = lines.at(n - 1)!
+    if (!layout.joined) return line.from
+    return lineIntersection(before.from, before.along, line.from, line.along)!
+  })
+  return lines.map(({ id, width, to }, n) => {
+    const end = layout.joined ? starts[(n + 1) % starts.length]! : to
+    return createWall(starts[n]!, end, { id: `wall-${id}`, thickness: width })
   })
 }
 
