@@ -144,6 +144,8 @@ interface FaceCorner {
   readonly alongFace: Point
   /** How far the near side of the stack stays from the corner to be clear of the other walls. */
   readonly clearanceMm: number
+  /** The length of the whole straight wall that ends at the corner. */
+  readonly wallLengthMm: number
 }
 
 /** The ends of the straight wall of `face` where another face turns a corner. */
@@ -156,7 +158,14 @@ function faceCorners(face: WallFaceLine, faces: readonly WallFaceLine[]): readon
     )
     return clearances.length === 0
       ? []
-      : [{ corner, alongFace, clearanceMm: Math.max(...clearances) }]
+      : [
+          {
+            corner,
+            alongFace,
+            clearanceMm: Math.max(...clearances),
+            wallLengthMm: distance(corner, endOfStraightWall({ near, far }, faces)),
+          },
+        ]
   })
 }
 
@@ -166,17 +175,28 @@ function centerRunMm(corner: FaceCorner): number {
 }
 
 /**
- * Whether a stack centered opposite `foot` would reach into a wall that leans over the face at a
- * sharp corner. A wall that stands square to the face, or leans away from it, never counts.
+ * Whether another wall leans over the face at the corner. A wall that stands square to the face, or
+ * leans away from it, does not.
  */
+function isSharp(corner: FaceCorner): boolean {
+  return corner.clearanceMm > LENGTH_TOLERANCE_MM
+}
+
+/** Whether a stack moved clear of a sharp corner still has its center on the straight wall. */
+function leavesStackOnWall(corner: FaceCorner): boolean {
+  return !isSharp(corner) || centerRunMm(corner) <= corner.wallLengthMm
+}
+
+/** Whether a stack centered opposite `foot` would reach into the other wall at a sharp corner. */
 function reachesIntoLeaningWall(foot: Point, corner: FaceCorner): boolean {
   const footRunMm = dot(subtract(foot, corner.corner), corner.alongFace)
-  return corner.clearanceMm > LENGTH_TOLERANCE_MM && footRunMm < centerRunMm(corner)
+  return isSharp(corner) && footRunMm < centerRunMm(corner)
 }
 
 /**
  * The corner of `face` that sets the place of the stack: the nearest to `raw` of those within the
- * tolerance and those whose other wall is in the way of a stack opposite `raw`.
+ * tolerance and those whose other wall is in the way of a stack opposite `raw`. A sharp corner that
+ * would move the stack past the end of its wall is left out.
  */
 function cornerForStack(
   raw: Point,
@@ -186,6 +206,7 @@ function cornerForStack(
   const foot = nearestPointOnSegment(raw, face.start, face.end)
   const reachMm = ({ corner }: FaceCorner): number => distance(raw, corner)
   return faceCorners(face, query.faces)
+    .filter(leavesStackOnWall)
     .filter(
       (corner) => reachMm(corner) <= query.toleranceMm || reachesIntoLeaningWall(foot, corner),
     )
@@ -207,7 +228,7 @@ function poseInCorner(face: WallFaceLine, corner: FaceCorner): ChimneyPose {
 /**
  * The pose of the stack set into a corner at an end of the straight wall of `face`, when `raw`
  * reaches that corner or when the corner is so sharp that a stack opposite `raw` would stand inside
- * the other wall; undefined when neither holds.
+ * the other wall; undefined when neither holds, or when the wall is too short for a sharp corner.
  */
 export function chimneyPoseInCorner(
   raw: Point,
