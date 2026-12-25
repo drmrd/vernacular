@@ -78,17 +78,26 @@ function withKindsKeptByRoofSide(
   })
 }
 
-function hasEave(outline: readonly PorchEdge[]): boolean {
-  return outline.some((edge) => porchRoofEdge(edge).kind === 'eave')
+/** Whether each roof body of the outline has an eave and each roof side has one kind. */
+function canBeRoofed(outline: readonly PorchEdge[]): boolean {
+  const pieces = porchRoofPieces(outline)
+  const everyBodyHasAnEave = pieces.every((piece) =>
+    piece.some(({ first }) => porchRoofEdge(first).kind === 'eave'),
+  )
+  const everyRoofSideHasOneKind = openEdgesByRoofSide(pieces).every(
+    (side) => new Set(side.map((edge) => porchRoofEdge(edge).kind)).size === 1,
+  )
+  return everyBodyHasAnEave && everyRoofSideHasOneKind
 }
 
 /**
  * The joined outline of a porch and an arm. When the porch had a shed roof, each open edge takes
  * the kind that a new shed porch starts with, but for an edge that lies on the line of an old one
  * whose kind the user had changed, or that is that old one moved with its id. Such an edge keeps its
- * kind and gives it to its whole roof side. When no eave is left, the joined outline stays as it is,
- * or takes the starting kinds when it has no eave either (ADR-0323). The edges of any other porch,
- * and a joined outline with no open edge to give an eave to, stay as they are.
+ * kind and gives it to its whole roof side. When a roof body would then have no eave, or one slope
+ * two kinds, the joined outline stays as it is, or takes the starting kinds when the same is true of
+ * it (ADR-0323). The edges of any other porch, and a joined outline with no open edge to give an eave
+ * to, stay as they are.
  */
 export function withShedRoofEdgeKindsKept(
   previous: readonly PorchEdge[],
@@ -103,5 +112,5 @@ export function withShedRoofEdgeKindsKept(
   const starting = withStartingRoofEdgeKinds(joined, 'shed').map((edge, index) =>
     edge.kind === 'attached' ? (joined[index] ?? edge) : edge,
   )
-  return [withKindsKeptByRoofSide(starting, kept), joined].find(hasEave) ?? starting
+  return [withKindsKeptByRoofSide(starting, kept), joined].find(canBeRoofed) ?? starting
 }

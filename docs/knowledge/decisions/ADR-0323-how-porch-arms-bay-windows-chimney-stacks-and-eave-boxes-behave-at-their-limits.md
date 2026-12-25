@@ -75,10 +75,10 @@ No correction changes the plan file.
    this outline would have. In such an outline all open edges under one roof slope get
    the same kind: where one of them ends against the house, all of them are gables. A bay on the
    middle of a porch end therefore leaves a gable on each side of it. A kind that the user chose
-   also goes to every open edge under the same slope. If no open edge would be an eave after that,
-   each edge that the arm leaves keeps its kind, and if that gives no eave either, all edges take
-   the starting kinds. Hip porches and porches with a front gable keep the rule they have: an edge
-   that survives keeps its kind.
+   also goes to every open edge under the same slope. If a roof body would have no eave after that,
+   or one slope would have two kinds, each edge that the arm leaves keeps its kind. If that outline
+   has the same fault, all edges take the starting kinds. Hip porches and porches with a front
+   gable keep the rule they have: an edge that survives keeps its kind.
 
 ### Bays
 
