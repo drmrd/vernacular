@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { MAXIMUM_ROOF_PITCH } from '../../core'
-import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
+import {
+  formatPitch,
+  isPitchNumber,
+  parsePitch,
+  parsePitchOrLevel,
+  pitchRangeMessage,
+} from './pitch-entry'
 
 describe('formatPitch', () => {
   it('reads a pitch of 0.5 as 6 in an imperial project', () => {
@@ -93,5 +99,18 @@ describe('pitchRangeMessage', () => {
     expect(pitchRangeMessage('imperial')).toContain(`${MAXIMUM_ROOF_PITCH * 12} in 12`)
     expect(pitchRangeMessage('metric')).toContain('78.7')
     expect(pitchRangeMessage('metric')).toContain('degrees')
+  })
+})
+
+describe('a pitch that starts with its point', () => {
+  it('reads .5 as a rise of a half, and .0 as level where a level plane is taken', () => {
+    expect(parsePitch('.5', 'imperial')).toBeCloseTo(0.5 / 12, 10)
+    expect(parsePitchOrLevel('.0', 'imperial')).toBe(0)
+  })
+
+  it('counts .5 as a number, and neither a lone point nor a trailing one', () => {
+    expect(isPitchNumber('.5')).toBe(true)
+    expect(isPitchNumber('.')).toBe(false)
+    expect(isPitchNumber('6.')).toBe(false)
   })
 })
