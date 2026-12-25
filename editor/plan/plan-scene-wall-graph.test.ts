@@ -10,7 +10,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
-import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
+import { rectangleRoom, recordingContext, sampleWall } from './draw-plan-test-fixtures'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { PLAN_HEIGHT, PLAN_WIDTH, usePlanRedraw, type PlanScene } from './plan-scene'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type Viewport } from './viewport'
@@ -57,7 +57,7 @@ function sceneOver(walls: WallSceneNode[], viewport: Viewport): PlanScene {
       treatmentForFace: () => undefined,
       activeSurface: null,
     },
-    roomFillColor: undefined,
+    roomFillColors: new Map<string, string>(),
     elementPrimitives: [],
   }
 }
@@ -131,5 +131,15 @@ describe('the plan wall graph across redraws', () => {
     expect(buildWallGraphWithCoverage).toHaveBeenCalledTimes(2)
     const movedEndX = worldToScreen(MOVED_WALL_END, ZOOMED_VIEWPORT).x
     expect(wallInkEndsAtScreenX(plan.draws[2] as Recorder, movedEndX)).toBe(true)
+  })
+
+  it('draws again when only the fill colors of the rooms change', () => {
+    const scene = { ...sceneOver([sampleWall], INITIAL_VIEWPORT), rooms: [rectangleRoom('room:r')] }
+    const plan = mountPlan(scene)
+
+    plan.redrawOver({ ...scene, roomFillColors: new Map([['room:r', '#9aa583']]) })
+
+    expect(plan.draws).toHaveLength(2)
+    expect(plan.draws[1]?.fills).toContain('#9aa583')
   })
 })

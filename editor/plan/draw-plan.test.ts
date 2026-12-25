@@ -1288,7 +1288,7 @@ describe('drawPlan palette', () => {
         palette,
         rooms: [rectangleRoom('room:r')],
         selectedIds: new Set(['room:r']),
-        roomFillColor: '#9aa583',
+        roomFillColors: new Map([['room:r', '#9aa583']]),
       }),
     )
 
@@ -1443,7 +1443,10 @@ describe('drawPlan floor fill tint', () => {
     const recorder = recordingContext()
     drawPlan(
       recorder.ctx,
-      planOptions({ rooms: [rectangleRoom('room:r')], roomFillColor: '#9aa583' }),
+      planOptions({
+        rooms: [rectangleRoom('room:r')],
+        roomFillColors: new Map([['room:r', '#9aa583']]),
+      }),
     )
     expect(recorder.fills).toContain('#9aa583')
   })

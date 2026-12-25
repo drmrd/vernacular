@@ -7,7 +7,6 @@ import {
   planBoundsOf,
   sceneGraphForFloor,
   surfaceKey,
-  surfaceTintHex,
   type Floor,
   type Point,
   type Project,
@@ -24,6 +23,7 @@ import {
   buildDrawOptions,
   type PlanScene,
 } from '../../editor/plan/plan-scene'
+import { roomFillColors } from '../../editor/plan/room-fill-colors'
 import type { Viewport } from '../../editor/plan/viewport'
 
 /** What the view toggles show, as `buildDrawOptions` takes it. */
@@ -69,11 +69,6 @@ function surfacePaintOf(project: Project): PlanScene['surfacePaint'] {
   }
 }
 
-function floorFillColor(project: Project, floor: Floor): string | undefined {
-  const treatment = project.paint?.[surfaceKey({ kind: 'floor', floorId: floor.id })]
-  return treatment === undefined ? undefined : surfaceTintHex(treatment)
-}
-
 /**
  * The plan scene of one floor at rest, as the plan view builds it: the scene graph
  * narrowed to the floor, nothing selected or hovered, no tool gesture in progress,
@@ -111,7 +106,7 @@ export function referencePlanScene(project: Project, floor: Floor): PlanScene {
     calibration: undefined,
     ghost: [],
     surfacePaint: surfacePaintOf(project),
-    roomFillColor: floorFillColor(project, floor),
+    roomFillColors: roomFillColors(project.paint, graph.rooms),
     elementPrimitives: elementPlanPrimitives(fullGraph, BUILTIN_ELEMENT_KINDS, {
       floorId: floor.id,
     }),
