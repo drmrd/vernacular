@@ -97,6 +97,10 @@ describe('copying a selection that copies nothing', () => {
     expect(clipboard.read()).toBe(earlier)
     expect(system.writeText).not.toHaveBeenCalled()
   })
+})
+
+describe('copying from a story of the selection', () => {
+  afterEach(restoreSystemClipboard)
 
   it('replaces the earlier copy on both clipboards when the wall is not on the active floor', () => {
     const editor = buildEditorWithSelectedWall()
@@ -114,9 +118,7 @@ describe('copying a selection that copies nothing', () => {
     expect(clipboard.read()).toEqual(earlier)
     expect(system.writeText).toHaveBeenCalledTimes(1)
   })
-})
 
-describe('copying from a story of the selection', () => {
   it('copies a wall and its door from the upper floor and pastes them on the active floor', async () => {
     const editor = buildEditorOfTwoStories(...UPPER_WALL_AND_DOOR)
     const upper = editor.session.getProject().floors[1]!
@@ -135,16 +137,32 @@ describe('copying from a story of the selection', () => {
     expect(editor.session.getProject().floors[1]).toEqual(upper)
   })
 
-  it('copies nothing from walls of two stories and says why', () => {
-    const editor = buildEditorOfTwoStories('wall:ground-wall', 'wall:upper-wall')
-    const selected = editor.selection.getSelectedElements()
-    const dispatch = vi.spyOn(editor.session, 'dispatch')
+  it('shows no notice for a copy that leaves nothing out', () => {
+    const editor = buildEditorOfTwoStories(...UPPER_WALL_AND_DOOR)
     const showRefusal = vi.fn()
 
     const { clipboard } = pressOn(editor, 'c', { showRefusal })
 
+    expect(clipboard.read()).toBeDefined()
+    expect(showRefusal).not.toHaveBeenCalled()
+  })
+
+  it('copies nothing from walls of two stories and says why', () => {
+    const editor = buildEditorOfTwoStories('wall:ground-wall')
+    const { clipboard } = pressOn(editor, 'c')
+    const earlier = clipboard.read()
+    const system = stubSystemClipboard()
+    editor.selection.setSelection(['wall:ground-wall', 'wall:upper-wall'].map(elementRefOf))
+    const selected = editor.selection.getSelectedElements()
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+    const showRefusal = vi.fn()
+
+    pressOn(editor, 'c', { clipboard, showRefusal })
+
     expect(showRefusal).toHaveBeenCalledWith(SEVERAL_STORIES_NOTICE)
-    expect(clipboard.read()).toBeUndefined()
+    expect(earlier).toBeDefined()
+    expect(clipboard.read()).toBe(earlier)
+    expect(system.writeText).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalled()
     expect(editor.selection.getSelectedElements()).toEqual(selected)
   })

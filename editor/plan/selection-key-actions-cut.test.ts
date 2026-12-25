@@ -51,6 +51,11 @@ function addRoofTo(editor: Editor): Roof {
   return roof
 }
 
+function copyWallToNewClipboard(editor: Editor) {
+  const { clipboard } = pressOn(editor, 'c')
+  return { clipboard, earlier: clipboard.read() }
+}
+
 describe('cutting a selection through the element remove command', () => {
   it('removes the wall, its copied opening, and the dimension in one command', () => {
     const editor = buildEditorWithSelectedWallDoorAndDimension()
@@ -158,11 +163,6 @@ describe('cutting a selection through the element remove command', () => {
 describe('cutting a selection that copies nothing', () => {
   afterEach(restoreSystemClipboard)
 
-  function copyWallToNewClipboard(editor: Editor) {
-    const { clipboard } = pressOn(editor, 'c')
-    return { clipboard, earlier: clipboard.read() }
-  }
-
   it('leaves the earlier copy on both clipboards when only an opening is selected', () => {
     const editor = buildEditorWithSelectedWallDoorAndDimension()
     const wallRef = elementRefOf(`${WALL_NODE_PREFIX}${firstWall(editor).id}`)
@@ -180,6 +180,10 @@ describe('cutting a selection that copies nothing', () => {
     expect(system.writeText).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalled()
   })
+})
+
+describe('cutting from a story of the selection', () => {
+  afterEach(restoreSystemClipboard)
 
   it('replaces the earlier copy on both clipboards when the wall is not on the active floor', () => {
     const editor = buildEditorWithSelectedWall()
@@ -196,9 +200,7 @@ describe('cutting a selection that copies nothing', () => {
     expect(clipboard.read()).toEqual(earlier)
     expect(system.writeText).toHaveBeenCalledTimes(1)
   })
-})
 
-describe('cutting from a story of the selection', () => {
   it('cuts a wall and its door from the upper floor in one step that one undo takes back', () => {
     const editor = buildEditorOfTwoStories(...UPPER_WALL_AND_DOOR)
     const before = structuredClone(editor.session.getProject().floors[1]!)
@@ -214,16 +216,31 @@ describe('cutting from a story of the selection', () => {
     expect(editor.session.canUndo()).toBe(false)
   })
 
-  it('cuts nothing from walls of two stories and says why', () => {
-    const editor = buildEditorOfTwoStories('wall:ground-wall', 'wall:upper-wall')
-    const selected = editor.selection.getSelectedElements()
-    const dispatch = vi.spyOn(editor.session, 'dispatch')
+  it('shows no notice for a cut that leaves nothing out', () => {
+    const editor = buildEditorOfTwoStories(...UPPER_WALL_AND_DOOR)
     const showRefusal = vi.fn()
 
     const { clipboard } = pressOn(editor, 'x', { showRefusal })
 
+    expect(clipboard.read()).toBeDefined()
+    expect(showRefusal).not.toHaveBeenCalled()
+  })
+
+  it('cuts nothing from walls of two stories and says why', () => {
+    const editor = buildEditorOfTwoStories('wall:ground-wall')
+    const { clipboard, earlier } = copyWallToNewClipboard(editor)
+    const system = stubSystemClipboard()
+    editor.selection.setSelection(['wall:ground-wall', 'wall:upper-wall'].map(elementRefOf))
+    const selected = editor.selection.getSelectedElements()
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+    const showRefusal = vi.fn()
+
+    pressOn(editor, 'x', { clipboard, showRefusal })
+
     expect(showRefusal).toHaveBeenCalledWith(SEVERAL_STORIES_NOTICE)
-    expect(clipboard.read()).toBeUndefined()
+    expect(earlier).toBeDefined()
+    expect(clipboard.read()).toBe(earlier)
+    expect(system.writeText).not.toHaveBeenCalled()
     expect(dispatch).not.toHaveBeenCalled()
     expect(editor.selection.getSelectedElements()).toEqual(selected)
   })
