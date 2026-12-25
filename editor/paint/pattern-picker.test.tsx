@@ -28,6 +28,7 @@ const FLOOR_REF: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
 const ROOF_REF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
 const DECK_REF: SurfaceRef = { kind: 'roof-deck', roofId: 'roof-1' }
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
+const PORCH_FLOOR_REF: SurfaceRef = { kind: 'porch-floor', porchId: 'porch-1' }
 const ROOM_FLOOR_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT)
 const ROOM_CEILING_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT, 'room-ceiling')
 const ROOM_WALLS_REF = roomSurfaceAt(twoRoomProject(), LEFT_POINT, 'room-walls')
@@ -244,5 +245,61 @@ describe('PatternPicker claddings', () => {
     expect(sent.type).toBe('paint/assign')
     expect(sent.params.key).toBe('wall-face:wall-1:left:exterior')
     expect(sent.params.treatment).toEqual(treatmentForPattern(clapboard))
+  })
+})
+
+describe('PatternPicker on a porch', () => {
+  it('lists every floor pattern for the deck under the Deck pattern legend', () => {
+    render(<PatternPicker surface={PORCH_FLOOR_REF} treatment={undefined} dispatch={vi.fn()} />)
+
+    const group = screen.getByRole('group', { name: 'Deck pattern' })
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('value')),
+    ).toEqual(['plain-color', ...Object.keys(builtinFloorPatterns.entries)])
+  })
+
+  it('assigns the chosen floor pattern to the deck', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    render(<PatternPicker surface={PORCH_FLOOR_REF} treatment={undefined} dispatch={dispatch} />)
+
+    await user.click(screen.getByRole('radio', { name: 'Parquet' }))
+
+    const parquet = getEntry(builtinFloorPatterns, 'parquet')!
+    const expected = assignSurfaceTreatment(
+      PORCH_FLOOR_REF,
+      patternTreatment('parquet', motifUnitSize(parquet.motif), parquet.colors),
+    )
+    const sent = dispatch.mock.calls[0]?.[0] as ProjectCommand
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(sent.type).toBe(expected.type)
+    expect(sent.params).toEqual(expected.params)
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ['a plane of the roof', { kind: 'porch-roof', porchId: 'porch-1', edgeId: 'south' }],
+    ['the roof deck', { kind: 'porch-roof-deck', porchId: 'porch-1' }],
+  ])('lists the roofing patterns for %s under the Roofing legend', (_name, surface) => {
+    render(<PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />)
+
+    const group = screen.getByRole('group', { name: 'Roofing' })
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('value')),
+    ).toEqual(['plain-color', ...Object.keys(builtinRoofingPatterns.entries)])
+  })
+
+  it.each<[string, SurfaceRef]>([
+    ['ceiling', { kind: 'porch-ceiling', porchId: 'porch-1' }],
+    ['columns', { kind: 'porch-part', porchId: 'porch-1', part: 'columns' }],
+  ])('renders nothing for the %s', (_name, surface) => {
+    const { container } = render(
+      <PatternPicker surface={surface} treatment={undefined} dispatch={vi.fn()} />,
+    )
+
+    expect(container).toBeEmptyDOMElement()
   })
 })
