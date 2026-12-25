@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { assertDirectoryPortContract } from './directory-contract'
 import { InMemoryDirectory } from './in-memory-directory'
+import { SubdirectoryPort } from './subdirectory-port'
 
 assertDirectoryPortContract('InMemoryDirectory', () => new InMemoryDirectory())
+assertDirectoryPortContract(
+  'SubdirectoryPort',
+  () => new SubdirectoryPort(new InMemoryDirectory(), 'project'),
+)
 
 describe('InMemoryDirectory', () => {
   it('starts empty so the root lists nothing on a fresh instance', async () => {

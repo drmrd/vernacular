@@ -159,6 +159,7 @@ export function assertDirectoryPortContract(label: string, makeEmpty: () => Dire
       expect(await directory.modifiedAt('d')).toBeUndefined()
     })
 
+    describeByteLength(makeEmpty)
     describeRemovingATree(makeEmpty)
     describeRemovingAtAFile(makeEmpty)
     describeRemovingFileAtAPrefix(makeEmpty)
@@ -170,6 +171,28 @@ const MILLISECONDS_PER_SECOND = 1000
 /** A file system may keep whole seconds only, so the lower bound is rounded down too. */
 function roundDownToSecond(milliseconds: number): number {
   return Math.floor(milliseconds / MILLISECONDS_PER_SECOND) * MILLISECONDS_PER_SECOND
+}
+
+function describeByteLength(makeEmpty: () => DirectoryPort): void {
+  describe('the size of a file', () => {
+    it.each([0, 3])('gives %i for a file of that many bytes', async (size) => {
+      const directory = makeEmpty()
+
+      await directory.writeFile('a/doc.json', new Uint8Array(size))
+
+      expect(await directory.byteLengthOf('a/doc.json')).toBe(size)
+    })
+
+    it.each(['doc.json', 'missing/doc.json', 'd'])(
+      'gives undefined for %s, where no file is',
+      async (path) => {
+        const directory = makeEmpty()
+        await directory.writeFile('d/x', Uint8Array.of(1))
+
+        expect(await directory.byteLengthOf(path)).toBeUndefined()
+      },
+    )
+  })
 }
 
 function describeRemovingATree(makeEmpty: () => DirectoryPort): void {

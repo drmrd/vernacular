@@ -103,6 +103,15 @@ describe('FolderFiles', () => {
       expect(await files.assetsFor('p').get(HASH)).toEqual(FOLDER_BYTES)
     })
 
+    it('reads from the shared pool when the file in the folder is empty', async () => {
+      const folder = new InMemoryDirectory()
+      await folder.writeFile(ASSET_PATH, new Uint8Array(0))
+      const shared = await sharedPoolWith(HASH, SHARED_BYTES)
+      const files = new FolderFiles('p', folder, { durable: true, shared })
+
+      expect(await files.assetsFor('p').get(HASH)).toEqual(SHARED_BYTES)
+    })
+
     it('reads nothing for a hash that neither the folder nor the shared pool holds', async () => {
       const shared = new InMemoryAssetCache()
       const files = new FolderFiles('p', new InMemoryDirectory(), { durable: true, shared })

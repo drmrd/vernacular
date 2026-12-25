@@ -9,6 +9,8 @@ import {
   type AssetScope,
   type Project,
 } from '../../core'
+import { ASSET_DIRECTORY_PREFIX, DirectoryAssetCache } from '../directory-asset-cache'
+import { InMemoryDirectory } from '../fs/in-memory-directory'
 import { InMemoryAssetCache } from '../in-memory-asset-cache'
 import { exportProjectBundle } from './export-project-bundle'
 import type { PackSupplies } from './needed-assets'
@@ -65,6 +67,18 @@ describe('what an export reports as missing', () => {
     expect(exported.missingAssets).toEqual([SECOND])
     expect(await carriedBy(exported.bytes, FIRST)).toEqual(MODEL_BYTES)
     expect(await carriedBy(exported.bytes, SECOND)).toBeUndefined()
+  })
+
+  it('names an asset whose file in the pool is empty', async () => {
+    const directory = new InMemoryDirectory()
+    await directory.writeFile(`${ASSET_DIRECTORY_PREFIX}/${FIRST}`, new Uint8Array(0))
+    const assets = new DirectoryAssetCache(directory)
+
+    const exported = await exportProjectBundle('current', projectReferencing(user(FIRST)), {
+      assets,
+    })
+
+    expect(exported.missingAssets).toEqual([FIRST])
   })
 
   it('names nothing when the pool holds every asset', async () => {

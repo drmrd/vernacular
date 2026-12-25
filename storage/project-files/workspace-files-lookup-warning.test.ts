@@ -46,6 +46,7 @@ function failingUnder(
     list: (prefix) => (fails.lists?.(prefix) ? Promise.reject(LOOKUP_FAILURE) : inner.list(prefix)),
     modifiedAt: (path) => inner.modifiedAt(path),
     removeTree: (prefix) => inner.removeTree(prefix),
+    byteLengthOf: (path) => inner.byteLengthOf(path),
   }
 }
 

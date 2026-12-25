@@ -39,6 +39,14 @@ describe('a version 1 record before any conversion', () => {
     expect(bytes).toEqual(jsonBytesOf(currentRecord().project))
   })
 
+  it('gives the size of those bytes', async () => {
+    const directory = directoryWithoutConversion(await seededDatabase(currentRecord()))
+
+    const size = await directory.byteLengthOf(CURRENT_PROJECT_PATH)
+
+    expect(size).toBe(jsonBytesOf(currentRecord().project).byteLength)
+  })
+
   it('is listed as a project of the workspace', async () => {
     const directory = directoryWithoutConversion(await seededDatabase(currentRecord()))
 

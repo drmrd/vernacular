@@ -2,6 +2,8 @@
 // Pure storage logic over a pool in memory; node runs it as the archive tests run.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssetCache } from '../asset-cache'
+import { ASSET_DIRECTORY_PREFIX, DirectoryAssetCache } from '../directory-asset-cache'
+import { InMemoryDirectory } from '../fs/in-memory-directory'
 import { copyImportedAssets } from './copy-imported-assets'
 
 const MODEL = 'a'.repeat(64)
@@ -120,6 +122,16 @@ describe('copyImportedAssets', () => {
 
     expect(puts(pool)).toEqual([])
     expect(pool.entries.get(MODEL)).toEqual(STRAY_BYTES)
+  })
+
+  it('writes a needed asset again when the pool holds an empty file for it', async () => {
+    const directory = new InMemoryDirectory()
+    await directory.writeFile(`${ASSET_DIRECTORY_PREFIX}/${MODEL}`, new Uint8Array(0))
+    const pool = new DirectoryAssetCache(directory)
+
+    expect(await copyImportedAssets(pool, supplied([MODEL, MODEL_BYTES]), [MODEL])).toEqual([])
+
+    expect(await pool.get(MODEL)).toEqual(MODEL_BYTES)
   })
 
   it('names a needed hash that is neither supplied nor in the pool', async () => {
