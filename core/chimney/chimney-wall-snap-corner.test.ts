@@ -11,6 +11,7 @@ import {
   SNAP_RADIUS_MM,
   tJunctionFaces,
   WALL_THICKNESS_MM,
+  floorOf,
 } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
@@ -19,7 +20,7 @@ const CANT_RADIANS = Math.PI / 4
 const FACE_OFFSET_MM = WALL_THICKNESS_MM / 2
 
 function queryOver(walls: readonly Wall[]): ChimneyWallSnapQuery {
-  return { faces: wallFaceLines(walls), toleranceMm: SNAP_RADIUS_MM }
+  return { faces: wallFaceLines(floorOf(walls)), toleranceMm: SNAP_RADIUS_MM }
 }
 
 function footprintCorners(position: Point, rotation: number): Point[] {

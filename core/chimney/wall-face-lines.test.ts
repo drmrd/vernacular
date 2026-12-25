@@ -7,6 +7,7 @@ import {
   closedRectangleWalls,
   RECTANGLE_EAST_MM as EAST_MM,
   WALL_THICKNESS_MM as THICKNESS_MM,
+  floorOf,
 } from './chimney-wall-test-support'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
@@ -33,11 +34,11 @@ function insideSomeWall(point: Point, bodies: readonly Point[][]): boolean {
 
 describe('wallFaceLines', () => {
   it('lists the inner and outer long face of every wall of a closed rectangle, and no end caps', () => {
-    expect(wallFaceLines(closedRectangleWalls())).toHaveLength(8)
+    expect(wallFaceLines(floorOf(closedRectangleWalls()))).toHaveLength(8)
   })
 
   it('runs the south wall faces between the mitered corners, the positive face on the room side', () => {
-    const lines = wallFaceLines(closedRectangleWalls())
+    const lines = wallFaceLines(floorOf(closedRectangleWalls()))
 
     const positive = lineBetween(
       lines,
@@ -58,7 +59,7 @@ describe('wallFaceLines', () => {
     const walls = closedRectangleWalls()
     const bodies = wallBodies(walls)
 
-    for (const { start, end } of wallFaceLines(walls)) {
+    for (const { start, end } of wallFaceLines(floorOf(walls))) {
       const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
       const length = Math.hypot(end.x - start.x, end.y - start.y)
       const dx = (end.x - start.x) / length
@@ -78,7 +79,7 @@ describe('wallFaceLines', () => {
       { id: 'free', thickness: THICKNESS_MM },
     )
 
-    const lines = wallFaceLines([wall])
+    const lines = wallFaceLines(floorOf([wall]))
 
     expect(lines).toHaveLength(2)
     expect(
@@ -98,6 +99,6 @@ describe('wallFaceLines', () => {
   })
 
   it('gives no lines when there are no walls', () => {
-    expect(wallFaceLines([])).toEqual([])
+    expect(wallFaceLines(floorOf([]))).toEqual([])
   })
 })

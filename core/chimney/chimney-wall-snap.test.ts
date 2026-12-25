@@ -7,6 +7,7 @@ import {
   expectPose,
   HALF_DEPTH_MM,
   SNAP_RADIUS_MM,
+  floorOf,
 } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
@@ -18,7 +19,7 @@ const TURN_RADIANS = Math.PI / 6
 const ORIGIN: Point = { x: 0, y: 0 }
 
 function queryOver(turnRadians = 0, toleranceMm = SNAP_RADIUS_MM): ChimneyWallSnapQuery {
-  return { faces: wallFaceLines(closedRectangleWalls(turnRadians)), toleranceMm }
+  return { faces: wallFaceLines(floorOf(closedRectangleWalls(turnRadians))), toleranceMm }
 }
 
 describe('chimneyPoseAgainstWall', () => {
@@ -169,7 +170,7 @@ describe('chimneyPoseAgainstWall', () => {
 
 describe('chimneyPoseAgainstWall ties', () => {
   it('gives a center-line pointer the positive face whatever order the faces come in', () => {
-    const faces = [...wallFaceLines(closedRectangleWalls())].reverse()
+    const faces = [...wallFaceLines(floorOf(closedRectangleWalls()))].reverse()
 
     const pose = chimneyPoseAgainstWall({ x: 4000, y: 0 }, { faces, toleranceMm: SNAP_RADIUS_MM })
 

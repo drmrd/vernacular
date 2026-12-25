@@ -1,4 +1,5 @@
 import { expect } from 'vitest'
+import type { BayFloor } from '../bay/bay-placement'
 import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
@@ -13,6 +14,11 @@ export const HALF_DEPTH_MM = 305
 export const PRECISION = 6
 
 const ORIGIN: Point = { x: 0, y: 0 }
+
+/** A floor that holds these walls and, unless `lists` gives them, no opening and no bay. */
+export function floorOf(walls: readonly Wall[], lists: Partial<BayFloor> = {}): BayFloor {
+  return { walls: [...walls], openings: [], ...lists }
+}
 
 /**
  * Four walls 200 mm thick on the center lines of an 8000 by 6000 mm rectangle, counterclockwise
@@ -85,16 +91,14 @@ const mainWall = (): Wall => wallBetween('wall-main', { x: 0, y: 0 }, { x: 8000,
 
 /** An 8000 mm wall along the south edge, with a 3000 mm wall rising from its middle. */
 export function tJunctionFaces(): readonly WallFaceLine[] {
-  return wallFaceLines([
-    mainWall(),
-    wallBetween('wall-branch', { x: 4000, y: 0 }, { x: 4000, y: 3000 }),
-  ])
+  return wallFaceLines(
+    floorOf([mainWall(), wallBetween('wall-branch', { x: 4000, y: 0 }, { x: 4000, y: 3000 })]),
+  )
 }
 
 /** The same wall crossed in the middle by a 6000 mm wall running north and south. */
 export function crossingFaces(): readonly WallFaceLine[] {
-  return wallFaceLines([
-    mainWall(),
-    wallBetween('wall-cross', { x: 4000, y: -3000 }, { x: 4000, y: 3000 }),
-  ])
+  return wallFaceLines(
+    floorOf([mainWall(), wallBetween('wall-cross', { x: 4000, y: -3000 }, { x: 4000, y: 3000 })]),
+  )
 }
