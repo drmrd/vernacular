@@ -93,6 +93,23 @@ describe('chimneySegmentsForWalk', () => {
   })
 })
 
+describe('a walk step into a gap a little too narrow for the walker', () => {
+  it('is taken when it ends no more than a millimeter too close to one side', () => {
+    const along = (x: number) => ({ start: { x, z: 0 }, end: { x, z: 5000 } })
+    const eastSide = along(499.5)
+    const westSide = along(0)
+
+    const end = sweepWalkCollision(
+      { x: 249.75, z: -100 },
+      { x: 249.75, z: 100 },
+      { segments: [westSide, eastSide], radius: 250 },
+    )
+
+    expect(end.x).toBeCloseTo(249.5)
+    expect(end.z).toBeCloseTo(100)
+  })
+})
+
 describe('a walker who is already too close on both sides', () => {
   it('can still walk along the gap', () => {
     const along = (x: number) => ({ start: { x, z: -5000 }, end: { x, z: 5000 } })
