@@ -130,7 +130,6 @@ function RoomFinishControls({
   dispatch,
 }: RoomFinishControlsProps) {
   const solid = solidPaint(treatment)
-  const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
   return (
     <>
       <RoomSurfaceSwitch kind={kind} onSelect={onSelectKind} />
@@ -151,7 +150,7 @@ function RoomFinishControls({
         />
       ) : null}
       {kind === 'floor' ? (
-        <PatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
+        <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       ) : null}
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>

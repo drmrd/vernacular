@@ -2,17 +2,19 @@ import {
   assignSurfaceTreatment,
   patternFamilyFor,
   treatmentForPattern,
+  type Color,
   type ProjectCommand,
   type SurfacePattern,
   type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../core'
 import { PatternSwatch } from './pattern-swatch'
 import './pattern-picker.css'
 
 export interface PatternPickerProps {
   surface: SurfaceRef
-  /** The currently assigned pattern id, or undefined when the surface carries no pattern. */
-  patternId: string | undefined
+  /** The finish the surface shows now. */
+  treatment: SurfaceTreatment | undefined
   dispatch: (command: ProjectCommand) => void
 }
 
@@ -22,24 +24,42 @@ const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
   ['roof-deck', 'Roofing'],
 ])
 
+type StoredPattern = Extract<SurfaceTreatment, { kind: 'pattern' }>
+
+// The chosen entry shows the colors stored with the surface. Every other entry shows the colors
+// that choosing it stores.
+function swatchColors(
+  pattern: SurfacePattern,
+  chosen: StoredPattern | undefined,
+): readonly Color[] {
+  return chosen !== undefined && chosen.colors.length > 0 ? chosen.colors : pattern.colors
+}
+
 /** Pick a pattern from the family the selected surface kind offers (floor patterns, roofing). */
-export function PatternPicker({ surface, patternId, dispatch }: PatternPickerProps) {
+export function PatternPicker({ surface, treatment, dispatch }: PatternPickerProps) {
   const family = patternFamilyFor(surface.kind)
   const legend = PATTERN_LEGENDS.get(surface.kind)
   if (family === undefined || legend === undefined) return null
+  const stored = treatment?.kind === 'pattern' ? treatment : undefined
   return (
     <fieldset>
       <legend>{legend}</legend>
       <div className="pattern-picker__choices">
-        {Object.values(family.entries).map((pattern) => (
-          <PatternChoice
-            key={pattern.id}
-            pattern={pattern}
-            group={`${surface.kind}-pattern`}
-            checked={pattern.id === patternId}
-            onChoose={() => dispatch(assignSurfaceTreatment(surface, treatmentForPattern(pattern)))}
-          />
-        ))}
+        {Object.values(family.entries).map((pattern) => {
+          const chosen = pattern.id === stored?.patternId ? stored : undefined
+          return (
+            <PatternChoice
+              key={pattern.id}
+              pattern={pattern}
+              colors={swatchColors(pattern, chosen)}
+              group={`${surface.kind}-pattern`}
+              checked={chosen !== undefined}
+              onChoose={() =>
+                dispatch(assignSurfaceTreatment(surface, treatmentForPattern(pattern)))
+              }
+            />
+          )
+        })}
       </div>
     </fieldset>
   )
@@ -47,16 +67,18 @@ export function PatternPicker({ surface, patternId, dispatch }: PatternPickerPro
 
 interface PatternChoiceProps {
   pattern: SurfacePattern
+  /** The colors the swatch is drawn in. */
+  colors: readonly Color[]
   /** The name the radio buttons of one picker share. */
   group: string
   checked: boolean
   onChoose: () => void
 }
 
-function PatternChoice({ pattern, group, checked, onChoose }: PatternChoiceProps) {
+function PatternChoice({ pattern, colors, group, checked, onChoose }: PatternChoiceProps) {
   return (
     <label className="pattern-picker__choice">
-      <PatternSwatch motif={pattern.motif} colors={pattern.colors} />
+      <PatternSwatch motif={pattern.motif} colors={colors} />
       <input type="radio" name={group} value={pattern.id} checked={checked} onChange={onChoose} />
       {pattern.name}
     </label>

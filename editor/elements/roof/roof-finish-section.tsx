@@ -141,7 +141,6 @@ export function RoofFinishSection({
   const clearLabel = clearFinishLabel(surface)
   const treatment = shownTreatment(roof, surface, treatmentFor)
   const finishId = finishIdOf(treatment)
-  const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
   return (
     <section className="finish-section">
       <SectionLabel>Finish</SectionLabel>
@@ -159,7 +158,7 @@ export function RoofFinishSection({
         recent={recent}
         dispatch={dispatch}
       />
-      <PatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
+      <PatternPicker surface={surface} treatment={treatment} dispatch={dispatch} />
       {clearLabel !== undefined && hasOwnFinish && (
         <Button onClick={() => dispatch(clearSurfacePaint(surface))}>{clearLabel}</Button>
       )}
