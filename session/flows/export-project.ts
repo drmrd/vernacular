@@ -5,6 +5,7 @@ import type { DocumentStore } from '../../storage'
 import { findDocumentStore } from '../handle/find-document-store'
 import type { DocumentHandle, ReadFailure } from '../handle/handle-types'
 import { readForOpen } from '../handle/read-for-open'
+import { reportedFailure } from '../handle/reported-failure'
 import { messageOf } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import { UNNAMED_PROJECT, displayNameOf } from '../projects/display-name'
@@ -162,9 +163,11 @@ async function exportStoredProject(
   if (read.ok) {
     return archiveOfStored(found.store, read.opened.project, await withLoadedSupplies(request))
   }
-  return read.failure.kind === 'did-not-open'
-    ? uncheckedCopyOf(ports, found.store, request.id)
-    : failedWith(read.failure)
+  if (read.failure.kind === 'did-not-open') {
+    return uncheckedCopyOf(ports, found.store, request.id)
+  }
+  const reported = await reportedFailure(ports, target.request, read)
+  return failedWith(reported.failure)
 }
 
 /**
