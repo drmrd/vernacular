@@ -7,7 +7,7 @@ import type {
   SurfaceRef,
   SurfaceTreatment,
 } from '../../../core'
-import { clearSurfacePaint, porchFinishSurfaces } from '../../../core'
+import { clearSurfacePaint, porchFinishSurfaces, wholeSurfaceOf } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
@@ -16,8 +16,7 @@ import { FinishPicker } from '../../paint/finish-picker'
 import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
 import {
-  chosenPart,
-  chosenPlane,
+  chosenOption,
   clearFinishLabel,
   isPlane,
   partOption,
@@ -106,11 +105,13 @@ export function PorchFinishSection({
   const activeSurface = useActiveSurface()
   const { parts, roofParts } = porchFinishSurfaces(porch, node)
   const partOptions = parts.map(partOption)
-  const part = chosenPart(partOptions, activeSurface)
+  // A roof plane belongs to the roof, so it keeps the roof chosen among the parts.
+  const activePart = activeSurface === null ? null : wholeSurfaceOf(activeSurface)
+  const part = chosenOption(partOptions, activePart)
   if (part === undefined) return null
   const planeOptions =
     part.surface.kind === 'porch-roof' ? roofPlaneOptions(porch, roofParts, northBearing) : []
-  const plane = chosenPlane(planeOptions, activeSurface)
+  const plane = chosenOption(planeOptions, activeSurface)
   const { surface } = plane ?? part
   const clearLabel = clearFinishLabel(surface)
   return (
