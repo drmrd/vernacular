@@ -30,7 +30,7 @@ import {
 
 afterEach(cleanup)
 
-const [CHOSEN] = distinctSwatches()
+const [CHOSEN, OTHER] = distinctSwatches()
 const EVERY_PART = ['Deck', 'Steps', 'Columns', 'Piers', 'Railing', 'Trim', 'Ceiling', 'Roof']
 const DECK: SurfaceRef = { kind: 'porch-floor', porchId: 'porch-sample' }
 const COLUMNS: SurfaceRef = { kind: 'porch-part', porchId: 'porch-sample', part: 'columns' }
@@ -127,6 +127,17 @@ describe('the finish controls of a porch part', () => {
     await user.click(screen.getByRole('button', { name: CHOSEN.name }))
 
     expectOneCommand(dispatch, assignSurfacePaint(COLUMNS, CHOSEN.color, 'matte'))
+  })
+
+  it('keep the sheen of the chosen part when its color changes', async () => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+    const treatmentFor = exactTreatments([[COLUMNS, solidTreatment(CHOSEN.color, 'satin')]])
+    renderSection({ store: activeStore(COLUMNS), dispatch, treatmentFor })
+
+    await user.click(screen.getByRole('button', { name: OTHER.name }))
+
+    expectOneCommand(dispatch, assignSurfacePaint(COLUMNS, OTHER.color, 'satin'))
   })
 
   it('show the color and the sheen of the chosen part and change its sheen', async () => {
