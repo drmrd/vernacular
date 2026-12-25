@@ -214,6 +214,7 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
     store,
     records,
     handOver: savePath.handOver,
+    endWithoutSaving: savePath.endWithoutSaving,
     leaveSnapshots: autosave.leaveSnapshots,
     leavesSnapshots: autosave.leavesSnapshots,
     stored: storedFlag.get,

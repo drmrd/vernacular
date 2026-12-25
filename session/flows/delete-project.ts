@@ -1,10 +1,11 @@
+import { callGuardedAsync } from '../guarded-call'
 import type { DocumentHandle } from '../handle/handle-types'
 import { UNREACHABLE_PROJECT } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import { isUnreachable } from '../projects/unreachable-project'
-import { removableAssets, usersOf } from './asset-users'
+import { removableAssets, type UsersResult, usersOf } from './asset-users'
 import { readRecord, storageFailureOf } from './card-flow-failures'
-import { freeLock, lockFor } from './project-lock-for'
+import { freeLock, lockForDelete } from './project-lock-for'
 
 export interface DeleteRequest {
   readonly id: string
@@ -34,11 +35,10 @@ type Removal =
  */
 async function removeProjectAndItsAssets(
   ports: SessionPorts,
-  current: DocumentHandle | undefined,
+  read: UsersResult,
   request: DeleteRequest,
 ): Promise<Removal> {
   try {
-    const read = await usersOf(ports, current)
     if (!read.ok) {
       return read
     }
@@ -60,7 +60,9 @@ async function removeProjectAndItsAssets(
 /**
  * Deletes the workspace project of the id: its document, backups, snapshots, and record, and the
  * pool assets that no other project and no library item uses. The open project's pending changes
- * are written first, and the handle of the open project ends before anything is removed. A folder
+ * are written first, and the handle of the open project ends before anything is removed. When that
+ * write fails, the delete goes on: the changes of the deleted project go with it, and those of
+ * another open project stay in its session and are written again after the removal. A folder
  * project is never deleted, nor is a project whose storage did not answer. The lock is held from
  * before the first removal and freed in every outcome. The promise never rejects.
  */
@@ -80,13 +82,17 @@ export async function deleteProject(
   if (!isOpen && read.record !== undefined && (await isUnreachable(ports, read.record))) {
     return { ok: false, failure: storageFailureOf(UNREACHABLE_PROJECT), currentClosed: false }
   }
-  const locked = await lockFor(ports, current, request.id)
+  const locked = await lockForDelete(ports, current, request.id)
   if (!locked.ok) {
     return locked
   }
-  const { currentClosed } = locked
+  const { currentClosed, currentSaved } = locked
   try {
-    const removal = await removeProjectAndItsAssets(ports, current, request)
+    const users = await usersOf(ports, current, { currentSaved })
+    const removal = await removeProjectAndItsAssets(ports, users, request)
+    if (!currentSaved) {
+      await callGuardedAsync(async () => current?.flush())
+    }
     return { ...removal, currentClosed }
   } finally {
     await freeLock(locked.hold)
