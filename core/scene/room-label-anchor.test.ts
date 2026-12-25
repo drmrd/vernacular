@@ -56,6 +56,22 @@ describe('the label anchor of a room no stack cuts', () => {
   })
 })
 
+const THICK_WEST_WALL_MM = 600
+const WEST_WALL_INDEX = 3
+
+describe('the label anchor of a room with one wall much thicker than the others', () => {
+  const walls = rectangleWalls('thick', { x: 0, y: 0 }, BIG_ROOM).map((wall, index) =>
+    index === WEST_WALL_INDEX ? { ...wall, thickness: THICK_WEST_WALL_MM } : wall,
+  )
+
+  it.each(uncutRoomsWith(walls, BIG_ROOM_PROBE))(
+    'is the centroid of the centerline outline, not of the clear outline ($name)',
+    ({ room }) => {
+      expect(roomLabelAnchor(room)).toEqual(BIG_ROOM_CENTER)
+    },
+  )
+})
+
 describe('the label anchor of a room cut by a stack away from its centroid', () => {
   it.each(bigRoomWith([stackOf({ x: 1000, y: 1000 })]))(
     'stays at the centroid of the room outline ($name)',
@@ -168,6 +184,26 @@ describe('the label anchor of a room that a stack divides into two pieces of equ
       expect(regionsArea([first!])).toBe(regionsArea([second!]))
       expect(insideAPiece(anchor, [first!])).toBe(true)
       expect(roomLabelAnchor(room)).toEqual(anchor)
+    },
+  )
+})
+
+describe('the label anchor of a room whose centroid is on a smaller piece of its floor', () => {
+  const dividers = [1700, 2300].map((y) => ({
+    ...stackOf({ x: 557, y }, 1200, 200),
+    id: `stack-at-${y}`,
+  }))
+
+  it.each(roomWith(NARROW_ROOM, NARROW_ROOM_PROBE, dividers))(
+    'stays at the centroid of the room outline ($name)',
+    ({ room }) => {
+      const centroid = polygonCentroid(room.polygon)
+      const areas = room.cut!.clear.map((piece) => regionsArea([piece]))
+      const under = room.cut!.clear.find((piece) => insideAPiece(centroid, [piece]))!
+
+      expect(areas).toHaveLength(3)
+      expect(regionsArea([under])).toBeLessThan(Math.max(...areas))
+      expect(roomLabelAnchor(room)).toEqual(centroid)
     },
   )
 })

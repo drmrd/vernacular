@@ -89,6 +89,18 @@ describe('polygonCentroid of a polygon with no area', () => {
     expect(polygonCentroid(flat)).toEqual({ x: 2000, y: 2000 })
   })
 
+  it('gives the mean of the corners of a sliver thinner than the length tolerance', () => {
+    const sliver = [
+      { x: 0, y: 0 },
+      { x: 1000, y: 0 },
+      { x: 9000, y: 0 },
+      { x: 9000, y: 0.001 },
+      { x: 0, y: 0.001 },
+    ]
+
+    expect(polygonCentroid(sliver).x).toBeCloseTo(3800, MATCH_DIGITS)
+  })
+
   it('gives the origin for the empty polygon', () => {
     expect(polygonCentroid([])).toEqual({ x: 0, y: 0 })
   })
