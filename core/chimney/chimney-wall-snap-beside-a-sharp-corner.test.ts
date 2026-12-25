@@ -100,9 +100,9 @@ describe('a chimney stack beside a corner, past the reach of the corner, at othe
     expectStack(pose, figure, { position, degrees: 0 })
   })
 
-  /** The first wall is split 250 mm out by a wall on its far side, short of the pointer. */
   const wall = (id: string, start: Point, end: Point) =>
     createWall(start, end, { id, thickness: WALL_THICKNESS_MM })
+  /** The first wall is split 250 mm out by a wall on its far side, short of the pointer. */
   const splitWalls = [
     wall('wall-0', ORIGIN, { x: LONG_WALL_MM, y: 0 }),
     wall('wall-1', ORIGIN, {
