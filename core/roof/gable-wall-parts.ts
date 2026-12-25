@@ -85,7 +85,7 @@ function groundsOfPieces(
   const { pieces } = standing.wall
   const start = gableWallMiter(standing, 'from', walls)
   const end = gableWallMiter(standing, 'to', walls)
-  const ownSides = [start, end].flatMap((miter) => (miter === undefined ? [] : [miter.ownSide]))
+  const ownSides = [start, end].flatMap((cut) => (cut === undefined ? [] : [cut.ownSide]))
   return pieces.map(({ fromMm, toMm }, index) => {
     const isFirst = index === 0
     const isLast = index === pieces.length - 1

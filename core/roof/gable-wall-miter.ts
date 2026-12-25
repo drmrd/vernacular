@@ -23,7 +23,7 @@ export interface StandingGableWall {
 }
 
 /** The cut that ends a gable wall at a corner: on the miter with the next one, or square. */
-export interface GableWallMiter {
+export interface GableWallCut {
   /** The ground on the wall's own side of the cut. */
   ownSide: HalfPlane
   /** The distance along the edge, from its start, of the point of the cut that lies farthest out. */
@@ -94,7 +94,7 @@ function joinBelow(one: StandingGableWall, other: StandingGableWall): Point | un
 }
 
 /** The cut straight across a gable wall at a point of its center line. */
-function squareCutAt(point: Point, { wall }: StandingGableWall, side: WallSide): GableWallMiter {
+function squareCutAt(point: Point, { wall }: StandingGableWall, side: WallSide): GableWallCut {
   const along = direction(wall)
   const normal = side === 'from' ? along : negate(along)
   return {
@@ -112,7 +112,7 @@ export function gableWallMiter(
   standing: StandingGableWall,
   side: WallSide,
   walls: readonly StandingGableWall[],
-): GableWallMiter | undefined {
+): GableWallCut | undefined {
   const { wall } = standing
   const end = endOf(wall, side)
   const otherSide = side === 'from' ? 'to' : 'from'
