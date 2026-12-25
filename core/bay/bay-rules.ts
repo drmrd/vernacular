@@ -2,7 +2,14 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { pathLength, wallPath } from '../geometry/wall-path'
 import type { Bay } from '../model/bay'
 import type { Floor, Wall } from '../model/types'
-import { bayForm, frontLength, frontSkew, sideAngles } from './bay-facets'
+import {
+  bayForm,
+  centerlineDepths,
+  frontCornerTurns,
+  frontLength,
+  frontSkew,
+  sideAngles,
+} from './bay-facets'
 import { BAY_MESSAGES, type BayMessage } from './bay-messages'
 import { checkBaySpan } from './bay-span'
 import { BAY_VALUE_RULES, isPositive, valueRule, type BayRule } from './bay-value-rules'
@@ -12,20 +19,19 @@ const MIN_DEPTH_MM = 150
 const MIN_FRONT_MM = 300
 const MIN_SIDE_ANGLE_DEGREES = 15
 const MAX_SIDE_ANGLE_DEGREES = 89
-const SQUARE_SIDE_ANGLE_DEGREES = 90
 const MAX_FRONT_SKEW_DEGREES = 30
 const MIN_FRONT_CORNER_TURN_DEGREES = 15
 export const MIN_BOW_SEGMENTS = 3
 export const MAX_BOW_SEGMENTS = 9
 
-function shortfallOfDepth(depth: number): number {
+function shortOfMinDepth(depth: number): number {
   return Number.isFinite(depth) ? MIN_DEPTH_MM - depth : Infinity
 }
 
-/** How far the shallower side falls short. A bow has one depth, whatever its record holds. */
+/** How far the shallower side falls short. */
 function depthShortfall(bay: Bay): number {
-  const endDepth = bayForm(bay) === 'bow' ? bay.depth : (bay.endDepth ?? bay.depth)
-  return Math.max(shortfallOfDepth(bay.depth), shortfallOfDepth(endDepth))
+  const { start, end } = centerlineDepths(bay)
+  return Math.max(shortOfMinDepth(start), shortOfMinDepth(end))
 }
 
 function sideAngleRule(side: 'start' | 'end'): BayRule {
@@ -60,16 +66,6 @@ function frontAngleRule(message: BayMessage, shortfall: (bay: Bay) => number): B
   return sidedBayRule(message, (bay) => (frontLength(bay) < 0 ? Infinity : shortfall(bay)))
 }
 
-/** The degrees by which the side that turns less turns at its front corner. */
-function leastFrontCornerTurn(bay: Bay): number {
-  const angles = sideAngles(bay)
-  const skew = frontSkew(bay)
-  return Math.min(
-    (angles?.start ?? SQUARE_SIDE_ANGLE_DEGREES) - skew,
-    (angles?.end ?? SQUARE_SIDE_ANGLE_DEGREES) + skew,
-  )
-}
-
 /** The rules on what shapes the facets, in the order in which a bay is told of them. */
 const BAY_SIZE_RULES: readonly BayRule[] = [
   { message: BAY_MESSAGES.widthTooSmall, shortfall: (bay) => MIN_WIDTH_MM - bay.width },
@@ -84,10 +80,10 @@ const BAY_SIZE_RULES: readonly BayRule[] = [
     BAY_MESSAGES.frontTooSkewed,
     (bay) => Math.abs(frontSkew(bay)) - MAX_FRONT_SKEW_DEGREES,
   ),
-  frontAngleRule(
-    BAY_MESSAGES.frontCornerTooFlat,
-    (bay) => MIN_FRONT_CORNER_TURN_DEGREES - leastFrontCornerTurn(bay),
-  ),
+  frontAngleRule(BAY_MESSAGES.frontCornerTooFlat, (bay) => {
+    const { start, end } = frontCornerTurns(bay)
+    return MIN_FRONT_CORNER_TURN_DEGREES - Math.min(start, end)
+  }),
   bowRule(BAY_MESSAGES.segmentsOutOfRange, ({ segments }) =>
     segments === undefined
       ? Infinity

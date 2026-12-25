@@ -24,6 +24,9 @@ interface BayCorner {
   readonly out: number
 }
 
+/** The angle of a side that stands square to the wall. */
+export const SQUARE_DEGREES = 90
+
 /** A side with no angle stands square to the wall, so it takes none of the width. */
 function sideReach(depth: number, angle: number | undefined): number {
   return angle === undefined ? 0 : depth / Math.tan(toRadians(angle))
@@ -49,22 +52,30 @@ export function sideAngles(bay: Bay): BaySideAngles | undefined {
     : undefined
 }
 
+interface BaySidePair {
+  readonly start: number
+  readonly end: number
+}
+
+/** The depth of each side at its centerline. A bow has one depth, whatever its record holds. */
+export function centerlineDepths(bay: Bay): BaySidePair {
+  const endDepth = bayForm(bay) === 'bow' ? bay.depth : (bay.endDepth ?? bay.depth)
+  return { start: bay.depth, end: endDepth }
+}
+
 interface BaySide {
   readonly depth: number
   /** How much of the width the side facet takes. */
   readonly reach: number
 }
 
-/**
- * The two sides of a canted or box bay: `start` is the one nearer the host wall start. A bow has
- * one depth and no side angle, whatever its record holds.
- */
+/** The two sides of a canted or box bay: `start` is the one nearer the host wall start. */
 function baySides(bay: Bay): { readonly start: BaySide; readonly end: BaySide } {
   const angles = sideAngles(bay)
-  const endDepth = bayForm(bay) === 'bow' ? bay.depth : (bay.endDepth ?? bay.depth)
+  const depths = centerlineDepths(bay)
   return {
-    start: { depth: bay.depth, reach: sideReach(bay.depth, angles?.start) },
-    end: { depth: endDepth, reach: sideReach(endDepth, angles?.end) },
+    start: { depth: depths.start, reach: sideReach(depths.start, angles?.start) },
+    end: { depth: depths.end, reach: sideReach(depths.end, angles?.end) },
   }
 }
 
@@ -112,6 +123,16 @@ export function frontLength(bay: Bay): number {
 export function frontSkew(bay: Bay): number {
   const { along, out } = frontRun(bay)
   return toDegrees(Math.atan2(out, along))
+}
+
+/** The degrees by which each side turns at its corner with the front. */
+export function frontCornerTurns(bay: Bay): BaySidePair {
+  const angles = sideAngles(bay)
+  const skew = frontSkew(bay)
+  return {
+    start: (angles?.start ?? SQUARE_DEGREES) - skew,
+    end: (angles?.end ?? SQUARE_DEGREES) + skew,
+  }
 }
 
 /** The facets of a bay in plan, from the one nearest the start of the host wall. */
