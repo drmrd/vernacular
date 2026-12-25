@@ -167,7 +167,7 @@ export async function orbitSouthFrame(page: Page, canvas: Locator): Promise<Buff
 
 // Taps the walk key until the frame moves, which shows the walk key listeners are attached,
 // then returns the frame the walker stands in.
-async function standingWalker(page: Page, canvas: Locator): Promise<Buffer> {
+export async function standingWalker(page: Page, canvas: Locator): Promise<Buffer> {
   const first = await stableFrame(canvas)
   await expect
     .poll(
@@ -183,7 +183,7 @@ async function standingWalker(page: Page, canvas: Locator): Promise<Buffer> {
 
 // Holds the walk key until the walker has moved and then stopped, which is where it meets a
 // shut door. Returns the frame the walker stops in.
-async function holdWalkUntilStopped(page: Page, canvas: Locator): Promise<Buffer> {
+export async function holdWalkUntilStopped(page: Page, canvas: Locator): Promise<Buffer> {
   const start = await stableFrame(canvas)
   let last = start
   let moved = false
