@@ -117,6 +117,26 @@ describe('useTextureApply for the own floor of the selected room', () => {
     )
   })
 
+  it('marks the own image of the room over that of its story, and choosing it stores nothing', () => {
+    const { session, hook, floorOf, choose } = mountLeftRoom()
+    act(() => {
+      session.dispatch(
+        assignSurfaceTreatment(
+          floorOf(LEFT_POINT),
+          tiledImageTreatment(BRICK.reference, { tint: UMBER, rotation: 0 }),
+        ),
+      )
+    })
+    choose(floorOf(LEFT_POINT))
+    const paintBefore = session.getProject().paint
+
+    expect(hook.result.current.activeTexture).toEqual(BRICK.reference)
+
+    act(() => hook.result.current.apply(BRICK))
+
+    expect(session.getProject().paint).toBe(paintBefore)
+  })
+
   it('cannot apply while the floor of another room is active', () => {
     const { session, hook, floorOf, choose } = mountLeftRoom()
     choose(floorOf(RIGHT_POINT))
