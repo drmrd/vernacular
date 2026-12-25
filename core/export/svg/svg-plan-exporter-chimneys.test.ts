@@ -11,6 +11,8 @@ import { deriveChimneyNodes } from '../../scene/chimney-scene-node'
 import { SvgPlanExporter } from './svg-plan-exporter'
 
 const MARGIN_MM = 100
+/** Half of the default wall thickness, which the frame holds outside each wall line. */
+const HALF_WALL_MM = 57
 const WALL_LENGTH_MM = 4000
 const ROOM_DEPTH_MM = 3000
 const STACK_CENTER: Point = { x: 2000, y: 1500 }
@@ -38,9 +40,10 @@ function groundPlan(project: Project): string {
   return new SvgPlanExporter().export(project, { floorIds: [GROUND_FLOOR_ID] }).content
 }
 
-/** Plan millimeters to SVG: x shifts by the margin, and y flips about the top of the content. */
+/** Plan millimeters to SVG: x shifts past the margin and the west wall, and y flips about the top. */
 function toSvg(point: Point): Point {
-  return { x: point.x + MARGIN_MM, y: ROOM_DEPTH_MM - point.y + MARGIN_MM }
+  const inset = HALF_WALL_MM + MARGIN_MM
+  return { x: point.x + inset, y: ROOM_DEPTH_MM - point.y + inset }
 }
 
 function chimneyShapes(svg: string): string[] {
