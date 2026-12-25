@@ -1,4 +1,4 @@
-import type { Porch } from '../model/porch'
+import type { Porch, PorchEdge } from '../model/porch'
 import type { RoofEdge, RoofGutter } from '../model/roof'
 import { withoutGutter } from '../roof/stray-gutters'
 import { DEFAULT_PORCH_ROOF } from './porch-parameters'
@@ -39,4 +39,14 @@ export function porchWithGutters(
     return gutter === null ? withoutGutter(edge) : { ...edge, gutter }
   })
   return { ...porch, outline }
+}
+
+/**
+ * The outline without the gutter of each edge that is no open eave. An edge that has no such gutter
+ * stays the same object.
+ */
+export function withoutStrayPorchGutters(outline: readonly PorchEdge[]): PorchEdge[] {
+  return outline.map((edge) =>
+    edge.gutter === undefined || isOpenEave(edge) ? edge : withoutGutter(edge),
+  )
 }
