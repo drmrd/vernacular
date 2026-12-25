@@ -4,6 +4,8 @@ import { useFollowingText } from '../elements/use-following-text'
 
 export interface NameFieldProps {
   inputId: string
+  /** Replaces the default visible label, for a text that is no name but is edited like one. */
+  label?: string
   /** The stored name; empty when there is none. The text follows it unless an edit is pending. */
   name: string
   /** Called on Enter or blur, only when the text was edited since the last commit. */
@@ -11,7 +13,12 @@ export interface NameFieldProps {
 }
 
 /** The name field of an inspector. */
-export function NameField({ inputId, name, onCommit }: NameFieldProps): ReactElement {
+export function NameField({
+  inputId,
+  label = 'Name',
+  name,
+  onCommit,
+}: NameFieldProps): ReactElement {
   const { text, edited, typeText, settle, settleOn } = useFollowingText(name)
 
   function commit(): void {
@@ -21,7 +28,7 @@ export function NameField({ inputId, name, onCommit }: NameFieldProps): ReactEle
   }
 
   return (
-    <Field htmlFor={inputId} label="Name">
+    <Field htmlFor={inputId} label={label}>
       <input
         id={inputId}
         type="text"

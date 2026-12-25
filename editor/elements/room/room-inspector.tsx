@@ -58,15 +58,7 @@ function RoomMetadataEditors({ target, fields, dispatch }: RoomMetadataEditorsPr
     <section className="inspector__character">
       <SectionLabel>Character and period</SectionLabel>
       <RoomPurposeEditor target={target} purpose={fields?.purpose} dispatch={dispatch} />
-      {/* Key on the room id and sub-purpose so the editor remounts when the
-          selected room changes or an undo restores a different value; the editor
-          seeds its input from the sub-purpose at mount. */}
-      <RoomSubPurposeEditor
-        key={`${target.roomId}:sub:${fields?.subPurpose ?? ''}`}
-        target={target}
-        subPurpose={fields?.subPurpose}
-        dispatch={dispatch}
-      />
+      <RoomSubPurposeEditor target={target} subPurpose={fields?.subPurpose} dispatch={dispatch} />
       <RoomPeriodEditor target={target} period={fields?.periodOverride} dispatch={dispatch} />
       <RoomStyleEditor target={target} style={fields?.styleOverride} dispatch={dispatch} />
     </section>
