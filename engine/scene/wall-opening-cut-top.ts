@@ -50,10 +50,19 @@ export interface EdgeFrame {
   footprint: WallFootprint
 }
 
+/**
+ * The distance of the point along the edge, set to an end of the edge that it misses only by rounding.
+ * A void is cut off at exactly that end, and a sliver between them would count as wall.
+ */
+function distanceAlongEdge(frame: EdgeFrame, point: Point): number {
+  const along = dot(subtract(point, frame.a), frame.along)
+  return [0, frame.length].find((end) => Math.abs(along - end) <= LENGTH_TOLERANCE_MM) ?? along
+}
+
 /** The upright face of the cut solid as a counterclockwise loop from the base to its top line. */
 function panelLoop(frame: EdgeFrame, panel: CutSolidSide): THREE.Vector2[] {
   const topCorner = (point: Point, height: number): THREE.Vector2 =>
-    new THREE.Vector2(dot(subtract(point, frame.a), frame.along), height)
+    new THREE.Vector2(distanceAlongEdge(frame, point), height)
   const [start, end] = [
     topCorner(panel.from, panel.heightAtFrom),
     topCorner(panel.to, panel.heightAtTo),
