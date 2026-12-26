@@ -388,8 +388,8 @@ export interface Project {
   roomRecords?: readonly RoomRecord[]
   /**
    * The parts of walls and ceilings with a finish of their own, a later one over an earlier one.
-   * A region whose room record, floor, or wall is missing is kept and shows nowhere. Absent means
-   * none.
+   * A region whose room record or floor is missing is kept and shows nowhere. A span or a part that
+   * names a missing wall is kept and skipped, and the rest of the region shows. Absent means none.
    */
   finishRegions?: FinishRegion[]
   /** Project-local, user-editable palettes (design spec 3.1). Absent means none. */
