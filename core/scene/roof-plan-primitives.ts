@@ -32,6 +32,7 @@ function linePrimitives(
     ],
     layer: 'aboveWalls',
     style: styleOf(line.kind),
+    hidesWithRoofLines: true,
   }))
 }
 
@@ -44,6 +45,7 @@ function lowerRoofPrimitives(node: RoofSceneNode): PlanPrimitive[] {
     points: corners.map(({ x, y }) => ({ x, y })),
     layer: 'aboveWalls',
     style: LOWER_ROOF_FILL_STYLE,
+    hidesWithRoofLines: true,
   }))
   return [...fills, ...linePrimitives(node, () => LOWER_ROOF_LINE_STYLE)]
 }
