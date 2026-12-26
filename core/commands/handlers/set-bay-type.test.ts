@@ -8,25 +8,14 @@ import {
   GROUND_FLOOR_ID,
   bayDispatcher,
   expectMessage,
-  groundBays,
   projectWithBays,
   refusalOf,
+  storedBay,
+  convert,
 } from './bay-commands-test-support'
 import { expectCauseToMatch } from './element-commands-test-support'
 
 const CASEMENT = { type: 'casement-window', width: 400, height: 1200, sillHeight: 700 }
-
-function storedBay(project: ReturnType<typeof projectWithBays>): Bay {
-  const bay = groundBays(project)?.find((candidate) => candidate.id === 'bay-1')
-  if (!bay) throw new Error('The project has no bay bay-1')
-  return bay
-}
-
-function convert(bay: Bay, type: string): Bay {
-  const project = projectWithBays({ ground: [bay] })
-  bayDispatcher(project).dispatch(setBayType(GROUND_FLOOR_ID, 'bay-1', type))
-  return storedBay(project)
-}
 
 describe('setBayType', () => {
   it('carries its type, its description, and the floor, the bay, and the bay type it was given', () => {
