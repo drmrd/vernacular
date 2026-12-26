@@ -38,6 +38,20 @@ describe('drawPlan element primitives', () => {
     expect(firstIn(events, DIMENSION_AREA)).toBeGreaterThanOrEqual(0)
   })
 
+  it('draws the primitive below the rooms after the grid and before the first room fill', () => {
+    const withGrid = drawnWith({ grid: true })
+    const gridEvents = timeline(withGrid)
+    const lineCalls = gridEvents.flatMap((event, index) => (event.op === 'lineTo' ? [index] : []))
+    const gridLines = lineCalls.filter((_, at) => withGrid.segments[at]!.style === PALETTE.grid)
+    const below = markerArea('belowRooms')
+
+    expect(gridLines.length).toBeGreaterThan(0)
+    expect(firstIn(gridEvents, below)).toBeGreaterThan(gridLines.at(-1)!)
+    expect(lastIn(gridEvents, below)).toBeLessThan(
+      gridEvents.findIndex((event) => event.style === PALETTE.roomFill),
+    )
+  })
+
   it('draws the primitive below the walls after the room fill and before the stair', () => {
     const below = markerArea('belowWalls')
 
@@ -68,6 +82,31 @@ describe('drawPlan element primitives', () => {
     expect(firstIn(events, markerArea('annotation'))).toBeGreaterThan(
       lastIn(events, DIMENSION_AREA),
     )
+  })
+})
+
+describe('drawPlan with a selected room over the layer below the rooms', () => {
+  const selectedIds = new Set(['room:r'])
+  const fillsOf = (recorder: ReturnType<typeof drawn>) =>
+    recorder.paintedPaths.filter((path) => path.paint === 'fill')
+
+  it('fills a selected room with no floor paint in the room fill, then the selection fill', () => {
+    const fills = fillsOf(drawnWith({ selectedIds }))
+    const selection = fills.findIndex((fill) => fill.style === PALETTE.selectionFill)
+
+    expect(selection).toBeGreaterThanOrEqual(0)
+    expect(fills[selection - 1]).toEqual({ ...fills[selection]!, style: PALETTE.roomFill })
+  })
+
+  it('keeps the one fill of a selected room that has a floor paint', () => {
+    const paint = 'marker:floorPaint'
+    const fills = fillsOf(drawnWith({ selectedIds, roomFillColors: new Map([['room:r', paint]]) }))
+    const painted = fills.find((fill) => fill.style === paint)!
+    const onTheRoom = fills.filter(
+      (fill) => JSON.stringify(fill.rings) === JSON.stringify(painted.rings),
+    )
+
+    expect(onTheRoom).toEqual([painted])
   })
 })
 

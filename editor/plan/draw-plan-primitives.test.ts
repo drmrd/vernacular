@@ -73,7 +73,7 @@ describe('drawPlanPrimitives of a polygon', () => {
     ])
   })
 
-  it.each(['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const)(
+  it.each(['belowRooms', 'belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const)(
     'strokes a polygon of the %s layer at the weight of that layer',
     (layer) => {
       const recorder = drawn([polygon(TRIANGLE, layer, { stroke: 'outline' })], layer)
@@ -83,6 +83,12 @@ describe('drawPlanPrimitives of a polygon', () => {
       ])
     },
   )
+
+  it('strokes a polygon below the rooms at the annotation weight', () => {
+    const recorder = drawn([polygon(TRIANGLE, 'belowRooms', { stroke: 'outline' })], 'belowRooms')
+
+    expect(recorder.strokes.map((entry) => entry.width)).toEqual([PLAN_INK_WIDTH.annotation])
+  })
 
   it('strokes a wall-layer polygon at the cut weight', () => {
     const recorder = drawn([polygon(TRIANGLE, 'atWalls', { stroke: 'outline' })], 'atWalls')

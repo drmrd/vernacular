@@ -47,8 +47,9 @@ describe('PLAN_LAYER_INK_ROLE', () => {
     }
   })
 
-  it('weighs the layers below, at, and above the walls and the annotations by role', () => {
+  it('weighs the layers below the rooms, at the walls, around them, and above by role', () => {
     expect(PLAN_LAYER_INK_ROLE).toEqual({
+      belowRooms: 'annotation',
       belowWalls: 'fixture',
       atWalls: 'cut',
       aboveWalls: 'annotation',

@@ -26,8 +26,8 @@ function markedToHide(nodeId: string, layer: PlanPrimitive['layer']): PlacedPlan
 }
 
 describe('PLAN_LAYERS', () => {
-  it('lists the four layers in drawing order, lowest first', () => {
-    expect(PLAN_LAYERS).toEqual(['belowWalls', 'atWalls', 'aboveWalls', 'annotation'])
+  it('lists the five layers in drawing order, lowest first', () => {
+    expect(PLAN_LAYERS).toEqual(['belowRooms', 'belowWalls', 'atWalls', 'aboveWalls', 'annotation'])
   })
 })
 

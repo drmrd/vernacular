@@ -30,11 +30,12 @@ function hidingWithRoofLines(placed: PlacedPlanPrimitive): PlacedPlanPrimitive {
   return { ...placed, primitive: { ...placed.primitive, hidesWithRoofLines: true } }
 }
 
+const BELOW_ROOMS = markOn('belowRooms')
 const BELOW_WALLS = markOn('belowWalls')
 const AT_WALLS = markOn('atWalls')
 const ROOF_LINE = hidingWithRoofLines(markOn('aboveWalls'))
 const ANNOTATION = markOn('annotation')
-const ONE_PRIMITIVE_PER_LAYER = [BELOW_WALLS, AT_WALLS, ROOF_LINE, ANNOTATION]
+const ONE_PRIMITIVE_PER_LAYER = [BELOW_ROOMS, BELOW_WALLS, AT_WALLS, ROOF_LINE, ANNOTATION]
 const UNMARKED_ABOVE_WALLS = { ...markOn('aboveWalls'), nodeId: 'mark:head-line' }
 
 describe('buildDrawOptions with the roof lines state', () => {
@@ -51,6 +52,7 @@ describe('buildDrawOptions with the roof lines state', () => {
     const options = buildDrawOptions(scene, DEFAULT_PLAN_PALETTE, ROOF_LINES_HIDDEN)
 
     expect(options.elementPrimitives).toEqual([
+      BELOW_ROOMS,
       BELOW_WALLS,
       AT_WALLS,
       ANNOTATION,
