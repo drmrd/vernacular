@@ -1,7 +1,6 @@
 import { act, fireEvent } from '@testing-library/react'
 import { assignSurfaceTreatment } from '../../core'
 import type { Point, Project, SurfaceRef, SurfaceTreatment } from '../../core'
-import { createImageData } from '../paint/pattern-swatch-test-support'
 import { mountRoofTool, type MountRoofToolOptions } from '../elements/roof/roof-tool-test-support'
 import {
   ACCENT_HEX,
@@ -19,15 +18,6 @@ import { screenToWorld, type Viewport } from './viewport'
 type Recorder = ReturnType<typeof recordingContext>
 
 const PROBE_MM = 1000
-
-/**
- * What the texture swatches of the inspector paint with. They take the recording context of the
- * plan too, and put an image on it that no test of the plan reads.
- */
-const SWATCH_CALLS = {
-  createImageData,
-  putImageData: (): void => {},
-}
 
 /** The painted paths of the last drawing of the plan, which starts at the last clearRect. */
 export function lastDrawingOf(recorder: Recorder): Pick<Recorder, 'paintedPaths'> {
@@ -64,7 +54,6 @@ export function mountCladPlan(
   options: Pick<MountRoofToolOptions, 'withInspector'> = {},
 ) {
   const recorder = recordThePaint()
-  Object.assign(recorder.ctx, SWATCH_CALLS)
   const plan = mountRoofTool({ ...options, project, activeFloorId })
   const viewport = (): Viewport => viewportOf(plan)
   return {
