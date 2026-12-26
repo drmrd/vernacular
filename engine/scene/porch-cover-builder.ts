@@ -6,6 +6,7 @@ import type { MaterialProvider, SurfaceRole } from '../materials/material-provid
 import { reversedVertexOrder } from './geometry-utils'
 import { buildRoofPlanes } from './roof-builder'
 import { buildGableWalls } from './roof-gable-builder'
+import { buildRoofGutters } from './roof-gutter-builder'
 import { buildRoofTrim } from './roof-trim-builder'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs } from './surface-uvs'
@@ -30,7 +31,7 @@ function ceilingMesh(
   )
 }
 
-/** The ceiling under the roof, the roof planes, the trim, and the gable ends, in the floor group's space. */
+/** The ceiling under the roof, the roof planes, the trim, the gable ends, and the gutter lining, in the floor group's space. */
 export function buildPorchCover(
   node: PorchSceneNode,
   materials: MaterialProvider,
@@ -43,6 +44,7 @@ export function buildPorchCover(
     group.add(
       ...buildRoofPlanes(node.roof, materials, paint).children,
       ...buildRoofTrim(node.roof, materials).children,
+      ...buildRoofGutters(node.roof, materials).children,
       ...buildGableWalls(node.roof, materials, paint).children,
     )
   }
