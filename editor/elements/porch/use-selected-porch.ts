@@ -16,7 +16,8 @@ export interface PorchOnFloor {
 
 /**
  * The porch of the active floor that is the whole selection. It is read from the project, because
- * an undo can take the porch away and leave its reference in the selection.
+ * the selection holds only a reference, and it keeps that of a removed porch while a transaction is
+ * open.
  */
 function useSelectedPorch(): PorchOnFloor | undefined {
   const session = useEditorSession()
