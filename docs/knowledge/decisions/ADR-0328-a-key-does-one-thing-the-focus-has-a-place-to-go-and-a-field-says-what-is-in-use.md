@@ -97,22 +97,29 @@ into three groups.
    keys follow the element through a delete, an undo, and a redo, in the plan and in the 3D view.
 
 8. **When the focused entry goes, the focus goes to a neighbor.** That is the next element of the
-   list, or the one before when there is no next. With an empty list it is the plan itself. When the
-   button of a handle goes, the focus goes to the entry of its element, or to the neighbor if the
-   element went too. This holds however the element was removed. An element that comes back does not
-   take the focus. A focus that the user has moved elsewhere is never taken.
+   list, or the one before when there is no next. With an empty list it is the plan itself, and so it
+   is when the list now holds only other elements, as after an undo that removes the active floor. In
+   the 3D view the group of its entries takes the place of the plan. When the button of a handle
+   goes, the focus goes to the entry of its element, or to the neighbor if the element went too. This
+   holds however the element was removed. An element that comes back does not take the focus. A focus
+   that the user has moved elsewhere is never taken.
 
-9. **A delete is spoken.** The live region says "Deleted Wall 1", or "Deleted 3 elements".
+9. **A delete is spoken.** The live region says "Deleted Wall 1", or "Deleted 3 elements". It names
+   only what the delete took. An element that an undo had removed before is still in the selection and
+   does not count, and a delete that was refused says nothing.
 
 10. **A list shows a stored choice that it does not hold.** It reads "Unknown (dutch-door)", with the
     stored id in parentheses, after the known choices. Nothing is stored until the user picks another
     one. A known type that the list leaves out only here, such as a garden window on a bay facet,
     shows its own name. This adds to the rule for bay types, which showed the bare id.
 
-11. **A chord goes to the editor unless a text field has the focus.** A chord is a key with Cmd or
-    Ctrl and without Alt. In a list, a checkbox, a radio button, or a slider it undoes, redoes,
-    saves, copies, and opens the palette. Arrows, Home, End, Enter, and Space stay with the control,
-    as do all keys without a modifier, except the Escape that ADR-0155 already takes from a toggle.
+11. **A chord goes to the editor unless a text field has the focus.** A chord is Cmd or Ctrl without
+    Alt, with a key that is one printable character other than Space. In a list, a checkbox, a radio
+    button, or a slider it undoes, redoes, saves, copies, and opens the palette. Backspace, Delete,
+    Escape, Tab, the arrows, Home, End, Enter, and Space stay with the control, also with Cmd or Ctrl,
+    as do all keys without a modifier. The one exception is the Escape that ADR-0155 already takes
+    from a toggle. Several tools read Backspace and Escape without looking at the modifiers, so a list
+    that passed them on would take back a wall segment or cancel the run.
 
 12. **Marked text is copied by the browser.** When text on the page is marked, Cmd+C or Ctrl+C is left
     alone, whatever is selected on the plan. An entry of the plan list that has the focus takes the
@@ -125,11 +132,12 @@ into three groups.
     known, the stored thickness is what is drawn, so the field stays open.
 
 14. **The catch radius is stored at Enter or blur.** It can be emptied while it is typed. An empty
-    field goes back to the last number, and so does Escape.
+    field goes back to the last number, and so does Escape. A number below the smallest radius
+    becomes the smallest one, and the field shows it.
 
 15. **A pitch can be typed as it is written.** `6/12`, `6:12`, `6 in 12`, `35°`, and `35 deg` are read
     in both unit systems. A text that is no pitch gets a sentence that says what to type. The sentence
-    about the range is kept for a number that is out of range.
+    about the range is kept for a number that is out of range, which a negative one is.
 
 ## Alternatives considered
 

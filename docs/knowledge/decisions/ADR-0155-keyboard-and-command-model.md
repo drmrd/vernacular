@@ -574,8 +574,9 @@ press" and "drops a fit that is still pending when the hook unmounts".
 
 [[ADR-0328-a-key-does-one-thing-the-focus-has-a-place-to-go-and-a-field-says-what-is-in-use]]
 narrows the rule of 2026-12-19 for toggles, and the rule of 2026-08-17 for lists and sliders. These
-controls still own every key without a modifier, except the Escape of a toggle. A chord with Cmd or Ctrl and
-without Alt now goes to the editor, unless its key is an arrow, Home, End, Enter, or Space. A text
-field keeps all its chords, because it has its own undo and its own clipboard. The same record says
-where the focus goes when a menu, a form, or a focused element goes away, and that a menu stops the
-Escape that closes it.
+controls still own every key without a modifier, except the Escape of a toggle. A chord now goes to
+the editor: Cmd or Ctrl without Alt, with one printable character other than Space. The control keeps
+every other key with Cmd or Ctrl, such as Backspace, Delete, and the arrows. A text field keeps all
+its chords, because it has its own undo and its own clipboard. The same record says where the focus
+goes when a menu, a form, or a focused element goes away, and that a menu stops the Escape that
+closes it.
