@@ -130,6 +130,19 @@ describe('decoding the room records of floors that share an id', () => {
     expect(read.roomRecords).toEqual([{ ...landing, floorId: read.floors[1]?.id }])
   })
 
+  it('leaves a record on the first floor when a later floor has only some of its walls', () => {
+    const upper = withRoomWalls(upperStory(), 'upper')
+    const room = roomOn('Porch', upper)
+    const porch = { ...room, boundary: [...room.boundary, { wallId: 'wall-removed' }] }
+
+    const read = projectRead({
+      ...projectWithFloors(withRoomWalls(groundStory(), 'ground'), upper),
+      roomRecords: [porch],
+    })
+
+    expect(read.roomRecords).toEqual([porch])
+  })
+
   it('leaves a record of another floor there, though a floor of the shared id has its walls', () => {
     const upper = withRoomWalls(upperStory(), 'upper')
     const attic = { ...upper, id: 'floor-attic', name: 'Attic' }

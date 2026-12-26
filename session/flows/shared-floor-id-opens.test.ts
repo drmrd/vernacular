@@ -7,6 +7,7 @@ import {
   projectWithFloors,
   upperStory,
 } from '../../core/model/shared-floor-id-test-support'
+import type { Floor } from '../../core/model/types'
 import { OLD_FIELD } from '../../core/repairs/repairs-test-kit'
 import { createTestPorts, handleOf, workspaceRequest } from '../handle/handle-test-kit'
 import type { DocumentHandle, HandleNotice } from '../handle/handle-types'
@@ -36,6 +37,22 @@ function brokenSharedIdBytes(): Uint8Array {
   const project = projectWithFloors(groundStory(), upperStory())
   Object.assign(project.meta, { [OLD_FIELD]: 1 })
   return planFileBytes(project)
+}
+
+function ownIdStories(): Floor[] {
+  return [groundStory(), { ...upperStory(), id: 'floor-upper' }]
+}
+
+function ownIdBytes(): Uint8Array {
+  return planFileBytes(projectWithFloors(...ownIdStories()))
+}
+
+function expectStoredStoriesAndNoNotice(handle: DocumentHandle): void {
+  const notices: HandleNotice[] = []
+  handle.onNotice((notice) => notices.push(notice))
+
+  expect(handle.session.getProject().floors).toEqual(ownIdStories())
+  expect(notices).not.toContain('floor-id-replaced')
 }
 
 function expectBothStoriesAndNotice(handle: DocumentHandle): void {
@@ -107,5 +124,27 @@ describe('other opens of a kept document whose floors share an id', () => {
     const result = await openRecoveryCopyAsNew(ports, undefined, { id: PROJECT_ID, copy })
 
     expectBothStoriesAndNotice(handleOf(result))
+  })
+})
+
+describe('opens of a kept document whose floors have ids of their own', () => {
+  it('a second plan file opened as a new project says nothing about floor ids', async () => {
+    const ports = createTestPorts()
+    await storeProject(ports, 'both-readable', ownIdBytes())
+
+    const result = await openSecondFileAsNew(ports, undefined, await choiceOf(ports))
+
+    expectStoredStoriesAndNoNotice(handleOf(result))
+  })
+
+  it('a recovery copy opened as a new project says nothing about floor ids', async () => {
+    const ports = createTestPorts()
+    await placeInWorkspace(ports, soundBytes())
+    await ports.root.writeFile(`${PROJECT_ID}/${SNAPSHOT_PATH}`, ownIdBytes())
+    const copy = await listedCopy(ports, PROJECT_ID, SNAPSHOT_PATH)
+
+    const result = await openRecoveryCopyAsNew(ports, undefined, { id: PROJECT_ID, copy })
+
+    expectStoredStoriesAndNoNotice(handleOf(result))
   })
 })
