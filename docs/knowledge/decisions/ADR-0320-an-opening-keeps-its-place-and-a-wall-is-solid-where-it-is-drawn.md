@@ -27,6 +27,7 @@ related:
     decisions/ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back,
     decisions/ADR-0280-a-bay-window-is-a-hosted-element-kind-whose-facets-are-derived-as-walls-and-openings,
     decisions/ADR-0324-a-plan-drawing-keeps-each-mark-at-its-true-place-and-size,
+    decisions/ADR-0331-a-thinner-wall-leaves-the-corner-of-thicker-walls-whole,
   ]
 sourceFiles:
   - core/commands/handlers/wall-commands.ts
@@ -99,6 +100,9 @@ centerline of an outside wall cut a hole in the outer face.
    wins and the bay is set aside, as on any drawn floor.
 
 ### The body of a wall
+
+ADR-0331 changes rule 8 for a corner where a third wall ends and for a slight bend, and it changes
+what the consequences below say about the room outline at a slight bend and about the export.
 
 8. **The miter limit follows the thicker wall.** Two walls share a corner point when it lies within
    four times the larger half thickness of the two. The smaller half thickness still counts where
