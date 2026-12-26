@@ -3,6 +3,7 @@ import { expect } from 'vitest'
 
 import {
   createFloor,
+  flightBlocks,
   pointInPolygon,
   porchSceneNode,
   type Point,
@@ -113,6 +114,12 @@ const distanceBetween = (a: PlanVertex, b: PlanVertex): number =>
 
 const nearestDistance = (vertex: PlanVertex, among: PlanVertex[]): number =>
   Math.min(...among.map((other) => distanceBetween(vertex, other)))
+
+/** The corners of the upright blocks of a flight, at the bottom and the top of each. */
+export const blockCorners = (flight: PorchSceneNode['flights'][number]): PlanVertex[] =>
+  flightBlocks(flight).flatMap(({ footprint, bottom, top }) =>
+    [bottom, top].flatMap((height) => footprint.map(({ x, y }) => ({ x, y, height }))),
+  )
 
 /** Every vertex sits on a corner and every corner has a vertex: the mesh is the boxes of those corners. */
 export const expectMeshOnCorners = (mesh: THREE.Mesh, corners: PlanVertex[]): void => {

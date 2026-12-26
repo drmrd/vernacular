@@ -63,3 +63,12 @@ export function unwalled(porch: Porch): Porch {
   })
   return { ...porch, steps }
 }
+
+const RAISED_PIER_HEIGHT_MM = 750
+
+/** The walled porch on piers high enough that the solid deck stands behind the outline. */
+export function onRaisedPiers(changes: Partial<PorchSteps> = {}): Porch {
+  const { supports } = samplePorch()
+  if (!supports) throw new Error('expected supports')
+  return walled(changes, { supports: { ...supports, pierHeight: RAISED_PIER_HEIGHT_MM } })
+}

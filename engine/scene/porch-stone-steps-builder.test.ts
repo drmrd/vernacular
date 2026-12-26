@@ -13,8 +13,8 @@ import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-p
 
 import {
   type PlanTriangle,
-  type PlanVertex,
   PORCH_PRECISION,
+  blockCorners,
   expectMeshOnCorners,
   expectWallFaceUvs,
   planTrianglesOf,
@@ -72,11 +72,6 @@ const meshBuiltFrom = (
   expect(meshes).toHaveLength(1)
   return meshes[0]!
 }
-
-const blockCorners = (flight: Flight): PlanVertex[] =>
-  flightBlocks(flight).flatMap(({ footprint, bottom, top }) =>
-    [bottom, top].flatMap((height) => footprint.map(({ x, y }) => ({ x, y, height }))),
-  )
 
 /** The triangles of a mesh that lie flat at one height and face up (1) or down (-1). */
 const flatTrianglesAt = (mesh: THREE.Mesh, height: number, facing: 1 | -1): PlanTriangle[] =>
