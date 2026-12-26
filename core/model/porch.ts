@@ -27,6 +27,17 @@ export interface PorchSupports {
   pierWidth: number
 }
 
+/** `sloped` goes down with the treads. `level` keeps its height out to the foot. */
+export type PorchCheekWallTop = 'sloped' | 'level'
+
+export interface PorchCheekWalls {
+  top: PorchCheekWallTop
+  /** Millimeters from the front edges of the treads to the top of a wall. No wall stands above the deck. */
+  height: number
+  /** Millimeters across a wall, inside the width of the flight. */
+  thickness: number
+}
+
 export interface PorchSteps {
   id: string
   edgeId: string
@@ -36,6 +47,8 @@ export interface PorchSteps {
   treadDepth: number
   /** PorchMaterial id of the flight. Absent: wood. */
   material?: string
+  /** The low walls at both sides of the flight. Absent means none. */
+  cheekWalls?: PorchCheekWalls
 }
 
 export interface PorchRailing {
