@@ -1054,6 +1054,7 @@ export { cutWalls } from './topology/wall-cut'
 export type { OpeningPlacement, ResolvedOpeningEdge } from './topology/opening-edge'
 export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'
 export type { Room } from './topology/rooms'
+export { clearHolesOf } from './topology/room-holes'
 export {
   ROOM_ID_PREFIX,
   deriveRooms,
@@ -1745,6 +1746,7 @@ export { roofShapeOf } from './roof/roof-shape-of'
 export { endsJoiningAnotherRoof, roofEndsOnFloor } from './roof/ends-joining-another-roof'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlanRegion } from './geometry/region-difference'
+export { regionsOutsideRings } from './geometry/regions-outside-rings'
 export type { PlanEdge } from './geometry/ring-edges'
 export { ringEdges, sideAlong, splitEdgesAlong, splitEdgesAlongRing } from './geometry/ring-edges'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'

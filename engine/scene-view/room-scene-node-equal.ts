@@ -82,6 +82,7 @@ function outlinesEqual(a: RoomSceneNode, b: RoomSceneNode): boolean {
     pointsEqual(a.clearPolygon, b.clearPolygon) &&
     pointsEqual(a.outerPolygon, b.outerPolygon) &&
     ringsEqual(a.holes, b.holes) &&
+    ringsEqual(a.clearHoles, b.clearHoles) &&
     edgesEqual(a.sharedSides, b.sharedSides) &&
     edgesEqual(a.sidesOverCeiling, b.sidesOverCeiling) &&
     wallFacesEqual(a.outerWallFaces, b.outerWallFaces)

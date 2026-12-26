@@ -1,7 +1,8 @@
-import { interiorPoint } from '../geometry/interior-point'
 import { pointInPolygon } from '../geometry/polygon'
+import { largestRegionInteriorPoint, regionsOutsideRings } from '../geometry/regions-outside-rings'
 import { enteredNameOf } from '../model/room-name'
 import type { Point, RoomFaceRef, RoomOverride, RoomRecord } from '../model/types'
+import { clearHolesOf } from './room-holes'
 import type { PlanRoom } from './wall-face-records'
 import type { WallNetwork } from './wall-network'
 
@@ -73,7 +74,7 @@ function exactWallSetScore(room: PlanRoom, record: RoomRecord, facetHosts: Facet
 export function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
   const { anchor } = record
   if (anchor === undefined || !pointInPolygon(anchor, room.clearPolygon)) return false
-  return !(room.holes ?? []).some((hole) => pointInPolygon(anchor, hole))
+  return !clearHolesOf(room).some((hole) => pointInPolygon(anchor, hole))
 }
 
 function admittedCandidates(
@@ -197,9 +198,10 @@ export function bindRoomRecords(
 }
 
 /**
- * A point strictly inside the room's clear outline and outside its holes, the same for the same
- * room. Undefined when the clear outline has no height, so the room has no interior.
+ * A point strictly inside the room's clear outline and outside the walls of the rooms in it, on the
+ * largest piece of floor, the same for the same room. Undefined when the clear outline has no
+ * height or no floor is left, so the room has no interior.
  */
 export function roomAnchor(room: PlanRoom): Point | undefined {
-  return interiorPoint(room.clearPolygon, room.holes)
+  return largestRegionInteriorPoint(regionsOutsideRings(room.clearPolygon, clearHolesOf(room)))
 }
