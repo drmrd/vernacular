@@ -134,9 +134,9 @@ function cornerOnSide(footprints: readonly WallFootprint[], wall: Spoke, sideDir
 }
 
 /**
- * Where a line starts by the corner of its face alone. A square end stays square. A corner on the
- * face of another wall moves out along both faces. Any other corner, on the free end of a short wall,
- * stays as far along.
+ * Where a line starts by the corner of its face alone. A square end stays square. A corner where the
+ * face crosses the face of another wall moves out along both faces. Any other corner, on the free
+ * end of a short wall, stays as far along.
  */
 function lineStart(side: WedgeSide, corner: Point, distanceMm: number): number {
   const { vertex, own, others } = side
@@ -145,11 +145,17 @@ function lineStart(side: WedgeSide, corner: Point, distanceMm: number): number {
   for (const wall of others) {
     const other = sideThrough({ vertex, own: wall }, corner)
     if (other === null) continue
-    const line = squareStart(side, distanceMm)
-    const crossing = lineIntersection(line, own.out, squareStart(other, distanceMm), wall.out)
-    if (crossing !== null) return alongOf(crossing)
+    const atFaces = crossingBeside(side, other, 0)
+    if (atFaces === null || !pointsCoincide(atFaces, corner)) continue
+    return alongOf(crossingBeside(side, other, distanceMm) as Point)
   }
   return alongOf(corner)
+}
+
+/** Where the lines `distanceMm` out from two faces cross, or null where the faces are parallel. */
+function crossingBeside(side: WallSide, other: WallSide, distanceMm: number): Point | null {
+  const [start, otherStart] = [squareStart(side, distanceMm), squareStart(other, distanceMm)]
+  return lineIntersection(start, side.own.out, otherStart, other.own.out)
 }
 
 /** The side of a wall whose face runs through `point`, or null. */
