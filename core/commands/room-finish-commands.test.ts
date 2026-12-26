@@ -3,20 +3,28 @@ import { colorFromHex } from '../color/color'
 import { roomSurfaceKey, roomSurfaceRef, solidTreatment } from '../model/paint'
 import { resolveSurfacePaint } from '../paint/resolve-surface-paint'
 import { NO_CHANGES } from './change-set'
-import { assignSurfaceTreatment } from './handlers/paint-commands'
+import { removeElements } from './handlers/element-commands'
+import { assignSurfaceTreatment, clearSurfacePaint } from './handlers/paint-commands'
 import { roomTarget, setRoomName } from './handlers/room-commands'
 import {
   LEFT_POINT,
   leftRoomSession,
+  PARTITION_WALL_ID,
   RIGHT_POINT,
   roomNodeAt,
   roomSurfaceAt,
   twoRoomProject,
 } from './testing/room-finish-fixtures'
-import { dispatcherFor, GROUND_FLOOR_ID, UPPER_FLOOR_ID } from './testing/room-record-fixtures'
+import {
+  dispatcherFor,
+  drawPartition,
+  GROUND_FLOOR_ID,
+  UPPER_FLOOR_ID,
+} from './testing/room-record-fixtures'
 
 const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
 const OAK = solidTreatment(colorFromHex('#c8b89a'), 'matte')
+const SLATE = solidTreatment(colorFromHex('#5f6b73'), 'matte')
 
 /** A two room project with a dispatcher over it, and a command for the floor of the left room. */
 function leftFloorSetup() {
@@ -222,6 +230,50 @@ describe('a finish command for a room that has changed since', () => {
 
     expect(outcome.status).toBe('unchanged')
     expect(project).toEqual(before)
+  })
+
+  it('changes nothing when the record it names was set aside by a merge of two rooms', () => {
+    const { project, dispatcher, finish } = leftRoomSession()
+    finish(SAGE)
+    dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), OAK))
+    const late = assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), SLATE)
+    dispatcher.dispatch(removeElements([{ kind: 'wall', id: PARTITION_WALL_ID }]))
+    const merged = structuredClone(project)
+
+    const outcome = dispatcher.dispatch(late)
+
+    expect(outcome.status).toBe('unchanged')
+    expect(project).toEqual(merged)
+    dispatcher.dispatch(drawPartition())
+    expect(resolveSurfacePaint(project, roomSurfaceAt(project, RIGHT_POINT))).toEqual(OAK)
+  })
+
+  it('changes nothing when it names a room with no record under the id of a record set aside', () => {
+    const { project, dispatcher, room, finish } = leftRoomSession()
+    finish(SAGE)
+    const { recordId = '' } = room()
+    dispatcher.dispatch(removeElements([{ kind: 'wall', id: `${GROUND_FLOOR_ID}-west` }]))
+    const { id } = roomNodeAt(project, RIGHT_POINT)
+    const mixed = roomSurfaceRef('room-floor', { id, floorId: GROUND_FLOOR_ID, recordId })
+    const before = structuredClone(project)
+
+    const outcome = dispatcher.dispatch(assignSurfaceTreatment(mixed, OAK))
+
+    expect(outcome.status).toBe('unchanged')
+    expect(project).toEqual(before)
+  })
+
+  it('removes the finish of a record that was set aside by a merge of two rooms', () => {
+    const { project, dispatcher, finish } = leftRoomSession()
+    finish(SAGE)
+    dispatcher.dispatch(assignSurfaceTreatment(roomSurfaceAt(project, RIGHT_POINT), OAK))
+    const late = clearSurfacePaint(roomSurfaceAt(project, RIGHT_POINT))
+    dispatcher.dispatch(removeElements([{ kind: 'wall', id: PARTITION_WALL_ID }]))
+
+    dispatcher.dispatch(late)
+
+    expect(project.roomRecords).toHaveLength(1)
+    expect(Object.values(project.paint ?? {})).toEqual([SAGE])
   })
 
   it('changes nothing when neither its room nor its record exists', () => {
