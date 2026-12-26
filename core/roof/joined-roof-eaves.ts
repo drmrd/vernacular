@@ -144,10 +144,10 @@ function holdsFullHeightAt(body: OtherBody, eaveEnd: RoofEaveEnd, fraction: numb
     edgePointAt(fourth, third, point).height,
   ]
   const holdsAt = (height: number): boolean =>
-    body
-      .regionsAt(height)
-      .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
-      .some((held) => held.from <= fraction && fraction <= held.to)
+    body.regionsAt(height).some((region) => {
+      const held = spanInside(foot.from, foot.to, region)
+      return held !== undefined && held.from <= fraction && fraction <= held.to
+    })
   return (
     holdsAt(Math.min(...edgeHeights) + ROOF_LINE_SAMPLE_MM) &&
     holdsAt(Math.max(...edgeHeights) - ROOF_LINE_SAMPLE_MM)
@@ -166,6 +166,23 @@ function holdsFullHeight(body: OtherBody, eaveEnd: RoofEaveEnd, span: SegmentSpa
 }
 
 /**
+ * The spans that lie in no `hidden` one, each of them once. The regions of a body overlap, so many
+ * spans come from several of them, and the test of the full height is the slow part of a cut.
+ */
+function withoutRepeats<Span extends SegmentSpan>(
+  spans: readonly Span[],
+  hidden: readonly SegmentSpan[],
+): Span[] {
+  const liesIn = (span: SegmentSpan, other: SegmentSpan): boolean =>
+    other.from <= span.from && span.to <= other.to
+  return spans.filter(
+    (span, index) =>
+      !hidden.some((other) => liesIn(span, other)) &&
+      spans.findIndex(({ from, to }) => from === span.from && to === span.to) === index,
+  )
+}
+
+/**
  * The spans of the eave end's foot that the body hides: those inside its regions, and those on a
  * side of one where it covers the full height of the end. There it closes the end from outside or
  * has removed the box behind it. A body that covers only the lower part leaves the box open above
@@ -179,21 +196,23 @@ function footSpansHiddenBy(eaveEnd: RoofEaveEnd, body: OtherBody, ownOrder: numb
     return keepsShared(body.order, ownOrder) ? [{ from: 0, to: 1 }] : []
   }
   const foot = footOf(eaveEnd.corners)
-  const hiddenParts = (span: ConvexRegionSpan): SegmentSpan[] => {
-    if (!span.onSide) return [span]
-    const outsideSpan = [
-      { from: 0, to: span.from },
-      { from: span.to, to: 1 },
-    ]
-    // A reversed span takes nothing away here, so an end that faces the other way keeps nothing.
-    return spansOutside(foot, [...outsideSpan, ...spansWithOwnEnd(foot, body)]).filter((part) =>
-      holdsFullHeight(body, eaveEnd, part),
-    )
-  }
-  return body
+  const spans = body
     .regionsAt(halfwayUpLowerSide(eaveEnd))
     .flatMap((region) => spanInside(foot.from, foot.to, region) ?? [])
-    .flatMap(hiddenParts)
+  const inside = spans.filter(({ onSide }) => !onSide)
+  const partsBeside = ({ from, to }: ConvexRegionSpan): SegmentSpan[] => {
+    const outsideSpan = [
+      { from: 0, to: from },
+      { from: to, to: 1 },
+    ]
+    // A reversed span takes nothing away here, so an end that faces the other way keeps nothing.
+    return spansOutside(foot, [...outsideSpan, ...spansWithOwnEnd(foot, body)])
+  }
+  const beside = spans.filter(({ onSide }) => onSide)
+  const partsAtFullHeight = withoutRepeats(beside, inside)
+    .flatMap(partsBeside)
+    .filter((part) => holdsFullHeight(body, eaveEnd, part))
+  return [...inside, ...partsAtFullHeight]
 }
 
 /** The parts of the eave end that no other body hides, each with its corners in the same order. */
