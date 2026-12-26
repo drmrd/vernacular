@@ -9,10 +9,6 @@ export interface RoomPeriodEditorProps {
   dispatch: (command: ProjectCommand) => void
 }
 
-/**
- * Tags a room with a period. The select shows the stored period override, offers
- * to inherit in its place, and dispatches a set-period command on change.
- */
 export function RoomPeriodEditor({ target, period, inherited, dispatch }: RoomPeriodEditorProps) {
   return (
     <PeriodOverrideField
