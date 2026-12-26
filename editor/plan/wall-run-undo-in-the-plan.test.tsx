@@ -10,6 +10,7 @@ import {
 } from '../../core'
 import {
   announcementRegion,
+  hostWall,
   mountPlan,
   NEWER_CHANGE,
   point,
@@ -19,6 +20,9 @@ import {
 const ROOM_WIDTH_MM = 3000
 const ROOM_HALF_DEPTH_MM = 1500
 const WALL_LENGTH_MM = 1000
+// Where the wall of `hostWall` ends; it starts at zero.
+const HOST_END_MM = 150
+const ALREADY_THERE = 'This wall was already there.'
 const UNDO = { ctrlKey: true }
 
 afterEach(() => {
@@ -33,6 +37,11 @@ function mountOn(walls: Wall[]) {
 
 function xSpans(plan: ReturnType<typeof mountOn>): number[][] {
   return plan.walls().map((wall) => [Math.round(wall.start.x), Math.round(wall.end.x)])
+}
+
+/** The notice a sighted user reads along the top of the plan. */
+function planNotice(): Element | null {
+  return document.querySelector('.plan-overlay__refusal')
 }
 
 function roomsOf(project: Readonly<Project>) {
@@ -108,6 +117,11 @@ it('says why Backspace takes no wall back while another change is newer', () => 
 
   expect(plan.walls()).toHaveLength(1)
   expect(announcementRegion()).toHaveTextContent(NEWER_CHANGE)
+  expect.soft(planNotice()).toHaveTextContent(NEWER_CHANGE)
+  const spoken = announcementRegion().firstElementChild
+  press('Backspace')
+  expect(announcementRegion().firstElementChild).not.toBe(spoken)
+  expect(announcementRegion()).toHaveTextContent(NEWER_CHANGE)
 })
 
 it('stops saying why once a later Backspace takes the wall back', () => {
@@ -122,6 +136,37 @@ it('stops saying why once a later Backspace takes the wall back', () => {
 
   expect(plan.walls()).toHaveLength(0)
   expect(announcementRegion()).not.toHaveTextContent(NEWER_CHANGE)
+  expect(planNotice()).toBeNull()
+})
+
+it('drops the reason from the plan when Escape ends the run', () => {
+  const plan = mountOn([])
+  for (const corner of [0, 1]) plan.clickAt(corner * WALL_LENGTH_MM)
+  plan.removeUpperFloor()
+  press('Backspace')
+  expect(planNotice()).toHaveTextContent(NEWER_CHANGE)
+
+  press('Escape')
+
+  expect(planNotice()).toBeNull()
+  expect(announcementRegion()).toHaveTextContent('Wall run cancelled')
+})
+
+it('drops the overlap note when Backspace takes back the corner that raised it', () => {
+  const plan = mountOn([hostWall()])
+  plan.clickAt(HOST_END_MM)
+  plan.clickAt(0)
+  expect(planNotice()).toHaveTextContent(ALREADY_THERE)
+
+  press('Backspace')
+
+  expect(planNotice()).toBeNull()
+  expect(announcementRegion()).not.toHaveTextContent(ALREADY_THERE)
+  plan.clickAt(WALL_LENGTH_MM)
+  expect(xSpans(plan)).toEqual([
+    [0, HOST_END_MM],
+    [HOST_END_MM, WALL_LENGTH_MM],
+  ])
 })
 
 it('names no newer change when Backspace takes a wall back or ends a run with no wall', () => {
