@@ -3,16 +3,22 @@ import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../bridge'
 import {
+  ASSIGN_SURFACE_TREATMENT,
   assignSurfaceTreatment,
   colorFromHex,
   ownSurfacePaint,
+  resolveSurfacePaint,
   roomSurfaceKey,
   roomSurfaceRef,
+  setRoomName,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
+  type Color,
   type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../core'
+import { leftRoomSession } from '../../core/commands/testing/room-finish-fixtures'
 import { GRASS, newPaintDispatcher } from '../paint/texture-picker-test-support'
 import { RoomFinishSection } from './room-finish-section'
 import {
@@ -131,6 +137,44 @@ describe('RoomFinishSection chosen color', () => {
   })
 })
 
+/** Expects one command, which gives the recorded room a floor finish of its own. */
+function expectOwnFloor(
+  dispatch: ReturnType<typeof renderSection>['dispatch'],
+  treatment: SurfaceTreatment,
+) {
+  const room = { roomId: RECORDED_ROOM.id, recordId: 'r1' }
+  expect(dispatch).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      type: ASSIGN_SURFACE_TREATMENT,
+      params: { key: 'room-floor:r1', treatment, room },
+    }),
+  )
+}
+
+describe('RoomFinishSection sheen of a room that follows its story', () => {
+  const paint = { [surfaceKey(STORY_FLOOR)]: solidTreatment(PALETTE_COLOR.color, 'satin') }
+
+  it('checks the sheen of the story and keeps it for a color of the room', async () => {
+    const user = userEvent.setup()
+    const { dispatch } = renderSection({ paint })
+    expect(button('This room')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'Satin' })).toBeChecked()
+
+    await user.click(button(OTHER_PALETTE_COLOR.name))
+
+    expectOwnFloor(dispatch, solidTreatment(OTHER_PALETTE_COLOR.color, 'satin'))
+  })
+
+  it('gives the room alone another sheen, in the color of the story', async () => {
+    const user = userEvent.setup()
+    const { dispatch } = renderSection({ paint })
+
+    await user.click(screen.getByRole('radio', { name: 'Gloss' }))
+
+    expectOwnFloor(dispatch, solidTreatment(PALETTE_COLOR.color, 'gloss'))
+  })
+})
+
 describe('RoomFinishSection pickers', () => {
   it.each([
     ['This room', 'Floor'],
@@ -196,38 +240,58 @@ describe('RoomFinishSection perceived-color readout', () => {
   })
 })
 
+/** Renders the section so that its commands change `project`, with `active` chosen. */
+function renderLive(
+  { project, dispatcher }: ReturnType<typeof newPaintDispatcher>,
+  active: SurfaceRef,
+) {
+  const store = createSurfaceSelectionStore()
+  store.select(active)
+  render(
+    <SurfaceSelectionProvider store={store}>
+      <RoomFinishSection
+        room={RECORDED_ROOM}
+        treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
+        ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
+        recent={[]}
+        dispatch={(command) => dispatcher.dispatch(command)}
+      />
+    </SurfaceSelectionProvider>,
+  )
+}
+
 describe('RoomFinishSection color on an image finish', () => {
+  const rotation = 90
+  const tinted = (tint: Color) => tiledImageTreatment(GRASS.reference, { tint, rotation })
+  const before = tinted(colorFromHex('#6e2b2b'))
+
   it.each<{ surface: SurfaceRef }>([{ surface: STORY_FLOOR }, { surface: STORY_CEILING }])(
     'choosing a color for all rooms on the $surface.kind keeps its image and rotation',
     async ({ surface }) => {
       const user = userEvent.setup()
-      const { project, dispatcher } = newPaintDispatcher()
-      const rotation = 90
-      dispatcher.dispatch(
-        assignSurfaceTreatment(
-          surface,
-          tiledImageTreatment(GRASS.reference, { tint: colorFromHex('#6e2b2b'), rotation }),
-        ),
-      )
-      const store = createSurfaceSelectionStore()
-      store.select(surface)
-      render(
-        <SurfaceSelectionProvider store={store}>
-          <RoomFinishSection
-            room={RECORDED_ROOM}
-            treatmentFor={(ref) => project.paint?.[surfaceKey(ref)]}
-            ownTreatmentFor={(ref) => ownSurfacePaint(project, ref)}
-            recent={[]}
-            dispatch={(command) => dispatcher.dispatch(command)}
-          />
-        </SurfaceSelectionProvider>,
-      )
+      const live = newPaintDispatcher()
+      live.dispatcher.dispatch(assignSurfaceTreatment(surface, before))
+      renderLive(live, surface)
 
       await user.click(button(PALETTE_COLOR.name))
 
-      expect(project.paint?.[surfaceKey(surface)]).toEqual(
-        tiledImageTreatment(GRASS.reference, { tint: PALETTE_COLOR.color, rotation }),
-      )
+      expect(live.project.paint?.[surfaceKey(surface)]).toEqual(tinted(PALETTE_COLOR.color))
     },
   )
+
+  it('gives a room that follows its story the same image in its own color', async () => {
+    const user = userEvent.setup()
+    const live = leftRoomSession()
+    const named = { roomId: live.room().id, recordId: 'r1' }
+    live.dispatcher.dispatch(setRoomName(named, 'Parlor'))
+    live.dispatcher.dispatch(assignSurfaceTreatment(STORY_FLOOR, before))
+    renderLive(live, ROOM_FLOOR)
+
+    await user.click(button(PALETTE_COLOR.name))
+
+    expect(live.project.paint?.[roomSurfaceKey('room-floor', 'r1')]).toEqual(
+      tinted(PALETTE_COLOR.color),
+    )
+    expect(live.project.paint?.[surfaceKey(STORY_FLOOR)]).toEqual(before)
+  })
 })
