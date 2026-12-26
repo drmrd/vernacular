@@ -5,6 +5,9 @@ const MAX_CHANNEL = 255
 const HEX_RADIX = 16
 const HEX_PAIR_LENGTH = 2
 const SHORTHAND_LENGTH = 3
+const DIGITS = '([0-9a-f]{3}|[0-9a-f]{6})'
+const READABLE_HEX = new RegExp(`^#?${DIGITS}$`, 'i')
+const DRAWABLE_HEX = new RegExp(`^#${DIGITS}$`, 'i')
 
 function channelToHex(channel: number): string {
   return Math.round(channel * MAX_CHANNEL)
@@ -22,12 +25,17 @@ function channelFromHexPair(pair: string): number {
 
 /** The digits of a hex color of 3 or 6 digits, or `undefined` for a text that is no such color. */
 function hexDigits(hex: string): string | undefined {
-  return /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1]
+  return READABLE_HEX.exec(hex.trim())?.[1]
 }
 
 /** Whether `parseHex` can read the text. */
 export function isReadableHex(hex: string): boolean {
   return hexDigits(hex) !== undefined
+}
+
+/** Whether the text has the form that every drawing surface reads: `#` and 3 or 6 digits. */
+export function isDrawableHex(hex: string): boolean {
+  return DRAWABLE_HEX.test(hex)
 }
 
 export function parseHex(hex: string): Srgb {
