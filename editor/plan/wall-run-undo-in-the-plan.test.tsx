@@ -169,6 +169,20 @@ it('drops the overlap note when Backspace takes back the corner that raised it',
   ])
 })
 
+it('keeps the overlap note when a double-click ends the run by pointer', () => {
+  const plan = mountOn([hostWall()])
+  plan.clickAt(HOST_END_MM)
+  plan.clickAt(0)
+  expect(planNotice()).toHaveTextContent(ALREADY_THERE)
+
+  plan.clickAt(0)
+  plan.doubleClickAt(0)
+
+  expect(planNotice()).toHaveTextContent(ALREADY_THERE)
+  plan.clickAt(WALL_LENGTH_MM)
+  expect(xSpans(plan)).toEqual([[0, HOST_END_MM]])
+})
+
 it('names no newer change when Backspace takes a wall back or ends a run with no wall', () => {
   const plan = mountOn([])
   for (const corner of [0, 1]) plan.clickAt(corner * WALL_LENGTH_MM)
