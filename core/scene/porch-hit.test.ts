@@ -7,6 +7,7 @@ import {
   oneStory,
   roofOfCorners,
 } from '../roof/joined-roof-samples-test-support'
+import { unwalled, walled } from '../porch/porch-cheek-walls-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { PORCH_HIT_PRIORITY, porchHit } from './porch-hit'
@@ -98,6 +99,30 @@ describe('porchHit', () => {
 
   it('has the porch hit priority', () => {
     expect(porchHit.hitPriority).toBe(PORCH_HIT_PRIORITY)
+  })
+})
+
+describe('porchHit on the cheek walls of a flight of porch steps', () => {
+  const stone = walled()
+  const withWalls = porchSceneNode(stone, context)
+  // The walls of the sample flight are 200 thick, so these are more than the tolerance from a tread.
+  const inAWall: [string, Point][] = [
+    ['start', { x: 2500, y: -420 }],
+    ['end', { x: 3500, y: -420 }],
+  ]
+
+  it.each(inAWall)('hits at distance 0 inside the %s wall', (_, point) => {
+    expect(porchHit.hitTest(withWalls, point, TOLERANCE)).toBe(0)
+  })
+
+  it.each(inAWall)('crosses a rectangle inside the %s wall alone', (_, point) => {
+    expect(porchHit.crossesRect(withWalls, around(point, 50))).toBe(true)
+  })
+
+  it('bounds the porch as it does without the walls', () => {
+    const withoutWalls = porchSceneNode(unwalled(stone), context)
+
+    expect(porchHit.bounds(withWalls)).toEqual(porchHit.bounds(withoutWalls))
   })
 })
 
