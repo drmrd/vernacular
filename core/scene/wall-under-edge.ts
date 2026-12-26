@@ -42,45 +42,55 @@ function candidateUnder(wall: Wall, from: Point, to: Point): Candidate | undefin
     : undefined
 }
 
+function asWallUnderEdge(candidate: Candidate, from: Point, to: Point): WallUnderEdge {
+  const { wall, thickness, centerOffset } = candidate
+  const outward = leftNormal(to, from)
+  const path = wallPath(wall)
+  const leftSide = dot(leftNormal(pathStart(path), pathEnd(path)), outward) > 0
+  return { wallId: wall.id, thickness, centerOffset, exteriorSide: leftSide ? 'left' : 'right' }
+}
+
+/** The wall under an edge, with the ends of every wall in line with it. */
+export interface WallsUnderEdge {
+  wall: WallUnderEdge
+  /**
+   * The ends of the center lines of the wall and of each wall in line with it, since one side can
+   * be drawn as several walls.
+   */
+  ends: readonly Point[]
+}
+
 /**
  * The wall that stands under a roof edge, running from `from` to `to` with the roof's inside on
- * its left: a wall parallel to the edge whose body reaches the edge line and that shares some
- * length with the edge. The wall sharing the most length wins.
+ * its left, and the ends of the walls in its line. It is a wall parallel to the edge whose body
+ * reaches the edge line and that shares some length with the edge. The wall sharing the most length
+ * wins. One pass over the walls gives both answers, because every derivation asks for them.
  */
-export function wallUnderEdge(
+export function wallsUnderEdge(
   walls: readonly Wall[],
   from: Point,
   to: Point,
-): WallUnderEdge | undefined {
+): WallsUnderEdge | undefined {
   const candidates = walls.flatMap((wall) => candidateUnder(wall, from, to) ?? [])
   const best = candidates.reduce<Candidate | undefined>(
     (leader, next) => (leader === undefined || next.overlap > leader.overlap ? next : leader),
     undefined,
   )
   if (best === undefined) return undefined
-  const outward = leftNormal(to, from)
-  const bestPath = wallPath(best.wall)
-  const leftSide = dot(leftNormal(pathStart(bestPath), pathEnd(bestPath)), outward) > 0
+  const inLine = candidates.filter(
+    ({ centerOffset }) => Math.abs(centerOffset - best.centerOffset) <= LENGTH_TOLERANCE_MM,
+  )
   return {
-    wallId: best.wall.id,
-    thickness: best.thickness,
-    centerOffset: best.centerOffset,
-    exteriorSide: leftSide ? 'left' : 'right',
+    wall: asWallUnderEdge(best, from, to),
+    ends: inLine.flatMap(({ wall }) => [wall.start, wall.end]),
   }
 }
 
-/**
- * The ends of the center lines of the walls under an edge: of the wall that `wallUnderEdge` gives,
- * and of each wall in line with it, since one side can be drawn as several walls. Empty where there
- * is no wall.
- */
-export function endsOfWallsUnder(walls: readonly Wall[], from: Point, to: Point): readonly Point[] {
-  const under = wallUnderEdge(walls, from, to)
-  if (under === undefined) return []
-  return walls
-    .flatMap((wall) => candidateUnder(wall, from, to) ?? [])
-    .filter(
-      ({ centerOffset }) => Math.abs(centerOffset - under.centerOffset) <= LENGTH_TOLERANCE_MM,
-    )
-    .flatMap(({ wall }) => [wall.start, wall.end])
+/** The wall that `wallsUnderEdge` gives, without the ends. */
+export function wallUnderEdge(
+  walls: readonly Wall[],
+  from: Point,
+  to: Point,
+): WallUnderEdge | undefined {
+  return wallsUnderEdge(walls, from, to)?.wall
 }
