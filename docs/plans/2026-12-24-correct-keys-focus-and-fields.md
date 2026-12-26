@@ -31,7 +31,7 @@
 2. A small page was run in Chromium, Firefox, and WebKit. An Enter whose `keydown` moves the focus to a button presses that button in all three. A press on a canvas keeps the text marked on the page. A chord pressed on a `select` reaches the window.
 3. Removing the focused element puts the focus on `body` in all three. Only Chromium sends a native `blur` for it, and React sends no `onBlur` for a removal during a commit. A hook that keeps the focus therefore cannot wait for a blur.
 4. `ShellProviders` mounts `ToolFeedbackProvider` above `KeybindingLayer`, so a command can speak through `useToolFeedback().show`. `useEndOfToolSentence` ends a sentence at the next change of the project or the selection, so `show` comes after both.
-5. `dispatcher.undo()` commits an open transaction first, and `canUndo()` counts one that is open. An undo in the middle of a slider drag takes back the whole drag.
+5. `dispatcher.undo()` commits an open transaction first, and `canUndo()` counts one that is open. An undo in the middle of a slider drag takes back the whole drag. An arrow press on a slider is no drag: Chromium, Firefox, and WebKit fire `input` and then `change` for each press, and `OpacitySlider` commits on the native `change`.
 6. No wall profile has a display name in the registry, and no control sets a profile (issue #1413).
 7. Node 22 knows `America/New_York`, `america/new_york`, `EST`, `+05:00`, `Etc/GMT+5`. It does not know `America/New_York ` with a space, the empty text, `Eastern`, `New York`, `GMT+5`. For dates before standard time it gives offsets with seconds, such as `GMT-04:56:02`.
 8. React `stopPropagation` keeps a key from the bubble listeners on the window: the keybindings, the return to Select, the wall run, the measurement, and the calibration. The capture listener of `useKeybindings` runs earlier and only prevents a browser default.
@@ -50,7 +50,8 @@
 4. Cycle 4: a site object is not created by clearing a timezone that is not there, and clearing twice gives one undo step.
 5. Cycle 5 and 6: an element that is deleted together with its neighbors. The successor is the first survivor after it in the old order, not the entry at the old index.
 6. Cycle 8: AltGr on Windows arrives as Ctrl and Alt. It types characters and is no chord.
-7. Cycle 8: a slider that is being dragged with the keyboard has an open transaction.
+7. Cycle 8: a slider that is being dragged with the pointer has an open transaction. An arrow press on it is a step of its own.
+8. Cycle 8: Backspace, Delete, and Escape are no chords. The wall run and the return to Select read `event.key` and no modifier, so a list that gave up Ctrl+Backspace would lose a wall segment.
 
 ---
 
@@ -207,12 +208,12 @@
   5. `utcOffsetMinutesFor('America/New_York ', '2026-06-21', -74)` is -240. `('America/New_York', '1880-06-21', 0)` is -296. An unknown name with longitude -74 is still -300.
   6. Field: type `Eastern{Enter}`. The text stays, the field is invalid with the message, the project keeps the old name. Type a known name and Enter: stored, no message.
   7. Field: Tab away from `Eastern`: the same as Enter. Escape gives back the stored name and drops the message.
-  8. Field: clear it and press Enter. The key is gone from the project, the field is empty. An unedited unknown stored name stays with no message at blur.
+  8. Field: clear it and press Enter. The key is gone from the project, the field is empty. An unedited unknown stored name stays with no message at blur. With `America/New_York` stored, a space typed after it and Enter: the field shows the name without the space, and there is no undo step. Spaces typed on a site with no timezone: the field is empty after Enter.
   9. Panel in daylight with a location: `''` and `'  '` show the notice about no timezone; `'Eastern'` shows the one that names it. Neither shows a "timezone" part in the location line. With `Europe/Paris` and `Europe/Paris ` there is no notice, and the line ends with "timezone Europe/Paris".
   10. No timezone notice in drafting, and none beside the sample daylight notice.
 - **Sweeps and fixtures in the same step:** `core/commands/testing/other-rule-samples.ts`: a sample for `site/timezone`. `core/model/stored-other-breaks-test-support.ts`: a stored `Eastern` is one break with no elements. `site-editor-typed-degrees.test.tsx`: its emptied field case still sends `setSiteTimezone('')`. Grep `timezone:` in `core/`, `editor/`, `bridge/`, `app/`, and `e2e/` for made-up names; the ones found so far are all known. `Current`: `environment-panel.test.tsx`, `daylight-site` tests, `editor-session.test.ts`.
 - **Implementer may touch:** new `core/model/site-timezone.ts`; `core/model/site-rules.ts`, `core/model/rejection.ts`, `core/model/rule-breaks-of.ts`, `core/environment/timezone-offset.ts`, `core/environment/daylight-site.ts`, `core/commands/handlers/site-commands.ts`, `core/index.ts`; `editor/metadata/site-editor.tsx`; `editor/environment/environment-panel.tsx` and a new module beside it for the notice.
-- **GREEN approach:** a name is known when `new Intl.DateTimeFormat('en-US', { timeZone })` does not throw. Trim in `timezoneOf` and in the handler. Add optional seconds to `GMT_OFFSET_PATTERN` and round to the nearest minute. In the field show the refusal of the dispatch through `commitRefusal` and the `error` of `SiteTextField`; keep the text edited after a refusal. If the notice becomes a component file, it gets a story; a function in a `.ts` module that returns the sentence needs none and is preferred.
+- **GREEN approach:** a name is known when `new Intl.DateTimeFormat('en-US', { timeZone })` does not throw. Trim in `timezoneOf` and in the handler. Add optional seconds to `GMT_OFFSET_PATTERN` and round to the nearest minute. In the field show the refusal of the dispatch through `commitRefusal` and the `error` of `SiteTextField`; keep the text edited after a refusal. After an accepted entry call `settleOn` with the value that is now stored (the name without the spaces, or an empty text), not `settle`: `useFollowingText` replaces the text only when the shown value changes. If the notice becomes a component file, it gets a story; a function in a `.ts` module that returns the sentence needs none and is preferred.
 - **Commits:** `test: refuse an unknown timezone and say when solar time is estimated`, `fix: store only a known timezone and say when solar time is estimated`.
 - [ ] RED, GREEN, BLUE
 
@@ -251,10 +252,11 @@
   5. The order of the list changes: the tab stop stays with its element.
   6. The plan list stops at both ends, and the 3D list wraps, as today. Home and End work in both.
   7. The 3D list: cases 1 to 4, and an entry that was focused with a click or by `focus()` becomes the tab stop, so that the next arrow starts there.
-  8. `successorOf`: first, middle, last, several neighbors, and an empty `after`.
-- **Sweeps and fixtures in the same step:** `use-proxy-roving-focus.test.tsx` and `use-plan-authoring-handled-keys.test.tsx` pass ids. `Current`: `plan-overlay*.test.tsx`, `scene-proxy-overlay.test.tsx`, `live-scene-view-props.test.tsx`, `use-plan-authoring-handled-keys.test.tsx`.
-- **Implementer may touch:** new `bridge/react/use-roving-entries.ts`; `bridge/react/use-proxy-roving-focus.ts`, `bridge/react/scene-proxy-overlay.tsx`, `bridge/index.ts`; `editor/plan/use-overlay-keyboard.ts`, `editor/plan/plan-overlay.tsx`; `editor/plan/overlay-keyboard.ts` (moves to the hook or stays).
-- **GREEN approach:** hold the id of the tab stop and the ids of the last render. When the id is gone, take `successorOf`; derive the index in render, so that no frame shows the wrong entry. Both present hooks become thin callers.
+  8. `successorOf`: first, middle, last, several neighbors, an empty `after`, and an `after` that holds none of the old ids, which gives undefined.
+  9. The whole list is replaced by other entries: the tab stop is on the first entry.
+- **Sweeps and fixtures in the same step:** `use-proxy-roving-focus.test.tsx` and `use-plan-authoring-handled-keys.test.tsx` pass ids. Remove `editor/plan/overlay-keyboard.test.ts` with `git rm`. Its cases (one step, the stop at both ends, Home, End, another key, an empty list) go into `bridge/react/use-roving-entries.test.tsx`. `Current`: `plan-overlay*.test.tsx`, `scene-proxy-overlay.test.tsx`, `live-scene-view-props.test.tsx`, `use-plan-authoring-handled-keys.test.tsx`.
+- **Implementer may touch:** new `bridge/react/use-roving-entries.ts`; `bridge/react/use-proxy-roving-focus.ts`, `bridge/react/scene-proxy-overlay.tsx`, `bridge/index.ts`; `editor/plan/use-overlay-keyboard.ts`, `editor/plan/plan-overlay.tsx`; remove `editor/plan/overlay-keyboard.ts` with `git rm`; its rule moves into `bridge/react/use-roving-entries.ts`.
+- **GREEN approach:** hold the id of the tab stop and the ids of the last render. When the id is gone, take `successorOf`, or the first entry when that gives undefined; derive the index in render, so that no frame shows the wrong entry. Both present hooks become thin callers.
 - **Commits:** `test: keep the entity lists on the focused element after another one goes`, `fix: follow the focused element and not its place in the entity lists`.
 - [ ] RED, GREEN, BLUE
 
@@ -285,7 +287,7 @@
 
 - **RED cases** (shell with three walls drawn through the session):
   1. Focus the entry of the first wall, Enter, Delete. The wall is gone, the entry of the second wall has the focus and is not selected, and the live region of the plan says "Deleted Wall 1". The same with Backspace.
-  2. The last wall: the focus goes to the one before. The only wall: the focus is on "Plan elements".
+  2. The last wall: the focus goes to the one before. The only wall: the focus is on "Plan elements". When no entry of the old list is left and the list holds other elements, the focus is on "Plan elements" and the tab stop is on the first entry. An undo that removes the active floor does this, because the plan then shows another floor.
   3. Mod+Z after case 1: the wall is back, and the focus is where it was. The same after the case with one wall.
   4. Two walls selected, the focus on one of them, Delete: "Deleted 2 elements", the focus on the third.
   5. The focus on a selected wall with an opening. Delete removes both. The focus is on a surviving entry.
@@ -294,11 +296,12 @@
   8. "Delete selection" from the palette, opened with the focus on the entry: the same end as case 1.
   9. Cut (Mod+X) of a focused wall: the focus is on a neighbor.
   10. The focus is in an inspector field or on a toolbar button while a wall goes through the session: the focus does not move.
-  11. The 3D list: an entry that has the focus goes; the focus is on the neighbor, or on "3D elements" when the list is empty.
+  11. The 3D list: an entry that has the focus goes; the focus is on the neighbor, or on "3D elements" when the list is empty or holds none of the old entries.
   12. The sentence ends at the next selection or change of the project.
-- **Sweeps and fixtures in the same step:** `announceDeleted` is optional, so the hand-made contexts compile as they are. `delete-selection-command.test.ts` gets one case: the call names the removed elements, and comes after the dispatch and the clear. A test that expects "Selection cleared" after a delete through the shell now expects the sentence of the delete. `Current`: `plan-overlay-live-region.test.tsx`, `element-handle` tests, `use-end-of-tool-sentence` tests.
+  13. A piece is placed, Undo removes it, then Delete: nothing is said to be deleted. With the undone piece and an existing wall selected, Delete says "Deleted Wall 1". A rejected removal says nothing (in `delete-selection-command.test.ts`, with a dispatch that answers `rejectedOutcome(...)` of `editor/plan/rejected-outcome-test-support.ts`).
+- **Sweeps and fixtures in the same step:** `announceDeleted` is optional, so the hand-made contexts compile as they are. `delete-selection-command.test.ts` gets a case in which the call names the removed elements and comes after the dispatch and the clear, and the cases of RED 13. A test that expects "Selection cleared" after a delete through the shell now expects the sentence of the delete. `Current`: `plan-overlay-live-region.test.tsx`, `element-handle` tests, `use-end-of-tool-sentence` tests.
 - **Implementer may touch:** `editor/plan/plan-overlay.tsx`, `editor/plan/plan-overlay.css`, `editor/plan/handle-layer.tsx`, `editor/plan/proxy-listbox.tsx`, new `editor/plan/use-plan-focus.ts`; `bridge/react/scene-proxy-overlay.tsx`; `editor/commands/command.ts`, `editor/commands/use-command-context.ts`, `editor/commands/editor-commands.ts`, new `editor/commands/deleted-sentence.ts`.
-- **GREEN approach:** `useKeptFocus` on the root of each overlay, which gets `tabIndex={-1}`. The successor is computed from the ids of the last render. The buttons of a handle carry the key of their element, so that the lost element says where to go. For the focus ring of the root use the rule of the entries (`2px solid var(--color-focus-ring)`, inset). `useCommandContext` reads the labels with `useElementLabels(graph)` and speaks through `useToolFeedback().show({ announcement })`; the labels of the closure are those from before the delete.
+- **GREEN approach:** `useKeptFocus` on the root of each overlay, which gets `tabIndex={-1}`. The successor is computed from the ids of the last render. The buttons of a handle carry the key of their element, so that the lost element says where to go. For the focus ring of the root use the rule of the entries (`2px solid var(--color-focus-ring)`, inset). `useCommandContext` reads the labels with `useElementLabels(graph)` and speaks through `useToolFeedback().show({ announcement })`; the labels of the closure are those from before the delete. An undo leaves the element that it removes in the selection, so `deleteSelection` works out the elements before the dispatch with `withoutMissingElements(session.getProject(), kinds, removable)`. It calls `announceDeleted` with them only when the outcome is not `rejected` and the list is not empty. What it dispatches and the clear of the selection stay as they are. `useKeptFocus` puts the focus on the root when `successorOf` gives undefined.
 - **Commits:** `test: keep the focus on the plan when the focused element is deleted`, `fix: move the focus to a neighbor when the focused element goes and say what was deleted`.
 - [ ] RED, GREEN, BLUE
 
@@ -340,7 +343,7 @@
 
 - **Behavior:** decisions 11 and 12.
 - **Kind:** red-green-blue. Hard: many cases.
-- **Test files:** `editor/plan/keyboard-guard.test.ts`, `editor/shell/chords-from-a-control.test.tsx` (new, the whole shell), `editor/plan/copy-marked-text.test.ts` (new), `editor/plan/press-drops-marked-text.test.tsx` (new), `bridge/react/scene-pane-marked-text.test.tsx` (new), `editor/plan/plan-overlay.css.test.ts`.
+- **Test files:** `editor/plan/keyboard-guard.test.ts`, `editor/shell/chords-from-a-control.test.tsx` (new, the whole shell), `editor/plan/copy-marked-text.test.ts` (new), `editor/plan/press-drops-marked-text.test.tsx` (new), `bridge/react/scene-pane-marked-text.test.tsx` (new), `editor/plan/plan-overlay.css.test.ts`, `bridge/react/scene-pane-shell.css.test.ts` (new, like `scene-nav-toolbar.css.test.ts`).
 - **Public signatures:**
 
   ```ts
@@ -358,21 +361,21 @@
   ```
 
 - **RED cases:**
-  1. `ownsKeystroke` as a table. Targets: `select`, checkbox, radio, range, and inputs of type text, number, search, datetime-local, a textarea, an editable region, a button, the body. Presses: `z` with Ctrl, `z` with Cmd, `Z` with Shift and Cmd, `z` with Ctrl and Alt, `z` alone, Delete, Backspace, Escape, Space, Enter and ArrowDown with and without Ctrl, Home and End. The choice controls give up only the letters with Ctrl or Cmd and no Alt; a toggle gives up Escape too. All others answer as today.
+  1. `ownsKeystroke` as a table. Targets: `select`, checkbox, radio, range, and inputs of type text, number, search, datetime-local, a textarea, an editable region, a button, the body. Presses: `z` with Ctrl, `z` with Cmd, `Z` with Shift and Cmd, `z` with Ctrl and Alt, `z` alone, Space, Enter and ArrowDown with and without Ctrl, Home and End, and Backspace, Delete, and Escape alone, with Ctrl, and with Cmd. The choice controls give up only the letters with Ctrl or Cmd and no Alt; a toggle gives up Escape too, with and without a modifier, as today. All others answer as today.
   2. Shell, an opening selected: change "Opening type" with the keyboard, press Mod+Z with the focus still on the list. The type is back and the list shows it. Mod+Shift+Z changes it again.
-  3. The same on a checkbox of an inspector, and on the opacity slider after two arrow presses, before any blur: one Mod+Z gives back the opacity from before both presses.
+  3. The same on a checkbox of an inspector. On the opacity slider: two arrow presses, each fired as `input` and then `change` as the browsers do. One Mod+Z gives back the opacity from before the second press, and a second Mod+Z the one from before the first. A drag that has not ended (two `input` events and no `change`): one Mod+Z takes back the whole drag.
   4. With the focus on a list, Mod+K opens the palette and Mod+S saves once and has its default prevented.
   5. In a text field Mod+Z changes nothing in the project and keeps its default.
-  6. Delete, Backspace, and the letters 1, 2, 3, T on a focused list change neither the project nor the view.
+  6. Delete, Backspace, and the letters 1, 2, 3, T on a focused list change neither the project nor the view. Ctrl+Backspace on a focused list during a wall run keeps the run and its last segment, and Ctrl+Escape keeps the run and the Wall tool. (Choosing the tool clears the selection, so select the opening after the first points, as a click in the 3D view does, and focus "Opening type".)
   7. Marked text in a panel, a wall selected: Mod+C keeps its default, writes nothing to the clipboard store, and shows no notice. The same with an empty selection and with a room selected.
   8. No marked text, or only a space marked: Mod+C copies the wall as before.
   9. Marked text and the focus on an entry of the plan list: Mod+C copies the wall.
   10. Mod+X and Mod+V with marked text act on the plan as before.
   11. A press on the plan canvas drops the marked text, and Mod+C then copies the wall. The same for a press in the 3D pane.
-  12. The stylesheet: `.plan-stage` and the 3D pane have `user-select: none`, with the `-webkit-` form.
+  12. The stylesheets: `.plan-stage` in `editor/plan/plan-overlay.css` and `.scene-camera-pane` in a new `bridge/react/scene-pane-shell.css` have `user-select: none` and `-webkit-user-select: none`.
 - **Sweeps and fixtures in the same step:** `keyboard-guard.test.ts`: calls of `ownsKeystroke` pass a press. `Current`: `use-keybindings.test.tsx`, `selection-key-actions-clipboard.test.ts` (its empty selection case has no marked text and keeps the prevented default), `escape-on-toggle-deselects.test.ts`, `dimension-escape-on-toggle.test.tsx`, `keyboard-guard-armed-*.test.ts`.
-- **Implementer may touch:** `editor/plan/keyboard-guard.ts`, `editor/plan/selection-key-actions.ts`, `editor/plan/plan-view.tsx` (the press handler), `editor/plan/plan-overlay.css`; the callers of `ownsKeystroke`: `editor/commands/use-keybindings.ts`, `editor/plan/use-wall-keyboard.ts`, `editor/plan/use-escape-to-select.ts`, `editor/plan/use-dimension-tool.ts`, `editor/plan/use-calibration-arming.ts`; `bridge/react/text-entry.ts`, new `bridge/react/marked-text.ts`, `bridge/react/scene-pane-shell.tsx` and the stylesheet of the pane, `bridge/index.ts`.
-- **GREEN approach:** a chord is Ctrl or Cmd without Alt, with a key other than the arrows, Home, End, Enter, and Space. `handleClipboardKey` returns before `preventDefault` for `c` when text is marked and the target is not a `[role="option"]`. The panes drop the marking in the capture phase of `pointerdown`. Leave `fieldOwnsKey` as it is, because the armed tools read it for keys without a modifier.
+- **Implementer may touch:** `editor/plan/keyboard-guard.ts`, `editor/plan/selection-key-actions.ts`, `editor/plan/plan-view.tsx` (the press handler), `editor/plan/plan-overlay.css`; the callers of `ownsKeystroke`: `editor/commands/use-keybindings.ts`, `editor/plan/use-wall-keyboard.ts`, `editor/plan/use-escape-to-select.ts`, `editor/plan/use-dimension-tool.ts`, `editor/plan/use-calibration-arming.ts`; `bridge/react/text-entry.ts`, new `bridge/react/marked-text.ts`, `bridge/react/scene-pane-shell.tsx` and new `bridge/react/scene-pane-shell.css`, `bridge/index.ts`.
+- **GREEN approach:** a chord is Ctrl or Cmd without Alt, with a key that is one printable character other than Space (`key.length === 1 && key !== ' '`). Backspace, Delete, Escape, Tab, the arrows, Home, End, and Enter stay with the control, also with Ctrl or Cmd; only the Escape that a toggle gives up today still passes. The 3D pane keeps its inline style, and `scene-pane-shell.tsx` imports the new stylesheet for the marking alone. `handleClipboardKey` returns before `preventDefault` for `c` when text is marked and the target is not a `[role="option"]`. The panes drop the marking in the capture phase of `pointerdown`. Leave `fieldOwnsKey` as it is, because the armed tools read it for keys without a modifier.
 - **Commits:** `test: pass chords from a list to the editor and leave marked text to the browser`, `fix: undo from a focused list and copy the text that is marked`.
 - [ ] RED, GREEN, BLUE
 
@@ -417,7 +420,7 @@
 
 - **Behavior:** decisions 14 and 15.
 - **Kind:** red-green-blue. Hard: one reader with many forms.
-- **Test files:** `editor/plan/snap-panel.test.tsx`, `editor/elements/pitch-entry.test.ts`, `editor/elements/pitch-field-written-forms.test.tsx` (new), `editor/elements/pitch-field-live.test.tsx`.
+- **Test files:** `editor/plan/snap-panel.test.tsx`, `editor/elements/pitch-entry.test.ts`, `editor/elements/pitch-field-written-forms.test.tsx` (new), `editor/elements/pitch-field-live.test.tsx`, `editor/elements/roof/roof-profile-fields.test.tsx`.
 - **Public signatures:**
 
   ```ts
@@ -434,18 +437,18 @@
 - **RED cases:**
   1. Catch radius 12: clear it, type `20`, Enter. Between the keys the store holds 12, and then 20. The field never shows a digit that was not typed.
   2. Type and Tab away: stored once. Empty and Tab: 12 is shown and stored. Escape during an edit: 12 is shown, and the Tab after it stores nothing.
-  3. `0` and `-3` at Enter: the store clamps to 1 and the field shows 1. The arrow keys of the number field change the text, and Enter or blur stores it.
+  3. `0` and `-3` at Enter: the store clamps to 1 and the field shows 1. The same with 1 stored: `0{Enter}` shows 1. The arrow keys of the number field change the text, and Enter or blur stores it.
   4. A radius changed in the store shows in a field that is not being edited.
   5. Pitch table, both unit systems give the same value: `6/12`, `6:12`, `6 / 12`, `6 in 12`, `6in12`, `6 IN 12` are 0.5; `7.5/12` is 0.625; `35°`, `35 °`, `35 deg`, `35 degrees` are tan 35. A bare `6` is a rise in 12 in imperial and degrees in metric, as today.
-  6. `4/10` is 0.4: any run above 0 is read. `6/0`, `6/`, `/12`, `6/12/3`, `6 in`, `-6/12`, `6,5`, `0x10`, `1e1` are unreadable.
+  6. `4/10` is 0.4: any run above 0 is read. `6/0`, `6/`, `/12`, `6/12/3`, `6 in`, `6,5`, `0x10`, `1e1` are unreadable: `isPitchText` is false. `-6`, `-6/12`, and `-35°` read as numbers out of range: `parsePitch` gives null, `isPitchText` is true, and the field shows the range sentence. So do `-135` in metric and `-135°` in both systems, whose tangent is 1 and in range.
   7. `0/12` and `0°` are level in a field that takes a level plane, and out of range in one that does not.
-  8. Field, imperial: `6/12{Enter}` stores 0.5 and the field shows "6". `abc{Enter}` stores nothing and shows the hint. `70/12{Enter}` shows the range sentence. The same three in metric with `35°`, `abc`, and `85°`.
+  8. Field, imperial: `6/12{Enter}` stores 0.5 and the field shows "6". `abc{Enter}` stores nothing and shows the hint. `70/12{Enter}` shows the range sentence. The same three in metric with `35°`, `abc`, and `85°`. With 0.5 stored, `6/12{Enter}` sends nothing and shows "6".
   9. An emptied field at Enter or blur shows the hint.
   10. Live field: while `6/` is typed nothing is sent and nothing is said; `6/12` is sent after the pause; `6/` at blur shows the hint. An emptied field stays silent while it is typed in.
   11. The hint goes when a readable pitch is applied, and when the stored pitch changes from elsewhere.
-- **Sweeps and fixtures in the same step:** `snap-panel.test.tsx`, "updates the catch radius from the number input", types and presses Enter. `pitch-field.test.tsx` and `pitch-field-live.test.tsx`: a case that expects the range sentence for a text that is no number expects the hint. `pitch-entry.test.ts` and "refuses hexadecimal, exponent, and comma-decimal text" stay refused, with the hint. Rename `isPitchNumber` in its tests. Grep `The pitch must be` in `editor/` and `e2e/`.
+- **Sweeps and fixtures in the same step:** `snap-panel.test.tsx`, "updates the catch radius from the number input", types and presses Enter. `editor/elements/roof/roof-profile-fields.test.tsx`, "says the range that Upper pitch takes, 0 included, for %s": split the case in Upper pitch. `abc` expects `pitchHint('metric')`, and `-1` still expects the range sentence. The range cases of `pitch-field.test.tsx` and `pitch-field-live.test.tsx` type numbers and stay. `pitch-entry.test.ts`, "refuses hexadecimal, exponent, and comma-decimal text": the texts stay refused. Rename `isPitchNumber` in its tests. Grep `pitchRangeMessage` and `pitchOrLevelRangeMessage`, not the text of the sentence.
 - **Implementer may touch:** `editor/plan/snap-panel.tsx` and one new component module with a story for the radius field if the panel would grow too long; `editor/elements/pitch-entry.ts`, `editor/elements/pitch-field.tsx`.
-- **GREEN approach:** the radius field uses `useFollowingText(String(pixelRadius))` and `answerEntryKey`, as the site fields do, and keeps `type="number"`. For the pitch, one function reads the text into a rise over run or a bare number, and the unit system decides only the bare number. Keep `allowedRoofPitch` and the tolerance of the printed limit for degrees in both systems.
+- **GREEN approach:** the radius field uses `useFollowingText(String(pixelRadius))` and `answerEntryKey`, as the site fields do, and keeps `type="number"`. After an accepted entry call `settleOn` with the value that is now stored, not `settle`: for the radius the number that the store holds, for the pitch `formatPitch` of the value, also when it prints as the one shown. For the pitch, one function reads the text into a rise over run or a bare number, with an optional minus sign, and the unit system decides only the bare number. Refuse negative degrees before the tangent is taken, because it comes back into range. Keep `allowedRoofPitch` and the tolerance of the printed limit for degrees in both systems.
 - **Commits:** `test: empty the catch radius while typing and read a pitch in its written forms`, `fix: store the catch radius when it is typed and read 6/12 and 35° as a pitch`.
 - [ ] RED, GREEN, BLUE
 
@@ -457,7 +460,7 @@ The coordinator does these, not a cycle.
 
 **Pictures (story baselines, linux only).** These may move:
 
-- `editor-elements-pitchfield--refused` and `editor-elements-pitchfield--live-edit-out-of-range`: only if their story types a text that is no number.
+- `editor-elements-pitchfield--refused` and `editor-elements-pitchfield--live-edit-out-of-range`: expected not to move, because their stories type numbers out of range and keep the range sentence.
 - `editor-snappanel--default`, `editor-underlaymenupanel--*`: the flyout now has the focus on "Load image" when it opens, so a story that opens it with a click may show a focus ring.
 - New stories, which need a first baseline: `UnknownOption`, a wall thickness set by a construction profile, and a field for the catch radius if it became a component.
 - Expected not to move: `editor-environmentpanel--*`, `editor-elements-wallinspector--default`, `editor-wallthicknesseditor--default`, `editor-openinginspector--*`, `editor-room*editor--default`, `editor-elements-bayinspector--*`, and every scene and home page picture. Explain any other picture that moves before it is committed.
