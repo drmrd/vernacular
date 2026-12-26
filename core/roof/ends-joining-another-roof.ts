@@ -44,6 +44,14 @@ function sharedArea(one: Roof, other: Roof): Point[] {
   return clipToHalfPlanes(cornersOf(one.outline), insideHalfPlanes(cornersOf(other.outline)))
 }
 
+/** The roof with an eave on each side that is not abutting, so that no join depends on the kinds. */
+function hipped(roof: Roof): Roof {
+  const outline = roof.outline.map(
+    (edge): RoofEdge => (edge.kind === 'abutting' ? edge : { ...edge, kind: 'eave' }),
+  )
+  return { ...roof, outline }
+}
+
 /**
  * Of two roofs that overlap: whether the roof runs past the middle of the other one at the side,
  * and at least half the length of the side deep, so that a hip on the side lies over the other roof.
@@ -140,7 +148,7 @@ function gableWouldShow(roof: Roof, side: Side, floor: RoofedFloor): boolean {
 
 /** The edge ids of the sides where a gable would stand on another roof of the floor. */
 export function endsJoiningAnotherRoof(roof: Roof, floor: Floor): ReadonlySet<string> {
-  const roofs = (floor.roofs ?? []).flatMap((stored) => acceptedRoof(stored) ?? [])
+  const roofs = (floor.roofs ?? []).flatMap((stored) => acceptedRoof(stored) ?? []).map(hipped)
   const own = roofs.find(({ id }) => id === roof.id)
   if (own === undefined) return new Set()
   const joined = roofs
