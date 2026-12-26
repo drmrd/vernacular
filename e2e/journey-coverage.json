@@ -199,6 +199,11 @@
       "id": "choose-the-period-of-a-building",
       "title": "picks the period of a project, draws a porch in it, and keeps a floor period after a reload",
       "status": "required"
+    },
+    {
+      "id": "finish-one-room",
+      "title": "finishes one room and leaves its neighbor alone",
+      "status": "required"
     }
   ]
 }
