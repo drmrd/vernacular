@@ -312,6 +312,18 @@ test.describe('The joint between two stories', () => {
     await captureShell(page, '&scene=story-joint', snapshotOfPieces('scene-story-joint-webgl.png'))
   })
 
+  // Each story has its own cladding. A partition meets the front wall of the upper story in a tee:
+  // the cladding covers the joint there and the edge of the floor structure below it.
+  test('renders a cladding for each story over a tee and the joint to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(
+      page,
+      '&scene=story-joint&paint=story-cladding',
+      snapshotOfPieces('scene-story-joint-clad-webgl.png'),
+    )
+  })
+
   // The painted ceiling of the ground-floor room lies in the plane of the underside of the floor
   // structure above. Seen nearly edge-on, the ceiling must still be the one that shows.
   test('renders a painted ceiling under a floor structure to a stable canvas', async ({ page }) => {
