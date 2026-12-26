@@ -53,19 +53,25 @@ export interface Placement {
 
 export const ALONG_X: Placement = { toPlan: (local) => local, toLocal: (plan) => plan }
 
+function rigidMotion(cosine: number, sine: number, offset: Point): Placement {
+  return {
+    toPlan: ({ x, y }) => ({
+      x: cosine * x - sine * y + offset.x,
+      y: sine * x + cosine * y + offset.y,
+    }),
+    toLocal: ({ x, y }) => ({
+      x: cosine * (x - offset.x) + sine * (y - offset.y),
+      y: cosine * (y - offset.y) - sine * (x - offset.x),
+    }),
+  }
+}
+
 const COSINE = 0.8
 const SINE = 0.6
-const OFFSET = { x: 1137.3, y: 259.7 }
+export const AT_A_SLANT = rigidMotion(COSINE, SINE, { x: 1137.3, y: 259.7 })
 
-export const AT_A_SLANT: Placement = {
-  toPlan: ({ x, y }) => ({
-    x: COSINE * x - SINE * y + OFFSET.x,
-    y: SINE * x + COSINE * y + OFFSET.y,
-  }),
-  toLocal: ({ x, y }) => ({
-    x: COSINE * (x - OFFSET.x) + SINE * (y - OFFSET.y),
-    y: COSINE * (y - OFFSET.y) - SINE * (x - OFFSET.x),
-  }),
+export function turnedBy(radians: number, offset: Point): Placement {
+  return rigidMotion(Math.cos(radians), Math.sin(radians), offset)
 }
 
 /** A wall in its own frame: its path along x, its thickness across y. */

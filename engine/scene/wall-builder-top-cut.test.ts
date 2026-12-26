@@ -30,6 +30,7 @@ import {
   openEdges,
   OUTER,
   REACH,
+  turnedBy,
   UNDER_THE_ROOF,
   upright,
   type DrawnTriangle,
@@ -203,7 +204,13 @@ describe.each(PLACEMENTS)('a wall with a window $where under a cut', ({ placemen
   })
 })
 
-describe.each(PLACEMENTS)('a wall split under a window $where', ({ placement }) => {
+/** Here the end of the panel at the split lands a rounding error past the frame of its edge. */
+const PAST_THE_FRAME = turnedBy(11.0565, { x: -1933.45, y: -1921.05 })
+
+describe.each([
+  ...PLACEMENTS,
+  { where: 'turned until an end rounds past its frame', placement: PAST_THE_FRAME },
+])('a wall split under a window $where', ({ placement }) => {
   it.each([
     { shape: 'square', type: 'double-hung-window', center: SPLIT_X, endHeight: 1369.9 },
     { shape: 'round', type: 'round-top-window', center: 1700, endHeight: 1486.77 },
