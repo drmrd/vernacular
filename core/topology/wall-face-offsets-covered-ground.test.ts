@@ -258,3 +258,18 @@ describe('wallFaceOffsets where a face starts at the free end of a short wall', 
     },
   )
 })
+
+describe('wallFaceOffsets beside the core of a junction that the plan paints', () => {
+  it.each([
+    { distanceMm: 0, half: 57, exit: 51.4 },
+    { distanceMm: 53, half: 110, exit: 70.6 },
+  ])(
+    'starts a line where it comes out of the core, $distanceMm mm out',
+    ({ distanceMm, half, exit }) => {
+      const walls = [wallAt(145, 450), wallAt(200, THIN), wallAt(350, 330)]
+      const start = startOfWallAt(walls, distanceMm)
+
+      expect(start('wall-200', 200).left).toEqual({ along: exit, across: half })
+    },
+  )
+})
